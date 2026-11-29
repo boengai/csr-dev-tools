@@ -597,3 +597,25 @@ The CSP fixture cannot catch a style that creeps in later, because
 over the worker's own wasm output: no `<style`, `style=`, `<script`,
 `<foreignObject` or `on*=` in any page. That test, not the CSP journey,
 keeps this decision true across Typst upgrades.
+
+## Amendment, 2026-11-29: how the stylesheet is built
+
+[Issue 237](https://github.com/boengai/csr-dev-tools/issues/237) built
+section 5's stylesheet. Three choices go beyond section 5's wording.
+
+- **The mount element moves to `#root`; the selector stays.** Section 5
+  points `src/index.css`'s `#root` selector at the Dioxus mount element.
+  The build does it the other way round: `app` mounts at `#root`, from its
+  own `index.html` and `rootname("root")`, as the spike did. `src/index.css`
+  is still React's file, unedited. `crates/ui/input.css` imports it with
+  `source(none)` and scans `crates/**/*.rs` instead of `src/`. It leaves out
+  the `gates` crate, whose fixtures hold class names on purpose.
+- **The generated stylesheet is committed.** `asset!()` does not compile
+  without its file, so `crates/ui/assets/stylesheet.css` is in the repo.
+  CI rebuilds it and fails on a diff. Every PR kind but `docs` may change
+  it, as it may `Cargo.lock`, because a class name in any Tool rebuilds it.
+- **dx does not minify it.** dx's CSS minifier rewrites every `oklch()`
+  colour as `lab()` with a hex fallback, and the `@theme` colours are to
+  carry over unchanged. Tailwind writes it `--optimize`d but not minified,
+  so its diff stays readable. Its brotli cost is 2,074 bytes on the home
+  page.

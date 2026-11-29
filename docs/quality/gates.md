@@ -212,6 +212,7 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 ### Must-fail fixtures
 
 - Each custom check (the path check, the allowlist, each source rule, the ceiling check) has a committed fixture that must fail, under `crates/gates/fixtures/`. The `gates` crate's tests run each one and assert the failure, so `cargo test` in CI is the proof. The fixtures are kept out of the gated packages, `cargo fmt`, `dx fmt`, jscpd and the source-rule walk.
+- The stylesheet step's fixture (`crates/gates/fixtures/stylesheet`) is run by `crates/gates/scripts/stylesheet-fixture.sh`, a CI step, since it needs the Tailwind binary.
 - The denied Clippy lints and the disallowed methods share one fixture crate (`crates/gates/fixtures/clippy`), with one violation each. `crates/gates/scripts/clippy-fixture.sh` checks that Clippy fails on it and that every line of its `expected.txt` appears in the output.
 
 ## Dependencies
@@ -264,7 +265,7 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 
 - **The post-migration CSP** is a gate file (ADR-0033 Decision 6 and "Handed on"). The Dioxus Playwright project serves `dist-dioxus` with it, through `crates/gates/scripts/serve-dioxus.mjs`.
 - **A shared fixture**, for the Dioxus project only, fails any test that sees a `securitypolicyviolation` event (`e2e/parity/csp.ts`). The specs import `test` from `@playwright/test` and are never edited, so the Dioxus config maps that import to the fixture through its own tsconfig (`e2e/tsconfig.dioxus.json`). It listens on every page of the test's context, and of any context the test opens itself (`browser.newContext`, `browser.newPage`), as the screenshot tests do. A violation inside a worker fires on the worker, and it does not see that.
-- **Its must-fail check** is `e2e/parity/csp.spec.ts`: a test that runs an inline script and is marked `test.fail()`. Its body asserts nothing, so only the fixture can fail it. If the CSP ever let the script run, or the fixture stopped reporting, the test would pass and the run would fail. The other test checks that the app shell renders with the CSP header sent.
+- **Its must-fail check** is `e2e/parity/csp.spec.ts`: a test that runs an inline script and is marked `test.fail()`. Its body asserts nothing, so only the fixture can fail it. If the CSP ever let the script run, or the fixture stopped reporting, the test would pass and the run would fail. The other two check that the app shell renders with the CSP header sent, and that it is styled: one stylesheet link in the static head, and `#root`, the mount element, laid out by `src/index.css`.
 - **It covers every journey,** not only those of Tools with an Engine bridge.
 - **The early-fetch script's hash** (`docs/perf/wasm-early-fetch.md`) is added to `script-src` by the build that stamps the Tool pages (`scripts/dioxus`, not built yet). That PR also hands the hash to `serve-dioxus.mjs`, so the CSP run serves what the static host will.
 
@@ -301,7 +302,7 @@ The title starts with the kind. The path check fails a PR that changes a file ou
 - **No hard cap on lines.** A CI warning, not a failure, shows above 1,000 changed lines, not counting generated files and lockfiles.
 - **Hand-reviewed `gates` PRs.** The path check and the mixing rule cannot judge two kinds of PR, so the maintainer reviews them by hand. Both are titled `gates: …`, and the path check is expected to fail on their code files.
   - **The workspace skeleton PR,** which added the gates themselves along with the first crates ([#63](https://github.com/boengai/csr-dev-tools/pull/63)).
-  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, and the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`. It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
+  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`, and the stylesheet step comes with the first `crates/ui` ([#237](https://github.com/boengai/csr-dev-tools/issues/237), ADR-0034 → "Amendment, 2026-11-29: how the stylesheet is built"). It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
 
 ## The PR body
 

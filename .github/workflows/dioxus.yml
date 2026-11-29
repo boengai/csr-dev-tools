@@ -182,7 +182,7 @@ jobs:
       # The stylesheet is built by our pinned, checksummed Tailwind (ADR-0034
       # §5), not dx's, which discards its errors: a Tailwind error fails here,
       # and so does a committed stylesheet that is not what Tailwind writes now.
-      - name: Stylesheet is built from src/index.css
+      - name: Stylesheet is what Tailwind builds now
         if: ${{ !cancelled() }}
         run: |
           crates/gates/scripts/stylesheet.sh
