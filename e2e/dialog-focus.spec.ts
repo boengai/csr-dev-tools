@@ -47,6 +47,15 @@ const expectClosed = async (page: Page): Promise<void> => {
 
 const hasFocus = (locator: Locator): Promise<boolean> => locator.evaluate((el) => el === document.activeElement)
 
+/** Whether focus is on the dialog's last Tab stop in DOM order: a rendered, enabled control with a non-negative tabIndex. */
+const isOnLastStop = (dialog: Locator): Promise<boolean> =>
+  dialog.evaluate((root) => {
+    const stops = [
+      ...root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'),
+    ].filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0)
+    return stops.length > 0 && stops[stops.length - 1] === document.activeElement
+  })
+
 test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
@@ -65,15 +74,19 @@ test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
     await pressInDialog(page, 'Tab')
     await expect(closeDot, 'the dialog has a second Tab stop').not.toBeFocused()
     let wrapped = false
+    let wrappedFromLastStop = false
     for (let presses = 0; presses < MAX_TABS && !wrapped; presses++) {
+      const onLastStop = await isOnLastStop(dialog)
       await pressInDialog(page, 'Tab')
       wrapped = await hasFocus(closeDot)
+      wrappedFromLastStop = wrapped && onLastStop
     }
     expect(wrapped, `Tab comes back round to the close dot within ${MAX_TABS} presses`).toBe(true)
+    expect(wrappedFromLastStop, 'Tab wraps to the close dot only from the last Tab stop').toBe(true)
 
-    // Both edges: backwards off the first stop goes to the end, and forwards from there comes back.
+    // Both edges: backwards off the first stop goes to the last stop, not the container, and forwards from there comes back.
     await pressInDialog(page, 'Shift+Tab')
-    await expect(closeDot).not.toBeFocused()
+    expect(await isOnLastStop(dialog), 'Shift+Tab off the close dot lands on the last Tab stop').toBe(true)
     await pressInDialog(page, 'Tab')
     await expect(closeDot).toBeFocused()
   })
