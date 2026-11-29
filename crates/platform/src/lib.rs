@@ -13,6 +13,7 @@ pub mod events;
 pub mod focus;
 #[cfg(target_arch = "wasm32")]
 mod globals;
+pub mod head;
 pub mod scroll_lock;
 pub mod timers;
 
