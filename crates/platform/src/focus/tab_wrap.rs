@@ -1,6 +1,6 @@
-//! [`wrap_tab`]: Tab kept inside a modal. A native modal `<dialog>` makes
-//! the rest of the page inert, but in Chromium and in `WebKit` Tab still leaves it
-//! for the browser's own controls (ADR-0034 §3).
+//! [`wrap_tab`]: Tab kept inside a modal (ADR-0034 §3). A native modal
+//! `<dialog>` makes the rest of the page inert, but in Chromium and in
+//! `WebKit` Tab still leaves it for the browser's own controls.
 
 use crate::events::Listener;
 use crate::{ElementRef, Error};
@@ -10,14 +10,19 @@ use crate::{ElementRef, Error};
 /// goes to the last Tab stop, and with no stop inside, Tab does nothing.
 ///
 /// A `keydown` already prevented is left alone, so a nested dialog or a code
-/// editor that uses Tab wins. It has to prevent it from a listener on the
-/// element itself or below: a Dioxus `onkeydown` handler runs after this one.
+/// editor that uses Tab wins. To win it must prevent the key in a native
+/// listener on the container or below it. A Dioxus `onkeydown` handler runs
+/// after this listener, so it cannot stop a wrap.
 ///
 /// A control with Tab stops of its own, such as a date input or a media
 /// player, counts as one stop, as in React's focus trap: at an end of the
-/// container, Tab wraps from any part of it. Not seen: stops inside a shadow
-/// root or an `<iframe>`, SVG elements, and scroll areas that a browser lets
-/// Tab reach by itself.
+/// container, Tab wraps from any part of it.
+///
+/// Not seen: stops inside a shadow root or an `<iframe>` (Tab can leave from
+/// inside a frame), SVG elements, and scroll areas that a browser lets Tab
+/// reach by itself, which Tab skips at an end. Safari, unless set to Tab to
+/// every control, passes over buttons and radios, and the page cannot read
+/// that setting: with one of them at an end, Tab can still leave.
 pub fn wrap_tab(container: &ElementRef) -> Result<Listener, Error> {
     #[cfg(target_arch = "wasm32")]
     {
