@@ -1,7 +1,7 @@
 //! Files that follow any code change: the path check lets every kind but
 //! `docs` change them (`docs/quality/gates.md` → "PR kinds").
 
-use gates::pr_kind::{ChangedFile, PathContext, check_paths, parse_title};
+use gates::pr_kind::{ChangedFile, PathContext, check_paths, parse_title, size_warning};
 
 fn rules(title: &str, paths: &[&str]) -> Result<Vec<&'static str>, gates::Finding> {
     let kind = parse_title(title)?;
@@ -36,4 +36,10 @@ fn the_generated_stylesheet_changes_with_code_in_any_kind_but_docs() {
         rules("docs: x", &["docs/ux/README.md", stylesheet]).unwrap(),
         vec!["pr-paths"]
     );
+}
+
+#[test]
+fn the_size_warning_does_not_count_the_generated_stylesheet() {
+    let file = ChangedFile::new("crates/ui/assets/stylesheet.css", 5000, 0);
+    assert_eq!(size_warning(&[file]), None);
 }
