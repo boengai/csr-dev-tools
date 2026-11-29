@@ -7,8 +7,9 @@ publish = false
 description = "The Dioxus app: the shell, the router and the ported-Tool list (ADR-0035)."
 
 [dependencies]
-dioxus = { workspace = true, features = ["web"] }
+dioxus = { workspace = true, features = ["router", "web"] }
 platform = { path = "../platform" }
+registry = { path = "../registry" }
 ui = { path = "../ui" }
 
 [lints]
