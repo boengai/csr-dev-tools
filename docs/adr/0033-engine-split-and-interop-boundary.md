@@ -684,9 +684,15 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   limit. The byte check makes no row for the model, which no page loads,
   and its pin already fixes its size. The same PR removes the three
   Hugging Face hosts from the post-migration CSP
-  (`docs/quality/post-migration-csp.txt`). The CSP fixture does not see a
-  violation inside a worker, but a blocked fetch there leaves the Tool on
-  its error, with no fallback, so the journey still fails.
+  (`docs/quality/post-migration-csp.txt`).
+- **Nothing yet proves the port makes no Hugging Face request.** The
+  background-remover journey (`e2e/image-tools.spec.ts`) stops at the
+  upload area, and the CSP fixture does not see a violation inside a
+  worker. So the `port` PR runs a removal in the browser on the Dioxus
+  build, served under the post-migration CSP, and shows in its body that
+  the model came from our origin. A journey that runs a removal is a
+  change to a shared spec, so it lands on `main` first
+  ([`docs/ux/parity.md`](../ux/parity.md)), and it is not decided here.
 - **React on `main` is unchanged.** `main` is frozen, so the React Tool
   keeps its unpinned Hugging Face fetch until cutover.
 - **No dtype change.** The published `model_fp16.onnx` (12,984,781 bytes)
