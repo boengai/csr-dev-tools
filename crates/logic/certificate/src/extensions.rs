@@ -10,7 +10,7 @@ pub struct ExtensionDto {
     pub value: String,
 }
 
-pub fn build_extension_dto(ext: &X509Extension<'_>) -> ExtensionDto {
+pub(crate) fn build_extension_dto(ext: &X509Extension<'_>) -> ExtensionDto {
     let oid = ext.oid.to_id_string();
     let critical = ext.critical;
     let (name, value) = format_extension_fields(ext);
@@ -25,7 +25,7 @@ pub fn build_extension_dto(ext: &X509Extension<'_>) -> ExtensionDto {
 /// Format the value of an extension as a human-readable string.
 /// Used in tests to assert on formatted output.
 #[cfg(test)]
-pub fn format_extension(ext: &X509Extension<'_>) -> String {
+pub(crate) fn format_extension(ext: &X509Extension<'_>) -> String {
     format_extension_fields(ext).1
 }
 

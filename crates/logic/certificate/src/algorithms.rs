@@ -1,6 +1,6 @@
 use x509_parser::der_parser::Oid;
 
-pub fn signature_algorithm_name(oid: &Oid) -> String {
+pub(crate) fn signature_algorithm_name(oid: &Oid) -> String {
     match oid.to_id_string().as_str() {
         // RSA family
         "1.2.840.113549.1.1.5"  => "SHA-1 with RSA".into(),
@@ -17,7 +17,7 @@ pub fn signature_algorithm_name(oid: &Oid) -> String {
     }
 }
 
-pub fn public_key_algorithm_name(oid: &Oid) -> String {
+pub(crate) fn public_key_algorithm_name(oid: &Oid) -> String {
     match oid.to_id_string().as_str() {
         "1.2.840.113549.1.1.1" => "RSA".into(),
         "1.2.840.10045.2.1"    => "ECDSA".into(),
@@ -26,7 +26,7 @@ pub fn public_key_algorithm_name(oid: &Oid) -> String {
     }
 }
 
-pub fn ec_curve_bit_size(curve_oid: &Oid) -> Option<u32> {
+pub(crate) fn ec_curve_bit_size(curve_oid: &Oid) -> Option<u32> {
     match curve_oid.to_id_string().as_str() {
         "1.2.840.10045.3.1.7" => Some(256), // P-256
         "1.3.132.0.34"        => Some(384), // P-384
@@ -37,7 +37,7 @@ pub fn ec_curve_bit_size(curve_oid: &Oid) -> Option<u32> {
 
 /// Look up an EKU display name by its dotted OID string.
 /// This is the single source of truth for EKU labels.
-pub fn eku_name_from_str(oid_str: &str) -> Option<&'static str> {
+pub(crate) fn eku_name_from_str(oid_str: &str) -> Option<&'static str> {
     match oid_str {
         "1.3.6.1.5.5.7.3.1" => Some("Server Authentication"),  // id-kp-serverAuth
         "1.3.6.1.5.5.7.3.2" => Some("Client Authentication"),  // id-kp-clientAuth
