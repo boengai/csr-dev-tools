@@ -71,7 +71,12 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   Identity in an array was scrambled). A stream lopdf skips (a metadata
   stream under `/EncryptMetadata false`) counts as Identity, so one whose
   own filter encrypts it is reported. An indirect filter name is not
-  followed, so it is reported too. lopdf can't decode `/Crypt` itself, so
+  followed, so it is reported too. A `/CFM /None` filter a stream names
+  counts as Identity, as pdf.js reads it (issue 262). lopdf leaves such a
+  filter out of its table and drops `/Encrypt` as it loads, so the crate
+  reads the encryption dictionary from the file again; one written in the
+  trailer itself has no object id, so a stream naming its `/None` filter is
+  still reported. lopdf can't decode `/Crypt` itself, so
   an object stream the cross-reference table still uses can't be unpacked
   if it has `/Crypt`, and the file is reported rather than written without
   the objects inside. A null entry counts as an absent one. None was seen in RC4-128, AES-128,

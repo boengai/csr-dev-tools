@@ -25,3 +25,14 @@ qpdf --allow-weak-crypto --encrypt "" owner 128 --use-aes=n --force-V4 -- plain.
 qpdf --show-object=6 --filtered-stream-data rc4-v4.pdf > page1.txt   # page 1's content stream
 node identity-update.mjs rc4-v4.pdf page1.txt 6 rc4-identity-array.pdf
 ```
+
+`rc4-none-filter.pdf` is the same RC4 file with a second crypt filter,
+`/ClearCF << /CFM /None >>`. Page 1's content is clear and names it:
+`/Filter /Crypt`, `/DecodeParms << /Type /CryptFilterDecodeParms /Name /ClearCF >>`.
+pdf.js reads page 1 intact. qpdf 12.4.2 does not: it knows no `/None` method and
+decrypts that stream with RC4, so it is no reference for this file. It is made
+from the `rc4-v4.pdf` and `page1.txt` above:
+
+```sh
+node crypt-updates.mjs none-filter rc4-v4.pdf rc4-none-filter.pdf page1.txt
+```

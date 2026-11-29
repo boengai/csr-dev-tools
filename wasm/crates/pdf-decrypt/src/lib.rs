@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use lopdf::encryption::EncryptionState;
 use lopdf::xref::{XrefEntry, XrefRecovery};
-use lopdf::{Dictionary, Document, Object, Stream};
+use lopdf::{Dictionary, Document, Object, ObjectStream, Stream};
 use wasm_bindgen::prelude::*;
 
 /// Why a PDF could not be turned into an unencrypted one.
@@ -44,7 +44,9 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     if doc.is_encrypted() {
         return Err(DecryptError::PasswordRequired);
     }
-    if has_object_stream_lopdf_cannot_unpack(&doc) || has_stream_decrypted_with_wrong_filter(&doc) {
+    if has_object_stream_lopdf_cannot_unpack(&doc)
+        || has_stream_decrypted_with_wrong_filter(&doc, &none_filters(bytes, &doc))
+    {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
     write_decrypted(doc)
@@ -110,10 +112,71 @@ fn remove_crypt_stage(dict: &mut Dictionary) {
 
 const IDENTITY: &[u8] = b"Identity";
 
+/// The `/CF` filters of method `/None`, which leaves a stream's bytes as they
+/// are (pdf.js reads them clear). lopdf leaves them out of its filter table.
+fn none_filters(bytes: &[u8], doc: &Document) -> BTreeSet<Vec<u8>> {
+    let dictionary = encryption_dictionary(bytes, doc);
+    let Some(Ok(filters)) = dictionary
+        .as_ref()
+        .map(|dict| dict.get(b"CF").and_then(Object::as_dict))
+    else {
+        return BTreeSet::new();
+    };
+    filters
+        .iter()
+        .filter(|(_, filter)| {
+            filter.as_dict().is_ok_and(|filter| {
+                (filter.get(b"Type").is_err() || filter.has_type(b"CryptFilter"))
+                    && filter
+                        .get(b"CFM")
+                        .and_then(Object::as_name)
+                        .is_ok_and(|method| method == b"None")
+            })
+        })
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
+/// Reads the encryption dictionary from the file again: lopdf drops it as it
+/// loads. Its only public parser for a bare object is the object stream's, so
+/// the object's text goes through that. `None` for a dictionary written in the
+/// trailer itself, which has no object id.
+fn encryption_dictionary(bytes: &[u8], doc: &Document) -> Option<Dictionary> {
+    let (id, _) = doc.encryption_state.as_ref()?.encrypt_object_id()?;
+    let XrefEntry::Normal { offset, .. } = *doc.reference_table.entries.get(&id)? else {
+        return None;
+    };
+    // As in lopdf, offsets count from the header.
+    let header = find(bytes, b"%PDF-").unwrap_or(0);
+    let object = bytes.get(header + offset as usize..)?;
+    let body = &object[find(object, b"obj")? + 3..];
+    let body = &body[..find(body, b"endobj")?];
+
+    let index = format!("{id} 0 ");
+    let mut dict = Dictionary::new();
+    dict.set("N", 1);
+    dict.set("First", index.len() as i64);
+    let wrapped = Stream::new(dict, [index.as_bytes(), body].concat());
+    let mut objects = ObjectStream::new(&wrapped).ok()?.objects;
+    match objects.remove(&(id, 0))? {
+        Object::Dictionary(dict) => Some(dict),
+        _ => None,
+    }
+}
+
+fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
+}
+
 /// Whether lopdf decrypted any stream with a crypt filter other than its own.
 /// A file that was not encrypted was not decrypted, so nothing changed.
 /// Object streams are never written (lopdf saves their objects one by one).
-fn has_stream_decrypted_with_wrong_filter(doc: &Document) -> bool {
+fn has_stream_decrypted_with_wrong_filter(
+    doc: &Document,
+    none_filters: &BTreeSet<Vec<u8>>,
+) -> bool {
     let Some(state) = doc.encryption_state.as_ref() else {
         return false;
     };
@@ -121,7 +184,7 @@ fn has_stream_decrypted_with_wrong_filter(doc: &Document) -> bool {
         .values()
         .filter_map(|object| object.as_stream().ok())
         .filter(|stream| !stream.dict.has_type(b"ObjStm"))
-        .any(|stream| decrypted_with_wrong_filter(stream, state))
+        .any(|stream| decrypted_with_wrong_filter(stream, state, none_filters))
 }
 
 /// Whether an object stream the file still uses has a `/Crypt` filter. lopdf
@@ -189,11 +252,16 @@ fn default_stream_method(state: &EncryptionState) -> Option<&[u8]> {
 }
 
 /// The method a `/Crypt` parameter dictionary asks for: Identity when it
-/// names none (a null entry is an absent one). `None` for an indirect name,
-/// which is not followed.
-fn named_method<'a>(state: &'a EncryptionState, params: &Dictionary) -> Option<&'a [u8]> {
+/// names none (a null entry is an absent one) or names a `/None` filter.
+/// `None` for an indirect name, which is not followed.
+fn named_method<'a>(
+    state: &'a EncryptionState,
+    none_filters: &BTreeSet<Vec<u8>>,
+    params: &Dictionary,
+) -> Option<&'a [u8]> {
     match params.get(b"Name") {
         Err(_) | Ok(Object::Null) => Some(IDENTITY),
+        Ok(Object::Name(name)) if none_filters.contains(name) => Some(IDENTITY),
         Ok(Object::Name(name)) => filter_method(state, name),
         Ok(_) => None,
     }
@@ -201,7 +269,11 @@ fn named_method<'a>(state: &'a EncryptionState, params: &Dictionary) -> Option<&
 
 /// Whether lopdf left this stream decrypted with another method than its
 /// `/Crypt` filter asks for (or one this can't resolve, as a reference).
-fn decrypted_with_wrong_filter(stream: &Stream, state: &EncryptionState) -> bool {
+fn decrypted_with_wrong_filter(
+    stream: &Stream,
+    state: &EncryptionState,
+    none_filters: &BTreeSet<Vec<u8>>,
+) -> bool {
     let Ok(filters) = stream.filters() else {
         return false;
     };
@@ -213,14 +285,14 @@ fn decrypted_with_wrong_filter(stream: &Stream, state: &EncryptionState) -> bool
         // The form lopdf reads, on a stream it decrypts, unless the name is
         // indirect: lopdf reads that as Identity.
         Ok(Object::Dictionary(params)) if decrypts => {
-            return named_method(state, params).is_none();
+            return named_method(state, none_filters, params).is_none();
         }
-        Ok(Object::Dictionary(params)) => named_method(state, params),
+        Ok(Object::Dictionary(params)) => named_method(state, none_filters, params),
         // No parameters for the crypt filter (or null ones) means Identity.
         Err(_) | Ok(Object::Null) => Some(IDENTITY),
         Ok(Object::Array(params)) => match params.get(index) {
             None | Some(Object::Null) => Some(IDENTITY),
-            Some(Object::Dictionary(params)) => named_method(state, params),
+            Some(Object::Dictionary(params)) => named_method(state, none_filters, params),
             Some(_) => None,
         },
         Ok(_) => None,
@@ -253,6 +325,15 @@ mod tests {
     const AES_128: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/aes-128.pdf");
     const AES_256: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/aes-256-objstm.pdf");
     const LOCKED: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/locked.pdf");
+
+    /// [`decrypted_with_wrong_filter`] in a file with no `/None` filter.
+    fn flagged(stream: &Stream, state: &EncryptionState) -> bool {
+        decrypted_with_wrong_filter(stream, state, &BTreeSet::new())
+    }
+
+    fn has_flagged_stream(doc: &Document) -> bool {
+        has_stream_decrypted_with_wrong_filter(doc, &BTreeSet::new())
+    }
 
     /// The decoded content stream of page 1, as text.
     fn page_one_content(pdf: &[u8]) -> String {
@@ -368,7 +449,7 @@ mod tests {
             crypt_stream(in_array(Object::Null)),
             bare,
         ] {
-            assert!(decrypted_with_wrong_filter(&stream, &std_cf));
+            assert!(flagged(&stream, &std_cf));
         }
         // A name missing from /CF, and references, are not resolved.
         for params in [
@@ -376,15 +457,12 @@ mod tests {
             Object::Reference((9, 0)),
             indirect_name(),
         ] {
-            assert!(decrypted_with_wrong_filter(&crypt_stream(params), &std_cf));
+            assert!(flagged(&crypt_stream(params), &std_cf));
         }
         // Named in an array, but lopdf applies the Identity default.
         let identity_default = v4(vec![("StdCF", rc4())], "Identity");
         for params in [in_array(named("StdCF")), indirect_name()] {
-            assert!(decrypted_with_wrong_filter(
-                &crypt_stream(params),
-                &identity_default
-            ));
+            assert!(flagged(&crypt_stream(params), &identity_default));
         }
     }
 
@@ -392,22 +470,19 @@ mod tests {
     fn passes_a_stream_lopdf_decrypts_as_its_own_filter_would() {
         let std_cf = v4(vec![("StdCF", rc4()), ("AlsoRc4", rc4())], "StdCF");
         // The form lopdf reads.
-        assert!(!decrypted_with_wrong_filter(
-            &crypt_stream(named("Identity")),
-            &std_cf
-        ));
+        assert!(!flagged(&crypt_stream(named("Identity")), &std_cf));
         // Another form, naming the default, or a filter that runs the same way.
         for params in [in_array(named("StdCF")), in_array(named("AlsoRc4"))] {
-            assert!(!decrypted_with_wrong_filter(&crypt_stream(params), &std_cf));
+            assert!(!flagged(&crypt_stream(params), &std_cf));
         }
         let identity_default = v4(vec![("StdCF", rc4())], "Identity");
-        assert!(!decrypted_with_wrong_filter(
+        assert!(!flagged(
             &crypt_stream(in_array(Object::Null)),
             &identity_default
         ));
         // A default with no /CFM changes nothing, as Identity doesn't.
         let clear_default = v4(vec![("StdCF", rc4()), ("ClearCF", clear())], "ClearCF");
-        assert!(!decrypted_with_wrong_filter(
+        assert!(!flagged(
             &crypt_stream(in_array(named("Identity"))),
             &clear_default
         ));
@@ -417,17 +492,11 @@ mod tests {
     fn resolves_an_explicit_empty_name_through_cf() {
         // `/Name /` is a name like any other; only an empty default means Identity.
         let empty_rc4 = v4(vec![("", rc4())], "Identity");
-        assert!(decrypted_with_wrong_filter(
-            &crypt_stream(in_array(named(""))),
-            &empty_rc4
-        ));
+        assert!(flagged(&crypt_stream(in_array(named(""))), &empty_rc4));
         let undeclared = v4(vec![("StdCF", rc4())], "Identity");
-        assert!(decrypted_with_wrong_filter(
-            &crypt_stream(in_array(named(""))),
-            &undeclared
-        ));
+        assert!(flagged(&crypt_stream(in_array(named(""))), &undeclared));
         let empty_default = v4(vec![("StdCF", rc4())], "");
-        assert!(!decrypted_with_wrong_filter(
+        assert!(!flagged(
             &crypt_stream(in_array(Object::Null)),
             &empty_default
         ));
@@ -442,7 +511,7 @@ mod tests {
             stream.dict.set("Type", Object::Name(b"Metadata".to_vec()));
             stream
         };
-        assert!(decrypted_with_wrong_filter(
+        assert!(flagged(
             &metadata(in_array(named("StdCF"))),
             &clear_metadata
         ));
@@ -455,10 +524,7 @@ mod tests {
             Object::Dictionary(null_name.clone()),
             in_array(Object::Dictionary(null_name)),
         ] {
-            assert!(!decrypted_with_wrong_filter(
-                &metadata(params),
-                &clear_metadata
-            ));
+            assert!(!flagged(&metadata(params), &clear_metadata));
         }
     }
 
@@ -468,10 +534,7 @@ mod tests {
         let std_cf = v4(vec![("StdCF", rc4())], "StdCF");
         let mut dict = Dictionary::new();
         dict.set("Name", Object::Reference((9, 0)));
-        assert!(decrypted_with_wrong_filter(
-            &crypt_stream(Object::Dictionary(dict)),
-            &std_cf
-        ));
+        assert!(flagged(&crypt_stream(Object::Dictionary(dict)), &std_cf));
     }
 
     #[test]
@@ -531,9 +594,9 @@ mod tests {
     fn flags_a_crypt_filter_below_v4() {
         // RC4-128 is V2: no crypt filters, so RC4 is applied whatever a stream names.
         let mut doc = Document::load_mem(RC4_128).unwrap();
-        assert!(!has_stream_decrypted_with_wrong_filter(&doc));
+        assert!(!has_flagged_stream(&doc));
         doc.add_object(crypt_stream(in_array(named("Identity"))));
-        assert!(has_stream_decrypted_with_wrong_filter(&doc));
+        assert!(has_flagged_stream(&doc));
     }
 
     #[test]
@@ -544,19 +607,19 @@ mod tests {
         let mut objstm = crypt_stream(in_array(named("Identity")));
         objstm.dict.set("Type", Object::Name(b"ObjStm".to_vec()));
         doc.add_object(objstm);
-        assert!(!has_stream_decrypted_with_wrong_filter(&doc));
+        assert!(!has_flagged_stream(&doc));
     }
 
     #[test]
     fn ignores_streams_lopdf_never_decrypts() {
         // AES-128: lopdf decrypted it while loading, with StdCF by default.
         let mut doc = Document::load_mem(AES_128).unwrap();
-        assert!(!has_stream_decrypted_with_wrong_filter(&doc));
+        assert!(!has_flagged_stream(&doc));
         let mut xref = crypt_stream(Object::Null);
         xref.dict.remove(b"DecodeParms");
         xref.dict.set("Type", Object::Name(b"XRef".to_vec()));
         doc.add_object(xref);
-        assert!(!has_stream_decrypted_with_wrong_filter(&doc));
+        assert!(!has_flagged_stream(&doc));
     }
 
     #[test]
@@ -604,6 +667,35 @@ mod tests {
             decrypt(RC4_IDENTITY_ARRAY),
             Err(DecryptError::UnsupportedCryptFilter)
         );
+    }
+
+    /// RC4 by default (V4), with a second filter `/ClearCF` of `/CFM /None`
+    /// that page 1's clear content names in a `/DecodeParms` dictionary.
+    /// pdf.js reads page 1 intact.
+    const RC4_NONE_FILTER: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-filter.pdf");
+
+    #[test]
+    fn leaves_clear_a_stream_that_names_a_none_filter() {
+        let out = decrypt(RC4_NONE_FILTER).unwrap();
+        assert!(!has_encrypt(&out));
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+    }
+
+    #[test]
+    fn treats_a_none_filter_as_identity_but_not_as_the_applied_default() {
+        // lopdf leaves /None filters out of its table, so the state has no ClearCF.
+        let none = BTreeSet::from([b"ClearCF".to_vec()]);
+        let identity_default = v4(vec![("StdCF", rc4())], "Identity");
+        let std_cf = v4(vec![("StdCF", rc4())], "StdCF");
+        let stream = crypt_stream(in_array(named("ClearCF")));
+        assert!(!decrypted_with_wrong_filter(
+            &stream,
+            &identity_default,
+            &none
+        ));
+        // In an array lopdf applies the RC4 default to bytes meant to stay clear.
+        assert!(decrypted_with_wrong_filter(&stream, &std_cf, &none));
     }
 
     #[test]
