@@ -99,7 +99,7 @@ The harness is a throwaway project in the session scratchpad. It is not committe
 | B, 0.57.0 | WebKit | as for Chromium (codicon loaded) | `style-src-attr` 89, `style-src-elem` 7 |
 
 - **Workers:** `page.workers()` under A showed `ew-*.js` once and `tw-*.js` twice, all same-origin. The second TS worker belongs to the `javascript` output pane, which is what ADR-0033 Decision 3 tells the bridge to avoid.
-- **Network:** no request left the origin.
+- **Network:** no request left the origin during load and emit, the only steps whose requests were listed. The other steps were checked for violations only, and `connect-src` allows a few off-origin hosts (`huggingface.co`, `cloudflareinsights.com`), so a request to one of them would not show as a violation. See Open question 5.
 
 ## Findings
 

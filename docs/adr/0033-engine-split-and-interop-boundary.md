@@ -663,7 +663,10 @@ the self-hosted Monaco bridge needs from the post-migration CSP
   engine bridges" for Monaco: it is one of them. Our own Rust code still
   does not need the keyword.
 - **Nothing in Decision 6 is needed:** no `'unsafe-eval'`, no wasm, no
-  jsdelivr, no `script-src blob:`, and no request off the origin. The
+  jsdelivr, and no `script-src blob:`. No request left the origin during
+  load and emit, the only steps whose requests were listed; the other
+  steps were checked for violations only, and `connect-src` allows a few
+  hosts, so the bridge PR's journey confirms the rest. The
   codicon font stays inlined as `data:` (Decision 3), which `font-src`
   already allows.
 - **The Cutover item stands as written** in Consequences: once Monaco is
