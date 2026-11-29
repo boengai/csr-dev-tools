@@ -2,6 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
+- **Amended:** 2026-11-29. The Typst preview was checked: its SVG carries
+  no `<style>` and no `style` attribute, so it needs no `'unsafe-inline'`.
+  See [the amendment](#amendment-2026-11-29-the-typst-preview).
 
 ## Context
 
@@ -78,7 +81,9 @@ Tool in the Dioxus build is made from. It was decided in conversation on
     - the markup pane, where mermaid's SVG carries its own `<style>`
       and SVG Viewer shows user SVG, written with `innerHTML` after
       DOMPurify;
-    - possibly the Typst SVG preview, which was not checked.
+    - possibly the Typst SVG preview, which was not checked. (Checked
+      since: it does not. See
+      [the amendment](#amendment-2026-11-29-the-typst-preview).)
 
     The other CSS playgrounds set style properties, so they don't need
     it. The grep covered `src/` only, not the engine libraries.
@@ -411,8 +416,9 @@ are already CSS and carry over unchanged.
   stylesheet** (`CSSStyleSheet` with `replaceSync`, added through
   `adoptedStyleSheets`), not a `<style>` element.
 - **What still needs `'unsafe-inline'`:**
-  - the panes that show user content: the markup pane, and the Typst
-    preview if its SVG carries a `<style>`;
+  - the pane that shows user content: the markup pane. The Typst
+    preview does not need it (see
+    [the amendment](#amendment-2026-11-29-the-typst-preview));
   - possibly the engine bridges ADR-0033 keeps. Monaco injects `<style>`
     elements; CodeMirror and mermaid's own injection were not checked.
 
@@ -502,7 +508,10 @@ are already CSS and carry over unchanged.
     the sheet;
   - that moving the toast list into the toast host loses no
     announcement;
-  - whether the Typst SVG preview's markup carries a `<style>`;
+  - in the Typst worker's PR
+    ([#213](https://github.com/boengai/csr-dev-tools/issues/213)), that
+    its own wasm output has no `<style>` and no `style` attribute (see
+    [the amendment](#amendment-2026-11-29-the-typst-preview));
   - that the modal frame can cancel the dialog's `cancel` event to run its
     exit on Escape, and copes with a native `close` that arrives before
     the timeout.
@@ -514,3 +523,77 @@ are already CSS and carry over unchanged.
 - CSS anchor positioning becomes Baseline. It would replace the flip and
   shift code.
 - Dioxus 0.8 ships a stable release (ADR-0031).
+
+## Amendment, 2026-11-29: the Typst preview
+
+[Issue 76](https://github.com/boengai/csr-dev-tools/issues/76) asked
+whether the Typst SVG preview (`PdfSvgPreview`, in html-to-pdf and
+markdown-to-pdf) needs `style-src 'unsafe-inline'` under the
+post-migration CSP. It does not. The facts were gathered on 2026-11-29 by
+reading the `typst-svg` 0.14.2 source and the `pdf` crate on `main`, and by
+running the crate's output in Chrome. The notes themselves are not kept
+in the repo.
+
+**What the preview is.** `PdfSvgPreview` writes each page's SVG string
+into the document with `innerHTML`, so the page CSP applies to it. The
+strings come from `typst_svg::svg` per page (`wasm/crates/pdf/src/compile.rs`),
+not `svg_html_frame`.
+
+**What the SVG holds.**
+
+- `typst-svg` 0.14.2 never writes a `<style>` element, `@font-face`,
+  `<script>`, `<foreignObject>`, `<text>` or an `on*` attribute.
+- It writes a `style` attribute in two places only:
+  - the root `<svg>` from `svg_html_frame`, which the crate does not call;
+  - an `<image>` with explicit scaling, which the crate cannot reach,
+    because `md_to_typst` drops images and raw HTML and the compile world
+    serves no files.
+- Every glyph is an outline `<path>` drawn with `<use>`. The six bundled
+  fonts have no colour or bitmap tables (`SVG `, `COLR`, `CBDT`, `sbix`,
+  `EBDT`), so no glyph becomes a `data:` image.
+- Colour and stroke are presentation attributes.
+
+**Verified.** A native build of the crate, against the repo's lockfile,
+compiled a Markdown file holding every construct the crate handles,
+including links, an image, raw HTML with `style`, `onclick` and
+`<script>`, CJK and emoji text, and highlighted code. The four pages,
+written with `innerHTML` in Chrome, had no `<style>`, `style`, `<script>`,
+`<foreignObject>`, `<image>` or `on*` attribute. They raised no
+`securitypolicyviolation` under the post-migration CSP, and none with
+`'unsafe-inline'` removed from `style-src`. A control SVG with a `<style>`
+and a `style` attribute raised two violations under the strict policy,
+so the probe does detect them.
+
+**Decision.**
+
+- The Typst preview stays inline, written as today. The CSP is unchanged.
+- It is not on section 11's list of what still needs `'unsafe-inline'`.
+  Only the markup pane is (and possibly the engine bridges).
+- The preview is not moved into an `<img src="blob:…">`. Its links would
+  stop working, and `typst-svg` escapes only the quote character in
+  attribute values, so a link URL holding `&` or `<` makes the page
+  invalid XML. In Chrome such an image fails to load.
+
+**A link finding, outside `style-src`.** Typst copies a link's URL into
+an SVG `<a href>` unchanged, so `[x](javascript:alert(1))` becomes a
+`javascript:` link. Clicking it raises a `script-src-elem` violation;
+the script does not run, because `script-src` has no `'unsafe-inline'`
+on `main` either. No journey clicks such a link, so no gate trips on it.
+Filtering link schemes in `md_to_typst` is filed against `main` as
+[#254](https://github.com/boengai/csr-dev-tools/issues/254), so the React
+and Dioxus output stay the same.
+
+**What this rests on.** Re-check when any of these change:
+
+- `typst-svg` moves off 0.14.2, or the crate calls an entry point other
+  than `typst_svg::svg`;
+- images reach Typst (the `<image>` `style` attribute and `data:` URIs);
+- a bundled font gains a colour or bitmap table (emoji fonts do).
+
+Only Chrome ran the probe, and the build was native, not the wasm worker.
+The CSP fixture cannot catch a style that creeps in later, because
+`style-src` still allows `'unsafe-inline'`. So the Typst worker's PR
+([#213](https://github.com/boengai/csr-dev-tools/issues/213)) adds a test
+over the worker's own wasm output: no `<style`, `style=`, `<script`,
+`<foreignObject` or `on*=` in any page. That test, not the CSP journey,
+keeps this decision true across Typst upgrades.

@@ -95,7 +95,7 @@ notes themselves are not kept in the repo.
 | `pdf-lib`, image to PDF | `krilla`, already in the `pdf` crate's tree |
 | `react-image-crop` | a hand-built Dioxus component |
 | `@dnd-kit/*` | a hand-built sortable grid, not `dioxus-dnd` (ADR-0031's "own primitives" condition) |
-| `@xyflow/react` | a hand-built graph canvas for db-diagram, with no trial, as its own build issue. `@xyflow/system` is the fallback only if a written bar for pan and zoom feel fails |
+| `@xyflow/react` | a hand-built graph canvas for db-diagram, with no trial, as its own build issue. `@xyflow/system` is the fallback only if a written bar for pan and zoom feel fails. The contract, the bar and the slicing are in [ADR-0039](0039-db-diagram-canvas-is-hand-built.md) |
 | `@huggingface/transformers` and ONNX Runtime (background removal) | `tract-onnx` running MODNet fp32 in a Rust worker. The tract trial (#44) passed, under a memory condition (see [the amendment](#amendment-2026-11-28-the-tract-trial)) |
 
 **Kept as JavaScript, behind the boundary below:**
@@ -704,6 +704,21 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   would halve the download and remove the worry about room under the
   limit, but nobody has tested it, so it stays a revisit trigger (see
   "Revisit when").
+
+## Amendment, 2026-11-29: shipping worker packages
+
+[Issue 78](https://github.com/boengai/csr-dev-tools/issues/78) settled how
+worker packages are built, named, fetched and byte-checked:
+[ADR-0040](0040-shipping-worker-packages.md).
+
+- **Decision 2:** besides the loader shim and the regex worker, the one
+  other non-library JS we write is the worker entry template,
+  `scripts/dioxus/worker-entry.template.js`. It is a build input, not
+  bridge code, and it lives outside `crates/bridges/js/`. The build
+  generates one `entry.js` from it into each Rust worker package.
+- **Decision 4:** Rust workers are built by `scripts/dioxus/build-workers.ts`
+  before `dx` and shipped as folder assets. The regex worker is one more
+  entry in Decision 3's Vite library build. Neither is early-fetched.
 
 ## Amendment, 2026-11-29: Monaco under the post-migration CSP
 
