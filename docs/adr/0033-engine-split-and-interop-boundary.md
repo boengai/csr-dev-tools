@@ -10,6 +10,10 @@
   tract replaces transformers.js. The ONNX Runtime exception ends when
   background-remover's port ships. See
   [its amendment](#amendment-2026-11-28-the-tract-trial).
+- **Amended:** 2026-11-29. background-remover self-hosts the MODNet model,
+  pinned by sha256, so the Hugging Face hosts leave `connect-src` when its
+  port ships. See
+  [its amendment](#amendment-2026-11-29-the-background-removal-model-is-self-hosted).
 
 ## Context
 
@@ -446,7 +450,10 @@ this check belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
       Monaco is the only user of `worker-src blob:`.
     - **When background-remover's port ships, which ends the ONNX Runtime
       exception:** `script-src blob:`, and the jsdelivr entries in
-      `script-src` and `connect-src` that Monaco does not need.
+      `script-src` and `connect-src` that Monaco does not need. Also
+      `https://huggingface.co https://*.huggingface.co https://*.hf.co`
+      in `connect-src`, since the port serves the model itself (see
+      [the hosting amendment](#amendment-2026-11-29-the-background-removal-model-is-self-hosted)).
     - **Once `ajv` is gone and the background-remover journey passes
       without it (Decision 6):** `'unsafe-eval'`.
     - **Depending on how the port reads data URIs:** `connect-src data:`.
@@ -456,10 +463,6 @@ this check belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
   - **[#24](https://github.com/boengai/csr-dev-tools/issues/24):** the
     playground's e2e rework, including its silent `if (m)` guard, and
     adding the playground to the perf pages.
-  - **The background-remover hard-tool decision:** whether to self-host
-    the MODNet model. This also decides the `huggingface.co` entries in
-    `connect-src`. The trial found no case for changing its dtype (see
-    [the tract amendment](#amendment-2026-11-28-the-tract-trial)).
   - **The byte check in [#25](https://github.com/boengai/csr-dev-tools/issues/25):**
     a ceiling for each bridge and worker file. The
     planned check skips requests made inside workers.
@@ -602,7 +605,8 @@ on in #44, so it replaces transformers.js and ONNX Runtime
   q8 masks score 5.4–43.1 dB against fp32 and visibly lose foreground.
 - **Self-hosting is possible.** The fp32 model is 25,888,640 bytes, which
   is 325,760 under the Pages per-file limit. Whether to self-host stays
-  with the background-remover decision.
+  with the background-remover decision (decided in
+  [the hosting amendment](#amendment-2026-11-29-the-background-removal-model-is-self-hosted)).
 - **`'unsafe-eval'`:**
   - **Today's journey:** the React journey passes under the shipped CSP
     without `'unsafe-eval'`. ONNX Runtime's embind `Function(…)` was
@@ -618,6 +622,76 @@ on in #44, so it replaces transformers.js and ONNX Runtime
     as an absolute limit.
   - The bad-input cases ran in Node, on the same wasm build.
   - Cold start was measured on the vite dev server.
+
+## Amendment, 2026-11-29: the background-removal model is self-hosted
+
+[Issue 79](https://github.com/boengai/csr-dev-tools/issues/79) settled the
+hand-off that this ADR's Consequences and the tract amendment left open.
+On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
+`resolve/main` with no revision, so the bytes can change under us, and
+`connect-src` allows three Hugging Face hosts only for that fetch.
+
+- **The port self-hosts the model.** Hugging Face's
+  `onnx/model.onnx` (fp32) is served from our own origin.
+  - **Why:** no third party sees the visitor's request, which matches the
+    README's privacy and offline claims; no Hugging Face outage or rate
+    limit can break the Tool; and `connect-src` loses three wildcard
+    hosts.
+  - **What it costs:** a 25,888,640-byte file in every deploy (Pages
+    uploads only changed files), 325,760 bytes of room under the 25 MiB
+    per-file limit, and the licence duty below.
+- **The bytes are pinned.**
+  - **The pin:** revision `fa2fa546052fba4c08921230a26cc69a333fca12`, with
+    sha256
+    `07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`,
+    the file the tract trial judged.
+  - **The test:** a native test in the Tool crate reads the committed file
+    from disk and checks it against the pinned sha256, kept as a `const`
+    in the crate. Reading it at run time keeps the file out of the test
+    binary.
+  - **Changing it:** moving the pin is a PR that updates the file, the
+    `const` and this section together.
+- **The file is committed** as a plain git file under
+  `crates/tools/background-remover/assets/`, inside the `port` PR's own
+  paths, as `wasm/crates/pdf/assets/fonts/` already does for fonts.
+  - Git LFS was not chosen, because every checkout would need LFS and it
+    has bandwidth quotas.
+  - Downloading the file at build time was not chosen either, because it
+    keeps the Hugging Face dependency in every build.
+- **The licence travels with it.** The model is Apache-2.0, as is upstream
+  [MODNet](https://github.com/ZHKKKe/MODNet). The licence text sits beside
+  the model under `assets/LICENSES/`, naming `Xenova/modnet` and MODNet.
+  It is served in the build next to the model. A README credit line
+  follows at cutover, since no `develop` PR kind may change the README
+  (`docs/quality/gates.md` → PR kinds).
+- **There is no fallback to Hugging Face.** If our copy fails to load or
+  parse, the Tool shows an error. The worker does not re-hash the model,
+  because it is served from our origin under a content-hashed name, and
+  corrupt bytes already fail tract's parse.
+- **Caching:**
+  - The worker keeps the model in Cache Storage, keyed by its
+    content-hashed URL, and deletes older model entries when it stores a
+    new one.
+  - Once its own copy is stored, it deletes transformers.js's
+    `transformers-cache`, about 26 MB that the React Tool left behind. A
+    rollback to React then downloads the model once more, which is slower
+    but still safe.
+- **A gate for the Pages limit.**
+  [#240](https://github.com/boengai/csr-dev-tools/issues/240), a `gates`
+  PR that blocks the port, fails the build when any file in `dist-dioxus`
+  is over 25 MiB, with a must-fail fixture. Today nothing checks the
+  limit. The model gets no brotli ceiling row, because its pin already
+  fixes its size. The same PR removes the three Hugging Face hosts from
+  the post-migration CSP (`docs/quality/post-migration-csp.txt`), so the
+  port's journey proves it makes no Hugging Face request.
+- **React on `main` is unchanged.** `main` is frozen, so the React Tool
+  keeps its unpinned Hugging Face fetch until cutover. The hosts leave
+  the shipped CSP in the Cutover item above.
+- **No dtype change.** The published `model_fp16.onnx` (12,984,781 bytes)
+  would halve the download and remove the worry about room under the
+  limit, but nobody has tested it. It would need its own trial against the
+  45 dB fidelity bar and the 1.25× latency bar, and the latency margin is
+  already thin. It stays a revisit trigger.
 
 ## Revisit when
 
@@ -639,5 +713,10 @@ on in #44, so it replaces transformers.js and ONNX Runtime
   3.
 - A tract release keeps H and W symbolic through MODNet's `Resize`, or
   loads the published q8 model.
-- `Xenova/modnet`'s `model.onnx` changes, which means checking it again
-  against the Pages per-file limit before self-hosting.
+- We choose to move the model's pin, for example because `Xenova/modnet`
+  publishes a fixed `model.onnx`. The new file must fit the Pages per-file
+  limit (the gate in #240 checks it) and pass the tract trial's fidelity
+  and latency bars again.
+- Someone wants a smaller download. `model_fp16.onnx` (about half the size)
+  would need a trial against the 45 dB and 1.25× bars, and that trial
+  would also check whether tract loads it.
