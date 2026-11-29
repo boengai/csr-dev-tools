@@ -626,7 +626,7 @@ on in #44, so it replaces transformers.js and ONNX Runtime
 
 [Issue 77](https://github.com/boengai/csr-dev-tools/issues/77) asked what
 the self-hosted Monaco bridge needs from the post-migration CSP
-([write-up](../research/0077-monaco-under-post-migration-csp.md)).
+([write-up](../research/monaco-under-post-migration-csp.md)).
 
 - **No CSP change.** Self-hosted Monaco 0.55.1, 0.57.0 and 0.58.0 ran the
   playground journey with zero violations under
@@ -635,8 +635,8 @@ the self-hosted Monaco bridge needs from the post-migration CSP
   - inside the workers, in Chromium only. WebKit reports no violations
     inside workers, so its clean result there proves nothing.
 
-  Firefox was not run; its Playwright build would not launch on the trial
-  machine.
+  Firefox was not run; its Playwright build would not launch on the
+  test machine.
 - **The version stays 0.55.1.** It passes the CSP check in 6, which is
   the condition Decision 3 set.
 - **The bridge must create both workers through
@@ -658,7 +658,7 @@ the self-hosted Monaco bridge needs from the post-migration CSP
   does not need the keyword.
 - **Nothing in Decision 6 is needed:** no `'unsafe-eval'`, no wasm, no
   jsdelivr, no `script-src blob:`, and no request off the origin. The
-  codicon font loads from `'self'` or as `data:`, which `font-src`
+  codicon font stays inlined as `data:` (Decision 3), which `font-src`
   already allows.
 - **The Cutover item stands as written** in Consequences: once Monaco is
   self-hosted, its jsdelivr entries and `worker-src blob:` go, and
@@ -668,7 +668,7 @@ the self-hosted Monaco bridge needs from the post-migration CSP
   worker-side channel (a report endpoint in `serve-dioxus.mjs`, say)
   belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
   Until it does, the bridge's clean worker result is a Chromium result.
-- **Caveat:** the trial was a code-split Vite app, not the single-file
+- **Caveat:** the test harness was a code-split Vite app, not the single-file
   bridge served by `dx`. The directives involved are all `'self'`, but
   the bridge PR's own CSP run is the proof.
 

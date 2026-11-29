@@ -1,12 +1,12 @@
-# Research 0077: Can self-hosted Monaco run under the post-migration CSP?
+# Can self-hosted Monaco run under the post-migration CSP?
 
 - **Issue:** [#77](https://github.com/boengai/csr-dev-tools/issues/77). It blocks [#217](https://github.com/boengai/csr-dev-tools/issues/217) (`bridge(monaco)`) and [#218](https://github.com/boengai/csr-dev-tools/issues/218) (`port(typescript-playground)`).
 - **Date:** 2026-11-29.
 - **Inputs:**
-  - [ADR-0033](https://github.com/boengai/csr-dev-tools/blob/develop/docs/adr/0033-engine-split-and-interop-boundary.md): Decision 3, Decision 6 and Consequences.
-  - [ADR-0034 §11](https://github.com/boengai/csr-dev-tools/blob/develop/docs/adr/0034-ui-foundation-on-the-platform.md).
-  - [`docs/quality/post-migration-csp.txt`](https://github.com/boengai/csr-dev-tools/blob/develop/docs/quality/post-migration-csp.txt).
-  - [`docs/quality/gates.md` → CSP](https://github.com/boengai/csr-dev-tools/blob/develop/docs/quality/gates.md).
+  - [ADR-0033](../adr/0033-engine-split-and-interop-boundary.md): Decision 3, Decision 6 and Consequences.
+  - [ADR-0034 §11](../adr/0034-ui-foundation-on-the-platform.md).
+  - [`docs/quality/post-migration-csp.txt`](../quality/post-migration-csp.txt).
+  - [`docs/quality/gates.md` → CSP](../quality/gates.md#csp).
   - `e2e/typescript-playground.spec.ts`.
 - **Evidence tags:**
   - **[test]** means it was seen in the scratch harness described under [Method](#method).
@@ -264,28 +264,13 @@ The CSP answer is the same for all three.
 
 ## Recommendation
 
-Take **Option 1**. Record it as an amendment to ADR-0033. Its only CSP-facing changes are the bridge conditions. The ADR-0034 §11 line goes from "possibly" to "confirmed" for Monaco.
+Take **Option 1**. Record it as an amendment to ADR-0033. Its only CSP-facing changes are the bridge conditions. The amendment records that Monaco is one of the bridges ADR-0034 §11 calls "possibly" needing `'unsafe-inline'`; ADR-0034 itself is not edited.
 
 **On the version:** ADR-0033 Decision 3 prefers 0.55.1 "if it passes the CSP check in 6". It passes, so the condition is met and 0.55.1 stays the choice. 0.57.x and 0.58.0 pass too, so the fallback is not needed for CSP reasons.
 
-**Draft amendment text** (for the owner to place; no ADR was edited):
+**The amendment** is in [ADR-0033](../adr/0033-engine-split-and-interop-boundary.md#amendment-2026-11-29-monaco-under-the-post-migration-csp).
 
-> **Amendment, 2026-11-29: Monaco under the post-migration CSP (#77).**
->
-> Self-hosted Monaco 0.55.1, 0.57.0 and 0.58.0 ran the playground journey with zero violations under `post-migration-csp.txt` unchanged: on the page in Chromium and WebKit, and inside the workers in Chromium (WebKit does not report violations inside workers). See `docs/research/0077-monaco-under-post-migration-csp.md`.
->
-> 0.55.1 therefore meets Decision 3's condition ("if it passes the CSP check in 6") and stays the preferred version.
->
-> The Monaco bridge must:
->
-> - create `editor.worker` and `ts.worker` only through `MonacoEnvironment.getWorker`, returning `new Worker(url, { type: 'module' })` with `asset!()` URLs. It must never use `getWorkerUrl`, because from 0.57.0 that wraps the URL in a `blob:` worker. 0.56 was not checked. It must never leave the hook unset.
-> - set `MonacoEnvironment` before the Monaco module evaluates.
->
-> `style-src 'unsafe-inline'` is required by Monaco, both for `<style>` and for `style` attributes. Monaco has no nonce hook, and a nonce cannot cover attributes, so ADR-0034 §11's "possibly the engine bridges" is confirmed for Monaco.
->
-> The CSP gate does not see violations inside workers (WebKit reports none at all). The Monaco journey's clean result in workers is a Chromium result.
-
-**Proposed issue updates** (for the owner; no issue was edited):
+**Issue updates** (made on the issues when the amendment's PR opened):
 
 - **#217 `bridge(monaco)`.** Add to Notes:
   - workers via `getWorker` only, as above;
