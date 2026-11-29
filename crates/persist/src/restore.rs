@@ -13,7 +13,7 @@ pub(crate) fn restore<T: Serialize + DeserializeOwned + Default>(
     let default = serde_json::to_value(T::default()).unwrap_or_default();
     let decodes = |bag| T::deserialize::<Value>(bag).is_ok();
     stored
-        .and_then(|stored| keep_decodable(lay_over(stored, &default), Some(&default), &decodes))
+        .map(|stored| keep_or_default(lay_over(stored, &default), &default, &decodes))
         .and_then(|bag| Some((T::deserialize(&bag).ok()?, bag)))
         .unwrap_or_else(|| (T::default(), default))
 }
@@ -80,7 +80,10 @@ fn keep_decodable(
                     bag.insert(name.clone(), field);
                     decodes(Value::Object(bag))
                 };
-                let field = keep_decodable(field, own, &alone).or_else(|| own.cloned());
+                let field = match own {
+                    Some(own) => Some(keep_or_default(field, own, &alone)),
+                    None => keep_decodable(field, None, &alone),
+                };
                 field.map(|field| (name, field))
             });
             Value::Object(fields.collect())
@@ -98,4 +101,41 @@ fn keep_decodable(
         _ => return None,
     };
     decodes(repaired.clone()).then_some(repaired)
+}
+
+/// `part` as [`keep_decodable`] repairs it, for a place that has a default to
+/// fall back to.
+fn keep_or_default(part: Value, default: &Value, decodes: &dyn Fn(Value) -> bool) -> Value {
+    keep_decodable(part.clone(), Some(default), decodes)
+        .unwrap_or_else(|| reset(part, default, decodes))
+}
+
+/// `default` in place of `stored`, which was laid over it. A bag keeps its
+/// stored order and, at every depth, the fields the default does not name, as
+/// React's `{ ...fields, ...declared }` does. The type may still name one, an
+/// optional field: it stays only if the bag decodes with it.
+fn reset(stored: Value, default: &Value, decodes: &dyn Fn(Value) -> bool) -> Value {
+    let (Value::Object(stored), Value::Object(default)) = (stored, default) else {
+        return default.clone();
+    };
+    let mut bag = default.clone();
+    for (name, part) in &stored {
+        let alone = |part| {
+            let mut with = bag.clone();
+            with.insert(name.clone(), part);
+            decodes(Value::Object(with))
+        };
+        let part = match default.get(name) {
+            Some(own) => reset(part.clone(), own, &alone),
+            None => part.clone(),
+        };
+        if alone(part.clone()) {
+            bag.insert(name.clone(), part);
+        }
+    }
+    let kept = stored.into_iter();
+    Value::Object(
+        kept.filter_map(|(name, _)| bag.remove_entry(&name))
+            .collect(),
+    )
 }
