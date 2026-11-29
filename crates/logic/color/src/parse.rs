@@ -329,9 +329,12 @@ mod tests {
 
     #[test]
     fn parse_hex_invalid() {
-        assert!(parse_hex("#invalid").is_err());
-        assert!(parse_hex("#12345").is_err());
-        assert!(parse_hex("#ff000080").is_err());
+        for input in ["#invalid", "#12345", "#ff000080"] {
+            assert_eq!(
+                parse_hex(input).unwrap_err(),
+                "Invalid hex color format. Use #111 or #111111"
+            );
+        }
     }
 
     #[test]
@@ -344,9 +347,17 @@ mod tests {
 
     #[test]
     fn parse_rgb_out_of_range() {
-        assert!(parse_rgb("rgb(256, 0, 0)").is_err());
-        assert!(parse_rgb("rgb(0, 256, 0)").is_err());
-        assert!(parse_rgb("rgb(0, 0, 256)").is_err());
+        let cases = [
+            ("rgb(256, 0, 0)", "red"),
+            ("rgb(0, 256, 0)", "green"),
+            ("rgb(0, 0, 256)", "blue"),
+        ];
+        for (input, channel) in cases {
+            assert_eq!(
+                parse_rgb(input).unwrap_err(),
+                format!("Invalid RGB {channel} value: 256. Must be between 0 and 255")
+            );
+        }
     }
 
     #[test]
