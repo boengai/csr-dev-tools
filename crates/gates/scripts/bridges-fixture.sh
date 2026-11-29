@@ -2,7 +2,9 @@
 # Proves the bridge output check fires, through the real parser: check-bridges.sh
 # must fail on crates/gates/fixtures/bridges and report each thing wrong in it,
 # and nothing about the text and URLs that only look like loads. It must also
-# fail on an output that does not parse, and on one that is not there.
+# fail on an output that does not parse, and on one that is not there. Last, it
+# must pass on what the real build (crates/bridges/js/build.ts) writes for two
+# bridges that each import a stylesheet.
 # Usage: crates/gates/scripts/bridges-fixture.sh
 set -uo pipefail
 
@@ -39,6 +41,7 @@ expect_failure "$fixture/out" \
   'fixed string `./templated-import.js`' \
   'new URL(…, import.meta.url) of `./meta-url.js`' \
   'new URL(…, import.meta.url) of `./global-meta-url.js`' \
+  'new URL(…, import.meta.url) of `data:text/plain,rebased`' \
   '1 computed import() (import(`./computed-${name}.js`))' \
   '[bridge-files] bridge-bad.worker.js: is declared' \
   '[bridge-files] undeclared-chunk.js: was emitted' \
@@ -47,8 +50,18 @@ expect_failure "$fixture/out" \
   '[bridge-source] src/bad.ts: imports `undeclared`' \
   '[bridge-source] src/bad.ts: imports `dev-only`' \
   '[bridge-source] src/bad.ts: imports `../../outside`' \
-  '[bridge-source] src/bad.ts: imports `lazy-undeclared`'
-for unwanted in in-a-string other-base.js '`type-only`' '`declared/sub`' '`vite`' '[bridge-output] bridge-clean'; do
+  '[bridge-source] src/bad.ts: imports `lazy-undeclared`' \
+  '[bridge-source] src/bad.ts: bundles files by `import.meta.glob`' \
+  '[bridge-source] src/bad.ts: bundles files by `(import . meta).glob`' \
+  '[bridge-source] src/bad.ts: bundles files by `import.meta.globEager`' \
+  "[bridge-source] src/bad.ts: bundles files by \`import.meta['glob']\`" \
+  '[bridge-source] src/bad.ts: imports `../../outside-url.wasm`' \
+  '[bridge-source] src/bad.ts: bundles files by `new URL(`../../url-template/${n}.js`, import.meta.url)`' \
+  '[bridge-source] src/bad.ts: bundles files by `import(`../../import-template/${n}.js`)`' \
+  "[bridge-source] src/bad.ts: bundles files by \`import(u ? '../../either.js' : v)\`" \
+  "[bridge-source] src/bad.ts: bundles files by \`import('../../joined/' + 'x.js')\`" \
+  "[bridge-source] src/bad.ts: bundles files by \`require('../../required.js')\`"
+for unwanted in in-a-string other-base.js literal-base.js '`type-only`' '`declared/sub`' '`vite`' in-a-string/ 'src/clean.ts' '[bridge-output] bridge-clean'; do
   if grep -qF -- "$unwanted" <<<"$output"; then
     echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
     missing=1
@@ -59,6 +72,24 @@ mkdir "$scratch/broken"
 printf 'export const = ;\n' >"$scratch/broken/bridge-bad.js"
 expect_failure "$scratch/broken" "bridge-bad.js does not parse"
 expect_failure "$scratch/no-such-directory" "no-such-directory"
+
+# Each bridge's stylesheet is named for its bridge. dx's part is stood in for:
+# it ships each output unchanged under a hashed name.
+styled="$fixture/styled"
+mkdir -p "$scratch/dist/assets"
+if ! (cd "$root" && node crates/bridges/js/build.ts "$styled" "$scratch/styled"); then
+  echo "::error::the bridge build failed on $styled" >&2
+  missing=1
+else
+  for file in "$scratch"/styled/*; do
+    name=${file##*/}
+    cp "$file" "$scratch/dist/assets/${name%.*}-dxh01.${name##*.}"
+  done
+  if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/dist" "$styled" "$scratch/styled"; then
+    echo "::error::the bridge output check failed what the bridge build wrote for $styled" >&2
+    missing=1
+  fi
+fi
 
 [[ $missing -eq 0 ]] && echo "bridge output fixtures: every rule fired, and nothing that only looks like a load."
 exit $missing

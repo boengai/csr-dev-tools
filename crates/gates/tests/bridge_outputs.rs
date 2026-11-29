@@ -190,6 +190,30 @@ fn a_bridge_bundles_only_what_its_package_declares() {
     );
 }
 
+/// Vite bundles files for these with no import in the output for the other
+/// rules to read, so no source may hold one.
+#[test]
+fn a_source_bundles_files_only_by_a_fixed_import() {
+    let mut facts = passing();
+    facts["sources"]["src/probe.ts"] = json!({
+        "expansions": ["import.meta.glob"],
+        "metaUrls": ["./inside.wasm", "../../outside.wasm"]
+    });
+    let findings = check_bridges(&Facts::from_json(&facts.to_string()).unwrap(), &NONE);
+    let named: Vec<(&str, &str)> = findings
+        .iter()
+        .map(|f| (f.rule, f.message.split('`').nth(1).unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        named,
+        vec![
+            ("bridge-source", "../../outside.wasm"),
+            ("bridge-source", "import.meta.glob"),
+        ],
+        "{findings:#?}"
+    );
+}
+
 #[test]
 fn facts_that_are_not_the_reader_s_shape_are_an_error() {
     for part in ["manifest", "dependencies", "sources", "outputs", "shipped"] {

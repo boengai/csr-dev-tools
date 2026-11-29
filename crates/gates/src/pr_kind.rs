@@ -24,6 +24,11 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Whether this is a `bridge(<name>)` PR.
+    pub fn is_bridge(&self) -> bool {
+        matches!(self, Self::Foundation { layer, .. } if layer == "bridge")
+    }
+
     /// The kind as a PR title names it.
     pub fn label(&self) -> String {
         match self {
@@ -176,7 +181,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                         .any(|root| root.trim_end_matches('/') == member)
                 });
             path == APP_MANIFEST
-                || (layer == "bridge" && BRIDGE_PR_FILES.contains(&path))
+                || (kind.is_bridge() && BRIDGE_PR_FILES.contains(&path))
                 || follows_code(path)
                 || adds_own_member
                 || roots.iter().any(|root| path.starts_with(root))

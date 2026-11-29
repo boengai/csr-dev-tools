@@ -207,7 +207,12 @@ fn check_sources(facts: &Facts) -> Vec<Finding> {
     }
     for (file, loads) in &facts.sources {
         let dir = file.rsplit_once('/').map_or("", |(dir, _)| dir);
-        let specifiers = [&loads.imports, &loads.reexports, &loads.fixed_imports];
+        let specifiers = [
+            &loads.imports,
+            &loads.reexports,
+            &loads.fixed_imports,
+            &loads.meta_urls,
+        ];
         for specifier in specifiers.into_iter().flatten() {
             let relative = specifier.starts_with("./") || specifier.starts_with("../");
             let held = if relative {
@@ -225,6 +230,12 @@ fn check_sources(facts: &Facts) -> Vec<Finding> {
                 findings.push(finding("bridge-source", file, message));
             }
         }
+        findings.extend(loads.expansions.iter().map(|written| {
+            let message = format!(
+                "bundles files by `{written}`, which leaves no import to check: use a static `import`, or an `import()` of a URL that Rust hands in"
+            );
+            finding("bridge-source", file, message)
+        }));
     }
     findings
 }

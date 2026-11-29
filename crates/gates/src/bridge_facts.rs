@@ -19,6 +19,9 @@ pub struct Loads {
     pub computed_imports: Vec<String>,
     /// The fixed string of each `new URL('…', import.meta.url)`.
     pub meta_urls: Vec<String>,
+    /// What Vite may turn into files of a bundle, leaving nothing for the lists
+    /// above, as written. Only a source file's are judged.
+    pub expansions: Vec<String>,
 }
 
 /// One bridge of `bridges.json`.
@@ -122,6 +125,7 @@ fn loads(at: &str, fields: &Map<String, Value>, others: &[&str]) -> Result<Loads
             "fixedImports" => &mut loads.fixed_imports,
             "computedImports" => &mut loads.computed_imports,
             "metaUrls" => &mut loads.meta_urls,
+            "expansions" => &mut loads.expansions,
             other if others.contains(&other) => continue,
             other => return Err(format!("{at} holds an unknown `{other}`")),
         };

@@ -29,7 +29,16 @@ const walk = (dir, skip = () => false) => {
 }
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
-const unwrapped = (node) => (node?.type === 'ParenthesizedExpression' ? unwrapped(node.expression) : node)
+// Parentheses and TypeScript's type-only wrappers, none of which change a value.
+const WRAPPERS = new Set([
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSInstantiationExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+])
+const unwrapped = (node) => (WRAPPERS.has(node?.type) ? unwrapped(node.expression) : node)
 
 /** The string a node always is, or undefined when it is computed. */
 const fixedString = (node) => {
@@ -37,6 +46,21 @@ const fixedString = (node) => {
   if (inner?.type === 'Literal' && typeof inner.value === 'string') return inner.value
   if (inner?.type === 'TemplateLiteral' && inner.expressions.length === 0) return inner.quasis[0].value.cooked
   return undefined
+}
+
+/** Whether a node only names a value: a variable, or a property of one. */
+const isName = (node) => {
+  const inner = unwrapped(node)
+  if (inner?.type === 'Identifier' || inner?.type === 'ThisExpression') return true
+  if (inner?.type !== 'MemberExpression' || !isName(inner.object)) return false
+  return !inner.computed || fixedString(inner.property) !== undefined || isName(inner.property)
+}
+
+/** The key a member access on `import.meta` reads: undefined for any other node, null for a computed key. */
+const importMetaKey = (node) => {
+  const object = unwrapped(node.object)
+  if (object?.type !== 'MetaProperty' || object.meta.name !== 'import') return undefined
+  return node.computed ? (fixedString(node.property) ?? null) : node.property.name
 }
 
 const isUrlConstructor = (callee) =>
@@ -50,11 +74,26 @@ const loadsOf = (name, code) => {
   if (errors.length > 0) {
     throw new Error(`${name} does not parse: ${errors.map((error) => error.message).join('; ')}`)
   }
-  const loads = { computedImports: [], fixedImports: [], imports: [], metaUrls: [], reexports: [] }
+  const loads = { computedImports: [], expansions: [], fixedImports: [], imports: [], reexports: [] }
+  const written = (node) => code.slice(node.start, node.end)
+  // What Vite may turn into files of the bundle, leaving nothing for the other
+  // lists: `import.meta.glob`, `require`, and an `import()` or module-relative
+  // `new URL` of anything but a fixed string (listed on its own) or a name.
+  const expands = (node) => loads.expansions.push(written(node))
   const reexport = (node) => {
     if (node.source && node.exportKind !== 'type') loads.reexports.push(node.source.value)
   }
+  // Each `import.meta.url` in the file, and each `new URL` with a base: one is
+  // module-relative when its base holds one of the former. Text
+  // that only spells it, in a string, is no such node. A computed key may be
+  // `url`, so it counts too.
+  const moduleUrls = []
+  const basedUrls = []
   new Visitor({
+    CallExpression: (node) => {
+      const callee = unwrapped(node.callee)
+      if (callee.type === 'Identifier' && callee.name === 'require') expands(node)
+    },
     ExportAllDeclaration: reexport,
     ExportNamedDeclaration: reexport,
     ImportDeclaration: (node) => {
@@ -62,16 +101,31 @@ const loadsOf = (name, code) => {
     },
     ImportExpression: (node) => {
       const target = fixedString(node.source)
-      if (target === undefined) loads.computedImports.push(code.slice(node.start, node.end))
-      else loads.fixedImports.push(target)
+      if (target !== undefined) {
+        loads.fixedImports.push(target)
+        return
+      }
+      loads.computedImports.push(written(node))
+      if (!isName(node.source)) expands(node)
+    },
+    MemberExpression: (node) => {
+      const key = importMetaKey(node)
+      if (key === 'url' || key === null) moduleUrls.push(node)
+      if (key === 'glob' || key === 'globEager') expands(node)
     },
     NewExpression: (node) => {
-      const [first, base] = node.arguments
-      const target = fixedString(first)
-      if (target === undefined || !base || !isUrlConstructor(node.callee)) return
-      if (/\bimport\s*\.\s*meta\b/.test(code.slice(base.start, base.end))) loads.metaUrls.push(target)
+      if (node.arguments.length > 1 && isUrlConstructor(node.callee)) basedUrls.push(node)
     },
   }).visit(program)
+  const holdsModuleUrl = (node) => moduleUrls.some((url) => url.start >= node.start && url.end <= node.end)
+  loads.metaUrls = []
+  for (const node of basedUrls) {
+    const [first, base] = node.arguments
+    if (!holdsModuleUrl(base)) continue
+    const target = fixedString(first)
+    if (target !== undefined) loads.metaUrls.push(target)
+    else if (!isName(first)) expands(node)
+  }
   return loads
 }
 

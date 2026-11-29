@@ -814,7 +814,8 @@ choices, and the gates were built with a probe bridge.
   `pnpm-workspace.yaml` (Decision 2). Its `bridges.json` declares each
   bridge's entry and the exact files it emits, named
   `bridge-<name>[.<part>].<ext>`. `build.ts` makes one Vite library build
-  per bridge, so no two can share a chunk.
+  per bridge, so no two can share a chunk. It names each one's stylesheet
+  `bridge-<name>.css`, since Vite would name them all for the package.
 - **The build hook.** `pnpm dioxus:assets` runs it before every cargo step
   that compiles `platform`, and in each checkout `build-dioxus.sh` builds,
   the base branch's included. The worker build of ADR-0040 §1 joins the
@@ -826,6 +827,13 @@ choices, and the gates were built with a probe bridge.
   what it parsed, and when a bridge's source imports a package its
   `package.json` does not list in `dependencies`, which the licence check
   would not see.
+  - A bridge's source may not hold what Vite bundles without leaving an
+    import to read: `import.meta.glob`, `require`, or an `import()` or
+    `new URL(…, import.meta.url)` of anything but a fixed string or a
+    name. A fixed URL there is held to the same rule as an import.
+- **The lockfile.** React and the bridges share `pnpm-lock.yaml`. A
+  `bridge(<name>)` PR may change only the bridges importer and the entries
+  no other importer reaches (`docs/quality/gates.md` → "PR kinds").
 - **Bytes.** A bridge's row is `bridge:<name>`, the brotli-11 sum of every
   file it ships. A `bridge(<name>)` PR adds that row itself. CodeMirror's
   two bundles are two bridges, `codemirror` and `codemirror-lang`, with a

@@ -32,9 +32,11 @@ pub const CSP_TSCONFIG: &str = "e2e/tsconfig.dioxus.json";
 /// The one file of `platform` that holds each Engine bridge's `asset!()` URL
 /// (ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped").
 pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
+/// pnpm's lockfile, which React's tree and the bridges package share.
+pub const LOCKFILE: &str = "pnpm-lock.yaml";
 /// What a `bridge(<name>)` PR changes outside its crate: the bridge's URL, the
 /// lockfile of the npm packages it declares, and its own row.
-pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, "pnpm-lock.yaml", CEILING_FILE];
+pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, LOCKFILE, CEILING_FILE];
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 
@@ -67,9 +69,7 @@ pub fn is_gate_file(path: &str) -> bool {
 /// Lockfiles and generated files, which the size warning does not count.
 pub fn is_generated(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    matches!(name, "Cargo.lock" | "pnpm-lock.yaml")
-        || path == REGISTRY_GENERATED
-        || path == STYLESHEET
+    matches!(name, "Cargo.lock" | LOCKFILE) || path == REGISTRY_GENERATED || path == STYLESHEET
 }
 
 /// Files that follow any code change, so every kind but `docs` may change
