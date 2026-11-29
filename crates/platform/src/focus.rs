@@ -33,11 +33,15 @@ pub struct FocusReturn {
 impl FocusReturn {
     /// Remembers the focused element. Nothing is remembered when focus is
     /// on `<body>` or on an element that is not HTML, as on `main`.
+    ///
+    /// Call it before `show_modal`, while focus is still on the opener.
+    /// Unlike `useReturnFocus`, it does not skip an element inside the
+    /// dialog, because the dialog does not exist yet.
     pub fn remember() -> Result<Self, Error> {
         #[cfg(target_arch = "wasm32")]
         {
             use wasm_bindgen::JsCast;
-            let document = crate::web::document()?;
+            let document = crate::globals::document()?;
             let element = document
                 .active_element()
                 .and_then(|active| active.dyn_into::<web_sys::HtmlElement>().ok())

@@ -1,6 +1,8 @@
 //! Timers. `std::thread::sleep` and `Instant::now` trap on wasm32, so
 //! waiting goes through here.
 
+use std::time::Duration;
+
 use crate::Error;
 
 /// A pending `setTimeout`. Dropping it before it fires cancels it.
@@ -15,17 +17,18 @@ pub struct Timeout {
 }
 
 impl Timeout {
-    /// Calls `callback` once, after `delay_ms` milliseconds.
-    pub fn start(delay_ms: u32, callback: impl FnOnce() + 'static) -> Result<Self, Error> {
+    /// Calls `callback` once, after `delay`. A delay above `i32::MAX`
+    /// milliseconds (about 24 days) is cut to it, as `setTimeout` takes no more.
+    pub fn start(delay: Duration, callback: impl FnOnce() + 'static) -> Result<Self, Error> {
         #[cfg(target_arch = "wasm32")]
         {
             use wasm_bindgen::JsCast;
             use wasm_bindgen::closure::Closure;
             let callback = Closure::once(callback);
-            let id = crate::web::window()?
+            let id = crate::globals::window()?
                 .set_timeout_with_callback_and_timeout_and_arguments_0(
                     callback.as_ref().unchecked_ref(),
-                    i32::try_from(delay_ms).unwrap_or(i32::MAX),
+                    i32::try_from(delay.as_millis()).unwrap_or(i32::MAX),
                 )
                 .map_err(Error::thrown("setTimeout"))?;
             Ok(Self {
@@ -35,7 +38,7 @@ impl Timeout {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let _ = (delay_ms, callback);
+            let _ = (delay, callback);
             Err(Error::Unsupported)
         }
     }
@@ -57,6 +60,9 @@ mod tests {
 
     #[test]
     fn a_timeout_is_unsupported_on_the_host() {
-        assert!(Timeout::start(10, || {}).is_err_and(|e| e == Error::Unsupported));
+        assert!(
+            Timeout::start(Duration::from_millis(10), || {})
+                .is_err_and(|e| e == Error::Unsupported)
+        );
     }
 }

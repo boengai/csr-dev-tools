@@ -3,7 +3,8 @@ use std::fmt;
 /// Why a platform call did not happen.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// The call needs a browser, and this is the host target.
+    /// There is no browser to call: the host target, or a page with no
+    /// `window`, `document` or `<body>`, or a renderer other than the web.
     Unsupported,
     /// The element is not the kind the call works on, for example
     /// `show_modal` on something other than a `<dialog>`.
@@ -16,7 +17,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unsupported => f.write_str("needs a browser; this is the host target"),
+            Self::Unsupported => f.write_str("no browser to call"),
             Self::WrongElement { expected } => write!(f, "expected {expected}"),
             Self::Browser { call, message } => write!(f, "{call} threw: {message}"),
         }
@@ -46,10 +47,7 @@ mod tests {
 
     #[test]
     fn display_names_the_cause() {
-        assert_eq!(
-            Error::Unsupported.to_string(),
-            "needs a browser; this is the host target"
-        );
+        assert_eq!(Error::Unsupported.to_string(), "no browser to call");
         assert_eq!(
             Error::WrongElement {
                 expected: "a <dialog>"
