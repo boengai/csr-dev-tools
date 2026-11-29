@@ -1,7 +1,9 @@
-# ADR 0039 — db-diagram's canvas is hand-built to a written contract, judged by a frame-time bar
+# ADR 0040 — db-diagram's canvas is hand-built to a written contract, judged by a frame-time bar
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+
+Number 0039 is taken by the worker-packages ADR in [#250](https://github.com/boengai/csr-dev-tools/pull/250).
 
 ## Context
 
