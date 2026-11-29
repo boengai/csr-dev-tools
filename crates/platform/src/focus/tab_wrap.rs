@@ -46,7 +46,7 @@ mod page {
     use web_sys::{Element, HtmlElement, HtmlInputElement, Node};
 
     use crate::Error;
-    use crate::focus::tab_order::{Candidate, Focus, Press, Radio, tab_press};
+    use crate::focus::tab_order::{Candidate, Focus, Press, Radio, State, tab_press};
 
     /// Every element that could be a Tab stop.
     const CANDIDATES: &str = "a[href], button, input, select, textarea, iframe, \
@@ -132,9 +132,11 @@ mod page {
             tab_index: element.tab_index(),
             has_tabindex_attribute: element.has_attribute("tabindex"),
             tabbable_by_default: is_editing_host(element) || has_media_controls(element),
-            reachable: !element.matches(":disabled").unwrap_or(false)
-                && is_shown(element)
-                && !is_inert(container, element),
+            state: State {
+                shown: is_shown(element),
+                disabled: element.matches(":disabled").unwrap_or(false),
+                inert: is_inert(container, element),
+            },
             radio: radio(element, groups),
         }
     }

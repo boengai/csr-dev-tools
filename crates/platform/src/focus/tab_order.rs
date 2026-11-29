@@ -11,10 +11,19 @@ pub(super) struct Candidate {
     /// An editing host, or an audio or video player with controls: Tab
     /// reaches it with no `tabindex`, though `tabIndex` may read -1.
     pub(super) tabbable_by_default: bool,
-    /// Rendered, shown, enabled and not inert.
-    pub(super) reachable: bool,
+    pub(super) state: State,
     /// Set for a radio button that has a name.
     pub(super) radio: Option<Radio>,
+}
+
+/// What bars an element from Tab whatever its `tabindex`.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct State {
+    /// Rendered, and not made invisible.
+    pub(super) shown: bool,
+    pub(super) disabled: bool,
+    /// Inside an `inert` subtree of the container.
+    pub(super) inert: bool,
 }
 
 /// A radio button's place in its group.
@@ -28,7 +37,12 @@ pub(super) struct Radio {
 impl Candidate {
     fn is_stop(self) -> bool {
         let by_default = self.tabbable_by_default && !self.has_tabindex_attribute;
-        self.reachable && (self.tab_index >= 0 || by_default)
+        let State {
+            shown,
+            disabled,
+            inert,
+        } = self.state;
+        shown && !disabled && !inert && (self.tab_index >= 0 || by_default)
     }
 }
 
@@ -143,7 +157,11 @@ mod tests {
             tab_index: 0,
             has_tabindex_attribute: false,
             tabbable_by_default: false,
-            reachable: true,
+            state: State {
+                shown: true,
+                disabled: false,
+                inert: false,
+            },
             radio: None,
         }
     }
@@ -171,12 +189,32 @@ mod tests {
         );
     }
 
+    fn in_state(state: State) -> Candidate {
+        Candidate { state, ..stop() }
+    }
+
     #[test]
-    fn a_disabled_inert_or_unshown_element_is_not_a_stop() {
-        assert_passed_over(Candidate {
-            reachable: false,
-            ..stop()
-        });
+    fn an_element_that_is_not_shown_is_not_a_stop() {
+        assert_passed_over(in_state(State {
+            shown: false,
+            ..stop().state
+        }));
+    }
+
+    #[test]
+    fn a_disabled_element_is_not_a_stop() {
+        assert_passed_over(in_state(State {
+            disabled: true,
+            ..stop().state
+        }));
+    }
+
+    #[test]
+    fn an_inert_element_is_not_a_stop() {
+        assert_passed_over(in_state(State {
+            inert: true,
+            ..stop().state
+        }));
     }
 
     #[test]
@@ -370,7 +408,10 @@ mod tests {
         );
 
         let checked_but_disabled = Candidate {
-            reachable: false,
+            state: State {
+                disabled: true,
+                ..stop().state
+            },
             ..radio(0, true)
         };
         let rest = [checked_but_disabled, radio(0, false), radio(0, false)];
