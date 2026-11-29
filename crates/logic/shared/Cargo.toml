@@ -1,0 +1,10 @@
+[package]
+name = "logic-shared"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The SHA-2 digests and the hex encoding that hash, hmac and the Tools that port them share (ADR-0035 §5)."
+
+[lints]
+workspace = true

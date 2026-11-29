@@ -298,6 +298,10 @@
     isolation: isolate;
   }
 
+  .block {
+    display: block;
+  }
+
   .flex {
     display: flex;
   }
@@ -320,6 +324,10 @@
 
   .resize {
     resize: both;
+  }
+
+  .lowercase {
+    text-transform: lowercase;
   }
 
   .transition {
