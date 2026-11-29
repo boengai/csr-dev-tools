@@ -126,20 +126,20 @@ pub(super) fn tab_press(candidates: &[Candidate], focus: Focus, backwards: bool)
     let (Some(&first), Some(&last)) = (stops.first(), stops.last()) else {
         return Press::Block;
     };
-    // The candidates at or past `end` follow focus in the document; those
-    // before `start` precede it.
-    let (start, end) = match focus {
+    // Focus is on no stop: candidates before `at` precede it in the document,
+    // and any other stop follows it.
+    let at = match focus {
         Focus::Container if backwards => return Press::Wrap(last),
         Focus::Container => return Press::Browser,
         Focus::On(on) => match stops.iter().position(|&stop| stop == on) {
             Some(place) if backwards && place == 0 => return Press::Wrap(last),
             Some(place) if !backwards && place + 1 == stops.len() => return Press::Wrap(first),
             Some(_) => return Press::Browser,
-            None => (on, on + 1),
+            None => on,
         },
-        Focus::Between { before } => (before, before),
+        Focus::Between { before } => before,
     };
-    let beyond = |&stop: &usize| if backwards { stop < start } else { stop >= end };
+    let beyond = |&stop: &usize| if backwards { stop < at } else { stop >= at };
     if stops.iter().any(beyond) {
         Press::Browser
     } else {
