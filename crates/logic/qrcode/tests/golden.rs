@@ -1,7 +1,16 @@
-//! Full outputs, compared with the ones React's `qrcode` package gave before
+//! Whole outputs, compared with the ones React's `qrcode` package gave before
 //! the split. Every expected value here came from a wasm-pack build of that
 //! crate, not from this one.
+//!
+//! A PNG is compared decoded, header and every pixel. Its compressed bytes
+//! depend on the zlib backend `flate2` gets, and other crates in the same cargo
+//! build can change that. Before the split was merged, the bytes of the two
+//! wasm-pack builds, each of one package, were compared outside the
+//! repository.
 
+use std::io::Read;
+
+use flate2::read::ZlibDecoder;
 use logic_qrcode::{qr_png_data_url, qr_svg_string};
 use logic_shared::{bytes_to_hex, sha256};
 
@@ -50,123 +59,123 @@ const CAPACITY: [[usize; 4]; 40] = [
     [2953, 2331, 1663, 1273],
 ];
 
-/// Version, level, and the SHA-256 of the SVG and of the PNG data URL for data
-/// that fills that capacity. The levels rotate; the rest of the 160 pairs were
+/// Version, level, and the SHA-256 of the SVG and of the PNG's [`image`] for
+/// data that fills that capacity. The levels rotate; the rest of the 160 pairs were
 /// compared outside the repository, to keep a debug run short.
 const DIGESTS: [(usize, &str, &str, &str); 19] = [
     (
         1,
         "L",
         "a6e1b11517dc519193e3fd40ece203662d61445d094715f53b5eaa63681a4345",
-        "aeeccf318f8912b96b49d4a6e6f10495b18a6e0ad84237e1ac0740f06c6bcae8",
+        "b77bcdd5ef831d061bbb4a4981ba625a23eef0a69c82997e3e1413bf38dcf433",
     ),
     (
         2,
         "M",
         "d14a196e3ea4d052258e5bb8675b856085f6786108d9135b5a7d237d4fa2f687",
-        "d7bb3111fc3b7a3eb6c248f619d559a799f7d32a46e1aab3da502541c168fe4c",
+        "5ee45610a56320bcb9e1cf668d7ec0aa33e22d62e84af39e1b90b544350207ab",
     ),
     (
         3,
         "Q",
         "956e53e2c7a156491c1e00c1b706068987e46c784984dcc73115588da9a9982d",
-        "28204dfde2c1182a6e8c6ddbfb4b8f2da5920cc62e2cbd63e3216d45d094a871",
+        "6d3cf10adfdcd27dd5488332faa72bb0c6ebb0ed8bf0d173eb8c95f8595fd5fd",
     ),
     (
         4,
         "H",
         "d66c1bcfcf66e73346a54e0a3261a7fb385b21c25085d6fa3d2c142c07059623",
-        "98acd1e3062989a80e2c964c564d61961c05c56c791d45a1fcc370698eb97557",
+        "8b6e5387e69b17adf48bfe674aec2785d3a43e7634c7ca622267af1f40672849",
     ),
     (
         5,
         "L",
         "9a2f0269b4d1badaadfdfcf7627e48f205320abf69e3c92e34f66a362298be92",
-        "517fd23ff7a26703dc9b4fa4a2cc60110daac382dafbec27af0aacb236f9740b",
+        "84790a775a7d20d968a00ac42faefda67d076a2eb53349f94d1bf01dd866ed3c",
     ),
     (
         6,
         "M",
         "d6f4768079542f6123b92bb243ec74097ce416d0e8f1dc002fbc668a513da9a9",
-        "d042afc35b8fb11dcd26bf649c928e7b70b1adda756a0ab7d9cf7d0a6f74bd38",
+        "660183b3aece650d7f05c81ac977fdcb983485068ebad2a610212c523b6cba92",
     ),
     (
         7,
         "Q",
         "158678a204a6451d95c8d35dde76202bba4982a1669c4a305465ed5f4ae096a6",
-        "d0c208b6c668fe9102ed5d4da8744d69b94a563a5794a93fde85ec4d6a338c2c",
+        "200544333ec4b5c8ac6dff1d7858560733aacb4e39ba619a99c97937739ffeeb",
     ),
     (
         8,
         "H",
         "bda347451648c38aa3aea969736cdbdeb4062bbbdef9c1decc496fb2d3351793",
-        "b8fc33e037ac07ae88a75f9a9fbf42e2eede5f1ff25e5f81d3426f06859f608a",
+        "8eac0f61545196a4220f570d416a46b5ea30f352683d44fd55a9b467574003f1",
     ),
     (
         9,
         "L",
         "f62e4883cec9e8a863f71a7c8f276820fa0a6c396a07bf4393a1ef2b6bc39c79",
-        "1c34dc849d1411ecf2a9791c6f3e273887be133b3a3fc9d19c0f76eea9f3ead9",
+        "bf788b45bd819b4339028dd8fa176e31bb67a7df86e24ee7348045ef575a32e6",
     ),
     (
         10,
         "M",
         "16a39e5fb8b5c3c416dd991bf53012b30df4bcbe95a6c01dd8f783dcd2ebab05",
-        "9351972b09f83982ee9a42a10d6855d28c1968a7943d3adf17b5735a54ab497a",
+        "c9adf97b52ad5b648f5b3085cd694ffc61abf86cf201e50e3b9f9086a8912ff0",
     ),
     (
         11,
         "Q",
         "c3cefab2895e2fab480140a1d085e933c9d894eefa846a1ec373a7d5e6d301d0",
-        "7368d128c3399cb5de0f6b05ab337d6fb702e527b9f7aecce13e1aac93446453",
+        "cc3f54b9f52806f097d9e4e4c7d7e9de7ead53702d459abdd5edd6be656ecf3a",
     ),
     (
         12,
         "H",
         "5203f5b32a23b86ec6255f0fbee4c1555bbd1852af6f74f080d051c1050d2b59",
-        "6a5571e0cba36cfd968ec3f0e427d8d2e38598fbe5d0f13f30a300ef9fdc5190",
+        "f9d750ce0b17353866a57d2c780a4c7b8ca36836c87d2b1f257130808ea667f1",
     ),
     (
         13,
         "L",
         "931c539fc9a4d8f1bca8a465231796c41ad6114a6f8d5ffc548280dc1c801594",
-        "5bd8ad7983aab7a746f1ecca713a20338a34198fe00c1942cba35efc2bbd8967",
+        "2f65ee7461baae0047812b32e18eeaa5546bd7f498a2b84757ea2a03e30d03e0",
     ),
     (
         14,
         "M",
         "449266dc63653b2291ef0d8e6a54e01e9553477a5619fe868586d0b7a7ee865e",
-        "fec0924a15eb7836d061c8062c86fc76c98863cd318716d12b208eb288f55d35",
+        "954b1e4c6c741358b32247b8df87c99e6bfe3711d1d752177b6690a9837ea6d4",
     ),
     (
         1,
         "M",
         "994195517473d6677f2956b66fc5f08919764802a84cc23a0aa4e4fb7757ed1d",
-        "5340f5f81851bdba5190ee96cc0fed1102ebeed938fc817da8a52a4d78ad145e",
+        "69c9e0f363c77503d5130b02cf5212ef74e2679d749c49350fbca36c7b3e7c66",
     ),
     (
         1,
         "Q",
         "5332045e24559e8a8d4ad83412805c713bbbff40aa8a81a8191f044aa11b4f4c",
-        "02299c0d34c98bf19476aef37e61ef36cb588e2c389838f1deb020305ec1b844",
+        "6fd76759dd70b25119ac8d7dcf9687d84ecb50bbf7468c58c7a527b197314942",
     ),
     (
         1,
         "H",
         "fd08c6005989d8874b47140b07b55fdc7c7b3943592e38a33eb20d4391450652",
-        "1ee5116d7a6cd1391d2651c247839747a33eb7cfc6001e1883f8534335f97959",
+        "46be8e6ec646bb87f8a7da1229a06bb8f4fd81bc844e099192459b320ec4412f",
     ),
     (
         21,
         "M",
         "4d5624f6f95f7805adb57cb34e25bba516466d88f70cd067e199b4bcdc955c10",
-        "e8737440038ff49844cbe362e35c2969d454af00800bae2542bab90bd70be3a6",
+        "572b60b4e14c8741f4b8e60d7cd633a885621803527e3548767c473c25560c19",
     ),
     (
         27,
         "Q",
         "7c379fdcfb8bed701e666ebc4f6e3da0163988d0639f70bfc1614de11f03599b",
-        "6003cba0544ea97fb3988a9e9cd3bb6cef9dc6eee17e5c98c2ff7ffc999e4d11",
+        "a0979797beda6c2823f4cc949db3d56fa4a53be125b7d29a653c66b16d5b939c",
     ),
 ];
 
@@ -178,8 +187,43 @@ fn payload(length: usize) -> String {
         .collect()
 }
 
-fn digest(text: &str) -> String {
-    bytes_to_hex(&sha256::compute(text.as_bytes()))
+fn digest(bytes: &[u8]) -> String {
+    bytes_to_hex(&sha256::compute(bytes))
+}
+
+fn base64_decode(text: &str) -> Option<Vec<u8>> {
+    const ALPHABET: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let (mut bytes, mut held, mut bits) = (Vec::new(), 0u32, 0);
+    for symbol in text.trim_end_matches('=').chars() {
+        held = held * 64 + u32::try_from(ALPHABET.find(symbol)?).ok()?;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push(u8::try_from(held >> bits).ok()?);
+            held %= 1 << bits;
+        }
+    }
+    Some(bytes)
+}
+
+/// What a PNG data URL shows: the header, then the inflated pixels. `None`
+/// unless it is a PNG of exactly those two chunks and the end.
+fn image(url: &str) -> Option<Vec<u8>> {
+    let png = base64_decode(url.strip_prefix("data:image/png;base64,")?)?;
+    let mut rest = png.strip_prefix(b"\x89PNG\r\n\x1a\n")?;
+    let mut chunks = Vec::new();
+    while let Some((length, after)) = rest.split_first_chunk::<4>() {
+        let length = usize::try_from(u32::from_be_bytes(*length)).ok()?;
+        let (chunk, after) = after.split_at_checked(4 + length)?;
+        chunks.push(chunk.split_at_checked(4)?);
+        rest = after.get(4..)?;
+    }
+    let [(b"IHDR", header), (b"IDAT", data), (b"IEND", [])] = chunks[..] else {
+        return None;
+    };
+    let mut image = header.to_vec();
+    ZlibDecoder::new(data).read_to_end(&mut image).ok()?;
+    Some(image)
 }
 
 #[test]
@@ -188,18 +232,28 @@ fn symbols_filled_to_capacity_match() {
         let column = "LMQH".find(level).unwrap();
         let data = payload(CAPACITY[version - 1][column]);
         let made = qr_svg_string(&data, 400, "#000000", "#ffffff", level).unwrap();
-        assert_eq!(digest(&made), svg, "SVG, version {version} {level}");
+        assert_eq!(
+            digest(made.as_bytes()),
+            svg,
+            "SVG, version {version} {level}"
+        );
         let made = qr_png_data_url(&data, 400, "#123456", "#fedcba", level).unwrap();
-        assert_eq!(digest(&made), png, "PNG, version {version} {level}");
+        assert_eq!(
+            digest(&image(&made).unwrap()),
+            png,
+            "PNG, version {version} {level}"
+        );
     }
 }
 
 #[test]
-fn a_whole_png_data_url_matches() {
-    assert_eq!(
-        qr_png_data_url("Hello", 25, "#000000", "#ffffff", "M").unwrap(),
-        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAIAAABLixI0AAAArElEQVR4nK1UQQ7AMAji/592l2XpENQmeljSFpGiHWIvEHvxckFFPmqQXwIXMTsFEoQ769dfQt5x1cgRF4B8x55LusMJE79kdwqnCBntfMH0ToMpR1TzojQXCclLWUN7nxNczrkkdVaFTJM1BJeEnpswY4GrPjrVDJYqSGDOR3oVMZn7UJfKJWP4tt2STWi5YFpZ+VVzFTua63cA+7xCDWpM/hPamsKvldjkegB3rKiQjbd6GAAAAABJRU5ErkJggg=="
-    );
+fn a_whole_png_shows_the_same_image() {
+    let made = qr_png_data_url("Hello", 25, "#000000", "#ffffff", "M").unwrap();
+    let before = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAIAAABLixI0AAAArElEQVR4nK1UQQ7AMAji/592l2XpENQmeljSFpGiHWIvEHvxckFFPmqQXwIXMTsFEoQ769dfQt5x1cgRF4B8x55LusMJE79kdwqnCBntfMH0ToMpR1TzojQXCclLWUN7nxNczrkkdVaFTJM1BJeEnpswY4GrPjrVDJYqSGDOR3oVMZn7UJfKJWP4tt2STWi5YFpZ+VVzFTua63cA+7xCDWpM/hPamsKvldjkegB3rKiQjbd6GAAAAABJRU5ErkJggg==";
+    let shown = image(&made).unwrap();
+    // 25 by 25 pixels: 13 header bytes, then a filter byte and 75 per row.
+    assert_eq!(shown.len(), 13 + 25 * 76);
+    assert_eq!(Some(shown), image(before));
 }
 
 #[test]
