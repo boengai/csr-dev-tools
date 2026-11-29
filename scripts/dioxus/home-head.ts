@@ -1,0 +1,77 @@
+// Reads the home page's head text from index.html (ADR-0035 §6): the eight
+// tags vite-plugins/prerender.ts's renderRouteHtml replaces on a Tool page.
+// That file can't be imported here (its imports need Vite), so its tag list
+// is restated, with the same patterns.
+
+export type HomeHead = {
+  canonical: string
+  description: string
+  ogDescription: string
+  ogTitle: string
+  ogUrl: string
+  title: string
+  twitterDescription: string
+  twitterTitle: string
+}
+
+type TagRule = {
+  // The attribute holding the value; none for <title>, whose value is its text.
+  attribute?: 'content' | 'href'
+  label: string
+  pattern: RegExp
+}
+
+const TAGS: Record<keyof HomeHead, TagRule> = {
+  canonical: { attribute: 'href', label: 'canonical', pattern: /<link rel="canonical"[^>]*>/g },
+  description: { attribute: 'content', label: 'description', pattern: /<meta name="description"[^>]*>/g },
+  ogDescription: { attribute: 'content', label: 'og:description', pattern: /<meta property="og:description"[^>]*>/g },
+  ogTitle: { attribute: 'content', label: 'og:title', pattern: /<meta property="og:title"[^>]*>/g },
+  ogUrl: { attribute: 'content', label: 'og:url', pattern: /<meta property="og:url"[^>]*>/g },
+  title: { label: '<title>', pattern: /<title>([^<]*)<\/title>/g },
+  twitterDescription: {
+    attribute: 'content',
+    label: 'twitter:description',
+    pattern: /<meta name="twitter:description"[^>]*>/g,
+  },
+  twitterTitle: { attribute: 'content', label: 'twitter:title', pattern: /<meta name="twitter:title"[^>]*>/g },
+}
+
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
+
+// The registry holds text, not HTML, so entities are decoded. Only the ones
+// with one obvious meaning: anything else fails rather than being guessed at.
+const decodeEntities = (value: string): string =>
+  value.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (entity, name: string) => {
+    if (name.startsWith('#')) {
+      const hex = name[1] === 'x' || name[1] === 'X'
+      const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10)
+      // No NUL, no lone surrogate, nothing past Unicode: none is text.
+      if (code === 0 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff) {
+        throw new Error(`index.html uses the entity ${entity}, which is not a character`)
+      }
+      return String.fromCodePoint(code)
+    }
+    const text = NAMED_ENTITIES[name]
+    if (text === undefined) throw new Error(`index.html uses the entity ${entity}: write the character itself`)
+    return text
+  })
+
+const readTag = (html: string, { attribute, label, pattern }: TagRule): string => {
+  const matches = [...html.matchAll(pattern)]
+  const match = matches.length === 1 ? matches[0] : undefined
+  if (match === undefined) throw new Error(`index.html has ${matches.length} ${label} tags, not one`)
+  const value = attribute === undefined ? match[1] : match[0].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1]
+  if (value === undefined) throw new Error(`the ${label} tag in index.html has no ${attribute}`)
+  return decodeEntities(value)
+}
+
+export const readHomeHead = (html: string): HomeHead => ({
+  canonical: readTag(html, TAGS.canonical),
+  description: readTag(html, TAGS.description),
+  ogDescription: readTag(html, TAGS.ogDescription),
+  ogTitle: readTag(html, TAGS.ogTitle),
+  ogUrl: readTag(html, TAGS.ogUrl),
+  title: readTag(html, TAGS.title),
+  twitterDescription: readTag(html, TAGS.twitterDescription),
+  twitterTitle: readTag(html, TAGS.twitterTitle),
+})

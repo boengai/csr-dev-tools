@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "The Tool list, generated from tool-routes.ts, and the storage-key table (ADR-0035 §6). Data only."
+description = "The Tool list and site values, generated from tool-routes.ts, site.ts and index.html, and the storage-key table (ADR-0035 §6). Data only."
 
 [lints]
 workspace = true
