@@ -161,17 +161,35 @@ mod tests {
 
     #[test]
     fn sha512_hello() {
-        let digest = compute(b"hello");
-        let hex = bytes_to_hex(&digest);
-        assert_eq!(hex.len(), 128, "digest must be 128 hex chars");
-        assert!(hex.starts_with("9b71d224bd62f378"), "unexpected prefix: {}", &hex[..16]);
+        assert_eq!(
+            bytes_to_hex(&compute(b"hello")),
+            "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043"
+        );
     }
 
     #[test]
     fn sha512_large_input() {
-        let input = vec![b'a'; 10_000];
-        let digest = compute(&input);
-        let hex = bytes_to_hex(&digest);
-        assert_eq!(hex.len(), 128, "digest must be 128 hex chars");
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 10_000])),
+            "0593036f4f479d2eb8078ca26b1d59321a86bdfcb04cb40043694f1eb0301b8acd20b936db3c916ebcc1b609400ffcf3fa8d569d7e39293855668645094baf0e"
+        );
+    }
+
+    // The longest message whose length field fits its block, the first that
+    // spills into another, and exactly one block.
+    #[test]
+    fn sha512_padding_boundaries() {
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 111])),
+            "fa9121c7b32b9e01733d034cfc78cbf67f926c7ed83e82200ef86818196921760b4beff48404df811b953828274461673c68d04e297b0eb7b2b4d60fc6b566a2"
+        );
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 112])),
+            "c01d080efd492776a1c43bd23dd99d0a2e626d481e16782e75d54c2503b5dc32bd05f0f1ba33e568b88fd2d970929b719ecbb152f58f130a407c8830604b70ca"
+        );
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 128])),
+            "b73d1929aa615934e61a871596b3f3b33359f42b8175602e89f7e06e5f658a243667807ed300314b95cacdd579f3e33abdfbe351909519a846d465c59582f321"
+        );
     }
 }

@@ -147,9 +147,8 @@ mod tests {
 
     #[test]
     fn sha256_hello() {
-        let digest = compute(b"hello");
         assert_eq!(
-            bytes_to_hex(&digest),
+            bytes_to_hex(&compute(b"hello")),
             "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
         );
     }
@@ -165,9 +164,27 @@ mod tests {
 
     #[test]
     fn sha256_large_input() {
-        let input = vec![b'a'; 10_000];
-        let digest = compute(&input);
-        let hex = bytes_to_hex(&digest);
-        assert_eq!(hex.len(), 64, "digest must be 64 hex chars");
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 10_000])),
+            "27dd1f61b867b6a0f6e9d8a41c43231de52107e53ae424de8f847b821db4b711"
+        );
+    }
+
+    // The longest message whose length field fits its block, the first that
+    // spills into another, and exactly one block.
+    #[test]
+    fn sha256_padding_boundaries() {
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 55])),
+            "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"
+        );
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 56])),
+            "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"
+        );
+        assert_eq!(
+            bytes_to_hex(&compute(&[b'a'; 64])),
+            "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"
+        );
     }
 }
