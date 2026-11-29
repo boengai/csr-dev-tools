@@ -104,7 +104,12 @@ pub(crate) mod mount {
     pub(crate) fn visit(url: &str) -> Rc<MemoryHistory> {
         let browser = Rc::new(MemoryHistory::with_initial_path(url));
         let history: Rc<dyn History> = Rc::new(PathHistory::new(browser.clone()));
-        let mut dom = VirtualDom::new(|| rsx! { Router::<Route> {} }).with_root_context(history);
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Router::<Route> {}
+            }
+        })
+        .with_root_context(history);
         dom.rebuild_in_place();
         for _ in 0..3 {
             dom.render_immediate(&mut NoOpMutations);

@@ -2,7 +2,7 @@
 //! the expectation below covers only what its derive generates.
 #![expect(
     unreachable_code,
-    reason = "dioxus-router 0.7.10's derive gives every segment an error path, which a String segment, unable to fail, never reaches"
+    reason = "dioxus-router 0.7.10's derive writes unreachable code for each String segment here, dynamic and catch-all; static routes get none"
 )]
 
 use dioxus::prelude::*;
