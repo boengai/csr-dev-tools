@@ -1,4 +1,4 @@
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
 /// Translate a Markdown string into Typst markup.
 ///
@@ -16,6 +16,12 @@ use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 ///   characters.
 /// No user text is ever placed in Typst code mode unquoted, and code spans no
 /// longer use backtick delimiters, so no delimiter in user text can close them.
+///
+/// Link safety: a link becomes `#link(..)` only when its scheme is `http`,
+/// `https` or `mailto` (see [`link_target`]). Any other scheme, such as
+/// `javascript:` or `data:`, and scheme-less (relative or `#anchor`) targets
+/// keep only the link text, so they never reach the PDF's URI actions or the
+/// preview SVG's `<a href>`.
 pub fn md_to_typst(md: &str) -> String {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_TABLES);
@@ -100,10 +106,17 @@ pub fn md_to_typst(md: &str) -> String {
             }
             Event::End(TagEnd::Item) => out.push('\n'),
 
-            Event::Start(Tag::Link { dest_url, .. }) => {
-                out.push_str("#link(");
-                out.push_str(&typst_str(&dest_url));
-                out.push_str(")[");
+            Event::Start(Tag::Link { link_type, dest_url, .. }) => {
+                // A dropped link still wraps its label in a content block, so
+                // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
+                match link_target(link_type, &dest_url) {
+                    Some(target) => {
+                        out.push_str("#link(");
+                        out.push_str(&typst_str(&target));
+                        out.push_str(")[");
+                    }
+                    None => out.push_str("#["),
+                }
             }
             Event::End(TagEnd::Link) => out.push(']'),
 
@@ -179,6 +192,44 @@ enum ListKind {
 struct CodeBlock {
     lang: String,
     text: String,
+}
+
+/// Schemes a link may keep in the PDF and its preview.
+const ALLOWED_LINK_SCHEMES: [&str; 3] = ["http", "https", "mailto"];
+
+/// The target to emit for a link, or `None` to keep only its text.
+///
+/// pulldown-cmark has already decoded entities and backslash escapes in
+/// `dest_url`, so `java&#115;cript:` arrives here as `javascript:`. The scheme
+/// (everything before the first `:` of the trimmed URL) must equal an allowed
+/// scheme ignoring ASCII case; a URL with no `:` has no scheme and is dropped.
+/// Email autolinks (`<a@b.c>`) carry a bare address, not a URI, so they get
+/// `mailto:` and a percent-encoded address (RFC 6068): a `#` or `?` in the
+/// local part would otherwise end the recipient.
+fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
+    let url = dest_url.trim();
+    if link_type == LinkType::Email {
+        return Some(format!("mailto:{}", percent_encode_address(url)));
+    }
+    let (scheme, _) = url.split_once(':')?;
+    ALLOWED_LINK_SCHEMES
+        .iter()
+        .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
+        .then(|| url.to_string())
+}
+
+/// Percent-encode every byte of an email address except URI unreserved
+/// characters and the `@` separator.
+fn percent_encode_address(addr: &str) -> String {
+    let mut out = String::with_capacity(addr.len());
+    for b in addr.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// Escape text for Typst *markup* mode.
@@ -379,12 +430,12 @@ mod tests {
 
     #[test]
     fn link_dest_quote_cannot_break_out() {
-        compiles(r#"[x](a"+panic("pwned")+")"#).unwrap();
+        compiles(r#"[x](https://a"+panic("pwned")+")"#).unwrap();
     }
 
     #[test]
     fn link_dest_trailing_backslash_cannot_break_out() {
-        compiles(r#"[x](<a\\>) and more"#).unwrap();
+        compiles(r#"[x](<https://a\\>) and more"#).unwrap();
     }
 
     #[test]
@@ -437,5 +488,96 @@ mod tests {
         assert!(out.starts_with("\\="), "got: {out}");
         let out = md_to_typst("1\\. not a list");
         assert!(out.starts_with("1\\."), "got: {out}");
+    }
+
+    // ---- Link scheme allow-list (#254) ----
+    // Only http, https and mailto links become `#link`; any other scheme (or
+    // none) keeps the link text and drops the target.
+
+    fn assert_link_dropped(md: &str, text: &str) {
+        let out = md_to_typst(md);
+        assert!(!out.contains("#link"), "link should be dropped, got: {out}");
+        assert!(out.contains(text), "link text should survive, got: {out}");
+        compiles(md).unwrap();
+    }
+
+    #[test]
+    fn javascript_link_is_dropped() {
+        assert_link_dropped("[click](javascript:alert(1)) after", "click");
+    }
+
+    #[test]
+    fn data_link_is_dropped() {
+        assert_link_dropped("[img](data:text/html,<script>alert(1)</script>)", "img");
+    }
+
+    #[test]
+    fn mixed_case_and_padded_scheme_is_dropped() {
+        assert_link_dropped("[x](JavaScript:alert(1))", "x");
+        assert_link_dropped("[x](<  jAvAsCrIpT:alert(1)>)", "x");
+    }
+
+    #[test]
+    fn entity_encoded_scheme_is_dropped() {
+        assert_link_dropped("[x](java&#115;cript:alert(1))", "x");
+    }
+
+    #[test]
+    fn autolink_with_unsafe_scheme_is_dropped() {
+        let out = md_to_typst("<javascript:alert(1)>");
+        assert!(!out.contains("#link"), "got: {out}");
+    }
+
+    #[test]
+    fn relative_and_anchor_links_are_dropped() {
+        assert_link_dropped("[rel](page.html)", "rel");
+        assert_link_dropped("[anchor](#top)", "anchor");
+    }
+
+    #[test]
+    fn scheme_lookalike_is_dropped() {
+        assert_link_dropped("[x](httpx://example.com)", "x");
+        assert_link_dropped("[x](https.evil:alert(1))", "x");
+    }
+
+    #[test]
+    fn allowed_schemes_are_linked_case_insensitively() {
+        let out = md_to_typst("[a](HTTPS://example.com) [b](http://example.com) [c](mailto:a@b.c)");
+        assert!(out.contains("#link(\"HTTPS://example.com\")[a]"), "got: {out}");
+        assert!(out.contains("#link(\"http://example.com\")[b]"), "got: {out}");
+        assert!(out.contains("#link(\"mailto:a@b.c\")[c]"), "got: {out}");
+    }
+
+    #[test]
+    fn email_autolink_is_a_mailto_link() {
+        let out = md_to_typst("<a@b.c>");
+        assert!(out.contains("#link(\"mailto:a@b.c\")"), "got: {out}");
+    }
+
+    #[test]
+    fn dropped_link_nested_in_markup_leaves_no_stray_bracket() {
+        let md = "**[x](javascript:1)** and [y](https://example.com)";
+        compiles(md).unwrap();
+        let out = md_to_typst(md);
+        assert!(!out.contains("javascript"), "got: {out}");
+        assert!(out.contains("#link(\"https://example.com\")[y]"), "got: {out}");
+    }
+
+    #[test]
+    fn dropped_link_label_keeps_its_content_block() {
+        // Without a block around the label, `*API*s` leaves the closing `*`
+        // between letters and Typst rejects the unclosed strong delimiter.
+        compiles("[**API**](#api)s and [_it_](page.html)x").unwrap();
+        let out = md_to_typst("[**API**](#api)s");
+        assert!(out.contains("#[*API*]s"), "got: {out}");
+    }
+
+    #[test]
+    fn email_autolink_address_is_percent_encoded() {
+        let out = md_to_typst("<help#desk?x@example.com>");
+        assert!(
+            out.contains("#link(\"mailto:help%23desk%3Fx@example.com\")"),
+            "got: {out}"
+        );
     }
 }

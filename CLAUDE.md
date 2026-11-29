@@ -1,7 +1,3 @@
-## Codebase index
-
-Primary index: **codegraph** (MCP, tree-sitter AST, auto-updated on save). See `.claude/CLAUDE.md` for the query playbook. Prefer `codegraph_*` over grep for structural questions.
-
 ## Typecheck command
 
 Run `pnpm typecheck` (NOT `pnpm tsc --noEmit`). The root `tsconfig.json`

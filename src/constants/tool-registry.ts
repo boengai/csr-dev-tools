@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 
-import type { ToolCategory, ToolComponentLoader, ToolRegistryEntry, ToolRegistryKey } from '@/types'
+import type { ToolComponentLoader, ToolRegistryEntry, ToolRegistryKey } from '@/types'
 import { loadNamed } from '@/utils/load-named'
 
 import { TOOL_ROUTES } from './tool-routes'
@@ -176,21 +176,6 @@ export const TOOL_REGISTRY: Array<ToolRegistryEntry> = TOOL_ROUTES.map((route) =
   ...route,
   component: lazy(COMPONENT_LOADERS[route.key]),
 }))
-
-export const CATEGORY_ORDER: Array<ToolCategory> = [
-  'Code',
-  'Color',
-  'CSS',
-  'Data',
-  'Encoding',
-  'Generator',
-  'Image',
-  'Network',
-  'Security',
-  'Text',
-  'Time',
-  'Unit',
-]
 
 export const groupToolsByCategory = (tools: Array<ToolRegistryEntry>) => {
   return tools.reduce<Record<string, Array<ToolRegistryEntry>>>((acc, tool) => {

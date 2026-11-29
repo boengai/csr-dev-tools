@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { SITE_ORIGIN } from '@/constants/site'
 import type { UseToolSeoParams } from '@/types'
-
-const BASE_URL = 'https://csr-dev-tools.pages.dev'
 
 const getOrCreateMeta = (property: string, isOg = false): HTMLMetaElement => {
   const attr = isOg ? 'property' : 'name'
@@ -53,7 +52,7 @@ export const useToolSeo = ({ description, title, url }: UseToolSeoParams) => {
     ogTitleMeta.content = title
     ogDescriptionMeta.content = description
     if (url) {
-      ogUrlMeta.content = `${BASE_URL}${url}`
+      ogUrlMeta.content = `${SITE_ORIGIN}${url}`
     }
 
     return () => {
