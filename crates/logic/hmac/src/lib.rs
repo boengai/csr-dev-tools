@@ -1,5 +1,3 @@
-use wasm_bindgen::prelude::*;
-
 /// SHA-256 block size in bytes.
 const SHA256_BLOCK_SIZE: usize = 64;
 
@@ -41,17 +39,17 @@ fn hmac(key: &[u8], message: &[u8], hash_fn: impl Fn(&[u8]) -> Vec<u8>, block_si
 
 /// SHA-256 wrapper returning Vec<u8>.
 fn sha256_vec(data: &[u8]) -> Vec<u8> {
-    shared::sha256::compute(data).to_vec()
+    logic_shared::sha256::compute(data).to_vec()
 }
 
 /// SHA-384 wrapper returning Vec<u8>.
 fn sha384_vec(data: &[u8]) -> Vec<u8> {
-    shared::sha384::compute(data).to_vec()
+    logic_shared::sha384::compute(data).to_vec()
 }
 
 /// SHA-512 wrapper returning Vec<u8>.
 fn sha512_vec(data: &[u8]) -> Vec<u8> {
-    shared::sha512::compute(data).to_vec()
+    logic_shared::sha512::compute(data).to_vec()
 }
 
 /// Encode bytes as standard base64 with padding.
@@ -95,42 +93,36 @@ pub fn bytes_to_base64(bytes: &[u8]) -> String {
 }
 
 /// Compute HMAC-SHA256 of `message` with `key`, returned as lowercase hex.
-#[wasm_bindgen]
 pub fn hmac_sha256(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha256_vec, SHA256_BLOCK_SIZE);
-    shared::bytes_to_hex(&digest)
+    logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA384 of `message` with `key`, returned as lowercase hex.
-#[wasm_bindgen]
 pub fn hmac_sha384(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha384_vec, SHA512_BLOCK_SIZE);
-    shared::bytes_to_hex(&digest)
+    logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA512 of `message` with `key`, returned as lowercase hex.
-#[wasm_bindgen]
 pub fn hmac_sha512(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha512_vec, SHA512_BLOCK_SIZE);
-    shared::bytes_to_hex(&digest)
+    logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA256 of `message` with `key`, returned as base64.
-#[wasm_bindgen]
 pub fn hmac_sha256_base64(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha256_vec, SHA256_BLOCK_SIZE);
     bytes_to_base64(&digest)
 }
 
 /// Compute HMAC-SHA384 of `message` with `key`, returned as base64.
-#[wasm_bindgen]
 pub fn hmac_sha384_base64(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha384_vec, SHA512_BLOCK_SIZE);
     bytes_to_base64(&digest)
 }
 
 /// Compute HMAC-SHA512 of `message` with `key`, returned as base64.
-#[wasm_bindgen]
 pub fn hmac_sha512_base64(key: &str, message: &str) -> String {
     let digest = hmac(key.as_bytes(), message.as_bytes(), sha512_vec, SHA512_BLOCK_SIZE);
     bytes_to_base64(&digest)
