@@ -79,9 +79,7 @@ impl<'a> Lexer<'a> {
                 self.pos += 1;
             }
             // Skip line comments
-            if self.pos + 1 < bytes.len()
-                && bytes[self.pos] == b'/'
-                && bytes[self.pos + 1] == b'/'
+            if self.pos + 1 < bytes.len() && bytes[self.pos] == b'/' && bytes[self.pos + 1] == b'/'
             {
                 while self.pos < bytes.len() && bytes[self.pos] != b'\n' {
                     self.pos += 1;
@@ -89,9 +87,7 @@ impl<'a> Lexer<'a> {
                 continue;
             }
             // Skip block comments
-            if self.pos + 1 < bytes.len()
-                && bytes[self.pos] == b'/'
-                && bytes[self.pos + 1] == b'*'
+            if self.pos + 1 < bytes.len() && bytes[self.pos] == b'/' && bytes[self.pos + 1] == b'*'
             {
                 self.pos += 2;
                 while self.pos + 1 < bytes.len() {
@@ -205,30 +201,26 @@ impl<'a> Lexer<'a> {
                 || self.input.as_bytes()[self.pos + 1] == b'X')
         {
             self.pos += 2;
-            while self.pos < self.input.len()
-                && self.input.as_bytes()[self.pos].is_ascii_hexdigit()
+            while self.pos < self.input.len() && self.input.as_bytes()[self.pos].is_ascii_hexdigit()
             {
                 self.pos += 1;
             }
         } else {
-            while self.pos < self.input.len()
-                && self.input.as_bytes()[self.pos].is_ascii_digit()
-            {
+            while self.pos < self.input.len() && self.input.as_bytes()[self.pos].is_ascii_digit() {
                 self.pos += 1;
             }
         }
         let num_str = &self.input[start..self.pos];
-        let n = if num_str.starts_with("0x")
-            || num_str.starts_with("0X")
-            || num_str.starts_with("-0x")
-        {
-            i64::from_str_radix(&num_str.replace("0x", "").replace("0X", ""), 16)
-                .map_err(|e| format!("Invalid hex number at line {}: {}", self.line, e))?
-        } else {
-            num_str
-                .parse::<i64>()
-                .map_err(|e| format!("Invalid number '{}' at line {}: {}", num_str, self.line, e))?
-        };
+        let n =
+            if num_str.starts_with("0x") || num_str.starts_with("0X") || num_str.starts_with("-0x")
+            {
+                i64::from_str_radix(&num_str.replace("0x", "").replace("0X", ""), 16)
+                    .map_err(|e| format!("Invalid hex number at line {}: {}", self.line, e))?
+            } else {
+                num_str.parse::<i64>().map_err(|e| {
+                    format!("Invalid number '{}' at line {}: {}", num_str, self.line, e)
+                })?
+            };
         Ok(Token::IntLit(n))
     }
 

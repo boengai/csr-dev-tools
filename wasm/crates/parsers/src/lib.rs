@@ -153,8 +153,7 @@ pub fn generate_sample_json_from_schema(
         .find(|m| m.name == message_name)
         .ok_or_else(|| JsError::new(&format!("Message '{}' not found", message_name)))?;
 
-    let sample =
-        proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums);
+    let sample = proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums);
     serde_json::to_string_pretty(&sample).map_err(|e| JsError::new(&e.to_string()))
 }
 
@@ -190,8 +189,7 @@ pub fn encode_protobuf(
     json_string: &str,
     output_format: &str,
 ) -> String {
-    let result =
-        encode_protobuf_inner(schema_input, message_type_name, json_string, output_format);
+    let result = encode_protobuf_inner(schema_input, message_type_name, json_string, output_format);
     serde_json::to_string(&result).unwrap()
 }
 
@@ -261,9 +259,7 @@ fn encode_protobuf_inner(
     let all_msgs = collect_all_flat_messages_owned(&schema.messages);
     let msg = match all_msgs.iter().find(|m| m.name == message_type_name) {
         Some(m) => m,
-        None => {
-            return CodecResultInternal::err(format!("no such type: {}", message_type_name))
-        }
+        None => return CodecResultInternal::err(format!("no such type: {}", message_type_name)),
     };
 
     // Parse JSON
@@ -309,9 +305,7 @@ fn decode_protobuf_inner(
     let all_msgs = collect_all_flat_messages_owned(&schema.messages);
     let msg = match all_msgs.iter().find(|m| m.name == message_type_name) {
         Some(m) => m,
-        None => {
-            return CodecResultInternal::err(format!("no such type: {}", message_type_name))
-        }
+        None => return CodecResultInternal::err(format!("no such type: {}", message_type_name)),
     };
 
     // Decode binary input
@@ -392,27 +386,19 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
 
     let mut i = 0;
     while i < chars.len() {
-        let a = *DECODE
-            .get(chars[i] as usize)
-            .ok_or("Invalid base64")? as u32;
+        let a = *DECODE.get(chars[i] as usize).ok_or("Invalid base64")? as u32;
         let b = if i + 1 < chars.len() {
-            *DECODE
-                .get(chars[i + 1] as usize)
-                .ok_or("Invalid base64")? as u32
+            *DECODE.get(chars[i + 1] as usize).ok_or("Invalid base64")? as u32
         } else {
             0
         };
         let c = if i + 2 < chars.len() {
-            *DECODE
-                .get(chars[i + 2] as usize)
-                .ok_or("Invalid base64")? as u32
+            *DECODE.get(chars[i + 2] as usize).ok_or("Invalid base64")? as u32
         } else {
             0
         };
         let d = if i + 3 < chars.len() {
-            *DECODE
-                .get(chars[i + 3] as usize)
-                .ok_or("Invalid base64")? as u32
+            *DECODE.get(chars[i + 3] as usize).ok_or("Invalid base64")? as u32
         } else {
             0
         };
@@ -445,8 +431,7 @@ fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
     (0..stripped.len())
         .step_by(2)
         .map(|i| {
-            u8::from_str_radix(&stripped[i..i + 2], 16)
-                .map_err(|e| format!("Invalid hex: {}", e))
+            u8::from_str_radix(&stripped[i..i + 2], 16).map_err(|e| format!("Invalid hex: {}", e))
         })
         .collect()
 }

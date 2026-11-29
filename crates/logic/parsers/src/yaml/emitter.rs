@@ -124,7 +124,11 @@ fn emit_scalar(value: &Value, out: &mut String) {
         Value::String(s) => {
             if needs_quoting(s) {
                 out.push('"');
-                out.push_str(&s.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n"));
+                out.push_str(
+                    &s.replace('\\', "\\\\")
+                        .replace('"', "\\\"")
+                        .replace('\n', "\\n"),
+                );
                 out.push('"');
             } else {
                 out.push_str(s);
@@ -190,7 +194,13 @@ mod tests {
     #[test]
     fn sorted_keys() {
         let val = json!({"z": 1, "a": 2, "m": 3});
-        let result = value_to_yaml(&val, &EmitOptions { indent: 2, sort_keys: true });
+        let result = value_to_yaml(
+            &val,
+            &EmitOptions {
+                indent: 2,
+                sort_keys: true,
+            },
+        );
         let lines: Vec<&str> = result.trim().split('\n').collect();
         assert_eq!(lines[0], "a: 2");
         assert_eq!(lines[1], "m: 3");

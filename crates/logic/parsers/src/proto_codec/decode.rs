@@ -23,8 +23,7 @@ pub fn decode_message(
         let field = message.fields.iter().find(|f| f.id == field_number);
 
         if let Some(field) = field {
-            let value =
-                decode_field_value(&mut reader, wire_type, field, all_messages, all_enums)?;
+            let value = decode_field_value(&mut reader, wire_type, field, all_messages, all_enums)?;
 
             if field.rule.as_deref() == Some("repeated") {
                 let entry = result

@@ -44,9 +44,7 @@ impl<'a> XmlParser<'a> {
     }
 
     fn skip_whitespace(&mut self) {
-        while self.pos < self.input.len()
-            && self.input.as_bytes()[self.pos].is_ascii_whitespace()
-        {
+        while self.pos < self.input.len() && self.input.as_bytes()[self.pos].is_ascii_whitespace() {
             self.pos += 1;
         }
     }
@@ -173,8 +171,7 @@ impl<'a> XmlParser<'a> {
                             children.insert(child_name, Value::Array(arr));
                         }
                         _ => {
-                            children
-                                .insert(child_name, Value::Array(vec![existing, child_value]));
+                            children.insert(child_name, Value::Array(vec![existing, child_value]));
                         }
                     }
                 } else {
@@ -226,12 +223,7 @@ impl<'a> XmlParser<'a> {
         let start = self.pos;
         while self.pos < self.input.len() {
             let b = self.input.as_bytes()[self.pos];
-            if b.is_ascii_alphanumeric()
-                || b == b'_'
-                || b == b'-'
-                || b == b'.'
-                || b == b':'
-            {
+            if b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.' || b == b':' {
                 self.pos += 1;
             } else {
                 break;
@@ -247,9 +239,7 @@ impl<'a> XmlParser<'a> {
         let mut attrs = Vec::new();
         loop {
             self.skip_whitespace();
-            if self.peek() == Some('>')
-                || self.peek() == Some('/')
-                || self.pos >= self.input.len()
+            if self.peek() == Some('>') || self.peek() == Some('/') || self.pos >= self.input.len()
             {
                 break;
             }
@@ -273,8 +263,7 @@ impl<'a> XmlParser<'a> {
         };
         self.advance(1);
         let start = self.pos;
-        while self.pos < self.input.len() && self.input.as_bytes()[self.pos] != quote as u8
-        {
+        while self.pos < self.input.len() && self.input.as_bytes()[self.pos] != quote as u8 {
             self.pos += 1;
         }
         if self.pos >= self.input.len() {
@@ -372,8 +361,7 @@ mod tests {
 
     #[test]
     fn xml_declaration_skipped() {
-        let result =
-            xml_to_json("<?xml version=\"1.0\"?><root><a>1</a></root>").unwrap();
+        let result = xml_to_json("<?xml version=\"1.0\"?><root><a>1</a></root>").unwrap();
         assert_eq!(result["root"]["a"], 1);
     }
 

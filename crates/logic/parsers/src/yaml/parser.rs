@@ -60,7 +60,11 @@ fn strip_inline_comment(line: &str) -> &str {
     line
 }
 
-fn parse_block(lines: &[Line<'_>], start: usize, _min_indent: usize) -> Result<(Value, usize), String> {
+fn parse_block(
+    lines: &[Line<'_>],
+    start: usize,
+    _min_indent: usize,
+) -> Result<(Value, usize), String> {
     if start >= lines.len() {
         return Ok((Value::Null, start));
     }
@@ -82,7 +86,11 @@ fn parse_block(lines: &[Line<'_>], start: usize, _min_indent: usize) -> Result<(
     Ok((parse_scalar(content), start + 1))
 }
 
-fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Value, usize), String> {
+fn parse_map(
+    lines: &[Line<'_>],
+    start: usize,
+    base_indent: usize,
+) -> Result<(Value, usize), String> {
     let mut map = Map::new();
     let mut pos = start;
 
@@ -116,13 +124,15 @@ fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Va
         } else if value_trimmed == "|" || value_trimmed == "|+" || value_trimmed == "|-" {
             // Literal block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed == ">" || value_trimmed == ">+" || value_trimmed == ">-" {
             // Folded block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed.starts_with('[') {
@@ -143,7 +153,11 @@ fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Va
     Ok((Value::Object(map), pos))
 }
 
-fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Value, usize), String> {
+fn parse_sequence(
+    lines: &[Line<'_>],
+    start: usize,
+    base_indent: usize,
+) -> Result<(Value, usize), String> {
     let mut arr = Vec::new();
     let mut pos = start;
 
@@ -158,11 +172,7 @@ fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Resul
             break;
         }
 
-        let after_dash = if content == "-" {
-            ""
-        } else {
-            &content[2..]
-        };
+        let after_dash = if content == "-" { "" } else { &content[2..] };
         let after_trimmed = after_dash.trim();
 
         if after_trimmed.is_empty() {

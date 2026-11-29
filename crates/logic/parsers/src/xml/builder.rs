@@ -6,8 +6,7 @@ pub fn json_to_xml(input: &str) -> Result<String, String> {
         return Err("Empty input".into());
     }
 
-    let value: Value = serde_json::from_str(trimmed)
-        .map_err(|e| e.to_string())?;
+    let value: Value = serde_json::from_str(trimmed).map_err(|e| e.to_string())?;
 
     let mut output = String::new();
     build_value(&value, &mut output, 0, None);
