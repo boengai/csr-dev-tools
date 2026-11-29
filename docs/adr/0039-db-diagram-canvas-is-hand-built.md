@@ -38,22 +38,30 @@ React app on 2026-11-29:
     - `<MiniMap pannable zoomable>`;
     - the default `<Controls />`;
     - a dot background with a 16 px gap;
-    - fit view, on mount and from the toolbar with padding 0.2.
+    - fit view on mount (xyflow's default padding, 0.1) and from the
+      toolbar (padding 0.2).
 - **What it gets by default without asking** (`@xyflow/react` and
   `@xyflow/system` 0.0.83 sources):
   - **Zoom and pan:**
     - zoom limits 0.5–2, and ×1.2 steps on the Controls buttons;
-    - wheel and pinch zoom, double-click zoom, drag to pan, and Space
-      to pan.
+    - wheel and pinch zoom, drag to pan, and Space to pan;
+    - double-click zoom on the background: ×2, or ×0.5 with Shift, around
+      the point, animated over d3-zoom's default 250 ms.
   - **Selection and keyboard:**
     - Shift+drag selection box, and multi-select;
     - arrow-key moves of a focused node (5 px, 20 px with Shift);
     - Backspace delete.
-  - **Drag and connect:** a 1 px drag threshold, a 20 px connection
-    radius, and auto-pan while dragging or connecting.
+  - **Drag and connect:**
+    - a 1 px drag threshold and a 20 px connection radius;
+    - click-to-connect (`connectOnClick`): click a source handle, then a
+      target handle;
+    - auto-pan while dragging or connecting within 40 px of the canvas
+      edge, at speed 15. It runs from an animation-frame loop, so it
+      keeps panning while the pointer rests.
   - **Controls:** the Controls interactivity lock.
-  - **No animation.** Nothing passes a duration, so fit view, the
-    Controls buttons and the MiniMap all apply at once.
+  - **Almost no animation.** Nothing in our code passes a duration, so
+    fit view, the Controls buttons and the MiniMap all apply at once.
+    Only double-click zoom animates, through d3-zoom's own default.
 - **Backspace delete is broken.** It removes the table from xyflow's
   local copy only. The store keeps it, and the next edit or a reload
   brings it back. Every table also has a working Delete control, which
@@ -92,21 +100,27 @@ The Dioxus canvas does what React's does today, with today's values:
 - **Moving and connecting:**
   - dragging a table moves it (1 px threshold), and the position is
     saved when the drag ends;
-  - auto-pan while dragging or connecting near an edge;
+  - auto-pan while dragging or connecting within 40 px of the edge, at
+    speed 15, advanced from pointer moves (see the difference below);
   - dragging from a column's source handle to another column's target
-    handle creates a 1:N relation, with a 20 px connection radius.
+    handle creates a 1:N relation, with a 20 px connection radius;
+  - so does clicking a source handle, then a target handle.
 - **Viewing:**
   - dragging the background pans;
   - wheel zoom and trackpad pinch zoom around the cursor, held to
-    0.5–2. Ctrl+wheel never zooms the browser page.
+    0.5–2. Ctrl+wheel never zooms the browser page;
+  - double-click on the background zooms ×2 around the point (×0.5 with
+    Shift), held to 0.5–2. A CSS transition of 250 ms on the viewport,
+    on only for this gesture, animates it. Rust writes the end value
+    once (ADR-0034 §6).
 - **Edges:** the smoothstep edge, with its hover state and its label
   menu (1:1, 1:N, N:M, Delete).
 - **Chrome:**
   - the MiniMap, with dragging and wheeling on it;
   - Controls with zoom in, zoom out (×1.2) and fit view;
   - the dot background (16 px);
-  - fit view on mount and from the toolbar (padding 0.2), applied at
-    once.
+  - fit view on mount (padding 0.1) and from the toolbar (padding 0.2),
+    applied at once.
 - **Small screens:** the larger-screen notice below 48rem stays.
 
 **Dropped on purpose,** each an intended difference rather than a
@@ -115,6 +129,10 @@ regression:
 - the Shift+drag selection box and multi-select;
 - arrow-key moves of a focused table;
 - the Controls interactivity lock;
+- auto-pan while the pointer rests. React's runs from an animation-frame
+  loop, which ADR-0034 §6 forbids. The Dioxus canvas pans by the same
+  step on each pointer move inside the edge band, so a resting pointer
+  stops it;
 - Backspace delete. React's version is the bug above. The Delete control
   in each table stays, and React's bug is not fixed on `main`, since the
   code is being replaced.
@@ -158,7 +176,8 @@ round of fixes, the port PR stops and a decision ticket opens for
 - **Styles come from custom properties.** The transform and node
   positions are CSS custom properties written from pointer and wheel
   handlers, which ADR-0034 §6 counts as input, not motion.
-  Nothing animates, so nothing is written over time.
+  Nothing is written over time. The one animation, double-click zoom,
+  is a CSS transition.
 - **The canvas is a labelled region,** "Diagram canvas". Journeys wait
   on it in place of `.react-flow` (#243 changes the selector on `main`
   first), so no xyflow name survives into Dioxus.
@@ -252,7 +271,8 @@ open at once except where a link says otherwise:
 - **The canvas gets journeys for the first time,** on both builds.
 - **Four behaviours disappear:** the selection box, multi-select,
   arrow-key moves and the interactivity lock, plus a broken one
-  (Backspace delete). Nothing in the journeys used them.
+  (Backspace delete). Nothing in the journeys used them. Auto-pan
+  changes: it stops when the pointer rests.
 - **#220 waits on seven more issues.** #243 and #244 can start now; the
   rest wait on #244, #238, #109 or #88. #246 and #248 also gate #207,
   #166 and #135.
