@@ -116,7 +116,11 @@ mod tests {
     #[test]
     fn gf_mul_identity() {
         for a in 0..=255u16 {
-            assert_eq!(gf_mul(a as u8, 1), a as u8, "a * 1 should equal a for a={a}");
+            assert_eq!(
+                gf_mul(a as u8, 1),
+                a as u8,
+                "a * 1 should equal a for a={a}"
+            );
         }
     }
 
@@ -130,7 +134,9 @@ mod tests {
     #[test]
     fn rs_encode_known_vector() {
         // QR V1-M known test vector
-        let data = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17];
+        let data = [
+            32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17,
+        ];
         let ec = rs_encode(&data, 10);
         assert_eq!(ec, vec![196, 35, 39, 119, 235, 215, 231, 226, 93, 23]);
     }

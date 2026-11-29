@@ -1,5 +1,4 @@
 /// QR matrix construction with patterns and masking.
-
 use crate::encode::EcLevel;
 
 /// Compute matrix size for a given version.
@@ -10,46 +9,46 @@ pub(crate) fn matrix_size(version: usize) -> usize {
 /// Alignment pattern center coordinates per version (2-40).
 /// Version 1 has no alignment patterns.
 const ALIGNMENT_POSITIONS: [&[usize]; 40] = [
-    &[],                                          // V1
-    &[6, 18],                                     // V2
-    &[6, 22],                                     // V3
-    &[6, 26],                                     // V4
-    &[6, 30],                                     // V5
-    &[6, 34],                                     // V6
-    &[6, 22, 38],                                 // V7
-    &[6, 24, 42],                                 // V8
-    &[6, 26, 46],                                 // V9
-    &[6, 28, 50],                                 // V10
-    &[6, 30, 54],                                 // V11
-    &[6, 32, 58],                                 // V12
-    &[6, 34, 62],                                 // V13
-    &[6, 26, 46, 66],                             // V14
-    &[6, 26, 48, 70],                             // V15
-    &[6, 26, 50, 74],                             // V16
-    &[6, 30, 54, 78],                             // V17
-    &[6, 30, 56, 82],                             // V18
-    &[6, 30, 58, 86],                             // V19
-    &[6, 34, 62, 90],                             // V20
-    &[6, 28, 50, 72, 94],                         // V21
-    &[6, 26, 50, 74, 98],                         // V22
-    &[6, 30, 54, 78, 102],                        // V23
-    &[6, 28, 54, 80, 106],                        // V24
-    &[6, 32, 58, 84, 110],                        // V25
-    &[6, 30, 58, 86, 114],                        // V26
-    &[6, 34, 62, 90, 118],                        // V27
-    &[6, 26, 50, 74, 98, 122],                    // V28
-    &[6, 30, 54, 78, 102, 126],                   // V29
-    &[6, 26, 52, 78, 104, 130],                   // V30
-    &[6, 30, 56, 82, 108, 134],                   // V31
-    &[6, 34, 60, 86, 112, 138],                   // V32
-    &[6, 30, 58, 86, 114, 142],                   // V33
-    &[6, 34, 62, 90, 118, 146],                   // V34
-    &[6, 30, 54, 78, 102, 126, 150],              // V35
-    &[6, 24, 50, 76, 102, 128, 154],              // V36
-    &[6, 28, 54, 80, 106, 132, 158],              // V37
-    &[6, 32, 58, 84, 110, 136, 162],              // V38
-    &[6, 26, 54, 82, 110, 138, 166],              // V39
-    &[6, 30, 58, 86, 114, 142, 170],              // V40
+    &[],                             // V1
+    &[6, 18],                        // V2
+    &[6, 22],                        // V3
+    &[6, 26],                        // V4
+    &[6, 30],                        // V5
+    &[6, 34],                        // V6
+    &[6, 22, 38],                    // V7
+    &[6, 24, 42],                    // V8
+    &[6, 26, 46],                    // V9
+    &[6, 28, 50],                    // V10
+    &[6, 30, 54],                    // V11
+    &[6, 32, 58],                    // V12
+    &[6, 34, 62],                    // V13
+    &[6, 26, 46, 66],                // V14
+    &[6, 26, 48, 70],                // V15
+    &[6, 26, 50, 74],                // V16
+    &[6, 30, 54, 78],                // V17
+    &[6, 30, 56, 82],                // V18
+    &[6, 30, 58, 86],                // V19
+    &[6, 34, 62, 90],                // V20
+    &[6, 28, 50, 72, 94],            // V21
+    &[6, 26, 50, 74, 98],            // V22
+    &[6, 30, 54, 78, 102],           // V23
+    &[6, 28, 54, 80, 106],           // V24
+    &[6, 32, 58, 84, 110],           // V25
+    &[6, 30, 58, 86, 114],           // V26
+    &[6, 34, 62, 90, 118],           // V27
+    &[6, 26, 50, 74, 98, 122],       // V28
+    &[6, 30, 54, 78, 102, 126],      // V29
+    &[6, 26, 52, 78, 104, 130],      // V30
+    &[6, 30, 56, 82, 108, 134],      // V31
+    &[6, 34, 60, 86, 112, 138],      // V32
+    &[6, 30, 58, 86, 114, 142],      // V33
+    &[6, 34, 62, 90, 118, 146],      // V34
+    &[6, 30, 54, 78, 102, 126, 150], // V35
+    &[6, 24, 50, 76, 102, 128, 154], // V36
+    &[6, 28, 54, 80, 106, 132, 158], // V37
+    &[6, 32, 58, 84, 110, 136, 162], // V38
+    &[6, 26, 54, 82, 110, 138, 166], // V39
+    &[6, 30, 58, 86, 114, 142, 170], // V40
 ];
 
 /// Cell state in the QR matrix.
@@ -94,8 +93,8 @@ impl QrMatrix {
     fn place_finder(&mut self, row: usize, col: usize) {
         for r in 0..7 {
             for c in 0..7 {
-                let dark = r == 0 || r == 6 || c == 0 || c == 6
-                    || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+                let dark =
+                    r == 0 || r == 6 || c == 0 || c == 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
                 self.set(
                     row + r,
                     col + c,
@@ -363,9 +362,41 @@ impl QrMatrix {
 
         // Place format bits
         // Horizontal: row 8
-        let h_positions: [usize; 15] = [0, 1, 2, 3, 4, 5, 7, 8, size - 8, size - 7, size - 6, size - 5, size - 4, size - 3, size - 2];
+        let h_positions: [usize; 15] = [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8,
+            size - 8,
+            size - 7,
+            size - 6,
+            size - 5,
+            size - 4,
+            size - 3,
+            size - 2,
+        ];
         // Vertical: column 8
-        let v_positions: [usize; 15] = [size - 1, size - 2, size - 3, size - 4, size - 5, size - 6, size - 7, 8, 7, 5, 4, 3, 2, 1, 0];
+        let v_positions: [usize; 15] = [
+            size - 1,
+            size - 2,
+            size - 3,
+            size - 4,
+            size - 5,
+            size - 6,
+            size - 7,
+            8,
+            7,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+        ];
 
         for i in 0..15 {
             let bit = (format_bits >> (14 - i)) & 1 == 1;
@@ -539,8 +570,17 @@ mod tests {
         let size = 21;
         // Top-left finder: corners at (0,0), (0,6), (6,0), (6,6)
         assert!(modules[0 * size + 0], "top-left corner should be dark");
-        assert!(modules[0 * size + 6], "top-right of TL finder should be dark");
-        assert!(modules[6 * size + 0], "bottom-left of TL finder should be dark");
-        assert!(modules[6 * size + 6], "bottom-right of TL finder should be dark");
+        assert!(
+            modules[0 * size + 6],
+            "top-right of TL finder should be dark"
+        );
+        assert!(
+            modules[6 * size + 0],
+            "bottom-left of TL finder should be dark"
+        );
+        assert!(
+            modules[6 * size + 6],
+            "bottom-right of TL finder should be dark"
+        );
     }
 }

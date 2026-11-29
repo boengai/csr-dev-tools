@@ -1,7 +1,6 @@
-/// Minimal PNG encoder for QR codes.
-
-use flate2::write::ZlibEncoder;
 use flate2::Compression;
+/// Minimal PNG encoder for QR codes.
+use flate2::write::ZlibEncoder;
 use std::io::Write;
 
 /// Parse a hex color string like "#FF8800" or "#ff8800" into (R, G, B).
@@ -81,11 +80,11 @@ pub(crate) fn encode_png(
     ihdr_data.extend_from_slice(b"IHDR");
     ihdr_data.extend_from_slice(&(img_size as u32).to_be_bytes()); // width
     ihdr_data.extend_from_slice(&(img_size as u32).to_be_bytes()); // height
-    ihdr_data.push(8);  // bit depth
-    ihdr_data.push(2);  // color type: RGB
-    ihdr_data.push(0);  // compression
-    ihdr_data.push(0);  // filter
-    ihdr_data.push(0);  // interlace
+    ihdr_data.push(8); // bit depth
+    ihdr_data.push(2); // color type: RGB
+    ihdr_data.push(0); // compression
+    ihdr_data.push(0); // filter
+    ihdr_data.push(0); // interlace
     write_chunk(&mut png, &ihdr_data);
 
     // Build raw image data (filter byte 0 + RGB pixels per row)

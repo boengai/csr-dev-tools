@@ -19,16 +19,21 @@ fn module_pixel_size(size: u32, qr_size: usize, margin: usize) -> usize {
 }
 
 /// Internal PNG data URL generation (testable without wasm_bindgen).
-pub fn qr_png_data_url(data: &str, size: u32, fg: &str, bg: &str, ec: &str) -> Result<String, String> {
+pub fn qr_png_data_url(
+    data: &str,
+    size: u32,
+    fg: &str,
+    bg: &str,
+    ec: &str,
+) -> Result<String, String> {
     if data.is_empty() {
         return Err("Data must not be empty".into());
     }
 
-    let ec_level = EcLevel::from_str(ec)
-        .ok_or("Invalid EC level. Use L, M, Q, or H")?;
+    let ec_level = EcLevel::from_str(ec).ok_or("Invalid EC level. Use L, M, Q, or H")?;
 
-    let (version, codewords) = encode::encode_data(data.as_bytes(), ec_level)
-        .ok_or("Data too large for QR code")?;
+    let (version, codewords) =
+        encode::encode_data(data.as_bytes(), ec_level).ok_or("Data too large for QR code")?;
 
     let interleaved = encode::interleave(version, ec_level, &codewords);
     let modules = matrix::QrMatrix::build(version, ec_level, &interleaved);
@@ -46,16 +51,21 @@ pub fn qr_png_data_url(data: &str, size: u32, fg: &str, bg: &str, ec: &str) -> R
 }
 
 /// Internal SVG generation (testable without wasm_bindgen).
-pub fn qr_svg_string(data: &str, size: u32, fg: &str, bg: &str, ec: &str) -> Result<String, String> {
+pub fn qr_svg_string(
+    data: &str,
+    size: u32,
+    fg: &str,
+    bg: &str,
+    ec: &str,
+) -> Result<String, String> {
     if data.is_empty() {
         return Err("Data must not be empty".into());
     }
 
-    let ec_level = EcLevel::from_str(ec)
-        .ok_or("Invalid EC level. Use L, M, Q, or H")?;
+    let ec_level = EcLevel::from_str(ec).ok_or("Invalid EC level. Use L, M, Q, or H")?;
 
-    let (version, codewords) = encode::encode_data(data.as_bytes(), ec_level)
-        .ok_or("Data too large for QR code")?;
+    let (version, codewords) =
+        encode::encode_data(data.as_bytes(), ec_level).ok_or("Data too large for QR code")?;
 
     let interleaved = encode::interleave(version, ec_level, &codewords);
     let modules = matrix::QrMatrix::build(version, ec_level, &interleaved);
@@ -117,6 +127,9 @@ mod tests {
     fn different_ec_levels_produce_different_output() {
         let result_l = qr_svg_string("Hello", 4, "#000000", "#ffffff", "L").unwrap();
         let result_h = qr_svg_string("Hello", 4, "#000000", "#ffffff", "H").unwrap();
-        assert_ne!(result_l, result_h, "Different EC levels should produce different output");
+        assert_ne!(
+            result_l, result_h,
+            "Different EC levels should produce different output"
+        );
     }
 }

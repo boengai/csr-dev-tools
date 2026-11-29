@@ -47,20 +47,29 @@ mod tests {
         let modules = vec![true, false, false, true];
         let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
         assert!(svg.contains("<svg"), "SVG should contain <svg tag");
-        assert!(svg.contains("</svg>"), "SVG should contain closing </svg> tag");
+        assert!(
+            svg.contains("</svg>"),
+            "SVG should contain closing </svg> tag"
+        );
     }
 
     #[test]
     fn svg_has_background_fill() {
         let modules = vec![true, false, false, true];
         let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
-        assert!(svg.contains("fill=\"#ffffff\""), "SVG should have background fill color");
+        assert!(
+            svg.contains("fill=\"#ffffff\""),
+            "SVG should have background fill color"
+        );
     }
 
     #[test]
     fn svg_has_dark_module_fill() {
         let modules = vec![true, false, false, true];
         let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
-        assert!(svg.contains("fill=\"#000000\""), "SVG should have dark module fill color");
+        assert!(
+            svg.contains("fill=\"#000000\""),
+            "SVG should have dark module fill color"
+        );
     }
 }
