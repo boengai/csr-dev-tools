@@ -1,7 +1,7 @@
 //! The dashboard layout where the goldens do not reach: the rest of Zustand's
 //! rules, `migrateLayoutValue`'s, and JavaScript's key order.
 
-use persist::{Layout, LayoutTools, MemoryStore, Store, WriteFailed};
+use persist::{Layout, LayoutTools, MemoryStore, ReadFailed, Store, WriteFailed};
 
 const TOOLS: LayoutTools<'static> = LayoutTools {
     known: &["a", "b", "new"],
@@ -13,9 +13,9 @@ const TOOLS: LayoutTools<'static> = LayoutTools {
 fn load(raw: &str) -> (String, String) {
     let store: MemoryStore = [("k", raw)].into_iter().collect();
     let layout = Layout::load(&store, "k", &TOOLS);
-    let after_load = store.get("k").unwrap_or_default();
+    let after_load = store.snapshot().remove("k").unwrap_or_default();
     assert_eq!(layout.save(&store), Ok(()));
-    let saved = store.get("k").unwrap_or_default();
+    let saved = store.snapshot().remove("k").unwrap_or_default();
     let value = saved
         .strip_prefix(r#"{"state":{"value":"#)
         .and_then(|rest| rest.strip_suffix(r#"},"version":2}"#));
@@ -160,7 +160,7 @@ fn a_slot_closes_and_opens_in_place() {
     );
     layout.save(&store).unwrap();
     assert_eq!(
-        store.get("k").unwrap_or_default(),
+        store.snapshot().remove("k").unwrap_or_default(),
         r#"{"state":{"value":{"0":"b","1":null,"3":"a","7":"b"}},"version":2}"#
     );
 }
@@ -169,8 +169,10 @@ fn a_slot_closes_and_opens_in_place() {
 struct ReadOnly;
 
 impl Store for ReadOnly {
-    fn get(&self, _: &str) -> Option<String> {
-        Some(r#"{"state":{"value":{"0":"old"}},"version":1}"#.to_owned())
+    fn get(&self, _: &str) -> Result<Option<String>, ReadFailed> {
+        Ok(Some(
+            r#"{"state":{"value":{"0":"old"}},"version":1}"#.to_owned(),
+        ))
     }
     fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
         Err(WriteFailed)

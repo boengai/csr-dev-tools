@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use persist::{MemoryStore, Saved, Store};
+use persist::{MemoryStore, Saved};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -41,7 +41,7 @@ fn run<T: Serialize + DeserializeOwned + Default>(entry: &Entry, react: &Value) 
     assert_eq!(saved.write(&store, &value), Ok(()), "{}", entry.id);
     Run {
         on_read,
-        written: store.get(&entry.key).unwrap_or_default(),
+        written: store.snapshot().remove(&entry.key).unwrap_or_default(),
         received,
         wanted,
     }

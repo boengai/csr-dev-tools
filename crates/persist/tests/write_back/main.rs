@@ -1,7 +1,7 @@
 //! What a write after an edit leaves in storage: React's key order, and the
 //! fields the type does not name (ADR-0032 decision 1).
 
-use persist::{MemoryStore, Saved, Store, WriteFailed};
+use persist::{MemoryStore, ReadFailed, Saved, Store, WriteFailed};
 use serde::ser::Error;
 use serde::{Deserialize, Serialize, Serializer};
 
@@ -43,14 +43,14 @@ fn opened(raw: &str) -> (MemoryStore, Saved<Bag>, Bag) {
 }
 
 fn text(store: &MemoryStore) -> String {
-    store.get("k").unwrap_or_default()
+    store.snapshot().remove("k").unwrap_or_default()
 }
 
 #[test]
 fn a_first_write_is_in_the_order_the_type_declares() {
     let store = MemoryStore::default();
     let (mut saved, mut bag) = Saved::<Bag>::read(&store, "k");
-    assert_eq!(store.get("k"), None);
+    assert_eq!(store.get("k"), Ok(None));
     bag.source = "a".into();
     saved.write(&store, &bag).unwrap();
     assert_eq!(
@@ -115,8 +115,8 @@ fn a_bad_optional_field_is_dropped_and_its_neighbours_stay() {
 struct Full;
 
 impl Store for Full {
-    fn get(&self, _: &str) -> Option<String> {
-        None
+    fn get(&self, _: &str) -> Result<Option<String>, ReadFailed> {
+        Ok(None)
     }
     fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
         Err(WriteFailed)

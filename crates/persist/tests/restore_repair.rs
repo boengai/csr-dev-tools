@@ -2,7 +2,7 @@
 //! take their defaults, and the fields the type does not name stay where they
 //! were, as React's `{ ...fields, ...declared }` keeps them.
 
-use persist::{MemoryStore, Saved, Store};
+use persist::{MemoryStore, Saved};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,7 @@ fn written_back<T: Serialize + DeserializeOwned + Default>(stored: &str) -> Stri
     let store: MemoryStore = [("k", stored)].into_iter().collect();
     let (mut saved, value) = Saved::<T>::read(&store, "k");
     assert_eq!(saved.write(&store, &value), Ok(()));
-    store.get("k").unwrap_or_default()
+    store.snapshot().remove("k").unwrap_or_default()
 }
 
 /// At most one side is not 0.

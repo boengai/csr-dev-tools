@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 /// Where saved inputs live. Only an implementation of this touches
 /// `localStorage` (ADR-0032 decision 5).
 pub trait Store {
-    /// The stored text. `None` when the key is absent or storage cannot be read.
-    fn get(&self, key: &str) -> Option<String>;
+    /// The stored text. `Ok(None)` only when the key is absent.
+    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed>;
     fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed>;
     fn remove(&self, key: &str);
 }
@@ -15,6 +15,11 @@ pub trait Store {
 /// decision 7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WriteFailed;
+
+/// Storage could not be read, so the key may hold a value: a migration then
+/// leaves everything as it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReadFailed;
 
 /// A [`Store`] held in memory, for native tests.
 #[derive(Debug, Default)]
@@ -37,8 +42,8 @@ impl<K: Into<String>, V: Into<String>> FromIterator<(K, V)> for MemoryStore {
 }
 
 impl Store for MemoryStore {
-    fn get(&self, key: &str) -> Option<String> {
-        self.0.borrow().get(key).cloned()
+    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
+        Ok(self.0.borrow().get(key).cloned())
     }
 
     fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {

@@ -48,7 +48,7 @@ fn a_number_a_tool_holds_is_written_as_javascript_writes_it() {
         // From the value the Tool holds, not from the stored text.
         assert_eq!(saved.reset(&store), Ok(()));
         assert_eq!(saved.write(&store, &bag), Ok(()));
-        assert_eq!(store.get("k"), Some(stored), "{react}");
+        assert_eq!(store.get("k"), Ok(Some(stored)), "{react}");
     }
 }
 
@@ -59,7 +59,7 @@ fn a_number_in_a_field_the_tool_does_not_name_is_written_back_unchanged() {
         let store: MemoryStore = [("k", stored.as_str())].into_iter().collect();
         let (mut saved, bag) = Saved::<Bag>::read(&store, "k");
         assert_eq!(saved.write(&store, &bag), Ok(()));
-        assert_eq!(store.get("k"), Some(stored), "{react}");
+        assert_eq!(store.get("k"), Ok(Some(stored)), "{react}");
     }
 }
 
@@ -69,6 +69,6 @@ fn negative_zero_and_a_number_that_is_not_finite_are_written_as_javascript_write
         let store = MemoryStore::default();
         let (mut saved, _) = Saved::<Bag>::read(&store, "k");
         assert_eq!(saved.write(&store, &Bag { n }), Ok(()));
-        assert_eq!(store.get("k"), Some(format!(r#"{{"n":{react}}}"#)));
+        assert_eq!(store.get("k"), Ok(Some(format!(r#"{{"n":{react}}}"#))));
     }
 }

@@ -1,7 +1,7 @@
 //! A version-1 slot position becomes JavaScript's `String(Number(key))`.
 //! Every expected text is what Node 24 prints.
 
-use persist::{Layout, LayoutTools, MemoryStore, Store};
+use persist::{Layout, LayoutTools, MemoryStore};
 use serde_json::{Value, json};
 
 /// No default slot, so the migrated one is the only one.
@@ -16,7 +16,7 @@ fn position(key: &str) -> String {
     let raw = json!({ "state": { "value": { key: "a" } }, "version": 1 }).to_string();
     let store: MemoryStore = [("k", raw)].into_iter().collect();
     Layout::load(&store, "k", &TOOLS);
-    let written = store.get("k").unwrap_or_default();
+    let written = store.snapshot().remove("k").unwrap_or_default();
     let written: Value = serde_json::from_str(&written).unwrap_or_default();
     let slots = written["state"]["value"].as_object();
     slots

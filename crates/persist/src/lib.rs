@@ -14,4 +14,4 @@ mod surrogate;
 pub use layout::{Layout, LayoutTools};
 pub use migrate::{migrate_json_schema_bag, migrate_jsonpath_bag, migrate_mermaid_draft};
 pub use saved::Saved;
-pub use store::{MemoryStore, Store, WriteFailed};
+pub use store::{MemoryStore, ReadFailed, Store, WriteFailed};

@@ -1,11 +1,11 @@
-//! The three Tool migrations where the goldens do not reach: a write that
-//! fails, and each condition on its own.
+//! The migrations where the goldens do not reach: a read or a write
+//! that fails, and each condition on its own.
 
 use std::cell::RefCell;
 
 use persist::{
-    MemoryStore, Store, WriteFailed, migrate_json_schema_bag, migrate_jsonpath_bag,
-    migrate_mermaid_draft,
+    Layout, LayoutTools, MemoryStore, ReadFailed, Store, WriteFailed, migrate_json_schema_bag,
+    migrate_jsonpath_bag, migrate_mermaid_draft,
 };
 
 fn seeded(entries: &[(&str, &str)]) -> MemoryStore {
@@ -16,10 +16,12 @@ fn holds(store: &MemoryStore, entries: &[(&str, &str)]) {
     assert_eq!(store.snapshot(), seeded(entries).snapshot());
 }
 
-/// Storage that takes no write under `refuses`, and logs what it is asked.
+/// Storage that takes no write under `refuses` and cannot read `unreadable`,
+/// and logs what it is asked to change.
 struct Refusing {
     store: MemoryStore,
     refuses: &'static str,
+    unreadable: Option<&'static str>,
     log: RefCell<Vec<String>>,
 }
 
@@ -29,13 +31,17 @@ impl Refusing {
         Self {
             store,
             refuses,
+            unreadable: None,
             log: RefCell::default(),
         }
     }
 }
 
 impl Store for Refusing {
-    fn get(&self, key: &str) -> Option<String> {
+    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
+        if self.unreadable == Some(key) {
+            return Err(ReadFailed);
+        }
         self.store.get(key)
     }
     fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
@@ -48,6 +54,46 @@ impl Store for Refusing {
     fn remove(&self, key: &str) {
         self.log.borrow_mut().push(format!("remove {key}"));
         self.store.remove(key);
+    }
+}
+
+#[test]
+fn a_migration_changes_nothing_when_a_key_it_asks_for_cannot_be_read() {
+    type Migration = fn(&dyn Store);
+    let mermaid: Migration = |store| migrate_mermaid_draft(store, "old", "new");
+    let jsonpath: Migration = |store| migrate_jsonpath_bag(store, "old", "new", "$");
+    let schema: Migration = |store| migrate_json_schema_bag(store, "old");
+    let draft = [("old", r#""graph""#), ("new", r#"{"source":"newer"}"#)];
+    let bag = [
+        ("old", r#"{"expression":"$.a"}"#),
+        ("new", r#"{"source":"newer"}"#),
+    ];
+    let schema_bag = [("old", r#"{"jsonData":"1"}"#)];
+    let layout: Migration = |store| {
+        let tools = LayoutTools {
+            known: &[],
+            renamed: &[],
+            defaults: &[],
+        };
+        Layout::load(store, "old", &tools);
+    };
+    let old_layout = [("old", r#"{"state":{"value":{}},"version":1}"#)];
+    // Every key is writable: only the failed read holds each one back.
+    for (migrate, entries, unreadable) in [
+        (mermaid, &draft[..], "new"),
+        (mermaid, &draft[..1], "new"),
+        (mermaid, &draft[..], "old"),
+        (jsonpath, &bag[..], "new"),
+        (jsonpath, &bag[..1], "new"),
+        (jsonpath, &bag[..], "old"),
+        (schema, &schema_bag[..], "old"),
+        (layout, &old_layout[..], "old"),
+    ] {
+        let mut store = Refusing::new("", entries);
+        store.unreadable = Some(unreadable);
+        migrate(&store);
+        assert_eq!(*store.log.borrow(), [""; 0], "{unreadable}: {entries:?}");
+        holds(&store.store, entries);
     }
 }
 

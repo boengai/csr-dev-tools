@@ -74,7 +74,7 @@ fn every_layout_loads_as_the_contract_says_and_writes_what_react_writes() {
         );
 
         assert_eq!(layout.save(&store), Ok(()));
-        let saved = store.get(&entry.key).unwrap_or_default();
+        let saved = store.snapshot().remove(&entry.key).unwrap_or_default();
         let value: Value = serde_json::from_str(&saved).expect("saved JSON");
         assert_eq!(value, entry.expected, "{}", entry.id);
         if entry.deliberate.is_none() {
@@ -91,6 +91,11 @@ fn every_layout_loads_as_the_contract_says_and_writes_what_react_writes() {
         // What was saved loads as it is, a `NaN` slot included: nothing is lost on rollback.
         layout = Layout::load(&store, &entry.key, &TOOLS);
         assert_eq!(layout.save(&store), Ok(()));
-        assert_eq!(store.get(&entry.key), Some(saved), "{}: reloaded", entry.id);
+        assert_eq!(
+            store.get(&entry.key),
+            Ok(Some(saved)),
+            "{}: reloaded",
+            entry.id
+        );
     }
 }

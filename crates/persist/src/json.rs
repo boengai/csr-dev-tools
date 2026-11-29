@@ -26,9 +26,10 @@ impl Formatter for AsJavaScript {
     }
 }
 
-/// The value under `key`. `None` when it is absent or not JSON.
+/// The value under `key`. `None` when it is absent, unreadable or not JSON, as
+/// `readJsonStorage` has it.
 pub(crate) fn read(store: &dyn Store, key: &str) -> Option<Value> {
-    store.get(key).and_then(|text| parse(&text))
+    store.get(key).ok().flatten().and_then(|text| parse(&text))
 }
 
 /// Saves `value` under `key` as `JSON.stringify` writes it.

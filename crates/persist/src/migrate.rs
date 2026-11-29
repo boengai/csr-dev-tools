@@ -1,7 +1,8 @@
 //! The three migrations that run once, when their Tool opens, before it reads
-//! its saved value (ADR-0032 decision 3). Each does what `main`'s does. The
-//! caller passes the keys: they belong in the registry's storage-key table. The
-//! fourth migration is the layout's, in [`crate::Layout::load`].
+//! its saved value (ADR-0032 decision 3). Each does what `main`'s does: one
+//! that cannot read a key it asks for changes nothing. The caller passes the
+//! keys: they belong in the registry's storage-key table. The fourth migration
+//! is the layout's, in [`crate::Layout::load`].
 
 use serde_json::{Value, json};
 
@@ -13,7 +14,7 @@ use crate::store::Store;
 /// moves to `{source}` under `key`, where there is none. Anything but a string
 /// is dropped, and unreadable text is left where it is.
 pub fn migrate_mermaid_draft(store: &dyn Store, legacy_key: &str, key: &str) {
-    if store.get(key).is_some() {
+    if may_hold_a_value(store, key) {
         return;
     }
     let Some(draft) = json::read(store, legacy_key) else {
@@ -51,10 +52,10 @@ pub fn migrate_jsonpath_bag(
     key: &str,
     default_expression: &str,
 ) {
-    let Some(stored) = store.get(legacy_key) else {
+    let Ok(Some(stored)) = store.get(legacy_key) else {
         return;
     };
-    if store.get(key).is_some() {
+    if may_hold_a_value(store, key) {
         return;
     }
     let default = json!({ "expression": default_expression, "jsonInput": "" });
@@ -70,6 +71,11 @@ pub fn migrate_jsonpath_bag(
         // Put back as it was. If that fails too there is nowhere to keep it.
         store.set(legacy_key, &stored).ok();
     }
+}
+
+/// Only a key read as absent may be written to.
+fn may_hold_a_value(store: &dyn Store, key: &str) -> bool {
+    !matches!(store.get(key), Ok(None))
 }
 
 /// JavaScript's `first || second`, for text.
