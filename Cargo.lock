@@ -2932,6 +2932,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-number-base"
+version = "0.0.0"
+
+[[package]]
 name = "logic-shared"
 version = "0.0.0"
 
@@ -3286,6 +3290,7 @@ dependencies = [
 name = "number-base"
 version = "0.1.0"
 dependencies = [
+ "logic-number-base",
  "wasm-bindgen",
 ]
 
