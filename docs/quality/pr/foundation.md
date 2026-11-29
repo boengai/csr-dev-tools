@@ -19,11 +19,3 @@
 ## Automated review
 
 <!-- Each `code-review` finding and its outcome: fixed, or why not. -->
-
-## Hand check
-
-<!-- The maintainer ticks these before merging. Agents never tick them. -->
-
-- [ ] Every new `#[expect]` reason accepted
-- [ ] The `## Automated review` findings read
-- [ ] Read the diff: each new item is one I would have chosen

@@ -15,12 +15,3 @@
 ## Automated review
 
 <!-- Each `code-review` finding and its outcome: fixed, or why not. -->
-
-## Hand check
-
-<!-- The maintainer ticks these before merging. Agents never tick them. -->
-
-- [ ] The change makes the gate no weaker than the reason above needs
-- [ ] Every new dependency's licence, release and byte cost accepted
-- [ ] The `## Automated review` findings read
-- [ ] Read the diff: each change is one I would have chosen

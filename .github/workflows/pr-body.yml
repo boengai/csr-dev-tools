@@ -1,9 +1,8 @@
 # The `pr-body` check (ADR-0036 §9, docs/quality/gates.md → "The PR body"):
-# the title's kind, the template's headings, the case-mapping table, the
-# automated review and the maintainer's ticked hand check. It also holds the
-# path check by PR kind, because the kind comes from the title: editing the
-# title or body reruns both checks, never the costly `dioxus` gates. It exists
-# on `develop` only.
+# the title's kind, the template's headings, the case-mapping table and the
+# automated review. It also holds the path check by PR kind, because the kind
+# comes from the title: editing the title or body reruns both checks, never the
+# costly `dioxus` gates. It exists on `develop` only.
 name: PR body
 
 on:

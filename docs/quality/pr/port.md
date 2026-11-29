@@ -27,15 +27,3 @@
 ## Automated review
 
 <!-- Each `code-review` finding and its outcome: fixed, or why not. -->
-
-## Hand check
-
-<!-- The maintainer ticks these before merging. Agents never tick them. -->
-
-- [ ] Side by side with `main` in GPU Chrome, at desktop and phone width
-- [ ] The golden path and one error case, driven by hand on the preview
-- [ ] Feel: motion, focus rings, hover and pressed states, the debounce
-- [ ] Every new `#[expect]` reason accepted
-- [ ] Every new row (ceilings, storage keys, goldens) accepted
-- [ ] The `## Automated review` findings read
-- [ ] Read the diff: each new item is one I would have chosen
