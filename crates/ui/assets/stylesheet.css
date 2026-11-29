@@ -454,6 +454,10 @@
     min-height: calc(var(--spacing) * 10);
   }
 
+  .w-1 {
+    width: var(--spacing);
+  }
+
   .w-90 {
     width: calc(var(--spacing) * 90);
   }

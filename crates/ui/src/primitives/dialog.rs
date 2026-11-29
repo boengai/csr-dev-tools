@@ -33,6 +33,28 @@ impl DialogSize {
 
 /// A modal dialog with a title and a close dot. The owner holds `open`: it
 /// sets it to `false` when `on_close_request` asks.
+///
+/// ```no_run
+/// # use dioxus::prelude::*;
+/// # use ui::primitives::dialog::Dialog;
+/// fn settings() -> Element {
+///     rsx! {
+///         Dialog { open: true, title: "Settings", on_close_request: move |()| {} }
+///     }
+/// }
+/// ```
+///
+/// Like every common component, it takes no class (ADR-0034 §5):
+///
+/// ```compile_fail
+/// # use dioxus::prelude::*;
+/// # use ui::primitives::dialog::Dialog;
+/// fn settings() -> Element {
+///     rsx! {
+///         Dialog { open: true, title: "Settings", on_close_request: move |()| {}, class: "w-1" }
+///     }
+/// }
+/// ```
 #[component]
 pub fn Dialog(
     open: bool,

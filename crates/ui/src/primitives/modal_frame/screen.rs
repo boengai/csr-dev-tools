@@ -79,7 +79,10 @@ impl Shown {
         let focus_return = report(FocusReturn::remember());
         let listeners = vec![
             dialog::on_cancel(&element, move |cancel| {
-                // Refused, the dialog closes now, and `close` reports it.
+                // Only a `cancel` the frame can hold is a request to close.
+                // When the browser's own cannot be, the dialog closes now and
+                // `close` reports it. A file input's `cancel`, which bubbles
+                // to here when its picker is dismissed, cannot be either.
                 if cancel.prevent_default() {
                     send.call(Event::UserAsked);
                 }

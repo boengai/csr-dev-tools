@@ -31,9 +31,9 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - **Enter** and **Space** on the close dot close it.
 - **Tab** and **Shift+Tab** stay in the dialog and wrap at both ends: from the
   last Tab stop to the close dot, and from the close dot, or from the dialog
-  itself, to the last Tab stop. **Not met yet:** `platform` has no call that
-  finds the Tab stops. A native modal `<dialog>` lets Tab leave it for the
-  browser's own controls.
+  itself, to the last Tab stop. **Not met yet (#299):** `platform` has no call
+  that finds the Tab stops, and a native modal `<dialog>` lets Tab leave it
+  for the browser's own controls.
 
 ## Pointer
 

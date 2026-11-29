@@ -5,7 +5,10 @@
 use dioxus::prelude::*;
 
 use crate::frame::presentation::{DialogPresentation, ToolPresentation, use_tool_presentation};
-use crate::primitives::dialog::{Dialog, DialogSize};
+use crate::primitives::dialog::Dialog;
+/// Re-exported for Tools: the `gates` crate bans the path to the primitive
+/// in a Tool crate, since a Tool builds no dialog of its own.
+pub use crate::primitives::dialog::DialogSize;
 
 #[component]
 pub fn ToolFrame(
