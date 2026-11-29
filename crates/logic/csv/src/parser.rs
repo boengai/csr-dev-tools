@@ -1,7 +1,7 @@
 /// RFC 4180 state machine CSV parser.
 
 /// Parse CSV text into a vector of rows, each row being a vector of field strings.
-pub fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
+pub(crate) fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut current_row: Vec<String> = Vec::new();
     let mut current_field = String::new();

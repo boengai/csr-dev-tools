@@ -43,7 +43,7 @@ fn flatten_object(obj: &serde_json::Map<String, Value>, prefix: &str) -> Vec<(St
 /// Escape a CSV field per RFC 4180.
 /// Quote if field contains comma, double-quote, newline, or carriage return.
 /// Double-quotes within the field are escaped by doubling them.
-pub fn escape_csv_field(value: &str) -> String {
+fn escape_csv_field(value: &str) -> String {
     if value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r') {
         let escaped = value.replace('"', "\"\"");
         format!("\"{}\"", escaped)
