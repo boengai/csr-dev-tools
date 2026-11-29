@@ -1,6 +1,6 @@
 //! The words the formatter uppercases.
 
-// Packed as on `develop`: one word to a line would pass the file size limit.
+// Packed: one word to a line would pass the file size limit.
 #[rustfmt::skip]
 pub(super) const SQL_KEYWORDS: &[&str] = &[
     "ABORT", "ACTION", "ADD", "AFTER", "ALL", "ALTER", "ALWAYS", "ANALYZE", "AND", "AS", "ASC",

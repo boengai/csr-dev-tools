@@ -253,7 +253,8 @@ fn minify_takes_out_an_empty_block_between_adjacent_tags() {
     );
 }
 
-// From here on, `develop` trapped or never returned.
+// From here on, the minifier trapped or never returned while its logic was in
+// the wasm crate.
 
 #[test]
 fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {

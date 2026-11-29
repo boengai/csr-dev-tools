@@ -18,8 +18,8 @@ fn keep_next_block(html: &mut String, tag: &str, blocks: &mut Vec<String>) -> bo
     let Some(mut close) = lower.find(&close_tag) else {
         return false;
     };
-    // A closing tag that ends before the opening one made `develop` trap, so
-    // the one that closes this block is looked for from its opening tag.
+    // The first closing tag counts, even one that ends right where the opening
+    // one starts. One that ends earlier cannot close it, so look from there.
     if close + close_tag.len() < open {
         let Some(at) = lower.get(open..).and_then(|from| from.find(&close_tag)) else {
             return false;
