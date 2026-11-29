@@ -1,12 +1,10 @@
 //! The `pr-body` check (`docs/quality/gates.md` → "The PR body"): the
-//! kind's headings, the case-mapping table, the automated review and the
-//! maintainer's ticked hand check.
+//! kind's headings, the case-mapping table and the automated review.
 
 use crate::Finding;
 use crate::pr_kind::Kind;
 
 const REVIEW: &str = "## Automated review";
-const HAND_CHECK: &str = "## Hand check";
 const CASES: &str = "## Case mapping";
 
 /// The template in `docs/quality/pr/` a kind's body is checked against.
@@ -57,28 +55,6 @@ pub fn check_body(kind: &Kind, body: &str, template: Option<&str>) -> Vec<Findin
             0,
             "`## Automated review` lists no finding or outcome",
         ));
-    }
-    // Every box the template lists must be in the body, ticked.
-    let ticked: Vec<&str> = section(&body, HAND_CHECK)
-        .lines()
-        .filter_map(|line| {
-            line.trim_start()
-                .strip_prefix("- [x] ")
-                .or_else(|| line.trim_start().strip_prefix("- [X] "))
-        })
-        .map(str::trim)
-        .collect();
-    for item in section(template, HAND_CHECK)
-        .lines()
-        .filter_map(|line| line.trim_start().strip_prefix("- [ ] "))
-    {
-        if !ticked.contains(&item.trim()) {
-            let message = format!(
-                "\"{}\" is not ticked: the maintainer ticks it before merging",
-                item.trim()
-            );
-            findings.push(Finding::new("pr-body-hand-check", "body", 0, message));
-        }
     }
     findings
 }

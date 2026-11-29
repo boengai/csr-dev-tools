@@ -523,6 +523,30 @@ What building it found:
   generator,** so a new category or layout in `tool-routes.ts` fails the
   typecheck until it has a Rust variant.
 
+## Amended when the hand check was dropped
+
+On 2026-11-29 the hand-check boxes left the PR templates, and `pr-body`
+stopped requiring them ticked (§9). This overrides §9's last bullet and the
+`bytes-jump-accepted` paragraph's "as they never tick the hand check".
+
+- **Why.** `pr-body` is a required check on `develop`, and it failed on
+  every PR until the maintainer ticked the boxes, as the last step before
+  merging. So every open PR showed red, and agents and reviewers reported
+  "green except hand-check". A real `pr-body` failure looked the same as
+  one waiting for ticks. The ticks themselves proved nothing an agent
+  could not also write, which `docs/quality/gates.md` already said: "a
+  reminder, not a guarantee".
+- **What stays.** Only the maintainer merges into `develop` (§10), and the
+  merge is the hand check. What the maintainer checks before merging is
+  listed once, in `docs/quality/gates.md` → "The maintainer", and the
+  parity steps stay in `docs/ux/parity.md` → "The reviewer's hand check".
+  `pr-body` still checks the kind, the headings, the case-mapping table
+  and the automated review, which the agent fills in.
+- **What is lost.** Nothing in a PR records that the hand check was done.
+  The merge is that record.
+- **Open PRs** whose body still has a `## Hand check` section pass: the
+  check asks only for the template's headings, and ignores extra ones.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the

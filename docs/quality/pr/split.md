@@ -23,12 +23,3 @@
 ## Automated review
 
 <!-- Each `code-review` finding and its outcome: fixed, or why not. -->
-
-## Hand check
-
-<!-- The maintainer ticks these before merging. Agents never tick them. -->
-
-- [ ] The wrapper's package name and exports are unchanged for React
-- [ ] Every new `#[expect]` reason accepted
-- [ ] The `## Automated review` findings read
-- [ ] Read the diff: each real change is one I would have chosen

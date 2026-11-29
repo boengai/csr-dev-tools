@@ -314,8 +314,9 @@ There is one template per kind in `docs/quality/pr/`, except `sync`, which needs
 - **nothing inside an HTML comment counts,** since GitHub hides it;
 - **the kind's required headings** (each template's `##` headings);
 - **for `port` and `shell`:** a filled case-mapping table;
-- **for every kind but `sync`:** a non-empty `## Automated review`;
-- **that every box in the template's `## Hand check` is in the body, ticked.** The maintainer ticks them as the last step before merging, and agents never tick them. This is a reminder, not a guarantee.
+- **for every kind but `sync`:** a non-empty `## Automated review`.
+
+There is no hand-check section to tick. The merge is the hand check (see "The maintainer" below): a required check that stayed red until the maintainer ticked boxes hid real failures, and a tick proved nothing an agent could not also write (ADR-0036, "Amended when the hand check was dropped").
 
 ## Review
 
@@ -338,7 +339,7 @@ No AI reviewer runs in CI. That is revisited after the first ten ports.
 ### The maintainer
 
 - **Only the maintainer merges into `develop`.** Agents never merge, not even `sync` PRs.
-- **Before merging, the maintainer checks:**
+- **Before merging, the maintainer checks** (nothing in the PR records it; merging is the record):
   - the hand check in `docs/ux/parity.md` → "The reviewer's hand check": side by side with `main` in GPU Chrome, at desktop and phone width; the golden path and one error case; and how it feels;
   - every new `#[expect]` reason;
   - every gate-file change and every new dependency;
@@ -359,5 +360,5 @@ A Tool is ported when all of these hold on `develop`:
 5. **Saved inputs.** If the Tool saves input, its #38 golden values pass and its keys are in `storage.rs`.
 6. **Bytes.** Its page and module rows are in the ceiling file.
 7. **The page.** Its head-stamped page is built at `dist-dioxus/tools/<key>/index.html`.
-8. **Review.** The automated review is recorded in the PR. The maintainer did the hand check and ticked its boxes.
+8. **Review.** The automated review is recorded in the PR. The maintainer did the hand check before merging.
 9. **The merge.** It landed as one squash-merged `port(<key>)` PR (or as a `shell` PR's proof Tool), merged by the maintainer.

@@ -46,13 +46,6 @@ fn a_filled_port_body_passes() {
 }
 
 #[test]
-fn an_unticked_hand_check_fails() {
-    let found = rules(&port(), "port-unticked.md").unwrap();
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(found[0].starts_with("pr-body-hand-check"));
-}
-
-#[test]
 fn an_empty_case_mapping_fails() {
     let found = rules(&port(), "port-empty-cases.md").unwrap();
     assert_eq!(found.len(), 1, "{found:#?}");
@@ -81,25 +74,18 @@ fn every_template_names_the_shared_sections() {
     for name in ["port", "split", "shell", "foundation", "gates", "docs"] {
         let text = template(name).unwrap();
         assert!(text.contains("\n## Automated review\n"), "{name}");
-        assert!(text.contains("\n## Hand check\n"), "{name}");
+        // The merge is the hand check (ADR-0036, "Amended when the hand
+        // check was dropped"), so no template asks for ticked boxes.
+        assert!(!text.contains("\n## Hand check\n"), "{name}");
     }
 }
 
 #[test]
-fn every_hand_check_box_of_the_template_is_ticked() {
-    let found = rules(&Kind::Gates, "gates-two-boxes.md").unwrap();
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(
-        found[0].starts_with("pr-body-hand-check") && found[0].contains("Read the diff"),
-        "{found:#?}"
-    );
-}
-
-#[test]
-fn ticks_inside_an_html_comment_do_not_count() {
-    let found = rules(&port(), "port-hidden-ticks.md").unwrap();
-    assert_eq!(found.len(), 7, "{found:#?}");
-    assert!(found.iter().all(|f| f.starts_with("pr-body-hand-check")));
+fn text_inside_an_html_comment_does_not_count() {
+    let found = rules(&port(), "port-hidden-cases.md").unwrap();
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert!(found.iter().any(|f| f.starts_with("pr-body-cases")));
+    assert!(found.iter().any(|f| f.starts_with("pr-body-review")));
 }
 
 #[test]
