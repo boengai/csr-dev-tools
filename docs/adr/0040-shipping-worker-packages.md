@@ -180,6 +180,11 @@ and background removal
 - **The CSP fixture catches violations inside workers.** Today it listens
   for `securitypolicyviolation` on pages only, and a violation inside a
   worker fires on the worker (`docs/quality/gates.md` → CSP).
+- **Its must-fail check covers a worker.** `e2e/parity/csp.spec.ts` gains
+  a `test.fail()` test that starts a module worker which breaks the CSP,
+  for example with an inline `eval`. The page-level tests would still
+  pass if the fixture missed worker violations, so only this one proves
+  it.
 
 ### 8. Which PR ships what
 
@@ -188,7 +193,8 @@ and background removal
   file or `docs/quality/**`:
   - the `worker:<name>` row kind in the byte check, with the
     expected-files rule of section 6;
-  - the CSP fixture catching violations inside workers;
+  - the CSP fixture catching violations inside workers, with a
+    must-fail test whose violation is raised inside a worker;
   - the `wasm-bindgen` CLI and binaryen pins in CI, with their rows in
     the pinned-tools table, since `.github/workflows/**` is a gate file;
     the base-branch build uses the CLI its own lockfile names (section 1);
