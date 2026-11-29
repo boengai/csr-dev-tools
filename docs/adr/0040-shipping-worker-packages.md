@@ -108,8 +108,11 @@ and background removal
   so a folder name that did not change with its files would serve a stale
   worker for good. The first PR that ships any worker folder, the regex
   worker or a Rust one, proves it before it merges: it builds, changes one
-  byte of a file in the folder (`entry.js` for the regex worker), rebuilds, checks that the folder name changed, and shows the
-  result in its PR body. `dx` is pinned at `=0.7.10`, so this holds until
+  byte of a file in the folder (`entry.js` for the regex worker), rebuilds,
+  checks that the folder name changed, and shows the result in its PR
+  body. The first Rust worker PR repeats the proof with a change to the
+  wasm alone, even if the regex worker proved it first, because a wasm-only
+  change is what a Rust fix ships. `dx` is pinned at `=0.7.10`, so this holds until
   a `dx` upgrade (see Revisit when).
 
 ### 3. Starting a worker
@@ -182,9 +185,12 @@ and background removal
   worker fires on the worker (`docs/quality/gates.md` → CSP).
 - **Its must-fail check covers a worker.** `e2e/parity/csp.spec.ts` gains
   a `test.fail()` test that starts a module worker which breaks the CSP,
-  for example with an inline `eval`. The page-level tests would still
-  pass if the fixture missed worker violations, so only this one proves
-  it.
+  for example with an inline `eval`. The worker catches the error itself
+  and posts back that it is done; the test waits for that and asserts
+  nothing, so no thrown error can satisfy `test.fail()` and only the
+  fixture can fail it, as with the page-level must-fail test. Those would
+  still pass if the fixture missed worker violations, so only this one
+  proves it.
 
 ### 8. Which PR ships what
 
@@ -194,13 +200,16 @@ and background removal
   - the `worker:<name>` row kind in the byte check, with the
     expected-files rule of section 6;
   - the CSP fixture catching violations inside workers, with a
-    must-fail test whose violation is raised inside a worker;
+    must-fail test whose violation is raised and caught inside a worker
+    (section 7);
   - the `wasm-bindgen` CLI and binaryen pins in CI, with their rows in
     the pinned-tools table, since `.github/workflows/**` is a gate file;
     the base-branch build uses the CLI its own lockfile names (section 1);
   - `build-dioxus.sh` and `dioxus.yml` running the bridge and worker
     builds before `dx` and before every step that compiles `platform`,
-    through `pnpm` scripts that later PRs fill in;
+    through `pnpm` scripts that later PRs fill in, with the npm
+    dependencies installed in the base-branch worktree too, so the base
+    build still reaches the byte comparison;
   - the row check letting a `worker(…)` PR add its own `worker:<name>`
     row;
   - widening the `worker(…)` PR kind to what a worker PR touches:
