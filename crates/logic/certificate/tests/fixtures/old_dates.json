@@ -1,0 +1,1 @@
+{"subject":"CN=old","issuer":"CN=old","serialNumber":"0c","notBefore":"1950-01-01T00:00:00.000Z","notAfter":"1969-12-31T23:59:59.000Z","signatureAlgorithm":"Ed25519","publicKeyAlgorithm":"Ed25519","publicKeySize":256,"extensions":[]}
