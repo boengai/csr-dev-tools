@@ -1,19 +1,8 @@
+import { RENAMED_KEYS } from '@/constants/site'
 import { TOOL_ROUTES } from '@/constants/tool-routes'
 import type { ToolRegistryKey } from '@/types'
 
 import { isRecord } from './restore-json'
-
-const RENAMED_KEYS = new Map<unknown, ToolRegistryKey>([
-  ['BASE64_ENCODER', 'base64-codec'],
-  ['COLOR_CONVERTER', 'color-converter'],
-  ['IMAGE_CONVERTOR', 'image-converter'],
-  ['IMAGE_RESIZER', 'image-resizer'],
-  ['PX_TO_REM', 'px-to-rem'],
-  ['UNIX_TIMESTAMP', 'unix-timestamp'],
-  ['base64-encoder', 'base64-codec'],
-  ['toml-to-json-converter', 'json-to-toml-converter'],
-  ['xml-to-json-converter', 'json-to-xml-converter'],
-])
 
 /**
  * Migrates a stored layout of version 1 or older to current registry keys.
@@ -25,7 +14,7 @@ const RENAMED_KEYS = new Map<unknown, ToolRegistryKey>([
 export const migrateLayoutValue = (value: unknown): Record<number, ToolRegistryKey | null> => {
   const migrated: Record<number, ToolRegistryKey | null> = {}
   for (const [position, stored] of Object.entries(isRecord(value) ? value : {})) {
-    const current = RENAMED_KEYS.get(stored) ?? stored
+    const current = (typeof stored === 'string' ? RENAMED_KEYS.get(stored) : undefined) ?? stored
     migrated[Number(position)] = TOOL_ROUTES.find(({ key }) => key === current)?.key ?? null
   }
   return migrated
