@@ -39,7 +39,7 @@ describe('combinePdfPages', () => {
     expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT])
   })
 
-  it.each(['rc4-128.pdf', 'aes-128.pdf', 'aes-256-objstm.pdf'])(
+  it.each(['rc4-128.pdf', 'aes-128.pdf', 'aes-256-objstm.pdf', 'rc4-none-filter.pdf', 'rc4-none-default-unused.pdf'])(
     'keeps the content of %s, encrypted with an empty user password',
     async (name) => {
       const file = await fixture(name)
@@ -83,6 +83,25 @@ describe('combinePdfPages', () => {
       { file: plain, pageIndex: 0 },
     ])
     expect(result.skipped).toEqual(['rc4-identity-array.pdf'])
+    expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT])
+  })
+
+  it.each([
+    // A default filter lopdf runs as RC4, over content that is clear.
+    'rc4-none-default.pdf',
+    // A stream lopdf can't decrypt, and would write out as ciphertext.
+    'aes-128-bad-length.pdf',
+    // A clear attachment (/EFF /Identity) lopdf would scramble, or empty.
+    'rc4-clear-attachment.pdf',
+    'aes-128-clear-attachment.pdf',
+  ])('skips %s rather than merge a page that would come out wrong', async (name) => {
+    const bad = await fixture(name)
+    const plain = await fixture('plain.pdf')
+    const result = await combinePdfPages([
+      { file: bad, pageIndex: 0 },
+      { file: plain, pageIndex: 0 },
+    ])
+    expect(result.skipped).toEqual([name])
     expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT])
   })
 

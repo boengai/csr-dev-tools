@@ -82,6 +82,15 @@ jobs:
           packages=$(crates/gates/scripts/gated-packages.sh)
           echo "Gated packages: $packages"
           echo "GATED=$(echo "$packages" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
+          # name@version for clippy and test, where a bare name can be
+          # ambiguous with a crates.io package (#287); fmt takes bare names.
+          specs=$(crates/gates/scripts/gated-packages.sh --specs)
+          # Each spec must carry its version, or a clash comes back unseen.
+          if [[ -z "$specs" ]] || grep -qv '^[A-Za-z0-9_-]*@[0-9][^ ]*$' <<<"$specs"; then
+            echo "::error::gated-packages.sh --specs printed a line without @version"
+            exit 1
+          fi
+          echo "GATED_SPECS=$(echo "$specs" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
 
       # The path check (gates.md step 1) runs in pr-body.yml, which reruns
       # when the title changes. Every gate here runs even when an earlier one
@@ -111,16 +120,16 @@ jobs:
       # 3. Clippy, for the host and wasm32, with every warning denied.
       - name: Clippy (host)
         if: ${{ !cancelled() }}
-        run: cargo clippy $GATED --all-targets -- -D warnings
+        run: cargo clippy ${GATED_SPECS:?the Gated packages step did not run} --all-targets -- -D warnings
       - name: Clippy (wasm32)
         if: ${{ !cancelled() }}
-        run: cargo clippy $GATED --all-targets --target wasm32-unknown-unknown -- -D warnings
+        run: cargo clippy ${GATED_SPECS:?the Gated packages step did not run} --all-targets --target wasm32-unknown-unknown -- -D warnings
 
       # 4. Tests, the gates crate's included: its tests run each custom
       # check's must-fail fixture, and the real tree through every check.
       - name: Tests
         if: ${{ !cancelled() }}
-        run: cargo test $GATED
+        run: cargo test ${GATED_SPECS:?the Gated packages step did not run}
 
       # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
       - name: Clippy fixture fails
