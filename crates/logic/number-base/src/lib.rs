@@ -1,15 +1,19 @@
+//! Conversion of whole numbers up to `u128::MAX` between bases 2 to 36.
+
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 
+/// Converts a number string from one base to another (bases 2-36). Returns
+/// lowercase, or why the input is refused.
 pub fn convert_base(value: &str, from_base: u32, to_base: u32) -> Result<String, String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return Err("Empty input".to_string());
     }
     if !(2..=36).contains(&from_base) {
-        return Err(format!("Invalid fromBase: {}. Must be 2-36.", from_base));
+        return Err(format!("Invalid fromBase: {from_base}. Must be 2-36."));
     }
     if !(2..=36).contains(&to_base) {
-        return Err(format!("Invalid toBase: {}. Must be 2-36.", to_base));
+        return Err(format!("Invalid toBase: {to_base}. Must be 2-36."));
     }
 
     let lower = trimmed.to_ascii_lowercase();
@@ -21,35 +25,31 @@ pub fn convert_base(value: &str, from_base: u32, to_base: u32) -> Result<String,
             '0'..='9' => (ch as u32) - ('0' as u32),
             'a'..='z' => (ch as u32) - ('a' as u32) + 10,
             _ => {
-                return Err(format!(
-                    "Invalid character '{}' for base {}",
-                    ch, from_base
-                ));
+                return Err(format!("Invalid character '{ch}' for base {from_base}"));
             }
         };
         if digit_val >= from_base {
-            return Err(format!(
-                "Invalid character '{}' for base {}",
-                ch, from_base
-            ));
+            return Err(format!("Invalid character '{ch}' for base {from_base}"));
         }
         decimal = decimal
-            .checked_mul(from_base as u128)
-            .and_then(|d| d.checked_add(digit_val as u128))
+            .checked_mul(u128::from(from_base))
+            .and_then(|d| d.checked_add(u128::from(digit_val)))
             .ok_or_else(|| "Number too large".to_string())?;
     }
 
     // Convert to target base
-    if decimal == 0 {
-        return Ok("0".to_string());
-    }
-
+    let to_base = u128::from(to_base);
     let mut result = Vec::new();
     let mut remaining = decimal;
-    while remaining > 0 {
-        let digit = (remaining % to_base as u128) as usize;
+    // No u128 has more than 128 digits, its length in base 2. The bound lets
+    // the loop end even when mutation testing breaks the division.
+    for _ in 0..u128::BITS {
+        let digit = (remaining % to_base) as usize;
         result.push(DIGITS[digit] as char);
-        remaining /= to_base as u128;
+        remaining /= to_base;
+        if remaining == 0 {
+            break;
+        }
     }
 
     result.reverse();
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn large_number_roundtrip() {
-        // One past JavaScript's largest safe integer, 2^53 - 1, by two.
+        // 2^53 + 1, the first integer a JavaScript number cannot hold.
         let hex = converted("9007199254740993", 10, 16);
         assert_eq!(hex, "20000000000001");
         assert_eq!(converted(&hex, 16, 10), "9007199254740993");
@@ -294,8 +294,8 @@ mod tests {
         }
     }
 
-    // As on React: this does not check that the base is 2 to 36, and it does
-    // not parse the number, so no length is too long.
+    // Kept from before the split: this does not check that the base is 2 to 36,
+    // and it does not parse the number, so no length is too long.
     #[test]
     fn is_valid_checks_neither_the_base_range_nor_the_size() {
         assert!(!is_valid_for_base("0", 0));
