@@ -1,0 +1,16 @@
+[package]
+name = "logic-qrcode"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The QR Code Generator's encoder, and its PNG and SVG output (ADR-0035 §5)."
+
+[dependencies]
+flate2 = { workspace = true, features = ["rust_backend"] }
+
+[dev-dependencies]
+logic-shared = { path = "../shared" }
+
+[lints]
+workspace = true

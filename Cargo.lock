@@ -2932,6 +2932,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-qrcode"
+version = "0.0.0"
+dependencies = [
+ "flate2",
+ "logic-shared",
+]
+
+[[package]]
 name = "logic-shared"
 version = "0.0.0"
 
@@ -3684,7 +3692,7 @@ checksum = "edecfcd5d755a5e5d98e24cf43113e7cdaec5a070edd0f6b250c03a573da30fa"
 name = "qrcode"
 version = "0.1.0"
 dependencies = [
- "flate2",
+ "logic-qrcode",
  "wasm-bindgen",
 ]
 
