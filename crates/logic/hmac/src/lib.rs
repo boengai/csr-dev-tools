@@ -150,23 +150,61 @@ mod tests {
         );
     }
 
-    // --- Output length checks ---
-
     #[test]
-    fn hmac_sha384_output_length() {
-        let result = hmac_sha384("secret", "hello");
-        assert_eq!(result.len(), 96, "SHA-384 HMAC must be 96 hex chars");
-        assert!(result.chars().all(|c| c.is_ascii_hexdigit()));
+    fn hmac_sha384_secret_hello() {
+        assert_eq!(
+            hmac_sha384("secret", "hello"),
+            "7e1e620ca0068fd1fce00c1ad3f5c6dbb12874dd2fb9c26502d09d0d804f2c0ba1d921b9458416cba480417571001e18"
+        );
+        assert_eq!(
+            hmac_sha384_base64("secret", "hello"),
+            "fh5iDKAGj9H84Awa0/XG27EodN0vucJlAtCdDYBPLAuh2SG5RYQWy6SAQXVxAB4Y"
+        );
     }
 
     #[test]
-    fn hmac_sha512_output_length() {
-        let result = hmac_sha512("secret", "hello");
-        assert_eq!(result.len(), 128, "SHA-512 HMAC must be 128 hex chars");
-        assert!(result.chars().all(|c| c.is_ascii_hexdigit()));
+    fn hmac_sha512_secret_hello() {
+        assert_eq!(
+            hmac_sha512("secret", "hello"),
+            "db1595ae88a62fd151ec1cba81b98c39df82daae7b4cb9820f446d5bf02f1dcfca6683d88cab3e273f5963ab8ec469a746b5b19086371239f67d1e5f99a79440"
+        );
+        assert_eq!(
+            hmac_sha512_base64("secret", "hello"),
+            "2xWVroimL9FR7By6gbmMOd+C2q57TLmCD0RtW/AvHc/KZoPYjKs+Jz9ZY6uOxGmnRrWxkIY3Ejn2fR5fmaeUQA=="
+        );
     }
 
-    // --- Different keys produce different results ---
+    #[test]
+    fn rfc4231_case_2() {
+        assert_eq!(
+            hmac_sha256("Jefe", "what do ya want for nothing?"),
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+        assert_eq!(
+            hmac_sha384("Jefe", "what do ya want for nothing?"),
+            "af45d2e376484031617f78d2b58a6b1b9c7ef464f5a01b47e42ec3736322445e8e2240ca5e69e2c78b3239ecfab21649"
+        );
+        assert_eq!(
+            hmac_sha512("Jefe", "what do ya want for nothing?"),
+            "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737"
+        );
+    }
+
+    #[test]
+    fn empty_message() {
+        assert_eq!(
+            hmac_sha256("secret", ""),
+            "f9e66e179b6747ae54108f82f8ade8b3c25d76fd30afde6c395822c530196169"
+        );
+        assert_eq!(
+            hmac_sha384("secret", ""),
+            "b818f4664d0826b102b72cf2a687f558368f2152b15b83a7f389e48c335fc455282c61e97335dae370bac31a8196772d"
+        );
+        assert_eq!(
+            hmac_sha512("secret", ""),
+            "b0e9650c5faf9cd8ae02276671545424104589b3656731ec193b25d01b07561c27637c2d4d68389d6cf5007a8632c26ec89ba80a01c77a6cdd389ec28db43901"
+        );
+    }
 
     #[test]
     fn different_keys_produce_different_results() {
@@ -175,23 +213,50 @@ mod tests {
         assert_ne!(r1, r2);
     }
 
-    // --- Empty message ---
-
+    // A key longer than the block is hashed first; one that fills it is not.
+    // SHA-256 has 64-byte blocks, SHA-384 and SHA-512 have 128.
     #[test]
-    fn hmac_sha256_empty_message() {
-        let result = hmac_sha256("secret", "");
-        assert_eq!(result.len(), 64);
-        assert!(result.chars().all(|c| c.is_ascii_hexdigit()));
+    fn sha256_keys_around_the_block_size() {
+        assert_eq!(
+            hmac_sha256(&"a".repeat(64), "hello"),
+            "ea7912d1e9662c483f7bc3f1a274aad649d88948c240e2c5cc1e4b14c8e67857"
+        );
+        assert_eq!(
+            hmac_sha256(&"a".repeat(65), "hello"),
+            "b8269c2a94fe82ded59fe4f7ee5faa72bbb4088e65b7e097e9d020051c8d94fa"
+        );
     }
 
-    // --- Long key (> SHA-256 block size of 64 bytes) ---
+    #[test]
+    fn sha384_keys_around_the_block_size() {
+        assert_eq!(
+            hmac_sha384(&"a".repeat(65), "hello"),
+            "3aac64c38a98a37f1d91ae422350fea9004833657eb0e3f78235ddc83433b0ec3c2362d6f3e8860f2229377d55c56dc5"
+        );
+        assert_eq!(
+            hmac_sha384(&"a".repeat(128), "hello"),
+            "7e4f69fe3fd2d94b21e2a5fd82a7e9c7e044d07c36f54877964e12579dc90d8c06ac4be64d4490cc497f5da57921fa16"
+        );
+        assert_eq!(
+            hmac_sha384(&"a".repeat(129), "hello"),
+            "6c69f86192c206000d8e587f42f037bba529a0e71db5d934218b5e6a57aa860c68fef616754517b9dd82794b802db341"
+        );
+    }
 
     #[test]
-    fn hmac_sha256_long_key() {
-        let long_key = "a".repeat(128);
-        let result = hmac_sha256(&long_key, "hello");
-        assert_eq!(result.len(), 64);
-        assert!(result.chars().all(|c| c.is_ascii_hexdigit()));
+    fn sha512_keys_around_the_block_size() {
+        assert_eq!(
+            hmac_sha512(&"a".repeat(65), "hello"),
+            "23641ae89f5c77d6ce636d950115ee86b961758af3b8f26f7c2274f2825f3d5c57237c3109152eb171b7c107ae987b8a67382f7eb1531c69fdaeb3fb53fbdfcc"
+        );
+        assert_eq!(
+            hmac_sha512(&"a".repeat(128), "hello"),
+            "5697a2835f289d3931fd997d251620e12bfb4ea68bdc415a06d8027132504e8786175c6b0a9917fec3cf3748c77a0f188807d1073c4226fbbc9f7f79336c5ff5"
+        );
+        assert_eq!(
+            hmac_sha512(&"a".repeat(129), "hello"),
+            "5a5f68ca37c6e7d650d32109c3c74d91ceabec7fcad52a77d99bac2f1c4193818d719848a3893eee3d0206c4116724b8c1a62e37e3a4c6e95afc8d4864c68d9f"
+        );
     }
 
     // --- Base64 helper ---
@@ -219,5 +284,14 @@ mod tests {
     #[test]
     fn base64_three_bytes() {
         assert_eq!(bytes_to_base64(b"Man"), "TWFu");
+    }
+
+    // The bytes btoa maps to the end of the alphabet, for each chunk length.
+    #[test]
+    fn base64_high_bits() {
+        assert_eq!(bytes_to_base64(&[0xff]), "/w==");
+        assert_eq!(bytes_to_base64(&[0xff, 0xff]), "//8=");
+        assert_eq!(bytes_to_base64(&[0xfb, 0xff, 0xbf]), "+/+/");
+        assert_eq!(bytes_to_base64(&[0, 0, 0, 0xff]), "AAAA/w==");
     }
 }
