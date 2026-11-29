@@ -92,7 +92,7 @@ notes themselves are not kept in the repo.
 | `pdf-lib`, image to PDF | `krilla`, already in the `pdf` crate's tree |
 | `react-image-crop` | a hand-built Dioxus component |
 | `@dnd-kit/*` | a hand-built sortable grid, not `dioxus-dnd` (ADR-0031's "own primitives" condition) |
-| `@xyflow/react` | a hand-built graph canvas for db-diagram, with no trial, as its own build issue. `@xyflow/system` is the fallback only if a written bar for pan and zoom feel fails |
+| `@xyflow/react` | a hand-built graph canvas for db-diagram, with no trial, as its own build issue. `@xyflow/system` is the fallback only if a written bar for pan and zoom feel fails. The contract, the bar and the slicing are in [ADR-0039](0039-db-diagram-canvas-is-hand-built.md) |
 | `@huggingface/transformers` and ONNX Runtime (background removal) | `tract-onnx` running MODNet fp32 in a Rust worker. The tract trial (#44) passed, under a memory condition (see [the amendment](#amendment-2026-11-28-the-tract-trial)) |
 
 **Kept as JavaScript, behind the boundary below:**
