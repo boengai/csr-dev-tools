@@ -12,6 +12,7 @@ members = [
   "crates/logic/*",
   "crates/registry",
   "crates/tools/*",
+  "crates/ui",
   "crates/workers/*",
   "wasm/crates/*",
 ]

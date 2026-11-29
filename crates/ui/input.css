@@ -1,0 +1,8 @@
+/* The Tailwind input for the Dioxus stylesheet (ADR-0034 §5, ADR-0035 §11):
+ * React's src/index.css, with the scan moved from src/ to the Rust sources.
+ * crates/gates/scripts/stylesheet.sh builds it into assets/stylesheet.css.
+ * Not named tailwind.css: dx runs its own Tailwind on a file of that name. */
+@import '../../src/index.css' source(none);
+@source '../**/*.rs';
+/* The must-fail fixtures hold class names on purpose. */
+@source not '../gates';

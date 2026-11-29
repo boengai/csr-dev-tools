@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Builds the Dioxus stylesheet with our own pinned Tailwind (ADR-0034 §5,
+# ADR-0035 §11): crates/ui/input.css, which imports src/index.css and scans
+# crates/**/*.rs, into crates/ui/assets/stylesheet.css. The output is
+# committed, because `asset!()` fails to compile without it; CI rebuilds it
+# and fails on any diff. dx would discard Tailwind's errors, so this script
+# runs Tailwind itself, and fails on them.
+#
+# `--optimize` without `--minify`, so the committed file stays readable in a
+# diff, and `ui` tells dx not to minify it: dx's minifier rewrites every
+# `oklch()` colour as `lab()` with a hex fallback, which React's build does not.
+#
+# The standalone binary is downloaded from the release and checked against
+# its sha256 before every run (ADR-0031, condition 3): taiki-e/install-action
+# has no manifest for it.
+# Usage: crates/gates/scripts/stylesheet.sh [<input> <output>]
+set -euo pipefail
+
+VERSION=4.3.3
+ROOT="$(git rev-parse --show-toplevel)"
+input="${1:-crates/ui/input.css}"
+output="${2:-crates/ui/assets/stylesheet.css}"
+
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64)
+    asset=tailwindcss-linux-x64
+    sha256=dc61b3ac6b8c9ca874c0cc4c57b2409791a64c5540404ca5f5367360babc313a
+    ;;
+  Darwin-arm64)
+    asset=tailwindcss-macos-arm64
+    sha256=cdf646702987a743464dff4d9c60fd4480d1c1e73dd819a9a67f1078815dce9d
+    ;;
+  *)
+    echo "stylesheet.sh: no pinned Tailwind binary for $(uname -s)-$(uname -m)" >&2
+    exit 1
+    ;;
+esac
+
+bin="${CARGO_TARGET_DIR:-$ROOT/target}/tailwindcss-$VERSION/$asset"
+if [[ ! -x "$bin" ]]; then
+  mkdir -p "$(dirname "$bin")"
+  curl -fsSL -o "$bin" "https://github.com/tailwindlabs/tailwindcss/releases/download/v$VERSION/$asset"
+  chmod +x "$bin"
+fi
+if command -v sha256sum >/dev/null; then
+  actual=$(sha256sum "$bin" | cut -d' ' -f1)
+else
+  actual=$(shasum -a 256 "$bin" | cut -d' ' -f1)
+fi
+if [[ "$actual" != "$sha256" ]]; then
+  echo "stylesheet.sh: $bin has sha256 $actual, not the pinned $sha256" >&2
+  rm -f "$bin"
+  exit 1
+fi
+
+cd "$ROOT"
+"$bin" --input "$input" --output "$output" --optimize

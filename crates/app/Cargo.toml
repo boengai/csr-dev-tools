@@ -8,6 +8,7 @@ description = "The Dioxus app: the shell, the router and the ported-Tool list (A
 
 [dependencies]
 dioxus = { workspace = true, features = ["web"] }
+ui = { path = "../ui" }
 
 [lints]
 workspace = true

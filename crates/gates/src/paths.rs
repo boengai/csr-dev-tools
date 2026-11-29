@@ -3,6 +3,9 @@
 
 /// Generated from `tool-routes.ts` (ADR-0035 §6).
 pub const REGISTRY_GENERATED: &str = "crates/registry/src/generated.rs";
+/// The stylesheet Tailwind builds from `src/index.css` (ADR-0034 §5,
+/// ADR-0035 §11), by `crates/gates/scripts/stylesheet.sh`.
+pub const STYLESHEET: &str = "crates/ui/assets/stylesheet.css";
 /// The hand-written storage-key table (ADR-0035 §6).
 pub const STORAGE_TABLE: &str = "crates/registry/src/storage.rs";
 /// `app`'s ported-Tool list (ADR-0035 §7).
@@ -58,7 +61,16 @@ pub fn is_gate_file(path: &str) -> bool {
 /// Lockfiles and generated files, which the size warning does not count.
 pub fn is_generated(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    matches!(name, "Cargo.lock" | "pnpm-lock.yaml") || path == REGISTRY_GENERATED
+    matches!(name, "Cargo.lock" | "pnpm-lock.yaml")
+        || path == REGISTRY_GENERATED
+        || path == STYLESHEET
+}
+
+/// Files that follow any code change, so every kind but `docs` may change
+/// them: the lockfile, and the stylesheet, since Tailwind reads class names
+/// from every `.rs` file under `crates/`.
+pub fn follows_code(path: &str) -> bool {
+    path == "Cargo.lock" || path == STYLESHEET
 }
 
 /// The key of the Tool crate a path is in, if any.
