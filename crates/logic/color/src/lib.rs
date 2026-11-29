@@ -1,41 +1,23 @@
-use wasm_bindgen::prelude::*;
+//! Parses a color in one of six formats and writes it in all of them.
 
 pub mod convert;
 pub mod format;
 pub mod parse;
 
-/// Convert a color string from one format to all 6 formats.
-/// Returns a JS object with keys: hex, rgb, hsl, lab, lch, oklch.
-/// The source format key preserves the original input string exactly.
-#[wasm_bindgen]
-pub fn convert_color(source: &str, source_format: &str) -> Result<JsValue, JsError> {
-    let result = convert_color_inner(source, source_format)
-        .map_err(|e| JsError::new(&format!("Failed to convert color: {}", e)))?;
-
-    let obj = js_sys::Object::new();
-    js_sys::Reflect::set(&obj, &"hex".into(), &result.hex.into()).unwrap();
-    js_sys::Reflect::set(&obj, &"rgb".into(), &result.rgb.into()).unwrap();
-    js_sys::Reflect::set(&obj, &"hsl".into(), &result.hsl.into()).unwrap();
-    js_sys::Reflect::set(&obj, &"lab".into(), &result.lab.into()).unwrap();
-    js_sys::Reflect::set(&obj, &"lch".into(), &result.lch.into()).unwrap();
-    js_sys::Reflect::set(&obj, &"oklch".into(), &result.oklch.into()).unwrap();
-
-    // Override source format with original input
-    js_sys::Reflect::set(&obj, &source_format.into(), &source.into()).unwrap();
-
-    Ok(obj.into())
+/// One color written in all six formats.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ColorResult {
+    pub hex: String,
+    pub rgb: String,
+    pub hsl: String,
+    pub lab: String,
+    pub lch: String,
+    pub oklch: String,
 }
 
-struct ColorResult {
-    hex: String,
-    rgb: String,
-    hsl: String,
-    lab: String,
-    lch: String,
-    oklch: String,
-}
-
-fn convert_color_inner(source: &str, source_format: &str) -> Result<ColorResult, String> {
+/// Converts `source`, written in `source_format`, to all six formats.
+/// The source format's field holds `source` exactly as given.
+pub fn convert_color(source: &str, source_format: &str) -> Result<ColorResult, String> {
     let rgb = match source_format {
         "hex" => {
             let _ = validate_hex(source)?;
@@ -61,13 +43,20 @@ fn convert_color_inner(source: &str, source_format: &str) -> Result<ColorResult,
         _ => return Err(format!("Unsupported color format: {}", source_format)),
     };
 
+    let value = |format: &str, converted: String| {
+        if format == source_format {
+            source.to_string()
+        } else {
+            converted
+        }
+    };
     Ok(ColorResult {
-        hex: format::format_hex(rgb),
-        rgb: format::format_rgb(rgb),
-        hsl: format::format_hsl(convert::rgb_to_hsl(rgb)),
-        lab: format::format_lab(convert::rgb_to_lab(rgb)),
-        lch: format::format_lch(convert::rgb_to_lch(rgb)),
-        oklch: format::format_oklch(convert::rgb_to_oklch(rgb)),
+        hex: value("hex", format::format_hex(rgb)),
+        rgb: value("rgb", format::format_rgb(rgb)),
+        hsl: value("hsl", format::format_hsl(convert::rgb_to_hsl(rgb))),
+        lab: value("lab", format::format_lab(convert::rgb_to_lab(rgb))),
+        lch: value("lch", format::format_lch(convert::rgb_to_lch(rgb))),
+        oklch: value("oklch", format::format_oklch(convert::rgb_to_oklch(rgb))),
     })
 }
 
@@ -86,7 +75,7 @@ mod tests {
     use super::*;
 
     fn convert(source: &str, format: &str) -> ColorResult {
-        convert_color_inner(source, format).unwrap()
+        convert_color(source, format).unwrap()
     }
 
     // --- Canonical example ---
@@ -277,61 +266,61 @@ mod tests {
 
     #[test]
     fn invalid_hex() {
-        assert!(convert_color_inner("#invalid", "hex").is_err());
-        assert!(convert_color_inner("invalid", "hex").is_err());
-        assert!(convert_color_inner("#12345", "hex").is_err());
-        assert!(convert_color_inner("#ff000080", "hex").is_err());
+        assert!(convert_color("#invalid", "hex").is_err());
+        assert!(convert_color("invalid", "hex").is_err());
+        assert!(convert_color("#12345", "hex").is_err());
+        assert!(convert_color("#ff000080", "hex").is_err());
     }
 
     #[test]
     fn invalid_rgb() {
-        assert!(convert_color_inner("rgb(invalid)", "rgb").is_err());
-        assert!(convert_color_inner("rgb(256, 0, 0)", "rgb").is_err());
-        assert!(convert_color_inner("rgb(0, 256, 0)", "rgb").is_err());
-        assert!(convert_color_inner("rgb(0, 0, 256)", "rgb").is_err());
+        assert!(convert_color("rgb(invalid)", "rgb").is_err());
+        assert!(convert_color("rgb(256, 0, 0)", "rgb").is_err());
+        assert!(convert_color("rgb(0, 256, 0)", "rgb").is_err());
+        assert!(convert_color("rgb(0, 0, 256)", "rgb").is_err());
     }
 
     #[test]
     fn invalid_hsl() {
-        assert!(convert_color_inner("hsl(invalid)", "hsl").is_err());
-        assert!(convert_color_inner("hsl(0, 101%, 50%)", "hsl").is_err());
-        assert!(convert_color_inner("hsl(0, 0%, 101%)", "hsl").is_err());
+        assert!(convert_color("hsl(invalid)", "hsl").is_err());
+        assert!(convert_color("hsl(0, 101%, 50%)", "hsl").is_err());
+        assert!(convert_color("hsl(0, 0%, 101%)", "hsl").is_err());
     }
 
     #[test]
     fn invalid_lab() {
-        assert!(convert_color_inner("lab(invalid)", "lab").is_err());
+        assert!(convert_color("lab(invalid)", "lab").is_err());
     }
 
     #[test]
     fn invalid_lch() {
-        assert!(convert_color_inner("lch(invalid)", "lch").is_err());
+        assert!(convert_color("lch(invalid)", "lch").is_err());
     }
 
     #[test]
     fn invalid_oklch() {
-        assert!(convert_color_inner("oklch(invalid)", "oklch").is_err());
+        assert!(convert_color("oklch(invalid)", "oklch").is_err());
     }
 
     #[test]
     fn unsupported_format() {
-        assert!(convert_color_inner("#ff0000", "unsupported").is_err());
+        assert!(convert_color("#ff0000", "unsupported").is_err());
     }
 
     #[test]
     fn empty_input() {
-        assert!(convert_color_inner("", "hex").is_err());
-        assert!(convert_color_inner("", "rgb").is_err());
-        assert!(convert_color_inner("", "hsl").is_err());
-        assert!(convert_color_inner("", "oklch").is_err());
-        assert!(convert_color_inner("", "lab").is_err());
-        assert!(convert_color_inner("", "lch").is_err());
+        assert!(convert_color("", "hex").is_err());
+        assert!(convert_color("", "rgb").is_err());
+        assert!(convert_color("", "hsl").is_err());
+        assert!(convert_color("", "oklch").is_err());
+        assert!(convert_color("", "lab").is_err());
+        assert!(convert_color("", "lch").is_err());
     }
 
     #[test]
     fn whitespace_input() {
-        assert!(convert_color_inner("   ", "hex").is_err());
-        assert!(convert_color_inner("   ", "rgb").is_err());
+        assert!(convert_color("   ", "hex").is_err());
+        assert!(convert_color("   ", "rgb").is_err());
     }
 
     // --- LAB/LCH boundary ---
@@ -450,12 +439,12 @@ mod tests {
 
     #[test]
     fn rgb_out_of_range() {
-        assert!(convert_color_inner("rgb(256, 0, 0)", "rgb").is_err());
+        assert!(convert_color("rgb(256, 0, 0)", "rgb").is_err());
     }
 
     #[test]
     fn hsl_out_of_range() {
-        assert!(convert_color_inner("hsl(360 101% 50%)", "hsl").is_err());
-        assert!(convert_color_inner("hsl(0 0% 101%)", "hsl").is_err());
+        assert!(convert_color("hsl(360 101% 50%)", "hsl").is_err());
+        assert!(convert_color("hsl(0 0% 101%)", "hsl").is_err());
     }
 }
