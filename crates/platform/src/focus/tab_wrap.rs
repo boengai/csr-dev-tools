@@ -1,0 +1,240 @@
+//! [`wrap_tab`]: Tab kept inside a modal. A native modal `<dialog>` makes
+//! the rest of the page inert, but in Chromium and in `WebKit` Tab still leaves it
+//! for the browser's own controls (ADR-0034 §3).
+
+use crate::events::Listener;
+use crate::{ElementRef, Error};
+
+/// Keeps Tab and Shift+Tab inside `container`, wrapping at both ends, until
+/// the returned [`Listener`] is dropped. Shift+Tab on the container itself
+/// goes to the last Tab stop, and with no stop inside, Tab does nothing.
+///
+/// A `keydown` already prevented is left alone, so a nested dialog or a code
+/// editor that uses Tab wins. It has to prevent it from a listener on the
+/// element itself or below: a Dioxus `onkeydown` handler runs after this one.
+///
+/// A control with Tab stops of its own, such as a date input or a media
+/// player, counts as one stop, as in React's focus trap: at an end of the
+/// container, Tab wraps from any part of it. Not seen: stops inside a shadow
+/// root or an `<iframe>`, SVG elements, and scroll areas that a browser lets
+/// Tab reach by itself.
+pub fn wrap_tab(container: &ElementRef) -> Result<Listener, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let own = container.element().clone();
+        Listener::add(container, "keydown", move |event| {
+            page::on_keydown(&own, &event);
+        })
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = container;
+        Err(Error::Unsupported)
+    }
+}
+
+/// Reads from the page what [`tab_press`](super::tab_order::tab_press)
+/// decides from, and does what it decides.
+#[cfg(target_arch = "wasm32")]
+mod page {
+    use wasm_bindgen::JsCast;
+    use web_sys::{Element, HtmlElement, HtmlInputElement, Node};
+
+    use crate::Error;
+    use crate::focus::tab_order::{Candidate, Focus, Press, Radio, tab_press};
+
+    /// Every element that could be a Tab stop.
+    const CANDIDATES: &str = "a[href], button, input, select, textarea, iframe, \
+        details > summary:first-of-type, audio[controls], video[controls], \
+        [tabindex], [contenteditable]";
+
+    /// What the radios of one group share: their name and their form.
+    type RadioGroup = (String, Option<Element>);
+
+    pub(super) fn on_keydown(container: &Element, event: &web_sys::Event) {
+        let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() else {
+            return;
+        };
+        let modified = key.alt_key() || key.ctrl_key() || key.meta_key();
+        if key.key() != "Tab" || modified || event.default_prevented() {
+            return;
+        }
+        // Without the page there is nothing to decide from: the browser's own
+        // Tab goes on.
+        let Ok(elements) = candidate_elements(container) else {
+            return;
+        };
+        let mut groups = Vec::new();
+        let candidates: Vec<Candidate> = elements
+            .iter()
+            .map(|element| candidate(container, element, &mut groups))
+            .collect();
+        match tab_press(&candidates, focus_in(container, &elements), key.shift_key()) {
+            Press::Browser => {}
+            Press::Block => event.prevent_default(),
+            Press::Wrap(to) => {
+                event.prevent_default();
+                if let Some(element) = elements.get(to) {
+                    move_to(element);
+                }
+            }
+        }
+    }
+
+    /// The elements matching [`CANDIDATES`], in document order.
+    fn candidate_elements(container: &Element) -> Result<Vec<HtmlElement>, Error> {
+        let nodes = container
+            .query_selector_all(CANDIDATES)
+            .map_err(Error::thrown("Element.querySelectorAll"))?;
+        Ok((0..nodes.length())
+            .filter_map(|index| nodes.item(index))
+            .filter_map(|node| node.dyn_into().ok())
+            .collect())
+    }
+
+    fn focus_in(container: &Element, elements: &[HtmlElement]) -> Focus {
+        let active = crate::globals::document()
+            .ok()
+            .and_then(|document| document.active_element())
+            .filter(|active| active != container);
+        let Some(active) = active else {
+            return Focus::Container;
+        };
+        match elements
+            .iter()
+            .position(|element| AsRef::<Element>::as_ref(element) == &active)
+        {
+            Some(on) => Focus::On(on),
+            None => Focus::Between {
+                before: elements
+                    .iter()
+                    .take_while(|element| {
+                        active.compare_document_position(element)
+                            & Node::DOCUMENT_POSITION_PRECEDING
+                            != 0
+                    })
+                    .count(),
+            },
+        }
+    }
+
+    fn candidate(
+        container: &Element,
+        element: &HtmlElement,
+        groups: &mut Vec<RadioGroup>,
+    ) -> Candidate {
+        Candidate {
+            tab_index: element.tab_index(),
+            has_tabindex_attribute: element.has_attribute("tabindex"),
+            tabbable_by_default: is_editing_host(element) || has_media_controls(element),
+            reachable: !element.matches(":disabled").unwrap_or(false)
+                && is_shown(element)
+                && !is_inert(container, element),
+            radio: radio(element, groups),
+        }
+    }
+
+    fn is_editing_host(element: &HtmlElement) -> bool {
+        let editable = element
+            .get_attribute("contenteditable")
+            .is_some_and(|value| {
+                ["", "true", "plaintext-only"]
+                    .iter()
+                    .any(|on| value.eq_ignore_ascii_case(on))
+            });
+        let inside_one = element
+            .parent_element()
+            .and_then(|parent| parent.dyn_into::<HtmlElement>().ok())
+            .is_some_and(|parent| parent.is_content_editable());
+        editable && !inside_one
+    }
+
+    fn has_media_controls(element: &HtmlElement) -> bool {
+        element
+            .matches("audio[controls], video[controls]")
+            .unwrap_or(false)
+    }
+
+    /// Whether the element is rendered and can be seen. A box alone is not
+    /// enough: one in a closed `<details>`, or with `visibility: hidden`,
+    /// still has one. `Element.checkVisibility` would say, but the locked
+    /// `web-sys` does not have it.
+    fn is_shown(element: &HtmlElement) -> bool {
+        element.get_client_rects().length() > 0
+            && computed_visibility(element).as_deref() == Some("visible")
+            && !is_in_closed_details(element)
+    }
+
+    fn computed_visibility(element: &HtmlElement) -> Option<String> {
+        let style = crate::globals::window()
+            .ok()?
+            .get_computed_style(element)
+            .ok()??;
+        style.get_property_value("visibility").ok()
+    }
+
+    /// Only the first `<summary>` of a closed `<details>` is shown.
+    fn is_in_closed_details(element: &Element) -> bool {
+        let mut from = element.parent_element();
+        while let Some(Ok(Some(details))) = from.map(|from| from.closest("details:not([open])")) {
+            let in_summary = details
+                .query_selector(":scope > summary")
+                .ok()
+                .flatten()
+                .is_some_and(|summary| summary.contains(Some(element)));
+            if !in_summary {
+                return true;
+            }
+            from = details.parent_element();
+        }
+        false
+    }
+
+    /// An `inert` above the container does not count: a modal dialog escapes it.
+    fn is_inert(container: &Element, element: &Element) -> bool {
+        element
+            .closest("[inert]")
+            .ok()
+            .flatten()
+            .is_some_and(|inert| container.contains(Some(&inert)))
+    }
+
+    fn radio(element: &HtmlElement, groups: &mut Vec<RadioGroup>) -> Option<Radio> {
+        let input = element
+            .dyn_ref::<HtmlInputElement>()
+            .filter(|input| input.type_() == "radio" && !input.name().is_empty())?;
+        let key = (input.name(), input.closest("form").ok().flatten());
+        let group = groups
+            .iter()
+            .position(|known| *known == key)
+            .unwrap_or_else(|| {
+                groups.push(key);
+                groups.len() - 1
+            });
+        Some(Radio {
+            group,
+            checked: input.checked(),
+        })
+    }
+
+    /// Focuses the element as Tab would: scrolled into view, and with a text
+    /// field's text selected, as React's focus trap also does.
+    fn move_to(element: &HtmlElement) {
+        // A focus that throws leaves focus where it was, inside the container.
+        if element.focus().is_ok()
+            && let Some(input) = element.dyn_ref::<HtmlInputElement>()
+        {
+            input.select();
+        }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrap_tab_is_unsupported_on_the_host() {
+        assert!(wrap_tab(&ElementRef::host()).is_err_and(|e| e == Error::Unsupported));
+    }
+}
