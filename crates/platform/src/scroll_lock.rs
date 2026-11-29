@@ -1,7 +1,7 @@
 //! Locking page scroll while a modal is open (ADR-0034 §3).
 //!
-//! The lock sets `overflow: hidden` on `<html>` through the CSSOM, which
-//! the CSP allows (ADR-0034 §11). The root element always controls the
+//! The lock sets `overflow: hidden !important` on `<html>` through the
+//! CSSOM, which the CSP allows (ADR-0034 §11). The root element always controls the
 //! viewport; `<body>`'s overflow reaches it only while `<html>` has none.
 //! No scrollbar gap is made up for: `#root` fills the viewport with
 //! `overflow: hidden`, so the page has no scrollbar.
@@ -21,11 +21,12 @@ impl ScrollLock {
     pub fn acquire() -> Result<Self, Error> {
         #[cfg(target_arch = "wasm32")]
         {
-            let held = root_overflow::LOCKS_HELD.get();
-            if held == 0 {
+            let mut holders = root_overflow::HOLDERS.get();
+            if holders.is_empty() {
                 root_overflow::lock()?;
             }
-            root_overflow::LOCKS_HELD.set(held + 1);
+            holders.join();
+            root_overflow::HOLDERS.set(holders);
             Ok(Self { _private: () })
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -38,12 +39,36 @@ impl ScrollLock {
 #[cfg(target_arch = "wasm32")]
 impl Drop for ScrollLock {
     fn drop(&mut self) {
-        let held = root_overflow::LOCKS_HELD.get().saturating_sub(1);
-        root_overflow::LOCKS_HELD.set(held);
-        if held == 0 {
+        let mut holders = root_overflow::HOLDERS.get();
+        let last = holders.leave();
+        root_overflow::HOLDERS.set(holders);
+        if last {
             // Nothing to report to: the modal is already gone.
             drop(root_overflow::unlock());
         }
+    }
+}
+
+/// How many `ScrollLock`s are alive: the first one in locks, and only the
+/// last one out unlocks.
+#[cfg(any(target_arch = "wasm32", test))]
+#[derive(Clone, Copy, Debug, Default)]
+struct Holders(u32);
+
+#[cfg(any(target_arch = "wasm32", test))]
+impl Holders {
+    fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    fn join(&mut self) {
+        self.0 += 1;
+    }
+
+    /// Returns whether this was the last holder, which must unlock.
+    fn leave(&mut self) -> bool {
+        self.0 = self.0.saturating_sub(1);
+        self.0 == 0
     }
 }
 
@@ -51,6 +76,7 @@ impl Drop for ScrollLock {
 mod root_overflow {
     use std::cell::{Cell, RefCell};
 
+    use super::Holders;
     use crate::Error;
 
     /// What is saved before the first lock, each with its priority: the
@@ -63,7 +89,7 @@ mod root_overflow {
     type Saved = [(String, String); 3];
 
     thread_local! {
-        pub(super) static LOCKS_HELD: Cell<u32> = const { Cell::new(0) };
+        pub(super) static HOLDERS: Cell<Holders> = const { Cell::new(Holders(0)) };
         static OVERFLOW_BEFORE: RefCell<Saved> = RefCell::new(Default::default());
     }
 
@@ -127,5 +153,24 @@ mod tests {
     #[test]
     fn the_lock_is_unsupported_on_the_host() {
         assert!(ScrollLock::acquire().is_err_and(|e| e == Error::Unsupported));
+    }
+
+    #[test]
+    fn overlapping_modals_unlock_only_when_the_last_leaves() {
+        let mut holders = Holders::default();
+        assert!(holders.is_empty(), "the first modal locks");
+        holders.join();
+        assert!(!holders.is_empty(), "the second modal joins the lock");
+        holders.join();
+        assert!(!holders.leave(), "the first modal leaving keeps the lock");
+        assert!(holders.leave(), "the last modal leaving unlocks");
+        assert!(holders.is_empty());
+    }
+
+    #[test]
+    fn an_extra_leave_does_not_wrap() {
+        let mut holders = Holders::default();
+        assert!(holders.leave());
+        assert!(holders.is_empty());
     }
 }
