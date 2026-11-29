@@ -1,0 +1,11 @@
+[package]
+name = "logic-parsers"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The XML, TOML, YAML and Protocol Buffers work of the parsers crate, for the Tools that use it (ADR-0035 §5)."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }

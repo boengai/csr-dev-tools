@@ -1,10 +1,6 @@
 use wasm_bindgen::prelude::*;
 
-mod proto_codec;
-mod proto_schema;
-mod toml_parser;
-mod xml;
-mod yaml;
+use logic_parsers::{proto_codec, proto_schema, toml_parser, xml, yaml};
 
 // -- XML --
 
