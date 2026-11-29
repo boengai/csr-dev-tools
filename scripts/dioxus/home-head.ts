@@ -56,17 +56,130 @@ const isPlainCharacter = (code: number): boolean =>
   (code > 0x9f && code < 0xd800) ||
   (code > 0xdfff && code <= 0x10ffff)
 
+// The HTML spec's legacy entity names: a browser decodes these even without
+// their `;` (in text, `&copy 2026` is "© 2026", `&notice` is "¬ice").
+const LEGACY_ENTITY_NAMES: ReadonlyArray<string> = [
+  'AElig',
+  'AMP',
+  'Aacute',
+  'Acirc',
+  'Agrave',
+  'Aring',
+  'Atilde',
+  'Auml',
+  'COPY',
+  'Ccedil',
+  'ETH',
+  'Eacute',
+  'Ecirc',
+  'Egrave',
+  'Euml',
+  'GT',
+  'Iacute',
+  'Icirc',
+  'Igrave',
+  'Iuml',
+  'LT',
+  'Ntilde',
+  'Oacute',
+  'Ocirc',
+  'Ograve',
+  'Oslash',
+  'Otilde',
+  'Ouml',
+  'QUOT',
+  'REG',
+  'THORN',
+  'Uacute',
+  'Ucirc',
+  'Ugrave',
+  'Uuml',
+  'Yacute',
+  'aacute',
+  'acirc',
+  'acute',
+  'aelig',
+  'agrave',
+  'amp',
+  'aring',
+  'atilde',
+  'auml',
+  'brvbar',
+  'ccedil',
+  'cedil',
+  'cent',
+  'copy',
+  'curren',
+  'deg',
+  'divide',
+  'eacute',
+  'ecirc',
+  'egrave',
+  'eth',
+  'euml',
+  'frac12',
+  'frac14',
+  'frac34',
+  'gt',
+  'iacute',
+  'icirc',
+  'iexcl',
+  'igrave',
+  'iquest',
+  'iuml',
+  'laquo',
+  'lt',
+  'macr',
+  'micro',
+  'middot',
+  'nbsp',
+  'not',
+  'ntilde',
+  'oacute',
+  'ocirc',
+  'ograve',
+  'ordf',
+  'ordm',
+  'oslash',
+  'otilde',
+  'ouml',
+  'para',
+  'plusmn',
+  'pound',
+  'quot',
+  'raquo',
+  'reg',
+  'sect',
+  'shy',
+  'sup1',
+  'sup2',
+  'sup3',
+  'szlig',
+  'thorn',
+  'times',
+  'uacute',
+  'ucirc',
+  'ugrave',
+  'uml',
+  'uuml',
+  'yacute',
+  'yen',
+  'yuml',
+]
+
 // The registry holds text, not HTML, so entities are decoded. Only the ones
 // with one obvious meaning: anything else fails rather than being guessed at.
-// A bare `&` (before a space, say) is text; one that starts a reference must
-// end it with `;`, since a browser's rules for the rest are not worth copying.
+// An `&` a browser shows as itself (`R&D`, `?a=1&view=grid`) stays text.
+// One a browser would decode without its `;` (`&#38 `, `&amp `) is refused:
+// copying those rules is not worth it for a file we write ourselves.
 const decodeEntities = (value: string): string =>
   value.replace(
-    /&(?:(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);|(?=[#a-z]))/gi,
-    (entity, name: string | undefined, offset: number) => {
+    /&(?:(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);|(#)|([a-z][a-z0-9]*))/gi,
+    (entity, name: string | undefined, hash: string | undefined, word: string | undefined, offset: number) => {
+      if (word !== undefined && !LEGACY_ENTITY_NAMES.some((legacy) => word.startsWith(legacy))) return entity
       if (name === undefined) {
-        const start = value.slice(offset).match(/^&#?[a-z0-9]*/i)?.[0] ?? entity
-        throw new Error(`index.html uses ${start} without its semicolon: end it with ; or write &amp;`)
+        const reference = hash === undefined ? entity : (value.slice(offset).match(/^&#x?[0-9a-f]*/i)?.[0] ?? entity)
+        throw new Error(`index.html uses ${reference} without its semicolon: end it with ; or write &amp;`)
       }
       if (name.startsWith('#')) {
         const hex = name[1] === 'x' || name[1] === 'X'

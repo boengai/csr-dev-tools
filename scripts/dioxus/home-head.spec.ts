@@ -72,7 +72,7 @@ describe('readHomeHead', () => {
   })
 
   it('refuses an entity without its semicolon', () => {
-    for (const text of ['Home &#38 Tools', 'Home &amp Tools', 'Home &#x26 Tools']) {
+    for (const text of ['Home &#38 Tools', 'Home &amp Tools', 'Home &#x26 Tools', 'Home &copy 2026', 'R&notice']) {
       expect(() => readHomeHead(HEAD.replace('Home | Tools', text)), text).toThrow('without its semicolon')
     }
   })
@@ -83,8 +83,10 @@ describe('readHomeHead', () => {
     )
   })
 
-  it('keeps a bare ampersand', () => {
-    expect(readHomeHead(HEAD.replace('Home | Tools', 'Home & Tools')).title).toBe('Home & Tools')
+  it('keeps an ampersand a browser shows as itself', () => {
+    for (const text of ['Home & Tools', 'R&D tools', 'Tools?page=1&view=grid']) {
+      expect(readHomeHead(HEAD.replace('Home | Tools', text)).title, text).toBe(text)
+    }
   })
 
   it('ignores a tag inside an HTML comment', () => {
