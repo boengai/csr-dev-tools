@@ -55,7 +55,7 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     if doc.encryption_state.is_some() && !all_decrypted {
         return Err(DecryptError::DecryptionFailed);
     }
-    if has_default_filter_lopdf_runs_as_rc4(&doc)
+    if ran_a_default_filter_as_rc4(&doc)
         || has_object_stream_lopdf_cannot_unpack(&doc)
         || has_stream_decrypted_with_wrong_filter(&doc, &none_filters(bytes, &doc))
     {
@@ -182,18 +182,61 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .position(|window| window == needle)
 }
 
-/// Whether a default filter (`/StmF` or `/StrF`) is one lopdf has no entry
-/// for, which it runs as RC4. A `/CFM /None` one is such a filter, so it
-/// scrambles what was clear. pdf.js reads that, or an undeclared one, as clear.
-fn has_default_filter_lopdf_runs_as_rc4(doc: &Document) -> bool {
+/// Whether lopdf ran a default filter (`/StmF` or `/StrF`) it has no entry
+/// for over any stream or string. It runs such a filter as RC4. A `/CFM /None`
+/// one is such a filter, so it scrambles what was clear. pdf.js reads that, or
+/// an undeclared one, as clear. A default nothing takes does no harm.
+fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
     let Some(state) = doc.encryption_state.as_ref() else {
         return false;
     };
     // Crypt filters came with V4. An empty name is the Identity default.
-    state.version() >= 4
-        && [state.default_stream_filter(), state.default_string_filter()]
-            .into_iter()
-            .any(|name| !name.is_empty() && filter_method(state, name).is_none())
+    if state.version() < 4 {
+        return false;
+    }
+    let lacks_entry = |name: &[u8]| !name.is_empty() && filter_method(state, name).is_none();
+    // Object streams count: lopdf unpacks their objects from what comes out.
+    (lacks_entry(state.default_stream_filter())
+        && doc
+            .objects
+            .values()
+            .filter_map(|object| object.as_stream().ok())
+            .any(|stream| takes_default_stream_filter(stream, state)))
+        || (lacks_entry(state.default_string_filter())
+            && doc
+                .objects
+                .values()
+                .filter(|object| {
+                    object
+                        .as_stream()
+                        .map_or(true, |stream| lopdf_decrypts(stream, state))
+                })
+                .any(has_string))
+}
+
+/// Whether lopdf decrypts this stream with the `/StmF` default: it does unless
+/// the stream has `/Crypt` with a direct `/DecodeParms` dictionary.
+fn takes_default_stream_filter(stream: &Stream, state: &EncryptionState) -> bool {
+    let has_crypt = stream
+        .filters()
+        .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]));
+    let has_params = stream
+        .dict
+        .get(b"DecodeParms")
+        .is_ok_and(|params| params.as_dict().is_ok());
+    lopdf_decrypts(stream, state) && !(has_crypt && has_params)
+}
+
+/// Whether the object is or holds a string. This counts a few lopdf leaves
+/// alone (one read from an object stream, say), which only refuses more.
+fn has_string(object: &Object) -> bool {
+    match object {
+        Object::String(..) => true,
+        Object::Array(objects) => objects.iter().any(has_string),
+        Object::Dictionary(dict) => dict.iter().any(|(_, value)| has_string(value)),
+        Object::Stream(stream) => stream.dict.iter().any(|(_, value)| has_string(value)),
+        _ => false,
+    }
 }
 
 /// Whether lopdf decrypted any stream with a crypt filter other than its own.
@@ -736,6 +779,87 @@ mod tests {
             decrypt(RC4_NONE_DEFAULT),
             Err(DecryptError::UnsupportedCryptFilter)
         );
+    }
+
+    /// `rc4-none-default.pdf`, but both streams name `/ClearCF` themselves, so
+    /// neither takes the default. pdf.js reads both pages.
+    const RC4_NONE_DEFAULT_UNUSED: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-default-unused.pdf");
+
+    #[test]
+    fn passes_a_none_stream_default_no_stream_takes() {
+        let out = decrypt(RC4_NONE_DEFAULT_UNUSED).unwrap();
+        assert!(!has_encrypt(&out));
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+    }
+
+    #[test]
+    fn reports_a_default_a_bare_stream_takes() {
+        let doc = Document::load_mem(RC4_NONE_DEFAULT_UNUSED).unwrap();
+        assert!(!ran_a_default_filter_as_rc4(&doc));
+        let bare = || Stream::new(Dictionary::new(), b"x".to_vec());
+        // lopdf unpacks an object stream's objects from what RC4 gives.
+        let mut object_stream = bare();
+        object_stream
+            .dict
+            .set("Type", Object::Name(b"ObjStm".to_vec()));
+        // lopdf reads no parameters from an array, so the default applies.
+        let in_array = crypt_stream(in_array(named("ClearCF")));
+        for stream in [bare(), object_stream, in_array] {
+            let mut doc = doc.clone();
+            doc.add_object(stream);
+            assert!(ran_a_default_filter_as_rc4(&doc));
+        }
+        // lopdf leaves a cross-reference stream alone.
+        let mut xref = bare();
+        xref.dict.set("Type", Object::Name(b"XRef".to_vec()));
+        let mut doc = doc.clone();
+        doc.add_object(xref);
+        assert!(!ran_a_default_filter_as_rc4(&doc));
+    }
+
+    /// Overwrites every `from` with `to`, of the same length, so offsets hold.
+    fn overwrite(bytes: &mut [u8], from: &[u8], to: &[u8]) {
+        assert_eq!(from.len(), to.len());
+        let mut at = 0;
+        while let Some(found) = find(&bytes[at..], from) {
+            bytes[at + found..at + found + to.len()].copy_from_slice(to);
+            at += found + to.len();
+        }
+    }
+
+    /// `rc4-none-filter.pdf` with a `/StrF` default `/CF` does not declare.
+    fn undeclared_string_default() -> Vec<u8> {
+        let mut bytes = RC4_NONE_FILTER.to_vec();
+        overwrite(&mut bytes, b"/StrF /StdCF", b"/StrF /OffCF");
+        bytes
+    }
+
+    #[test]
+    fn reports_a_string_default_lopdf_ran_over_a_string() {
+        assert_eq!(
+            decrypt(&undeclared_string_default()),
+            Err(DecryptError::UnsupportedCryptFilter)
+        );
+    }
+
+    #[test]
+    fn passes_a_string_default_in_a_file_with_no_strings() {
+        // The only strings are the document information's: blank that object.
+        let mut bytes = undeclared_string_default();
+        let start = end_of(&bytes, 0, b"\n2 0 obj\n");
+        let end = start + find(&bytes[start..], b"\nendobj").unwrap();
+        bytes[start..end].fill(b' ');
+        bytes[start..start + 5].copy_from_slice(b"<< >>");
+        let out = decrypt(&bytes).unwrap();
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+        // A cross-reference stream's strings are never decrypted.
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        let mut xref = Stream::new(Dictionary::new(), b"x".to_vec());
+        xref.dict.set("Type", Object::Name(b"XRef".to_vec()));
+        xref.dict.set("ID", Object::string_literal("id"));
+        doc.add_object(xref);
+        assert!(!ran_a_default_filter_as_rc4(&doc));
     }
 
     /// `aes-128.pdf` with the last byte of page 1's ciphertext cut off.

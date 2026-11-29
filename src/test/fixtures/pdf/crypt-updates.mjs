@@ -6,6 +6,9 @@
 //                in a /DecodeParms dictionary.
 //   none-default adds the same /ClearCF filter, makes it the /StmF default,
 //                and redefines both pages' content streams as clear bytes.
+//   none-default-unused
+//                the same, but each of the two streams names /ClearCF itself
+//                in a /DecodeParms dictionary, so neither takes the default.
 //   bad-length   redefines page 1's content stream as its own AES ciphertext
 //                without the last byte, which is no whole number of blocks.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -32,22 +35,24 @@ const stream = (entries, data) =>
   ])
 
 const withClearFilter = () => objectBody(encrypt).replace('/CF << ', '/CF << /ClearCF << /CFM /None >> ')
+const withClearDefault = () => withClearFilter().replace('/StmF /StdCF', '/StmF /ClearCF')
+
+const namesClearFilter = '/Filter /Crypt /DecodeParms << /Type /CryptFilterDecodeParms /Name /ClearCF >>'
 
 const updates = {
   'none-filter': () => [
-    [
-      PAGE_ONE,
-      stream(
-        '/Filter /Crypt /DecodeParms << /Type /CryptFilterDecodeParms /Name /ClearCF >>',
-        readFileSync(contentFile),
-      ),
-    ],
+    [PAGE_ONE, stream(namesClearFilter, readFileSync(contentFile))],
     [encrypt, Buffer.from(withClearFilter(), 'latin1')],
   ],
   'none-default': () => [
     [PAGE_ONE, stream('', readFileSync(contentFile))],
     [PAGE_TWO, stream('', readFileSync(secondContentFile))],
-    [encrypt, Buffer.from(withClearFilter().replace('/StmF /StdCF', '/StmF /ClearCF'), 'latin1')],
+    [encrypt, Buffer.from(withClearDefault(), 'latin1')],
+  ],
+  'none-default-unused': () => [
+    [PAGE_ONE, stream(namesClearFilter, readFileSync(contentFile))],
+    [PAGE_TWO, stream(namesClearFilter, readFileSync(secondContentFile))],
+    [encrypt, Buffer.from(withClearDefault(), 'latin1')],
   ],
   'bad-length': () => {
     const [, length, data] = /\/Length (\d+) >>\nstream\n([\s\S]*)endstream/.exec(objectBody(PAGE_ONE))

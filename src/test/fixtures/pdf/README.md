@@ -46,6 +46,14 @@ qpdf --show-object=8 --filtered-stream-data rc4-v4.pdf > page2.txt   # page 2's 
 node crypt-updates.mjs none-default rc4-v4.pdf rc4-none-default.pdf page1.txt page2.txt
 ```
 
+`rc4-none-default-unused.pdf` has the same default, but each page's content
+names `/ClearCF` itself, as in `rc4-none-filter.pdf`, so nothing takes the
+default. pdf.js reads both pages.
+
+```sh
+node crypt-updates.mjs none-default-unused rc4-v4.pdf rc4-none-default-unused.pdf page1.txt page2.txt
+```
+
 `aes-128-bad-length.pdf` is `aes-128.pdf` with the last byte of page 1's
 ciphertext cut off, so it can't be decrypted. lopdf keeps the stream
 encrypted and loads the file anyway. qpdf warns, and pdf.js draws page 1 blank.

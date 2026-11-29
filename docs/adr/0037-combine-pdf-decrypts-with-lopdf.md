@@ -82,8 +82,11 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   crate reads the encryption dictionary from the file again. One written in
   the trailer itself has no object id, so a stream naming its `/None`
   filter is still reported. As a `/StmF` or `/StrF` default, such a filter,
-  or one `/CF` does not declare, makes lopdf run RC4 over what may be clear,
-  so that file is reported.
+  or one `/CF` does not declare, makes lopdf run RC4 over what may be clear.
+  The file is reported only if something takes that default: for `/StmF`,
+  a stream lopdf decrypts (object streams included) with no `/Crypt` and
+  direct `/DecodeParms` dictionary; for `/StrF`, any string outside the
+  streams lopdf skips.
 - **A failed decryption fails the file** (issue 262). When an object can't
   be decrypted (an AES stream or string that is no whole number of blocks,
   or whose padding is wrong), lopdf keeps it as it was, loads the rest, and

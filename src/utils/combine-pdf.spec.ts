@@ -39,7 +39,7 @@ describe('combinePdfPages', () => {
     expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT])
   })
 
-  it.each(['rc4-128.pdf', 'aes-128.pdf', 'aes-256-objstm.pdf', 'rc4-none-filter.pdf'])(
+  it.each(['rc4-128.pdf', 'aes-128.pdf', 'aes-256-objstm.pdf', 'rc4-none-filter.pdf', 'rc4-none-default-unused.pdf'])(
     'keeps the content of %s, encrypted with an empty user password',
     async (name) => {
       const file = await fixture(name)
