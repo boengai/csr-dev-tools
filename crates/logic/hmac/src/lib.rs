@@ -70,7 +70,8 @@ pub fn bytes_to_base64(bytes: &[u8]) -> String {
         let b1 = chunk[1] as usize;
         let b2 = chunk[2] as usize;
         output.push(ALPHABET[b0 >> 2] as char);
-        // The two halves share no bits, so `+` joins them.
+        // The two halves share no bits, so `+` joins them. With `|`, a mutant
+        // that swaps in `^` would behave the same, and no test could catch it.
         output.push(ALPHABET[((b0 & 0x03) << 4) + (b1 >> 4)] as char);
         output.push(ALPHABET[((b1 & 0x0f) << 2) + (b2 >> 6)] as char);
         output.push(ALPHABET[b2 & 0x3f] as char);
@@ -322,7 +323,8 @@ mod tests {
         assert_eq!(bytes_to_base64(b"Man"), "TWFu");
     }
 
-    // The bytes btoa maps to the end of the alphabet, for each chunk length.
+    // Bytes that reach `+` and `/`, the end of the alphabet, and a padded group
+    // after a full one.
     #[test]
     fn base64_high_bits() {
         assert_eq!(bytes_to_base64(&[0xff]), "/w==");
