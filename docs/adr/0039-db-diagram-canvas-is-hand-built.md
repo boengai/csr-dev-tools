@@ -116,8 +116,9 @@ matches React, and xyflow's source is the reference.
     either order.
 - **Viewing:**
   - dragging the background pans;
-  - while Space is held, dragging anywhere (a table included) pans, and
-    the wheel pans instead of zooming;
+  - while Space is held, the wheel pans instead of zooming. A trackpad
+    pinch (a wheel event with Ctrl) still zooms, and dragging a table
+    still moves it;
   - wheel zoom and trackpad pinch zoom around the cursor, held to
     0.5–2. Ctrl+wheel never zooms the browser page;
   - double-click on the background zooms ×2 around the point (×0.5 with
