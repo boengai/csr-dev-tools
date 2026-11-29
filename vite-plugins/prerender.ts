@@ -3,14 +3,14 @@ import { dirname, resolve } from 'node:path'
 
 import type { Plugin } from 'vite'
 
+import { SITE_ORIGIN } from '../src/constants/site'
+
 type PreRenderRoute = {
   description: string
   path: string
   title: string
   url: string
 }
-
-const SITE_ORIGIN = 'https://csr-dev-tools.pages.dev'
 
 const escapeHtml = (str: string): string =>
   str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
