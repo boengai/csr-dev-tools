@@ -87,6 +87,19 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   a stream lopdf decrypts (object streams included) with no `/Crypt` and
   direct `/DecodeParms` dictionary; for `/StrF`, any string outside the
   streams lopdf skips.
+- **`/EFF` is checked, not applied** (issue 262). lopdf never reads `/EFF`,
+  so it runs the `/StmF` default on an embedded file with no `/Crypt` filter.
+  Under `/EFF /Identity` that scrambled a clear attachment with RC4, or
+  emptied a 16-byte one with AES, and the output counted as a success. The
+  crate now reports a file with a `/Type /EmbeddedFile` stream whose `/EFF`
+  method differs from the default, or one it can't tell because the
+  dictionary can't be read again (as when written in the trailer). The whole
+  file is skipped, sound pages included, even when no page holds the
+  attachment (the merge does not copy a document-level one, so those pages
+  would have come out right). Under AES, a clear attachment that
+  is no whole number of blocks already failed the file (see below), and
+  still does. Merging such files is
+  [#285](https://github.com/boengai/csr-dev-tools/issues/285).
 - **A failed decryption fails the file** (issue 262). When an object can't
   be decrypted (an AES stream or string that is no whole number of blocks,
   or whose padding is wrong), lopdf keeps it as it was, loads the rest, and

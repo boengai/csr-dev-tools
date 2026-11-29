@@ -9,12 +9,17 @@
 //   none-default-unused
 //                the same, but each of the two streams names /ClearCF itself
 //                in a /DecodeParms dictionary, so neither takes the default.
+//   clear-attachment
+//                adds /EFF /Identity, which leaves embedded files clear, and a
+//                new clear /EmbeddedFile stream of 16 bytes, which page 1 holds
+//                in a file attachment annotation (one with no strings).
 //   bad-length   redefines page 1's content stream as its own AES ciphertext
 //                without the last byte, which is no whole number of blocks.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [, , mode, input, output, contentFile, secondContentFile] = process.argv
 const PAGE_ONE = 6
+const PAGE_ONE_DICT = 4
 const PAGE_TWO = 8
 const base = readFileSync(input)
 const text = base.toString('latin1')
@@ -54,6 +59,20 @@ const updates = {
     [PAGE_TWO, stream(namesClearFilter, readFileSync(secondContentFile))],
     [encrypt, Buffer.from(withClearDefault(), 'latin1')],
   ],
+  'clear-attachment': () => [
+    [Number(size), stream('/Type /EmbeddedFile', Buffer.from('clear attachment', 'latin1'))],
+    [
+      PAGE_ONE_DICT,
+      Buffer.from(
+        objectBody(PAGE_ONE_DICT).replace(
+          '/Annots [ ]',
+          `/Annots [ << /Type /Annot /Subtype /FileAttachment /Rect [ 10 10 30 30 ] /FS << /Type /Filespec /EF << /F ${size} 0 R >> >> >> ]`,
+        ),
+        'latin1',
+      ),
+    ],
+    [encrypt, Buffer.from(objectBody(encrypt).replace('/Filter /Standard', '/EFF /Identity /Filter /Standard'))],
+  ],
   'bad-length': () => {
     const [, length, data] = /\/Length (\d+) >>\nstream\n([\s\S]*)endstream/.exec(objectBody(PAGE_ONE))
     const ciphertext = Buffer.from(data, 'latin1').subarray(0, Number(length) - 1)
@@ -61,10 +80,12 @@ const updates = {
   },
 }
 
+const written = updates[mode]()
+const newSize = Math.max(Number(size), ...written.map(([number]) => number + 1))
 const parts = [base]
 const offsets = []
 let offset = base.length
-for (const [number, body] of updates[mode]()) {
+for (const [number, body] of written) {
   const object = Buffer.concat([Buffer.from(`\n${number} 0 obj\n`, 'latin1'), body, Buffer.from('\nendobj', 'latin1')])
   offsets.push([number, offset + 1])
   offset += object.length
@@ -78,7 +99,7 @@ const keep = dict
 const entries = offsets.map(([number, at]) => `${number} 1\n${String(at).padStart(10, '0')} 00000 n \n`).join('')
 parts.push(
   Buffer.from(
-    `\nxref\n${entries}trailer << ${keep} /Size ${size} /Prev ${prev} >>\nstartxref\n${offset + 1}\n%%EOF\n`,
+    `\nxref\n${entries}trailer << ${keep} /Size ${newSize} /Prev ${prev} >>\nstartxref\n${offset + 1}\n%%EOF\n`,
     'latin1',
   ),
 )

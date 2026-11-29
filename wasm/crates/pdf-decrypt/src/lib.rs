@@ -44,8 +44,9 @@ impl DecryptError {
 /// dictionary. Given any other form, or none, it decrypts the stream with the
 /// document default, which scrambles a stream meant for another filter (a
 /// clear `/Identity` one, say). Such a file is reported, not written out.
-/// So is one with a stream or string lopdf could not decrypt, which it keeps
-/// as it was.
+/// So is one with an embedded file lopdf would decrypt against its `/EFF`
+/// filter, and one with a stream or string lopdf could not decrypt, which it
+/// keeps as it was.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
     let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
@@ -55,9 +56,12 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     if doc.encryption_state.is_some() && !all_decrypted {
         return Err(DecryptError::DecryptionFailed);
     }
+    let dictionary = encryption_dictionary(bytes, &doc);
+    let none_filters = none_filters(dictionary.as_ref());
     if ran_a_default_filter_as_rc4(&doc)
         || has_object_stream_lopdf_cannot_unpack(&doc)
-        || has_stream_decrypted_with_wrong_filter(&doc, &none_filters(bytes, &doc))
+        || has_stream_decrypted_with_wrong_filter(&doc, &none_filters)
+        || has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary.as_ref(), &none_filters)
     {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
@@ -126,12 +130,8 @@ const IDENTITY: &[u8] = b"Identity";
 
 /// The `/CF` filters of method `/None`, which leaves a stream's bytes as they
 /// are (pdf.js reads them clear). lopdf leaves them out of its filter table.
-fn none_filters(bytes: &[u8], doc: &Document) -> BTreeSet<Vec<u8>> {
-    let dictionary = encryption_dictionary(bytes, doc);
-    let Some(Ok(filters)) = dictionary
-        .as_ref()
-        .map(|dict| dict.get(b"CF").and_then(Object::as_dict))
-    else {
+fn none_filters(dictionary: Option<&Dictionary>) -> BTreeSet<Vec<u8>> {
+    let Some(Ok(filters)) = dictionary.map(|dict| dict.get(b"CF").and_then(Object::as_dict)) else {
         return BTreeSet::new();
     };
     filters
@@ -212,6 +212,46 @@ fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
                         .map_or(true, |stream| lopdf_decrypts(stream, state))
                 })
                 .any(has_string))
+}
+
+/// Whether lopdf decrypted an embedded file with another method than `/EFF`
+/// asks for. lopdf never reads `/EFF`: it runs the `/StmF` default on an
+/// embedded file with no `/Crypt` filter of its own, which scrambles or empties
+/// a clear one. pdf.js applies `/EFF` to a `/Type /EmbeddedFile` stream.
+/// Reported too when the dictionary can't be read, so `/EFF` is unknown.
+fn has_embedded_file_decrypted_with_wrong_filter(
+    doc: &Document,
+    dictionary: Option<&Dictionary>,
+    none_filters: &BTreeSet<Vec<u8>>,
+) -> bool {
+    let Some(state) = doc.encryption_state.as_ref() else {
+        return false;
+    };
+    // Crypt filters came with V4.
+    let takes_eff = state.version() >= 4
+        && doc
+            .objects
+            .values()
+            .filter_map(|object| object.as_stream().ok())
+            .any(|stream| {
+                stream.dict.has_type(b"EmbeddedFile")
+                    && !stream
+                        .filters()
+                        .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]))
+            });
+    if !takes_eff {
+        return false;
+    }
+    let Some(dictionary) = dictionary else {
+        return true;
+    };
+    let own = match dictionary.get(b"EFF") {
+        // Without it, embedded files take the `/StmF` default, as in lopdf.
+        Err(_) | Ok(Object::Null) => return false,
+        Ok(Object::Name(name)) => method_of(state, none_filters, name),
+        Ok(_) => None,
+    };
+    own.is_none() || own != default_stream_method(state)
 }
 
 /// Whether lopdf decrypts this stream with the `/StmF` default: it does unless
@@ -320,6 +360,19 @@ fn default_stream_method(state: &EncryptionState) -> Option<&[u8]> {
     filter_method(state, name)
 }
 
+/// [`filter_method`], with a `/None` filter as Identity: what a filter named
+/// by the file asks for, not what lopdf applies as a default.
+fn method_of<'a>(
+    state: &'a EncryptionState,
+    none_filters: &BTreeSet<Vec<u8>>,
+    name: &[u8],
+) -> Option<&'a [u8]> {
+    if none_filters.contains(name) {
+        return Some(IDENTITY);
+    }
+    filter_method(state, name)
+}
+
 /// The method a `/Crypt` parameter dictionary asks for: Identity when it
 /// names none (a null entry is an absent one) or names a `/None` filter.
 /// `None` for an indirect name, which is not followed.
@@ -330,8 +383,7 @@ fn named_method<'a>(
 ) -> Option<&'a [u8]> {
     match params.get(b"Name") {
         Err(_) | Ok(Object::Null) => Some(IDENTITY),
-        Ok(Object::Name(name)) if none_filters.contains(name) => Some(IDENTITY),
-        Ok(Object::Name(name)) => filter_method(state, name),
+        Ok(Object::Name(name)) => method_of(state, none_filters, name),
         Ok(_) => None,
     }
 }
@@ -376,8 +428,8 @@ fn decrypted_with_wrong_filter(
 }
 
 /// Rewrite a PDF without its encryption. Throws when the file is unreadable,
-/// needs a password, has a stream lopdf would decrypt with the wrong filter, or
-/// has content it could not decrypt.
+/// needs a password, has a stream lopdf would decrypt with the wrong filter (an
+/// embedded file under `/EFF` included), or has content it could not decrypt.
 #[wasm_bindgen]
 pub fn decrypt_pdf(bytes: &[u8]) -> Result<Vec<u8>, JsError> {
     decrypt(bytes).map_err(|e| JsError::new(e.message()))
@@ -860,6 +912,68 @@ mod tests {
         xref.dict.set("ID", Object::string_literal("id"));
         doc.add_object(xref);
         assert!(!ran_a_default_filter_as_rc4(&doc));
+    }
+
+    /// `/EFF /Identity` leaves embedded files clear, and page 1 holds one of 16
+    /// bytes. pdf.js reads it intact. lopdf ignores `/EFF`: RC4 scrambles it.
+    const RC4_CLEAR_ATTACHMENT: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/rc4-clear-attachment.pdf");
+    /// The same under AES-128, where lopdf reads 16 bytes as an IV and nothing
+    /// else, and empties it.
+    const AES_128_CLEAR_ATTACHMENT: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/aes-128-clear-attachment.pdf");
+
+    #[test]
+    fn reports_a_clear_attachment_lopdf_would_damage() {
+        for (name, bytes) in [
+            ("rc4", RC4_CLEAR_ATTACHMENT),
+            ("aes-128", AES_128_CLEAR_ATTACHMENT),
+        ] {
+            assert_eq!(
+                decrypt(bytes),
+                Err(DecryptError::UnsupportedCryptFilter),
+                "{name}"
+            );
+        }
+    }
+
+    /// Whether an embedded file is reported under this `/StmF` default and
+    /// encryption dictionary.
+    fn flagged_embedded_file(stream_filter: &str, dictionary: Option<&Dictionary>) -> bool {
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        doc.encryption_state = Some(v4(vec![("StdCF", rc4())], stream_filter));
+        let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
+        stream
+            .dict
+            .set("Type", Object::Name(b"EmbeddedFile".to_vec()));
+        doc.add_object(stream);
+        has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary, &BTreeSet::new())
+    }
+
+    fn with_eff(filter: &str) -> Dictionary {
+        let mut dict = Dictionary::new();
+        dict.set("EFF", Object::Name(filter.as_bytes().to_vec()));
+        dict
+    }
+
+    #[test]
+    fn passes_an_embedded_file_lopdf_decrypts_as_eff_asks() {
+        for (stream_filter, dictionary) in [
+            ("StdCF", Dictionary::new()),
+            ("StdCF", with_eff("StdCF")),
+            ("Identity", with_eff("Identity")),
+        ] {
+            assert!(!flagged_embedded_file(stream_filter, Some(&dictionary)));
+        }
+    }
+
+    #[test]
+    fn reports_an_embedded_file_lopdf_may_decrypt_otherwise() {
+        // Encrypted by `/EFF` alone: lopdf would leave it as ciphertext.
+        assert!(flagged_embedded_file("Identity", Some(&with_eff("StdCF"))));
+        assert!(flagged_embedded_file("StdCF", Some(&with_eff("Other"))));
+        // The dictionary could not be read, so `/EFF` is unknown.
+        assert!(flagged_embedded_file("StdCF", None));
     }
 
     /// `aes-128.pdf` with the last byte of page 1's ciphertext cut off.

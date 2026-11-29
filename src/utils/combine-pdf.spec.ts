@@ -91,6 +91,9 @@ describe('combinePdfPages', () => {
     'rc4-none-default.pdf',
     // A stream lopdf can't decrypt, and would write out as ciphertext.
     'aes-128-bad-length.pdf',
+    // A clear attachment (/EFF /Identity) lopdf would scramble, or empty.
+    'rc4-clear-attachment.pdf',
+    'aes-128-clear-attachment.pdf',
   ])('skips %s rather than merge a page that would come out wrong', async (name) => {
     const bad = await fixture(name)
     const plain = await fixture('plain.pdf')

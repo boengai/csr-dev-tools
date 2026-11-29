@@ -54,6 +54,18 @@ default. pdf.js reads both pages.
 node crypt-updates.mjs none-default-unused rc4-v4.pdf rc4-none-default-unused.pdf page1.txt page2.txt
 ```
 
+`rc4-clear-attachment.pdf` and `aes-128-clear-attachment.pdf` add
+`/EFF /Identity`, which leaves embedded files clear, and a clear 16-byte
+`/EmbeddedFile` stream that page 1 holds in a file attachment annotation.
+pdf.js reads the attachment as `clear attachment`. lopdf ignores `/EFF`: it
+scrambles it under RC4, and under AES reads the 16 bytes as an IV with no
+data, which empties it.
+
+```sh
+node crypt-updates.mjs clear-attachment rc4-v4.pdf rc4-clear-attachment.pdf
+node crypt-updates.mjs clear-attachment aes-128.pdf aes-128-clear-attachment.pdf
+```
+
 `aes-128-bad-length.pdf` is `aes-128.pdf` with the last byte of page 1's
 ciphertext cut off, so it can't be decrypted. lopdf keeps the stream
 encrypted and loads the file anyway. qpdf warns, and pdf.js draws page 1 blank.
