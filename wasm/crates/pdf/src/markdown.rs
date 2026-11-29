@@ -34,9 +34,6 @@ pub fn md_to_typst(md: &str) -> String {
     let mut in_table_header = false;
     let mut code_block: Option<CodeBlock> = None;
     let mut in_image = false;
-    // One entry per open link: whether it was emitted as `#link(..)[`, so its
-    // end knows whether to close the content block.
-    let mut link_stack: Vec<bool> = vec![];
 
     for event in parser {
         match event {
@@ -110,19 +107,18 @@ pub fn md_to_typst(md: &str) -> String {
             Event::End(TagEnd::Item) => out.push('\n'),
 
             Event::Start(Tag::Link { link_type, dest_url, .. }) => {
-                let target = link_target(link_type, &dest_url);
-                if let Some(target) = &target {
-                    out.push_str("#link(");
-                    out.push_str(&typst_str(target));
-                    out.push_str(")[");
-                }
-                link_stack.push(target.is_some());
-            }
-            Event::End(TagEnd::Link) => {
-                if link_stack.pop().unwrap_or(false) {
-                    out.push(']');
+                // A dropped link still wraps its label in a content block, so
+                // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
+                match link_target(link_type, &dest_url) {
+                    Some(target) => {
+                        out.push_str("#link(");
+                        out.push_str(&typst_str(&target));
+                        out.push_str(")[");
+                    }
+                    None => out.push_str("#["),
                 }
             }
+            Event::End(TagEnd::Link) => out.push(']'),
 
             Event::Start(Tag::BlockQuote(_)) => out.push_str("#quote[\n"),
             Event::End(TagEnd::BlockQuote(_)) => out.push_str("\n]\n\n"),
@@ -207,17 +203,33 @@ const ALLOWED_LINK_SCHEMES: [&str; 3] = ["http", "https", "mailto"];
 /// `dest_url`, so `java&#115;cript:` arrives here as `javascript:`. The scheme
 /// (everything before the first `:` of the trimmed URL) must equal an allowed
 /// scheme ignoring ASCII case; a URL with no `:` has no scheme and is dropped.
-/// Email autolinks (`<a@b.c>`) carry a bare address, so they get `mailto:`.
+/// Email autolinks (`<a@b.c>`) carry a bare address, not a URI, so they get
+/// `mailto:` and a percent-encoded address (RFC 6068): a `#` or `?` in the
+/// local part would otherwise end the recipient.
 fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
     let url = dest_url.trim();
     if link_type == LinkType::Email {
-        return Some(format!("mailto:{url}"));
+        return Some(format!("mailto:{}", percent_encode_address(url)));
     }
     let (scheme, _) = url.split_once(':')?;
     ALLOWED_LINK_SCHEMES
         .iter()
         .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
         .then(|| url.to_string())
+}
+
+/// Percent-encode every byte of an email address except URI unreserved
+/// characters and the `@` separator.
+fn percent_encode_address(addr: &str) -> String {
+    let mut out = String::with_capacity(addr.len());
+    for b in addr.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// Escape text for Typst *markup* mode.
@@ -547,7 +559,25 @@ mod tests {
         let md = "**[x](javascript:1)** and [y](https://example.com)";
         compiles(md).unwrap();
         let out = md_to_typst(md);
-        assert!(out.contains("*x*"), "got: {out}");
+        assert!(!out.contains("javascript"), "got: {out}");
         assert!(out.contains("#link(\"https://example.com\")[y]"), "got: {out}");
+    }
+
+    #[test]
+    fn dropped_link_label_keeps_its_content_block() {
+        // Without a block around the label, `*API*s` leaves the closing `*`
+        // between letters and Typst rejects the unclosed strong delimiter.
+        compiles("[**API**](#api)s and [_it_](page.html)x").unwrap();
+        let out = md_to_typst("[**API**](#api)s");
+        assert!(out.contains("#[*API*]s"), "got: {out}");
+    }
+
+    #[test]
+    fn email_autolink_address_is_percent_encoded() {
+        let out = md_to_typst("<help#desk?x@example.com>");
+        assert!(
+            out.contains("#link(\"mailto:help%23desk%3Fx@example.com\")"),
+            "got: {out}"
+        );
     }
 }

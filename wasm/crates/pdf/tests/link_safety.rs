@@ -16,6 +16,21 @@ fn svg_pages(md: &str) -> Vec<String> {
         .collect()
 }
 
+/// The PDF's link annotations are written as readable `/URI (..)` strings,
+/// so a byte search finds every target (the guard below proves it does).
+fn assert_pdf_links_safe(md: &str) {
+    let result = compile_markdown(md).expect("compile should succeed");
+    let bytes = result.pdf();
+    let text = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
+    assert!(
+        text.contains("example.com/ok"),
+        "the https link should be readable in the PDF bytes"
+    );
+    for scheme in ["javascript:", "data:"] {
+        assert!(!text.contains(scheme), "PDF contains a {scheme} target");
+    }
+}
+
 fn hrefs(svgs: &[String]) -> Vec<String> {
     let mut out = vec![];
     for svg in svgs {
@@ -58,6 +73,7 @@ fn markdown_path_drops_unsafe_link_targets() {
         hrefs(&svgs).iter().any(|h| h == "https://example.com/ok"),
         "the https link should survive"
     );
+    assert_pdf_links_safe(UNSAFE_LINKS_MD);
 }
 
 #[test]
@@ -75,6 +91,7 @@ fn html_path_drops_unsafe_link_targets() {
         hrefs(&svgs).iter().any(|h| h == "https://example.com/ok"),
         "the https link should survive, md was: {md}"
     );
+    assert_pdf_links_safe(&md);
 }
 
 /// Every construct `md_to_typst` emits. A Typst bump that starts writing

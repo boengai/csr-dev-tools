@@ -45,6 +45,9 @@ A paragraph.
 const previewHrefs = (svgs: Array<string>) =>
   svgs.flatMap((svg) => [...svg.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? ''))
 
+// The PDF writes link annotations as readable `/URI (..)` strings.
+const pdfText = (pdf: Uint8Array) => new TextDecoder('latin1').decode(pdf).toLowerCase()
+
 describe('link schemes in the preview', () => {
   it('drops javascript: and data: links from Markdown and keeps https', async () => {
     const result = await compileMarkdownToPdf(
@@ -53,6 +56,9 @@ describe('link schemes in the preview', () => {
     const hrefs = previewHrefs(result.svgs)
     expect(hrefs).toContain('https://example.com/ok')
     expect(hrefs.filter((h) => /^\s*(javascript|data):/i.test(h))).toEqual([])
+    const pdf = pdfText(result.pdf)
+    expect(pdf).toContain('example.com/ok')
+    expect(pdf).not.toMatch(/javascript:|data:/)
   })
 
   it('drops javascript: and data: links from HTML and keeps https', async () => {
@@ -62,5 +68,8 @@ describe('link schemes in the preview', () => {
     const hrefs = previewHrefs(result.svgs)
     expect(hrefs).toContain('https://example.com/ok')
     expect(hrefs.filter((h) => /^\s*(javascript|data):/i.test(h))).toEqual([])
+    const pdf = pdfText(result.pdf)
+    expect(pdf).toContain('example.com/ok')
+    expect(pdf).not.toMatch(/javascript:|data:/)
   })
 })
