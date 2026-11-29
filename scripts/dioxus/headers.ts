@@ -15,9 +15,7 @@ const policy = (): string =>
 
 export const renderHeaders = (): string => {
   const csp = policy()
-  const stamped = csp.replace(/(^|; )(script-src [^;]*)/, (_, start: string, scriptSrc: string) =>
-    [start, scriptSrc, ' ', EARLY_FETCH_SOURCE].join(''),
-  )
+  const stamped = csp.replace(/(^|; )(script-src [^;]*)/, (directive) => `${directive} ${EARLY_FETCH_SOURCE}`)
   if (stamped === csp) throw new Error('[stamp] the post-migration CSP has no script-src to add the hash to')
   return `# Written by scripts/dioxus/stamp.ts: do not edit.
 /*
