@@ -2667,8 +2667,7 @@ dependencies = [
 name = "json-tools"
 version = "0.1.0"
 dependencies = [
- "serde",
- "serde_json",
+ "logic-json-tools",
  "wasm-bindgen",
 ]
 
@@ -2871,6 +2870,14 @@ name = "logic-hash"
 version = "0.0.0"
 dependencies = [
  "logic-shared",
+]
+
+[[package]]
+name = "logic-json-tools"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

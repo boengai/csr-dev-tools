@@ -1,4 +1,5 @@
-// wasm/crates/csr-json-tools/src/json_to_ts.rs
+//! TypeScript types inferred from one JSON value.
+
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -36,20 +37,16 @@ pub fn json_to_typescript(json: &str, options: &JsonToTsOptions) -> Result<Strin
     let parsed: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut collector = Collector::new();
 
-    if !parsed.is_object() {
+    let Some(root) = parsed.as_object() else {
         let t = infer_type(&parsed, &options.root_name, &mut collector);
         return Ok(if options.use_interface {
             format!("interface {} {{\n  value: {}\n}}", options.root_name, t)
         } else {
             format!("type {} = {{\n  value: {}\n}}", options.root_name, t)
         });
-    }
+    };
 
-    build_object_type(
-        parsed.as_object().unwrap(),
-        &options.root_name,
-        &mut collector,
-    );
+    build_object_type(root, &options.root_name, &mut collector);
 
     let output: Vec<String> = collector
         .types
@@ -58,9 +55,9 @@ pub fn json_to_typescript(json: &str, options: &JsonToTsOptions) -> Result<Strin
         .map(|(name, body)| {
             if body == "Record<string, unknown>" {
                 if options.use_interface {
-                    format!("interface {} extends Record<string, unknown> {{}}", name)
+                    format!("interface {name} extends Record<string, unknown> {{}}")
                 } else {
-                    format!("type {} = Record<string, unknown>", name)
+                    format!("type {name} = Record<string, unknown>")
                 }
             } else {
                 let formatted = if options.optional_properties {
@@ -79,9 +76,9 @@ pub fn json_to_typescript(json: &str, options: &JsonToTsOptions) -> Result<Strin
                     body.clone()
                 };
                 if options.use_interface {
-                    format!("interface {} {{\n{}\n}}", name, formatted)
+                    format!("interface {name} {{\n{formatted}\n}}")
                 } else {
-                    format!("type {} = {{\n{}\n}}", name, formatted)
+                    format!("type {name} = {{\n{formatted}\n}}")
                 }
             }
         })
@@ -110,11 +107,10 @@ fn infer_array_type(arr: &[Value], key: &str, collector: &mut Collector) -> Stri
         return "Array<unknown>".into();
     }
 
-    let singular = if key.ends_with('s') && key.len() > 1 {
-        &key[..key.len() - 1]
-    } else {
-        key
-    };
+    let singular = key
+        .strip_suffix('s')
+        .filter(|stem| !stem.is_empty())
+        .unwrap_or(key);
 
     let mut types = Vec::new();
     let mut seen = HashSet::new();
@@ -131,14 +127,10 @@ fn infer_array_type(arr: &[Value], key: &str, collector: &mut Collector) -> Stri
         types.join(" | ")
     };
 
-    format!("Array<{}>", inner)
+    format!("Array<{inner}>")
 }
 
-fn build_object_type(
-    obj: &serde_json::Map<String, Value>,
-    name: &str,
-    collector: &mut Collector,
-) {
+fn build_object_type(obj: &serde_json::Map<String, Value>, name: &str, collector: &mut Collector) {
     if collector.built.contains(name) {
         return;
     }
@@ -154,7 +146,7 @@ fn build_object_type(
     let mut lines = Vec::new();
     for (k, v) in obj {
         let ts_type = infer_type(v, k, collector);
-        lines.push(format!("  {}: {}", k, ts_type));
+        lines.push(format!("  {k}: {ts_type}"));
     }
 
     collector.types.push((name.to_string(), lines.join("\n")));
@@ -186,87 +178,192 @@ fn to_pascal_case(s: &str) -> String {
 mod tests {
     use super::*;
 
+    fn convert(json: &str) -> String {
+        json_to_typescript(json, &JsonToTsOptions::default()).unwrap()
+    }
+
+    fn type_alias() -> JsonToTsOptions {
+        JsonToTsOptions {
+            use_interface: false,
+            ..Default::default()
+        }
+    }
+
+    fn optional() -> JsonToTsOptions {
+        JsonToTsOptions {
+            optional_properties: true,
+            ..Default::default()
+        }
+    }
+
     #[test]
     fn basic_object() {
-        let result = json_to_typescript(
-            "{\"name\":\"John\",\"age\":30,\"active\":true}",
-            &JsonToTsOptions::default(),
-        )
-        .unwrap();
-        assert!(result.contains("interface Root"));
-        assert!(result.contains("name: string"));
-        assert!(result.contains("age: number"));
-        assert!(result.contains("active: boolean"));
+        assert_eq!(
+            convert(r#"{"name":"John","age":30,"active":true}"#),
+            "interface Root {\n  name: string\n  age: number\n  active: boolean\n}"
+        );
     }
 
     #[test]
     fn nested_objects() {
-        let result = json_to_typescript(
-            "{\"user\":{\"name\":\"John\",\"address\":{\"city\":\"NYC\"}}}",
-            &JsonToTsOptions::default(),
-        )
-        .unwrap();
-        assert!(result.contains("interface Root"));
-        assert!(result.contains("interface User"));
-        assert!(result.contains("interface Address"));
+        assert_eq!(
+            convert(r#"{"user":{"name":"John","address":{"city":"NYC"}},"meta":{"id":1}}"#),
+            "interface Root {\n  user: User\n  meta: Meta\n}\n\n\
+             interface Meta {\n  id: number\n}\n\n\
+             interface User {\n  name: string\n  address: Address\n}\n\n\
+             interface Address {\n  city: string\n}"
+        );
+    }
+
+    #[test]
+    fn the_first_object_to_take_a_name_defines_it() {
+        assert_eq!(
+            convert(r#"{"a":{"item":{"x":1}},"b":{"item":{"y":"s"}}}"#),
+            "interface Root {\n  a: A\n  b: B\n}\n\n\
+             interface B {\n  item: Item\n}\n\n\
+             interface A {\n  item: Item\n}\n\n\
+             interface Item {\n  x: number\n}"
+        );
     }
 
     #[test]
     fn use_type_alias() {
-        let result = json_to_typescript(
-            "{\"name\":\"John\"}",
-            &JsonToTsOptions {
-                use_interface: false,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        assert!(result.contains("type Root = {"));
-        assert!(!result.contains("interface"));
+        assert_eq!(
+            json_to_typescript(r#"{"user":{"name":"John"}}"#, &type_alias()).unwrap(),
+            "type Root = {\n  user: User\n}\n\ntype User = {\n  name: string\n}"
+        );
     }
 
     #[test]
     fn optional_properties() {
-        let result = json_to_typescript(
-            "{\"name\":\"John\",\"age\":30}",
-            &JsonToTsOptions {
-                optional_properties: true,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        assert!(result.contains("name?: string"));
-        assert!(result.contains("age?: number"));
+        assert_eq!(
+            json_to_typescript(r#"{"name":"John","tags":[{"id":1}]}"#, &optional()).unwrap(),
+            "interface Root {\n  name?: string\n  tags?: Array<Tag>\n}\n\n\
+             interface Tag {\n  id?: number\n}"
+        );
+    }
+
+    #[test]
+    fn optional_marks_the_first_colon_of_an_indented_line() {
+        assert_eq!(
+            json_to_typescript(r#"{"a: b":1}"#, &optional()).unwrap(),
+            "interface Root {\n  a?: b: number\n}"
+        );
+        // A key with a line break leaves a line without the indent, which is
+        // left as it is.
+        assert_eq!(
+            json_to_typescript(r#"{"a: b\nc":1}"#, &optional()).unwrap(),
+            "interface Root {\n  a?: b\nc: number\n}"
+        );
     }
 
     #[test]
     fn custom_root_name() {
-        let result = json_to_typescript(
-            "{\"id\":1}",
-            &JsonToTsOptions {
-                root_name: "ApiResponse".into(),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        assert!(result.contains("interface ApiResponse"));
+        let options = JsonToTsOptions {
+            root_name: "ApiResponse".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            json_to_typescript(r#"{"id":1}"#, &options).unwrap(),
+            "interface ApiResponse {\n  id: number\n}"
+        );
+    }
+
+    #[test]
+    fn keys_keep_their_order() {
+        assert_eq!(
+            convert(r#"{"z":1,"a":2}"#),
+            "interface Root {\n  z: number\n  a: number\n}"
+        );
     }
 
     #[test]
     fn empty_object() {
-        let result = json_to_typescript("{\"meta\":{}}", &JsonToTsOptions::default()).unwrap();
-        assert!(result.contains("Record<string, unknown>"));
+        assert_eq!(
+            convert(r#"{"meta":{}}"#),
+            "interface Root {\n  meta: Meta\n}\n\n\
+             interface Meta extends Record<string, unknown> {}"
+        );
+        assert_eq!(
+            json_to_typescript("{}", &type_alias()).unwrap(),
+            "type Root = Record<string, unknown>"
+        );
     }
 
     #[test]
     fn empty_array() {
-        let result = json_to_typescript("{\"items\":[]}", &JsonToTsOptions::default()).unwrap();
-        assert!(result.contains("Array<unknown>"));
+        assert_eq!(
+            convert(r#"{"items":[]}"#),
+            "interface Root {\n  items: Array<unknown>\n}"
+        );
     }
 
     #[test]
     fn null_value() {
-        let result = json_to_typescript("{\"value\":null}", &JsonToTsOptions::default()).unwrap();
-        assert!(result.contains("value: null"));
+        assert_eq!(
+            convert(r#"{"value":null}"#),
+            "interface Root {\n  value: null\n}"
+        );
+    }
+
+    #[test]
+    fn arrays_list_each_type_once() {
+        assert_eq!(
+            convert(r#"{"data":[1,"hello",2,true,null],"grid":[[1],[2]]}"#),
+            "interface Root {\n  data: Array<number | string | boolean | null>\n  \
+             grid: Array<Array<number>>\n}"
+        );
+    }
+
+    #[test]
+    fn array_items_take_the_key_without_its_final_s() {
+        assert_eq!(
+            convert(r#"{"items":[{"id":1},{"id":2}],"data":[{}],"s":[{"a":1}],"as":[{"b":1}]}"#),
+            "interface Root {\n  items: Array<Item>\n  data: Array<Data>\n  s: Array<S>\n  \
+             as: Array<A>\n}\n\n\
+             interface A {\n  b: number\n}\n\n\
+             interface S {\n  a: number\n}\n\n\
+             interface Data extends Record<string, unknown> {}\n\n\
+             interface Item {\n  id: number\n}"
+        );
+    }
+
+    #[test]
+    fn type_names_are_pascal_case() {
+        assert_eq!(
+            convert(r#"{"user_home-page v2":{"a":1},"2fa":{"b":1}}"#),
+            "interface Root {\n  user_home-page v2: UserHomePageV2\n  2fa: _2fa\n}\n\n\
+             interface _2fa {\n  b: number\n}\n\n\
+             interface UserHomePageV2 {\n  a: number\n}"
+        );
+    }
+
+    #[test]
+    fn a_root_that_is_not_an_object_is_wrapped_in_value() {
+        assert_eq!(
+            convert(r#"[1,"a"]"#),
+            "interface Root {\n  value: Array<number | string>\n}"
+        );
+        assert_eq!(
+            json_to_typescript(r#""a""#, &type_alias()).unwrap(),
+            "type Root = {\n  value: string\n}"
+        );
+    }
+
+    // As on main: the types an array root collects are not printed.
+    #[test]
+    fn a_root_array_of_objects_prints_no_item_type() {
+        assert_eq!(
+            convert(r#"[{"id":1}]"#),
+            "interface Root {\n  value: Array<Root>\n}"
+        );
+    }
+
+    #[test]
+    fn invalid_json_reports_the_parse_error() {
+        assert_eq!(
+            json_to_typescript("{invalid}", &JsonToTsOptions::default()).unwrap_err(),
+            "key must be a string at line 1 column 2"
+        );
     }
 }
