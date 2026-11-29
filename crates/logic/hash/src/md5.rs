@@ -37,7 +37,7 @@ fn pad(message: &[u8]) -> Vec<u8> {
     padded
 }
 
-pub fn compute(message: &[u8]) -> [u8; 16] {
+pub(crate) fn compute(message: &[u8]) -> [u8; 16] {
     let padded = pad(message);
 
     let mut a0: u32 = 0x67452301;
