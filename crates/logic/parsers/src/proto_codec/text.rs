@@ -83,10 +83,7 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
             if !character.is_ascii() {
                 return Err("Invalid base64".into());
             }
-            *sextet = (0..)
-                .zip(BASE64)
-                .find(|(_, known)| *known == character)
-                .map_or(UNKNOWN, |(value, _)| value);
+            *sextet = sextet_of(*character).map_or(UNKNOWN, u32::from);
         }
         let [a, b, c, d] = sextets;
         if a == UNKNOWN || b == UNKNOWN {
@@ -104,6 +101,18 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+/// The six bits a base64 character stands for, its place in [`BASE64`].
+fn sextet_of(character: u8) -> Option<u8> {
+    match character {
+        b'A'..=b'Z' => Some(character - b'A'),
+        b'a'..=b'z' => Some(character - b'a' + 26),
+        b'0'..=b'9' => Some(character - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    }
+}
+
 fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
     let stripped: String = input.chars().filter(|c| !c.is_whitespace()).collect();
     if !stripped.len().is_multiple_of(2) {
@@ -118,4 +127,29 @@ fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
         .chunks(2)
         .map(|pair| pair.iter().fold(0, |byte, digit| byte * 16 + digit))
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_base64_character_stands_for_its_place_in_the_alphabet() {
+        for (place, character) in (0..).zip(BASE64) {
+            assert_eq!(sextet_of(*character), Some(place));
+        }
+        let others = (0..=u8::MAX).filter(|byte| !BASE64.contains(byte));
+        for character in others {
+            assert_eq!(sextet_of(character), None, "{character}");
+        }
+    }
+
+    #[test]
+    fn every_byte_survives_base64() {
+        let bytes: Vec<u8> = (0..=u8::MAX).collect();
+        for length in [0, 1, 2, 3, 4, 256] {
+            let encoded = base64_encode(&bytes[256 - length..]);
+            assert_eq!(base64_decode(&encoded), Ok(bytes[256 - length..].to_vec()));
+        }
+    }
 }
