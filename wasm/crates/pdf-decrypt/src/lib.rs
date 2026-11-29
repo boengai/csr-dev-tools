@@ -1,3 +1,5 @@
+mod failures;
+
 use std::collections::BTreeSet;
 
 use lopdf::encryption::EncryptionState;
@@ -15,6 +17,8 @@ pub enum DecryptError {
     /// lopdf would decrypt a stream with the document default instead of its
     /// own crypt filter, so it would come out scrambled or still encrypted.
     UnsupportedCryptFilter,
+    /// lopdf could not decrypt part of the file, and left it encrypted.
+    DecryptionFailed,
 }
 
 impl DecryptError {
@@ -25,6 +29,7 @@ impl DecryptError {
             DecryptError::UnsupportedCryptFilter => {
                 "the PDF uses encryption this tool can't remove"
             }
+            DecryptError::DecryptionFailed => "part of the PDF could not be decrypted",
         }
     }
 }
@@ -39,10 +44,16 @@ impl DecryptError {
 /// dictionary. Given any other form, or none, it decrypts the stream with the
 /// document default, which scrambles a stream meant for another filter (a
 /// clear `/Identity` one, say). Such a file is reported, not written out.
+/// So is one with a stream or string lopdf could not decrypt, which it keeps
+/// as it was.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
-    let doc = Document::load_mem(bytes).map_err(|_| DecryptError::Unreadable)?;
+    let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
+    let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
     if doc.is_encrypted() {
         return Err(DecryptError::PasswordRequired);
+    }
+    if doc.encryption_state.is_some() && !all_decrypted {
+        return Err(DecryptError::DecryptionFailed);
     }
     if has_default_filter_lopdf_runs_as_rc4(&doc)
         || has_object_stream_lopdf_cannot_unpack(&doc)
@@ -322,7 +333,8 @@ fn decrypted_with_wrong_filter(
 }
 
 /// Rewrite a PDF without its encryption. Throws when the file is unreadable,
-/// needs a password, or has a stream lopdf would decrypt with the wrong filter.
+/// needs a password, has a stream lopdf would decrypt with the wrong filter, or
+/// has content it could not decrypt.
 #[wasm_bindgen]
 pub fn decrypt_pdf(bytes: &[u8]) -> Result<Vec<u8>, JsError> {
     decrypt(bytes).map_err(|e| JsError::new(e.message()))
@@ -724,6 +736,52 @@ mod tests {
             decrypt(RC4_NONE_DEFAULT),
             Err(DecryptError::UnsupportedCryptFilter)
         );
+    }
+
+    /// `aes-128.pdf` with the last byte of page 1's ciphertext cut off.
+    const AES_128_BAD_LENGTH: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/aes-128-bad-length.pdf");
+
+    #[test]
+    fn reports_a_stream_lopdf_could_not_decrypt() {
+        assert_eq!(
+            decrypt(AES_128_BAD_LENGTH),
+            Err(DecryptError::DecryptionFailed)
+        );
+    }
+
+    /// Where `needle` first ends in `haystack`, from `from` on.
+    fn end_of(haystack: &[u8], from: usize, needle: &[u8]) -> usize {
+        from + find(&haystack[from..], needle).unwrap() + needle.len()
+    }
+
+    #[test]
+    fn reports_a_stream_whose_padding_does_not_check_out() {
+        // The last byte of page 1's ciphertext, flipped: a whole number of
+        // blocks still, but the padding it decrypts to is wrong.
+        let mut bytes = AES_128.to_vec();
+        let object = end_of(&bytes, 0, b"\n6 0 obj\n");
+        let data = end_of(&bytes, object, b"stream\n");
+        bytes[data + 143] ^= 0xFF;
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_a_string_lopdf_could_not_decrypt() {
+        // The document information's first string, one byte short. Spaces keep
+        // every later offset, and a hex string ignores them.
+        let mut bytes = AES_128.to_vec();
+        let object = end_of(&bytes, 0, b"\n2 0 obj\n");
+        let hex = end_of(&bytes, object, b" <");
+        let close = end_of(&bytes, hex, b">") - 1;
+        bytes[close - 2..close].copy_from_slice(b"  ");
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn a_failed_file_does_not_taint_the_next() {
+        assert!(decrypt(AES_128_BAD_LENGTH).is_err());
+        assert!(decrypt(AES_128).is_ok());
     }
 
     #[test]

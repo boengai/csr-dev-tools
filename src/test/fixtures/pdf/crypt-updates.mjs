@@ -6,6 +6,8 @@
 //                in a /DecodeParms dictionary.
 //   none-default adds the same /ClearCF filter, makes it the /StmF default,
 //                and redefines both pages' content streams as clear bytes.
+//   bad-length   redefines page 1's content stream as its own AES ciphertext
+//                without the last byte, which is no whole number of blocks.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [, , mode, input, output, contentFile, secondContentFile] = process.argv
@@ -47,6 +49,11 @@ const updates = {
     [PAGE_TWO, stream('', readFileSync(secondContentFile))],
     [encrypt, Buffer.from(withClearFilter().replace('/StmF /StdCF', '/StmF /ClearCF'), 'latin1')],
   ],
+  'bad-length': () => {
+    const [, length, data] = /\/Length (\d+) >>\nstream\n([\s\S]*)endstream/.exec(objectBody(PAGE_ONE))
+    const ciphertext = Buffer.from(data, 'latin1').subarray(0, Number(length) - 1)
+    return [[PAGE_ONE, stream('/Filter /FlateDecode', ciphertext)]]
+  },
 }
 
 const parts = [base]

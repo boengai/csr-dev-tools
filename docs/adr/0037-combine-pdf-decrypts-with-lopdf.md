@@ -84,6 +84,17 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   filter is still reported. As a `/StmF` or `/StrF` default, such a filter,
   or one `/CF` does not declare, makes lopdf run RC4 over what may be clear,
   so that file is reported.
+- **A failed decryption fails the file** (issue 262). When an object can't
+  be decrypted (an AES stream or string that is no whole number of blocks,
+  or whose padding is wrong), lopdf keeps it as it was, loads the rest, and
+  only logs a warning. The output then held ciphertext with no `/Encrypt`.
+  The crate listens for that warning and reports the file. The loaded
+  document keeps no mark, and decrypting again can't tell leftover
+  ciphertext from plain bytes. This ties the crate to the warning's wording
+  in lopdf 0.47.0, which its tests hold, and to being the process's logger:
+  if another is set, every encrypted file is reported. A string counts too,
+  so a file with one bad string is skipped although its pages may be sound.
+  qpdf and pdf.js are more lenient with such a file.
 - **The `/Crypt` stage is dropped on write.** lopdf has applied it, and the
   output has no `/Encrypt` to define the filter it names, so a strict reader
   would fail on it.
