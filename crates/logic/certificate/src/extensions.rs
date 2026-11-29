@@ -33,11 +33,7 @@ fn format_extension_fields(ext: &X509Extension<'_>) -> (String, String) {
     let oid_str = ext.oid.to_id_string();
     match ext.parsed_extension() {
         ParsedExtension::SubjectAlternativeName(san) => {
-            let parts: Vec<String> = san
-                .general_names
-                .iter()
-                .map(format_general_name)
-                .collect();
+            let parts: Vec<String> = san.general_names.iter().map(format_general_name).collect();
             ("Subject Alternative Name".into(), parts.join(", "))
         }
         ParsedExtension::KeyUsage(ku) => {
@@ -57,13 +53,27 @@ fn format_extension_fields(ext: &X509Extension<'_>) -> (String, String) {
         ParsedExtension::ExtendedKeyUsage(eku) => {
             let mut oid_strs: Vec<String> = Vec::new();
             // Check named booleans in canonical bit-order (any, server_auth, client_auth, …)
-            if eku.any              { oid_strs.push("any".into()); }
-            if eku.server_auth      { oid_strs.push("1.3.6.1.5.5.7.3.1".into()); }
-            if eku.client_auth      { oid_strs.push("1.3.6.1.5.5.7.3.2".into()); }
-            if eku.code_signing     { oid_strs.push("1.3.6.1.5.5.7.3.3".into()); }
-            if eku.email_protection { oid_strs.push("1.3.6.1.5.5.7.3.4".into()); }
-            if eku.time_stamping    { oid_strs.push("1.3.6.1.5.5.7.3.8".into()); }
-            if eku.ocsp_signing     { oid_strs.push("1.3.6.1.5.5.7.3.9".into()); }
+            if eku.any {
+                oid_strs.push("any".into());
+            }
+            if eku.server_auth {
+                oid_strs.push("1.3.6.1.5.5.7.3.1".into());
+            }
+            if eku.client_auth {
+                oid_strs.push("1.3.6.1.5.5.7.3.2".into());
+            }
+            if eku.code_signing {
+                oid_strs.push("1.3.6.1.5.5.7.3.3".into());
+            }
+            if eku.email_protection {
+                oid_strs.push("1.3.6.1.5.5.7.3.4".into());
+            }
+            if eku.time_stamping {
+                oid_strs.push("1.3.6.1.5.5.7.3.8".into());
+            }
+            if eku.ocsp_signing {
+                oid_strs.push("1.3.6.1.5.5.7.3.9".into());
+            }
             for oid in &eku.other {
                 oid_strs.push(oid.to_id_string());
             }
@@ -134,7 +144,10 @@ fn bytes_to_colon_hex(bytes: &[u8]) -> String {
 
 fn format_ip(bytes: &[u8]) -> Option<String> {
     match bytes.len() {
-        4  => Some(format!("{}.{}.{}.{}", bytes[0], bytes[1], bytes[2], bytes[3])), // IPv4
+        4 => Some(format!(
+            "{}.{}.{}.{}",
+            bytes[0], bytes[1], bytes[2], bytes[3]
+        )), // IPv4
         16 => {
             let segments: Vec<String> = bytes
                 .chunks(2)
@@ -142,7 +155,7 @@ fn format_ip(bytes: &[u8]) -> Option<String> {
                 .collect();
             Some(segments.join(":"))
         } // IPv6
-        _  => None,
+        _ => None,
     }
 }
 

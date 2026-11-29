@@ -3,35 +3,35 @@ use x509_parser::der_parser::Oid;
 pub(crate) fn signature_algorithm_name(oid: &Oid) -> String {
     match oid.to_id_string().as_str() {
         // RSA family
-        "1.2.840.113549.1.1.5"  => "SHA-1 with RSA".into(),
+        "1.2.840.113549.1.1.5" => "SHA-1 with RSA".into(),
         "1.2.840.113549.1.1.11" => "SHA-256 with RSA".into(),
         "1.2.840.113549.1.1.12" => "SHA-384 with RSA".into(),
         "1.2.840.113549.1.1.13" => "SHA-512 with RSA".into(),
         // ECDSA family
-        "1.2.840.10045.4.3.2"   => "SHA-256 with ECDSA".into(),
-        "1.2.840.10045.4.3.3"   => "SHA-384 with ECDSA".into(),
-        "1.2.840.10045.4.3.4"   => "SHA-512 with ECDSA".into(),
+        "1.2.840.10045.4.3.2" => "SHA-256 with ECDSA".into(),
+        "1.2.840.10045.4.3.3" => "SHA-384 with ECDSA".into(),
+        "1.2.840.10045.4.3.4" => "SHA-512 with ECDSA".into(),
         // EdDSA
-        "1.3.101.112"           => "Ed25519".into(),
-        other                   => other.to_string(),
+        "1.3.101.112" => "Ed25519".into(),
+        other => other.to_string(),
     }
 }
 
 pub(crate) fn public_key_algorithm_name(oid: &Oid) -> String {
     match oid.to_id_string().as_str() {
         "1.2.840.113549.1.1.1" => "RSA".into(),
-        "1.2.840.10045.2.1"    => "ECDSA".into(),
-        "1.3.101.112"          => "Ed25519".into(),
-        other                  => other.to_string(),
+        "1.2.840.10045.2.1" => "ECDSA".into(),
+        "1.3.101.112" => "Ed25519".into(),
+        other => other.to_string(),
     }
 }
 
 pub(crate) fn ec_curve_bit_size(curve_oid: &Oid) -> Option<u32> {
     match curve_oid.to_id_string().as_str() {
         "1.2.840.10045.3.1.7" => Some(256), // P-256
-        "1.3.132.0.34"        => Some(384), // P-384
-        "1.3.132.0.35"        => Some(521), // P-521
-        _                     => None,
+        "1.3.132.0.34" => Some(384),        // P-384
+        "1.3.132.0.35" => Some(521),        // P-521
+        _ => None,
     }
 }
 
@@ -39,13 +39,13 @@ pub(crate) fn ec_curve_bit_size(curve_oid: &Oid) -> Option<u32> {
 /// This is the single source of truth for EKU labels.
 pub(crate) fn eku_name_from_str(oid_str: &str) -> Option<&'static str> {
     match oid_str {
-        "1.3.6.1.5.5.7.3.1" => Some("Server Authentication"),  // id-kp-serverAuth
-        "1.3.6.1.5.5.7.3.2" => Some("Client Authentication"),  // id-kp-clientAuth
-        "1.3.6.1.5.5.7.3.3" => Some("Code Signing"),           // id-kp-codeSigning
-        "1.3.6.1.5.5.7.3.4" => Some("Email Protection"),       // id-kp-emailProtection
-        "1.3.6.1.5.5.7.3.8" => Some("Time Stamping"),          // id-kp-timeStamping
-        "1.3.6.1.5.5.7.3.9" => Some("OCSP Signing"),           // id-kp-OCSPSigning
-        _                   => None,
+        "1.3.6.1.5.5.7.3.1" => Some("Server Authentication"), // id-kp-serverAuth
+        "1.3.6.1.5.5.7.3.2" => Some("Client Authentication"), // id-kp-clientAuth
+        "1.3.6.1.5.5.7.3.3" => Some("Code Signing"),          // id-kp-codeSigning
+        "1.3.6.1.5.5.7.3.4" => Some("Email Protection"),      // id-kp-emailProtection
+        "1.3.6.1.5.5.7.3.8" => Some("Time Stamping"),         // id-kp-timeStamping
+        "1.3.6.1.5.5.7.3.9" => Some("OCSP Signing"),          // id-kp-OCSPSigning
+        _ => None,
     }
 }
 

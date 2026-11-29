@@ -6,7 +6,7 @@ use x509_parser::public_key::RSAPublicKey;
 use x509_parser::time::ASN1Time;
 use x509_parser::x509::SubjectPublicKeyInfo;
 
-use crate::extensions::{build_extension_dto, ExtensionDto};
+use crate::extensions::{ExtensionDto, build_extension_dto};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,15 +47,12 @@ pub fn decode_pem(pem: &str) -> Result<CertificateDecodedDto, DecodeError> {
 
     let signature_algorithm =
         crate::algorithms::signature_algorithm_name(&cert.signature_algorithm.algorithm);
-    let public_key_algorithm =
-        crate::algorithms::public_key_algorithm_name(&cert.tbs_certificate.subject_pki.algorithm.algorithm);
+    let public_key_algorithm = crate::algorithms::public_key_algorithm_name(
+        &cert.tbs_certificate.subject_pki.algorithm.algorithm,
+    );
     let public_key_size = compute_public_key_size(&cert.tbs_certificate.subject_pki);
 
-    let extensions: Vec<ExtensionDto> = cert
-        .extensions()
-        .iter()
-        .map(build_extension_dto)
-        .collect();
+    let extensions: Vec<ExtensionDto> = cert.extensions().iter().map(build_extension_dto).collect();
 
     Ok(CertificateDecodedDto {
         subject: cert.subject().to_string(),
