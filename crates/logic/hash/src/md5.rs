@@ -75,13 +75,19 @@ const K: [u32; 64] = [
 
 fn pad(message: &[u8]) -> Vec<u8> {
     let original_len_bits = (message.len() as u64).wrapping_mul(8);
+    // The 0x80 byte and the 8-byte length must fit before a block boundary.
+    let padded_len = (message.len() + 1 + 8).next_multiple_of(64);
     let mut padded = message.to_vec();
     padded.push(0x80);
-    while padded.len() % 64 != 56 {
-        padded.push(0x00);
-    }
+    padded.resize(padded_len - 8, 0x00);
     padded.extend_from_slice(&original_len_bits.to_le_bytes());
     padded
+}
+
+/// RFC 1321's F: each bit of `x` picks that bit of `y` or of `z`. Its G is
+/// `choose(z, x, y)`. This XOR form equals `(x & y) | (!x & z)`.
+fn choose(x: u32, y: u32, z: u32) -> u32 {
+    z ^ (x & (y ^ z))
 }
 
 #[expect(
@@ -115,8 +121,8 @@ pub(crate) fn compute(message: &[u8]) -> [u8; 16] {
 
         for i in 0..64 {
             let (f, g) = match i {
-                0..=15 => ((b & c) | ((!b) & d), i),
-                16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                0..=15 => (choose(b, c, d), i),
+                16..=31 => (choose(d, b, c), (5 * i + 1) % 16),
                 32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
                 _ => (c ^ (b | (!d)), (7 * i) % 16),
             };
