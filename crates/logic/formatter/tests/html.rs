@@ -212,7 +212,10 @@ fn minify_loses_a_pre_block_that_sits_inside_a_code_block() {
 
 #[test]
 fn minify_reads_a_placeholder_typed_into_the_input_as_one() {
-    assert_eq!(minify("\0PRESERVE_0\0 <pre>x</pre>"), "<pre>x</pre> <pre>x</pre>");
+    assert_eq!(
+        minify("\0PRESERVE_0\0 <pre>x</pre>"),
+        "<pre>x</pre> <pre>x</pre>"
+    );
 }
 
 // The tags are found in a lowercased copy, and its offsets are used on the
@@ -238,4 +241,37 @@ fn minify_shifts_a_block_after_a_character_that_changes_length_in_lowercase() {
 fn minify_returns_nothing_for_blank_input() {
     assert_eq!(minify(""), "");
     assert_eq!(minify("  \n "), "");
+}
+
+// From here on, `develop` trapped or never returned.
+
+#[test]
+fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {
+    for tag in ["pre", "script", "style", "code"] {
+        let input = format!("</{tag}>  <{tag}>  a   b  </{tag}>  c   d");
+        let expected = format!("</{tag}> <{tag}>  a   b  </{tag}> c d");
+        assert_eq!(minify(&input), expected);
+    }
+    assert_eq!(minify("</pre><pre>"), "</pre><pre>");
+    assert_eq!(minify("</code>  <code>  x"), "</code><code> x");
+}
+
+#[test]
+fn minify_leaves_a_block_unkept_when_its_shifted_offsets_miss_the_text() {
+    // Past the end.
+    assert_eq!(minify("\u{130}<pre>  a  </pre>"), "\u{130}<pre> a </pre>");
+    // Inside the Kelvin sign.
+    assert_eq!(minify("\u{212a}<pre>  </pre>"), "\u{212a}<pre></pre>");
+}
+
+// Shifted far enough, the block taken out holds neither tag, so the same tags
+// are found again each time.
+#[test]
+fn minify_returns_when_a_shifted_block_never_takes_its_tags_out() {
+    let grown = "\u{130}".repeat(11);
+    let input = format!("{grown}<pre></pre>yyyyyyyyyyyyyyyyyyyy  >");
+    assert_eq!(
+        minify(&input),
+        format!("{grown}<pre></pre>yyyyyyyyyyyyyyyyyyyy >")
+    );
 }

@@ -64,10 +64,7 @@ fn and_and_or_get_an_indented_line() {
         "WHERE\n  a = 1\n  AND\n  b = 2\n  OR\n  c"
     );
     // They end a select list, so the comma after one does not break.
-    assert_eq!(
-        beautify("select a and b, c"),
-        "SELECT\n  a\n  AND\n  b, c"
-    );
+    assert_eq!(beautify("select a and b, c"), "SELECT\n  a\n  AND\n  b, c");
 }
 
 #[test]
@@ -147,8 +144,7 @@ fn indents_by_the_width_it_is_given() {
 #[test]
 fn every_dialect_formats_the_same_way() {
     let input = "select * from `project.dataset.table` limit 10 returning id";
-    let expected =
-        "SELECT\n  *\nFROM\n  `project.dataset.table`\nLIMIT\n  10\nRETURNING\n  id";
+    let expected = "SELECT\n  *\nFROM\n  `project.dataset.table`\nLIMIT\n  10\nRETURNING\n  id";
     for dialect in ["sql", "mysql", "postgresql", "sqlite", "bigquery", "", "x"] {
         assert_eq!(format(input, dialect, 2), expected);
     }

@@ -23,7 +23,10 @@ fn format_breaks_after_braces_and_semicolons() {
 fn format_indents_with_the_width_it_is_given_or_one_tab() {
     assert_eq!(format("a{b}", 4, false), "a {\n    b\n}");
     assert_eq!(format("a{b{c;d}}", 0, false), "a {\nb {\nc;\nd\n}\n}");
-    assert_eq!(format("a{b{c}d}", 4, true), "a {\n\tb {\n\t\tc\n\t}\n\td\n}");
+    assert_eq!(
+        format("a{b{c}d}", 4, true),
+        "a {\n\tb {\n\t\tc\n\t}\n\td\n}"
+    );
 }
 
 #[test]
@@ -52,7 +55,10 @@ fn format_closes_more_braces_than_were_opened() {
 fn format_collapses_blanks_to_one_space() {
     assert_eq!(beautify(" \n\r\t a \t\r\n  b  "), "a b");
     // Only these four are blanks; a no-break space is copied.
-    assert_eq!(beautify("a\u{a0}\u{a0}b\u{c}\u{c}c"), "a\u{a0}\u{a0}b\u{c}\u{c}c");
+    assert_eq!(
+        beautify("a\u{a0}\u{a0}b\u{c}\u{c}c"),
+        "a\u{a0}\u{a0}b\u{c}\u{c}c"
+    );
     // The end is still trimmed of any Unicode whitespace.
     assert_eq!(beautify("a\u{a0}"), "a");
 }
@@ -109,10 +115,7 @@ fn minify_strips_both_kinds_of_comment() {
 
 #[test]
 fn minify_turns_newlines_into_spaces_and_collapses_spaces() {
-    assert_eq!(
-        minify("var a = 1;\nvar b = 2;"),
-        "var a = 1; var b = 2;"
-    );
+    assert_eq!(minify("var a = 1;\nvar b = 2;"), "var a = 1; var b = 2;");
     assert_eq!(minify("  a\r\n\r\n  b  "), "a b");
     // A tab is kept.
     assert_eq!(minify("a\t\tb"), "a\t\tb");

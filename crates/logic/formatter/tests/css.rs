@@ -21,10 +21,7 @@ fn format_indents_with_the_width_it_is_given_or_one_tab() {
         format("body{color:red}", 4, false),
         "body {\n    color: red\n}\n"
     );
-    assert_eq!(
-        format("a{b{c:d}}", 0, false),
-        "a {\nb {\nc: d\n}\n}\n"
-    );
+    assert_eq!(format("a{b{c:d}}", 0, false), "a {\nb {\nc: d\n}\n}\n");
     assert_eq!(
         format("a{b{c:d}}", 4, true),
         "a {\n\tb {\n\t\tc: d\n\t}\n}\n"
@@ -127,7 +124,10 @@ fn minify_copies_strings_but_still_drops_a_semicolon_before_a_brace_in_one() {
 
 #[test]
 fn minify_strips_comments() {
-    assert_eq!(minify("/* comment */body { color: red; }"), "body{color:red}");
+    assert_eq!(
+        minify("/* comment */body { color: red; }"),
+        "body{color:red}"
+    );
     assert_eq!(minify("a/**/b/*/*/c"), "abc");
     assert_eq!(minify("a / b * c /"), "a / b * c /");
     // The space before a comment stays, and so does the one after it.
