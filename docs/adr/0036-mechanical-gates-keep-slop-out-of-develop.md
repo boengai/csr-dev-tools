@@ -577,6 +577,11 @@ What building it found, besides
   With Vite 8.3.4 so do `require`, and some `import()` and
   `new URL(…, import.meta.url)` calls built from strings. So a source may
   give those two only a fixed string or a name.
+- **A path that reads as local may not be.** A later review found that an
+  import through a symlink stays inside the package as spelled, while Vite
+  bundles what the link reaches. So the bridges package may hold no
+  symlink. It also found that pnpm lists an npm alias under the real name,
+  so the licence feed failed an alias whatever its licence.
 - **A shared lockfile reaches past the bridge.** Letting a bridge PR change
   `pnpm-lock.yaml` let it change what React resolves to, and pnpm does that
   by itself: asking for an older `style-mod` moved React's. `pr-body` now

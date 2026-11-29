@@ -47,6 +47,8 @@ pub struct Facts {
     pub dependencies: Vec<String>,
     /// Each source file that may ship, by its path in the bridges package.
     pub sources: BTreeMap<String, Loads>,
+    /// Each symlink in the bridges package, `node_modules` aside.
+    pub symlinks: Vec<String>,
     /// Each file the bridge build wrote.
     pub outputs: BTreeMap<String, Output>,
     /// The sha256 of each file under the Dioxus build's `assets/`, by path.
@@ -64,6 +66,7 @@ impl Facts {
             sources: map(part("sources")?, "sources", |at, value| {
                 loads(at, object(value, at)?, &[])
             })?,
+            symlinks: strings(part("symlinks")?, "symlinks")?,
             outputs: map(part("outputs")?, "outputs", output)?,
             shipped: map(part("shipped")?, "shipped", |at, value| string(value, at))?,
         })

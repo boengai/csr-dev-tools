@@ -11,6 +11,7 @@ fn passing() -> Value {
         "manifest": { "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] } },
         "dependencies": [],
         "sources": { "src/probe.ts": {} },
+        "symlinks": [],
         "outputs": { "bridge-probe.js": { "sha256": "aa" } },
         "shipped": { "assets/bridge-probe-dxh01.js": "aa" }
     })
@@ -214,9 +215,29 @@ fn a_source_bundles_files_only_by_a_fixed_import() {
     );
 }
 
+/// An import through a link reads as one of the package's own files, and Vite
+/// bundles whatever the link reaches, which no other rule reads.
+#[test]
+fn a_bridges_package_holds_no_symlink() {
+    let mut facts = passing();
+    facts["sources"]["src/probe.ts"] = json!({ "imports": ["./linked/outside"] });
+    facts["symlinks"] = json!(["src/linked"]);
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![at("bridge-source", "src/linked")]
+    );
+}
+
 #[test]
 fn facts_that_are_not_the_reader_s_shape_are_an_error() {
-    for part in ["manifest", "dependencies", "sources", "outputs", "shipped"] {
+    for part in [
+        "manifest",
+        "dependencies",
+        "sources",
+        "symlinks",
+        "outputs",
+        "shipped",
+    ] {
         let mut facts = passing();
         facts.as_object_mut().unwrap().remove(part);
         assert!(found(&facts, &NONE).is_err(), "read without {part}");

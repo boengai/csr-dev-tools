@@ -102,8 +102,8 @@ jobs:
 
       # `platform`'s asset!() calls name files that are built, not committed
       # (the Engine bridges), and cargo does not compile it without them: this
-      # runs before every cargo step that does. build-dioxus.sh runs it too, in
-      # the base branch's checkout as well.
+      # runs before every cargo step that does. build-dioxus.sh runs it too, for
+      # the base branch's checkout, and not again for this one.
       - name: Build the files asset!() names
         if: ${{ !cancelled() }}
         run: pnpm dioxus:assets
@@ -182,6 +182,9 @@ jobs:
       - name: Bridge output fixtures fail
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/bridges-fixture.sh
+      - name: Dioxus build script fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/build-dioxus-fixture.sh
 
       # The registry is generated from tool-routes.ts (ADR-0035 §6), and the
       # checked-in file must be what the generator writes now.
@@ -222,6 +225,9 @@ jobs:
       - name: Dioxus build
         id: build
         if: ${{ !cancelled() }}
+        # "Build the files asset!() names" built this checkout's already.
+        env:
+          DIOXUS_ASSETS_BUILT: '1'
         run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
       - name: Dioxus build of the base branch
         id: build-base

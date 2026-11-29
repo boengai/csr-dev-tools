@@ -17,16 +17,28 @@ if (!dist) {
   process.exit(2)
 }
 
-/** Every file under `dir`, as `/`-separated paths from it. */
+/**
+ * Every file and symlink under `dir`, each as a `/`-separated path from it. A
+ * link is listed apart and never followed, whatever it leads to.
+ */
 const walk = (dir, skip = () => false) => {
-  const visit = (current) =>
-    readdirSync(current, { withFileTypes: true }).flatMap((entry) => {
-      if (skip(entry.name)) return []
+  const files = []
+  const symlinks = []
+  const visit = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      if (skip(entry.name)) continue
       const path = join(current, entry.name)
-      return entry.isDirectory() ? visit(path) : [relative(dir, path).split(sep).join('/')]
-    })
-  return visit(dir).sort()
+      const name = relative(dir, path).split(sep).join('/')
+      if (entry.isSymbolicLink()) symlinks.push(name)
+      else if (entry.isDirectory()) visit(path)
+      else files.push(name)
+    }
+  }
+  visit(dir)
+  return { files: files.sort(), symlinks: symlinks.sort() }
 }
+/** A build's files, a link among them hashed as what it leads to. */
+const built = (dir) => Object.values(walk(dir)).flat().sort()
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
 // Parentheses and TypeScript's type-only wrappers, none of which change a value.
@@ -132,10 +144,11 @@ const loadsOf = (name, code) => {
 const parsed = (dir, name) => loadsOf(name, readFileSync(join(dir, name), 'utf8'))
 
 // The sources that may ship: not the build tooling, nor a spec, nor an installed package.
-const sources = walk(packageDir, (name) => name === 'node_modules').filter(
+const packageFiles = walk(packageDir, (name) => name === 'node_modules')
+const sources = packageFiles.files.filter(
   (name) => /\.[cm]?[jt]sx?$/.test(name) && name !== 'build.ts' && !/\.spec\.[cm]?[jt]sx?$/.test(name),
 )
-const outputs = walk(outputDir).map((name) => [
+const outputs = built(outputDir).map((name) => [
   name,
   { sha256: sha256(join(outputDir, name)), ...(/\.m?js$/.test(name) ? parsed(outputDir, name) : {}) },
 ])
@@ -147,8 +160,9 @@ process.stdout.write(
     manifest: readJson('bridges.json'),
     outputs: Object.fromEntries(outputs),
     shipped: Object.fromEntries(
-      walk(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
+      built(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
     ),
     sources: Object.fromEntries(sources.map((name) => [name, parsed(packageDir, name)])),
+    symlinks: packageFiles.symlinks,
   })}\n`,
 )

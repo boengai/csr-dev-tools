@@ -86,6 +86,27 @@ fn a_listing_without_a_declared_dependency_fails() {
     assert!(check_declared("[", "{}").is_err());
 }
 
+/// pnpm 10.11.0 lists an npm alias under the name of the package it installs.
+#[test]
+fn an_alias_is_listed_under_its_real_name() {
+    let package = r#"{"dependencies": {
+        "plain": "npm:left-pad@1.3.0",
+        "scoped": "npm:@codemirror/state@^6.5.0",
+        "unversioned": "npm:@scope/unversioned",
+        "bare": "npm:bare"}}"#;
+    let listing = r#"{"MIT": [{"name": "left-pad"}, {"name": "@codemirror/state"},
+        {"name": "@scope/unversioned"}, {"name": "bare"}]}"#;
+    assert_eq!(check_declared(package, listing).unwrap(), vec![]);
+
+    // The alias's own name in the listing is some other package.
+    let listing = r#"{"MIT": [{"name": "plain"}, {"name": "scoped"},
+        {"name": "unversioned"}, {"name": "bare"}]}"#;
+    let found = check_declared(package, listing).unwrap();
+    let mut at: Vec<&str> = found.iter().map(|finding| finding.at.as_str()).collect();
+    at.sort_unstable();
+    assert_eq!(at, vec!["plain", "scoped", "unversioned"], "{found:#?}");
+}
+
 /// CI's licence check over one directory's npm packages, which
 /// `scripts/npm-licences.sh` runs:
 ///

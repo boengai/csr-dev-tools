@@ -815,10 +815,15 @@ choices, and the gates were built with a probe bridge.
   bridge's entry and the exact files it emits, named
   `bridge-<name>[.<part>].<ext>`. `build.ts` makes one Vite library build
   per bridge, so no two can share a chunk. It names each one's stylesheet
-  `bridge-<name>.css`, since Vite would name them all for the package.
+  `bridge-<name>.css`, since Vite would name them all for the package. It
+  empties its output directory, so it refuses any but the default that is
+  in or around the checkout or the package, or holds more than bridge
+  outputs.
 - **The build hook.** `pnpm dioxus:assets` runs it before every cargo step
   that compiles `platform`, and in each checkout `build-dioxus.sh` builds,
-  the base branch's included. The worker build of ADR-0040 §1 joins the
+  the base branch's included. CI builds its own checkout's before the cargo
+  gates, so it tells that one `build-dioxus.sh` run to skip them
+  (`DIOXUS_ASSETS_BUILT=1`). The worker build of ADR-0040 §1 joins the
   same script.
 - **The output check** is Decision 3's, parsed with Vite's parser
   (`docs/quality/gates.md` → "Engine bridges"). The allow-list covers
@@ -827,6 +832,9 @@ choices, and the gates were built with a probe bridge.
   what it parsed, and when a bridge's source imports a package its
   `package.json` does not list in `dependencies`, which the licence check
   would not see.
+  - The bridges package may hold no symlink, `node_modules` aside: Vite
+    follows one, so an import through it reads as local and can bundle
+    outside files.
   - A bridge's source may not hold what Vite bundles without leaving an
     import to read: `import.meta.glob`, `require`, or an `import()` or
     `new URL(…, import.meta.url)` of anything but a fixed string or a

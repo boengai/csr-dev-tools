@@ -36,6 +36,7 @@ pub fn check_bridges(facts: &Facts, computed: &[(&str, &str)]) -> Vec<Finding> {
     findings.extend(check_computed(facts, computed));
     findings.extend(check_shipped(facts));
     findings.extend(check_sources(facts));
+    findings.extend(check_symlinks(facts));
     findings
 }
 
@@ -238,6 +239,20 @@ fn check_sources(facts: &Facts) -> Vec<Finding> {
         }));
     }
     findings
+}
+
+/// [`stays_inside`] judges a path as it is spelled, and Vite follows a link: an
+/// import through one bundles a file that is not the package's own, and that
+/// nothing here reads.
+fn check_symlinks(facts: &Facts) -> Vec<Finding> {
+    facts
+        .symlinks
+        .iter()
+        .map(|path| {
+            let message = "is a symlink: Vite bundles what it leads to, which no rule reads, so the bridges package may hold none";
+            finding("bridge-source", path, message)
+        })
+        .collect()
 }
 
 /// Whether `path`, from `dir` in the bridges package, stays among its own files.

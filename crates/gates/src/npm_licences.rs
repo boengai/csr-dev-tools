@@ -50,9 +50,9 @@ pub fn check_declared(package_json: &str, pnpm_json: &str) -> Result<Vec<Finding
         .collect();
     Ok(declared
         .into_iter()
-        .flat_map(serde_json::Map::keys)
-        .filter(|name| !listed.contains(&name.as_str()))
-        .map(|name| {
+        .flatten()
+        .filter(|(name, spec)| !listed.contains(&listed_name(name, spec)))
+        .map(|(name, _)| {
             Finding::new(
                 "npm-licence",
                 name,
@@ -61,6 +61,19 @@ pub fn check_declared(package_json: &str, pnpm_json: &str) -> Result<Vec<Finding
             )
         })
         .collect())
+}
+
+/// The name pnpm lists a `dependencies` entry under: its own, or for an alias
+/// (`npm:<name>[@<range>]`) that of the package it installs.
+fn listed_name<'a>(name: &'a str, spec: &'a serde_json::Value) -> &'a str {
+    let Some(target) = spec.as_str().and_then(|spec| spec.strip_prefix("npm:")) else {
+        return name;
+    };
+    match target.rfind('@') {
+        // At the start it is a scope's, with no range after the name.
+        Some(at) if at > 0 => target.get(..at).unwrap_or(target),
+        _ => target,
+    }
 }
 
 /// One finding per package whose licence expression the allowed list does
