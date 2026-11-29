@@ -1,15 +1,18 @@
 //! The history the router reads: the browser's, shown as the path alone.
 //!
 //! When it mounts, dioxus-router replaces the URL with its own spelling of the
-//! route if that differs from what it read. A route cannot spell a query back
-//! as it arrived (the derive writes a `?` even for an empty one, and decodes
-//! `%26` into `&`), so the router never sees the query or the fragment, and
-//! the browser keeps them.
+//! route if that differs from what it read, and writes the path alone. A route
+//! cannot spell a query back as it arrived (the derive writes a `?` even for an
+//! empty one, and decodes `%26` into `&`), so the router never sees the query
+//! or the fragment. The path takes the router's spelling before the router
+//! mounts, so it has nothing to replace, and the browser keeps both.
 
 use std::rc::Rc;
 use std::sync::Arc;
 
 use dioxus::history::History;
+
+use crate::route::Route;
 
 pub(crate) struct PathHistory(Rc<dyn History>);
 
@@ -26,15 +29,21 @@ fn without_trailing_slash(path: &str) -> &str {
     }
 }
 
+/// The path as the router writes its route: `%75` becomes `u`, for one.
+fn router_spelling(path: &str) -> String {
+    path.parse::<Route>()
+        .map_or_else(|_| path.to_owned(), |route| route.to_string())
+}
+
 impl PathHistory {
     /// Wraps the browser's history, after dropping the URL's trailing slash
-    /// as React does.
+    /// as React does, and spelling its path as the router will.
     pub(crate) fn new(browser: Rc<dyn History>) -> Self {
         let url = browser.current_route();
         let (path, rest) = split_path(&url);
-        let trimmed = without_trailing_slash(path);
-        if trimmed != path {
-            browser.replace(format!("{trimmed}{rest}"));
+        let spelled = router_spelling(without_trailing_slash(path));
+        if spelled != path {
+            browser.replace(format!("{spelled}{rest}"));
         }
         Self(browser)
     }
@@ -98,7 +107,6 @@ pub(crate) mod mount {
 
     use super::*;
     use crate::head::Metas;
-    use crate::route::Route;
 
     /// The browser's history once the router has mounted at `url` and run its
     /// effects.
@@ -137,6 +145,16 @@ mod tests {
         for url in ["/", "/?utm_source=x#top", "/?q=a%26b"] {
             assert_eq!(visit(url).current_route(), url);
         }
+    }
+
+    /// It also rewrites a path it would spell differently, such as one with a
+    /// needless escape. This Tool is not ported, so the router goes home: Back
+    /// shows what became of the entry.
+    #[test]
+    fn a_path_the_router_spells_differently_keeps_the_query_and_fragment() {
+        let browser = visit("/tools/%75rl-parser/?q=a%26b#top");
+        browser.go_back();
+        assert_eq!(browser.current_route(), "/tools/url-parser?q=a%26b#top");
     }
 
     /// As on React, which drops the slash the static host adds to a stamped
