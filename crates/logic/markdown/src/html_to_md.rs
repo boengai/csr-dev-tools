@@ -1,5 +1,5 @@
 /// Convert HTML to Markdown.
-use crate::html_parse::{parse_html, HtmlNode};
+use crate::html_parse::{HtmlNode, parse_html};
 
 /// Convert an HTML string to a Markdown string.
 pub fn convert(html: &str) -> String {
@@ -245,11 +245,11 @@ fn convert_element(
         }
 
         // Transparent containers — just render children
-        "div" | "section" | "article" | "main" | "header" | "footer" | "nav" | "aside"
-        | "span" | "body" | "html" | "head" | "figure" | "figcaption" | "details" | "summary"
-        | "mark" | "small" | "sub" | "sup" | "abbr" | "cite" | "dfn" | "time" | "var"
-        | "samp" | "kbd" | "ruby" | "rt" | "rp" | "bdi" | "bdo" | "wbr" | "data"
-        | "dl" | "dt" | "dd" | "address" | "hgroup" | "search" => {
+        "div" | "section" | "article" | "main" | "header" | "footer" | "nav" | "aside" | "span"
+        | "body" | "html" | "head" | "figure" | "figcaption" | "details" | "summary" | "mark"
+        | "small" | "sub" | "sup" | "abbr" | "cite" | "dfn" | "time" | "var" | "samp" | "kbd"
+        | "ruby" | "rt" | "rp" | "bdi" | "bdo" | "wbr" | "data" | "dl" | "dt" | "dd"
+        | "address" | "hgroup" | "search" => {
             render_children(children, out, ctx);
         }
 

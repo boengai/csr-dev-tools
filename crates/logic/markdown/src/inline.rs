@@ -218,14 +218,12 @@ fn parse_code_span(chars: &[char], start: usize) -> Option<(String, usize)> {
             if close_ticks == ticks {
                 let content: String = chars[i..close_start].iter().collect();
                 // Trim single leading/trailing space if content has them
-                let trimmed = if content.starts_with(' ')
-                    && content.ends_with(' ')
-                    && content.len() > 1
-                {
-                    &content[1..content.len() - 1]
-                } else {
-                    &content
-                };
+                let trimmed =
+                    if content.starts_with(' ') && content.ends_with(' ') && content.len() > 1 {
+                        &content[1..content.len() - 1]
+                    } else {
+                        &content
+                    };
                 return Some((trimmed.to_string(), j));
             }
         } else {

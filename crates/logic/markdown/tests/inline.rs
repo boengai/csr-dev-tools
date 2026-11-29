@@ -16,7 +16,10 @@ fn text_is_escaped() {
 }
 
 const TEXT_IS_ESCAPED: &[(&str, &str)] = &[
-    ("a & b < c > d \" e ' f", "<p>a &amp; b &lt; c &gt; d &quot; e &#x27; f</p>\n"),
+    (
+        "a & b < c > d \" e ' f",
+        "<p>a &amp; b &lt; c &gt; d &quot; e &#x27; f</p>\n",
+    ),
     ("&amp; &lt;", "<p>&amp;amp; &amp;lt;</p>\n"),
 ];
 
@@ -40,9 +43,15 @@ const CODE_SPANS: &[(&str, &str)] = &[
     ("`a``", "<p>`a``</p>\n"),
     ("`a``b`", "<p><code>a``b</code></p>\n"),
     ("`` ` ``", "<p><code>`</code></p>\n"),
-    ("`<b> & **x**`", "<p><code>&lt;b&gt; &amp; **x**</code></p>\n"),
+    (
+        "`<b> & **x**`",
+        "<p><code>&lt;b&gt; &amp; **x**</code></p>\n",
+    ),
     ("x`a`y`b`z", "<p>x<code>a</code>y<code>b</code>z</p>\n"),
-    ("``` a ``` b", "<pre><code class=\"language-a ``` b\"></code></pre>\n"),
+    (
+        "``` a ``` b",
+        "<pre><code class=\"language-a ``` b\"></code></pre>\n",
+    ),
     ("a `b\nc` d", "<p>a <code>b\nc</code> d</p>\n"),
     ("`é🎉`", "<p><code>é🎉</code></p>\n"),
 ];
@@ -74,9 +83,15 @@ const STRONG_AND_EMPHASIS: &[(&str, &str)] = &[
     ("____", "<hr />\n"),
     ("* *", "<ul>\n<li>*</li>\n</ul>\n"),
     ("a_b_c", "<p>a<em>b</em>c</p>\n"),
-    ("**é** __🎉__", "<p><strong>é</strong> <strong>🎉</strong></p>\n"),
+    (
+        "**é** __🎉__",
+        "<p><strong>é</strong> <strong>🎉</strong></p>\n",
+    ),
     ("a * b", "<p>a * b</p>\n"),
-    ("**a**b**c**", "<p><strong>a</strong>b<strong>c</strong></p>\n"),
+    (
+        "**a**b**c**",
+        "<p><strong>a</strong>b<strong>c</strong></p>\n",
+    ),
     ("*`*`*", "<p><em>`</em>`*</p>\n"),
 ];
 
@@ -104,7 +119,10 @@ fn links() {
 
 const LINKS: &[(&str, &str)] = &[
     ("[t](u)", "<p><a href=\"u\">t</a></p>\n"),
-    ("[**b** `c`](u)", "<p><a href=\"u\"><strong>b</strong> <code>c</code></a></p>\n"),
+    (
+        "[**b** `c`](u)",
+        "<p><a href=\"u\"><strong>b</strong> <code>c</code></a></p>\n",
+    ),
     ("[a [b] c](u)", "<p><a href=\"u\">a [b] c</a></p>\n"),
     ("[a](f(x))", "<p><a href=\"f(x)\">a</a></p>\n"),
     ("[a](f(x)", "<p>[a](f(x)</p>\n"),
@@ -119,8 +137,14 @@ const LINKS: &[(&str, &str)] = &[
     ("[[a](b)", "<p>[<a href=\"b\">a</a></p>\n"),
     ("[a]](b)", "<p>[a]](b)</p>\n"),
     ("[a](u \"t\")", "<p><a href=\"u &quot;t&quot;\">a</a></p>\n"),
-    ("[\"'<&](\"'<&)", "<p><a href=\"&quot;&#x27;&lt;&amp;\">&quot;&#x27;&lt;&amp;</a></p>\n"),
-    ("x [a](b) y [c](d) z", "<p>x <a href=\"b\">a</a> y <a href=\"d\">c</a> z</p>\n"),
+    (
+        "[\"'<&](\"'<&)",
+        "<p><a href=\"&quot;&#x27;&lt;&amp;\">&quot;&#x27;&lt;&amp;</a></p>\n",
+    ),
+    (
+        "x [a](b) y [c](d) z",
+        "<p>x <a href=\"b\">a</a> y <a href=\"d\">c</a> z</p>\n",
+    ),
     ("[é](🎉)", "<p><a href=\"🎉\">é</a></p>\n"),
 ];
 
@@ -131,7 +155,10 @@ fn images() {
 
 const IMAGES: &[(&str, &str)] = &[
     ("![a](b.png)", "<p><img src=\"b.png\" alt=\"a\" /></p>\n"),
-    ("![**a** `c`](b)", "<p><img src=\"b\" alt=\"**a** `c`\" /></p>\n"),
+    (
+        "![**a** `c`](b)",
+        "<p><img src=\"b\" alt=\"**a** `c`\" /></p>\n",
+    ),
     ("![[x]](y)", "<p><img src=\"y\" alt=\"[x]\" /></p>\n"),
     ("![a](f(x))", "<p><img src=\"f(x)\" alt=\"a\" /></p>\n"),
     ("![a](b", "<p>![a](b</p>\n"),
@@ -141,7 +168,10 @@ const IMAGES: &[(&str, &str)] = &[
     ("![", "<p>![</p>\n"),
     ("!!", "<p>!!</p>\n"),
     ("![](x)", "<p><img src=\"x\" alt=\"\" /></p>\n"),
-    ("![\"<&'](\"<&')", "<p><img src=\"&quot;&lt;&amp;&#x27;\" alt=\"&quot;&lt;&amp;&#x27;\" /></p>\n"),
+    (
+        "![\"<&'](\"<&')",
+        "<p><img src=\"&quot;&lt;&amp;&#x27;\" alt=\"&quot;&lt;&amp;&#x27;\" /></p>\n",
+    ),
     ("x ![a](b) y", "<p>x <img src=\"b\" alt=\"a\" /> y</p>\n"),
 ];
 
@@ -155,12 +185,24 @@ const UNSAFE_LINK_TARGETS_BECOME_A_HASH: &[(&str, &str)] = &[
     ("[a](JaVaScRiPt:x)", "<p><a href=\"#\">a</a></p>\n"),
     ("[a](  javascript:x  )", "<p><a href=\"#\">a</a></p>\n"),
     ("[a](DATA:text/html,x)", "<p><a href=\"#\">a</a></p>\n"),
-    ("![a](data:image/png;base64,x)", "<p><img src=\"#\" alt=\"a\" /></p>\n"),
+    (
+        "![a](data:image/png;base64,x)",
+        "<p><img src=\"#\" alt=\"a\" /></p>\n",
+    ),
     ("![a](javascript:x)", "<p><img src=\"#\" alt=\"a\" /></p>\n"),
     ("[a](vbscript:x)", "<p><a href=\"vbscript:x\">a</a></p>\n"),
-    ("[a]( https://a.b )", "<p><a href=\" https://a.b \">a</a></p>\n"),
-    ("[a](xjavascript:x)", "<p><a href=\"xjavascript:x\">a</a></p>\n"),
-    ("<javascript://x>", "<p><a href=\"#\">javascript://x</a></p>\n"),
+    (
+        "[a]( https://a.b )",
+        "<p><a href=\" https://a.b \">a</a></p>\n",
+    ),
+    (
+        "[a](xjavascript:x)",
+        "<p><a href=\"xjavascript:x\">a</a></p>\n",
+    ),
+    (
+        "<javascript://x>",
+        "<p><a href=\"#\">javascript://x</a></p>\n",
+    ),
     ("<data:a@b>", "<p><a href=\"#\">data:a@b</a></p>\n"),
 ];
 
@@ -170,9 +212,15 @@ fn autolinks() {
 }
 
 const AUTOLINKS: &[(&str, &str)] = &[
-    ("<http://a.b>", "<p><a href=\"http://a.b\">http://a.b</a></p>\n"),
+    (
+        "<http://a.b>",
+        "<p><a href=\"http://a.b\">http://a.b</a></p>\n",
+    ),
     ("<a@b.c>", "<p><a href=\"a@b.c\">a@b.c</a></p>\n"),
-    ("x <https://a.b/?q=1&r=2> y", "<p>x <a href=\"https://a.b/?q=1&amp;r=2\">https://a.b/?q=1&amp;r=2</a> y</p>\n"),
+    (
+        "x <https://a.b/?q=1&r=2> y",
+        "<p>x <a href=\"https://a.b/?q=1&amp;r=2\">https://a.b/?q=1&amp;r=2</a> y</p>\n",
+    ),
     ("<abc>", "<p>&lt;abc&gt;</p>\n"),
     ("<a b://c>", "<p>&lt;a b://c&gt;</p>\n"),
     ("<http://a\nb>", "<p>&lt;http://a\nb&gt;</p>\n"),
@@ -180,8 +228,14 @@ const AUTOLINKS: &[(&str, &str)] = &[
     ("<", "<p>&lt;</p>\n"),
     ("<>", "<p>&lt;&gt;</p>\n"),
     ("a < b > c", "<p>a &lt; b &gt; c</p>\n"),
-    ("<http://**a**>", "<p><a href=\"http://**a**\">http://<strong>a</strong></a></p>\n"),
-    ("<http://a_b_c>", "<p><a href=\"http://a_b_c\">http://a<em>b</em>c</a></p>\n"),
+    (
+        "<http://**a**>",
+        "<p><a href=\"http://**a**\">http://<strong>a</strong></a></p>\n",
+    ),
+    (
+        "<http://a_b_c>",
+        "<p><a href=\"http://a_b_c\">http://a<em>b</em>c</a></p>\n",
+    ),
     ("<é@🎉>", "<p><a href=\"é@🎉\">é@🎉</a></p>\n"),
 ];
 
@@ -203,7 +257,10 @@ const HARD_LINE_BREAKS: &[(&str, &str)] = &[
     ("a  c\nb", "<p>a  c\nb</p>\n"),
     ("a   x", "<p>a   x</p>\n"),
     ("  \nb", "<p>b</p>\n"),
-    ("`a`  \n**b**\\\nc", "<p><code>a</code><br />\n<strong>b</strong><br />\nc</p>\n"),
+    (
+        "`a`  \n**b**\\\nc",
+        "<p><code>a</code><br />\n<strong>b</strong><br />\nc</p>\n",
+    ),
     ("a\t\t\nb", "<p>a\t\t\nb</p>\n"),
 ];
 
@@ -215,7 +272,10 @@ fn priority() {
 const PRIORITY: &[(&str, &str)] = &[
     ("`**a**`", "<p><code>**a**</code></p>\n"),
     ("**`a`**", "<p><strong><code>a</code></strong></p>\n"),
-    ("![a](b)[c](d)<e@f>~~g~~", "<p><img src=\"b\" alt=\"a\" /><a href=\"d\">c</a><a href=\"e@f\">e@f</a><del>g</del></p>\n"),
+    (
+        "![a](b)[c](d)<e@f>~~g~~",
+        "<p><img src=\"b\" alt=\"a\" /><a href=\"d\">c</a><a href=\"e@f\">e@f</a><del>g</del></p>\n",
+    ),
     ("[a`](b)`", "<p><a href=\"b\">a`</a>`</p>\n"),
     ("*a_b*c_", "<p><em>a_b</em>c_</p>\n"),
     ("<a@b>*c*", "<p><a href=\"a@b\">a@b</a><em>c</em></p>\n"),

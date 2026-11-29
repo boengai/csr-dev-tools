@@ -17,8 +17,14 @@ fn entities() {
 
 const ENTITIES: &[(&str, &str)] = &[
     ("&amp;&lt;&gt;&quot;&apos;&nbsp;|", "&<>\"'\u{a0}|\n"),
-    ("&bogus; &#39; &; & &amp &ampx; &lt&gt", "&bogus &#39 & & & &ampx <>\n"),
-    ("&abcdefghijk; &abcdefghijkl; &abcdefghijklmnop;", "&abcdefghijk &abcdefghijkl; &abcdefghijklmnop;\n"),
+    (
+        "&bogus; &#39; &; & &amp &ampx; &lt&gt",
+        "&bogus &#39 & & & &ampx <>\n",
+    ),
+    (
+        "&abcdefghijk; &abcdefghijkl; &abcdefghijklmnop;",
+        "&abcdefghijk &abcdefghijkl; &abcdefghijklmnop;\n",
+    ),
     ("&a<b>x</b>", "&a**x**\n"),
     ("&x y;", "&x y;\n"),
     ("&", "&\n"),

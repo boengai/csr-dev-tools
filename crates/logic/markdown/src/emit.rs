@@ -1,5 +1,5 @@
 use crate::block::{Block, ListItem};
-use crate::inline::{parse_inline, Inline};
+use crate::inline::{Inline, parse_inline};
 
 /// Render block AST to sanitized HTML.
 pub fn blocks_to_html(blocks: &[Block]) -> String {
@@ -29,7 +29,10 @@ fn render_block(block: &Block, out: &mut String) {
             if language.is_empty() {
                 out.push_str("<pre><code>");
             } else {
-                out.push_str(&format!("<pre><code class=\"language-{}\">", escape_html(language)));
+                out.push_str(&format!(
+                    "<pre><code class=\"language-{}\">",
+                    escape_html(language)
+                ));
             }
             out.push_str(&escape_html(content));
             out.push_str("</code></pre>");
@@ -252,7 +255,9 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
                         || lower_chars[next_idx] == '\n'
                     {
                         // Find closing tag
-                        if let Some(close_start) = find_pattern_ci(&lower_chars, next_idx, &close_pattern) {
+                        if let Some(close_start) =
+                            find_pattern_ci(&lower_chars, next_idx, &close_pattern)
+                        {
                             // Find the > after closing tag
                             let mut j = close_start + close_pattern.len();
                             while j < len && chars[j] != '>' {
@@ -316,7 +321,11 @@ fn strip_self_closing_tag(input: &str, tag: &str) -> String {
             let slice: String = lower_chars[i..i + pat_len].iter().collect();
             if slice == pattern {
                 let next = i + pat_len;
-                if next < len && (lower_chars[next] == '/' || lower_chars[next] == ' ' || lower_chars[next] == '>') {
+                if next < len
+                    && (lower_chars[next] == '/'
+                        || lower_chars[next] == ' '
+                        || lower_chars[next] == '>')
+                {
                     // Skip to closing >
                     let mut j = next;
                     while j < len && chars[j] != '>' {
@@ -386,7 +395,12 @@ fn strip_event_handlers(input: &str) -> String {
             i += 1;
             continue;
         }
-        if in_tag && i + 2 < len && lower[i] == 'o' && lower[i + 1] == 'n' && lower[i + 2].is_ascii_alphabetic() {
+        if in_tag
+            && i + 2 < len
+            && lower[i] == 'o'
+            && lower[i + 1] == 'n'
+            && lower[i + 2].is_ascii_alphabetic()
+        {
             // This looks like an on* attribute — skip it
             let mut j = i;
             // Skip attribute name
@@ -492,8 +506,8 @@ fn neuter_dangerous_uris(input: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use crate::block::parse_blocks;
     use super::blocks_to_html;
+    use crate::block::parse_blocks;
 
     #[test]
     fn test_heading_rendering() {

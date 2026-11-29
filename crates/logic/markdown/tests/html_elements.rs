@@ -15,11 +15,8 @@ fn blank_input_converts_to_nothing() {
     check(BLANK_INPUT_CONVERTS_TO_NOTHING);
 }
 
-const BLANK_INPUT_CONVERTS_TO_NOTHING: &[(&str, &str)] = &[
-    ("", ""),
-    ("   \n  ", ""),
-    ("<div> </div>", ""),
-];
+const BLANK_INPUT_CONVERTS_TO_NOTHING: &[(&str, &str)] =
+    &[("", ""), ("   \n  ", ""), ("<div> </div>", "")];
 
 #[test]
 fn headings() {
@@ -54,7 +51,10 @@ const PARAGRAPHS_AND_BREAKS: &[(&str, &str)] = &[
     ("<p></p>", ""),
     ("x\n<p>a</p>", "x\n\na\n"),
     ("<p>a  \n\t b</p>", "a b\n"),
-    ("a\u{a0}\u{a0}b\u{2028}c\u{b}d\u{c}e", "a\u{a0}\u{a0}b\u{2028}c\u{b}d e\n"),
+    (
+        "a\u{a0}\u{a0}b\u{2028}c\u{b}d\u{c}e",
+        "a\u{a0}\u{a0}b\u{2028}c\u{b}d e\n",
+    ),
 ];
 
 #[test]
@@ -63,7 +63,10 @@ fn emphasis_and_strikethrough() {
 }
 
 const EMPHASIS_AND_STRIKETHROUGH: &[(&str, &str)] = &[
-    ("<strong>a</strong> <b>b</b> <em>c</em> <i>d</i> <del>e</del> <s>f</s>", "**a** **b** _c_ _d_ ~~e~~ ~~f~~\n"),
+    (
+        "<strong>a</strong> <b>b</b> <em>c</em> <i>d</i> <del>e</del> <s>f</s>",
+        "**a** **b** _c_ _d_ ~~e~~ ~~f~~\n",
+    ),
     ("<b><i>a</i></b>", "**_a_**\n"),
     ("<strong></strong>", "****\n"),
 ];
@@ -103,19 +106,37 @@ fn code_blocks() {
 }
 
 const CODE_BLOCKS: &[(&str, &str)] = &[
-    ("<pre><code class=\"language-rust\">fn main() {\n    x  y\n}</code></pre>", "```rust\nfn main() {\n    x  y\n}\n```\n"),
-    ("<pre><code class=\"x language-rust\">a</code></pre>", "```\na\n```\n"),
+    (
+        "<pre><code class=\"language-rust\">fn main() {\n    x  y\n}</code></pre>",
+        "```rust\nfn main() {\n    x  y\n}\n```\n",
+    ),
+    (
+        "<pre><code class=\"x language-rust\">a</code></pre>",
+        "```\na\n```\n",
+    ),
     ("<pre><code>a\n</code></pre>", "```\na\n```\n"),
     ("<pre>\n  a  b\n</pre>", "```\n\n  a  b\n```\n"),
     ("<pre></pre>", "```\n```\n"),
     ("<pre><code></code></pre>", "```\n```\n"),
     ("x<pre>a</pre>y", "x\n\n```\na\n```\ny\n"),
-    ("<pre>dropped<code>a</code>dropped<code>b</code></pre>", "```\na\n```\n"),
-    ("<pre><span><code>a  b</code></span></pre>", "```\na  b\n```\n"),
-    ("<pre><code><code>a  b</code> <b>c  d</b></code></pre>", "```\na  b **c  d**\n```\n"),
+    (
+        "<pre>dropped<code>a</code>dropped<code>b</code></pre>",
+        "```\na\n```\n",
+    ),
+    (
+        "<pre><span><code>a  b</code></span></pre>",
+        "```\na  b\n```\n",
+    ),
+    (
+        "<pre><code><code>a  b</code> <b>c  d</b></code></pre>",
+        "```\na  b **c  d**\n```\n",
+    ),
     ("<pre><p>a  b</p></pre>", "```\n\na  b\n\n```\n"),
     ("<pre><ul><li>a    b</li></ul></pre>", "```\n\n- a b\n```\n"),
-    ("<pre><code class=\"language-\">a</code></pre>", "```\na\n```\n"),
+    (
+        "<pre><code class=\"language-\">a</code></pre>",
+        "```\na\n```\n",
+    ),
 ];
 
 #[test]
@@ -126,9 +147,15 @@ fn containers_and_unknown_tags() {
 const CONTAINERS_AND_UNKNOWN_TAGS: &[(&str, &str)] = &[
     ("<div><section><span>a</span></section></div>", "a\n"),
     ("<custom><wbr>a</custom>", "a\n"),
-    ("<script>x</script><style>y</style><noscript>z</noscript>k", "k\n"),
+    (
+        "<script>x</script><style>y</style><noscript>z</noscript>k",
+        "k\n",
+    ),
     ("<SCRIPT>x</SCRIPT>k", "k\n"),
-    ("<html><head><title>t</title></head><body>b</body></html>", "tb\n"),
+    (
+        "<html><head><title>t</title></head><body>b</body></html>",
+        "tb\n",
+    ),
 ];
 
 #[test]

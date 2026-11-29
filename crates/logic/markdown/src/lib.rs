@@ -24,9 +24,17 @@ mod tests {
     #[test]
     fn test_roundtrip_heading() {
         let html = markdown_to_html("# Hello");
-        assert!(html.contains("<h1>"), "md->html should contain <h1>: {}", html);
+        assert!(
+            html.contains("<h1>"),
+            "md->html should contain <h1>: {}",
+            html
+        );
         let md = html_to_markdown(&html);
-        assert!(md.contains("# Hello"), "html->md should contain # Hello: {}", md);
+        assert!(
+            md.contains("# Hello"),
+            "html->md should contain # Hello: {}",
+            md
+        );
     }
 
     #[test]

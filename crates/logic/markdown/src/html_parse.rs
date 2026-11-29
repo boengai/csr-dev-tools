@@ -21,9 +21,10 @@ impl HtmlNode {
 
     pub fn attr(&self, name: &str) -> Option<&str> {
         match self {
-            HtmlNode::Element { attrs, .. } => {
-                attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
-            }
+            HtmlNode::Element { attrs, .. } => attrs
+                .iter()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.as_str()),
             HtmlNode::Text(_) => None,
         }
     }
@@ -46,8 +47,8 @@ impl HtmlNode {
 }
 
 const VOID_ELEMENTS: &[&str] = &[
-    "area", "base", "br", "col", "embed", "hr", "img", "input",
-    "link", "meta", "param", "source", "track", "wbr",
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
+    "track", "wbr",
 ];
 
 /// Parse an HTML string into a list of HtmlNode trees.
@@ -238,7 +239,9 @@ fn parse_attributes(input: &str, pos: &mut usize) -> Vec<(String, String)> {
             *pos += 1;
             skip_ws(input, pos);
 
-            let value = if *pos < len && (input.as_bytes()[*pos] == b'"' || input.as_bytes()[*pos] == b'\'') {
+            let value = if *pos < len
+                && (input.as_bytes()[*pos] == b'"' || input.as_bytes()[*pos] == b'\'')
+            {
                 let quote = input.as_bytes()[*pos];
                 *pos += 1;
                 let val_start = *pos;
@@ -274,7 +277,12 @@ fn parse_attributes(input: &str, pos: &mut usize) -> Vec<(String, String)> {
 
 fn skip_ws(input: &str, pos: &mut usize) {
     let bytes = input.as_bytes();
-    while *pos < bytes.len() && (bytes[*pos] == b' ' || bytes[*pos] == b'\t' || bytes[*pos] == b'\n' || bytes[*pos] == b'\r') {
+    while *pos < bytes.len()
+        && (bytes[*pos] == b' '
+            || bytes[*pos] == b'\t'
+            || bytes[*pos] == b'\n'
+            || bytes[*pos] == b'\r')
+    {
         *pos += 1;
     }
 }

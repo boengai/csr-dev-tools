@@ -1,15 +1,35 @@
 /// Block-level AST nodes for markdown.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
-    Heading { level: u8, content: String },
-    Paragraph { content: String },
-    CodeBlock { language: String, content: String },
-    Blockquote { children: Vec<Block> },
-    UnorderedList { items: Vec<ListItem> },
-    OrderedList { start: u32, items: Vec<ListItem> },
+    Heading {
+        level: u8,
+        content: String,
+    },
+    Paragraph {
+        content: String,
+    },
+    CodeBlock {
+        language: String,
+        content: String,
+    },
+    Blockquote {
+        children: Vec<Block>,
+    },
+    UnorderedList {
+        items: Vec<ListItem>,
+    },
+    OrderedList {
+        start: u32,
+        items: Vec<ListItem>,
+    },
     ThematicBreak,
-    HtmlBlock { content: String },
-    Table { headers: Vec<String>, rows: Vec<Vec<String>> },
+    HtmlBlock {
+        content: String,
+    },
+    Table {
+        headers: Vec<String>,
+        rows: Vec<Vec<String>>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -231,8 +251,7 @@ fn is_html_block_start(line: &str) -> bool {
     let trimmed = line.trim_start().to_lowercase();
     let tags = [
         "<script", "<pre", "<style", "<div", "<table", "<form", "<iframe", "<object", "<svg",
-        "<embed", "<base", "<meta", "<img ", "<img>", "<img/",
-        "<!--",
+        "<embed", "<base", "<meta", "<img ", "<img>", "<img/", "<!--",
     ];
     tags.iter().any(|tag| trimmed.starts_with(tag))
 }
@@ -256,23 +275,20 @@ fn is_table_separator(line: &str) -> bool {
     if !trimmed.contains('|') {
         return false;
     }
-    let cells: Vec<&str> = trimmed
-        .trim_matches('|')
-        .split('|')
-        .collect();
+    let cells: Vec<&str> = trimmed.trim_matches('|').split('|').collect();
     cells.iter().all(|cell| {
         let c = cell.trim();
-        !c.is_empty()
-            && c.chars()
-                .all(|ch| ch == '-' || ch == ':' || ch == ' ')
-            && c.contains('-')
+        !c.is_empty() && c.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ') && c.contains('-')
     })
 }
 
 fn parse_table(lines: &[&str], start: usize) -> (Block, usize) {
     // Header row
     let header_line = lines[start].trim().trim_matches('|');
-    let headers: Vec<String> = header_line.split('|').map(|s| s.trim().to_string()).collect();
+    let headers: Vec<String> = header_line
+        .split('|')
+        .map(|s| s.trim().to_string())
+        .collect();
 
     // Skip separator (start + 1)
     let mut rows: Vec<Vec<String>> = Vec::new();
@@ -293,9 +309,7 @@ fn parse_table(lines: &[&str], start: usize) -> (Block, usize) {
 
 fn is_unordered_list_marker(line: &str) -> bool {
     let trimmed = line.trim_start();
-    trimmed.starts_with("- ")
-        || trimmed.starts_with("* ")
-        || trimmed.starts_with("+ ")
+    trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ")
 }
 
 fn is_ordered_list_marker(line: &str) -> bool {
@@ -377,7 +391,13 @@ fn parse_ordered_list(lines: &[&str], start: usize) -> (Block, usize) {
             break;
         }
     }
-    (Block::OrderedList { start: start_num, items }, i)
+    (
+        Block::OrderedList {
+            start: start_num,
+            items,
+        },
+        i,
+    )
 }
 
 fn parse_indented_code(lines: &[&str], start: usize) -> (Block, usize) {
