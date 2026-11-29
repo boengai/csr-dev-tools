@@ -117,23 +117,33 @@ fn kitchen_sink_svg_has_no_style_script_or_event_handlers() {
         for needle in ["<style", "style=", "<script", "<foreignobject"] {
             assert!(!lower.contains(needle), "page {i} contains {needle:?}");
         }
-        // Attribute-shaped `on*=`: preceded by whitespace, so a URL query
-        // like `?on=1&onload=x` inside an href value cannot trip it.
-        let bytes = lower.as_bytes();
-        for (at, _) in lower.match_indices("on") {
-            let preceded_by_space = at > 0 && bytes[at - 1].is_ascii_whitespace();
-            if !preceded_by_space {
-                continue;
-            }
-            let name_end = lower[at..]
-                .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
-                .map_or(lower.len(), |n| at + n);
-            assert!(
-                !lower[name_end..].starts_with('='),
-                "page {i} has an event-handler attribute: {:?}",
-                &lower[at..name_end]
-            );
-        }
+        assert_no_event_handler_attrs(i, &lower);
     }
     assert_only_safe_hrefs(&svgs);
+    // Guards the href scan itself: if typst-svg stopped writing `href="…"`,
+    // the safe-href check above would pass vacuously.
+    let found = hrefs(&svgs);
+    assert!(
+        found.iter().any(|h| h.starts_with("https://example.com/?on=1")),
+        "kitchen-sink https link not found in hrefs: {found:?}"
+    );
+}
+
+/// No attribute-shaped `on*=`: a match must follow whitespace, so a URL query
+/// like `?on=1&onload=x` inside an href value cannot trip it.
+fn assert_no_event_handler_attrs(page: usize, lower_svg: &str) {
+    let bytes = lower_svg.as_bytes();
+    for (at, _) in lower_svg.match_indices("on") {
+        if at == 0 || !bytes[at - 1].is_ascii_whitespace() {
+            continue;
+        }
+        let name_end = lower_svg[at..]
+            .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
+            .map_or(lower_svg.len(), |n| at + n);
+        assert!(
+            !lower_svg[name_end..].starts_with('='),
+            "page {page} has an event-handler attribute: {:?}",
+            &lower_svg[at..name_end]
+        );
+    }
 }
