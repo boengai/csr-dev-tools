@@ -179,7 +179,8 @@ and background removal
 - **Worker responses carry the same CSP as pages.** `_headers` and the
   CSP the Dioxus Playwright project serves cover `/assets/*`. Every Rust
   worker needs `'wasm-unsafe-eval'`, and the background-removal worker
-  fetches its model under `connect-src`.
+  fetches its self-hosted model under `connect-src 'self'` (ADR-0033,
+  amendment of 2026-11-29 on the model).
 - **The CSP fixture catches violations inside workers.** Today it listens
   for `securitypolicyviolation` on pages only, and a violation inside a
   worker fires on the worker (`docs/quality/gates.md` → CSP).
