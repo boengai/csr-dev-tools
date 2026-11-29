@@ -144,6 +144,15 @@ The bar has three parts, with different jobs.
 - **Journeys gate correctness.** #243 writes them on `main` against
   React first, one per kept behaviour in §1. A failing journey is a bug
   to fix. It is never a reason to fall back.
+- **Intended differences get no shared journey,** because a journey
+  must pass on React first, and React behaves the old way. Each is
+  pinned elsewhere:
+  - **The dropped behaviours** are simply absent; nothing needs to fail.
+  - **Auto-pan stopping at rest** is pinned twice. #244's native tests
+    check that `geometry`'s auto-pan step is a pure function of one
+    pointer position: 15 inside the 40 px band, 0 outside it, with no
+    timer anywhere in the crate. The port PR's hand check then rests
+    the pointer in the band mid-drag and sees the view stop.
 - **A measured number** is the first half of the feel bar.
   - **Scenario.** A fixture of 50 tables and 49 relations, and three
     scripted gestures of about 2 s each: drag a table, pan the
