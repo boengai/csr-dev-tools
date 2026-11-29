@@ -143,9 +143,10 @@ decided in conversation on 2026-11-27.
   `getrandom` → `js-sys` on wasm32 is allowed. Randomness that a logic
   crate needs is passed in as a parameter instead, for example the bcrypt
   salt and the uuid bytes.
-- **Rust workers** are the bcrypt worker and the Typst PDF compile worker
-  (ADR-0033). Each is a separate `wasm-bindgen --target web` package. How
-  they are built stays with the map's Workers item.
+- **Rust workers** are the bcrypt worker, the Typst PDF compile worker
+  and the background-removal worker (ADR-0033 and its tract amendment).
+  Each is a separate `wasm-bindgen --target web` package. How they are
+  built and shipped is ADR-0039.
 
 ### 3. How the layers are enforced
 
@@ -477,7 +478,8 @@ src/                  React, until cutover
   - the stylesheet input and theme → #22;
   - the sitemap, moving `src/index.css` out of `src/`, and deleting the registry
     generator and the wasm wrappers → Cutover;
-  - how worker packages are built → the map's Workers item;
+  - how worker packages are built → the map's Workers item, answered by
+    ADR-0039;
   - contributor and agent docs → the map's docs item.
 
   The map's "existing `wasm/` crates" item is answered by section 5.

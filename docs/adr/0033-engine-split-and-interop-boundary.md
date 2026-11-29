@@ -619,6 +619,21 @@ on in #44, so it replaces transformers.js and ONNX Runtime
   - The bad-input cases ran in Node, on the same wasm build.
   - Cold start was measured on the vite dev server.
 
+## Amendment, 2026-11-29: shipping worker packages
+
+[Issue 78](https://github.com/boengai/csr-dev-tools/issues/78) settled how
+worker packages are built, named, fetched and byte-checked:
+[ADR-0039](0039-shipping-worker-packages.md).
+
+- **Decision 2:** besides the loader shim and the regex worker, the one
+  other non-library JS we write is the worker entry template,
+  `scripts/dioxus/worker-entry.template.js`. It is a build input, not
+  bridge code, and it lives outside `crates/bridges/js/`. The build
+  generates one `entry.js` from it into each Rust worker package.
+- **Decision 4:** Rust workers are built by `scripts/dioxus/build-workers.ts`
+  before `dx` and shipped as folder assets. The regex worker is one more
+  entry in Decision 3's Vite library build. Neither is early-fetched.
+
 ## Revisit when
 
 - A hayro release, with its standard fonts and CMaps compiled in or

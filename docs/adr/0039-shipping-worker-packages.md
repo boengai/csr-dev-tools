@@ -1,0 +1,272 @@
+# ADR 0039 — Worker packages: built before `dx`, shipped as folder assets, loaded on spawn
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+
+## Context
+
+[Issue 78](https://github.com/boengai/csr-dev-tools/issues/78) asks how a
+worker package is built, named, fetched and byte-checked next to `dx`'s
+output, and where the JS regex worker sits in the build. It was decided in
+conversation on 2026-11-29. It blocks the worker bridge
+([#173](https://github.com/boengai/csr-dev-tools/issues/173)) and, through
+it, every worker: regex
+([#200](https://github.com/boengai/csr-dev-tools/issues/200)), bcrypt
+([#203](https://github.com/boengai/csr-dev-tools/issues/203)), the Typst
+PDF compile ([#213](https://github.com/boengai/csr-dev-tools/issues/213))
+and background removal
+([#174](https://github.com/boengai/csr-dev-tools/issues/174)).
+
+- **What is already settled:**
+  - ADR-0033 §4: one typed Rust worker bridge and one protocol. Rust
+    workers are separate `wasm-bindgen --target web` packages spawned as
+    module workers. The regex worker is a tiny JS worker in the bridge
+    directory. Workers are created lazily.
+  - ADR-0033 §3: a Vite library build, run by `pnpm` before `dx`, turns
+    each bridge into one self-contained ES module. URLs come from Rust's
+    `asset!()`. Nothing uses `blob:`.
+  - ADR-0035: worker crates are `crates/workers/<name>`, package
+    `worker-<name>`, never a dependency of `app`. The regex worker's
+    source lives in `crates/bridges/js/`. Build scripts are TypeScript in
+    `scripts/dioxus/`, and output goes to `dist-dioxus/`.
+  - `docs/quality/gates.md` → Byte ceilings: each worker's wasm and JS
+    files get a row, measured from the build output, and the PR that first
+    ships a file sets its row. The post-migration CSP has
+    `worker-src 'self'`.
+- **What is missing:**
+  - Nothing on `develop` builds a Rust worker. CI installs `wasm-pack`
+    only for React.
+  - `dx` 0.7.10 has no worker build step. Assets generated into `OUT_DIR`
+    by a `build.rs` arrive only in 0.8.0-alpha.1.
+  - The byte check has no worker row kind. A worker file today fails as a
+    stray.
+- **Facts the decision leans on:**
+  - The workspace has one `Cargo.lock`, which pins `wasm-bindgen` 0.2.117
+    for the app and the workers alike. The `wasm-bindgen` CLI must match
+    the crate's version exactly.
+  - `asset!()` on a folder hashes the folder's contents into the folder
+    name, and the files inside keep their names (issue 10's research, not
+    yet proven on 0.7.10).
+  - `--target web` glue does not start itself: something must call its
+    `init()`. A module worker that awaits `init()` before setting
+    `onmessage` can drop messages posted while it loads. React avoids
+    this: its worker sets the handler synchronously and runs `init` lazily
+    inside it, through `retryableOnce`.
+  - A worker fetched over the network takes its CSP from its own response,
+    not from the page.
+
+## Decision
+
+### 1. Building a Rust worker
+
+- **One script, run before `dx`.** `scripts/dioxus/build-workers.ts`
+  runs in `pnpm dioxus:build` and `pnpm dioxus:serve`, in the same slot as
+  the Vite bridge build. For each crate under `crates/workers/`:
+  1. `cargo build -p worker-<name> --target wasm32-unknown-unknown
+     --profile wasm-release`;
+  2. `wasm-bindgen --target web`;
+  3. `wasm-opt -Oz`.
+- **The CLI matches the lockfile.** The script reads `wasm-bindgen`'s
+  version from `Cargo.lock` and fails if the installed CLI differs. CI
+  installs that exact CLI and a pinned binaryen (`ci.yml` already pins
+  binaryen `version_129`).
+- **Each worker sets its own flags.** A crate declares them in its
+  `Cargo.toml`, for example:
+
+  ```toml
+  [package.metadata.worker]
+  target-features = ["simd128"]
+  ```
+
+  The script sets `RUSTFLAGS` for that one `cargo build` and passes the
+  matching flag to `wasm-opt` (`--enable-simd`). A crate without the block
+  gets the defaults. A workspace-wide `RUSTFLAGS` or `.cargo/config` would
+  reach `dx`'s app build too.
+- **Dev loop.** `pnpm dioxus:serve` builds the bridges and workers once,
+  then starts `dx serve`. A worker change needs a restart. There is no
+  watcher.
+
+### 2. Shipping and naming
+
+- **Each worker is a folder asset, the regex worker too.** Builds write
+  each worker to a gitignored folder, `crates/platform/assets/workers/worker-<name>/`,
+  because `asset!()` cannot reach outside its crate (ADR-0035 §11), and
+  `dx` ships the folder through `asset!()`. The folder name carries the
+  content hash (`assets/worker-<name>-dxh<hex>/`). The files inside keep
+  their names, so the glue's relative URL for its wasm still resolves.
+- **Every worker starts at `entry.js`** in its folder, so the bridge spawns
+  every kind the same way.
+- **One enum holds every worker URL.** The `asset!()` calls live in
+  `platform`, next to the worker bridge, as one closed enum:
+  `WorkerPackage { Regex, Bcrypt, Typst, BgRemoval }`. A match over it is
+  exhaustive, and it is the one list of workers. Each worker's PR adds its
+  own variant.
+- **The folder hash is proven once.** `/assets/*` is cached as immutable,
+  so a folder name that did not change with its files would serve a stale
+  worker for good. The first Rust worker PR builds, changes one byte of
+  the wasm, rebuilds, checks that the folder name changed, and shows the
+  result in its PR body. `dx` is pinned at `=0.7.10`, so this holds until
+  a `dx` upgrade (see Revisit when).
+
+### 3. Starting a worker
+
+- **A generated entry module.** The script writes `entry.js` into each
+  package from one template, `scripts/dioxus/worker-entry.template.js`.
+  The entry:
+  - sets `onmessage` synchronously, so no early message is lost;
+  - starts `init()` on the first message, inside a once-promise that is
+    reset on failure, so a load failure is retried and not cached
+    (ADR-0033 §2);
+  - hands each message to one exported Rust function.
+- **The bridge spawns `<folder>/entry.js`** as a module worker, from its
+  `WorkerPackage` URL.
+- **The protocol stays in Rust.** The exported handler's name and how the
+  worker side of the protocol is shaped are #173's.
+- **The template is a build input, not bridge code.** It is not in
+  `crates/bridges/js/`. ADR-0033's amendment of 2026-11-29 names it
+  beside Decision 2's loader shim and regex worker.
+
+### 4. The regex worker
+
+- **One more entry in the Vite library build** that builds the bridges.
+  It comes out as one self-contained ES module with no imports, written
+  as `entry.js` into `crates/platform/assets/workers/worker-regex/`. It
+  passes the same output-parse check as the bridges and is in the
+  declared-files list.
+- **It holds the regex logic in TypeScript:** `MAX_MATCHES` 5000, and a
+  `SyntaxError` returned inside the result (ADR-0033 §4, regex parity).
+- **It ships as the `worker-regex` folder** through its `asset!()` in the
+  same `WorkerPackage` enum.
+
+### 5. Fetching
+
+- **Worker files are never early-fetched or prefetched.** They are not in
+  the early-fetch `<meta>` or script, and not prefetched when the route
+  resolves. They download when the worker is first spawned, which is lazy,
+  as on `main`. The early-fetch hand-off wraps the page's `fetch` and
+  could not reach a worker anyway.
+- **The stamper ignores `worker-*` folders** when it picks early-fetch
+  URLs.
+- **Prefetch or `modulepreload` is a remedy, not a default,** under
+  `budgets.md`'s adoption rule, as for bridges.
+
+### 6. Byte checks
+
+- **One row per worker, `worker:<name>`:** the brotli-11 sum of every file
+  in its folder (wasm, glue and entry, or the regex worker's one file),
+  measured from `dist-dioxus` after `dx`.
+- **Files are matched by name.** Any path under `assets/worker-<name>-dxh*`
+  is in the row `worker:<name>`. There is no list to keep in step.
+- **The usual rules hold.** A worker file whose row has no ceiling fails,
+  and the 2% jump check applies. A `worker(…)` PR may add its own
+  `worker:<name>` row, as a `port` PR adds its Tool's rows; changing a
+  row stays a `gates` PR.
+
+### 7. CSP inside workers
+
+- **Worker responses carry the same CSP as pages.** `_headers` and the
+  CSP the Dioxus Playwright project serves cover `/assets/*`. Every Rust
+  worker needs `'wasm-unsafe-eval'`, and the background-removal worker
+  fetches its model under `connect-src`.
+- **The CSP fixture catches violations inside workers.** Today it listens
+  for `securitypolicyviolation` on pages only, and a violation inside a
+  worker fires on the worker (`docs/quality/gates.md` → CSP).
+
+### 8. Which PR ships what
+
+- **A `gates` PR, before the worker bridge,** filed as its own issue,
+  which blocks #173, #200, #203, #213 and #174. Everything in it is a gate
+  file or `docs/quality/**`:
+  - the `worker:<name>` row kind in the byte check;
+  - the CSP fixture catching violations inside workers;
+  - the `wasm-bindgen` CLI and binaryen pins in CI, with their rows in
+    the pinned-tools table, since `.github/workflows/**` is a gate file;
+  - `build-dioxus.sh` and `dioxus.yml` running the bridge and worker
+    builds before `dx` and before every step that compiles `platform`,
+    through `pnpm` scripts that later PRs fill in;
+  - the row check letting a `worker(…)` PR add its own `worker:<name>`
+    row;
+  - widening the `worker(…)` PR kind to what a worker PR touches:
+    `crates/workers/<name>/**`; the worker's `WorkerPackage` variant in
+    `crates/platform`; its new row in `docs/perf/byte-ceilings.json`; for
+    the regex worker, its file under `crates/bridges/js/` and its entry in
+    the Vite library build; and, for
+    the first Rust worker only, `scripts/dioxus/build-workers.ts`, the
+    entry template, the `dioxus:*` scripts in `package.json` and the
+    `.gitignore` line for the worker output folders;
+  - these rules, written into `docs/quality/gates.md`.
+- **#173 (the worker bridge)** brings the `WorkerPackage` enum. Both live
+  in `crates/platform` (ADR-0035 §8), so it is a `platform(worker)` PR,
+  not a `bridge(…)` one, and the issue is retitled to match.
+- **The first Rust worker PR** (whichever of #203, #213 and #174 comes
+  first) brings `build-workers.ts`, the entry template, the
+  `pnpm dioxus:build` and `dioxus:serve` wiring, and the folder-hash
+  proof.
+- **#200 (the regex worker)** adds its entry to the Vite library build.
+  The first bridge PR brings that build.
+
+## Considered options
+
+- **`wasm-pack`.** React uses it, with the `release` profile. It goes away
+  with React, and a second build path for the same packages adds nothing.
+- **A `build.rs` writing into `OUT_DIR`.** `dx` ships such assets only
+  from 0.8.0-alpha.1.
+- **A step after `dx` that copies packages in under our own hashed names.**
+  It breaks ADR-0033's "URLs come from Rust" and needs its own URL
+  stamping.
+- **A ready handshake in the protocol** instead of a synchronous
+  `onmessage`. It adds an invariant the React bridge does not have.
+- **A hand-written entry per worker.** The entries would differ only in
+  the glue's file name.
+- **Prefetching the large workers (Typst, tract) when the route
+  resolves.** `main` does not, and no budget asks for it yet.
+- **One byte row per file.** A worker's files ship and change together,
+  and the glue is a few kilobytes beside the wasm.
+- **A CI gate that rebuilds after changing a file** to prove the folder
+  hash. It doubles the build for a fact that changes only with `dx`.
+
+## Consequences
+
+- **The worker build has two paths:** Rust workers through
+  `build-workers.ts`, and the regex worker through the Vite library build.
+  Both feed `asset!()`, and both end in the same enum and the same row
+  kind.
+- **`pnpm dioxus:build` gains a step and two pinned tools.** CI installs
+  the `wasm-bindgen` CLI and binaryen.
+- **A `wasm-bindgen` bump moves the app and every worker together,**
+  because they share one lockfile, and the CLI pin moves with it.
+- **The first Rust worker PR is larger** than the workers after it.
+- **ADR-0035 §2 and its Consequences** now point here instead of at the
+  map's Workers item. **ADR-0033** gains an amendment that names the entry
+  template beside Decision 2's loader shim and regex worker.
+
+## Not verified
+
+- That `asset!()` on a folder hashes its contents into the folder name on
+  `dx` 0.7.10. The first Rust worker PR proves it (section 2). If it does
+  not, the fallback is a content hash in the folder name written by
+  `build-workers.ts`, which this ADR would then be amended to record.
+- That a module worker drops messages posted while a top-level `await` is
+  pending in every browser. The synchronous `onmessage` makes the question
+  moot.
+- That `_headers` on the static host applies the CSP to `/assets/*`
+  responses. The `gates` PR checks it.
+- The folder's exact name shape, `assets/worker-<name>-dxh<hex>/`. It is
+  inferred from how `dx` 0.7.10 names files, and section 6's match depends
+  on it. The first Rust worker PR confirms it with the hash proof.
+- That `taiki-e/install-action` has checksummed manifests for the
+  `wasm-bindgen` CLI and binaryen. If not, they take the exception
+  gates.md → Pinned tools already allows for jscpd and dx.
+- Whether `asset!()` fails to compile when its folder is missing. If it
+  does, every CI step that compiles `platform` (clippy, tests, mutants)
+  must run the bridge and worker builds first. The `gates` PR orders CI
+  that way anyway (section 8).
+
+## Revisit when
+
+- `dx` is upgraded: re-prove the folder hash.
+- `dx` gains a worker build step, or assets generated by `build.rs`
+  (0.8.0-alpha.1 and later).
+- A worker needs threads (Dioxus #5551, COOP/COEP).
+- A worker misses a budget on its first spawn, which would make prefetch
+  worth trying.
