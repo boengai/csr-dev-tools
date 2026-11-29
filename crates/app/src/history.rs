@@ -97,6 +97,7 @@ pub(crate) mod mount {
     use dioxus::prelude::*;
 
     use super::*;
+    use crate::head::Metas;
     use crate::route::Route;
 
     /// The browser's history once the router has mounted at `url` and run its
@@ -109,7 +110,8 @@ pub(crate) mod mount {
                 Router::<Route> {}
             }
         })
-        .with_root_context(history);
+        .with_root_context(history)
+        .with_root_context(Metas::default());
         dom.rebuild_in_place();
         for _ in 0..3 {
             dom.render_immediate(&mut NoOpMutations);

@@ -54,6 +54,7 @@ name = "app"
 version = "0.0.0"
 dependencies = [
  "dioxus",
+ "platform",
  "registry",
  "ui",
 ]

@@ -4,15 +4,45 @@
 //! of what it owns, so nothing is restored when a page leaves, and the order in
 //! which Dioxus creates the new page and drops the old one does not matter.
 
+use dioxus::logger::tracing::warn;
+use platform::head::{Meta, meta_content, set_meta_content, set_title};
 use registry::{HOME_HEAD, SITE_ORIGIN, Tool};
 
-/// The `content` of each meta tag the app edits.
-#[derive(Clone, Debug, PartialEq, Eq)]
+const DESCRIPTION: Meta = Meta::Name("description");
+const OG_TITLE: Meta = Meta::Property("og:title");
+const OG_DESCRIPTION: Meta = Meta::Property("og:description");
+const OG_URL: Meta = Meta::Property("og:url");
+
+/// The `content` of each meta tag the app edits. `None` is a tag the document
+/// loaded without.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Metas {
-    pub(crate) description: String,
-    pub(crate) og_title: String,
-    pub(crate) og_description: String,
-    pub(crate) og_url: String,
+    pub(crate) description: Option<String>,
+    pub(crate) og_title: Option<String>,
+    pub(crate) og_description: Option<String>,
+    pub(crate) og_url: Option<String>,
+}
+
+impl Metas {
+    /// What the document holds now. Read it before the first [`apply`].
+    pub(crate) fn read() -> Self {
+        let read = |meta| meta_content(meta).ok().flatten();
+        Self {
+            description: read(DESCRIPTION),
+            og_title: read(OG_TITLE),
+            og_description: read(OG_DESCRIPTION),
+            og_url: read(OG_URL),
+        }
+    }
+
+    fn tags(&self) -> [(Meta, Option<&str>); 4] {
+        [
+            (DESCRIPTION, self.description.as_deref()),
+            (OG_TITLE, self.og_title.as_deref()),
+            (OG_DESCRIPTION, self.og_description.as_deref()),
+            (OG_URL, self.og_url.as_deref()),
+        ]
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,10 +57,10 @@ pub(crate) fn tool_head(tool: &Tool) -> Head {
     Head {
         title: title.clone(),
         metas: Metas {
-            description: description.clone(),
-            og_title: title,
-            og_description: description,
-            og_url: format!("{SITE_ORIGIN}/tools/{}", tool.key.as_str()),
+            description: Some(description.clone()),
+            og_title: Some(title),
+            og_description: Some(description),
+            og_url: Some(format!("{SITE_ORIGIN}/tools/{}", tool.key.as_str())),
         },
     }
 }
@@ -43,6 +73,29 @@ pub(crate) fn home_head(loaded: Metas) -> Head {
     }
 }
 
+/// Writes a page's head into the document, editing its tags in place.
+pub(crate) fn apply(head: &Head) {
+    if let Err(error) = write(head) {
+        warn!("the head tags were not updated: {error}");
+    }
+}
+
+fn write(head: &Head) -> Result<(), platform::Error> {
+    set_title(&head.title)?;
+    for (meta, wanted) in head.metas.tags() {
+        if let Some(content) = content_to_write(wanted, meta_content(meta)?.is_some()) {
+            set_meta_content(meta, content)?;
+        }
+    }
+    Ok(())
+}
+
+/// A tag the document loaded without stays missing, unless a Tool page has
+/// added it since: React leaves that one empty.
+fn content_to_write(wanted: Option<&str>, in_head: bool) -> Option<&str> {
+    wanted.or_else(|| in_head.then_some(""))
+}
+
 #[cfg(test)]
 mod tests {
     use registry::ToolKey;
@@ -51,10 +104,10 @@ mod tests {
 
     fn loaded() -> Metas {
         Metas {
-            description: "loaded description".to_owned(),
-            og_title: "loaded og:title".to_owned(),
-            og_description: "loaded og:description".to_owned(),
-            og_url: "loaded og:url".to_owned(),
+            description: Some("loaded description".to_owned()),
+            og_title: Some("loaded og:title".to_owned()),
+            og_description: Some("loaded og:description".to_owned()),
+            og_url: Some("loaded og:url".to_owned()),
         }
     }
 
@@ -68,10 +121,10 @@ mod tests {
             Head {
                 title: "Base64 Codec - CSR Dev Tools".to_owned(),
                 metas: Metas {
-                    description: description.to_owned(),
-                    og_title: "Base64 Codec - CSR Dev Tools".to_owned(),
-                    og_description: description.to_owned(),
-                    og_url: "https://csr-dev-tools.pages.dev/tools/base64-codec".to_owned(),
+                    description: Some(description.to_owned()),
+                    og_title: Some("Base64 Codec - CSR Dev Tools".to_owned()),
+                    og_description: Some(description.to_owned()),
+                    og_url: Some("https://csr-dev-tools.pages.dev/tools/base64-codec".to_owned()),
                 },
             }
         );
@@ -89,5 +142,31 @@ mod tests {
                 metas: loaded(),
             }
         );
+    }
+
+    #[test]
+    fn each_value_goes_to_the_tag_react_writes_it_to() {
+        assert_eq!(
+            loaded().tags(),
+            [
+                (Meta::Name("description"), Some("loaded description")),
+                (Meta::Property("og:title"), Some("loaded og:title")),
+                (
+                    Meta::Property("og:description"),
+                    Some("loaded og:description")
+                ),
+                (Meta::Property("og:url"), Some("loaded og:url")),
+            ]
+        );
+    }
+
+    /// React's home page adds no tag. Leaving a Tool page, it puts back the
+    /// empty content of a tag that page had to add.
+    #[test]
+    fn a_tag_the_document_loaded_without_is_not_added_but_is_blanked_once_there() {
+        assert_eq!(content_to_write(None, false), None);
+        assert_eq!(content_to_write(None, true), Some(""));
+        assert_eq!(content_to_write(Some("text"), false), Some("text"));
+        assert_eq!(content_to_write(Some("text"), true), Some("text"));
     }
 }

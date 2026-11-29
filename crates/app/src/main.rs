@@ -1,12 +1,5 @@
 //! The Dioxus app: for now the router in an otherwise empty shell.
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "nothing applies a page's head until platform(head) can edit the tags (#267)"
-    )
-)]
 mod head;
 mod history;
 mod pages;
@@ -18,6 +11,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use dioxus::web::WebHistory;
 
+use crate::head::Metas;
 use crate::history::PathHistory;
 use crate::route::Route;
 
@@ -38,6 +32,8 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    // Read here, above every page, so no page has edited the head yet.
+    use_context_provider(Metas::read);
     rsx! {
         // `isolate` is a class React never uses: the CSP run checks it, to prove
         // Tailwind scans the Rust sources.

@@ -4,21 +4,36 @@
 use dioxus::prelude::*;
 use registry::{TOOLS, ToolKey};
 
+use crate::head::{Metas, apply, home_head, tool_head};
 use crate::ported_tools::tool_view;
 use crate::route::Route;
 
 #[component]
 pub(crate) fn Home() -> Element {
+    let loaded = use_context::<Metas>();
+    use_effect(move || apply(&home_head(loaded.clone())));
     rsx! {}
 }
 
 #[component]
 pub(crate) fn Tool(slug: String) -> Element {
-    match tool_key(&slug).and_then(tool_view) {
-        Some(view) => view,
+    match tool_key(&slug).and_then(|key| Some((key, tool_view(key)?))) {
+        Some((tool, view)) => rsx! {
+            ToolPage { tool, {view} }
+        },
         None => rsx! {
             GoHome {}
         },
+    }
+}
+
+/// Sits above the Tool's view, so the head changes without waiting for the
+/// Tool (issue 26).
+#[component]
+fn ToolPage(tool: ToolKey, children: Element) -> Element {
+    use_effect(use_reactive!(|tool| apply(&tool_head(tool.tool()))));
+    rsx! {
+        {children}
     }
 }
 
