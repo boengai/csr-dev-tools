@@ -127,10 +127,8 @@ pub fn minify(input: &str) -> String {
             }
             (c, _) if c.is_whitespace() => {
                 let after = skip_whitespace(tail);
-                if let (Some(last), Some(&next)) = (out.chars().last(), after.first())
-                    && !is_structural(last)
-                    && !is_structural(next)
-                {
+                let ends = out.chars().last().zip(after.first());
+                if ends.is_some_and(|(last, &next)| !is_structural(last) && !is_structural(next)) {
                     out.push(' ');
                 }
                 after

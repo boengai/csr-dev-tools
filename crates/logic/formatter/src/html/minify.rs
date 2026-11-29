@@ -15,10 +15,18 @@ fn keep_next_block(html: &mut String, tag: &str, blocks: &mut Vec<String>) -> bo
     let Some(open) = lower.find(&format!("<{tag}")) else {
         return false;
     };
-    let Some(close) = lower.get(open..).and_then(|from| from.find(&close_tag)) else {
+    let Some(mut close) = lower.find(&close_tag) else {
         return false;
     };
-    let end = open + close + close_tag.len();
+    // A closing tag that ends before the opening one made `develop` trap, so
+    // the one that closes this block is looked for from its opening tag.
+    if close + close_tag.len() < open {
+        let Some(at) = lower.get(open..).and_then(|from| from.find(&close_tag)) else {
+            return false;
+        };
+        close = open + at;
+    }
+    let end = close + close_tag.len();
     // These offsets are the lowercased copy's. After a character whose
     // lowercase has another length, they can miss `html`'s tags or fall inside
     // one of its characters.
@@ -38,8 +46,8 @@ fn keep_next_block(html: &mut String, tag: &str, blocks: &mut Vec<String>) -> bo
 
 /// Moves every `tag` block of `html` into `blocks`. When shifted offsets keep
 /// finding the same tags and never take them out, it moves none. Each real
-/// block holds its closing tag, so there are fewer of them than `limit`, the
-/// input's length.
+/// block holds its closing tag, and at most one empty block comes before it, so
+/// there are fewer turns than `limit`, the input's length.
 fn keep_blocks(html: &mut String, tag: &str, blocks: &mut Vec<String>, limit: usize) {
     let (untouched, kept) = (html.clone(), blocks.len());
     let ended = (0..limit).any(|_| !keep_next_block(html, tag, blocks));

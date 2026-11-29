@@ -137,8 +137,8 @@ fn minify_keeps_comment_marks_inside_quotes() {
     assert_eq!(minify("'a'//b"), "'a'");
 }
 
-// Spaces are collapsed after the strings are copied, so theirs collapse too,
-// and a template literal is not read as a string at all.
+// Spaces are collapsed after the strings are copied, so theirs are too, and a
+// template literal is not read as a string at all.
 #[test]
 fn minify_changes_what_a_string_or_template_holds() {
     assert_eq!(minify("'a   b'"), "'a b'");

@@ -243,6 +243,16 @@ fn minify_returns_nothing_for_blank_input() {
     assert_eq!(minify("  \n "), "");
 }
 
+// A closing tag that ends right where the opening one starts takes out an empty
+// block. After a shifted offset that splits the opening tag, and nothing is kept.
+#[test]
+fn minify_takes_out_an_empty_block_between_adjacent_tags() {
+    assert_eq!(
+        minify("\u{23a}</pre><PRE\n</pre>="),
+        "\u{23a}</pre><PRE </pre>="
+    );
+}
+
 // From here on, `develop` trapped or never returned.
 
 #[test]
@@ -252,7 +262,12 @@ fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {
         let expected = format!("</{tag}> <{tag}>  a   b  </{tag}> c d");
         assert_eq!(minify(&input), expected);
     }
+    assert_eq!(
+        minify("some text </pre>    <pre>  a  </pre>"),
+        "some text </pre> <pre>  a  </pre>"
+    );
     assert_eq!(minify("</pre><pre>"), "</pre><pre>");
+    assert_eq!(minify("</pre><pre> a   </pre>"), "</pre><pre> a   </pre>");
     assert_eq!(minify("</code>  <code>  x"), "</code><code> x");
 }
 

@@ -196,6 +196,7 @@ fn numbers_end_at_the_first_other_character() {
 fn a_dot_joins_what_is_on_both_sides() {
     assert_eq!(beautify("set u . id, s.t.* ."), "SET\n  u.id, s.t.*.");
     assert_eq!(beautify("."), ".");
+    assert_eq!(beautify("set u..v ..5"), "SET\n  u..v..5");
 }
 
 #[test]
