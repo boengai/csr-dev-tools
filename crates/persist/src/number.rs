@@ -46,23 +46,84 @@ fn shortest(value: f64) -> (String, i32) {
     (significant.trim_end_matches('0').to_owned(), point)
 }
 
-/// `String(Number(text))` for a decimal number or `Infinity`, which is what
-/// React's layout migration makes of a slot's position. Anything else is
-/// `NaN`, a `0x` number included, though JavaScript reads that one.
+/// `String(Number(text))`, which is what React's layout migration makes of a
+/// slot's position.
 pub(crate) fn as_js_number(text: &str) -> String {
-    let text = text.trim();
+    let text = text.trim_matches(is_js_space);
     if text.is_empty() {
         return "0".to_owned();
     }
+    let number = match prefixed(text) {
+        Some((bits, digits)) => power_of_two_radix(digits, bits),
+        None => decimal(text),
+    };
+    match number {
+        Some(number) if number.is_finite() => to_js_text(number),
+        Some(number) if number.is_sign_positive() => "Infinity".to_owned(),
+        Some(_) => "-Infinity".to_owned(),
+        None => "NaN".to_owned(),
+    }
+}
+
+/// What JavaScript trims: Rust's whitespace, with the byte order mark and
+/// without U+0085.
+fn is_js_space(c: char) -> bool {
+    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
+}
+
+/// A `0x`, `0o` or `0b` text: how many bits one of its digits holds, and the
+/// digits. It takes no sign.
+fn prefixed(text: &str) -> Option<(u32, &str)> {
+    let mut rest = text.strip_prefix('0')?.chars();
+    let bits = match rest.next()? {
+        'x' | 'X' => 4,
+        'o' | 'O' => 3,
+        'b' | 'B' => 1,
+        _ => return None,
+    };
+    Some((bits, rest.as_str()))
+}
+
+/// The number `digits` write at `bits` bits each, rounded once to the nearest
+/// double, ties to even. `None` when there is no digit, or one is not theirs.
+fn power_of_two_radix(digits: &str, bits: u32) -> Option<f64> {
+    if digits.is_empty() {
+        return None;
+    }
+    // The first 64 significant bits, and how many more follow them.
+    let mut head: u64 = 0;
+    let mut dropped: i32 = 0;
+    let mut sticky = false;
+    for digit in digits.chars() {
+        let digit = digit.to_digit(1 << bits)?;
+        for place in (0..bits).rev() {
+            let bit = (digit >> place) & 1;
+            if head < 1 << 63 {
+                head = head * 2 + u64::from(bit);
+            } else {
+                dropped = dropped.saturating_add(1);
+                sticky |= bit == 1;
+            }
+        }
+    }
+    // A double keeps 53 bits, so the last of the 64 only says whether the rest
+    // is more than a tie: it can stand for the dropped ones too.
+    if sticky {
+        head |= 1;
+    }
+    // Each half is exact, so their sum is the one rounding.
+    let [h0, h1, h2, h3, l0, l1, l2, l3] = head.to_be_bytes();
+    let high = f64::from(u32::from_be_bytes([h0, h1, h2, h3]));
+    let low = f64::from(u32::from_be_bytes([l0, l1, l2, l3]));
+    Some((high * 4_294_967_296.0 + low) * 2f64.powi(dropped))
+}
+
+/// A decimal number or `Infinity`, with or without a sign.
+fn decimal(text: &str) -> Option<f64> {
     // Rust also reads `inf`, `infinity` and `nan` in any case.
     let javascript = matches!(text, "Infinity" | "+Infinity" | "-Infinity")
         || text
             .bytes()
             .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b));
-    match text.parse::<f64>() {
-        Ok(number) if javascript && number.is_finite() => to_js_text(number),
-        Ok(number) if javascript && number.is_sign_positive() => "Infinity".to_owned(),
-        Ok(_) if javascript => "-Infinity".to_owned(),
-        _ => "NaN".to_owned(),
-    }
+    text.parse().ok().filter(|_| javascript)
 }
