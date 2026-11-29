@@ -45,6 +45,16 @@ fn a_filled_port_body_passes() {
     );
 }
 
+/// A PR opened before the hand check was dropped still carries the section,
+/// with its boxes unticked; it passes.
+#[test]
+fn a_leftover_unticked_hand_check_passes() {
+    assert_eq!(
+        rules(&port(), "port-legacy-hand-check.md").unwrap(),
+        Vec::<String>::new()
+    );
+}
+
 #[test]
 fn an_empty_case_mapping_fails() {
     let found = rules(&port(), "port-empty-cases.md").unwrap();
