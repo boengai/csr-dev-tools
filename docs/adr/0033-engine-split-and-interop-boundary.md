@@ -647,6 +647,12 @@ the self-hosted Monaco bridge needs from the post-migration CSP
     `worker-src 'self'` blocks. 0.56 was not checked.
   - With no hook set, 0.57 and later also try a `blob:` worker, and
     0.55.1 quietly runs the editor worker on the main thread.
+  - **The CSP check alone cannot catch that last case.** On 0.55.1 with
+    no hook, the journey passes with zero violations and the editor
+    worker on the main thread. So the bridge's own test asserts that
+    both workers start, same-origin, from the `asset!()` URLs (one
+    `editor.worker` and one `ts.worker`, which also checks the output
+    pane starts no second `ts.worker`).
   - `MonacoEnvironment` is set before the Monaco module evaluates, because
     Monaco reads it (and `globalAPI`) then.
 - **`style-src 'unsafe-inline'` stays, and Monaco needs it.** It writes
