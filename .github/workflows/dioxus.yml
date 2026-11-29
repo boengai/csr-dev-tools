@@ -186,7 +186,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           crates/gates/scripts/stylesheet.sh
-          if ! git diff --exit-code crates/ui/assets/stylesheet.css; then
+          # `git status`, not `git diff`: a stylesheet the PR deleted comes back untracked.
+          if [[ -n "$(git status --porcelain -- crates/ui/assets/stylesheet.css)" ]]; then
+            git diff crates/ui/assets/stylesheet.css
             echo "::error file=crates/ui/assets/stylesheet.css::stylesheet.css is stale: run crates/gates/scripts/stylesheet.sh and commit it"
             exit 1
           fi

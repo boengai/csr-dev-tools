@@ -36,7 +36,10 @@ case "$(uname -s)-$(uname -m)" in
     ;;
 esac
 
-bin="${CARGO_TARGET_DIR:-$ROOT/target}/tailwindcss-$VERSION/$asset"
+# A relative CARGO_TARGET_DIR is cargo's, read from the caller's directory.
+target="${CARGO_TARGET_DIR:-$ROOT/target}"
+[[ "$target" = /* ]] || target="$PWD/$target"
+bin="$target/tailwindcss-$VERSION/$asset"
 if [[ ! -x "$bin" ]]; then
   mkdir -p "$(dirname "$bin")"
   curl -fsSL -o "$bin" "https://github.com/tailwindlabs/tailwindcss/releases/download/v$VERSION/$asset"

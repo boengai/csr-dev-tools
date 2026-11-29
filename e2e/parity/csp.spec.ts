@@ -12,14 +12,16 @@ test(`the app shell loads under the post-migration CSP ${DIOXUS_ONLY}`, async ({
   await expect(page.locator('#app-shell')).toBeAttached()
 })
 
-// The stylesheet loads in the static head, so the first frame is styled (ADR-0034 §5), and
-// src/index.css's `#root` rule reaches the Dioxus mount element.
+// The stylesheet loads in the static head, so the first frame is styled (ADR-0034 §5);
+// src/index.css's `#root` rule reaches the Dioxus mount element; and Tailwind scans the
+// Rust sources, which alone use the shell's `flex-1`.
 test(`the app shell is styled by the stylesheet in the static head ${DIOXUS_ONLY}`, async ({ page }) => {
   const response = await page.goto('/')
   const head = /<head>([\s\S]*)<\/head>/.exec((await response?.text()) ?? '')?.[1] ?? ''
   expect(head.match(/<link rel="stylesheet"/g)).toHaveLength(1)
   await expect(page.locator('#root > #app-shell')).toBeAttached()
   await expect(page.locator('#root')).toHaveCSS('display', 'flex')
+  await expect(page.locator('#app-shell')).toHaveCSS('flex-grow', '1')
 })
 
 /** Runs an inline script, and returns once the page has seen the violation (or after a

@@ -304,6 +304,10 @@
     display: table;
   }
 
+  .flex-1 {
+    flex: 1;
+  }
+
   .resize {
     resize: both;
   }

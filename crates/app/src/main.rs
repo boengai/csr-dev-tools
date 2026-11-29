@@ -19,6 +19,6 @@ fn main() {
 #[component]
 fn App() -> Element {
     rsx! {
-        main { id: "app-shell" }
+        main { id: "app-shell", class: "flex-1" }
     }
 }
