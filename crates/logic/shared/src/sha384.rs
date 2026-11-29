@@ -1,4 +1,5 @@
 //! SHA-384 implementation — SHA-512 with different IVs, truncated to 384 bits.
+
 use crate::sha512;
 
 const INIT_H: [u64; 8] = [
