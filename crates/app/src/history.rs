@@ -1,0 +1,167 @@
+//! The history the router reads: the browser's, shown as the path alone.
+//!
+//! When it mounts, dioxus-router replaces the URL with its own spelling of the
+//! route if that differs from what it read. A route cannot spell a query back
+//! as it arrived (the derive writes a `?` even for an empty one, and decodes
+//! `%26` into `&`), so the router never sees the query or the fragment, and
+//! the browser keeps them.
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use dioxus::history::History;
+
+pub(crate) struct PathHistory(Rc<dyn History>);
+
+/// A URL's path, and its query and fragment.
+fn split_path(url: &str) -> (&str, &str) {
+    let end = url.find(['?', '#']).unwrap_or(url.len());
+    url.split_at(end)
+}
+
+fn without_trailing_slash(path: &str) -> &str {
+    match path.strip_suffix('/') {
+        Some(trimmed) if !trimmed.is_empty() => trimmed,
+        _ => path,
+    }
+}
+
+impl PathHistory {
+    /// Wraps the browser's history, after dropping the URL's trailing slash
+    /// as React does.
+    pub(crate) fn new(browser: Rc<dyn History>) -> Self {
+        let url = browser.current_route();
+        let (path, rest) = split_path(&url);
+        let trimmed = without_trailing_slash(path);
+        if trimmed != path {
+            browser.replace(format!("{trimmed}{rest}"));
+        }
+        Self(browser)
+    }
+}
+
+impl History for PathHistory {
+    fn current_route(&self) -> String {
+        let url = self.0.current_route();
+        without_trailing_slash(split_path(&url).0).to_owned()
+    }
+
+    // Every other method, defaulted ones included, is the browser's.
+    fn current_prefix(&self) -> Option<String> {
+        self.0.current_prefix()
+    }
+
+    fn can_go_back(&self) -> bool {
+        self.0.can_go_back()
+    }
+
+    fn go_back(&self) {
+        self.0.go_back();
+    }
+
+    fn can_go_forward(&self) -> bool {
+        self.0.can_go_forward()
+    }
+
+    fn go_forward(&self) {
+        self.0.go_forward();
+    }
+
+    fn push(&self, route: String) {
+        self.0.push(route);
+    }
+
+    fn replace(&self, path: String) {
+        self.0.replace(path);
+    }
+
+    fn external(&self, url: String) -> bool {
+        self.0.external(url)
+    }
+
+    fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
+        self.0.updater(callback);
+    }
+
+    fn include_prevent_default(&self) -> bool {
+        self.0.include_prevent_default()
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod mount {
+    use std::rc::Rc;
+
+    use dioxus::core::NoOpMutations;
+    use dioxus::history::MemoryHistory;
+    use dioxus::prelude::*;
+
+    use super::*;
+    use crate::route::Route;
+
+    /// The browser's history once the router has mounted at `url` and run its
+    /// effects.
+    pub(crate) fn visit(url: &str) -> Rc<MemoryHistory> {
+        let browser = Rc::new(MemoryHistory::with_initial_path(url));
+        let history: Rc<dyn History> = Rc::new(PathHistory::new(browser.clone()));
+        let mut dom = VirtualDom::new(|| rsx! { Router::<Route> {} }).with_root_context(history);
+        dom.rebuild_in_place();
+        for _ in 0..3 {
+            dom.render_immediate(&mut NoOpMutations);
+        }
+        browser
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use dioxus::history::MemoryHistory;
+
+    use super::mount::visit;
+    use super::*;
+
+    /// The router rewrites the URL to its own spelling of the route when that
+    /// differs from what it read, which would drop a query such as the
+    /// `?mode=` React's codec shell reads.
+    #[test]
+    fn mounting_the_router_keeps_the_query_and_fragment() {
+        for url in ["/", "/?utm_source=x#top", "/?q=a%26b"] {
+            assert_eq!(visit(url).current_route(), url);
+        }
+    }
+
+    /// As on React, which drops the slash the static host adds to a stamped
+    /// page's URL.
+    #[test]
+    fn a_trailing_slash_leaves_the_url() {
+        for (url, shown) in [
+            ("/tools/url-parser/", "/tools/url-parser"),
+            (
+                "/tools/url-parser/?mode=b-to-a&q=a%26b#top",
+                "/tools/url-parser?mode=b-to-a&q=a%26b#top",
+            ),
+            ("/tools/url-parser#a/", "/tools/url-parser#a/"),
+        ] {
+            let browser = Rc::new(MemoryHistory::with_initial_path(url));
+            PathHistory::new(browser.clone());
+            assert_eq!(browser.current_route(), shown, "{url}");
+        }
+    }
+
+    #[test]
+    fn the_router_reads_the_path_alone() {
+        for (url, path) in [
+            ("/", "/"),
+            ("/?mode=a", "/"),
+            ("/#top", "/"),
+            ("/tools/url-parser", "/tools/url-parser"),
+            ("/tools/url-parser/?mode=a#b", "/tools/url-parser"),
+            ("/tools/url-parser#b?c", "/tools/url-parser"),
+        ] {
+            let browser = Rc::new(MemoryHistory::with_initial_path(url));
+            assert_eq!(PathHistory::new(browser).current_route(), path, "{url}");
+        }
+    }
+}
