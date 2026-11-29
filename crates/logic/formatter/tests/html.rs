@@ -33,6 +33,18 @@ fn format_indents_with_the_width_it_is_given_or_one_tab() {
 }
 
 #[test]
+fn format_indents_a_paragraph_in_a_div() {
+    assert_eq!(
+        format("<div><p>hello</p></div>", 4, false),
+        "<div>\n    <p>\n        hello\n    </p>\n</div>"
+    );
+    assert_eq!(
+        format("<div><p>hello</p></div>", 1, true),
+        "<div>\n\t<p>\n\t\thello\n\t</p>\n</div>"
+    );
+}
+
+#[test]
 fn format_does_not_indent_after_a_void_element() {
     for tag in [
         "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",

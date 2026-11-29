@@ -249,3 +249,67 @@ fn trims_the_result_and_returns_nothing_for_blank_input() {
     assert_eq!(beautify(""), "");
     assert_eq!(beautify("   \n\t  "), "");
 }
+
+// The inputs of the crate's first tests and of React's `formatter.spec.ts`.
+#[test]
+fn formats_everyday_queries() {
+    for (input, dialect, expected) in [
+        (
+            "select * from users limit 10",
+            "mysql",
+            "SELECT\n  *\nFROM\n  users\nLIMIT\n  10",
+        ),
+        (
+            "select id from users where active = true",
+            "sql",
+            "SELECT\n  id\nFROM\n  users\nWHERE\n  active = TRUE",
+        ),
+        (
+            "select id, name from users",
+            "sql",
+            "SELECT\n  id,\n  name\nFROM\n  users",
+        ),
+        (
+            "select u.id, o.total from users u inner join orders o on u.id = o.user_id",
+            "sql",
+            "SELECT\n  u.id,\n  o.total\nFROM\n  users u\nINNER JOIN\n  orders o\nON\n  u.id = o.user_id",
+        ),
+        (
+            "select status, count(*) from orders group by status order by status",
+            "sql",
+            "SELECT\n  status,\n  COUNT(*)\nFROM\n  orders\nGROUP BY\n  status\nORDER BY\n  status",
+        ),
+        (
+            "select * from users where name = 'John Doe'",
+            "sql",
+            "SELECT\n  *\nFROM\n  users\nWHERE\n  name = 'John Doe'",
+        ),
+        (
+            "select id from users returning id",
+            "postgresql",
+            "SELECT\n  id\nFROM\n  users\nRETURNING\n  id",
+        ),
+        (
+            "select * from `project.dataset.table` limit 10",
+            "bigquery",
+            "SELECT\n  *\nFROM\n  `project.dataset.table`\nLIMIT\n  10",
+        ),
+        (
+            "select * from users limit 10",
+            "sqlite",
+            "SELECT\n  *\nFROM\n  users\nLIMIT\n  10",
+        ),
+        (
+            "select * from users where id in (select user_id from orders)",
+            "sql",
+            "SELECT\n  *\nFROM\n  users\nWHERE\n  id IN(SELECT user_id FROM orders)",
+        ),
+        (
+            "select * from users where id = 1 and name = 'test' or active = true",
+            "sql",
+            "SELECT\n  *\nFROM\n  users\nWHERE\n  id = 1\n  AND\n  name = 'test'\n  OR\n  active = TRUE",
+        ),
+    ] {
+        assert_eq!(format(input, dialect, 2), expected);
+    }
+}
