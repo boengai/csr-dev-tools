@@ -3356,6 +3356,7 @@ dependencies = [
 name = "pdf-decrypt"
 version = "0.1.0"
 dependencies = [
+ "log",
  "lopdf",
  "wasm-bindgen",
 ]

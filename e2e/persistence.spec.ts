@@ -206,28 +206,32 @@ test.describe('Saved inputs', () => {
     const legacyKey = 'csr-dev-tools-jsonpath-evaluator'
     const migratedKey = 'csr-dev-tools-jsonpath-evaluator-v2'
     await seedStorage(page, legacy.stored)
-    // Storage refuses the new key, as a full quota would, and counts each refusal.
+    // Storage refuses the new key, as a full quota would. Each refusal notes whether the
+    // old draft was still stored then: the app removes it first, to make room.
     const refusalsKey = 'jsonpath-v2-refusals'
     await page.addInitScript(
-      ({ countKey, refusedKey }: { countKey: string; refusedKey: string }) => {
+      ({ logKey, oldKey, refusedKey }: { logKey: string; oldKey: string; refusedKey: string }) => {
         const setItem = Storage.prototype.setItem
         Storage.prototype.setItem = function (key: string, value: string) {
           if (this === localStorage && key === refusedKey) {
-            setItem.call(sessionStorage, countKey, String(Number(sessionStorage.getItem(countKey) ?? 0) + 1))
+            const log = JSON.parse(sessionStorage.getItem(logKey) ?? '[]') as Array<string>
+            log.push(localStorage.getItem(oldKey) === null ? 'old draft removed' : 'old draft still stored')
+            setItem.call(sessionStorage, logKey, JSON.stringify(log))
             throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
           }
           setItem.call(this, key, value)
         }
       },
-      { countKey: refusalsKey, refusedKey: migratedKey },
+      { logKey: refusalsKey, oldKey: legacyKey, refusedKey: migratedKey },
     )
+    const refusals = () =>
+      page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? '[]') as Array<string>, refusalsKey)
 
     await page.goto(driver.route)
     await driver.ready(page)
     // The migration ran and its write failed: a build that skips it leaves the old draft too.
-    await expect
-      .poll(() => page.evaluate((k) => Number(sessionStorage.getItem(k) ?? 0), refusalsKey))
-      .toBeGreaterThan(0)
+    await expect.poll(async () => (await refusals()).length).toBeGreaterThan(0)
+    expect(new Set(await refusals())).toEqual(new Set(['old draft removed']))
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), legacyKey)).toBe(legacy.stored[legacyKey])
     expect(await page.evaluate((k) => localStorage.getItem(k), migratedKey)).toBeNull()
   })
