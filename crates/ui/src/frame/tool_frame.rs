@@ -123,8 +123,8 @@ fn Description(text: Option<String>) -> Element {
     }
 }
 
-/// `main`'s block `Button`, as far as a tile needs it, until `ui` has its
-/// `Button` component.
+/// `main`'s block `Button`, as far as a tile needs it. `ui`'s `Button`
+/// component replaces it (#301).
 #[component]
 fn TileTrigger(label: &'static str, on_click: EventHandler<()>) -> Element {
     rsx! {

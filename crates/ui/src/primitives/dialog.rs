@@ -51,7 +51,7 @@ impl DialogSize {
 /// # use ui::primitives::dialog::Dialog;
 /// fn settings() -> Element {
 ///     rsx! {
-///         Dialog { open: true, title: "Settings", on_close_request: move |()| {}, class: "w-1" }
+///         Dialog { open: true, title: "Settings", on_close_request: move |()| {}, class: "unstyled" }
 ///     }
 /// }
 /// ```
