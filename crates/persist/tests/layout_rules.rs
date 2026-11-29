@@ -126,8 +126,14 @@ fn a_migrated_position_is_javascripts_number_of_the_key() {
     assert_eq!(at("2.50"), r#""2.5":"new"}"#);
     assert_eq!(at("1e1"), r#""10":"new"}"#);
     assert_eq!(at("-3"), r#""-3":"new"}"#);
-    for key in ["x", "inf", "nan", "1.2.3", "1e999"] {
+    for key in ["x", "inf", "infinity", "nan", "NaN", "1.2.3"] {
         assert_eq!(at(key), r#""NaN":"new"}"#, "{key}");
+    }
+    for key in ["1e999", "Infinity", "+Infinity"] {
+        assert_eq!(at(key), r#""Infinity":"new"}"#, "{key}");
+    }
+    for key in ["-1e999", " -Infinity "] {
+        assert_eq!(at(key), r#""-Infinity":"new"}"#, "{key}");
     }
     // `Number("")` is 0.
     assert_eq!(at(""), r#"{"0":"new","1":"b"}"#);

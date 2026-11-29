@@ -148,9 +148,10 @@ fn every_model_defaults_to_what_react_defaults_to() {
             stored: BTreeMap::new(),
             ..entry
         };
-        // Compared as written, so a model's `3.0` is React's `3`.
+        // Compared as text: it shows the model's field order is React's, and
+        // that its `3.0` is written as React's `3`.
         let written = run_key(&empty).expect(&empty.id).written;
-        let written: Value = serde_json::from_str(&written).unwrap();
-        assert_eq!(Some(&written), defaults.get(&empty.key), "{}", empty.id);
+        let react = defaults.get(&empty.key).map(Value::to_string);
+        assert_eq!(Some(written), react, "{}", empty.id);
     }
 }

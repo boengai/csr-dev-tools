@@ -46,20 +46,23 @@ fn shortest(value: f64) -> (String, i32) {
     (significant.trim_end_matches('0').to_owned(), point)
 }
 
-/// `String(Number(text))` for a decimal number, which is what React's layout
-/// migration makes of a slot's position. Anything else is `NaN`.
+/// `String(Number(text))` for a decimal number or `Infinity`, which is what
+/// React's layout migration makes of a slot's position. Anything else is
+/// `NaN`, a `0x` number included, though JavaScript reads that one.
 pub(crate) fn as_js_number(text: &str) -> String {
     let text = text.trim();
-    // Rust also reads `inf` and `nan`, which JavaScript does not.
-    let decimal = text
-        .bytes()
-        .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b));
-    let number = if text.is_empty() {
-        Some(0.0)
-    } else {
-        text.parse::<f64>()
-            .ok()
-            .filter(|number| decimal && number.is_finite())
-    };
-    number.map_or_else(|| "NaN".to_owned(), to_js_text)
+    if text.is_empty() {
+        return "0".to_owned();
+    }
+    // Rust also reads `inf`, `infinity` and `nan` in any case.
+    let javascript = matches!(text, "Infinity" | "+Infinity" | "-Infinity")
+        || text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b));
+    match text.parse::<f64>() {
+        Ok(number) if javascript && number.is_finite() => to_js_text(number),
+        Ok(number) if javascript && number > 0.0 => "Infinity".to_owned(),
+        Ok(_) if javascript => "-Infinity".to_owned(),
+        _ => "NaN".to_owned(),
+    }
 }
