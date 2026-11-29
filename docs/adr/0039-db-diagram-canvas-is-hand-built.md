@@ -95,18 +95,29 @@ React app on 2026-11-29:
 
 ### 1. The behaviour contract
 
-The Dioxus canvas does what React's does today, with today's values:
+The Dioxus canvas does what React's does today, with today's values.
+Where React's behaviour comes from an xyflow 12.12.0 default that this
+list does not name and the drop list below does not drop, the port
+matches React, and xyflow's source is the reference.
 
 - **Moving and connecting:**
   - dragging a table moves it (1 px threshold), and the position is
     saved when the drag ends;
-  - auto-pan while dragging or connecting within 40 px of the edge, at
-    speed 15, advanced from pointer moves (see the difference below);
-  - dragging from a column's source handle to another column's target
-    handle creates a 1:N relation, with a 20 px connection radius;
-  - so does clicking a source handle, then a target handle.
+  - auto-pan while dragging or connecting within 40 px of the edge.
+    The step per axis is xyflow's `calcAutoPan`: 15 × depth / 40, with
+    the depth into the band clamped to 1–40, so 0.375 px at the band's
+    inner side and 15 px at the edge. It is advanced from pointer moves
+    (see the difference below);
+  - dragging from a column's handle to another column's handle of the
+    other kind creates a 1:N relation, with a 20 px connection radius.
+    Either end can start, and the relation always runs from the source
+    handle to the target handle;
+  - so does clicking one handle, then a handle of the other kind, in
+    either order.
 - **Viewing:**
   - dragging the background pans;
+  - while Space is held, dragging anywhere (a table included) pans, and
+    the wheel pans instead of zooming;
   - wheel zoom and trackpad pinch zoom around the cursor, held to
     0.5–2. Ctrl+wheel never zooms the browser page;
   - double-click on the background zooms ×2 around the point (×0.5 with
@@ -150,8 +161,9 @@ The bar has three parts, with different jobs.
   - **The dropped behaviours** are simply absent; nothing needs to fail.
   - **Auto-pan stopping at rest** is pinned twice. #244's native tests
     check that `geometry`'s auto-pan step is a pure function of one
-    pointer position: 15 inside the 40 px band, 0 outside it, with no
-    timer anywhere in the crate. The port PR's hand check then rests
+    pointer position (`calcAutoPan`'s values: 0.375 px just inside the
+    40 px band, 15 px at the edge, 0 outside), with no timer anywhere
+    in the crate. The port PR's hand check then rests
     the pointer in the band mid-drag and sees the view stop.
 - **A measured number** is the first half of the feel bar.
   - **Scenario.** A fixture of 50 tables and 49 relations, and three
