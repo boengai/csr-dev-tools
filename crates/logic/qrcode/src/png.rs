@@ -5,7 +5,7 @@ use flate2::Compression;
 use std::io::Write;
 
 /// Parse a hex color string like "#FF8800" or "#ff8800" into (R, G, B).
-pub fn parse_hex_color(hex: &str) -> (u8, u8, u8) {
+pub(crate) fn parse_hex_color(hex: &str) -> (u8, u8, u8) {
     let hex = hex.trim_start_matches('#');
     let r = u8::from_str_radix(&hex[0..2], 16).unwrap_or(0);
     let g = u8::from_str_radix(&hex[2..4], 16).unwrap_or(0);
@@ -14,7 +14,7 @@ pub fn parse_hex_color(hex: &str) -> (u8, u8, u8) {
 }
 
 /// CRC32 for PNG chunks (IEEE polynomial).
-pub fn crc32(data: &[u8]) -> u32 {
+pub(crate) fn crc32(data: &[u8]) -> u32 {
     let mut crc: u32 = 0xFFFFFFFF;
     for &byte in data {
         crc ^= byte as u32;
@@ -30,7 +30,7 @@ pub fn crc32(data: &[u8]) -> u32 {
 }
 
 /// Standard base64 encoding.
-pub fn base64_encode(data: &[u8]) -> String {
+pub(crate) fn base64_encode(data: &[u8]) -> String {
     const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut result = String::new();
 
@@ -61,7 +61,7 @@ pub fn base64_encode(data: &[u8]) -> String {
 
 /// Encode QR modules as a PNG image.
 /// Returns raw PNG bytes.
-pub fn encode_png(
+pub(crate) fn encode_png(
     modules: &[bool],
     qr_size: usize,
     pixel_size: usize,

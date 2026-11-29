@@ -3,7 +3,7 @@
 use crate::encode::EcLevel;
 
 /// Compute matrix size for a given version.
-pub fn matrix_size(version: usize) -> usize {
+pub(crate) fn matrix_size(version: usize) -> usize {
     4 * version + 17
 }
 
@@ -62,7 +62,7 @@ enum Cell {
 }
 
 /// QR matrix builder.
-pub struct QrMatrix {
+pub(crate) struct QrMatrix {
     cells: Vec<Cell>,
     size: usize,
 }
@@ -406,7 +406,7 @@ impl QrMatrix {
     }
 
     /// Build the complete QR matrix. Returns a flat Vec<bool> (true = dark).
-    pub fn build(version: usize, ec: EcLevel, data: &[u8]) -> Vec<bool> {
+    pub(crate) fn build(version: usize, ec: EcLevel, data: &[u8]) -> Vec<bool> {
         let size = matrix_size(version);
         let mut mat = QrMatrix::new(size);
 

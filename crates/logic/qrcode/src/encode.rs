@@ -4,7 +4,7 @@ use crate::ec;
 
 /// Error correction level.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum EcLevel {
+pub(crate) enum EcLevel {
     L,
     M,
     Q,
@@ -12,7 +12,7 @@ pub enum EcLevel {
 }
 
 impl EcLevel {
-    pub fn from_str(s: &str) -> Option<EcLevel> {
+    pub(crate) fn from_str(s: &str) -> Option<EcLevel> {
         match s.to_uppercase().as_str() {
             "L" => Some(EcLevel::L),
             "M" => Some(EcLevel::M),
@@ -22,7 +22,7 @@ impl EcLevel {
         }
     }
 
-    pub fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         match self {
             EcLevel::L => 0,
             EcLevel::M => 1,
@@ -33,7 +33,7 @@ impl EcLevel {
 }
 
 /// Byte-mode data capacity for versions 1-40 at EC levels [L, M, Q, H].
-pub const BYTE_CAPACITY: [[usize; 4]; 40] = [
+pub(crate) const BYTE_CAPACITY: [[usize; 4]; 40] = [
     [17, 14, 11, 7],       // V1
     [32, 26, 20, 14],      // V2
     [53, 42, 32, 24],      // V3
@@ -78,7 +78,7 @@ pub const BYTE_CAPACITY: [[usize; 4]; 40] = [
 
 /// EC table: for each version (1-40) and EC level [L, M, Q, H],
 /// stores (ec_codewords_per_block, &[(block_count, data_codewords_per_block)]).
-pub const EC_TABLE: [[(usize, &[(usize, usize)]); 4]; 40] = [
+pub(crate) const EC_TABLE: [[(usize, &[(usize, usize)]); 4]; 40] = [
     // V1
     [(7, &[(1, 19)]), (10, &[(1, 16)]), (13, &[(1, 13)]), (17, &[(1, 9)])],
     // V2
@@ -162,7 +162,7 @@ pub const EC_TABLE: [[(usize, &[(usize, usize)]); 4]; 40] = [
 ];
 
 /// Find the smallest QR version that can hold `data_len` bytes at the given EC level.
-pub fn select_version(data_len: usize, ec: EcLevel) -> Option<usize> {
+pub(crate) fn select_version(data_len: usize, ec: EcLevel) -> Option<usize> {
     let idx = ec.index();
     for v in 0..40 {
         if BYTE_CAPACITY[v][idx] >= data_len {
@@ -173,7 +173,7 @@ pub fn select_version(data_len: usize, ec: EcLevel) -> Option<usize> {
 }
 
 /// Encode data in byte mode. Returns (version, codewords) or None if too large.
-pub fn encode_data(data: &[u8], ec: EcLevel) -> Option<(usize, Vec<u8>)> {
+pub(crate) fn encode_data(data: &[u8], ec: EcLevel) -> Option<(usize, Vec<u8>)> {
     let version = select_version(data.len(), ec)?;
 
     // Total data codewords for this version/ec
@@ -234,7 +234,7 @@ pub fn encode_data(data: &[u8], ec: EcLevel) -> Option<(usize, Vec<u8>)> {
 }
 
 /// Interleave data and EC blocks per QR spec.
-pub fn interleave(version: usize, ec: EcLevel, data_codewords: &[u8]) -> Vec<u8> {
+pub(crate) fn interleave(version: usize, ec: EcLevel, data_codewords: &[u8]) -> Vec<u8> {
     let ec_entry = &EC_TABLE[version - 1][ec.index()];
     let ec_per_block = ec_entry.0;
     let block_spec = ec_entry.1;

@@ -37,7 +37,7 @@ const GF_LOG: [u8; 256] = {
 };
 
 /// Multiply two GF(256) elements using log/exp tables.
-pub fn gf_mul(a: u8, b: u8) -> u8 {
+pub(crate) fn gf_mul(a: u8, b: u8) -> u8 {
     if a == 0 || b == 0 {
         return 0;
     }
@@ -48,7 +48,7 @@ pub fn gf_mul(a: u8, b: u8) -> u8 {
 
 /// Build the Reed-Solomon generator polynomial of given degree.
 /// Returns coefficients in descending order (highest degree first).
-pub fn generator_poly(degree: usize) -> Vec<u8> {
+pub(crate) fn generator_poly(degree: usize) -> Vec<u8> {
     let mut poly = vec![0u8; degree + 1];
     poly[0] = 1;
     // length tracks how many coefficients are "active"
@@ -88,7 +88,7 @@ pub fn generator_poly(degree: usize) -> Vec<u8> {
 
 /// Compute Reed-Solomon error correction codewords.
 /// Returns `ec_count` EC codewords for the given data.
-pub fn rs_encode(data: &[u8], ec_count: usize) -> Vec<u8> {
+pub(crate) fn rs_encode(data: &[u8], ec_count: usize) -> Vec<u8> {
     let gp = generator_poly(ec_count);
 
     // Polynomial long division

@@ -1,7 +1,7 @@
 /// SVG string builder for QR codes.
 
 /// Build an SVG string from QR modules.
-pub fn build_svg(
+pub(crate) fn build_svg(
     modules: &[bool],
     qr_size: usize,
     pixel_size: usize,
