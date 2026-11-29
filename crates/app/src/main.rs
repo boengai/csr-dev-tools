@@ -19,6 +19,8 @@ fn main() {
 #[component]
 fn App() -> Element {
     rsx! {
-        main { id: "app-shell", class: "flex-1" }
+        // `isolate` is a class React never uses: the CSP run checks it, to prove
+        // Tailwind scans the Rust sources.
+        main { id: "app-shell", class: "isolate" }
     }
 }
