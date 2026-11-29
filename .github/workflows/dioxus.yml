@@ -85,6 +85,11 @@ jobs:
           # name@version for clippy and test, where a bare name can be
           # ambiguous with a crates.io package (#287); fmt takes bare names.
           specs=$(crates/gates/scripts/gated-packages.sh --specs)
+          # Each spec must carry its version, or a clash comes back unseen.
+          if [[ -z "$specs" ]] || grep -qv '^[A-Za-z0-9_-]*@[0-9][^ ]*$' <<<"$specs"; then
+            echo "::error::gated-packages.sh --specs printed a line without @version"
+            exit 1
+          fi
           echo "GATED_SPECS=$(echo "$specs" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
 
       # The path check (gates.md step 1) runs in pr-body.yml, which reruns
