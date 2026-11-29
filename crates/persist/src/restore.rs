@@ -62,7 +62,8 @@ pub(crate) fn lay_over(stored: Value, default: &Value) -> Value {
 /// takes it with `part` in this place and every other part at its default. A
 /// part it does not take is repaired part by part: each bad one takes its
 /// default, or is dropped where it has none, as a bad list item or optional
-/// field is. `None`: `part` as a whole must take its default.
+/// field is. A list that may not lose an item is repaired in place instead
+/// ([`repair_in_place`]). `None`: `part` as a whole must take its default.
 fn keep_decodable(
     part: Value,
     default: Option<&Value>,
@@ -91,16 +92,43 @@ fn keep_decodable(
         (Value::Array(items), default) => {
             let own = default.and_then(|default| default.get(0));
             let alone = |item| decodes(Value::Array(vec![item]));
-            let items = items.into_iter();
-            Value::Array(
-                items
-                    .filter_map(|item| keep_decodable(item, own, &alone))
-                    .collect(),
-            )
+            let kept = items.clone().into_iter();
+            let kept = kept.filter_map(|item| keep_decodable(item, own, &alone));
+            let shorter = Value::Array(kept.collect());
+            if decodes(shorter.clone()) {
+                shorter
+            } else {
+                repair_in_place(items, default?.as_array()?, decodes)?
+            }
         }
         _ => return None,
     };
     decodes(repaired.clone()).then_some(repaired)
+}
+
+/// A tuple or an array of a set length takes no list of one, and none shorter.
+/// So each item is judged in its place among the default's others, and a bad
+/// one takes the default's item there. `None` unless both lists are as long.
+fn repair_in_place(
+    items: Vec<Value>,
+    default: &[Value],
+    decodes: &dyn Fn(Value) -> bool,
+) -> Option<Value> {
+    if items.len() != default.len() {
+        return None;
+    }
+    let items = items.into_iter().zip(default).enumerate();
+    let items = items.map(|(place, (item, own))| {
+        let among = |item| {
+            let mut list = default.to_vec();
+            if let Some(slot) = list.get_mut(place) {
+                *slot = item;
+            }
+            decodes(Value::Array(list))
+        };
+        keep_or_default(item, own, &among)
+    });
+    Some(Value::Array(items.collect()))
 }
 
 /// `part` as [`keep_decodable`] repairs it, for a place that has a default to

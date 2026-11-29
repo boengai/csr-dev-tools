@@ -180,6 +180,56 @@ fn a_list_drops_the_items_its_type_does_not_take() {
     );
 }
 
+/// Lists whose type sets their length. Each default differs by position.
+#[derive(Serialize, Deserialize)]
+struct Exact {
+    counts: [u8; 3],
+    sides: (Side, Side),
+    rows: [Row; 2],
+    list: Vec<Side>,
+}
+
+impl Default for Exact {
+    fn default() -> Self {
+        let row = |side, n| Row { side, n };
+        Self {
+            counts: [7, 8, 9],
+            sides: (Side::Left, Side::Right),
+            rows: [row(Side::Left, 5), row(Side::Right, 6)],
+            list: vec![Side::Left, Side::Left],
+        }
+    }
+}
+
+#[test]
+fn a_bad_item_of_a_set_length_takes_the_default_in_its_place_and_the_others_stay() {
+    let restored = restore::<Exact>(
+        r#"{"counts":[1,300,3],"sides":["up","left"],
+            "rows":[{"side":"right","n":1},{"side":"up","n":2}],"list":["up","right"]}"#,
+    );
+    assert_eq!(restored["counts"], json!([1, 8, 3]));
+    assert_eq!(restored["sides"], json!(["left", "left"]));
+    // A bad part of an item takes the part of the default item in its place.
+    assert_eq!(
+        restored["rows"],
+        json!([{"side":"right","n":1},{"side":"right","n":2}])
+    );
+    // A list of any length still drops it, at the default's length too.
+    assert_eq!(restored["list"], json!(["right"]));
+}
+
+/// React shortens such a list, or leaves it longer or shorter than its default.
+/// The type holds neither, so the default stands in.
+#[test]
+fn a_list_of_another_length_than_its_type_sets_takes_its_default() {
+    for counts in ["[1,2]", "[1,2,3,4]", "[1,false,3]", "[1,300]"] {
+        let stored = format!(r#"{{"counts":{counts},"sides":["right","left"]}}"#);
+        let restored = restore::<Exact>(&stored);
+        assert_eq!(restored["counts"], json!([7, 8, 9]), "{counts}");
+        assert_eq!(restored["sides"], json!(["right", "left"]), "{counts}");
+    }
+}
+
 #[test]
 fn a_part_no_repair_saves_takes_its_default_and_its_neighbours_stay() {
     let restored = restore::<Typed>(r#"{"sides":["right"],"one":{"a":2,"b":0,"c":1}}"#);
