@@ -84,8 +84,8 @@ fn prefixed(text: &str) -> Option<(u32, &str)> {
     Some((bits, rest.as_str()))
 }
 
-/// The number `digits` write at `bits` bits each, rounded once to the nearest
-/// double, ties to even. `None` when there is no digit, or one is not theirs.
+/// The number `digits` write at `bits` bits each, to the nearest double, ties to
+/// even, in one rounding. `None` when there is no digit, or one is not theirs.
 fn power_of_two_radix(digits: &str, bits: u32) -> Option<f64> {
     if digits.is_empty() {
         return None;
@@ -93,7 +93,7 @@ fn power_of_two_radix(digits: &str, bits: u32) -> Option<f64> {
     // The first 64 significant bits, and how many more follow them.
     let mut head: u64 = 0;
     let mut dropped: i32 = 0;
-    let mut sticky = false;
+    let mut more = false;
     for digit in digits.chars() {
         let digit = digit.to_digit(1 << bits)?;
         for place in (0..bits).rev() {
@@ -102,13 +102,13 @@ fn power_of_two_radix(digits: &str, bits: u32) -> Option<f64> {
                 head = head * 2 + u64::from(bit);
             } else {
                 dropped = dropped.saturating_add(1);
-                sticky |= bit == 1;
+                more |= bit == 1;
             }
         }
     }
     // A double keeps 53 bits, so the last of the 64 only says whether the rest
     // is more than a tie: it can stand for the dropped ones too.
-    if sticky {
+    if more {
         head |= 1;
     }
     // Each half is exact, so their sum is the one rounding.
