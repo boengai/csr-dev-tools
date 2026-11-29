@@ -36,7 +36,25 @@ const TAGS: Record<keyof HomeHead, TagRule> = {
   twitterTitle: { attribute: 'content', label: 'twitter:title', pattern: /<meta name="twitter:title"[^>]*>/g },
 }
 
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
+// A Map, not an object literal: `constructor` and the like must not resolve.
+const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
+  ['amp', '&'],
+  ['apos', "'"],
+  ['gt', '>'],
+  ['lt', '<'],
+  ['quot', '"'],
+])
+
+// Whether a numeric reference is text a browser reads as itself. Controls are
+// out (a browser reads &#128;–&#159; as windows-1252, &#128; as the euro), as
+// are NUL, lone surrogates and anything past Unicode. Tab and newlines stay.
+const isPlainCharacter = (code: number): boolean =>
+  code === 0x09 ||
+  code === 0x0a ||
+  code === 0x0d ||
+  (code >= 0x20 && code < 0x7f) ||
+  (code > 0x9f && code < 0xd800) ||
+  (code > 0xdfff && code <= 0x10ffff)
 
 // The registry holds text, not HTML, so entities are decoded. Only the ones
 // with one obvious meaning: anything else fails rather than being guessed at.
@@ -45,19 +63,21 @@ const decodeEntities = (value: string): string =>
     if (name.startsWith('#')) {
       const hex = name[1] === 'x' || name[1] === 'X'
       const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10)
-      // No NUL, no lone surrogate, nothing past Unicode: none is text.
-      if (code === 0 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff) {
+      if (!isPlainCharacter(code)) {
         throw new Error(`index.html uses the entity ${entity}, which is not a character`)
       }
       return String.fromCodePoint(code)
     }
-    const text = NAMED_ENTITIES[name]
+    const text = NAMED_ENTITIES.get(name)
     if (text === undefined) throw new Error(`index.html uses the entity ${entity}: write the character itself`)
     return text
   })
 
+// A tag inside a comment is not in the head, so it neither counts nor reads.
+const withoutComments = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, '')
+
 const readTag = (html: string, { attribute, label, pattern }: TagRule): string => {
-  const matches = [...html.matchAll(pattern)]
+  const matches = [...withoutComments(html).matchAll(pattern)]
   const match = matches.length === 1 ? matches[0] : undefined
   if (match === undefined) throw new Error(`index.html has ${matches.length} ${label} tags, not one`)
   const value = attribute === undefined ? match[1] : match[0].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1]

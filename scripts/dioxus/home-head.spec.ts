@@ -56,8 +56,23 @@ describe('readHomeHead', () => {
     )
   })
 
+  it('ignores a tag inside an HTML comment', () => {
+    const commented = HEAD.replace(
+      '<head>',
+      '<head>\n  <!-- <meta property="og:url" content="https://old.test/" /> -->',
+    )
+    expect(readHomeHead(commented).ogUrl).toBe('https://example.test/')
+  })
+
+  it('refuses an entity name an object inherits', () => {
+    expect(() => readHomeHead(HEAD.replace('Home | Tools', 'Home &constructor; Tools'))).toThrow(
+      'index.html uses the entity &constructor;',
+    )
+  })
+
   it('refuses a numeric entity that is not a character', () => {
-    for (const entity of ['&#0;', '&#xD800;', '&#x110000;']) {
+    // &#128; is the windows-1252 euro to a browser, not U+0080: write it out.
+    for (const entity of ['&#0;', '&#x7;', '&#127;', '&#128;', '&#x9F;', '&#xD800;', '&#x110000;']) {
       expect(() => readHomeHead(HEAD.replace('Home | Tools', `Home ${entity}`)), entity).toThrow(
         `index.html uses the entity ${entity}, which is not a character`,
       )

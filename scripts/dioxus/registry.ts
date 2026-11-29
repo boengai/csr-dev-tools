@@ -160,11 +160,14 @@ const renderHomeHead = (head: HomeHead): Array<string> => [
   '};',
 ]
 
-// An origin alone: a scheme and host, no path and no trailing slash, so a
-// route path can be appended as is.
+// An origin alone, as a URL serialises it: a scheme and host, no path, no
+// trailing slash and no default port. A route path is appended to it as is,
+// and site.spec.ts on main holds SITE_ORIGIN to the same form.
 const checkSiteOrigin = (origin: string): string => {
   if (!URL.canParse(origin) || new URL(origin).origin !== origin) {
-    throw new Error(`SITE_ORIGIN ${JSON.stringify(origin)} is not an origin with no path or trailing slash`)
+    throw new Error(
+      `SITE_ORIGIN ${JSON.stringify(origin)} is not a canonical origin (scheme and host only, as URL.origin writes it)`,
+    )
   }
   return origin
 }

@@ -184,10 +184,15 @@ describe('renderRegistry', () => {
     ).toThrow('RENAMED_KEYS renames "base64-codec", which is still a Tool key')
   })
 
-  it('refuses a site origin with a path, a trailing slash or no scheme', () => {
-    for (const siteOrigin of ['https://example.test/', 'https://example.test/app', 'example.test']) {
+  it('refuses a site origin with a path, a trailing slash, a default port or no scheme', () => {
+    for (const siteOrigin of [
+      'https://example.test/',
+      'https://example.test/app',
+      'https://example.test:443',
+      'example.test',
+    ]) {
       expect(() => renderRegistry([route({ key: 'base64-codec' })], site({ siteOrigin })), siteOrigin).toThrow(
-        'is not an origin with no path or trailing slash',
+        'is not a canonical origin',
       )
     }
   })
