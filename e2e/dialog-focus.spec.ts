@@ -109,6 +109,16 @@ test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
     await expectClosed(page)
   })
 
+  for (const key of ['Enter', 'Space'] as const) {
+    test(`${key} on the focused close dot closes the dialog and returns focus to the trigger`, async ({ page }) => {
+      const dialog = await openFromTile(page)
+      await pressInDialog(page, 'Tab')
+      await expect(closeDotIn(dialog), 'the close dot is the first Tab stop').toBeFocused()
+      await page.keyboard.press(key)
+      await expectClosed(page)
+    })
+  }
+
   test('a backdrop click closes the dialog and returns focus to the trigger', async ({ page }) => {
     const dialog = await openFromTile(page)
     // By position, since the backdrop has no contract hook: the page's top left corner, outside the dialog.
