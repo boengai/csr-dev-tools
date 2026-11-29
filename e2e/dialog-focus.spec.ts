@@ -1,0 +1,108 @@
+import { expect, type Locator, type Page, test } from '@playwright/test'
+
+/**
+ * The dialog primitive's keyboard and focus journey (docs/ux/parity.md →
+ * Accessibility), on a Tool dialog opened from its dashboard tile. It reads
+ * only the DOM contract and checks only what any build of the dialog owes: the
+ * Tool's Tab order between the close dot and the wrap is not part of it.
+ *
+ * The Tool is Unix Timestamp: it is on the default dashboard and has several
+ * plain fields. A Tool whose only other field is a code editor would leave the
+ * close dot as React's one Tab stop, and the Tab checks would prove nothing.
+ */
+
+/** More presses than the dialog has Tab stops; a date or time input takes one per segment. */
+const MAX_TABS = 40
+
+// CSS selectors also match hidden nodes, which `getByRole` skips: a closed dialog must leave the DOM.
+const DIALOG = '[role="dialog"]'
+const ANY_TOOL_SURFACE = `${DIALOG}, [data-slot="tool-surface"]`
+
+const tileTrigger = (page: Page): Locator => page.getByRole('button', { exact: true, name: 'Convert' })
+
+const closeDotIn = (dialog: Locator): Locator => dialog.getByRole('button', { exact: true, name: 'Close dialog' })
+
+const openFromTile = async (page: Page): Promise<Locator> => {
+  const trigger = tileTrigger(page)
+  await trigger.focus()
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Enter')
+  const dialog = page.locator(DIALOG)
+  await expect(dialog).toBeVisible()
+  await expect(dialog, 'focus lands on the dialog itself, not on a control in it').toBeFocused()
+  return dialog
+}
+
+const pressInDialog = async (page: Page, key: 'Shift+Tab' | 'Tab'): Promise<void> => {
+  await page.keyboard.press(key)
+  // `:focus-within`, not `:focus`: on a date input's picker button, inside its shadow root, the input
+  // itself does not match `:focus`.
+  await expect(page.locator(`${DIALOG}:focus-within`), `${key} keeps focus in the dialog`).toHaveCount(1)
+}
+
+const expectClosed = async (page: Page): Promise<void> => {
+  await expect(page.locator(ANY_TOOL_SURFACE), 'the dialog is gone from the DOM').toHaveCount(0)
+  await expect(tileTrigger(page), 'focus is back on the trigger').toBeFocused()
+}
+
+const hasFocus = (locator: Locator): Promise<boolean> => locator.evaluate((el) => el === document.activeElement)
+
+test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(tileTrigger(page)).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator(ANY_TOOL_SURFACE)).toHaveCount(0)
+  })
+
+  test('opens from the keyboard with focus on the dialog, and Tab wraps inside it', async ({ page }) => {
+    const dialog = await openFromTile(page)
+    const closeDot = closeDotIn(dialog)
+
+    await pressInDialog(page, 'Tab')
+    await expect(closeDot, 'the close dot is the first Tab stop').toBeFocused()
+
+    // Forwards: past the last stop, focus comes round to the close dot again.
+    await pressInDialog(page, 'Tab')
+    await expect(closeDot, 'the dialog has a second Tab stop').not.toBeFocused()
+    let wrapped = false
+    for (let presses = 0; presses < MAX_TABS && !wrapped; presses++) {
+      await pressInDialog(page, 'Tab')
+      wrapped = await hasFocus(closeDot)
+    }
+    expect(wrapped, `Tab comes back round to the close dot within ${MAX_TABS} presses`).toBe(true)
+
+    // Both edges: backwards off the first stop goes to the end, and forwards from there comes back.
+    await pressInDialog(page, 'Shift+Tab')
+    await expect(closeDot).not.toBeFocused()
+    await pressInDialog(page, 'Tab')
+    await expect(closeDot).toBeFocused()
+  })
+
+  test('Shift+Tab straight after opening stays inside the dialog', async ({ page }) => {
+    await openFromTile(page)
+    await pressInDialog(page, 'Shift+Tab')
+    await pressInDialog(page, 'Shift+Tab')
+  })
+
+  test('Escape closes the dialog and returns focus to the trigger', async ({ page }) => {
+    await openFromTile(page)
+    await page.keyboard.press('Escape')
+    await expectClosed(page)
+  })
+
+  test('the close dot closes the dialog and returns focus to the trigger', async ({ page }) => {
+    const dialog = await openFromTile(page)
+    await closeDotIn(dialog).click()
+    await expectClosed(page)
+  })
+
+  test('a backdrop click closes the dialog and returns focus to the trigger', async ({ page }) => {
+    const dialog = await openFromTile(page)
+    // By position, since the backdrop has no contract hook: the page's top left corner, outside the dialog.
+    const corner = { x: 4, y: 4 }
+    const box = await dialog.boundingBox()
+    expect(box && box.x > corner.x && box.y > corner.y, 'the corner is outside the dialog').toBe(true)
+    await page.mouse.click(corner.x, corner.y)
+    await expectClosed(page)
+  })
+})
