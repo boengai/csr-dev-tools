@@ -1,0 +1,46 @@
+//! How an Engine bridge's files are named, which is all that ties a file in a
+//! build to its bridge: the byte check and the output check read it here.
+//!
+//! A bridge `<name>` emits `bridge-<name>.js`, and any further file as
+//! `bridge-<name>.<part>.<ext>`. dx ships each as
+//! `assets/bridge-<name>[.<part>]-dxh<hex>.<ext>`.
+
+/// What dx ships and the byte check measures. A bridge's output holds nothing else.
+const EXTENSIONS: [&str; 4] = ["js", "mjs", "css", "wasm"];
+
+/// The bridge an output file belongs to, if it is named as a bridge's file.
+pub fn bridge_of(file: &str) -> Option<&str> {
+    let (stem, extension) = file.strip_prefix("bridge-")?.rsplit_once('.')?;
+    let (name, part) = match stem.split_once('.') {
+        Some((name, part)) => (name, Some(part)),
+        None => (stem, None),
+    };
+    let named = EXTENSIONS.contains(&extension)
+        && is_bridge_name(name)
+        && part.is_none_or(|part| !part.is_empty());
+    named.then_some(name)
+}
+
+/// A bridge is named in kebab-case, as its `bridge(<name>)` PR is titled.
+pub fn is_bridge_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('-')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// The output file a file in a Dioxus build was shipped from, if it is a
+/// bridge's: dx puts `-dxh<hex>` before the extension, under `assets/`.
+pub fn shipped_from(path: &str) -> Option<String> {
+    let file = path.strip_prefix("assets/").filter(|f| !f.contains('/'))?;
+    let (stem, extension) = file.rsplit_once('.')?;
+    let (stem, hash) = stem.rsplit_once("-dxh")?;
+    let output = format!("{stem}.{extension}");
+    (!hash.is_empty() && bridge_of(&output).is_some()).then_some(output)
+}
+
+/// A bridge's row in the ceiling file: the sum of the files it ships.
+pub fn row_key(name: &str) -> String {
+    format!("bridge:{name}")
+}

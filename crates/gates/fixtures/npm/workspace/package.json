@@ -1,0 +1,7 @@
+{
+  "name": "fixture-root",
+  "private": true,
+  "dependencies": {
+    "root-only": "file:./packages/root-only"
+  }
+}

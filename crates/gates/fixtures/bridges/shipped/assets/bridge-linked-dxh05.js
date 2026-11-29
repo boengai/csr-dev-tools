@@ -1,0 +1,1 @@
+../../out/bridge-clean.js
