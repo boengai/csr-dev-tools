@@ -54,9 +54,19 @@ impl PathHistory {
     pub(crate) fn new(browser: Rc<dyn History>) -> Self {
         let url = browser.current_route();
         let (path, rest) = split_path(&url);
-        let spelled = router_spelling(without_trailing_slash(path));
-        if spelled != path {
-            browser.replace(format!("{spelled}{rest}"));
+        let trimmed = without_trailing_slash(path);
+        let spelled = router_spelling(trimmed);
+        // A path the router does not know keeps its own escapes in the URL:
+        // spelled, `%2F..` would become a real `/..`, which the browser
+        // resolves away, so Back could not return to it. The router reads the
+        // spelled path through `current_route` either way.
+        let shown = if matches!(spelled.parse::<Route>(), Ok(Route::NotFound { .. })) {
+            trimmed
+        } else {
+            spelled.as_str()
+        };
+        if shown != path {
+            browser.replace(format!("{shown}{rest}"));
         }
         Self(browser)
     }
@@ -65,7 +75,7 @@ impl PathHistory {
 impl History for PathHistory {
     fn current_route(&self) -> String {
         let url = self.0.current_route();
-        without_trailing_slash(split_path(&url).0).to_owned()
+        router_spelling(without_trailing_slash(split_path(&url).0))
     }
 
     // Every other method, defaulted ones included, is the browser's.
@@ -177,6 +187,15 @@ mod tests {
         let browser = visit("/tools/%2575rl-parser?q=a%26b#top");
         browser.go_back();
         assert_eq!(browser.current_route(), "/tools/url-parser?q=a%26b#top");
+    }
+
+    /// An escaped slash in a path the router does not know stays escaped, so
+    /// the browser never resolves a `..` it spells out, and Back returns to it.
+    #[test]
+    fn an_unknown_path_keeps_its_escapes() {
+        let browser = visit("/missing%2F..?q=1#top");
+        browser.go_back();
+        assert_eq!(browser.current_route(), "/missing%2F..?q=1#top");
     }
 
     /// As on React, which drops the slash the static host adds to a stamped
