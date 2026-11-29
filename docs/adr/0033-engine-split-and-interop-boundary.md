@@ -452,7 +452,8 @@ this check belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
       exception:** `script-src blob:`, and the jsdelivr entries in
       `script-src` and `connect-src` that Monaco does not need. Also
       `https://huggingface.co https://*.huggingface.co https://*.hf.co`
-      in `connect-src`, since the port serves the model itself (see
+      in `connect-src`, since the port serves the model itself, and a
+      README credit line for the model (see
       [the hosting amendment](#amendment-2026-11-29-the-background-removal-model-is-self-hosted)).
     - **Once `ajv` is gone and the background-remover journey passes
       without it (Decision 6):** `'unsafe-eval'`.
@@ -635,10 +636,10 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   `onnx/model.onnx` (fp32) is served from our own origin.
   - **Why:** no third party sees the visitor's request, which matches the
     README's privacy and offline claims; no Hugging Face outage or rate
-    limit can break the Tool; and `connect-src` loses three wildcard
-    hosts.
-  - **What it costs:** a 25,888,640-byte file in every deploy (Pages
-    uploads only changed files), 325,760 bytes of room under the 25 MiB
+    limit can break the Tool; and `connect-src` loses three Hugging Face
+    hosts, two of them wildcards.
+  - **What it costs:** a 25,888,640-byte file in every build output,
+    325,760 bytes of room under the 25 MiB
     per-file limit, and the licence duty below.
 - **The bytes are pinned.**
   - **The pin:** revision `fa2fa546052fba4c08921230a26cc69a333fca12`, with
@@ -662,8 +663,8 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   [MODNet](https://github.com/ZHKKKe/MODNet). The licence text sits beside
   the model under `assets/LICENSES/`, naming `Xenova/modnet` and MODNet.
   It is served in the build next to the model. A README credit line
-  follows at cutover, since no `develop` PR kind may change the README
-  (`docs/quality/gates.md` → PR kinds).
+  follows at cutover (the Cutover item above), since no PR kind written on
+  `develop` may change the README (`docs/quality/gates.md` → PR kinds).
 - **There is no fallback to Hugging Face.** If our copy fails to load or
   parse, the Tool shows an error. The worker does not re-hash the model,
   because it is served from our origin under a content-hashed name, and
@@ -680,18 +681,18 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   [#240](https://github.com/boengai/csr-dev-tools/issues/240), a `gates`
   PR that blocks the port, fails the build when any file in `dist-dioxus`
   is over 25 MiB, with a must-fail fixture. Today nothing checks the
-  limit. The model gets no brotli ceiling row, because its pin already
-  fixes its size. The same PR removes the three Hugging Face hosts from
-  the post-migration CSP (`docs/quality/post-migration-csp.txt`), so the
-  port's journey proves it makes no Hugging Face request.
+  limit. The byte check makes no row for the model, which no page loads,
+  and its pin already fixes its size. The same PR removes the three
+  Hugging Face hosts from the post-migration CSP
+  (`docs/quality/post-migration-csp.txt`). The CSP fixture does not see a
+  violation inside a worker, but a blocked fetch there leaves the Tool on
+  its error, with no fallback, so the journey still fails.
 - **React on `main` is unchanged.** `main` is frozen, so the React Tool
-  keeps its unpinned Hugging Face fetch until cutover. The hosts leave
-  the shipped CSP in the Cutover item above.
+  keeps its unpinned Hugging Face fetch until cutover.
 - **No dtype change.** The published `model_fp16.onnx` (12,984,781 bytes)
   would halve the download and remove the worry about room under the
-  limit, but nobody has tested it. It would need its own trial against the
-  45 dB fidelity bar and the 1.25× latency bar, and the latency margin is
-  already thin. It stays a revisit trigger.
+  limit, but nobody has tested it, so it stays a revisit trigger (see
+  "Revisit when").
 
 ## Revisit when
 
@@ -717,6 +718,6 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
   publishes a fixed `model.onnx`. The new file must fit the Pages per-file
   limit (the gate in #240 checks it) and pass the tract trial's fidelity
   and latency bars again.
-- Someone wants a smaller download. `model_fp16.onnx` (about half the size)
-  would need a trial against the 45 dB and 1.25× bars, and that trial
-  would also check whether tract loads it.
+- Someone wants a smaller download. `model_fp16.onnx` would need its own
+  trial: whether tract loads it, and the 45 dB fidelity and 1.25× latency
+  bars, with the latency margin already thin.
