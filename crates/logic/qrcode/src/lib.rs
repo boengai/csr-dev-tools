@@ -1,3 +1,6 @@
+//! The QR Code Generator's byte-mode encoder, with PNG and SVG output
+//! (ADR-0035 §5).
+
 mod ec;
 mod encode;
 mod matrix;
@@ -5,6 +8,33 @@ mod png;
 mod svg;
 
 use encode::EcLevel;
+use matrix::QrMatrix;
+
+/// Light modules around the symbol, on each side.
+const MARGIN: usize = 2;
+
+/// A finished symbol, row by row; `true` is dark.
+struct Symbol {
+    modules: Vec<bool>,
+    size: usize,
+}
+
+fn symbol(data: &str, ec: &str) -> Result<Symbol, String> {
+    if data.is_empty() {
+        return Err("Data must not be empty".into());
+    }
+
+    let ec_level = EcLevel::parse(ec).ok_or("Invalid EC level. Use L, M, Q, or H")?;
+
+    let (version, codewords) =
+        encode::encode_data(data.as_bytes(), ec_level).ok_or("Data too large for QR code")?;
+
+    let interleaved = encode::interleave(version, ec_level, &codewords);
+    Ok(Symbol {
+        modules: QrMatrix::build(version, ec_level, &interleaved),
+        size: matrix::matrix_size(version),
+    })
+}
 
 /// Derive the per-module pixel size so the rendered QR is about `size` pixels
 /// on a side. `size` is the requested TOTAL image dimension in pixels.
@@ -15,10 +45,11 @@ use encode::EcLevel;
 /// spiking RAM and stalling paint while dragging the size slider.
 fn module_pixel_size(size: u32, qr_size: usize, margin: usize) -> usize {
     let modules_per_side = qr_size + 2 * margin;
-    (size.max(1) as usize / modules_per_side).max(1)
+    (size as usize / modules_per_side).max(1)
 }
 
-/// Internal PNG data URL generation (testable without wasm_bindgen).
+/// A QR code of `data` as a PNG data URL, about `size` pixels on a side. `fg`
+/// and `bg` are `#RRGGBB` colours, and `ec` is `L`, `M`, `Q` or `H`.
 pub fn qr_png_data_url(
     data: &str,
     size: u32,
@@ -26,31 +57,30 @@ pub fn qr_png_data_url(
     bg: &str,
     ec: &str,
 ) -> Result<String, String> {
-    if data.is_empty() {
-        return Err("Data must not be empty".into());
-    }
+    let symbol = symbol(data, ec)?;
+    let pixel_size = module_pixel_size(size, symbol.size, MARGIN);
 
-    let ec_level = EcLevel::from_str(ec).ok_or("Invalid EC level. Use L, M, Q, or H")?;
+    let (Some(fg_color), Some(bg_color)) = (png::parse_hex_color(fg), png::parse_hex_color(bg))
+    else {
+        return Err("Invalid color. Use #RRGGBB".into());
+    };
 
-    let (version, codewords) =
-        encode::encode_data(data.as_bytes(), ec_level).ok_or("Data too large for QR code")?;
-
-    let interleaved = encode::interleave(version, ec_level, &codewords);
-    let modules = matrix::QrMatrix::build(version, ec_level, &interleaved);
-    let qr_size = matrix::matrix_size(version);
-    let margin = 2;
-    let pixel_size = module_pixel_size(size, qr_size, margin);
-
-    let fg_color = png::parse_hex_color(fg);
-    let bg_color = png::parse_hex_color(bg);
-
-    let png_bytes = png::encode_png(&modules, qr_size, pixel_size, margin, fg_color, bg_color);
+    let png_bytes = png::encode_png(
+        &symbol.modules,
+        symbol.size,
+        pixel_size,
+        MARGIN,
+        fg_color,
+        bg_color,
+    )
+    .ok_or("Could not write the PNG")?;
     let b64 = png::base64_encode(&png_bytes);
 
     Ok(format!("data:image/png;base64,{b64}"))
 }
 
-/// Internal SVG generation (testable without wasm_bindgen).
+/// A QR code of `data` as an SVG, about `size` pixels on a side. `fg` and `bg`
+/// are written into the `fill` attributes as they are.
 pub fn qr_svg_string(
     data: &str,
     size: u32,
@@ -58,24 +88,17 @@ pub fn qr_svg_string(
     bg: &str,
     ec: &str,
 ) -> Result<String, String> {
-    if data.is_empty() {
-        return Err("Data must not be empty".into());
-    }
+    let symbol = symbol(data, ec)?;
+    let pixel_size = module_pixel_size(size, symbol.size, MARGIN);
 
-    let ec_level = EcLevel::from_str(ec).ok_or("Invalid EC level. Use L, M, Q, or H")?;
-
-    let (version, codewords) =
-        encode::encode_data(data.as_bytes(), ec_level).ok_or("Data too large for QR code")?;
-
-    let interleaved = encode::interleave(version, ec_level, &codewords);
-    let modules = matrix::QrMatrix::build(version, ec_level, &interleaved);
-    let qr_size = matrix::matrix_size(version);
-    let margin = 2;
-    let pixel_size = module_pixel_size(size, qr_size, margin);
-
-    let svg_str = svg::build_svg(&modules, qr_size, pixel_size, margin, fg, bg);
-
-    Ok(svg_str)
+    Ok(svg::build_svg(
+        &symbol.modules,
+        symbol.size,
+        pixel_size,
+        MARGIN,
+        fg,
+        bg,
+    ))
 }
 
 #[cfg(test)]
@@ -100,20 +123,58 @@ mod tests {
 
     #[test]
     fn empty_data_returns_error() {
-        let result = qr_png_data_url("", 4, "#000000", "#ffffff", "M");
-        assert!(result.is_err(), "Empty data should return error");
+        assert_eq!(
+            qr_png_data_url("", 4, "#000000", "#ffffff", "M"),
+            Err("Data must not be empty".to_owned())
+        );
+    }
+
+    #[test]
+    fn each_refusal_has_its_message_in_this_order() {
+        let long = "a".repeat(3000);
+        let refused = |data: &str, color: &str, level: &str| {
+            let error = qr_png_data_url(data, 64, color, "#ffffff", level).unwrap_err();
+            // Both outputs refuse alike, except that the SVG takes any colour.
+            if error != "Invalid color. Use #RRGGBB" {
+                let svg = qr_svg_string(data, 64, color, "#ffffff", level);
+                assert_eq!(svg, Err(error.clone()));
+            }
+            error
+        };
+        assert_eq!(refused("", "#f", "X"), "Data must not be empty");
+        assert_eq!(
+            refused(&long, "#f", "X"),
+            "Invalid EC level. Use L, M, Q, or H"
+        );
+        assert_eq!(refused(&long, "#f", "L"), "Data too large for QR code");
+        assert_eq!(refused("a", "#f", "L"), "Invalid color. Use #RRGGBB");
+    }
+
+    #[test]
+    fn a_color_the_png_cannot_read_is_an_error_in_either_place() {
+        let invalid = Err("Invalid color. Use #RRGGBB".to_owned());
+        for color in ["", "#fff", "red", "abc€45"] {
+            assert_eq!(qr_png_data_url("Hello", 64, color, "#ffffff", "M"), invalid);
+            assert_eq!(qr_png_data_url("Hello", 64, "#000000", color, "M"), invalid);
+        }
+    }
+
+    #[test]
+    fn the_svg_writes_colors_as_given() {
+        let svg = qr_svg_string("Hello", 64, "red", "rgb(0,0,0)", "M").unwrap();
+        assert!(svg.contains("fill=\"red\""));
+        assert!(svg.contains("fill=\"rgb(0,0,0)\""));
     }
 
     #[test]
     fn module_pixel_size_keeps_total_within_requested_size() {
         // A 25-module code (+2 margin each side = 29) at a requested 512px must
         // stay at or under 512px total — not balloon to 29 * 512 = 14848px.
-        let qr_size = 25;
-        let margin = 2;
-        let ppm = module_pixel_size(512, qr_size, margin);
-        let total = (qr_size + 2 * margin) * ppm;
-        assert!(total <= 512, "total {total} exceeded requested 512");
-        assert!(ppm >= 1, "pixel size must be at least 1");
+        assert_eq!(module_pixel_size(512, 25, 2), 17);
+        assert_eq!(module_pixel_size(58, 25, 2), 2);
+        assert_eq!(module_pixel_size(57, 25, 2), 1);
+        // The margin counts on both sides: 25 + 4 + 4 = 33.
+        assert_eq!(module_pixel_size(62, 25, 4), 1);
     }
 
     #[test]

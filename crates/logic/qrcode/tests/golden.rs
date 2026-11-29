@@ -172,8 +172,9 @@ const DIGESTS: [(usize, &str, &str, &str); 19] = [
 
 /// Printable ASCII that differs from row to row, so that every mask gets chosen.
 fn payload(length: usize) -> String {
+    let printable: Vec<char> = (' '..='~').collect();
     (0..length)
-        .map(|i| char::from(b' ' + u8::try_from((i * 7 + i / 95) % 95).unwrap()))
+        .map(|i| printable[(i * 7 + i / 95) % printable.len()])
         .collect()
 }
 

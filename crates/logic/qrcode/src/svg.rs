@@ -1,4 +1,4 @@
-/// SVG string builder for QR codes.
+//! The SVG for a symbol: a background, then one square per dark module.
 
 /// Build an SVG string from QR modules.
 pub(crate) fn build_svg(
@@ -11,31 +11,26 @@ pub(crate) fn build_svg(
 ) -> String {
     let total_size = (qr_size + 2 * margin) * pixel_size;
 
-    let mut svg = String::new();
-    svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {total_size} {total_size}\" width=\"{total_size}\" height=\"{total_size}\">"
-    ));
-
-    // Background
-    svg.push_str(&format!(
-        "<rect width=\"{total_size}\" height=\"{total_size}\" fill=\"{bg}\"/>"
-    ));
-
-    // Dark modules
-    for row in 0..qr_size {
-        for col in 0..qr_size {
-            if modules[row * qr_size + col] {
-                let x = (col + margin) * pixel_size;
-                let y = (row + margin) * pixel_size;
-                svg.push_str(&format!(
+    let mut squares = String::new();
+    squares.extend(
+        modules
+            .iter()
+            .enumerate()
+            .filter(|&(_, &dark)| dark)
+            .map(|(index, _)| {
+                let x = (index % qr_size + margin) * pixel_size;
+                let y = (index / qr_size + margin) * pixel_size;
+                format!(
                     "<rect x=\"{x}\" y=\"{y}\" width=\"{pixel_size}\" height=\"{pixel_size}\" fill=\"{fg}\"/>"
-                ));
-            }
-        }
-    }
+                )
+            }),
+    );
 
-    svg.push_str("</svg>");
-    svg
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {total_size} {total_size}\" width=\"{total_size}\" height=\"{total_size}\">\
+         <rect width=\"{total_size}\" height=\"{total_size}\" fill=\"{bg}\"/>\
+         {squares}</svg>"
+    )
 }
 
 #[cfg(test)]
@@ -43,33 +38,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn svg_contains_tags() {
-        let modules = vec![true, false, false, true];
-        let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
-        assert!(svg.contains("<svg"), "SVG should contain <svg tag");
-        assert!(
-            svg.contains("</svg>"),
-            "SVG should contain closing </svg> tag"
-        );
-    }
-
-    #[test]
-    fn svg_has_background_fill() {
-        let modules = vec![true, false, false, true];
-        let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
-        assert!(
-            svg.contains("fill=\"#ffffff\""),
-            "SVG should have background fill color"
-        );
-    }
-
-    #[test]
-    fn svg_has_dark_module_fill() {
-        let modules = vec![true, false, false, true];
-        let svg = build_svg(&modules, 2, 4, 1, "#000000", "#ffffff");
-        assert!(
-            svg.contains("fill=\"#000000\""),
-            "SVG should have dark module fill color"
+    fn the_background_comes_first_then_a_square_per_dark_module() {
+        let modules = [true, false, false, true, true, false, false, false, false];
+        assert_eq!(
+            build_svg(&modules, 3, 4, 1, "#000001", "#fffffe"),
+            concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20">"#,
+                r##"<rect width="20" height="20" fill="#fffffe"/>"##,
+                r##"<rect x="4" y="4" width="4" height="4" fill="#000001"/>"##,
+                r##"<rect x="4" y="8" width="4" height="4" fill="#000001"/>"##,
+                r##"<rect x="8" y="8" width="4" height="4" fill="#000001"/>"##,
+                "</svg>",
+            )
         );
     }
 }

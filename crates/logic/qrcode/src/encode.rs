@@ -1,5 +1,13 @@
-/// QR Code byte-mode data encoding, version selection, and interleaving.
+//! Byte-mode data encoding, version selection and block interleaving.
+
+mod ec_table;
+
 use crate::ec;
+use ec_table::EC_TABLE;
+
+/// One version and level of the block table: the error correction codewords
+/// per block, then each group's `(block count, data codewords per block)`.
+type Blocks = (usize, &'static [(usize, usize)]);
 
 /// Error correction level.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,8 +19,9 @@ pub(crate) enum EcLevel {
 }
 
 impl EcLevel {
-    pub(crate) fn from_str(s: &str) -> Option<EcLevel> {
-        match s.to_uppercase().as_str() {
+    /// `L`, `M`, `Q` or `H`, in either case.
+    pub(crate) fn parse(name: &str) -> Option<EcLevel> {
+        match name.to_uppercase().as_str() {
             "L" => Some(EcLevel::L),
             "M" => Some(EcLevel::M),
             "Q" => Some(EcLevel::Q),
@@ -21,7 +30,7 @@ impl EcLevel {
         }
     }
 
-    pub(crate) fn index(self) -> usize {
+    fn index(self) -> usize {
         match self {
             EcLevel::L => 0,
             EcLevel::M => 1,
@@ -32,7 +41,7 @@ impl EcLevel {
 }
 
 /// Byte-mode data capacity for versions 1-40 at EC levels [L, M, Q, H].
-pub(crate) const BYTE_CAPACITY: [[usize; 4]; 40] = [
+const BYTE_CAPACITY: [[usize; 4]; 40] = [
     [17, 14, 11, 7],          // V1
     [32, 26, 20, 14],         // V2
     [53, 42, 32, 24],         // V3
@@ -75,411 +84,104 @@ pub(crate) const BYTE_CAPACITY: [[usize; 4]; 40] = [
     [2953, 2331, 1663, 1273], // V40
 ];
 
-/// EC table: for each version (1-40) and EC level [L, M, Q, H],
-/// stores (ec_codewords_per_block, &[(block_count, data_codewords_per_block)]).
-pub(crate) const EC_TABLE: [[(usize, &[(usize, usize)]); 4]; 40] = [
-    // V1
-    [
-        (7, &[(1, 19)]),
-        (10, &[(1, 16)]),
-        (13, &[(1, 13)]),
-        (17, &[(1, 9)]),
-    ],
-    // V2
-    [
-        (10, &[(1, 34)]),
-        (16, &[(1, 28)]),
-        (22, &[(1, 22)]),
-        (28, &[(1, 16)]),
-    ],
-    // V3
-    [
-        (15, &[(1, 55)]),
-        (26, &[(1, 44)]),
-        (18, &[(2, 17)]),
-        (22, &[(2, 13)]),
-    ],
-    // V4
-    [
-        (20, &[(1, 80)]),
-        (18, &[(2, 32)]),
-        (26, &[(2, 24)]),
-        (16, &[(4, 9)]),
-    ],
-    // V5
-    [
-        (26, &[(1, 108)]),
-        (24, &[(2, 43)]),
-        (18, &[(2, 15), (2, 16)]),
-        (22, &[(2, 11), (2, 12)]),
-    ],
-    // V6
-    [
-        (18, &[(2, 68)]),
-        (16, &[(4, 27)]),
-        (24, &[(4, 19)]),
-        (28, &[(4, 15)]),
-    ],
-    // V7
-    [
-        (20, &[(2, 78)]),
-        (18, &[(4, 31)]),
-        (18, &[(2, 14), (4, 15)]),
-        (26, &[(4, 13), (1, 14)]),
-    ],
-    // V8
-    [
-        (24, &[(2, 97)]),
-        (22, &[(2, 38), (2, 39)]),
-        (22, &[(4, 18), (2, 19)]),
-        (26, &[(4, 14), (2, 15)]),
-    ],
-    // V9
-    [
-        (30, &[(2, 116)]),
-        (22, &[(3, 36), (2, 37)]),
-        (20, &[(4, 16), (4, 17)]),
-        (24, &[(4, 12), (4, 13)]),
-    ],
-    // V10
-    [
-        (18, &[(2, 68), (2, 69)]),
-        (26, &[(4, 43), (1, 44)]),
-        (24, &[(6, 19), (2, 20)]),
-        (28, &[(6, 15), (2, 16)]),
-    ],
-    // V11
-    [
-        (20, &[(4, 81)]),
-        (30, &[(1, 50), (4, 51)]),
-        (28, &[(4, 22), (4, 23)]),
-        (24, &[(3, 12), (8, 13)]),
-    ],
-    // V12
-    [
-        (24, &[(2, 92), (2, 93)]),
-        (22, &[(6, 36), (2, 37)]),
-        (26, &[(4, 20), (6, 21)]),
-        (28, &[(7, 14), (4, 15)]),
-    ],
-    // V13
-    [
-        (26, &[(4, 107)]),
-        (22, &[(8, 37), (1, 38)]),
-        (24, &[(8, 20), (4, 21)]),
-        (22, &[(12, 11), (4, 12)]),
-    ],
-    // V14
-    [
-        (30, &[(3, 115), (1, 116)]),
-        (24, &[(4, 40), (5, 41)]),
-        (20, &[(11, 16), (5, 17)]),
-        (24, &[(11, 12), (5, 13)]),
-    ],
-    // V15
-    [
-        (22, &[(5, 87), (1, 88)]),
-        (24, &[(5, 41), (5, 42)]),
-        (30, &[(5, 24), (7, 25)]),
-        (24, &[(11, 12), (7, 13)]),
-    ],
-    // V16
-    [
-        (24, &[(5, 98), (1, 99)]),
-        (28, &[(7, 45), (3, 46)]),
-        (24, &[(15, 19), (2, 20)]),
-        (30, &[(3, 15), (13, 16)]),
-    ],
-    // V17
-    [
-        (28, &[(1, 107), (5, 108)]),
-        (28, &[(10, 46), (1, 47)]),
-        (28, &[(1, 22), (15, 23)]),
-        (28, &[(2, 14), (17, 15)]),
-    ],
-    // V18
-    [
-        (30, &[(5, 120), (1, 121)]),
-        (26, &[(9, 43), (4, 44)]),
-        (28, &[(17, 22), (1, 23)]),
-        (28, &[(2, 14), (19, 15)]),
-    ],
-    // V19
-    [
-        (28, &[(3, 113), (4, 114)]),
-        (26, &[(3, 44), (11, 45)]),
-        (26, &[(17, 21), (4, 22)]),
-        (26, &[(9, 13), (16, 14)]),
-    ],
-    // V20
-    [
-        (28, &[(3, 107), (5, 108)]),
-        (26, &[(3, 41), (13, 42)]),
-        (30, &[(15, 24), (5, 25)]),
-        (28, &[(15, 15), (10, 16)]),
-    ],
-    // V21
-    [
-        (28, &[(4, 116), (4, 117)]),
-        (26, &[(17, 42)]),
-        (28, &[(17, 22), (6, 23)]),
-        (30, &[(19, 16), (6, 17)]),
-    ],
-    // V22
-    [
-        (28, &[(2, 111), (7, 112)]),
-        (28, &[(17, 46)]),
-        (30, &[(7, 24), (16, 25)]),
-        (24, &[(34, 13)]),
-    ],
-    // V23
-    [
-        (30, &[(4, 121), (5, 122)]),
-        (28, &[(4, 47), (14, 48)]),
-        (30, &[(11, 24), (14, 25)]),
-        (30, &[(16, 15), (14, 16)]),
-    ],
-    // V24
-    [
-        (30, &[(6, 117), (4, 118)]),
-        (28, &[(6, 45), (14, 46)]),
-        (30, &[(11, 24), (16, 25)]),
-        (30, &[(30, 16), (2, 17)]),
-    ],
-    // V25
-    [
-        (26, &[(8, 106), (4, 107)]),
-        (28, &[(8, 47), (13, 48)]),
-        (30, &[(7, 24), (22, 25)]),
-        (30, &[(22, 15), (13, 16)]),
-    ],
-    // V26
-    [
-        (28, &[(10, 114), (2, 115)]),
-        (28, &[(19, 46), (4, 47)]),
-        (28, &[(28, 22), (6, 23)]),
-        (30, &[(33, 16), (4, 17)]),
-    ],
-    // V27
-    [
-        (30, &[(8, 122), (4, 123)]),
-        (28, &[(22, 45), (3, 46)]),
-        (30, &[(8, 23), (26, 24)]),
-        (30, &[(12, 15), (28, 16)]),
-    ],
-    // V28
-    [
-        (30, &[(3, 117), (10, 118)]),
-        (28, &[(3, 45), (23, 46)]),
-        (30, &[(4, 24), (31, 25)]),
-        (30, &[(11, 15), (31, 16)]),
-    ],
-    // V29
-    [
-        (30, &[(7, 116), (7, 117)]),
-        (28, &[(21, 45), (7, 46)]),
-        (30, &[(1, 23), (37, 24)]),
-        (30, &[(19, 15), (26, 16)]),
-    ],
-    // V30
-    [
-        (30, &[(5, 115), (10, 116)]),
-        (28, &[(19, 47), (10, 48)]),
-        (30, &[(15, 24), (25, 25)]),
-        (30, &[(23, 15), (25, 16)]),
-    ],
-    // V31
-    [
-        (30, &[(13, 115), (3, 116)]),
-        (28, &[(2, 46), (29, 47)]),
-        (30, &[(42, 24), (1, 25)]),
-        (30, &[(23, 15), (28, 16)]),
-    ],
-    // V32
-    [
-        (30, &[(17, 115)]),
-        (28, &[(10, 46), (23, 47)]),
-        (30, &[(10, 24), (35, 25)]),
-        (30, &[(19, 15), (35, 16)]),
-    ],
-    // V33
-    [
-        (30, &[(17, 115), (1, 116)]),
-        (28, &[(14, 46), (21, 47)]),
-        (30, &[(29, 24), (19, 25)]),
-        (30, &[(11, 15), (46, 16)]),
-    ],
-    // V34
-    [
-        (30, &[(13, 115), (6, 116)]),
-        (28, &[(14, 46), (23, 47)]),
-        (30, &[(44, 24), (7, 25)]),
-        (30, &[(59, 16), (1, 17)]),
-    ],
-    // V35
-    [
-        (30, &[(12, 121), (7, 122)]),
-        (28, &[(12, 47), (26, 48)]),
-        (30, &[(39, 24), (14, 25)]),
-        (30, &[(22, 15), (41, 16)]),
-    ],
-    // V36
-    [
-        (30, &[(6, 121), (14, 122)]),
-        (28, &[(6, 47), (34, 48)]),
-        (30, &[(46, 24), (10, 25)]),
-        (30, &[(2, 15), (64, 16)]),
-    ],
-    // V37
-    [
-        (30, &[(17, 122), (4, 123)]),
-        (28, &[(29, 46), (14, 47)]),
-        (30, &[(49, 24), (10, 25)]),
-        (30, &[(24, 15), (46, 16)]),
-    ],
-    // V38
-    [
-        (30, &[(4, 122), (18, 123)]),
-        (28, &[(13, 46), (32, 47)]),
-        (30, &[(48, 24), (14, 25)]),
-        (30, &[(42, 15), (32, 16)]),
-    ],
-    // V39
-    [
-        (30, &[(20, 117), (4, 118)]),
-        (28, &[(40, 47), (7, 48)]),
-        (30, &[(43, 24), (22, 25)]),
-        (30, &[(10, 15), (67, 16)]),
-    ],
-    // V40
-    [
-        (30, &[(19, 118), (6, 119)]),
-        (28, &[(18, 47), (31, 48)]),
-        (30, &[(34, 24), (34, 25)]),
-        (30, &[(20, 15), (61, 16)]),
-    ],
-];
-
 /// Find the smallest QR version that can hold `data_len` bytes at the given EC level.
-pub(crate) fn select_version(data_len: usize, ec: EcLevel) -> Option<usize> {
-    let idx = ec.index();
-    for v in 0..40 {
-        if BYTE_CAPACITY[v][idx] >= data_len {
-            return Some(v + 1);
-        }
-    }
-    None
+fn select_version(data_len: usize, ec: EcLevel) -> Option<usize> {
+    BYTE_CAPACITY
+        .iter()
+        .position(|capacity| capacity[ec.index()] >= data_len)
+        .map(|row| row + 1)
+}
+
+fn data_codeword_count(version: usize, ec: EcLevel) -> usize {
+    let (_, groups) = EC_TABLE[version - 1][ec.index()];
+    groups.iter().map(|&(count, length)| count * length).sum()
 }
 
 /// Encode data in byte mode. Returns (version, codewords) or None if too large.
 pub(crate) fn encode_data(data: &[u8], ec: EcLevel) -> Option<(usize, Vec<u8>)> {
     let version = select_version(data.len(), ec)?;
 
-    // Total data codewords for this version/ec
-    let ec_entry = &EC_TABLE[version - 1][ec.index()];
-    let total_data_codewords: usize = ec_entry.1.iter().map(|&(cnt, dcw)| cnt * dcw).sum();
-
-    let mut bits: Vec<bool> = Vec::new();
-
     // Mode indicator: 0100 (byte mode)
-    bits.extend_from_slice(&[false, true, false, false]);
+    let mut bits = vec![false, true, false, false];
 
     // Character count indicator
     let cc_bits = if version <= 9 { 8 } else { 16 };
-    for i in (0..cc_bits).rev() {
-        bits.push((data.len() >> i) & 1 == 1);
-    }
+    bits.extend((0..cc_bits).rev().map(|i| (data.len() >> i) & 1 == 1));
 
     // Data
-    for &byte in data {
-        for i in (0..8).rev() {
-            bits.push((byte >> i) & 1 == 1);
-        }
-    }
+    bits.extend(
+        data.iter()
+            .flat_map(|&byte| (0..8).rev().map(move |i| (byte >> i) & 1 == 1)),
+    );
 
-    // Terminator (up to 4 zero bits)
-    let remaining = total_data_codewords * 8 - bits.len();
-    let term_len = remaining.min(4);
-    for _ in 0..term_len {
-        bits.push(false);
-    }
+    // Terminator. Every capacity leaves room for all four bits, and they end
+    // the stream on a byte: 4 + 8 or 16 + 8 per byte of data + 4.
+    bits.extend([false; 4]);
 
-    // Pad to byte boundary
-    while bits.len() % 8 != 0 {
-        bits.push(false);
-    }
-
-    // Convert bits to bytes
-    let mut codewords: Vec<u8> = Vec::new();
-    for chunk in bits.chunks(8) {
-        let mut byte = 0u8;
-        for (i, &bit) in chunk.iter().enumerate() {
-            if bit {
-                byte |= 1 << (7 - i);
-            }
-        }
-        codewords.push(byte);
-    }
+    let mut codewords: Vec<u8> = bits
+        .chunks(8)
+        .map(|byte| byte.iter().fold(0, |value, &bit| value * 2 + u8::from(bit)))
+        .collect();
 
     // Pad with alternating 0xEC, 0x11
-    let pad_bytes = [0xEC, 0x11];
-    let mut pad_idx = 0;
-    while codewords.len() < total_data_codewords {
-        codewords.push(pad_bytes[pad_idx % 2]);
-        pad_idx += 1;
-    }
+    let missing = data_codeword_count(version, ec) - codewords.len();
+    codewords.extend([0xEC, 0x11].into_iter().cycle().take(missing));
 
     Some((version, codewords))
 }
 
 /// Interleave data and EC blocks per QR spec.
 pub(crate) fn interleave(version: usize, ec: EcLevel, data_codewords: &[u8]) -> Vec<u8> {
-    let ec_entry = &EC_TABLE[version - 1][ec.index()];
-    let ec_per_block = ec_entry.0;
-    let block_spec = ec_entry.1;
+    let (ec_per_block, groups) = EC_TABLE[version - 1][ec.index()];
 
     // Split data into blocks
-    let mut blocks_data: Vec<Vec<u8>> = Vec::new();
-    let mut offset = 0;
-    for &(count, dcw) in block_spec {
+    let mut blocks_data = Vec::new();
+    let mut rest = data_codewords;
+    for &(count, length) in groups {
         for _ in 0..count {
-            blocks_data.push(data_codewords[offset..offset + dcw].to_vec());
-            offset += dcw;
+            let (block, after) = rest.split_at(length);
+            blocks_data.push(block);
+            rest = after;
         }
     }
 
     // Generate EC for each block
-    let mut blocks_ec: Vec<Vec<u8>> = Vec::new();
-    for block in &blocks_data {
-        blocks_ec.push(ec::rs_encode(block, ec_per_block));
-    }
+    let blocks_ec: Vec<Vec<u8>> = blocks_data
+        .iter()
+        .map(|block| ec::rs_encode(block, ec_per_block))
+        .collect();
 
-    // Interleave data codewords
-    let max_data = blocks_data.iter().map(|b| b.len()).max().unwrap_or(0);
-    let mut result: Vec<u8> = Vec::new();
-    for i in 0..max_data {
-        for block in &blocks_data {
-            if i < block.len() {
-                result.push(block[i]);
-            }
-        }
-    }
-
-    // Interleave EC codewords
-    for i in 0..ec_per_block {
-        for block in &blocks_ec {
-            if i < block.len() {
-                result.push(block[i]);
-            }
-        }
-    }
-
+    let mut result = by_column(&blocks_data);
+    result.extend(by_column(&blocks_ec));
     result
+}
+
+/// Each block's first byte, then each block's second, and so on. A shorter
+/// block drops out once it is used up.
+fn by_column(blocks: &[impl AsRef<[u8]>]) -> Vec<u8> {
+    let longest = blocks.iter().map(|block| block.as_ref().len()).max();
+    (0..longest.unwrap_or(0))
+        .flat_map(|i| blocks.iter().filter_map(move |block| block.as_ref().get(i)))
+        .copied()
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const LEVELS: [EcLevel; 4] = [EcLevel::L, EcLevel::M, EcLevel::Q, EcLevel::H];
+
+    #[test]
+    fn levels_parse_in_either_case() {
+        for (name, level) in ["L", "M", "Q", "H"].into_iter().zip(LEVELS) {
+            assert_eq!(EcLevel::parse(name), Some(level));
+            assert_eq!(EcLevel::parse(&name.to_lowercase()), Some(level));
+        }
+        for name in ["", "X", "LL", "medium", "m "] {
+            assert_eq!(EcLevel::parse(name), None, "{name:?}");
+        }
+    }
 
     #[test]
     fn version_selection_small() {
@@ -497,11 +199,101 @@ mod tests {
     }
 
     #[test]
+    fn a_version_takes_up_to_its_capacity() {
+        assert_eq!(select_version(0, EcLevel::L), Some(1));
+        assert_eq!(select_version(17, EcLevel::L), Some(1));
+        assert_eq!(select_version(18, EcLevel::L), Some(2));
+        assert_eq!(select_version(2953, EcLevel::L), Some(40));
+        assert_eq!(select_version(2954, EcLevel::L), None);
+        assert_eq!(select_version(1274, EcLevel::H), None);
+    }
+
+    #[test]
+    fn each_capacity_is_what_its_data_codewords_hold() {
+        for version in 1..=40 {
+            for level in LEVELS {
+                let count_bits = if version <= 9 { 8 } else { 16 };
+                let bits = data_codeword_count(version, level) * 8;
+                assert_eq!(
+                    BYTE_CAPACITY[version - 1][level.index()],
+                    (bits - 4 - count_bits) / 8,
+                    "version {version} {level:?}"
+                );
+            }
+        }
+    }
+
+    /// The blocks of each row add up to what the symbol has room for: its
+    /// modules, less the function patterns (ISO/IEC 18004 table 1).
+    #[test]
+    fn each_row_of_blocks_fills_its_symbol() {
+        for version in 1..=40 {
+            let mut room = (16 * version + 128) * version + 64;
+            if version >= 2 {
+                let alignments = version / 7 + 2;
+                room -= (25 * alignments - 10) * alignments - 55;
+            }
+            if version >= 7 {
+                room -= 36;
+            }
+            for level in LEVELS {
+                let (ec_per_block, groups) = EC_TABLE[version - 1][level.index()];
+                let blocks: usize = groups.iter().map(|&(count, _)| count).sum();
+                assert_eq!(
+                    data_codeword_count(version, level) + ec_per_block * blocks,
+                    room / 8,
+                    "version {version} {level:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn encode_data_hello_v1m() {
         let (version, codewords) = encode_data(b"Hello", EcLevel::M).unwrap();
         assert_eq!(version, 1);
-        assert_eq!(codewords.len(), 16); // V1-M has 16 data codewords
-        assert_eq!(codewords[0], 0x40); // Mode indicator 0100 + high nibble of count 0000
-        assert_eq!(codewords[1], 0x54); // low nibble of count (5=0101) + first nibble of 'H' (0100)
+        // Mode 0100, count 5, "Hello", four zero bits, then EC and 11 in turn.
+        assert_eq!(
+            codewords,
+            [
+                0x40, 0x54, 0x86, 0x56, 0xC6, 0xC6, 0xF0, 0xEC, 0x11, 0xEC, 0x11, 0xEC, 0x11, 0xEC,
+                0x11, 0xEC,
+            ]
+        );
+    }
+
+    #[test]
+    fn the_count_takes_16_bits_from_version_10() {
+        let (version, codewords) = encode_data(&[b'a'; 180], EcLevel::M).unwrap();
+        assert_eq!(version, 9);
+        assert_eq!(codewords[..3], [0x4B, 0x46, 0x16]);
+
+        let (version, codewords) = encode_data(&[b'a'; 200], EcLevel::M).unwrap();
+        assert_eq!(version, 10);
+        assert_eq!(codewords[..4], [0x40, 0x0C, 0x86, 0x16]);
+    }
+
+    #[test]
+    fn data_past_the_largest_version_is_refused() {
+        assert_eq!(encode_data(&[0; 1274], EcLevel::H), None);
+    }
+
+    #[test]
+    fn interleave_takes_one_byte_of_each_block_in_turn() {
+        // Version 5 Q: two blocks of 15, then two of 16, with 18 EC each.
+        let data: Vec<u8> = (0..62).collect();
+        let blocks = [&data[..15], &data[15..30], &data[30..46], &data[46..]];
+
+        let mut expected = Vec::new();
+        for i in 0..15 {
+            expected.extend(blocks.map(|block| block[i]));
+        }
+        expected.extend([blocks[2][15], blocks[3][15]]);
+        let corrections = blocks.map(|block| ec::rs_encode(block, 18));
+        for i in 0..18 {
+            expected.extend(corrections.iter().map(|correction| correction[i]));
+        }
+
+        assert_eq!(interleave(5, EcLevel::Q, &data), expected);
     }
 }
