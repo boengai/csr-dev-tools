@@ -84,9 +84,9 @@ const loadsOf = (name, code) => {
     if (node.source && node.exportKind !== 'type') loads.reexports.push(node.source.value)
   }
   // Each `import.meta.url` in the file, and each `new URL` with a base: one is
-  // module-relative when its base holds one of the former. Text
-  // that only spells it, in a string, is no such node. A computed key may be
-  // `url`, so it counts too.
+  // module-relative when its base holds one of the former. Text that only spells
+  // it, in a string, is no such node. A computed key may be `url`, so it counts
+  // too.
   const moduleUrls = []
   const basedUrls = []
   new Visitor({
