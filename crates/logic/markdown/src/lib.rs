@@ -1,5 +1,3 @@
-use wasm_bindgen::prelude::*;
-
 mod block;
 mod emit;
 mod html_parse;
@@ -10,13 +8,11 @@ mod inline;
 pub use block::parse_blocks;
 pub use emit::blocks_to_html;
 
-#[wasm_bindgen]
 pub fn markdown_to_html(md: &str) -> String {
     let blocks = block::parse_blocks(md);
     emit::blocks_to_html(&blocks)
 }
 
-#[wasm_bindgen]
 pub fn html_to_markdown(html: &str) -> String {
     html_to_md::convert(html)
 }
