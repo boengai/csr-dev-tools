@@ -185,11 +185,13 @@ jobs:
       - name: Stylesheet is what Tailwind builds now
         if: ${{ !cancelled() }}
         run: |
-          crates/gates/scripts/stylesheet.sh
-          # `git status`, not `git diff`: a stylesheet the PR deleted comes back untracked.
-          if [[ -n "$(git status --porcelain -- crates/ui/assets/stylesheet.css)" ]]; then
-            git diff crates/ui/assets/stylesheet.css
-            echo "::error file=crates/ui/assets/stylesheet.css::stylesheet.css is stale: run crates/gates/scripts/stylesheet.sh and commit it"
+          # Built beside the checkout, not over it, so the build, byte check and
+          # CSP run below judge the committed stylesheet. A deleted one fails too.
+          committed=crates/ui/assets/stylesheet.css
+          crates/gates/scripts/stylesheet.sh crates/ui/input.css "$RUNNER_TEMP/stylesheet.css"
+          if ! cmp -s "$RUNNER_TEMP/stylesheet.css" "$committed"; then
+            diff -u "$committed" "$RUNNER_TEMP/stylesheet.css" || true
+            echo "::error file=$committed::stylesheet.css is stale: run crates/gates/scripts/stylesheet.sh and commit it"
             exit 1
           fi
       - name: Stylesheet fixture fails

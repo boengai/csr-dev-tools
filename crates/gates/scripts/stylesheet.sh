@@ -41,9 +41,13 @@ target="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$target" = /* ]] || target="$PWD/$target"
 bin="$target/tailwindcss-$VERSION/$asset"
 if [[ ! -x "$bin" ]]; then
+  # Downloaded beside it and renamed into place, so a run sharing the cache
+  # never reads a half-written binary.
   mkdir -p "$(dirname "$bin")"
-  curl -fsSL -o "$bin" "https://github.com/tailwindlabs/tailwindcss/releases/download/v$VERSION/$asset"
-  chmod +x "$bin"
+  partial="$bin.$$"
+  curl -fsSL -o "$partial" "https://github.com/tailwindlabs/tailwindcss/releases/download/v$VERSION/$asset"
+  chmod +x "$partial"
+  mv -f "$partial" "$bin"
 fi
 if command -v sha256sum >/dev/null; then
   actual=$(sha256sum "$bin" | cut -d' ' -f1)
