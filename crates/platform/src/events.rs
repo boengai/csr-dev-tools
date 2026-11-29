@@ -52,7 +52,9 @@ impl Drop for Listener {
 }
 
 /// Calls `handler` when a CSS transition on the element itself ends. Ends
-/// of transitions on its children, which bubble up, are ignored. A
+/// of transitions on its children, which bubble up, and on its
+/// pseudo-elements such as a dialog's `::backdrop`, which fire on the
+/// element too, are ignored. A
 /// transition that never runs (reduced motion, no change) fires nothing,
 /// so pair this with a [`Timeout`](crate::timers::Timeout) (ADR-0034 §8).
 pub fn on_transition_end(
@@ -63,7 +65,11 @@ pub fn on_transition_end(
     {
         let own: web_sys::EventTarget = element.element().clone().into();
         Listener::add(element, "transitionend", move |event| {
-            if event.target().is_some_and(|target| target == own) {
+            use wasm_bindgen::JsCast;
+            let on_own_box = event
+                .dyn_ref::<web_sys::TransitionEvent>()
+                .is_some_and(|transition| transition.pseudo_element().is_empty());
+            if on_own_box && event.target().is_some_and(|target| target == own) {
                 handler();
             }
         })

@@ -51,13 +51,17 @@ mod body_overflow {
 
     use crate::Error;
 
+    /// The longhands are saved one by one: the `overflow` shorthand reads
+    /// empty when only one axis is set, and carries no `!important`.
+    const LONGHANDS: [&str; 2] = ["overflow-x", "overflow-y"];
+
+    /// A longhand's inline value and priority before the first lock.
+    type Saved = [(String, String); 2];
+
     thread_local! {
         pub(super) static LOCKS_HELD: Cell<u32> = const { Cell::new(0) };
-        /// `<body>`'s own inline `overflow` before the first lock.
-        static OVERFLOW_BEFORE: RefCell<String> = const { RefCell::new(String::new()) };
+        static OVERFLOW_BEFORE: RefCell<Saved> = RefCell::new(Default::default());
     }
-
-    const OVERFLOW: &str = "overflow";
 
     fn body_style() -> Result<web_sys::CssStyleDeclaration, Error> {
         use web_sys::HtmlElement;
@@ -70,11 +74,15 @@ mod body_overflow {
 
     pub(super) fn lock() -> Result<(), Error> {
         let style = body_style()?;
-        let before = style
-            .get_property_value(OVERFLOW)
-            .map_err(Error::thrown("CSSStyleDeclaration.getPropertyValue"))?;
+        let mut before = Saved::default();
+        for (property, saved) in LONGHANDS.iter().zip(&mut before) {
+            let value = style
+                .get_property_value(property)
+                .map_err(Error::thrown("CSSStyleDeclaration.getPropertyValue"))?;
+            *saved = (value, style.get_property_priority(property));
+        }
         style
-            .set_property(OVERFLOW, "hidden")
+            .set_property("overflow", "hidden")
             .map_err(Error::thrown("CSSStyleDeclaration.setProperty"))?;
         OVERFLOW_BEFORE.replace(before);
         Ok(())
@@ -83,14 +91,16 @@ mod body_overflow {
     pub(super) fn unlock() -> Result<(), Error> {
         let style = body_style()?;
         let before = OVERFLOW_BEFORE.take();
-        if before.is_empty() {
-            style
-                .remove_property(OVERFLOW)
-                .map_err(Error::thrown("CSSStyleDeclaration.removeProperty"))?;
-        } else {
-            style
-                .set_property(OVERFLOW, &before)
-                .map_err(Error::thrown("CSSStyleDeclaration.setProperty"))?;
+        for (property, (value, priority)) in LONGHANDS.iter().zip(&before) {
+            if value.is_empty() {
+                style
+                    .remove_property(property)
+                    .map_err(Error::thrown("CSSStyleDeclaration.removeProperty"))?;
+            } else {
+                style
+                    .set_property_with_priority(property, value, priority)
+                    .map_err(Error::thrown("CSSStyleDeclaration.setProperty"))?;
+            }
         }
         Ok(())
     }
