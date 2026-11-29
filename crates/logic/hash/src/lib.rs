@@ -55,10 +55,7 @@ mod tests {
                 "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
                 "d174ab98d277d9f5a5611c2c9f419d9f",
             ),
-            (
-                &"1234567890".repeat(8),
-                "57edf4a22be3c955ac49da2e2107b67a",
-            ),
+            (&"1234567890".repeat(8), "57edf4a22be3c955ac49da2e2107b67a"),
         ];
         for (input, digest) in cases {
             assert_eq!(md5(input), digest, "{input}");
