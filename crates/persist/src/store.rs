@@ -10,8 +10,9 @@ pub trait Store {
     fn remove(&self, key: &str);
 }
 
-/// Storage refused a write: it is full or unavailable. The value in memory
-/// stays the one in use (ADR-0032 decision 7).
+/// Nothing was written: storage refused it, being full or unavailable, or the
+/// value has no JSON. The value in memory stays the one in use (ADR-0032
+/// decision 7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WriteFailed;
 

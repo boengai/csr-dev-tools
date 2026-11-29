@@ -2,7 +2,8 @@
 //! fields the type does not name (ADR-0032 decision 1).
 
 use persist::{MemoryStore, Saved, Store, WriteFailed};
-use serde::{Deserialize, Serialize};
+use serde::ser::Error;
+use serde::{Deserialize, Serialize, Serializer};
 
 #[derive(Serialize, Deserialize)]
 struct Bag {
@@ -184,4 +185,70 @@ fn a_zustand_store_at_another_version_takes_the_default_and_a_matching_one_is_re
     assert_eq!(at(r#""2""#), "a");
     assert_eq!(at("2"), "");
     assert_eq!(at("4"), "");
+}
+
+/// A number with no JSON at 13: its type refuses to serialize it.
+#[derive(Clone, Copy, Deserialize)]
+struct Fussy(u8);
+
+impl Serialize for Fussy {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.0 == 13 {
+            return Err(S::Error::custom("13 has no JSON"));
+        }
+        serializer.serialize_u8(self.0)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct Picky {
+    n: Fussy,
+}
+
+impl Default for Picky {
+    fn default() -> Self {
+        Self { n: Fussy(0) }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct Unwritable {
+    n: Fussy,
+}
+
+impl Default for Unwritable {
+    fn default() -> Self {
+        Self { n: Fussy(13) }
+    }
+}
+
+#[test]
+fn a_value_with_no_json_is_not_written_over_the_stored_one() {
+    let raw = r#"{"later":1,"n":2}"#;
+    let store: MemoryStore = [("k", raw)].into_iter().collect();
+    let (mut saved, mut picky) = Saved::<Picky>::read(&store, "k");
+    picky.n = Fussy(13);
+    assert_eq!(saved.write(&store, &picky), Err(WriteFailed));
+    assert_eq!(text(&store), raw);
+    picky.n = Fussy(3);
+    assert_eq!(saved.write(&store, &picky), Ok(()));
+    assert_eq!(text(&store), r#"{"later":1,"n":3}"#);
+}
+
+#[test]
+fn a_reset_to_a_default_with_no_json_writes_nothing() {
+    let raw = r#"{"later":1,"n":2}"#;
+    let store: MemoryStore = [("k", raw)].into_iter().collect();
+    let (mut saved, _) = Saved::<Unwritable>::read(&store, "k");
+    assert_eq!(saved.reset(&store), Err(WriteFailed));
+    assert_eq!(text(&store), raw);
+}
+
+#[test]
+fn a_restored_value_with_no_json_keeps_the_unnamed_fields_for_the_next_write() {
+    let store: MemoryStore = [("k", r#"{"later":1,"n":13}"#)].into_iter().collect();
+    let (mut saved, mut picky) = Saved::<Picky>::read(&store, "k");
+    picky.n = Fussy(3);
+    assert_eq!(saved.write(&store, &picky), Ok(()));
+    assert_eq!(text(&store), r#"{"later":1,"n":3}"#);
 }

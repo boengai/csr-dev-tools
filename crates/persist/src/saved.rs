@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::envelope::Envelope;
 use crate::json;
@@ -56,14 +56,16 @@ impl<T: Serialize + DeserializeOwned + Default> Saved<T> {
             key: key.to_owned(),
             envelope,
             stored,
-            typed: serialized(&value),
+            // With no JSON to compare with, every field of the next write
+            // counts as changed, and the unnamed ones still stay.
+            typed: serialized(&value).unwrap_or_else(|_| Value::Object(Map::new())),
             value: PhantomData,
         };
         (saved, value)
     }
 
     pub fn write(&mut self, store: &dyn Store, value: &T) -> Result<(), WriteFailed> {
-        let now = serialized(value);
+        let now = serialized(value)?;
         self.stored = rebase(self.stored.take(), &self.typed, now.clone());
         self.typed = now;
         self.put(store)
@@ -71,7 +73,7 @@ impl<T: Serialize + DeserializeOwned + Default> Saved<T> {
 
     /// Saves `T::default()` alone, as a Tool's Reset does: unnamed fields go.
     pub fn reset(&mut self, store: &dyn Store) -> Result<(), WriteFailed> {
-        self.typed = serialized(&T::default());
+        self.typed = serialized(&T::default())?;
         self.stored = self.typed.clone();
         self.put(store)
     }
@@ -86,8 +88,8 @@ impl<T: Serialize + DeserializeOwned + Default> Saved<T> {
     }
 }
 
-/// `value` as JSON. A fields struct always serializes; one that did not would
-/// be saved as `null` and read back as its default.
-fn serialized(value: &impl Serialize) -> Value {
-    serde_json::to_value(value).unwrap_or_default()
+/// `value` as JSON. One that has none is never written: there is nothing to
+/// put over what storage holds.
+fn serialized(value: &impl Serialize) -> Result<Value, WriteFailed> {
+    serde_json::to_value(value).map_err(|_| WriteFailed)
 }
