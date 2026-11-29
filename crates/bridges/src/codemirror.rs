@@ -5,6 +5,15 @@
 //! [`mount`] draws an editor into an element of the page, and the [`Editor`]
 //! it returns removes it when dropped. The caller draws what is around the
 //! editor: the disabled styling and the test id.
+//!
+//! The bridge's theme reads these variables of `src/index.css`. Keep this list:
+//! Tailwind writes a variable into the Dioxus stylesheet only when a file it
+//! scans names it, and it scans no TypeScript. A test below checks the result.
+//! `var(--color-gray-200)`, `var(--color-gray-300)`, `var(--color-gray-400)`,
+//! `var(--color-gray-500)`, `var(--color-gray-600)`, `var(--color-gray-700)`,
+//! `var(--color-gray-800)`, `var(--color-gray-950)`, `var(--color-info)`,
+//! `var(--color-primary)`, `var(--color-primary-light)`,
+//! `var(--color-success)`, `var(--color-warning)`, `var(--radius-sm)`.
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
@@ -236,5 +245,24 @@ mod tests {
                 ("minHeight", Entry::Text("96px")),
             ]
         );
+    }
+
+    /// A variable the editor's theme reads and the stylesheet lacks would
+    /// leave that rule without a value: no border, or no caret colour.
+    #[test]
+    fn the_stylesheet_defines_each_variable_the_editor_s_theme_reads() {
+        let theme = include_str!("../js/src/codemirror-theme.ts");
+        let stylesheet = include_str!("../../ui/assets/stylesheet.css");
+        let read: Vec<&str> = theme
+            .split("var(")
+            .skip(1)
+            .filter_map(|after| after.split_once(')').map(|(name, _)| name))
+            .collect();
+        assert!(!read.is_empty(), "the theme file reads no variable");
+        let missing: Vec<&&str> = read
+            .iter()
+            .filter(|name| !stylesheet.contains(&format!("{name}:")))
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
     }
 }

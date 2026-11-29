@@ -25,13 +25,24 @@
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial,
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --font-mono: "Space Mono", monospace;
+    --radius-sm: 4px;
     --default-transition-duration: .15s;
     --default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);
     --default-font-family: var(--font-sans);
     --default-mono-font-family: var(--font-mono);
+    --color-primary: oklch(55% .22 310);
+    --color-primary-light: oklch(65% .18 310);
     --color-gray-200: oklch(85% .008 270);
+    --color-gray-300: oklch(75% .008 270);
+    --color-gray-400: oklch(65% .008 270);
+    --color-gray-500: oklch(55% .008 270);
+    --color-gray-600: oklch(45% .008 270);
+    --color-gray-700: oklch(35% .008 270);
     --color-gray-800: oklch(25% .008 270);
     --color-gray-950: oklch(8% .008 270);
+    --color-info: oklch(60% .15 240);
+    --color-warning: oklch(75% .15 85);
+    --color-success: oklch(65% .18 165);
     --text-body: 1rem;
     --text-body--line-height: 1.5rem;
     --text-body--letter-spacing: .025em;

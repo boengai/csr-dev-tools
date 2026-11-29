@@ -6,7 +6,8 @@
 //! URL, and the caller hands that URL to the facade.
 //!
 //! On the host target no bridge can load, so `ui` and Tools build and run
-//! native tests. Browser behaviour is checked by the Playwright suites.
+//! native tests. Browser behaviour is for the Playwright suites, which reach a
+//! bridge through the first Tool that uses it.
 
 pub mod codemirror;
 mod error;
