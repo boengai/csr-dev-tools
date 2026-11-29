@@ -508,6 +508,10 @@ are already CSS and carry over unchanged.
     the sheet;
   - that moving the toast list into the toast host loses no
     announcement;
+  - in the Typst worker's PR
+    ([#213](https://github.com/boengai/csr-dev-tools/issues/213)), that
+    its own wasm output has no `<style>` and no `style` attribute (see
+    [the amendment](#amendment-2026-11-29-the-typst-preview));
   - that the modal frame can cancel the dialog's `cancel` event to run its
     exit on Escape, and copes with a native `close` that arrives before
     the timeout.
@@ -587,5 +591,9 @@ and Dioxus output stay the same.
 - a bundled font gains a colour or bitmap table (emoji fonts do).
 
 Only Chrome ran the probe, and the build was native, not the wasm worker.
-The Typst worker's PR ([#213](https://github.com/boengai/csr-dev-tools/issues/213))
-checks the worker's own output.
+The CSP fixture cannot catch a style that creeps in later, because
+`style-src` still allows `'unsafe-inline'`. So the Typst worker's PR
+([#213](https://github.com/boengai/csr-dev-tools/issues/213)) adds a test
+over the worker's own wasm output: no `<style`, `style=`, `<script`,
+`<foreignObject` or `on*=` in any page. That test, not the CSP journey,
+keeps this decision true across Typst upgrades.
