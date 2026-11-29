@@ -14,6 +14,8 @@ pub fn convert_color(source: &str, source_format: &str) -> Result<JsValue, JsErr
 
     let obj = js_sys::Object::new();
     for (key, value) in entries(result) {
+        // Keep `{e:?}`: formatting the `JsValue` keeps `debugString` in
+        // `color.js`, so the glue stays as React has had it.
         js_sys::Reflect::set(&obj, &key.into(), &value.into())
             .map_err(|e| JsError::new(&format!("Failed to convert color: {e:?}")))?;
     }
