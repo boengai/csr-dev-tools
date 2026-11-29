@@ -1,8 +1,10 @@
 //! Locking page scroll while a modal is open (ADR-0034 §3).
 //!
-//! The lock sets `overflow: hidden` on `<body>` through the CSSOM, which the
-//! CSP allows (ADR-0034 §11). No scrollbar gap is made up for: `#root` fills
-//! the viewport with `overflow: hidden`, so the page has no scrollbar.
+//! The lock sets `overflow: hidden` on `<html>` through the CSSOM, which
+//! the CSP allows (ADR-0034 §11). The root element always controls the
+//! viewport; `<body>`'s overflow reaches it only while `<html>` has none.
+//! No scrollbar gap is made up for: `#root` fills the viewport with
+//! `overflow: hidden`, so the page has no scrollbar.
 
 use crate::Error;
 
@@ -19,11 +21,11 @@ impl ScrollLock {
     pub fn acquire() -> Result<Self, Error> {
         #[cfg(target_arch = "wasm32")]
         {
-            let held = body_overflow::LOCKS_HELD.get();
+            let held = root_overflow::LOCKS_HELD.get();
             if held == 0 {
-                body_overflow::lock()?;
+                root_overflow::lock()?;
             }
-            body_overflow::LOCKS_HELD.set(held + 1);
+            root_overflow::LOCKS_HELD.set(held + 1);
             Ok(Self { _private: () })
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -36,17 +38,17 @@ impl ScrollLock {
 #[cfg(target_arch = "wasm32")]
 impl Drop for ScrollLock {
     fn drop(&mut self) {
-        let held = body_overflow::LOCKS_HELD.get().saturating_sub(1);
-        body_overflow::LOCKS_HELD.set(held);
+        let held = root_overflow::LOCKS_HELD.get().saturating_sub(1);
+        root_overflow::LOCKS_HELD.set(held);
         if held == 0 {
             // Nothing to report to: the modal is already gone.
-            drop(body_overflow::unlock());
+            drop(root_overflow::unlock());
         }
     }
 }
 
 #[cfg(target_arch = "wasm32")]
-mod body_overflow {
+mod root_overflow {
     use std::cell::{Cell, RefCell};
 
     use crate::Error;
@@ -63,17 +65,17 @@ mod body_overflow {
         static OVERFLOW_BEFORE: RefCell<Saved> = RefCell::new(Default::default());
     }
 
-    fn body_style() -> Result<web_sys::CssStyleDeclaration, Error> {
-        use web_sys::HtmlElement;
+    fn root_style() -> Result<web_sys::CssStyleDeclaration, Error> {
+        use wasm_bindgen::JsCast;
         crate::globals::document()?
-            .body()
-            .as_ref()
-            .map(HtmlElement::style)
+            .document_element()
+            .and_then(|root| root.dyn_into::<web_sys::HtmlElement>().ok())
+            .map(|root| root.style())
             .ok_or(Error::Unsupported)
     }
 
     pub(super) fn lock() -> Result<(), Error> {
-        let style = body_style()?;
+        let style = root_style()?;
         let mut before = Saved::default();
         for (property, saved) in LONGHANDS.iter().zip(&mut before) {
             let value = style
@@ -89,7 +91,7 @@ mod body_overflow {
     }
 
     pub(super) fn unlock() -> Result<(), Error> {
-        let style = body_style()?;
+        let style = root_style()?;
         let before = OVERFLOW_BEFORE.take();
         for (property, (value, priority)) in LONGHANDS.iter().zip(&before) {
             if value.is_empty() {

@@ -4,7 +4,7 @@ use std::fmt;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     /// There is no browser to call: the host target, or a page with no
-    /// `window`, `document` or `<body>`, or a renderer other than the web.
+    /// `window`, `document` or root element, or a renderer other than the web.
     Unsupported,
     /// The element is not the kind the call works on, for example
     /// `show_modal` on something other than a `<dialog>`.
