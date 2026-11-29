@@ -668,7 +668,9 @@ On `main`, transformers.js fetches `Xenova/modnet` from Hugging Face's
 - **There is no fallback to Hugging Face.** If our copy fails to load or
   parse, the Tool shows an error. The worker does not re-hash the model,
   because it is served from our origin under a content-hashed name, and
-  corrupt bytes already fail tract's parse.
+  corrupt bytes already fail tract's parse. A check in the worker would
+  not stop altered weights either: whoever can change our origin's
+  responses can change the worker that runs the check.
 - **Caching:**
   - The worker keeps the model in Cache Storage, keyed by its
     content-hashed URL, and deletes older model entries when it stores a
