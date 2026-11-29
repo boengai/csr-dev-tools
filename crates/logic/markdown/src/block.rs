@@ -1,6 +1,11 @@
-/// Block-level AST nodes for markdown.
+//! The block level of Markdown.
+
+mod code;
+mod list;
+mod quoted;
+
 #[derive(Debug, Clone, PartialEq)]
-pub enum Block {
+pub(crate) enum Block {
     Heading {
         level: u8,
         content: String,
@@ -8,7 +13,7 @@ pub enum Block {
     Paragraph {
         content: String,
     },
-    CodeBlock {
+    Code {
         language: String,
         content: String,
     },
@@ -23,7 +28,7 @@ pub enum Block {
         items: Vec<ListItem>,
     },
     ThematicBreak,
-    HtmlBlock {
+    RawHtml {
         content: String,
     },
     Table {
@@ -33,563 +38,227 @@ pub enum Block {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ListItem {
-    pub checked: Option<bool>,
-    pub content: String,
-    pub children: Vec<Block>,
+pub(crate) struct ListItem {
+    pub(crate) checked: Option<bool>,
+    pub(crate) content: String,
 }
 
-/// Parse markdown text into a sequence of block-level AST nodes.
-pub fn parse_blocks(input: &str) -> Vec<Block> {
-    let mut blocks: Vec<Block> = Vec::new();
+/// Parses Markdown into its blocks.
+pub(crate) fn parse_blocks(input: &str) -> Vec<Block> {
     let lines: Vec<&str> = input.lines().collect();
-    let len = lines.len();
-    let mut i = 0;
-
-    while i < len {
-        let line = lines[i];
-
-        // Blank lines — skip
-        if line.trim().is_empty() {
-            i += 1;
+    let mut rest = lines.as_slice();
+    let mut blocks = Vec::new();
+    while let Some((first, tail)) = rest.split_first() {
+        if first.trim().is_empty() {
+            rest = tail;
             continue;
         }
-
-        // Fenced code block (``` or ~~~)
-        if let Some(fence) = detect_fence(line) {
-            let (block, next) = parse_fenced_code(&lines, i, &fence);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Thematic break (must check before list items since `---` could look like a list)
-        if is_thematic_break(line) {
-            blocks.push(Block::ThematicBreak);
-            i += 1;
-            continue;
-        }
-
-        // ATX heading
-        if let Some(block) = parse_atx_heading(line) {
-            blocks.push(block);
-            i += 1;
-            continue;
-        }
-
-        // Blockquote
-        if line.trim_start().starts_with("> ") || line.trim_start() == ">" {
-            let (block, next) = parse_blockquote(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // HTML block
-        if is_html_block_start(line) {
-            let (block, next) = parse_html_block(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Table (check if current line + next line form a table)
-        if i + 1 < len && is_table_separator(lines[i + 1]) {
-            let (block, next) = parse_table(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Ordered list
-        if is_ordered_list_marker(line) {
-            let (block, next) = parse_ordered_list(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Unordered list
-        if is_unordered_list_marker(line) {
-            let (block, next) = parse_unordered_list(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Indented code block (4 spaces or 1 tab)
-        if line.starts_with("    ") || line.starts_with('\t') {
-            let (block, next) = parse_indented_code(&lines, i);
-            blocks.push(block);
-            i = next;
-            continue;
-        }
-
-        // Paragraph (default)
-        let (block, next) = parse_paragraph(&lines, i);
+        let (block, after) = next_block(first, rest);
         blocks.push(block);
-        i = next;
+        rest = after;
     }
-
     blocks
 }
 
-fn detect_fence(line: &str) -> Option<FenceInfo> {
-    let trimmed = line.trim_start();
-    let indent = line.len() - trimmed.len();
-    if indent > 3 {
-        return None;
+/// The block that starts on `first`, the first of `lines`, and the lines after
+/// it. The order of the checks decides what an ambiguous line is.
+fn next_block<'a>(first: &str, lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
+    let one_line = |block| (block, lines.get(1..).unwrap_or_default());
+    if let Some(fence) = code::detect_fence(first) {
+        return code::parse_fenced(lines, &fence);
     }
-    let fence_char = trimmed.chars().next()?;
-    if fence_char != '`' && fence_char != '~' {
-        return None;
+    // Before the lists, since `- - -` would also start one.
+    if is_thematic_break(first) {
+        return one_line(Block::ThematicBreak);
     }
-    let fence_len = trimmed.chars().take_while(|&c| c == fence_char).count();
-    if fence_len < 3 {
-        return None;
+    if let Some(heading) = parse_atx_heading(first) {
+        return one_line(heading);
     }
-    let info = trimmed[fence_len..].trim().to_string();
-    Some(FenceInfo {
-        character: fence_char,
-        count: fence_len,
-        language: info,
-    })
+    if quoted::is_blockquote_start(first) {
+        return quoted::parse_blockquote(lines);
+    }
+    if is_html_block_start(first) {
+        return parse_html_block(lines);
+    }
+    if lines
+        .get(1)
+        .is_some_and(|next| quoted::is_table_separator(next))
+    {
+        return quoted::parse_table(lines);
+    }
+    if list::ordered_item(first).is_some() {
+        return list::parse_ordered(lines);
+    }
+    if list::unordered_item(first).is_some() {
+        return list::parse_unordered(lines);
+    }
+    if code::indented_line(first).is_some() {
+        return code::parse_indented(lines);
+    }
+    parse_paragraph(lines)
 }
 
-struct FenceInfo {
-    character: char,
-    count: usize,
-    language: String,
-}
-
-fn parse_fenced_code(lines: &[&str], start: usize, opening: &FenceInfo) -> (Block, usize) {
-    let mut content_lines: Vec<&str> = Vec::new();
-    let mut i = start + 1;
-    while i < lines.len() {
-        let line = lines[i];
-        let trimmed = line.trim_start();
-        // Closing fence: same char, at least as many, no info string
-        if trimmed.starts_with(&String::from(opening.character).repeat(opening.count))
-            && trimmed.trim_end().chars().all(|c| c == opening.character)
-        {
-            i += 1;
-            break;
-        }
-        content_lines.push(line);
-        i += 1;
-    }
-    let content = content_lines.join("\n");
-    (
-        Block::CodeBlock {
-            language: opening.language.clone(),
-            content,
-        },
-        i,
-    )
+/// Splits `lines` after the first one and every following line that comes
+/// before the first one that `ends` the block.
+fn split_block<'a>(
+    lines: &'a [&'a str],
+    ends: impl Fn(&str) -> bool,
+) -> (&'a [&'a str], &'a [&'a str]) {
+    let tail = lines.get(1..).unwrap_or_default();
+    let more = tail.iter().position(|line| ends(line));
+    let rest = more.map_or(Default::default(), |at| tail.get(at..).unwrap_or_default());
+    let block = lines.get(..lines.len() - rest.len()).unwrap_or(lines);
+    (block, rest)
 }
 
 fn is_thematic_break(line: &str) -> bool {
     let trimmed = line.trim();
-    if trimmed.len() < 3 {
+    let Some(mark @ ('-' | '*' | '_')) = trimmed.chars().next() else {
         return false;
-    }
-    let first = trimmed.chars().next().unwrap();
-    if first != '-' && first != '*' && first != '_' {
-        return false;
-    }
-    trimmed.chars().all(|c| c == first || c == ' ')
-        && trimmed.chars().filter(|&c| c == first).count() >= 3
+    };
+    trimmed.chars().all(|c| c == mark || c == ' ')
+        && trimmed.chars().filter(|&c| c == mark).count() >= 3
 }
 
 fn parse_atx_heading(line: &str) -> Option<Block> {
     let trimmed = line.trim_start();
-    if !trimmed.starts_with('#') {
-        return None;
-    }
-    let level = trimmed.chars().take_while(|&c| c == '#').count();
-    if level > 6 {
-        return None;
-    }
-    let rest = &trimmed[level..];
-    // Must be followed by a space or be empty
-    if !rest.is_empty() && !rest.starts_with(' ') {
+    let rest = trimmed.trim_start_matches('#');
+    let level = u8::try_from(trimmed.len() - rest.len()).ok()?;
+    // The marks must be followed by a space, or end the line.
+    if !(1..=6).contains(&level) || !(rest.is_empty() || rest.starts_with(' ')) {
         return None;
     }
     let content = rest.trim().trim_end_matches('#').trim().to_string();
-    Some(Block::Heading {
-        level: level as u8,
-        content,
-    })
-}
-
-fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
-    let mut quote_lines: Vec<String> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        let line = lines[i];
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("> ") {
-            quote_lines.push(trimmed[2..].to_string());
-            i += 1;
-        } else if trimmed == ">" {
-            quote_lines.push(String::new());
-            i += 1;
-        } else if !trimmed.is_empty() && !quote_lines.is_empty() {
-            // Lazy continuation
-            quote_lines.push(trimmed.to_string());
-            i += 1;
-        } else {
-            break;
-        }
-    }
-    let inner = quote_lines.join("\n");
-    let children = parse_blocks(&inner);
-    (Block::Blockquote { children }, i)
+    Some(Block::Heading { level, content })
 }
 
 fn is_html_block_start(line: &str) -> bool {
-    let trimmed = line.trim_start().to_lowercase();
-    let tags = [
+    const STARTS: [&str; 16] = [
         "<script", "<pre", "<style", "<div", "<table", "<form", "<iframe", "<object", "<svg",
         "<embed", "<base", "<meta", "<img ", "<img>", "<img/", "<!--",
     ];
-    tags.iter().any(|tag| trimmed.starts_with(tag))
+    let trimmed = line.trim_start().to_lowercase();
+    STARTS.iter().any(|start| trimmed.starts_with(start))
 }
 
-fn parse_html_block(lines: &[&str], start: usize) -> (Block, usize) {
-    let mut html_lines: Vec<&str> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        html_lines.push(lines[i]);
-        i += 1;
-        if i < lines.len() && lines[i].trim().is_empty() {
-            break;
-        }
-    }
-    let content = html_lines.join("\n");
-    (Block::HtmlBlock { content }, i)
+/// Raw HTML runs to the next blank line.
+fn parse_html_block<'a>(lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
+    let (block, rest) = split_block(lines, |line| line.trim().is_empty());
+    let content = block.join("\n");
+    (Block::RawHtml { content }, rest)
 }
 
-fn is_table_separator(line: &str) -> bool {
-    let trimmed = line.trim();
-    if !trimmed.contains('|') {
-        return false;
-    }
-    let cells: Vec<&str> = trimmed.trim_matches('|').split('|').collect();
-    cells.iter().all(|cell| {
-        let c = cell.trim();
-        !c.is_empty() && c.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ') && c.contains('-')
-    })
+fn parse_paragraph<'a>(lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
+    let (block, rest) = split_block(lines, ends_paragraph);
+    let content = block.join("\n");
+    (Block::Paragraph { content }, rest)
 }
 
-fn parse_table(lines: &[&str], start: usize) -> (Block, usize) {
-    // Header row
-    let header_line = lines[start].trim().trim_matches('|');
-    let headers: Vec<String> = header_line
-        .split('|')
-        .map(|s| s.trim().to_string())
-        .collect();
-
-    // Skip separator (start + 1)
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    let mut i = start + 2;
-    while i < lines.len() {
-        let line = lines[i].trim();
-        if line.is_empty() || !line.contains('|') {
-            break;
-        }
-        let row_line = line.trim_matches('|');
-        let row: Vec<String> = row_line.split('|').map(|s| s.trim().to_string()).collect();
-        rows.push(row);
-        i += 1;
-    }
-
-    (Block::Table { headers, rows }, i)
-}
-
-fn is_unordered_list_marker(line: &str) -> bool {
-    let trimmed = line.trim_start();
-    trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ")
-}
-
-fn is_ordered_list_marker(line: &str) -> bool {
-    let trimmed = line.trim_start();
-    let dot_pos = trimmed.find(". ");
-    match dot_pos {
-        Some(pos) => trimmed[..pos].chars().all(|c| c.is_ascii_digit()) && pos > 0,
-        None => false,
-    }
-}
-
-fn strip_unordered_marker(line: &str) -> &str {
-    let trimmed = line.trim_start();
-    // "- ", "* ", "+ "
-    &trimmed[2..]
-}
-
-fn strip_ordered_marker(line: &str) -> &str {
-    let trimmed = line.trim_start();
-    let dot_pos = trimmed.find(". ").unwrap();
-    &trimmed[dot_pos + 2..]
-}
-
-fn parse_list_item_content(text: &str) -> ListItem {
-    let checked = if text.starts_with("[x] ") || text.starts_with("[X] ") {
-        Some(true)
-    } else if text.starts_with("[ ] ") {
-        Some(false)
-    } else {
-        None
-    };
-    let content = if checked.is_some() {
-        text[4..].to_string()
-    } else {
-        text.to_string()
-    };
-    ListItem {
-        checked,
-        content,
-        children: Vec::new(),
-    }
-}
-
-fn parse_unordered_list(lines: &[&str], start: usize) -> (Block, usize) {
-    let mut items: Vec<ListItem> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        let line = lines[i];
-        if is_unordered_list_marker(line) {
-            let text = strip_unordered_marker(line);
-            items.push(parse_list_item_content(text));
-            i += 1;
-        } else if line.trim().is_empty() {
-            break;
-        } else {
-            break;
-        }
-    }
-    (Block::UnorderedList { items }, i)
-}
-
-fn parse_ordered_list(lines: &[&str], start: usize) -> (Block, usize) {
-    // Extract start number from first item
-    let first_trimmed = lines[start].trim_start();
-    let dot_pos = first_trimmed.find(". ").unwrap();
-    let start_num: u32 = first_trimmed[..dot_pos].parse().unwrap_or(1);
-
-    let mut items: Vec<ListItem> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        let line = lines[i];
-        if is_ordered_list_marker(line) {
-            let text = strip_ordered_marker(line);
-            items.push(parse_list_item_content(text));
-            i += 1;
-        } else if line.trim().is_empty() {
-            break;
-        } else {
-            break;
-        }
-    }
-    (
-        Block::OrderedList {
-            start: start_num,
-            items,
-        },
-        i,
-    )
-}
-
-fn parse_indented_code(lines: &[&str], start: usize) -> (Block, usize) {
-    let mut code_lines: Vec<&str> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        let line = lines[i];
-        if line.starts_with("    ") {
-            code_lines.push(&line[4..]);
-            i += 1;
-        } else if line.starts_with('\t') {
-            code_lines.push(&line[1..]);
-            i += 1;
-        } else if line.trim().is_empty() {
-            // Blank lines within indented code
-            code_lines.push("");
-            i += 1;
-        } else {
-            break;
-        }
-    }
-    // Trim trailing empty lines
-    while code_lines.last().is_some_and(|l| l.is_empty()) {
-        code_lines.pop();
-    }
-    let content = code_lines.join("\n");
-    (
-        Block::CodeBlock {
-            language: String::new(),
-            content,
-        },
-        i,
-    )
-}
-
-fn parse_paragraph(lines: &[&str], start: usize) -> (Block, usize) {
-    let mut para_lines: Vec<&str> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        let line = lines[i];
-        if line.trim().is_empty() {
-            break;
-        }
-        // Stop if we hit another block-level element
-        if i > start
-            && (parse_atx_heading(line).is_some()
-                || is_thematic_break(line)
-                || detect_fence(line).is_some()
-                || is_unordered_list_marker(line)
-                || is_ordered_list_marker(line)
-                || is_html_block_start(line)
-                || line.trim_start().starts_with("> "))
-        {
-            break;
-        }
-        para_lines.push(line);
-        i += 1;
-    }
-    let content = para_lines.join("\n");
-    (Block::Paragraph { content }, i)
+/// A blank line, or the start of a block that can interrupt a paragraph.
+fn ends_paragraph(line: &str) -> bool {
+    line.trim().is_empty()
+        || parse_atx_heading(line).is_some()
+        || is_thematic_break(line)
+        || code::detect_fence(line).is_some()
+        || list::unordered_item(line).is_some()
+        || list::ordered_item(line).is_some()
+        || is_html_block_start(line)
+        // A lone `>` does not interrupt.
+        || line.trim_start().starts_with("> ")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_parse_heading() {
-        let blocks = parse_blocks("# Hello");
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::Heading { level, content } => {
-                assert_eq!(*level, 1);
-                assert_eq!(content, "Hello");
-            }
-            other => panic!("Expected Heading, got {:?}", other),
+    fn heading(level: u8, content: &str) -> Block {
+        Block::Heading {
+            level,
+            content: content.into(),
+        }
+    }
+
+    fn paragraph(content: &str) -> Block {
+        Block::Paragraph {
+            content: content.into(),
+        }
+    }
+
+    fn item(checked: Option<bool>, content: &str) -> ListItem {
+        ListItem {
+            checked,
+            content: content.into(),
         }
     }
 
     #[test]
-    fn test_parse_paragraph() {
+    fn parses_a_heading() {
+        assert_eq!(parse_blocks("# Hello"), [heading(1, "Hello")]);
+    }
+
+    #[test]
+    fn parses_a_paragraph() {
         let blocks = parse_blocks("This is a paragraph.");
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::Paragraph { content } => {
-                assert_eq!(content, "This is a paragraph.");
-            }
-            other => panic!("Expected Paragraph, got {:?}", other),
-        }
+        assert_eq!(blocks, [paragraph("This is a paragraph.")]);
     }
 
     #[test]
-    fn test_parse_fenced_code_block_with_language() {
-        let input = "```rust\nfn main() {}\n```";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::CodeBlock { language, content } => {
-                assert_eq!(language, "rust");
-                assert_eq!(content, "fn main() {}");
-            }
-            other => panic!("Expected CodeBlock, got {:?}", other),
-        }
+    fn parses_a_fenced_code_block_with_its_language() {
+        let code = Block::Code {
+            language: "rust".into(),
+            content: "fn main() {}".into(),
+        };
+        assert_eq!(parse_blocks("```rust\nfn main() {}\n```"), [code]);
     }
 
     #[test]
-    fn test_parse_blockquote() {
-        let input = "> This is a quote";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::Blockquote { children } => {
-                assert!(!children.is_empty());
-                match &children[0] {
-                    Block::Paragraph { content } => {
-                        assert_eq!(content, "This is a quote");
-                    }
-                    other => panic!("Expected Paragraph inside Blockquote, got {:?}", other),
-                }
-            }
-            other => panic!("Expected Blockquote, got {:?}", other),
-        }
+    fn parses_a_blockquote() {
+        let quote = Block::Blockquote {
+            children: vec![paragraph("This is a quote")],
+        };
+        assert_eq!(parse_blocks("> This is a quote"), [quote]);
     }
 
     #[test]
-    fn test_parse_unordered_list() {
-        let input = "- Item 1\n- Item 2\n- Item 3";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::UnorderedList { items } => {
-                assert_eq!(items.len(), 3);
-                assert_eq!(items[0].content, "Item 1");
-                assert_eq!(items[1].content, "Item 2");
-                assert_eq!(items[2].content, "Item 3");
-            }
-            other => panic!("Expected UnorderedList, got {:?}", other),
-        }
+    fn parses_an_unordered_list() {
+        let list = Block::UnorderedList {
+            items: vec![item(None, "Item 1"), item(None, "Item 2")],
+        };
+        assert_eq!(parse_blocks("- Item 1\n- Item 2"), [list]);
     }
 
     #[test]
-    fn test_parse_ordered_list() {
-        let input = "1. First\n2. Second\n3. Third";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::OrderedList { start, items } => {
-                assert_eq!(*start, 1);
-                assert_eq!(items.len(), 3);
-                assert_eq!(items[0].content, "First");
-            }
-            other => panic!("Expected OrderedList, got {:?}", other),
-        }
+    fn parses_an_ordered_list() {
+        let list = Block::OrderedList {
+            start: 3,
+            items: vec![item(None, "First"), item(None, "Second")],
+        };
+        assert_eq!(parse_blocks("3. First\n9. Second"), [list]);
     }
 
     #[test]
-    fn test_parse_thematic_break() {
-        let blocks = parse_blocks("---");
-        assert_eq!(blocks.len(), 1);
-        assert_eq!(blocks[0], Block::ThematicBreak);
+    fn parses_a_task_list() {
+        let list = Block::UnorderedList {
+            items: vec![item(Some(false), "Unchecked"), item(Some(true), "Checked")],
+        };
+        assert_eq!(parse_blocks("- [ ] Unchecked\n- [x] Checked"), [list]);
     }
 
     #[test]
-    fn test_parse_table() {
+    fn parses_a_thematic_break() {
+        assert_eq!(parse_blocks("---"), [Block::ThematicBreak]);
+    }
+
+    #[test]
+    fn parses_a_table() {
+        let table = Block::Table {
+            headers: vec!["Name".into(), "Age".into()],
+            rows: vec![
+                vec!["Alice".into(), "30".into()],
+                vec!["Bob".into(), "25".into()],
+            ],
+        };
         let input = "| Name | Age |\n| --- | --- |\n| Alice | 30 |\n| Bob | 25 |";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::Table { headers, rows } => {
-                assert_eq!(headers, &["Name", "Age"]);
-                assert_eq!(rows.len(), 2);
-                assert_eq!(rows[0], vec!["Alice", "30"]);
-                assert_eq!(rows[1], vec!["Bob", "25"]);
-            }
-            other => panic!("Expected Table, got {:?}", other),
-        }
-    }
-
-    #[test]
-    fn test_parse_task_list() {
-        let input = "- [ ] Unchecked\n- [x] Checked";
-        let blocks = parse_blocks(input);
-        assert_eq!(blocks.len(), 1);
-        match &blocks[0] {
-            Block::UnorderedList { items } => {
-                assert_eq!(items.len(), 2);
-                assert_eq!(items[0].checked, Some(false));
-                assert_eq!(items[0].content, "Unchecked");
-                assert_eq!(items[1].checked, Some(true));
-                assert_eq!(items[1].content, "Checked");
-            }
-            other => panic!("Expected UnorderedList, got {:?}", other),
-        }
+        assert_eq!(parse_blocks(input), [table]);
     }
 }

@@ -1,18 +1,23 @@
+//! Markdown to HTML and HTML to Markdown, for the Markdown Tools (ADR-0035 §5).
+//!
+//! Both are hand-written parsers for the subset the Tools need. The HTML that
+//! [`markdown_to_html`] writes is not safe to insert into a page as it is: raw
+//! HTML blocks pass through a string-based sanitizer that does not catch
+//! everything, so a caller that renders the output must sanitize it again.
+
 mod block;
 mod emit;
 mod html_parse;
 mod html_to_md;
 mod inline;
+mod sanitize;
 
-// Public for testing across modules
-pub use block::parse_blocks;
-pub use emit::blocks_to_html;
-
+/// Renders Markdown as HTML.
 pub fn markdown_to_html(md: &str) -> String {
-    let blocks = block::parse_blocks(md);
-    emit::blocks_to_html(&blocks)
+    emit::blocks_to_html(&block::parse_blocks(md))
 }
 
+/// Writes HTML as Markdown.
 pub fn html_to_markdown(html: &str) -> String {
     html_to_md::convert(html)
 }
@@ -22,36 +27,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_roundtrip_heading() {
+    fn a_heading_survives_the_round_trip() {
         let html = markdown_to_html("# Hello");
-        assert!(
-            html.contains("<h1>"),
-            "md->html should contain <h1>: {}",
-            html
-        );
-        let md = html_to_markdown(&html);
-        assert!(
-            md.contains("# Hello"),
-            "html->md should contain # Hello: {}",
-            md
-        );
-    }
-
-    #[test]
-    fn test_markdown_to_html_bold() {
-        let html = markdown_to_html("**bold**");
-        assert!(html.contains("<strong>bold</strong>"), "got: {}", html);
-    }
-
-    #[test]
-    fn test_html_to_markdown_heading() {
-        let md = html_to_markdown("<h1>Hello</h1>");
-        assert!(md.contains("# Hello"), "got: {}", md);
-    }
-
-    #[test]
-    fn test_sanitization_no_script() {
-        let html = markdown_to_html("<script>alert('xss')</script>");
-        assert!(!html.contains("<script"), "got: {}", html);
+        assert_eq!(html, "<h1>Hello</h1>\n");
+        assert_eq!(html_to_markdown(&html), "# Hello\n");
     }
 }

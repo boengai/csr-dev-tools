@@ -6,4 +6,5 @@ license.workspace = true
 publish = false
 description = "Markdown to HTML and HTML to Markdown, for the Markdown Tools (ADR-0035 §5)."
 
-[dependencies]
+[lints]
+workspace = true
