@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compileMarkdownToPdf, MAX_MD_INPUT_BYTES } from './pdf'
+import { compileHtmlToPdf, compileMarkdownToPdf, MAX_MD_INPUT_BYTES } from './pdf'
 
 describe('compileMarkdownToPdf', () => {
   it('returns empty result for empty input', async () => {
@@ -38,5 +38,29 @@ A paragraph.
   it('rejects input larger than MAX_MD_INPUT_BYTES', async () => {
     const huge = 'a'.repeat(MAX_MD_INPUT_BYTES + 1)
     await expect(compileMarkdownToPdf(huge)).rejects.toThrow(/too large/)
+  })
+})
+
+// #254: only http, https and mailto links reach the preview SVG (and the PDF).
+const previewHrefs = (svgs: Array<string>) =>
+  svgs.flatMap((svg) => [...svg.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? ''))
+
+describe('link schemes in the preview', () => {
+  it('drops javascript: and data: links from Markdown and keeps https', async () => {
+    const result = await compileMarkdownToPdf(
+      '[js](javascript:alert(1)) [data](data:text/html,x) [mixed](JaVaScRiPt:alert(1)) [ok](https://example.com/ok)',
+    )
+    const hrefs = previewHrefs(result.svgs)
+    expect(hrefs).toContain('https://example.com/ok')
+    expect(hrefs.filter((h) => /^\s*(javascript|data):/i.test(h))).toEqual([])
+  })
+
+  it('drops javascript: and data: links from HTML and keeps https', async () => {
+    const result = await compileHtmlToPdf(
+      '<p><a href="javascript:alert(1)">js</a> <a href="data:text/html,x">data</a> <a href=" JavaScript:alert(1)">mixed</a> <a href="https://example.com/ok">ok</a></p>',
+    )
+    const hrefs = previewHrefs(result.svgs)
+    expect(hrefs).toContain('https://example.com/ok')
+    expect(hrefs.filter((h) => /^\s*(javascript|data):/i.test(h))).toEqual([])
   })
 })
