@@ -1,0 +1,10 @@
+[package]
+name = "logic-uuid"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "UUID v4 strings from random bytes the caller supplies, for the UUID Generator (ADR-0035 §5)."
+
+[lints]
+workspace = true

@@ -2944,6 +2944,10 @@ name = "logic-shared"
 version = "0.0.0"
 
 [[package]]
+name = "logic-uuid"
+version = "0.0.0"
+
+[[package]]
 name = "longest-increasing-subsequence"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5618,6 +5622,7 @@ name = "uuid"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
+ "logic-uuid",
  "wasm-bindgen",
 ]
 

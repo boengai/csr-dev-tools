@@ -1,44 +1,28 @@
+//! React's `wasm/pkg/uuid`: the JavaScript exports over `logic-uuid`
+//! (ADR-0035 §5). The random bytes come from here.
+
 use wasm_bindgen::prelude::*;
 
-const HEX: [u8; 16] = *b"0123456789abcdef";
-
-/// Format 16 random bytes as UUID v4 string.
-/// Sets version nibble (4) and variant bits (10xx).
-fn format_uuid(bytes: &[u8; 16]) -> String {
-    let mut buf = [0u8; 36];
-    let mut bi = 0;
-    for (i, &b) in bytes.iter().enumerate() {
-        if i == 4 || i == 6 || i == 8 || i == 10 {
-            buf[bi] = b'-';
-            bi += 1;
-        }
-        buf[bi] = HEX[(b >> 4) as usize];
-        buf[bi + 1] = HEX[(b & 0x0f) as usize];
-        bi += 2;
-    }
-    // SAFETY: buf contains only ASCII hex chars and hyphens
-    unsafe { String::from_utf8_unchecked(buf.to_vec()) }
+#[expect(
+    clippy::expect_used,
+    reason = "with no random bytes there is no UUID to return, and both exports return plain strings with no error to carry"
+)]
+fn random_bytes() -> [u8; 16] {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("getrandom failed");
+    bytes
 }
 
 /// Generate a single UUID v4 string.
 #[wasm_bindgen]
 pub fn uuid_v4() -> String {
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).expect("getrandom failed");
-
-    // Set version 4: byte 6 = 0100xxxx
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    // Set variant 1: byte 8 = 10xxxxxx
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-    format_uuid(&bytes)
+    logic_uuid::uuid_v4(random_bytes())
 }
 
 /// Generate multiple UUID v4 strings. Count is clamped to 1-100.
 #[wasm_bindgen]
 pub fn uuid_v4_bulk(count: i32) -> Vec<String> {
-    let clamped = if count <= 0 { 1 } else { count.min(100) } as usize;
-    (0..clamped).map(|_| uuid_v4()).collect()
+    logic_uuid::uuid_v4_bulk(count, random_bytes)
 }
 
 #[cfg(test)]
@@ -67,7 +51,7 @@ mod tests {
     #[test]
     fn generates_valid_v4() {
         let uuid = uuid_v4();
-        assert!(is_valid_uuid_v4(&uuid), "Invalid UUID: {}", uuid);
+        assert!(is_valid_uuid_v4(&uuid), "Invalid UUID: {uuid}");
     }
 
     #[test]
