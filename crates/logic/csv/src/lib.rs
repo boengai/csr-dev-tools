@@ -247,7 +247,10 @@ mod tests {
         // Keys should appear in header order: name, age (not alphabetical: age, name)
         let name_pos = result.find("\"name\"").unwrap();
         let age_pos = result.find("\"age\"").unwrap();
-        assert!(name_pos < age_pos, "name should appear before age in output");
+        assert!(
+            name_pos < age_pos,
+            "name should appear before age in output"
+        );
     }
 
     // ── validate_csv tests ──

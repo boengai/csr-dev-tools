@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use serde_json::Value;
+use std::collections::BTreeSet;
 
 /// Flatten a JSON object using dot-notation for nested keys.
 /// Keys are sorted at each level. Arrays are JSON-stringified.
@@ -58,22 +58,30 @@ pub fn json_to_csv(input: &str) -> Result<String, String> {
         return Err("Empty input".to_string());
     }
 
-    let parsed: Value = serde_json::from_str(input)
-        .map_err(|e| e.to_string())?;
+    let parsed: Value = serde_json::from_str(input).map_err(|e| e.to_string())?;
 
     let arr = match parsed {
         Value::Array(a) => a,
-        _ => return Err("JSON must be an array of objects (e.g., [{\"name\": \"Alice\"}])".to_string()),
+        _ => {
+            return Err(
+                "JSON must be an array of objects (e.g., [{\"name\": \"Alice\"}])".to_string(),
+            );
+        }
     };
 
     if arr.is_empty() {
-        return Err("JSON array must contain at least one object (e.g., [{\"name\": \"Alice\"}])".to_string());
+        return Err(
+            "JSON array must contain at least one object (e.g., [{\"name\": \"Alice\"}])"
+                .to_string(),
+        );
     }
 
     // Validate all items are objects
     for item in &arr {
         if !item.is_object() {
-            return Err("All array items must be objects (e.g., [{\"name\": \"Alice\"}])".to_string());
+            return Err(
+                "All array items must be objects (e.g., [{\"name\": \"Alice\"}])".to_string(),
+            );
         }
     }
 
@@ -92,7 +100,11 @@ pub fn json_to_csv(input: &str) -> Result<String, String> {
 
     // BTreeSet is already sorted
     let headers: Vec<String> = all_keys.into_iter().collect();
-    let header_row = headers.iter().map(|h| escape_csv_field(h)).collect::<Vec<_>>().join(",");
+    let header_row = headers
+        .iter()
+        .map(|h| escape_csv_field(h))
+        .collect::<Vec<_>>()
+        .join(",");
 
     let mut lines = vec![header_row];
     for flat in &flat_rows {
@@ -144,7 +156,9 @@ pub fn csv_to_json(input: &str, indent: u32) -> Result<String, String> {
         serde_json::ser::PrettyFormatter::with_indent(indent_str.as_bytes()),
     );
     use serde::Serialize;
-    value.serialize(&mut serializer).map_err(|e| e.to_string())?;
+    value
+        .serialize(&mut serializer)
+        .map_err(|e| e.to_string())?;
 
     String::from_utf8(buf).map_err(|e| e.to_string())
 }
