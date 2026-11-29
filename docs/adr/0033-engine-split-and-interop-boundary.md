@@ -623,7 +623,7 @@ on in #44, so it replaces transformers.js and ONNX Runtime
 
 [Issue 78](https://github.com/boengai/csr-dev-tools/issues/78) settled how
 worker packages are built, named, fetched and byte-checked:
-[ADR-0039](0039-shipping-worker-packages.md).
+[ADR-0040](0040-shipping-worker-packages.md).
 
 - **Decision 2:** besides the loader shim and the regex worker, the one
   other non-library JS we write is the worker entry template,

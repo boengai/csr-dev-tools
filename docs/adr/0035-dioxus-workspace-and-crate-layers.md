@@ -146,7 +146,7 @@ decided in conversation on 2026-11-27.
 - **Rust workers** are the bcrypt worker, the Typst PDF compile worker
   and the background-removal worker (ADR-0033 and its tract amendment).
   Each is a separate `wasm-bindgen --target web` package. How they are
-  built and shipped is ADR-0039.
+  built and shipped is ADR-0040.
 
 ### 3. How the layers are enforced
 
@@ -479,7 +479,7 @@ src/                  React, until cutover
   - the sitemap, moving `src/index.css` out of `src/`, and deleting the registry
     generator and the wasm wrappers → Cutover;
   - how worker packages are built → the map's Workers item, answered by
-    ADR-0039;
+    ADR-0040;
   - contributor and agent docs → the map's docs item.
 
   The map's "existing `wasm/` crates" item is answered by section 5.

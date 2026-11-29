@@ -1,4 +1,4 @@
-# ADR 0039 — Worker packages: built before `dx`, shipped as folder assets, loaded on spawn
+# ADR 0040 — Worker packages: built before `dx`, shipped as folder assets, loaded on spawn
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
@@ -66,10 +66,13 @@ and background removal
      --profile wasm-release`;
   2. `wasm-bindgen --target web`;
   3. `wasm-opt -Oz`.
-- **The CLI matches the lockfile.** The script reads `wasm-bindgen`'s
-  version from `Cargo.lock` and fails if the installed CLI differs. CI
-  installs that exact CLI and a pinned binaryen (`ci.yml` already pins
-  binaryen `version_129`).
+- **The CLI matches the lockfile it builds.** The script reads
+  `wasm-bindgen`'s version from the `Cargo.lock` of the checkout it
+  builds and fails if the installed CLI differs. CI installs that exact
+  CLI and a pinned binaryen (`ci.yml` already pins binaryen
+  `version_129`). The byte check also builds the base branch, so on a PR
+  that bumps `wasm-bindgen` CI installs the base lockfile's CLI as well,
+  and each build uses the CLI its own lockfile names.
 - **Each worker sets its own flags.** A crate declares them in its
   `Cargo.toml`, for example:
 
@@ -103,8 +106,9 @@ and background removal
   own variant.
 - **The folder hash is proven once.** `/assets/*` is cached as immutable,
   so a folder name that did not change with its files would serve a stale
-  worker for good. The first Rust worker PR builds, changes one byte of
-  the wasm, rebuilds, checks that the folder name changed, and shows the
+  worker for good. The first PR that ships any worker folder, the regex
+  worker or a Rust one, proves it before it merges: it builds, changes one
+  byte of a file in the folder (`entry.js` for the regex worker), rebuilds, checks that the folder name changed, and shows the
   result in its PR body. `dx` is pinned at `=0.7.10`, so this holds until
   a `dx` upgrade (see Revisit when).
 
@@ -157,6 +161,11 @@ and background removal
   measured from `dist-dioxus` after `dx`.
 - **Files are matched by name.** Any path under `assets/worker-<name>-dxh*`
   is in the row `worker:<name>`. There is no list to keep in step.
+- **Each worker folder holds exactly its expected files.** A Rust
+  worker's folder holds `entry.js`, `<name>.js` and `<name>_bg.wasm`; the
+  regex worker's holds `entry.js`. A missing or extra file fails the byte
+  check, so a smaller total from a dropped wasm cannot pass under its
+  ceiling.
 - **The usual rules hold.** A worker file whose row has no ceiling fails,
   and the 2% jump check applies. A `worker(…)` PR may add its own
   `worker:<name>` row, as a `port` PR adds its Tool's rows; changing a
@@ -177,10 +186,12 @@ and background removal
 - **A `gates` PR, before the worker bridge,** filed as its own issue,
   which blocks #173, #200, #203, #213 and #174. Everything in it is a gate
   file or `docs/quality/**`:
-  - the `worker:<name>` row kind in the byte check;
+  - the `worker:<name>` row kind in the byte check, with the
+    expected-files rule of section 6;
   - the CSP fixture catching violations inside workers;
   - the `wasm-bindgen` CLI and binaryen pins in CI, with their rows in
     the pinned-tools table, since `.github/workflows/**` is a gate file;
+    the base-branch build uses the CLI its own lockfile names (section 1);
   - `build-dioxus.sh` and `dioxus.yml` running the bridge and worker
     builds before `dx` and before every step that compiles `platform`,
     through `pnpm` scripts that later PRs fill in;
@@ -200,10 +211,11 @@ and background removal
   not a `bridge(…)` one, and the issue is retitled to match.
 - **The first Rust worker PR** (whichever of #203, #213 and #174 comes
   first) brings `build-workers.ts`, the entry template, the
-  `pnpm dioxus:build` and `dioxus:serve` wiring, and the folder-hash
-  proof.
+  `pnpm dioxus:build` and `dioxus:serve` wiring.
 - **#200 (the regex worker)** adds its entry to the Vite library build.
   The first bridge PR brings that build.
+- **The folder-hash proof** (section 2) goes in whichever worker PR
+  merges first, regex or Rust.
 
 ## Considered options
 
@@ -243,7 +255,7 @@ and background removal
 ## Not verified
 
 - That `asset!()` on a folder hashes its contents into the folder name on
-  `dx` 0.7.10. The first Rust worker PR proves it (section 2). If it does
+  `dx` 0.7.10. The first worker PR proves it (section 2). If it does
   not, the fallback is a content hash in the folder name written by
   `build-workers.ts`, which this ADR would then be amended to record.
 - That a module worker drops messages posted while a top-level `await` is
@@ -253,7 +265,7 @@ and background removal
   responses. The `gates` PR checks it.
 - The folder's exact name shape, `assets/worker-<name>-dxh<hex>/`. It is
   inferred from how `dx` 0.7.10 names files, and section 6's match depends
-  on it. The first Rust worker PR confirms it with the hash proof.
+  on it. The first worker PR confirms it with the hash proof.
 - That `taiki-e/install-action` has checksummed manifests for the
   `wasm-bindgen` CLI and binaryen. If not, they take the exception
   gates.md → Pinned tools already allows for jscpd and dx.
