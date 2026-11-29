@@ -68,8 +68,10 @@ fn skip_trivia<'a>(mut rest: &'a [u8], line: &mut usize) -> &'a [u8] {
     loop {
         let (space, after) = split_while(rest, u8::is_ascii_whitespace);
         *line += newlines(space);
-        if after.starts_with(b"//") {
-            rest = split_while(after, |byte| *byte != b'\n').1;
+        if let Some(comment) = after.strip_prefix(b"//") {
+            // The `//` is gone whatever the search finds, so the loop advances.
+            let end = comment.iter().position(|byte| *byte == b'\n');
+            rest = &comment[end.unwrap_or(comment.len())..];
         } else if let Some(body) = after.strip_prefix(b"/*") {
             // A comment that does not end leaves its last byte to be read.
             let (comment, end) = match body.windows(2).position(|pair| pair == b"*/") {

@@ -37,10 +37,11 @@ fn entries<'a>(
         if cursor.eat(close) {
             return Ok(());
         }
-        if !cursor.eat(",") {
+        // Not `if !`: a loop that goes on without a comma would never end.
+        cursor.eat(",").then_some(()).ok_or_else(|| {
             let kind = if close == "]" { "sequence" } else { "map" };
-            return Err(format!("Expected ',' or '{close}' in flow {kind}"));
-        }
+            format!("Expected ',' or '{close}' in flow {kind}")
+        })?;
     }
 }
 

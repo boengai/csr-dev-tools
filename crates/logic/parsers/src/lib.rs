@@ -1,5 +1,5 @@
-//! The XML, TOML, YAML and Protocol Buffers work of the `parsers` crate. Every
-//! function takes and returns strings.
+//! The XML, TOML, YAML and Protocol Buffers work of the `parsers` crate. Text
+//! goes in and text comes out, and an error is its message.
 
 mod bits;
 mod cursor;

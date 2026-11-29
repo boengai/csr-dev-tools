@@ -26,11 +26,12 @@ pub(super) fn parse(input: &str) -> Result<Value, String> {
 
 /// An unterminated comment is left where it is.
 fn skip_comments_and_whitespace(cursor: &mut Cursor<'_>) {
-    loop {
+    cursor.skip_whitespace();
+    while cursor.starts_with("<!--") {
+        let Some(_) = cursor.take_through("-->") else {
+            return;
+        };
         cursor.skip_whitespace();
-        if !(cursor.starts_with("<!--") && cursor.take_through("-->").is_some()) {
-            break;
-        }
     }
 }
 

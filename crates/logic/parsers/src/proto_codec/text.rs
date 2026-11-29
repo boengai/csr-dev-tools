@@ -69,9 +69,9 @@ pub(super) fn base64_encode(data: &[u8]) -> String {
     result
 }
 
-/// A lenient decoder: padding is ignored wherever it is, and an unknown
-/// character is refused only as the first or second of its group of four.
-/// Later ones give wrong bytes.
+/// A lenient decoder: padding is ignored wherever it is. A character outside
+/// ASCII is refused, but another unknown one only as the first or second of its
+/// group of four. Later ones give wrong bytes.
 fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     const UNKNOWN: u32 = u32::MAX;
 
@@ -92,7 +92,9 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
         if a == UNKNOWN || b == UNKNOWN {
             return Err("Invalid base64 character".into());
         }
-        let bits = (a << 18) | (b << 12) | (c << 6) | d;
+        // `a` and `b` are below 64. An unknown `c` or `d` sets every bit it
+        // reaches.
+        let bits = ((a << 18) + (b << 12)) | (c << 6) | d;
         let [_, decoded @ ..] = bits.to_be_bytes();
         // Two characters make one byte, three make two, four make three. A
         // lone character still makes one.

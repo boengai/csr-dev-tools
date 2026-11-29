@@ -126,3 +126,103 @@ pub(super) fn decode_zigzag32(n: u32) -> i32 {
 pub(super) fn decode_zigzag64(n: u64) -> i64 {
     (n >> 1).cast_signed() ^ -(n & 1).cast_signed()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn varint(value: u64) -> Vec<u8> {
+        let mut buf = Vec::new();
+        encode_varint(value, &mut buf);
+        buf
+    }
+
+    #[test]
+    fn writes_and_reads_varints() {
+        let cases: [(u64, &[u8]); 8] = [
+            (0, &[0]),
+            (1, &[1]),
+            (127, &[127]),
+            (128, &[0x80, 1]),
+            (300, &[0xAC, 2]),
+            (16_384, &[0x80, 0x80, 1]),
+            (
+                1 << 62,
+                &[0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x40],
+            ),
+            (u64::MAX, &[255, 255, 255, 255, 255, 255, 255, 255, 255, 1]),
+        ];
+        for (value, bytes) in cases {
+            assert_eq!(varint(value), bytes, "{value}");
+            let mut reader = WireReader::new(bytes);
+            assert_eq!(reader.read_varint(), Ok(value), "{value}");
+            assert!(reader.is_empty());
+        }
+    }
+
+    #[test]
+    fn stops_a_varint_at_ten_bytes_or_the_end() {
+        assert_eq!(
+            WireReader::new(&[0x80]).read_varint(),
+            Err("Unexpected end of buffer reading varint".into())
+        );
+        assert_eq!(
+            WireReader::new(&[0x80; 11]).read_varint(),
+            Err("Varint too long".into())
+        );
+    }
+
+    #[test]
+    fn reads_tags_lengths_and_fixed_widths_in_turn() {
+        let bytes = [0x0A, 2, 7, 8, 1, 2, 3, 4, 8, 7, 6, 5, 4, 3, 2, 1, 9];
+        let mut reader = WireReader::new(&bytes);
+        assert_eq!(reader.read_tag(), Ok((1, 2)));
+        assert_eq!(reader.read_bytes(), Ok(&[7, 8][..]));
+        assert_eq!(reader.read_fixed32(), Ok(0x0403_0201));
+        assert_eq!(reader.read_fixed64(), Ok(0x0102_0304_0506_0708));
+        assert!(!reader.is_empty());
+        assert_eq!(
+            reader.read_fixed32(),
+            Err("Unexpected end of buffer reading fixed32".into())
+        );
+        assert_eq!(
+            reader.read_fixed64(),
+            Err("Unexpected end of buffer reading fixed64".into())
+        );
+    }
+
+    #[test]
+    fn writes_tags() {
+        let mut buf = Vec::new();
+        encode_tag(1, WIRE_LENGTH_DELIMITED, &mut buf);
+        encode_tag(300, WIRE_32BIT, &mut buf);
+        encode_tag(u32::MAX, WIRE_64BIT, &mut buf);
+        assert_eq!(buf, [0x0A, 0xE5, 0x12, 0xF9, 255, 255, 255, 0x7F]);
+    }
+
+    #[test]
+    fn zigzag_keeps_small_negative_numbers_small() {
+        for (n, encoded) in [
+            (0, 0),
+            (-1, 1),
+            (1, 2),
+            (-2, 3),
+            (i32::MAX, 0xFFFF_FFFE),
+            (i32::MIN, u32::MAX),
+        ] {
+            assert_eq!(encode_zigzag32(n), u64::from(encoded));
+            assert_eq!(decode_zigzag32(encoded), n);
+        }
+        for (n, encoded) in [
+            (0, 0),
+            (-1, 1),
+            (1, 2),
+            (-2, 3),
+            (i64::MAX, u64::MAX - 1),
+            (i64::MIN, u64::MAX),
+        ] {
+            assert_eq!(encode_zigzag64(n), encoded);
+            assert_eq!(decode_zigzag64(encoded), n);
+        }
+    }
+}
