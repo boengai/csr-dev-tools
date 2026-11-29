@@ -195,10 +195,20 @@ const decodeEntities = (value: string): string =>
     },
   )
 
+// Drops each comment. Comments and tags are scanned in one pass, so a
+// `<!--` inside a quoted value is seen as part of its tag: that fails, since
+// cutting it out would change the value without a word.
+const withoutComments = (html: string): string =>
+  html.replace(/<!--[\s\S]*?-->|<[^>]*>/g, (markup) => {
+    if (markup.startsWith('<!--')) return ''
+    if (markup.includes('<!--')) throw new Error(`index.html has <!-- inside a tag: ${markup.slice(0, 60)}`)
+    return markup
+  })
+
 // The head's own markup: a tag in a comment or in the body neither counts
 // nor reads.
 const headOf = (html: string): string => {
-  const head = html.replace(/<!--[\s\S]*?-->/g, '').match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
+  const head = withoutComments(html).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
   if (head === undefined) throw new Error('index.html has no <head>')
   return head
 }

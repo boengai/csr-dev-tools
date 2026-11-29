@@ -89,6 +89,12 @@ describe('readHomeHead', () => {
     }
   })
 
+  it('refuses a comment opener inside a tag rather than cutting it out', () => {
+    expect(() => readHomeHead(HEAD.replace('content="OG text"', 'content="OG <!-- text"'))).toThrow(
+      'index.html has <!-- inside a tag',
+    )
+  })
+
   it('ignores a tag inside an HTML comment', () => {
     const commented = HEAD.replace(
       '<head>',
