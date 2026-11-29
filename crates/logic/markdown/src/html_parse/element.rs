@@ -1,6 +1,11 @@
 //! One element: the tag's name, its attributes and its children.
 
-use super::{HtmlNode, entities, parse_nodes, split_text, text_node};
+use super::{HtmlNode, Open, entities, split_text, text_node};
+
+pub(super) enum Read {
+    Node(HtmlNode),
+    Open(Open),
+}
 
 const VOID_ELEMENTS: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
@@ -18,7 +23,7 @@ fn split_word(rest: &str, ends: impl Fn(char) -> bool) -> (&str, &str) {
 }
 
 /// Reads what follows a `<`. Without a tag name there, it is text.
-pub(super) fn parse(rest: &str) -> (HtmlNode, &str) {
+pub(super) fn parse(rest: &str) -> (Read, &str) {
     let (name, rest) = split_word(skip_space(rest), |c| {
         matches!(c, '>' | '/' | ' ' | '\t' | '\n' | '\r')
     });
@@ -32,26 +37,29 @@ pub(super) fn parse(rest: &str) -> (HtmlNode, &str) {
         None => (false, rest),
     };
     let rest = rest.strip_prefix('>').unwrap_or(rest);
-    let (children, rest) = if self_closing || VOID_ELEMENTS.contains(&tag.as_str()) {
-        (Vec::new(), rest)
+    let read = if self_closing || VOID_ELEMENTS.contains(&tag.as_str()) {
+        Read::Node(HtmlNode::Element {
+            tag,
+            attrs,
+            children: Vec::new(),
+        })
     } else {
-        parse_nodes(rest, Some(&tag))
+        Read::Open(Open {
+            tag,
+            attrs,
+            children: Vec::new(),
+        })
     };
-    let element = HtmlNode::Element {
-        tag,
-        attrs,
-        children,
-    };
-    (element, rest)
+    (read, rest)
 }
 
 /// The `<` becomes text, with what follows it up to the next `<`. The
 /// character where the name should be is lost.
-fn stray_bracket(rest: &str) -> (HtmlNode, &str) {
+fn stray_bracket(rest: &str) -> (Read, &str) {
     let mut tail = rest.chars();
     tail.next();
     let (text, after) = split_text(tail.as_str());
-    (text_node(&format!("<{text}")), after)
+    (Read::Node(text_node(&format!("<{text}"))), after)
 }
 
 /// Reads attributes up to a `>` or a `/`.

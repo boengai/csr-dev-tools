@@ -52,10 +52,6 @@ impl HtmlNode {
     }
 }
 
-pub(crate) fn parse_html(input: &str) -> Vec<HtmlNode> {
-    parse_nodes(input, None).0
-}
-
 fn text_node(text: &str) -> HtmlNode {
     HtmlNode::Text(entities::decode(text))
 }
@@ -79,25 +75,56 @@ fn closes(rest: &str, tag: &str) -> bool {
     })
 }
 
-/// Reads sibling nodes up to the closing tag of `parent`. Any other closing
-/// tag also ends them, and is left for the caller; with no parent it is
-/// skipped.
-fn parse_nodes<'a>(mut rest: &'a str, parent: Option<&str>) -> (Vec<HtmlNode>, &'a str) {
-    let mut nodes = Vec::new();
+/// An element whose closing tag has not been read yet.
+struct Open {
+    tag: String,
+    attrs: Vec<(String, String)>,
+    children: Vec<HtmlNode>,
+}
+
+fn close(open: Open, parents: &mut [Open], top: &mut Vec<HtmlNode>) {
+    let nodes = parents
+        .last_mut()
+        .map_or(top, |parent| &mut parent.children);
+    nodes.push(HtmlNode::Element {
+        tag: open.tag,
+        attrs: open.attrs,
+        children: open.children,
+    });
+}
+
+/// Reads a document into its top-level nodes. The open elements are kept on a
+/// stack here, not on the call stack, which deep nesting would use up.
+pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
+    let mut top = Vec::new();
+    let mut open: Vec<Open> = Vec::new();
     while !rest.is_empty() {
-        if parent.is_some_and(|tag| closes(rest, tag)) {
-            return (nodes, after_tag_end(rest));
+        if let Some(ended) = open.pop_if(|element| closes(rest, &element.tag)) {
+            close(ended, &mut open, &mut top);
+            rest = after_tag_end(rest);
+            continue;
         }
+        let nodes = open
+            .last_mut()
+            .map_or(&mut top, |element| &mut element.children);
         rest = if let Some(comment) = rest.strip_prefix("<!--") {
             comment.split_once("-->").map_or("", |(_, after)| after)
         } else if rest.starts_with("</") {
-            if parent.is_some() {
-                break;
+            // Another closing tag ends the open element, and is read again.
+            // With none open, it is skipped.
+            match open.pop() {
+                Some(ended) => {
+                    close(ended, &mut open, &mut top);
+                    rest
+                }
+                None => after_tag_end(rest),
             }
-            after_tag_end(rest)
         } else if let Some(tag) = rest.strip_prefix('<') {
-            let (node, after) = element::parse(tag);
-            nodes.push(node);
+            let (read, after) = element::parse(tag);
+            match read {
+                element::Read::Node(node) => nodes.push(node),
+                element::Read::Open(element) => open.push(element),
+            }
             after
         } else {
             let (text, after) = split_text(rest);
@@ -105,7 +132,10 @@ fn parse_nodes<'a>(mut rest: &'a str, parent: Option<&str>) -> (Vec<HtmlNode>, &
             after
         };
     }
-    (nodes, rest)
+    while let Some(ended) = open.pop() {
+        close(ended, &mut open, &mut top);
+    }
+    top
 }
 
 #[cfg(test)]

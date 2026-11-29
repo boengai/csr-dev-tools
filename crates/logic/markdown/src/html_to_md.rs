@@ -41,10 +41,13 @@ fn render_node(node: &HtmlNode, out: &mut String, context: Context) {
 /// The elements that sit in a line. Any other element is transparent.
 fn render_inline(tag: &str, node: &HtmlNode, out: &mut String, context: Context) {
     let children = node.children();
+    let mark = match tag {
+        "strong" | "b" => "**",
+        "em" | "i" => "_",
+        "del" | "s" => "~~",
+        _ => "",
+    };
     match tag {
-        "strong" | "b" => surround("**", children, out, context),
-        "em" | "i" => surround("_", children, out, context),
-        "del" | "s" => surround("~~", children, out, context),
         "a" => {
             out.push('[');
             render_nodes(children, out, context);
@@ -65,14 +68,13 @@ fn render_inline(tag: &str, node: &HtmlNode, out: &mut String, context: Context)
         // Only the first `type` counts here; in a list item, any does.
         "input" if node.attr("type") == Some("checkbox") => out.push_str(checkbox(node)),
         "script" | "style" | "noscript" => {}
-        _ => render_nodes(children, out, context),
+        // The marks go around the content. Other elements are transparent.
+        _ => {
+            out.push_str(mark);
+            render_nodes(children, out, context);
+            out.push_str(mark);
+        }
     }
-}
-
-fn surround(mark: &str, children: &[HtmlNode], out: &mut String, context: Context) {
-    out.push_str(mark);
-    render_nodes(children, out, context);
-    out.push_str(mark);
 }
 
 fn checkbox(node: &HtmlNode) -> &'static str {
