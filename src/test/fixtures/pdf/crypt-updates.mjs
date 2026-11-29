@@ -4,10 +4,13 @@
 //   none-filter  adds a crypt filter /ClearCF with /CFM /None to /CF, and
 //                redefines page 1's content stream as clear bytes that name it
 //                in a /DecodeParms dictionary.
+//   none-default adds the same /ClearCF filter, makes it the /StmF default,
+//                and redefines both pages' content streams as clear bytes.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const [, , mode, input, output, contentFile] = process.argv
+const [, , mode, input, output, contentFile, secondContentFile] = process.argv
 const PAGE_ONE = 6
+const PAGE_TWO = 8
 const base = readFileSync(input)
 const text = base.toString('latin1')
 const trailer = text.slice(text.lastIndexOf('trailer'))
@@ -26,6 +29,8 @@ const stream = (entries, data) =>
     Buffer.from('\nendstream', 'latin1'),
   ])
 
+const withClearFilter = () => objectBody(encrypt).replace('/CF << ', '/CF << /ClearCF << /CFM /None >> ')
+
 const updates = {
   'none-filter': () => [
     [
@@ -35,7 +40,12 @@ const updates = {
         readFileSync(contentFile),
       ),
     ],
-    [encrypt, Buffer.from(objectBody(encrypt).replace('/CF << ', '/CF << /ClearCF << /CFM /None >> '), 'latin1')],
+    [encrypt, Buffer.from(withClearFilter(), 'latin1')],
+  ],
+  'none-default': () => [
+    [PAGE_ONE, stream('', readFileSync(contentFile))],
+    [PAGE_TWO, stream('', readFileSync(secondContentFile))],
+    [encrypt, Buffer.from(withClearFilter().replace('/StmF /StdCF', '/StmF /ClearCF'), 'latin1')],
   ],
 }
 

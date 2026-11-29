@@ -44,7 +44,8 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     if doc.is_encrypted() {
         return Err(DecryptError::PasswordRequired);
     }
-    if has_object_stream_lopdf_cannot_unpack(&doc)
+    if has_default_filter_lopdf_runs_as_rc4(&doc)
+        || has_object_stream_lopdf_cannot_unpack(&doc)
         || has_stream_decrypted_with_wrong_filter(&doc, &none_filters(bytes, &doc))
     {
         return Err(DecryptError::UnsupportedCryptFilter);
@@ -168,6 +169,20 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack
         .windows(needle.len())
         .position(|window| window == needle)
+}
+
+/// Whether a default filter (`/StmF` or `/StrF`) is one lopdf has no entry
+/// for, which it runs as RC4. A `/CFM /None` one is such a filter, so it
+/// scrambles what was clear. pdf.js reads that, or an undeclared one, as clear.
+fn has_default_filter_lopdf_runs_as_rc4(doc: &Document) -> bool {
+    let Some(state) = doc.encryption_state.as_ref() else {
+        return false;
+    };
+    // Crypt filters came with V4. An empty name is the Identity default.
+    state.version() >= 4
+        && [state.default_stream_filter(), state.default_string_filter()]
+            .into_iter()
+            .any(|name| !name.is_empty() && filter_method(state, name).is_none())
 }
 
 /// Whether lopdf decrypted any stream with a crypt filter other than its own.
@@ -696,6 +711,19 @@ mod tests {
         ));
         // In an array lopdf applies the RC4 default to bytes meant to stay clear.
         assert!(decrypted_with_wrong_filter(&stream, &std_cf, &none));
+    }
+
+    /// RC4 V4 whose `/StmF` default is a `/CFM /None` filter, with both pages'
+    /// content clear. pdf.js reads both pages.
+    const RC4_NONE_DEFAULT: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-default.pdf");
+
+    #[test]
+    fn reports_a_default_filter_lopdf_runs_as_rc4() {
+        assert_eq!(
+            decrypt(RC4_NONE_DEFAULT),
+            Err(DecryptError::UnsupportedCryptFilter)
+        );
     }
 
     #[test]

@@ -36,3 +36,12 @@ from the `rc4-v4.pdf` and `page1.txt` above:
 ```sh
 node crypt-updates.mjs none-filter rc4-v4.pdf rc4-none-filter.pdf page1.txt
 ```
+
+`rc4-none-default.pdf` makes `/ClearCF` the `/StmF` default, so both pages'
+content is clear. pdf.js reads both pages. lopdf runs RC4 for a default it
+left out of its table, which would scramble them.
+
+```sh
+qpdf --show-object=8 --filtered-stream-data rc4-v4.pdf > page2.txt   # page 2's content stream
+node crypt-updates.mjs none-default rc4-v4.pdf rc4-none-default.pdf page1.txt page2.txt
+```
