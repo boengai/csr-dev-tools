@@ -37,6 +37,9 @@ dioxus-rsx = { version = "=0.7.10" }
 # for `bridges`, and `wasm-bindgen` for workers (ADR-0035 §2, §8).
 js-sys = "0.3"
 proc-macro2 = { version = "1", features = ["span-locations"] }
+# `serde` is for `persist` and the Tool fields structs it restores (ADR-0032
+# decision 5); `derive` is on here because every saved fields struct derives it.
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 syn = { version = "2", features = ["full", "visit"] }
 toml = "1"
