@@ -40,24 +40,32 @@ esac
 target="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$target" = /* ]] || target="$PWD/$target"
 bin="$target/tailwindcss-$VERSION/$asset"
-if [[ ! -x "$bin" ]]; then
-  # Downloaded beside it and renamed into place, so a run sharing the cache
-  # never reads a half-written binary.
+# Fails, and removes the file, unless it has the pinned sha256.
+verify() {
+  local actual
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum "$1" | cut -d' ' -f1)
+  else
+    actual=$(shasum -a 256 "$1" | cut -d' ' -f1)
+  fi
+  if [[ "$actual" != "$sha256" ]]; then
+    echo "stylesheet.sh: $1 has sha256 $actual, not the pinned $sha256" >&2
+    rm -f "$1"
+    exit 1
+  fi
+}
+
+if [[ -x "$bin" ]]; then
+  verify "$bin"
+else
+  # Downloaded beside it, checked, then renamed into place: a run sharing the
+  # cache never reads a half-written or unchecked binary.
   mkdir -p "$(dirname "$bin")"
   partial="$bin.$$"
   curl -fsSL -o "$partial" "https://github.com/tailwindlabs/tailwindcss/releases/download/v$VERSION/$asset"
+  verify "$partial"
   chmod +x "$partial"
   mv -f "$partial" "$bin"
-fi
-if command -v sha256sum >/dev/null; then
-  actual=$(sha256sum "$bin" | cut -d' ' -f1)
-else
-  actual=$(shasum -a 256 "$bin" | cut -d' ' -f1)
-fi
-if [[ "$actual" != "$sha256" ]]; then
-  echo "stylesheet.sh: $bin has sha256 $actual, not the pinned $sha256" >&2
-  rm -f "$bin"
-  exit 1
 fi
 
 cd "$ROOT"
