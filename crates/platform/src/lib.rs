@@ -1,0 +1,20 @@
+//! The Platform layer (ADR-0035 §8): the only Rust code that touches the
+//! browser. One module per capability. The public API hands out opaque
+//! types only, never a `web-sys` or `js-sys` type.
+//!
+//! On the host target every call returns [`Error::Unsupported`], so `ui`
+//! and Tools build and run native tests. Browser behaviour is checked by
+//! the Playwright suites.
+
+pub mod dialog;
+mod element;
+mod error;
+pub mod events;
+pub mod focus;
+pub mod scroll_lock;
+pub mod timers;
+#[cfg(target_arch = "wasm32")]
+mod web;
+
+pub use element::ElementRef;
+pub use error::Error;

@@ -10,6 +10,7 @@ members = [
   "crates/gates",
   "crates/gates/fixtures/clippy",
   "crates/logic/*",
+  "crates/platform",
   "crates/registry",
   "crates/tools/*",
   "crates/workers/*",
