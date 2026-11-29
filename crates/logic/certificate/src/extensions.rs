@@ -82,9 +82,7 @@ fn format_extension_fields(ext: &X509Extension<'_>) -> (String, String) {
             let names: Vec<String> = oid_strs
                 .iter()
                 .map(|o| {
-                    crate::algorithms::eku_name_from_str(o)
-                        .map(String::from)
-                        .unwrap_or_else(|| o.clone())
+                    crate::algorithms::eku_name_from_str(o).map_or_else(|| o.clone(), String::from)
                 })
                 .collect();
             ("Extended Key Usage".into(), names.join(", "))

@@ -2,6 +2,10 @@ use wasm_bindgen::prelude::*;
 
 /// Parse a PEM-encoded X.509 certificate and return a serialized CertificateDecodedDto as JSON, or Err(JsError) on parse failure.
 #[wasm_bindgen]
+#[expect(
+    clippy::doc_markdown,
+    reason = "wasm-pack copies this comment into the .d.ts React builds against, so it stays as it was"
+)]
 pub fn parse_pem_certificate(pem: &str) -> Result<String, JsError> {
     let dto = logic_certificate::decode_pem(pem).map_err(|e| JsError::new(&e.to_string()))?;
     serde_json::to_string(&dto).map_err(|e| JsError::new(&e.to_string()))

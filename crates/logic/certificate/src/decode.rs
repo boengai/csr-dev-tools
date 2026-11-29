@@ -80,9 +80,10 @@ fn format_serial(bytes: &[u8]) -> String {
 
 fn iso8601(time: ASN1Time) -> String {
     let secs = time.timestamp();
-    chrono::DateTime::<chrono::Utc>::from_timestamp(secs, 0)
-        .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
-        .unwrap_or_else(|| "1970-01-01T00:00:00.000Z".to_string())
+    chrono::DateTime::<chrono::Utc>::from_timestamp(secs, 0).map_or_else(
+        || "1970-01-01T00:00:00.000Z".to_string(),
+        |dt| dt.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string(),
+    )
 }
 
 const OID_RSA: &str = "1.2.840.113549.1.1.1";
@@ -93,7 +94,7 @@ fn compute_public_key_size(spki: &SubjectPublicKeyInfo<'_>) -> u32 {
     let alg_oid = spki.algorithm.algorithm.to_id_string();
     match alg_oid.as_str() {
         OID_RSA => rsa_modulus_bits(&spki.subject_public_key.data).unwrap_or(0),
-        OID_ECDSA => ecdsa_curve_bits(&spki.algorithm.parameters).unwrap_or(0),
+        OID_ECDSA => ecdsa_curve_bits(spki.algorithm.parameters.as_ref()).unwrap_or(0),
         OID_ED25519 => 256,
         _ => 0,
     }
@@ -109,12 +110,11 @@ fn rsa_modulus_bits(spki_bytes: &[u8]) -> Option<u32> {
     if modulus.is_empty() {
         return None;
     }
-    Some((modulus.len() as u32).checked_mul(8)?)
+    u32::try_from(modulus.len()).ok()?.checked_mul(8)
 }
 
-fn ecdsa_curve_bits(parameters: &Option<x509_parser::der_parser::asn1_rs::Any<'_>>) -> Option<u32> {
-    let any = parameters.as_ref()?;
-    let oid: Oid = any.as_oid().ok()?;
+fn ecdsa_curve_bits(parameters: Option<&x509_parser::der_parser::asn1_rs::Any<'_>>) -> Option<u32> {
+    let oid: Oid = parameters?.as_oid().ok()?;
     crate::algorithms::ec_curve_bit_size(&oid)
 }
 

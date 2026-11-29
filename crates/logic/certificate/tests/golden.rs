@@ -4,20 +4,14 @@
 
 use logic_certificate::decode_pem;
 
-fn assert_golden(pem: &str, expected: &str) {
-    let dto = decode_pem(pem).expect("fixture should decode");
-    let json = serde_json::to_string(&dto).expect("dto should serialize");
-    assert_eq!(json, expected.trim_end());
-}
-
 macro_rules! golden {
     ($($name:ident),+ $(,)?) => {$(
         #[test]
         fn $name() {
-            assert_golden(
-                include_str!(concat!("fixtures/", stringify!($name), ".pem")),
-                include_str!(concat!("fixtures/", stringify!($name), ".json")),
-            );
+            let pem = include_str!(concat!("fixtures/", stringify!($name), ".pem"));
+            let expected = include_str!(concat!("fixtures/", stringify!($name), ".json"));
+            let dto = decode_pem(pem).unwrap();
+            assert_eq!(serde_json::to_string(&dto).unwrap(), expected.trim_end());
         }
     )+};
 }
