@@ -1,6 +1,6 @@
 //! The three migrations that run once, when their Tool opens, before it reads
 //! its saved value (ADR-0032 decision 3). Each does what `main`'s does. The
-//! caller passes the keys: they are in the registry's storage-key table. The
+//! caller passes the keys: they belong in the registry's storage-key table. The
 //! fourth migration is the layout's, in [`crate::Layout::load`].
 
 use serde_json::{Value, json};
@@ -34,19 +34,17 @@ pub fn migrate_json_schema_bag(store: &dyn Store, key: &str) {
     if data.is_empty() && schema.is_empty() {
         return;
     }
-    let or = |new: &'static str, old| {
-        Some(text(&bag, new))
-            .filter(|new| !new.is_empty())
-            .unwrap_or(old)
-    };
-    let migrated = json!({ "schema": or("schema", schema), "source": or("source", data) });
+    let migrated = json!({
+        "schema": first_text(text(&bag, "schema"), schema),
+        "source": first_text(text(&bag, "source"), data),
+    });
     // A failed write leaves the old bag, which the next open migrates again.
     json::write(store, key, &migrated).ok();
 }
 
-/// The `JSONPath` Evaluator's `{expression, jsonInput}` under `legacy_key` moves to
-/// `{expression, source}` under `key`, where there is none. One that is junk,
-/// or what the Tool opens with anyway, is left where it is.
+/// The `JSONPath` Evaluator's `{expression, jsonInput}` under `legacy_key`
+/// moves to `{expression, source}` under `key`, where there is none. One that
+/// is junk, or what the Tool opens with anyway, is left where it is.
 pub fn migrate_jsonpath_bag(
     store: &dyn Store,
     legacy_key: &str,
@@ -72,6 +70,11 @@ pub fn migrate_jsonpath_bag(
         // Put back as it was. If that fails too there is nowhere to keep it.
         store.set(legacy_key, &stored).ok();
     }
+}
+
+/// JavaScript's `first || second`, for text.
+fn first_text<'a>(first: &'a str, second: &'a str) -> &'a str {
+    if first.is_empty() { second } else { first }
 }
 
 /// `readJsonStorage`: what is stored, laid over `default`.

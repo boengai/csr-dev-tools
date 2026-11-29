@@ -14,7 +14,7 @@ fn code_unit(text: &str) -> Option<u16> {
     all_hex.then(|| u16::from_str_radix(hex, 16).ok()).flatten()
 }
 
-/// `text` with each unpaired surrogate escape rewritten to `�`. Every
+/// `text` with each unpaired surrogate escape rewritten to U+FFFD. Every
 /// other escape, an escaped backslash among them, is left as it is.
 pub(crate) fn replace_lone_surrogates(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

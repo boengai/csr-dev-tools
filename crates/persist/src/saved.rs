@@ -13,7 +13,9 @@ use crate::store::{Store, WriteFailed};
 /// One saved value under one key: what a shell's `storage_key` reads on mount
 /// and writes after. `T` is the Tool's own fields struct, and `T::default()`
 /// is its schema (ADR-0032 decision 5), so its fields are declared in the
-/// order React saves them.
+/// order React saves them. An `Option` field takes `skip_serializing_if`: by
+/// React's rule a `null` default takes only `null`, so one written as `null`
+/// would never restore.
 ///
 /// It remembers what storage held, so a write keeps React's key order and the
 /// fields `T` does not name.
