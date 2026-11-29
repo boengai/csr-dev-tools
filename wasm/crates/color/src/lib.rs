@@ -15,7 +15,7 @@ pub fn convert_color(source: &str, source_format: &str) -> Result<JsValue, JsErr
     let obj = js_sys::Object::new();
     for (key, value) in entries(result) {
         js_sys::Reflect::set(&obj, &key.into(), &value.into())
-            .map_err(|_| JsError::new("Failed to convert color: cannot build the result"))?;
+            .map_err(|e| JsError::new(&format!("Failed to convert color: {e:?}")))?;
     }
 
     Ok(obj.into())
