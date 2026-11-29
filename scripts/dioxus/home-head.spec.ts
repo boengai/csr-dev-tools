@@ -83,6 +83,25 @@ describe('readHomeHead', () => {
     )
   })
 
+  it('keeps a legacy name in an attribute when = or a letter follows it, as a browser does', () => {
+    for (const url of [
+      'https://example.test/?a=1&copy=2',
+      'https://example.test/?a=1&copyright',
+      'https://example.test/?x&amp1',
+    ]) {
+      expect(readHomeHead(HEAD.replace('href="https://example.test/"', `href="${url}"`)).canonical, url).toBe(url)
+    }
+  })
+
+  it('refuses the same name where a browser decodes it', () => {
+    // In <title> (text) a browser decodes &copy=2 as ©=2; in an attribute it
+    // decodes &copy before a space.
+    expect(() => readHomeHead(HEAD.replace('Home | Tools', 'Home &copy=2'))).toThrow('&copy without its semicolon')
+    expect(() => readHomeHead(HEAD.replace('content="OG text"', 'content="OG &copy text"'))).toThrow(
+      '&copy without its semicolon',
+    )
+  })
+
   it('keeps an ampersand a browser shows as itself', () => {
     for (const text of ['Home & Tools', 'R&D tools', 'Tools?page=1&view=grid']) {
       expect(readHomeHead(HEAD.replace('Home | Tools', text)).title, text).toBe(text)

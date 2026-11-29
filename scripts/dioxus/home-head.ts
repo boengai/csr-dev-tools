@@ -172,13 +172,25 @@ const LEGACY_ENTITY_NAMES: ReadonlyArray<string> = [
 // An `&` a browser shows as itself (`R&D`, `?a=1&view=grid`) stays text.
 // One a browser would decode without its `;` (`&#38 `, `&amp `) is refused:
 // copying those rules is not worth it for a file we write ourselves.
-const decodeEntities = (value: string): string =>
+// Where a value sits changes one rule: in an attribute, a browser leaves a
+// legacy name without its `;` alone when `=` or a letter or digit follows it,
+// so `?a=1&copy=2` is a URL there, but `&copy=2` in <title> is "©=2".
+const decodeEntities = (value: string, place: 'attribute' | 'text'): string =>
   value.replace(
     /&(?:(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);|(#)|([a-z][a-z0-9]*))/gi,
-    (entity, name: string | undefined, hash: string | undefined, word: string | undefined, offset: number) => {
-      if (word !== undefined && !LEGACY_ENTITY_NAMES.some((legacy) => word.startsWith(legacy))) return entity
+    (entity, name: string | undefined, _hash: string | undefined, word: string | undefined, offset: number) => {
+      if (word !== undefined) {
+        // The browser takes the longest legacy name the word starts with.
+        const legacy = LEGACY_ENTITY_NAMES.filter((candidate) => word.startsWith(candidate)).sort(
+          (a, b) => b.length - a.length,
+        )[0]
+        if (legacy === undefined) return entity
+        const next = value[offset + 1 + legacy.length] ?? ''
+        if (place === 'attribute' && /[=a-z0-9]/i.test(next)) return entity
+        throw new Error(`index.html uses &${legacy} without its semicolon: end it with ; or write &amp;`)
+      }
       if (name === undefined) {
-        const reference = hash === undefined ? entity : (value.slice(offset).match(/^&#x?[0-9a-f]*/i)?.[0] ?? entity)
+        const reference = value.slice(offset).match(/^&#x?[0-9a-f]*/i)?.[0] ?? entity
         throw new Error(`index.html uses ${reference} without its semicolon: end it with ; or write &amp;`)
       }
       if (name.startsWith('#')) {
@@ -219,7 +231,7 @@ const readTag = (head: string, { attribute, label, pattern }: TagRule): string =
   if (match === undefined) throw new Error(`index.html has ${matches.length} ${label} tags, not one`)
   const value = attribute === undefined ? match[1] : match[0].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1]
   if (value === undefined) throw new Error(`the ${label} tag in index.html has no ${attribute}`)
-  const text = decodeEntities(value)
+  const text = decodeEntities(value, attribute === undefined ? 'text' : 'attribute')
   if (text.trim() === '') throw new Error(`the ${label} tag in index.html is blank`)
   return text
 }
