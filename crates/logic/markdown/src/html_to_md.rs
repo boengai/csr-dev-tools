@@ -17,7 +17,7 @@ struct Context {
     /// Inside a `<pre>`, where whitespace is kept.
     in_pre: bool,
     /// The number of this child of an `<ol>`. `None` anywhere else.
-    ordinal: Option<usize>,
+    number: Option<usize>,
 }
 
 fn render_nodes(nodes: &[HtmlNode], out: &mut String, context: Context) {

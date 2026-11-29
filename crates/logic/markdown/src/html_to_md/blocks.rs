@@ -71,7 +71,7 @@ fn render_list(children: &[HtmlNode], out: &mut String, context: Context, ordere
     ensure_blank_line(out);
     for (child, number) in children.iter().zip(1..) {
         let inside = Context {
-            ordinal: ordered.then_some(number),
+            number: ordered.then_some(number),
             ..context
         };
         render_node(child, out, inside);
@@ -81,7 +81,7 @@ fn render_list(children: &[HtmlNode], out: &mut String, context: Context, ordere
 /// An item's content starts afresh: it keeps neither the list's number nor a
 /// surrounding `<pre>`.
 fn render_item(children: &[HtmlNode], out: &mut String, context: Context) {
-    match context.ordinal {
+    match context.number {
         Some(number) => out.extend([&number.to_string(), ". "]),
         None => out.push_str("- "),
     }
