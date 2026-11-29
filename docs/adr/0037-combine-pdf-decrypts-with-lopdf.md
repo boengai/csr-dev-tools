@@ -76,6 +76,41 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   if it has `/Crypt`, and the file is reported rather than written without
   the objects inside. A null entry counts as an absent one. None was seen in RC4-128, AES-128,
   AES-256 or ISO 32000.
+- **`/CFM /None` filters** (issue 262): a stream that names one counts as
+  Identity, as pdf.js reads it (qpdf runs the default instead). lopdf leaves
+  such a filter out of its table and drops `/Encrypt` as it loads, so the
+  crate reads the encryption dictionary from the file again. One written in
+  the trailer itself has no object id, so a stream naming its `/None`
+  filter is still reported. As a `/StmF` or `/StrF` default, such a filter,
+  or one `/CF` does not declare, makes lopdf run RC4 over what may be clear.
+  The file is reported only if something takes that default: for `/StmF`,
+  a stream lopdf decrypts (object streams included) with no `/Crypt` and
+  direct `/DecodeParms` dictionary; for `/StrF`, any string outside the
+  streams lopdf skips.
+- **`/EFF` is checked, not applied** (issue 262). lopdf never reads `/EFF`,
+  so it runs the `/StmF` default on an embedded file with no `/Crypt` filter.
+  Under `/EFF /Identity` that scrambled a clear attachment with RC4, or
+  emptied a 16-byte one with AES, and the output counted as a success. The
+  crate now reports a file with a `/Type /EmbeddedFile` stream whose `/EFF`
+  method differs from the default, or one it can't tell because the
+  dictionary can't be read again (as when written in the trailer). The whole
+  file is skipped, sound pages included, even when no page holds the
+  attachment (the merge does not copy a document-level one, so those pages
+  would have come out right). Under AES, a clear attachment that
+  is no whole number of blocks already failed the file (see below), and
+  still does. Merging such files is
+  [#285](https://github.com/boengai/csr-dev-tools/issues/285).
+- **A failed decryption fails the file** (issue 262). When an object can't
+  be decrypted (an AES stream or string that is no whole number of blocks,
+  or whose padding is wrong), lopdf keeps it as it was, loads the rest, and
+  only logs a warning. The output then held ciphertext with no `/Encrypt`.
+  The crate listens for that warning and reports the file. The loaded
+  document keeps no mark, and decrypting again can't tell leftover
+  ciphertext from plain bytes. This ties the crate to the warning's wording
+  in lopdf 0.47.0, which its tests hold, and to being the process's logger:
+  if another is set, every encrypted file is reported. A string counts too,
+  so a file with one bad string is skipped although its pages may be sound.
+  qpdf and pdf.js are more lenient with such a file.
 - **The `/Crypt` stage is dropped on write.** lopdf has applied it, and the
   output has no `/Encrypt` to define the filter it names, so a strict reader
   would fail on it.
