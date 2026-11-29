@@ -1,12 +1,70 @@
 //! The ported-Tool list (ADR-0035 §7): one Tool key per line, added by the
 //! Tool's `port` PR. The gates read it for the four-set check and for the
 //! check that every ported Tool emits its own wasm module.
+//!
+//! The Tool entry match below comes out of that list. A listed key also needs
+//! an arm in a macro beside it, `entry_view`, which takes the key and gives
+//! the view that loads the Tool's lazy entry: a key is a string, so no macro
+//! can build the Tool crate's path from it. A listed key with no arm does not
+//! compile. The first port adds `entry_view`, since a macro cannot have no
+//! arms.
 
-/// Takes the ported Tools' keys. It emits nothing yet: the routes and the
-/// Tool entry match it is to emit come with the first `shell` PR, which
-/// brings in `ui` and the registry.
+use dioxus::prelude::Element;
+use registry::ToolKey;
+
+/// Takes the ported Tools' keys, and emits `tool_view`: a ported Tool's view,
+/// or `None` for a Tool still on React alone.
 macro_rules! ported_tools {
-    ($($key:literal),* $(,)?) => {};
+    ($($key:tt),* $(,)?) => {
+        pub(crate) fn tool_view(key: ToolKey) -> Option<Element> {
+            match key.as_str() {
+                $($key => Some(entry_view!($key)),)*
+                _ => None,
+            }
+        }
+    };
 }
 
 ported_tools![];
+
+#[cfg(test)]
+mod tests {
+    use dioxus::core::TemplateNode;
+    use registry::ToolKey;
+
+    mod two_ported {
+        use dioxus::prelude::*;
+        use registry::ToolKey;
+
+        macro_rules! entry_view {
+            ("hash-generator") => {
+                rsx! { "hash" }
+            };
+            ("uuid-generator") => {
+                rsx! { "uuid" }
+            };
+        }
+
+        ported_tools!["hash-generator", "uuid-generator",];
+    }
+
+    /// The text a view's first root holds.
+    fn text(key: ToolKey) -> Option<&'static str> {
+        let view = two_ported::tool_view(key)?.ok()?;
+        match view.template.roots.first() {
+            Some(TemplateNode::Text { text }) => Some(text),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn each_listed_key_gets_its_own_entry() {
+        assert_eq!(text(ToolKey::HashGenerator), Some("hash"));
+        assert_eq!(text(ToolKey::UuidGenerator), Some("uuid"));
+    }
+
+    #[test]
+    fn a_key_off_the_list_has_no_entry() {
+        assert!(two_ported::tool_view(ToolKey::UrlParser).is_none());
+    }
+}
