@@ -38,8 +38,9 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 ## Pointer
 
 - The close dot closes it.
-- A click on the backdrop closes it. The press and the release must both be
-  there.
+- A click on the backdrop closes it. The press must start there; as on
+  `main`, a press that starts on the backdrop and is released in the dialog
+  also closes it.
 
 ## Closing
 
@@ -53,11 +54,6 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 
 ## Differences from Radix
 
-- A press that starts on the backdrop and ends in the dialog does not close
-  it. `main` closes it (Chromium, `react-dialog` 1.2.0, which passes
-  `deferPointerDownOutside`). The other cases match: both close on release,
-  not on press, and neither closes on a press that starts in the dialog and
-  ends on the backdrop.
 - Focus always goes to the dialog on open. `main` lets a child with
   `autoFocus` keep it; no dialog on `main` has one.
 - No `trigger` prop: nothing on `main` uses it (ADR-0034 §10).

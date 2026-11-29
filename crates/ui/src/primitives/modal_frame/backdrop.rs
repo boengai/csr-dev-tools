@@ -18,11 +18,6 @@ impl BackdropPress {
         self.armed = false;
     }
 
-    /// A `pointerup` in the panel.
-    pub(super) fn up_in_panel(&mut self) {
-        self.armed = false;
-    }
-
     /// A `click` that reached the `<dialog>`: whether it closes the dialog.
     pub(super) fn click(&mut self) -> bool {
         std::mem::take(&mut self.armed)
@@ -49,16 +44,13 @@ mod tests {
         assert!(!press.click());
     }
 
-    /// The browser gives such a click to the `<dialog>`, the two ends'
-    /// common ancestor, so the panel cannot stop it there.
+    /// As on `main` (Radix defers to the click): a press that starts on the
+    /// backdrop and is released in the panel still closes. The browser gives
+    /// that click to the `<dialog>`, the two ends' common ancestor.
     #[test]
-    fn a_press_released_in_the_panel_is_not() {
+    fn a_press_released_in_the_panel_still_closes_as_on_main() {
         let mut press = BackdropPress::default();
         press.down_on_backdrop();
-        press.up_in_panel();
-        assert!(!press.click());
-
-        press.down_on_backdrop();
-        assert!(press.click(), "the next backdrop click still closes");
+        assert!(press.click());
     }
 }

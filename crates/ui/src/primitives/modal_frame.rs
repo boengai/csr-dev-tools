@@ -142,7 +142,6 @@ pub(crate) fn ModalFrame(
                     event.stop_propagation();
                     backdrop_press.write().down_in_panel();
                 },
-                onpointerup: move |_| backdrop_press.write().up_in_panel(),
                 onclick: move |event| event.stop_propagation(),
                 {children}
             }
