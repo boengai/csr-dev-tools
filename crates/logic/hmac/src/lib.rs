@@ -1,3 +1,5 @@
+//! HMAC (RFC 2104) over `logic-shared`'s SHA-2 digests, as hex or base64.
+
 /// SHA-256 block size in bytes.
 const SHA256_BLOCK_SIZE: usize = 64;
 
@@ -10,11 +12,15 @@ const SHA512_BLOCK_SIZE: usize = 128;
 /// - `message`: message bytes
 /// - `hash_fn`: hash function that takes a byte slice and returns a `Vec<u8>`
 /// - `block_size`: the hash function's internal block size in bytes
-fn hmac(key: &[u8], message: &[u8], hash_fn: impl Fn(&[u8]) -> Vec<u8>, block_size: usize) -> Vec<u8> {
+fn hmac(
+    key: &[u8],
+    message: &[u8],
+    hash_fn: impl Fn(&[u8]) -> Vec<u8>,
+    block_size: usize,
+) -> Vec<u8> {
     // If key is longer than block size, hash it first.
     let mut key_block = if key.len() > block_size {
-        let hashed = hash_fn(key);
-        hashed
+        hash_fn(key)
     } else {
         key.to_vec()
     };
@@ -56,20 +62,20 @@ fn sha512_vec(data: &[u8]) -> Vec<u8> {
 pub fn bytes_to_base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-    let mut output = String::with_capacity((bytes.len() + 2) / 3 * 4);
-    let mut chunks = bytes.chunks_exact(3);
+    let mut output = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    let (chunks, remainder) = bytes.as_chunks::<3>();
 
-    for chunk in chunks.by_ref() {
+    for chunk in chunks {
         let b0 = chunk[0] as usize;
         let b1 = chunk[1] as usize;
         let b2 = chunk[2] as usize;
         output.push(ALPHABET[b0 >> 2] as char);
-        output.push(ALPHABET[((b0 & 0x03) << 4) | (b1 >> 4)] as char);
-        output.push(ALPHABET[((b1 & 0x0f) << 2) | (b2 >> 6)] as char);
+        // The two halves share no bits, so `+` joins them.
+        output.push(ALPHABET[((b0 & 0x03) << 4) + (b1 >> 4)] as char);
+        output.push(ALPHABET[((b1 & 0x0f) << 2) + (b2 >> 6)] as char);
         output.push(ALPHABET[b2 & 0x3f] as char);
     }
 
-    let remainder = chunks.remainder();
     match remainder.len() {
         1 => {
             let b0 = remainder[0] as usize;
@@ -82,7 +88,7 @@ pub fn bytes_to_base64(bytes: &[u8]) -> String {
             let b0 = remainder[0] as usize;
             let b1 = remainder[1] as usize;
             output.push(ALPHABET[b0 >> 2] as char);
-            output.push(ALPHABET[((b0 & 0x03) << 4) | (b1 >> 4)] as char);
+            output.push(ALPHABET[((b0 & 0x03) << 4) + (b1 >> 4)] as char);
             output.push(ALPHABET[(b1 & 0x0f) << 2] as char);
             output.push('=');
         }
@@ -94,37 +100,67 @@ pub fn bytes_to_base64(bytes: &[u8]) -> String {
 
 /// Compute HMAC-SHA256 of `message` with `key`, returned as lowercase hex.
 pub fn hmac_sha256(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha256_vec, SHA256_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha256_vec,
+        SHA256_BLOCK_SIZE,
+    );
     logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA384 of `message` with `key`, returned as lowercase hex.
 pub fn hmac_sha384(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha384_vec, SHA512_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha384_vec,
+        SHA512_BLOCK_SIZE,
+    );
     logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA512 of `message` with `key`, returned as lowercase hex.
 pub fn hmac_sha512(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha512_vec, SHA512_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha512_vec,
+        SHA512_BLOCK_SIZE,
+    );
     logic_shared::bytes_to_hex(&digest)
 }
 
 /// Compute HMAC-SHA256 of `message` with `key`, returned as base64.
 pub fn hmac_sha256_base64(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha256_vec, SHA256_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha256_vec,
+        SHA256_BLOCK_SIZE,
+    );
     bytes_to_base64(&digest)
 }
 
 /// Compute HMAC-SHA384 of `message` with `key`, returned as base64.
 pub fn hmac_sha384_base64(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha384_vec, SHA512_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha384_vec,
+        SHA512_BLOCK_SIZE,
+    );
     bytes_to_base64(&digest)
 }
 
 /// Compute HMAC-SHA512 of `message` with `key`, returned as base64.
 pub fn hmac_sha512_base64(key: &str, message: &str) -> String {
-    let digest = hmac(key.as_bytes(), message.as_bytes(), sha512_vec, SHA512_BLOCK_SIZE);
+    let digest = hmac(
+        key.as_bytes(),
+        message.as_bytes(),
+        sha512_vec,
+        SHA512_BLOCK_SIZE,
+    );
     bytes_to_base64(&digest)
 }
 
