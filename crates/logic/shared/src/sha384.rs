@@ -1,12 +1,15 @@
-/// SHA-384 implementation — SHA-512 with different IVs, truncated to 384 bits.
-
+//! SHA-384 implementation — SHA-512 with different IVs, truncated to 384 bits.
 use crate::sha512;
 
 const INIT_H: [u64; 8] = [
-    0xcbbb9d5dc1059ed8, 0x629a292a367cd507,
-    0x9159015a3070dd17, 0x152fecd8f70e5939,
-    0x67332667ffc00b31, 0x8eb44a8768581511,
-    0xdb0c2e0d64f98fa7, 0x47b5481dbefa4fa4,
+    0xcbbb_9d5d_c105_9ed8,
+    0x629a_292a_367c_d507,
+    0x9159_015a_3070_dd17,
+    0x152f_ecd8_f70e_5939,
+    0x6733_2667_ffc0_0b31,
+    0x8eb4_4a87_6858_1511,
+    0xdb0c_2e0d_64f9_8fa7,
+    0x47b5_481d_befa_4fa4,
 ];
 
 pub fn compute(message: &[u8]) -> [u8; 48] {
