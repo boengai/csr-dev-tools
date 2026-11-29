@@ -234,7 +234,7 @@ fn has_embedded_file_decrypted_with_wrong_filter(
             .values()
             .filter_map(|object| object.as_stream().ok())
             .any(|stream| {
-                stream.dict.has_type(b"EmbeddedFile")
+                is_embedded_file(doc, &stream.dict)
                     && !stream
                         .filters()
                         .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]))
@@ -252,6 +252,14 @@ fn has_embedded_file_decrypted_with_wrong_filter(
         Ok(_) => None,
     };
     own.is_none() || own != default_stream_method(state)
+}
+
+/// Whether the stream is `/Type /EmbeddedFile`, with `/Type` direct or a
+/// reference to the name.
+fn is_embedded_file(doc: &Document, dict: &Dictionary) -> bool {
+    dict.get(b"Type")
+        .and_then(|kind| doc.dereference(kind))
+        .is_ok_and(|(_, kind)| matches!(kind, Object::Name(name) if name == b"EmbeddedFile"))
 }
 
 /// Whether lopdf decrypts this stream with the `/StmF` default: it does unless
@@ -965,6 +973,21 @@ mod tests {
         ] {
             assert!(!flagged_embedded_file(stream_filter, Some(&dictionary)));
         }
+    }
+
+    #[test]
+    fn reports_an_embedded_file_whose_type_is_a_reference() {
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        doc.encryption_state = Some(v4(vec![("StdCF", rc4())], "Identity"));
+        let kind = doc.add_object(Object::Name(b"EmbeddedFile".to_vec()));
+        let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
+        stream.dict.set("Type", Object::Reference(kind));
+        doc.add_object(stream);
+        assert!(has_embedded_file_decrypted_with_wrong_filter(
+            &doc,
+            Some(&with_eff("StdCF")),
+            &BTreeSet::new()
+        ));
     }
 
     #[test]
