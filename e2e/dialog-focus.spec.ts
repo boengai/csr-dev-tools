@@ -103,6 +103,16 @@ test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
     await expectClosed(page)
   })
 
+  test('Escape from a field inside the dialog closes it and returns focus to the trigger', async ({ page }) => {
+    const dialog = await openFromTile(page)
+    await pressInDialog(page, 'Tab')
+    await pressInDialog(page, 'Tab')
+    await expect(closeDotIn(dialog), 'focus has moved past the close dot').not.toBeFocused()
+    expect(await hasFocus(dialog), 'focus is on a field, not the container').toBe(false)
+    await page.keyboard.press('Escape')
+    await expectClosed(page)
+  })
+
   test('the close dot closes the dialog and returns focus to the trigger', async ({ page }) => {
     const dialog = await openFromTile(page)
     await closeDotIn(dialog).click()
