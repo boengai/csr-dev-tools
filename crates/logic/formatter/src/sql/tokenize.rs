@@ -67,10 +67,7 @@ fn token(text: String) -> Token {
         "." => Token::Dot,
         _ => {
             let upper = text.to_uppercase();
-            if SQL_KEYWORDS
-                .split_ascii_whitespace()
-                .any(|word| word == upper)
-            {
+            if SQL_KEYWORDS.contains(&upper.as_str()) {
                 Token::Keyword(upper)
             } else {
                 Token::Other(text)

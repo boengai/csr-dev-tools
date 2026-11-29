@@ -46,13 +46,17 @@ const CLAUSES: &[&str] = &[
 
 /// The clause `tokens` starts with, and how many keywords it spans.
 fn match_clause(tokens: &[Token]) -> Option<(&'static str, usize)> {
+    // Spares the walk down the list for every other token.
+    let [Token::Keyword(_), ..] = tokens else {
+        return None;
+    };
     CLAUSES.iter().find_map(|&clause| {
-        let words: Vec<&str> = clause.split(' ').collect();
-        let head = tokens.get(..words.len())?;
-        head.iter()
-            .zip(&words)
-            .all(|(token, word)| matches!(token, Token::Keyword(keyword) if keyword == word))
-            .then_some((clause, words.len()))
+        let mut ahead = tokens.iter();
+        let words = clause.split(' ').try_fold(0, |count, word| {
+            matches!(ahead.next(), Some(Token::Keyword(keyword)) if keyword == word)
+                .then_some(count + 1)
+        })?;
+        Some((clause, words))
     })
 }
 
@@ -159,8 +163,8 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
 
     while let [token, tail @ ..] = rest {
         // Only the top level has clauses.
-        let clause = match_clause(rest).filter(|_| layout.paren_depth == 0);
-        rest = if let Some((clause, words)) = clause {
+        let clause = (layout.paren_depth == 0).then(|| match_clause(rest));
+        rest = if let Some((clause, words)) = clause.flatten() {
             layout.clause(clause);
             &tail[words - 1..]
         } else {
