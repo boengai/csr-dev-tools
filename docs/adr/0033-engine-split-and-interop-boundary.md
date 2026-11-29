@@ -14,6 +14,9 @@
   pinned by sha256, so the Hugging Face hosts leave `connect-src` when its
   port ships. See
   [its amendment](#amendment-2026-11-29-the-background-removal-model-is-self-hosted).
+- **Amended:** 2026-11-29. Self-hosted Monaco needs no CSP change if the
+  bridge creates its workers through `getWorker` only. See
+  [its amendment](#amendment-2026-11-29-monaco-under-the-post-migration-csp).
 
 ## Context
 
@@ -717,6 +720,65 @@ worker packages are built, named, fetched and byte-checked:
   before `dx` and shipped as folder assets. The regex worker is one more
   entry in Decision 3's Vite library build. Neither is early-fetched.
 
+## Amendment, 2026-11-29: Monaco under the post-migration CSP
+
+[Issue 77](https://github.com/boengai/csr-dev-tools/issues/77) asked what
+the self-hosted Monaco bridge needs from the post-migration CSP
+([write-up](../research/monaco-under-post-migration-csp.md)).
+
+- **No CSP change.** Self-hosted Monaco 0.55.1, 0.57.0 and 0.58.0 ran the
+  playground journey with zero violations under
+  [`post-migration-csp.txt`](../quality/post-migration-csp.txt) as written:
+  - on the page, in Chromium and WebKit;
+  - inside the workers, in Chromium only. WebKit reports no violations
+    inside workers, so its clean result there proves nothing.
+
+  Firefox was not run; its Playwright build would not launch on the
+  test machine.
+- **The version stays 0.55.1.** It passes the CSP check in 6, which is
+  the condition Decision 3 set.
+- **The bridge must create both workers through
+  `MonacoEnvironment.getWorker` only,** returning
+  `new Worker(url, { type: 'module' })` with the `asset!()` URLs from
+  Decision 3. This is what Decision 3's "no `blob:`" means in practice:
+  - From 0.57.0, `getWorkerUrl` wraps the URL in a `blob:` worker, which
+    `worker-src 'self'` blocks. 0.56 was not checked.
+  - With no hook set, 0.57 and later also try a `blob:` worker, and
+    0.55.1 quietly runs the editor worker on the main thread.
+  - **The CSP check alone cannot catch that last case.** On 0.55.1 with
+    no hook, the journey passes with zero violations and the editor
+    worker on the main thread. So the bridge's own test asserts that
+    both workers start, same-origin, from the `asset!()` URLs (one
+    `editor.worker` and one `ts.worker`, which also checks the output
+    pane starts no second `ts.worker`).
+  - `MonacoEnvironment` is set before the Monaco module evaluates, because
+    Monaco reads it (and `globalAPI`) then.
+- **`style-src 'unsafe-inline'` stays, and Monaco needs it.** It writes
+  `<style>` elements for themes, token colours and icons, and `style`
+  attributes on editor lines through HTML strings. It has no nonce
+  option, and a nonce cannot cover attributes. Without the keyword the
+  editor loads but is unusable. This settles ADR-0034 §11's "possibly the
+  engine bridges" for Monaco: it is one of them. Our own Rust code still
+  does not need the keyword.
+- **Nothing in Decision 6 is needed:** no `'unsafe-eval'`, no wasm, no
+  jsdelivr, and no `script-src blob:`. No request left the origin during
+  load and emit, the only steps whose requests were listed; the other
+  steps were checked for violations only, and `connect-src` allows a few
+  hosts, so the bridge PR's journey confirms the rest. The
+  codicon font stays inlined as `data:` (Decision 3), which `font-src`
+  already allows.
+- **The Cutover item stands as written** in Consequences: once Monaco is
+  self-hosted, its jsdelivr entries and `worker-src blob:` go, and
+  `style-src 'unsafe-inline'` stays.
+- **Not decided here:** the CSP gate does not see violations inside
+  workers, and TypeScript runs in one. Whether the gate grows a
+  worker-side channel (a report endpoint in `serve-dioxus.mjs`, say)
+  belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
+  Until it does, the bridge's clean worker result is a Chromium result.
+- **Caveat:** the test harness was a code-split Vite app, not the single-file
+  bridge served by `dx`. The directives involved are all `'self'`, but
+  the bridge PR's own CSP run is the proof.
+
 ## Revisit when
 
 - A hayro release, with its standard fonts and CMaps compiled in or
@@ -731,6 +793,8 @@ worker packages are built, named, fetched and byte-checked:
 - `mmdr` gains a wasm build and full diagram coverage.
 - A Rust code editor or a TypeScript language service reaches the
   browser.
+- Monaco is upgraded. 0.57 moved `getWorkerUrl` onto `blob:`, so the
+  CSP journey runs again on the new version, workers included.
 - `dx` gains npm bundling, a worker build step, or chunk-aware hashing.
 - The background-remover port cannot meet the tract amendment's memory
   condition, or misses the trial's 1.25× latency bar. That reopens trial
