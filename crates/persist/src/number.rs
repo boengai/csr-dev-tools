@@ -61,7 +61,7 @@ pub(crate) fn as_js_number(text: &str) -> String {
             .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b));
     match text.parse::<f64>() {
         Ok(number) if javascript && number.is_finite() => to_js_text(number),
-        Ok(number) if javascript && number > 0.0 => "Infinity".to_owned(),
+        Ok(number) if javascript && number.is_sign_positive() => "Infinity".to_owned(),
         Ok(_) if javascript => "-Infinity".to_owned(),
         _ => "NaN".to_owned(),
     }
