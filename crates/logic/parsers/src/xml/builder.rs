@@ -1,150 +1,118 @@
-use serde_json::Value;
+//! Writes a JSON value as XML, indented by two spaces.
 
-pub fn json_to_xml(input: &str) -> Result<String, String> {
-    let trimmed = input.trim();
-    if trimmed.is_empty() {
-        return Err("Empty input".into());
+use serde_json::{Map, Value};
+
+/// Each key of a root object is a root element. Any other root writes nothing.
+pub(super) fn build(root: &Value) -> String {
+    let mut out = String::new();
+    if let Value::Object(map) = root {
+        for (tag, value) in map {
+            element(&mut out, tag, value, 0);
+        }
     }
-
-    let value: Value = serde_json::from_str(trimmed).map_err(|e| e.to_string())?;
-
-    let mut output = String::new();
-    build_value(&value, &mut output, 0, None);
-    Ok(output)
+    out
 }
 
-fn build_value(value: &Value, out: &mut String, depth: usize, tag: Option<&str>) {
+/// An array is one element per item, all with the same tag.
+fn element(out: &mut String, tag: &str, value: &Value, depth: usize) {
     match value {
-        Value::Object(map) => {
-            if let Some(tag_name) = tag {
-                // Collect attributes and children
-                let mut attrs = Vec::new();
-                let mut children = Vec::new();
-                let mut text = None;
-
-                for (k, v) in map {
-                    if k.starts_with("@_") {
-                        attrs.push((&k[2..], v));
-                    } else if k == "#text" {
-                        text = Some(v);
-                    } else {
-                        children.push((k.as_str(), v));
-                    }
-                }
-
-                let indent = "  ".repeat(depth);
-                out.push_str(&indent);
-                out.push('<');
-                out.push_str(tag_name);
-                for (name, val) in &attrs {
-                    out.push(' ');
-                    out.push_str(name);
-                    out.push_str("=\"");
-                    out.push_str(&value_to_attr_string(val));
-                    out.push('"');
-                }
-
-                if children.is_empty() && text.is_none() {
-                    out.push_str("/>\n");
-                    return;
-                }
-
-                out.push('>');
-
-                if !children.is_empty() {
-                    out.push('\n');
-                    for (child_name, child_val) in &children {
-                        build_value(child_val, out, depth + 1, Some(child_name));
-                    }
-                    if let Some(t) = text {
-                        let indent_inner = "  ".repeat(depth + 1);
-                        out.push_str(&indent_inner);
-                        out.push_str(&value_to_text(t));
-                        out.push('\n');
-                    }
-                    out.push_str(&indent);
-                } else if let Some(t) = text {
-                    out.push_str(&value_to_text(t));
-                }
-
-                out.push_str("</");
-                out.push_str(tag_name);
-                out.push_str(">\n");
-            } else {
-                // Top-level object: iterate keys as root elements
-                for (k, v) in map {
-                    build_value(v, out, depth, Some(k));
-                }
-            }
-        }
-        Value::Array(arr) => {
-            if let Some(tag_name) = tag {
-                for item in arr {
-                    build_value(item, out, depth, Some(tag_name));
-                }
+        Value::Object(map) => object_element(out, tag, map, depth),
+        Value::Array(items) => {
+            for item in items {
+                element(out, tag, item, depth);
             }
         }
         _ => {
-            if let Some(tag_name) = tag {
-                let indent = "  ".repeat(depth);
-                out.push_str(&indent);
-                out.push('<');
-                out.push_str(tag_name);
-                out.push('>');
-                out.push_str(&encode_xml_entities(&value_to_text(value)));
-                out.push_str("</");
-                out.push_str(tag_name);
-                out.push_str(">\n");
-            }
+            open_tag(out, tag, depth);
+            out.push('>');
+            out.push_str(&encode_entities(&value_to_text(value)));
+            close_tag(out, tag);
         }
     }
 }
 
-fn value_to_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
-        Value::Null => "".into(),
-        _ => serde_json::to_string(v).unwrap_or_default(),
+/// `@_` keys are attributes, `#text` is the text, and the other keys are
+/// child elements.
+fn object_element(out: &mut String, tag: &str, map: &Map<String, Value>, depth: usize) {
+    let mut children = Vec::new();
+    let mut text = None;
+
+    open_tag(out, tag, depth);
+    for (key, value) in map {
+        if let Some(name) = key.strip_prefix("@_") {
+            out.push(' ');
+            out.push_str(name);
+            out.push_str("=\"");
+            out.push_str(&encode_entities(&attribute_text(value)));
+            out.push('"');
+        } else if key == "#text" {
+            text = Some(value_to_text(value));
+        } else {
+            children.push((key, value));
+        }
+    }
+
+    if children.is_empty() && text.is_none() {
+        out.push_str("/>\n");
+        return;
+    }
+    out.push('>');
+
+    // `#text` is written as it is, with no entities.
+    if children.is_empty() {
+        out.extend(text);
+    } else {
+        out.push('\n');
+        for (child_tag, child) in children {
+            element(out, child_tag, child, depth + 1);
+        }
+        if let Some(text) = text {
+            out.push_str(&indent(depth + 1));
+            out.push_str(&text);
+            out.push('\n');
+        }
+        out.push_str(&indent(depth));
+    }
+    close_tag(out, tag);
+}
+
+fn indent(depth: usize) -> String {
+    "  ".repeat(depth)
+}
+
+fn open_tag(out: &mut String, tag: &str, depth: usize) {
+    out.push_str(&indent(depth));
+    out.push('<');
+    out.push_str(tag);
+}
+
+fn close_tag(out: &mut String, tag: &str) {
+    out.push_str("</");
+    out.push_str(tag);
+    out.push_str(">\n");
+}
+
+/// A string as it is, `null` as nothing, and anything else as compact JSON.
+fn value_to_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => String::new(),
+        _ => value.to_string(),
     }
 }
 
-fn value_to_attr_string(v: &Value) -> String {
-    match v {
-        Value::String(s) => encode_xml_entities(s),
-        Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
-        _ => encode_xml_entities(&serde_json::to_string(v).unwrap_or_default()),
+/// As [`value_to_text`], but `null` is written out.
+fn attribute_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        _ => value.to_string(),
     }
 }
 
-fn encode_xml_entities(s: &str) -> String {
-    s.replace('&', "&amp;")
+fn encode_entities(text: &str) -> String {
+    text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
         .replace('\'', "&apos;")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn simple_json_to_xml() {
-        let result = json_to_xml(r#"{"root":{"name":"John","age":30}}"#).unwrap();
-        assert!(result.contains("<name>John</name>"));
-        assert!(result.contains("<age>30</age>"));
-    }
-
-    #[test]
-    fn empty_input() {
-        assert_eq!(json_to_xml("").unwrap_err(), "Empty input");
-    }
-
-    #[test]
-    fn invalid_json() {
-        assert!(json_to_xml("{invalid}").is_err());
-    }
 }

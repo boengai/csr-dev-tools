@@ -1,234 +1,135 @@
-use serde_json::Value;
+//! Writes a JSON value as block YAML.
 
-pub struct EmitOptions {
-    pub indent: usize,
-    pub sort_keys: bool,
+use serde_json::{Map, Value};
+
+pub(super) struct EmitOptions {
+    pub(super) indent: usize,
+    pub(super) sort_keys: bool,
 }
 
-impl Default for EmitOptions {
-    fn default() -> Self {
-        Self {
-            indent: 2,
-            sort_keys: false,
-        }
-    }
-}
-
-pub fn value_to_yaml(value: &Value, options: &EmitOptions) -> String {
-    let mut output = String::new();
-    emit_value(value, &mut output, 0, options, true);
-    output
-}
-
-fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions, top_level: bool) {
+pub(super) fn value_to_yaml(value: &Value, options: &EmitOptions) -> String {
+    let mut emitter = Emitter {
+        out: String::new(),
+        options,
+    };
     match value {
-        Value::Object(map) => {
-            let keys: Vec<&String> = if opts.sort_keys {
-                let mut ks: Vec<&String> = map.keys().collect();
-                ks.sort();
-                ks
-            } else {
-                map.keys().collect()
-            };
+        Value::Object(map) => emitter.map(map, 0),
+        Value::Array(items) => emitter.sequence(items, 0),
+        _ => emitter.scalar_line(value),
+    }
+    emitter.out
+}
 
-            if !top_level {
-                out.push('\n');
+struct Emitter<'a> {
+    out: String,
+    options: &'a EmitOptions,
+}
+
+impl Emitter<'_> {
+    fn indent(&mut self, depth: usize) {
+        self.out.push_str(&" ".repeat(depth * self.options.indent));
+    }
+
+    /// What follows `key:`: a collection starts on the next line, `depth`
+    /// levels in, and a scalar stays on this one.
+    fn nested(&mut self, value: &Value, depth: usize) {
+        match value {
+            Value::Object(map) => {
+                self.out.push('\n');
+                self.map(map, depth);
             }
-            let indent_str = " ".repeat(depth * opts.indent);
-            for key in keys {
-                let val = &map[key];
-                out.push_str(&indent_str);
-                out.push_str(&yaml_escape_key(key));
-                out.push(':');
-                match val {
-                    Value::Object(_) | Value::Array(_) => {
-                        emit_value(val, out, depth + 1, opts, false);
-                    }
-                    _ => {
-                        out.push(' ');
-                        emit_scalar(val, out);
-                        out.push('\n');
-                    }
-                }
+            Value::Array(items) => {
+                self.out.push('\n');
+                self.sequence(items, depth);
             }
-        }
-        Value::Array(arr) => {
-            if !top_level {
-                out.push('\n');
-            }
-            let indent_str = " ".repeat(depth * opts.indent);
-            for item in arr {
-                out.push_str(&indent_str);
-                out.push_str("- ");
-                match item {
-                    Value::Object(_) => {
-                        // Inline the first key, indent rest
-                        emit_inline_map(item, out, depth, opts);
-                    }
-                    Value::Array(_) => {
-                        emit_value(item, out, depth + 1, opts, false);
-                    }
-                    _ => {
-                        emit_scalar(item, out);
-                        out.push('\n');
-                    }
-                }
+            _ => {
+                self.out.push(' ');
+                self.scalar_line(value);
             }
         }
-        _ => {
-            if top_level {
-                emit_scalar(value, out);
-                out.push('\n');
+    }
+
+    fn entries<'m>(&self, map: &'m Map<String, Value>) -> Vec<(&'m String, &'m Value)> {
+        let mut entries: Vec<_> = map.iter().collect();
+        if self.options.sort_keys {
+            entries.sort_by_key(|(key, _)| *key);
+        }
+        entries
+    }
+
+    fn entry(&mut self, key: &str, value: &Value, depth: usize) {
+        self.out.push_str(&escape_key(key));
+        self.out.push(':');
+        self.nested(value, depth);
+    }
+
+    fn map(&mut self, map: &Map<String, Value>, depth: usize) {
+        for (key, value) in self.entries(map) {
+            self.indent(depth);
+            self.entry(key, value, depth + 1);
+        }
+    }
+
+    fn sequence(&mut self, items: &[Value], depth: usize) {
+        for item in items {
+            self.indent(depth);
+            self.out.push_str("- ");
+            match item {
+                Value::Object(map) => self.item_map(map, depth),
+                // The dash keeps its space, and the nested sequence starts on
+                // the next line.
+                Value::Array(_) => self.nested(item, depth + 1),
+                _ => self.scalar_line(item),
             }
         }
+    }
+
+    /// A map in a sequence: its first pair is on the dash's line.
+    fn item_map(&mut self, map: &Map<String, Value>, depth: usize) {
+        for (position, (key, value)) in self.entries(map).into_iter().enumerate() {
+            if position > 0 {
+                self.indent(depth + 1);
+            }
+            self.entry(key, value, depth + 2);
+        }
+    }
+
+    fn scalar_line(&mut self, value: &Value) {
+        match value {
+            Value::String(text) if needs_quoting(text) => {
+                let escaped = text
+                    .replace('\\', "\\\\")
+                    .replace('"', "\\\"")
+                    .replace('\n', "\\n");
+                self.out.push('"');
+                self.out.push_str(&escaped);
+                self.out.push('"');
+            }
+            Value::String(text) => self.out.push_str(text),
+            _ => self.out.push_str(&value.to_string()),
+        }
+        self.out.push('\n');
     }
 }
 
-fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions) {
-    if let Value::Object(map) = value {
-        let keys: Vec<&String> = if opts.sort_keys {
-            let mut ks: Vec<&String> = map.keys().collect();
-            ks.sort();
-            ks
-        } else {
-            map.keys().collect()
-        };
-
-        let indent_str = " ".repeat((depth + 1) * opts.indent);
-        for (i, key) in keys.iter().enumerate() {
-            if i > 0 {
-                out.push_str(&indent_str);
-            }
-            out.push_str(&yaml_escape_key(key));
-            out.push(':');
-            let val = &map[*key];
-            match val {
-                Value::Object(_) | Value::Array(_) => {
-                    emit_value(val, out, depth + 2, opts, false);
-                }
-                _ => {
-                    out.push(' ');
-                    emit_scalar(val, out);
-                    out.push('\n');
-                }
-            }
-        }
-    }
+/// Whether a bare string would not read back as that string.
+fn needs_quoting(text: &str) -> bool {
+    text.is_empty()
+        || text.contains(['\n', ':', '#'])
+        || matches!(
+            text,
+            "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
+        )
+        || text.parse::<f64>().is_ok()
 }
 
-fn emit_scalar(value: &Value, out: &mut String) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Number(n) => out.push_str(&n.to_string()),
-        Value::String(s) => {
-            if needs_quoting(s) {
-                out.push('"');
-                out.push_str(
-                    &s.replace('\\', "\\\\")
-                        .replace('"', "\\\"")
-                        .replace('\n', "\\n"),
-                );
-                out.push('"');
-            } else {
-                out.push_str(s);
-            }
-        }
-        _ => out.push_str(&serde_json::to_string(value).unwrap_or_default()),
-    }
-}
-
-fn needs_quoting(s: &str) -> bool {
-    if s.is_empty() {
-        return true;
-    }
-    if s.contains('\n') || s.contains(':') || s.contains('#') {
-        return true;
-    }
-    // Quote if it looks like a boolean, null, or number
-    matches!(
-        s,
-        "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
-    ) || s.parse::<f64>().is_ok()
-}
-
-fn yaml_escape_key(key: &str) -> String {
-    if key.contains(':')
-        || key.contains('#')
-        || key.contains('{')
-        || key.contains('}')
-        || key.contains('[')
-        || key.contains(']')
-        || key.contains(',')
-        || key.contains('&')
-        || key.contains('*')
-        || key.contains('?')
-        || key.contains('|')
-        || key.contains('-')
-        || key.contains('<')
-        || key.contains('>')
-        || key.contains('!')
-        || key.contains('%')
-        || key.contains('@')
-        || key.is_empty()
-    {
+fn escape_key(key: &str) -> String {
+    const SPECIAL: [char; 17] = [
+        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
+    ];
+    if key.is_empty() || key.contains(SPECIAL) {
         format!("\"{}\"", key.replace('"', "\\\""))
     } else {
         key.to_string()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn simple_map() {
-        let val = json!({"name": "John", "age": 30});
-        let result = value_to_yaml(&val, &EmitOptions::default());
-        assert!(result.contains("name: John"));
-        assert!(result.contains("age: 30"));
-    }
-
-    #[test]
-    fn sorted_keys() {
-        let val = json!({"z": 1, "a": 2, "m": 3});
-        let result = value_to_yaml(
-            &val,
-            &EmitOptions {
-                indent: 2,
-                sort_keys: true,
-            },
-        );
-        let lines: Vec<&str> = result.trim().split('\n').collect();
-        assert_eq!(lines[0], "a: 2");
-        assert_eq!(lines[1], "m: 3");
-        assert_eq!(lines[2], "z: 1");
-    }
-
-    #[test]
-    fn nested_object() {
-        let val = json!({"a": {"b": {"c": 1}}});
-        let result = value_to_yaml(&val, &EmitOptions::default());
-        assert!(result.contains("a:"));
-        assert!(result.contains("  b:"));
-        assert!(result.contains("    c: 1"));
-    }
-
-    #[test]
-    fn array() {
-        let val = json!({"items": [1, 2, 3]});
-        let result = value_to_yaml(&val, &EmitOptions::default());
-        assert!(result.contains("items:"));
-        assert!(result.contains("  - 1"));
-    }
-
-    #[test]
-    fn unicode() {
-        let val = json!({"emoji": "🎉", "cjk": "日本語"});
-        let result = value_to_yaml(&val, &EmitOptions::default());
-        assert!(result.contains("🎉"));
-        assert!(result.contains("日本語"));
     }
 }

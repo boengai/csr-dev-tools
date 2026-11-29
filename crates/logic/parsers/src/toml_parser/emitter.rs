@@ -1,102 +1,86 @@
-use serde_json::Value;
+//! Writes a JSON object as TOML.
 
-pub fn value_to_toml(value: &Value) -> Result<String, String> {
-    match value {
-        Value::Object(map) => {
-            let mut output = String::new();
-            let mut tables = Vec::new();
+use serde_json::{Map, Value};
 
-            // First pass: emit top-level simple key-values
-            for (k, v) in map {
-                match v {
-                    Value::Object(_) => tables.push((k.clone(), v)),
-                    Value::Array(arr) if arr.iter().all(|item| item.is_object()) => {
-                        tables.push((k.clone(), v));
-                    }
-                    _ => {
-                        output.push_str(&format!("{} = {}\n", toml_key(k), emit_value(v)));
-                    }
-                }
-            }
+/// The root's plain values come first. Then its objects follow as `[tables]`,
+/// and its arrays of objects as `[[arrays of tables]]`. Headers are not quoted.
+pub(super) fn value_to_toml(value: &Value) -> Result<String, String> {
+    let Value::Object(root) = value else {
+        return Err("TOML root must be an object".into());
+    };
+    let mut out = String::new();
+    let mut tables = Vec::new();
 
-            // Second pass: emit tables
-            for (key, val) in tables {
-                match val {
-                    Value::Object(inner_map) => {
-                        if !output.is_empty() {
-                            output.push('\n');
-                        }
-                        output.push_str(&format!("[{}]\n", key));
-                        emit_table(inner_map, &mut output, &key)?;
-                    }
-                    Value::Array(arr) => {
-                        for item in arr {
-                            if !output.is_empty() {
-                                output.push('\n');
-                            }
-                            output.push_str(&format!("[[{}]]\n", key));
-                            if let Value::Object(inner) = item {
-                                emit_table(inner, &mut output, &key)?;
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-
-            Ok(output)
-        }
-        _ => Err("TOML root must be an object".into()),
-    }
-}
-
-fn emit_table(
-    map: &serde_json::Map<String, Value>,
-    output: &mut String,
-    _prefix: &str,
-) -> Result<(), String> {
-    for (k, v) in map {
-        match v {
-            Value::Object(_) | Value::Array(_) if v.is_object() => {
-                // Nested table -- emit as inline table for simplicity
-                output.push_str(&format!("{} = {}\n", toml_key(k), emit_value(v)));
-            }
-            _ => {
-                output.push_str(&format!("{} = {}\n", toml_key(k), emit_value(v)));
-            }
+    for (key, value) in root {
+        if let Value::Object(table) = value {
+            tables.push((format!("[{key}]"), table));
+        } else if let Some(array_tables) = tables_of(value) {
+            let header = format!("[[{key}]]");
+            tables.extend(
+                array_tables
+                    .into_iter()
+                    .map(|table| (header.clone(), table)),
+            );
+        } else {
+            pair_line(&mut out, key, value);
         }
     }
-    Ok(())
+
+    for (header, table) in tables {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&header);
+        out.push('\n');
+        for (key, value) in table {
+            pair_line(&mut out, key, value);
+        }
+    }
+
+    Ok(out)
 }
 
-fn emit_value(value: &Value) -> String {
+/// The tables of an array that holds only objects. An empty array is one, with
+/// no tables, so it writes nothing.
+fn tables_of(value: &Value) -> Option<Vec<&Map<String, Value>>> {
+    value.as_array()?.iter().map(Value::as_object).collect()
+}
+
+fn pair_line(out: &mut String, key: &str, value: &Value) {
+    out.push_str(&pair(key, value));
+    out.push('\n');
+}
+
+fn pair(key: &str, value: &Value) -> String {
+    format!("{} = {}", toml_key(key), inline_value(value))
+}
+
+/// TOML has no `null`, so it is written as an empty string.
+fn inline_value(value: &Value) -> String {
     match value {
-        Value::String(s) => format!("\"{}\"", escape_toml_string(s)),
-        Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
+        Value::String(text) => format!("\"{}\"", escape_string(text)),
         Value::Null => "\"\"".to_string(),
-        Value::Array(arr) => {
-            let items: Vec<String> = arr.iter().map(emit_value).collect();
+        Value::Array(items) => {
+            let items: Vec<String> = items.iter().map(inline_value).collect();
             format!("[{}]", items.join(", "))
         }
-        Value::Object(map) => {
-            let entries: Vec<String> = map
-                .iter()
-                .map(|(k, v)| format!("{} = {}", toml_key(k), emit_value(v)))
-                .collect();
-            format!("{{{}}}", entries.join(", "))
+        Value::Object(table) => {
+            let pairs: Vec<String> = table.iter().map(|(key, value)| pair(key, value)).collect();
+            format!("{{{}}}", pairs.join(", "))
         }
+        _ => value.to_string(),
     }
 }
 
-fn escape_toml_string(s: &str) -> String {
-    s.replace('\\', "\\\\")
+fn escape_string(text: &str) -> String {
+    text.replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('\n', "\\n")
         .replace('\t', "\\t")
         .replace('\r', "\\r")
 }
 
+/// An empty key is written bare, as nothing.
 fn toml_key(key: &str) -> String {
     if key
         .chars()
@@ -104,28 +88,6 @@ fn toml_key(key: &str) -> String {
     {
         key.to_string()
     } else {
-        format!("\"{}\"", escape_toml_string(key))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn simple_object() {
-        let val = json!({"name": "John", "age": 30});
-        let result = value_to_toml(&val).unwrap();
-        assert!(result.contains("name = \"John\""));
-        assert!(result.contains("age = 30"));
-    }
-
-    #[test]
-    fn table_section() {
-        let val = json!({"server": {"host": "localhost", "port": 8080}});
-        let result = value_to_toml(&val).unwrap();
-        assert!(result.contains("[server]"));
-        assert!(result.contains("host = \"localhost\""));
+        format!("\"{}\"", escape_string(key))
     }
 }

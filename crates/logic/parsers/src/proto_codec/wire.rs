@@ -1,115 +1,101 @@
-pub const WIRE_VARINT: u32 = 0;
-pub const WIRE_64BIT: u32 = 1;
-pub const WIRE_LENGTH_DELIMITED: u32 = 2;
-pub const WIRE_32BIT: u32 = 5;
+//! The Protocol Buffers wire format: varints, tags and fixed-width values.
+
+use crate::bits::low_u32;
+
+pub(super) const WIRE_VARINT: u32 = 0;
+pub(super) const WIRE_64BIT: u32 = 1;
+pub(super) const WIRE_LENGTH_DELIMITED: u32 = 2;
+pub(super) const WIRE_32BIT: u32 = 5;
 
 // ── Encoding ──
 
-pub fn encode_varint(mut value: u64, buf: &mut Vec<u8>) {
-    loop {
-        let mut byte = (value & 0x7F) as u8;
-        value >>= 7;
-        if value != 0 {
-            byte |= 0x80;
-        }
-        buf.push(byte);
-        if value == 0 {
+pub(super) fn encode_varint(value: u64, buf: &mut Vec<u8>) {
+    for shift in (0..u64::BITS).step_by(7) {
+        let rest = value >> shift;
+        let [low, ..] = rest.to_le_bytes();
+        if rest < 0x80 {
+            buf.push(low);
             break;
         }
+        buf.push(low | 0x80);
     }
 }
 
-pub fn encode_tag(field_number: u32, wire_type: u32, buf: &mut Vec<u8>) {
-    encode_varint(((field_number as u64) << 3) | (wire_type as u64), buf);
+pub(super) fn encode_tag(field_number: u32, wire_type: u32, buf: &mut Vec<u8>) {
+    encode_varint(u64::from(field_number) * 8 + u64::from(wire_type), buf);
 }
 
-pub fn encode_zigzag32(n: i32) -> u64 {
-    ((n << 1) ^ (n >> 31)) as u32 as u64
+pub(super) fn encode_zigzag32(n: i32) -> u64 {
+    u64::from(((n << 1) ^ (n >> 31)).cast_unsigned())
 }
 
-pub fn encode_zigzag64(n: i64) -> u64 {
-    ((n << 1) ^ (n >> 63)) as u64
+pub(super) fn encode_zigzag64(n: i64) -> u64 {
+    ((n << 1) ^ (n >> 63)).cast_unsigned()
 }
 
 // ── Decoding ──
 
-pub struct WireReader<'a> {
-    buf: &'a [u8],
-    pos: usize,
+pub(super) struct WireReader<'a> {
+    rest: &'a [u8],
 }
 
 impl<'a> WireReader<'a> {
-    pub fn new(buf: &'a [u8]) -> Self {
-        Self { buf, pos: 0 }
+    pub(super) fn new(rest: &'a [u8]) -> Self {
+        Self { rest }
     }
 
-    pub fn remaining(&self) -> usize {
-        self.buf.len() - self.pos
+    pub(super) fn is_empty(&self) -> bool {
+        self.rest.is_empty()
     }
 
-    pub fn read_varint(&mut self) -> Result<u64, String> {
+    /// Bits above the 64th are dropped.
+    pub(super) fn read_varint(&mut self) -> Result<u64, String> {
         let mut result: u64 = 0;
-        let mut shift = 0;
-        loop {
-            if self.pos >= self.buf.len() {
-                return Err("Unexpected end of buffer reading varint".into());
-            }
-            let byte = self.buf[self.pos];
-            self.pos += 1;
-            result |= ((byte & 0x7F) as u64) << shift;
-            if byte & 0x80 == 0 {
-                break;
-            }
-            shift += 7;
-            if shift >= 64 {
-                return Err("Varint too long".into());
+        for shift in (0..u64::BITS).step_by(7) {
+            let [byte] = self.take("varint")?;
+            result += u64::from(byte & 0x7F) << shift;
+            if byte < 0x80 {
+                return Ok(result);
             }
         }
-        Ok(result)
+        Err("Varint too long".into())
     }
 
-    pub fn read_tag(&mut self) -> Result<(u32, u32), String> {
-        let val = self.read_varint()?;
-        let field_number = (val >> 3) as u32;
-        let wire_type = (val & 0x7) as u32;
-        Ok((field_number, wire_type))
+    /// The field number and the wire type.
+    pub(super) fn read_tag(&mut self) -> Result<(u32, u32), String> {
+        let tag = self.read_varint()?;
+        Ok((low_u32(tag >> 3), low_u32(tag & 0x7)))
     }
 
-    pub fn read_bytes(&mut self) -> Result<&'a [u8], String> {
-        let len = self.read_varint()? as usize;
-        if self.pos + len > self.buf.len() {
-            return Err("Unexpected end of buffer reading bytes".into());
-        }
-        let data = &self.buf[self.pos..self.pos + len];
-        self.pos += len;
+    /// A length, cut to its low 32 bits as on `wasm32`, then that many bytes.
+    pub(super) fn read_bytes(&mut self) -> Result<&'a [u8], String> {
+        let length = low_u32(self.read_varint()?) as usize;
+        let (data, rest) = self
+            .rest
+            .split_at_checked(length)
+            .ok_or_else(|| end_of_buffer("bytes"))?;
+        self.rest = rest;
         Ok(data)
     }
 
-    pub fn read_fixed32(&mut self) -> Result<u32, String> {
-        if self.pos + 4 > self.buf.len() {
-            return Err("Unexpected end of buffer reading fixed32".into());
-        }
-        let bytes = [
-            self.buf[self.pos],
-            self.buf[self.pos + 1],
-            self.buf[self.pos + 2],
-            self.buf[self.pos + 3],
-        ];
-        self.pos += 4;
-        Ok(u32::from_le_bytes(bytes))
+    fn take<const N: usize>(&mut self, what: &str) -> Result<[u8; N], String> {
+        let (taken, rest) = self
+            .rest
+            .split_first_chunk()
+            .ok_or_else(|| end_of_buffer(what))?;
+        self.rest = rest;
+        Ok(*taken)
     }
 
-    pub fn read_fixed64(&mut self) -> Result<u64, String> {
-        if self.pos + 8 > self.buf.len() {
-            return Err("Unexpected end of buffer reading fixed64".into());
-        }
-        let mut bytes = [0u8; 8];
-        bytes.copy_from_slice(&self.buf[self.pos..self.pos + 8]);
-        self.pos += 8;
-        Ok(u64::from_le_bytes(bytes))
+    pub(super) fn read_fixed32(&mut self) -> Result<u32, String> {
+        self.take("fixed32").map(u32::from_le_bytes)
     }
 
-    pub fn skip_field(&mut self, wire_type: u32) -> Result<(), String> {
+    pub(super) fn read_fixed64(&mut self) -> Result<u64, String> {
+        self.take("fixed64").map(u64::from_le_bytes)
+    }
+
+    pub(super) fn skip_field(&mut self, wire_type: u32) -> Result<(), String> {
         match wire_type {
             WIRE_VARINT => {
                 self.read_varint()?;
@@ -123,16 +109,20 @@ impl<'a> WireReader<'a> {
             WIRE_32BIT => {
                 self.read_fixed32()?;
             }
-            _ => return Err(format!("Unknown wire type {}", wire_type)),
+            _ => return Err(format!("Unknown wire type {wire_type}")),
         }
         Ok(())
     }
 }
 
-pub fn decode_zigzag32(n: u32) -> i32 {
-    ((n >> 1) as i32) ^ (-((n & 1) as i32))
+fn end_of_buffer(what: &str) -> String {
+    format!("Unexpected end of buffer reading {what}")
 }
 
-pub fn decode_zigzag64(n: u64) -> i64 {
-    ((n >> 1) as i64) ^ (-((n & 1) as i64))
+pub(super) fn decode_zigzag32(n: u32) -> i32 {
+    (n >> 1).cast_signed() ^ -(n & 1).cast_signed()
+}
+
+pub(super) fn decode_zigzag64(n: u64) -> i64 {
+    (n >> 1).cast_signed() ^ -(n & 1).cast_signed()
 }

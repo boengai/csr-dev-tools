@@ -1,230 +1,126 @@
-use super::wire::*;
-use crate::proto_schema::types::*;
-use serde_json::{Map, Value};
+//! Wire bytes to a JSON message. 64-bit integers are strings.
 
-pub fn decode_message(
+use serde_json::{Map, Number, Value};
+
+use super::Types;
+use super::text::base64_encode;
+use super::wire::{WireReader, decode_zigzag32, decode_zigzag64};
+use crate::bits::low_u32;
+use crate::proto_schema::{ProtobufFieldInfo, ProtobufMessageInfo};
+
+/// Every field starts at its default. Unknown fields are skipped.
+pub(super) fn decode_message(
     data: &[u8],
     message: &ProtobufMessageInfo,
-    all_messages: &[ProtobufMessageInfo],
-    all_enums: &[ProtobufEnumInfo],
+    types: &Types<'_>,
 ) -> Result<Value, String> {
     let mut reader = WireReader::new(data);
-    let mut result = Map::new();
+    let mut result: Map<String, Value> = message
+        .fields
+        .iter()
+        .map(|field| (field.name.clone(), default_value(field, types)))
+        .collect();
 
-    // Initialize defaults
-    for field in &message.fields {
-        let default = get_default_value(field, all_enums);
-        result.insert(field.name.clone(), default);
-    }
-
-    while reader.remaining() > 0 {
-        let (field_number, wire_type) = reader.read_tag()?;
-
-        let field = message.fields.iter().find(|f| f.id == field_number);
-
-        if let Some(field) = field {
-            let value = decode_field_value(&mut reader, wire_type, field, all_messages, all_enums)?;
-
-            if field.rule.as_deref() == Some("repeated") {
-                let entry = result
-                    .entry(field.name.clone())
-                    .or_insert_with(|| Value::Array(Vec::new()));
-                if let Value::Array(arr) = entry {
-                    arr.push(value);
-                }
-            } else {
-                result.insert(field.name.clone(), value);
-            }
-        } else {
+    while !reader.is_empty() {
+        let (number, wire_type) = reader.read_tag()?;
+        let Some(field) = message.fields.iter().find(|field| field.id == number) else {
             reader.skip_field(wire_type)?;
+            continue;
+        };
+        let value = field_value(&mut reader, wire_type, field, types)?;
+        if field.rule.as_deref() != Some("repeated") {
+            result.insert(field.name.clone(), value);
+        } else if let Some(Value::Array(items)) = result.get_mut(&field.name) {
+            items.push(value);
         }
     }
 
     Ok(Value::Object(result))
 }
 
-fn decode_field_value(
+fn field_value(
     reader: &mut WireReader<'_>,
     wire_type: u32,
     field: &ProtobufFieldInfo,
-    all_messages: &[ProtobufMessageInfo],
-    all_enums: &[ProtobufEnumInfo],
+    types: &Types<'_>,
 ) -> Result<Value, String> {
-    if field.resolved_kind == "message" {
-        let data = reader.read_bytes()?;
-        let msg = find_message(all_messages, field.resolved_type_name.as_deref());
-        if let Some(msg) = msg {
-            return decode_message(data, msg, all_messages, all_enums);
-        }
-        return Ok(Value::Object(Map::new()));
-    }
-
-    if field.resolved_kind == "enum" {
-        let n = reader.read_varint()? as i32;
-        // Convert to string name
-        if let Some(type_name) = &field.resolved_type_name {
-            for e in all_enums {
-                if e.full_name == *type_name {
-                    for (name, &val) in &e.values {
-                        if val == n {
-                            return Ok(Value::String(name.clone()));
-                        }
-                    }
-                }
+    let type_name = field.resolved_type_name.as_deref();
+    match field.resolved_kind.as_str() {
+        "message" => {
+            let data = reader.read_bytes()?;
+            match types.message(type_name) {
+                Some(message) => decode_message(data, message, types),
+                None => Ok(Value::Object(Map::new())),
             }
         }
-        return Ok(Value::Number(n.into()));
+        // The value's name, or its number if no name has it.
+        "enum" => {
+            let number = low_u32(reader.read_varint()?).cast_signed();
+            let name = types
+                .enums(type_name)
+                .flat_map(|e| &e.values)
+                .find(|(_, value)| **value == number);
+            Ok(name.map_or_else(|| number.into(), |(name, _)| name.clone().into()))
+        }
+        _ => scalar_value(reader, wire_type, &field.field_type),
     }
-
-    decode_scalar(reader, wire_type, &field.field_type)
 }
 
-fn decode_scalar(
+/// A scalar is read as its type says, whatever its tag's wire type is.
+fn scalar_value(
     reader: &mut WireReader<'_>,
     wire_type: u32,
     type_name: &str,
 ) -> Result<Value, String> {
-    match type_name {
-        "string" => {
-            let data = reader.read_bytes()?;
-            let s =
-                String::from_utf8(data.to_vec()).map_err(|_| "Invalid UTF-8 in string field")?;
-            Ok(Value::String(s))
-        }
-        "bytes" => {
-            let data = reader.read_bytes()?;
-            // base64 encode for JSON
-            Ok(Value::String(base64_encode(data)))
-        }
-        "bool" => {
-            let n = reader.read_varint()?;
-            Ok(Value::Bool(n != 0))
-        }
-        "int32" => {
-            let n = reader.read_varint()? as i32;
-            Ok(Value::Number(n.into()))
-        }
-        "int64" => {
-            let n = reader.read_varint()? as i64;
-            Ok(Value::String(n.to_string()))
-        }
-        "uint32" => {
-            let n = reader.read_varint()? as u32;
-            Ok(Value::Number(n.into()))
-        }
-        "uint64" => {
-            let n = reader.read_varint()?;
-            Ok(Value::String(n.to_string()))
-        }
-        "sint32" => {
-            let n = decode_zigzag32(reader.read_varint()? as u32);
-            Ok(Value::Number(n.into()))
-        }
-        "sint64" => {
-            let n = decode_zigzag64(reader.read_varint()?);
-            Ok(Value::String(n.to_string()))
-        }
-        "fixed32" => {
-            let n = reader.read_fixed32()?;
-            Ok(Value::Number(n.into()))
-        }
-        "fixed64" => {
-            let n = reader.read_fixed64()?;
-            Ok(Value::String(n.to_string()))
-        }
-        "sfixed32" => {
-            let n = reader.read_fixed32()? as i32;
-            Ok(Value::Number(n.into()))
-        }
-        "sfixed64" => {
-            let n = reader.read_fixed64()? as i64;
-            Ok(Value::String(n.to_string()))
-        }
-        "float" => {
-            let bits = reader.read_fixed32()?;
-            let f = f32::from_le_bytes(bits.to_le_bytes());
-            Ok(serde_json::Number::from_f64(f as f64)
-                .map(Value::Number)
-                .unwrap_or(Value::Number(0.into())))
-        }
-        "double" => {
-            let bits = reader.read_fixed64()?;
-            let f = f64::from_le_bytes(bits.to_le_bytes());
-            Ok(serde_json::Number::from_f64(f)
-                .map(Value::Number)
-                .unwrap_or(Value::Number(0.into())))
-        }
+    let value: Value = match type_name {
+        "string" => String::from_utf8(reader.read_bytes()?.to_vec())
+            .map_err(|_| "Invalid UTF-8 in string field")?
+            .into(),
+        "bytes" => base64_encode(reader.read_bytes()?).into(),
+        "bool" => (reader.read_varint()? != 0).into(),
+        "int32" => low_u32(reader.read_varint()?).cast_signed().into(),
+        "int64" => reader.read_varint()?.cast_signed().to_string().into(),
+        "uint32" => low_u32(reader.read_varint()?).into(),
+        "uint64" => reader.read_varint()?.to_string().into(),
+        "sint32" => decode_zigzag32(low_u32(reader.read_varint()?)).into(),
+        "sint64" => decode_zigzag64(reader.read_varint()?).to_string().into(),
+        "fixed32" => reader.read_fixed32()?.into(),
+        "fixed64" => reader.read_fixed64()?.to_string().into(),
+        "sfixed32" => reader.read_fixed32()?.cast_signed().into(),
+        "sfixed64" => reader.read_fixed64()?.cast_signed().to_string().into(),
+        "float" => float_value(f32::from_bits(reader.read_fixed32()?).into()),
+        "double" => float_value(f64::from_bits(reader.read_fixed64()?)),
         _ => {
             reader.skip_field(wire_type)?;
-            Ok(Value::Null)
+            Value::Null
         }
-    }
+    };
+    Ok(value)
 }
 
-fn get_default_value(field: &ProtobufFieldInfo, all_enums: &[ProtobufEnumInfo]) -> Value {
+/// JSON has no infinity or NaN, so they become 0.
+fn float_value(float: f64) -> Value {
+    Number::from_f64(float).map_or_else(|| 0.into(), Value::Number)
+}
+
+fn default_value(field: &ProtobufFieldInfo, types: &Types<'_>) -> Value {
     if field.rule.as_deref() == Some("repeated") {
         return Value::Array(Vec::new());
     }
-    if field.resolved_kind == "enum" {
-        if let Some(type_name) = &field.resolved_type_name {
-            for e in all_enums {
-                if e.full_name == *type_name {
-                    if let Some(first) = e.values.keys().next() {
-                        return Value::String(first.clone());
-                    }
-                }
-            }
-        }
-        return Value::String(String::new());
+    match field.resolved_kind.as_str() {
+        // The first name in alphabetical order.
+        "enum" => types
+            .enums(field.resolved_type_name.as_deref())
+            .find_map(|e| e.values.keys().next())
+            .cloned()
+            .unwrap_or_default()
+            .into(),
+        "message" => Value::Null,
+        _ => match field.field_type.as_str() {
+            "string" | "bytes" => "".into(),
+            "bool" => false.into(),
+            "int64" | "uint64" | "sint64" | "fixed64" | "sfixed64" => "0".into(),
+            _ => 0.into(),
+        },
     }
-    if field.resolved_kind == "message" {
-        return Value::Null;
-    }
-    // Scalar defaults
-    match field.field_type.as_str() {
-        "string" | "bytes" => Value::String(String::new()),
-        "bool" => Value::Bool(false),
-        "int64" | "uint64" | "sint64" | "fixed64" | "sfixed64" => Value::String("0".into()),
-        _ => Value::Number(0.into()),
-    }
-}
-
-fn find_message<'a>(
-    all_messages: &'a [ProtobufMessageInfo],
-    full_name: Option<&str>,
-) -> Option<&'a ProtobufMessageInfo> {
-    let target = full_name?;
-    for msg in all_messages {
-        if msg.full_name == target {
-            return Some(msg);
-        }
-        if let Some(found) = find_message(&msg.nested_messages, Some(target)) {
-            return Some(found);
-        }
-    }
-    None
-}
-
-pub fn base64_encode(data: &[u8]) -> String {
-    const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut result = String::new();
-    for chunk in data.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        result.push(CHARS[((n >> 18) & 0x3F) as usize] as char);
-        result.push(CHARS[((n >> 12) & 0x3F) as usize] as char);
-        if chunk.len() > 1 {
-            result.push(CHARS[((n >> 6) & 0x3F) as usize] as char);
-        } else {
-            result.push('=');
-        }
-        if chunk.len() > 2 {
-            result.push(CHARS[(n & 0x3F) as usize] as char);
-        } else {
-            result.push('=');
-        }
-    }
-    result
 }

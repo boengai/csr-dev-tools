@@ -1,58 +1,61 @@
+//! The schema as JSON. React reads these shapes, and field order is the order
+//! of the JSON keys.
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProtobufFieldInfo {
-    pub description: Option<String>,
-    pub id: u32,
-    pub is_map: bool,
-    pub name: String,
-    pub resolved_kind: String, // "scalar", "message", "enum"
-    pub resolved_type_name: Option<String>,
-    pub rule: Option<String>, // "optional", "repeated", "required"
+pub(crate) struct ProtobufFieldInfo {
+    pub(crate) description: Option<String>,
+    pub(crate) id: u32,
+    pub(crate) is_map: bool,
+    pub(crate) name: String,
+    pub(crate) resolved_kind: String, // "scalar", "message", "enum"
+    pub(crate) resolved_type_name: Option<String>,
+    pub(crate) rule: Option<String>, // "optional", "repeated", "required"
     #[serde(rename = "type")]
-    pub field_type: String,
+    pub(crate) field_type: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProtobufEnumInfo {
-    pub full_name: String,
-    pub name: String,
-    pub values: BTreeMap<String, i32>,
+pub(crate) struct ProtobufEnumInfo {
+    pub(crate) full_name: String,
+    pub(crate) name: String,
+    pub(crate) values: BTreeMap<String, i32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProtobufMessageInfo {
-    pub fields: Vec<ProtobufFieldInfo>,
-    pub full_name: String,
-    pub name: String,
-    pub nested_enums: Vec<ProtobufEnumInfo>,
-    pub nested_messages: Vec<ProtobufMessageInfo>,
-    pub oneofs: Vec<OneofInfo>,
+pub(crate) struct ProtobufMessageInfo {
+    pub(crate) fields: Vec<ProtobufFieldInfo>,
+    pub(crate) full_name: String,
+    pub(crate) name: String,
+    pub(crate) nested_enums: Vec<ProtobufEnumInfo>,
+    pub(crate) nested_messages: Vec<ProtobufMessageInfo>,
+    pub(crate) oneofs: Vec<OneofInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OneofInfo {
-    pub field_names: Vec<String>,
-    pub name: String,
+pub(crate) struct OneofInfo {
+    pub(crate) field_names: Vec<String>,
+    pub(crate) name: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProtobufSchemaInfo {
-    pub enums: Vec<ProtobufEnumInfo>,
-    pub messages: Vec<ProtobufMessageInfo>,
-    pub package: Option<String>,
-    pub syntax: Option<String>,
+pub(crate) struct ProtobufSchemaInfo {
+    pub(crate) enums: Vec<ProtobufEnumInfo>,
+    pub(crate) messages: Vec<ProtobufMessageInfo>,
+    pub(crate) package: Option<String>,
+    pub(crate) syntax: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
-pub enum ProtobufParseResult {
+pub(crate) enum ProtobufParseResult {
     #[serde(rename_all = "camelCase")]
     Success {
         schema: ProtobufSchemaInfo,
@@ -67,14 +70,14 @@ pub enum ProtobufParseResult {
 }
 
 impl ProtobufParseResult {
-    pub fn ok(schema: ProtobufSchemaInfo) -> Self {
+    pub(crate) fn ok(schema: ProtobufSchemaInfo) -> Self {
         Self::Success {
             schema,
             success: true,
         }
     }
 
-    pub fn err(error: String, line: Option<u32>) -> Self {
+    pub(crate) fn err(error: String, line: Option<u32>) -> Self {
         Self::Error {
             error,
             line,

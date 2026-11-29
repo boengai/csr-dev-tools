@@ -9,3 +9,6 @@ description = "The XML, TOML, YAML and Protocol Buffers work of the parsers crat
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
+
+[lints]
+workspace = true
