@@ -29,6 +29,12 @@ pub const CSP_FIXTURE: &str = "e2e/parity/csp.ts";
 pub const CSP_CHECK: &str = "e2e/parity/csp.spec.ts";
 /// The tsconfig that hands the fixture to every Dioxus spec.
 pub const CSP_TSCONFIG: &str = "e2e/tsconfig.dioxus.json";
+/// The one file of `platform` that holds each Engine bridge's `asset!()` URL
+/// (ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped").
+pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
+/// What a `bridge(<name>)` PR changes outside its crate: the bridge's URL, the
+/// lockfile of the npm packages it declares, and its own row.
+pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, "pnpm-lock.yaml", CEILING_FILE];
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 

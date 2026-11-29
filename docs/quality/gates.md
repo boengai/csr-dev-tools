@@ -2,12 +2,12 @@
 
 The mechanical checks that keep slop out of `develop`, decided in [What are the anti-slop gates?](https://github.com/boengai/csr-dev-tools/issues/25). Slop is code that passes the compiler but nobody chose deliberately. [ADR-0036](../adr/0036-mechanical-gates-keep-slop-out-of-develop.md) records why the gates have this shape. This page holds the lists, which are cheap to change. A change to them is a `gates` PR.
 
-[Build the anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/57) builds this page, with the workspace skeleton, before the first `port` or `shell` PR merges. Built so far: the root workspace, the lint files, the `gates` crate with its must-fail fixtures, `deny.toml`, `.jscpd.json`, both workflows, and, with the first `crates/app` ([Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)), the Dioxus build, the byte check with its row check, the CSP run and the ported-Tool list reader, and, with the registry generator in `scripts/dioxus` ([#82](https://github.com/boengai/csr-dev-tools/issues/82)), the TypeScript gates, the npm licence check and the registry drift check, and, with the `crates/ui` skeleton ([#237](https://github.com/boengai/csr-dev-tools/issues/237)), the stylesheet step. The npm licence check judges no package yet, because no gated directory has a `package.json` (see "Dependencies"). The `const` layout assertion waits for `ui`'s entry macro.
+[Build the anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/57) builds this page, with the workspace skeleton, before the first `port` or `shell` PR merges. Built so far: the root workspace, the lint files, the `gates` crate with its must-fail fixtures, `deny.toml`, `.jscpd.json`, both workflows, and, with the first `crates/app` ([Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)), the Dioxus build, the byte check with its row check, the CSP run and the ported-Tool list reader, and, with the registry generator in `scripts/dioxus` ([#82](https://github.com/boengai/csr-dev-tools/issues/82)), the TypeScript gates, the npm licence check and the registry drift check, and, with the `crates/ui` skeleton ([#237](https://github.com/boengai/csr-dev-tools/issues/237)), the stylesheet step, and, with the first `crates/bridges/js` package ([#275](https://github.com/boengai/csr-dev-tools/issues/275)), the bridge build, the bridge output check, the bridge byte rows and the npm licence feed. The licence feed judges no npm package yet, because the bridges package declares none (see "Dependencies"). The `const` layout assertion waits for `ui`'s entry macro.
 
 ## Scope
 
 - **`crates/**`:** every gate below, from the first line. Its members, and the thin wrappers of split crates, are the *gated packages*. Every cargo-based gate runs over them by name (`-p`), never with `--workspace` or `--all`, so the untouched `wasm/` crates are left alone.
-- **`crates/bridges/js/**` and `scripts/dioxus/**`:** oxlint and oxfmt, as for `src/`, with warnings denied, and the npm licence rule ("Dependencies").
+- **`crates/bridges/js/**` and `scripts/dioxus/**`:** oxlint and oxfmt, as for `src/`, with warnings denied, and the npm licence rule ("Dependencies"). The bridges also have the output check ("Engine bridges") and a typecheck of their own.
 - **`wasm/crates/*`:** no gate while the crate is as it is on `main`. Its split PR holds the moved logic and the thin wrapper to every gate, and the wrapper is a gated package from then on.
 
 ## Required checks
@@ -16,16 +16,18 @@ Pull requests into `develop` need three checks: `ci` (React, shared with `main`)
 
 ### `dioxus` (`.github/workflows/dioxus.yml`, on `develop` only)
 
+Before the first step that compiles `platform`, the job installs the npm packages and runs `pnpm dioxus:assets`, which builds the files `platform`'s `asset!()` calls name ("Engine bridges"). A local run of Clippy, the tests or `dx` needs it too.
+
 1. Formatting.
 2. Clippy over the gated packages with `--all-targets`, for both `wasm32-unknown-unknown` and the host, with `-- -D warnings`. `build.warnings = "deny"` is not used: cargo warns about every `wasm/` crate's missing `[lints]` table, selected or not, and that setting would fail every run.
 3. `cargo test` over the explicit package list, the `gates` crate included.
 4. The must-fail fixtures.
 5. cargo-deny, cargo-shear and jscpd.
 6. cargo-mutants `--in-diff`.
-7. oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, and the npm licence rule (`crates/gates/scripts/ts-gates.sh`), then its must-fail fixture (`ts-gates-fixture.sh`, over `crates/gates/fixtures/ts`). Then the registry drift check: `scripts/dioxus/generate-registry.ts` rewrites `crates/registry/src/generated.rs`, and any diff fails. A `sync` that brings a `tool-routes.ts` change from `main` therefore comes from a branch, not from `main` itself: it merges `main` into `develop` and adds the regenerated file. The same goes for a `src/index.css` change, which needs the stylesheet rebuilt (below).
+7. oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, and the npm licence rule (`crates/gates/scripts/ts-gates.sh`), which also typechecks a directory that has a `package.json` with that directory's `tsconfig.json` (`pnpm typecheck` does not reach it, and a missing `tsconfig.json` fails). Then the must-fail fixtures: `ts-gates-fixture.sh` (over `crates/gates/fixtures/ts` and `fixtures/ts-package`), `npm-licences-fixture.sh` ("Dependencies") and `bridges-fixture.sh` ("Engine bridges"). Then the registry drift check: `scripts/dioxus/generate-registry.ts` rewrites `crates/registry/src/generated.rs`, and any diff fails. A `sync` that brings a `tool-routes.ts` change from `main` therefore comes from a branch, not from `main` itself: it merges `main` into `develop` and adds the regenerated file. The same goes for a `src/index.css` change, which needs the stylesheet rebuilt (below).
 
    Then the stylesheet step. `crates/gates/scripts/stylesheet.sh` runs the pinned Tailwind over `crates/ui/input.css`, which imports `src/index.css` with its scan moved to `crates/**/*.rs` (the gates crate left out, since its fixtures hold class names on purpose). CI builds it into a scratch file and compares it with `crates/ui/assets/stylesheet.css`, so the build after it still judges the committed file; a Tailwind error, any difference or a missing file fails. dx discards Tailwind's errors, which is why the step runs Tailwind itself (ADR-0034 §5). The file is committed, because `asset!()` does not compile without it. Its must-fail fixture (`stylesheet-fixture.sh`, over `crates/gates/fixtures/stylesheet`) applies a class Tailwind does not know. Tailwind writes it `--optimize`d but not minified, so its diff stays readable, and `ui` tells dx not to minify it: dx's minifier rewrites every `oklch()` colour as `lab()` with a hex fallback, and React's build keeps `oklch()`.
-8. The Dioxus build (`crates/gates/scripts/build-dioxus.sh`, dx with `--wasm-split`, into `dist-dioxus`), and the merge base's when it has an app; the byte check with the check that every ported Tool emits its own module; and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`).
+8. The Dioxus build (`crates/gates/scripts/build-dioxus.sh`, dx with `--wasm-split`, into `dist-dioxus`), and the merge base's when it has an app; the bridge output check ("Engine bridges"); the byte check with the check that every ported Tool emits its own module; and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`). `build-dioxus.sh` first runs the checkout's own `pnpm dioxus:assets`, after installing its npm packages, so the base branch's worktree builds its bridges too. A checkout without that script has none to build.
 
 ### `pr-body` (`.github/workflows/pr-body.yml`, on `develop` only)
 
@@ -57,7 +59,7 @@ A gate file decides what CI accepts:
 - the byte-ceiling file that `docs/perf/budgets.md` describes (`docs/perf/byte-ceilings.json`), the a11y baseline (`e2e/parity/a11y-baseline.json`, [#41](https://github.com/boengai/csr-dev-tools/issues/41)), the post-migration CSP (`docs/quality/post-migration-csp.txt`), the CSP fixture (`e2e/parity/csp.ts`) with its must-fail check (`e2e/parity/csp.spec.ts`), the tsconfig that hands it to every Dioxus spec (`e2e/tsconfig.dioxus.json`), and the Dioxus Playwright config that holds both (`playwright.dioxus.config.ts`; a `port` PR changes only the spec filter, in its own file);
 - `.github/workflows/**`, and the PR templates in `docs/quality/pr/`.
 
-A `port` or `shell` PR may add rows for its own Tool to the ceiling file. Any other change to a gate file, raising a ceiling included, is a `gates` PR. A `gates` PR changes only gate files, `docs/quality/**` and the ADR that records it (see "PR kinds").
+A `port` or `shell` PR may add rows for its own Tool to the ceiling file, and a `bridge(<name>)` PR may add its `bridge:<name>` row. Any other change to a gate file, raising a ceiling included, is a `gates` PR. A `gates` PR changes only gate files, `docs/quality/**` and the ADR that records it (see "PR kinds").
 
 ## Exemptions
 
@@ -211,7 +213,8 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 
 ### Must-fail fixtures
 
-- Each custom check (the path check, the allowlist, each source rule, the ceiling check) has a committed fixture that must fail, under `crates/gates/fixtures/`. The `gates` crate's tests run each one and assert the failure, so `cargo test` in CI is the proof. The fixtures are kept out of the gated packages, `cargo fmt`, `dx fmt`, jscpd and the source-rule walk.
+- Each custom check (the path check, the allowlist, each source rule, the ceiling check, the bridge output check, the npm licence check) has a committed fixture that must fail, under `crates/gates/fixtures/`. The `gates` crate's tests run each one and assert the failure, so `cargo test` in CI is the proof. The fixtures are kept out of the gated packages, `cargo fmt`, `dx fmt`, jscpd and the source-rule walk.
+- Two checks read through Node or pnpm, so a script runs their fixture end to end, as a CI step: `bridges-fixture.sh` and `npm-licences-fixture.sh`. The judges' own cases are `cargo test`s too.
 - The stylesheet step's fixture (`crates/gates/fixtures/stylesheet`) is run by `crates/gates/scripts/stylesheet-fixture.sh`, a CI step, since it needs the Tailwind binary.
 - The denied Clippy lints and the disallowed methods share one fixture crate (`crates/gates/fixtures/clippy`), with one violation each. `crates/gates/scripts/clippy-fixture.sh` checks that Clippy fails on it and that every line of its `expected.txt` appears in the output.
 
@@ -234,7 +237,13 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 - **Unused dependencies:** cargo's `unused_dependencies` lint, plus `cargo shear --deny-warnings` over the gated packages, which also catches what the lint misses.
 - **npm:** `crates/bridges/js` and `scripts/dioxus` are held to the same licence list, read from `deny.toml`'s `[licenses] allow`.
   - **A directory with no `package.json` takes no npm package.** oxlint checks it with `crates/gates/oxlint-no-npm.json`, which allows only `node:` built-ins and repository files. Its `*.spec.ts` files are exempt, since a test's dev packages never ship. `scripts/dioxus` is such a directory. The ban reads the directory's own static and dynamic imports. It rejects a path into `node_modules`, and an `import()` whose specifier is not a literal (oxlint's `import/no-dynamic-require` with `esmodule`), since the ban cannot read it. It does not follow a repository file the directory imports, so a package that file brings in is the reviewer's to catch, and `require` is not checked, since the package is ESM and has none.
-  - **A directory with a `package.json` has packages of its own.** The judge, `npm_licences.rs`, reads `pnpm licenses list --json --prod` for it, and `tests/npm_licences.rs` proves it on a must-fail fixture (`crates/gates/fixtures/npm/licences.json`). `OR`, `AND`, `WITH` and parentheses are evaluated. `Unknown`, and an expression that does not parse or holds a token that is not an SPDX id (so `MIT OR ???` cannot pass on its `MIT`), fail. Feeding it a directory's packages lands with the first `package.json` (likely `crates/bridges/js`): until then `ts-gates.sh` fails on any `package.json` in either directory, rather than passing over it.
+  - **A directory with a `package.json` has packages of its own,** and is a package of the pnpm workspace (`pnpm-workspace.yaml`; today `crates/bridges/js`). The judge, `npm_licences.rs`, reads `pnpm licenses list --json --prod` for it, and `tests/npm_licences.rs` proves it on a must-fail fixture (`crates/gates/fixtures/npm/licences.json`). `OR`, `AND`, `WITH` and parentheses are evaluated. `Unknown`, and an expression that does not parse or holds a token that is not an SPDX id (so `MIT OR ???` cannot pass on its `MIT`), fail.
+  - **The feed (`npm-licences.sh`) lists that package's production tree only.** It runs `pnpm --fail-if-no-match --filter ./<dir> licenses list --json --prod` from the workspace root. With pnpm 10.11.0:
+    - `pnpm -C <dir> licenses list` ignores the directory and lists the whole workspace, React's tree included;
+    - `./<dir>` is resolved against the working directory, not against `-C`;
+    - a filter that matches nothing exits 0 and prints nothing, which `--fail-if-no-match` turns into a failure.
+
+    Every `dependencies` entry of the `package.json` must be in the listing, so a listing of the wrong tree, or of nothing, cannot pass. Its must-fail fixture (`npm-licences-fixture.sh`, a workspace of local packages under `crates/gates/fixtures/npm/workspace`) must report the package's GPL dependency, and neither the root's LGPL one nor the package's AGPL development one. It must also fail on a directory that is no workspace package.
   - The root `package.json` is React's and is not judged: its tree holds LGPL, EPL and `Unknown` packages today.
 
 ## Copied code
@@ -261,6 +270,25 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 - **A `split` PR** moves files with `git mv`, and the diff given to `--in-diff` is rename-aware (`git diff -M`). Only lines that really changed are judged. A whole-crate run is made once, as a report in the PR body. Its gaps become one follow-up issue per crate.
 - **There is no coverage percentage.**
 
+## Engine bridges
+
+How a bridge is built and shipped is ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped".
+
+- **The package** is `crates/bridges/js`. Its `dependencies` are what the bridges ship. The build tooling (Vite, TypeScript) comes from the root `package.json`.
+- **`bridges.json` declares each bridge:** its name, its entry, and the exact files its build emits. The files are named `bridge-<name>.js`, and any further one `bridge-<name>.<part>.<ext>` (`js`, `mjs`, `css` or `wasm`).
+- **The build** (`build.ts`, run by `pnpm dioxus:assets`) makes one Vite library build per bridge into `crates/platform/assets/bridges/`, which is not committed.
+- **`platform` holds each URL** in `crates/platform/src/bridges.rs`, as an `asset!()` with dx's minifier off.
+- **The output check** (`check-bridges.sh`, after the Dioxus build) has `read-bridges.mjs` read the syntax trees with Vite's parser, and the `gates` crate judge them (`bridge_outputs.rs`). A grep is not used: grammar data and worker source hold `from` and `import(` in strings. It fails on:
+  - in an output: a static `import`, an `export … from`, an `import()` of a fixed string, or a `new URL('…', import.meta.url)`, with no exception;
+  - a computed `import()`, unless the bridge is on the allow-list (`COMPUTED_IMPORTS`, a gate file). Each entry names the URL it reaches and allows one. It holds the two ADR-0033 names: `monaco` and `pdfjs`;
+  - an emitted file no bridge declares, a declared file not emitted, a file not named for its bridge, or a manifest with no bridge;
+  - a `dist-dioxus` that does not ship each output byte for byte, or ships a `bridge-*` file the build did not write, so what was parsed is what ships;
+  - in the package's sources (`build.ts` and `*.spec.ts` aside): an import that is neither a file of the package nor one of its `dependencies`. Node would also find React's packages in the root `node_modules`, which the licence check never sees. Type-only imports are erased, and pass.
+- **Its must-fail fixture** (`bridges-fixture.sh`, over `crates/gates/fixtures/bridges`) runs the real parser. Every rule must fire, and text and URLs that only look like loads must pass. An output that does not parse, or a missing output directory, fails too.
+- **Not checked,** so the reviewer's to catch: an import that a file of the package reaches through `build.ts`, a spec file or an alias in `build.ts`; a stylesheet's `@import`, since only JavaScript and TypeScript sources are read; and `require`.
+- **The probe bridge** (`probe`) is the smallest code these gates run on. No Tool calls it. Removing it removes its `bridge:probe` row, so that is a `gates` PR.
+- **No browser runs a bridge yet.** ADR-0033 §6 puts each bridge's CSP check on its Tool's journey, and no Tool calls a bridge yet. The browser proof is deferred to the browser test runner ([#272](https://github.com/boengai/csr-dev-tools/issues/272)).
+
 ## CSP
 
 - **The post-migration CSP** is a gate file (ADR-0033 Decision 6 and "Handed on"). The Dioxus Playwright project serves `dist-dioxus` with it, through `crates/gates/scripts/serve-dioxus.mjs`.
@@ -275,15 +303,15 @@ These extend the byte check in `docs/perf/budgets.md` → "CI on `develop`". The
 
 - each page (already in `budgets.md`);
 - the main wasm module, and each Tool module, keyed by its Tool entry (`HashGeneratorEntry`), not the file hash: dx names a module's file by the function it loads, not by the loader's module name (ADR-0036, "Amended when the app gates were built");
-- each Engine bridge's JS file;
+- each Engine bridge, as the sum of the files it ships;
 - each worker's wasm and JS files, measured from the build output, because the perf harness skips requests made inside workers.
 
 The PR that first ships a file sets its row.
 
 - **Measuring.** `crates/gates/scripts/measure-bytes.mjs` reads the build: each file's brotli size (quality 11), and the same-origin files each page's HTML loads at first, outside HTML comments (its scripts, images, media sources, video posters, and stylesheet, preload or icon links, resolved against the page). An image or source with a `srcset` counts its largest candidate, since which one loads depends on the screen. The main module counts once in a page, even when the HTML preloads it. The scanner models the HTML our own build writes (dx's `index.html`, and later the stamper's pages), not every way HTML can load a file: markup it does not model, such as `<picture>` source selection, `imagesrcset` preloads, `<template>` contents or `<video preload>`, is modelled by the `gates` PR that first emits it. A wasm, JS or CSS file such markup loads still fails the check as a stray. An image or media file it loads is not counted until then, and the maintainer's read of that PR's diff is what catches it. The `gates` crate (`bytes.rs`) makes the rows from it.
-- **Row keys.** `page:<route>` (the HTML, the files it loads, and the main module), `wasm:main`, `wasm:<Tool entry>` for each loader's module, and `wasm:chunks`, the sum of the chunks wasm-split shares between modules (each is named `chunk_<n>_split`, and `<n>` can move between builds). A wasm, JS (`.mjs` too) or CSS file that fits none of these and that no page loads fails the check: its kind of row, a bridge or worker file, is added in a `gates` PR with the first such file.
+- **Row keys.** `page:<route>` (the HTML, the files it loads, and the main module), `wasm:main`, `wasm:<Tool entry>` for each loader's module, `wasm:chunks`, the sum of the chunks wasm-split shares between modules (each is named `chunk_<n>_split`, and `<n>` can move between builds), and `bridge:<name>`, the sum of every file named `assets/bridge-<name>[.<part>]-dxh<hex>.<ext>`. Those files are matched by name, with no list, and two builds of one file fail. A wasm, JS (`.mjs` too) or CSS file that fits none of these and that no page loads fails the check: its kind of row, a worker file, is added in a `gates` PR with the first such file.
 - **The checks.** A measured row with no ceiling fails, and so does a ceiling with no file. A row more than 2% over the base branch fails too (`bytes-jump`), unless the maintainer has put the `bytes-jump-accepted` label on the PR, for a planned jump such as the router's. Then it warns, and the ceiling still holds. The label covers the commits the maintainer saw: it counts only when it was last added after the PR's head was committed, so after a new commit the maintainer removes and re-adds it. Agents never add the label. Removing it does not re-run `dioxus`: adding the `unlabeled` trigger would make the job skip on every other label change, and a skipped run counts as passing. So the maintainer re-runs `dioxus` after removing it. Every ported Tool must have its own `wasm:<Tool entry>` row, or its code landed in main, and its `page:/tools/<key>` row, or the build holds no stamped page for it. They run in `dioxus` (`tests/bytes.rs`, `byte_check`), and the fixtures in `crates/gates/fixtures/bytes/` must fail them.
-- **The row check.** It runs in `pr-body`, next to the path check, which sees only that the ceiling file changed. A `port` or `shell` PR may only add rows for its own Tool (`page:/tools/<key>`, `wasm:<Tool entry>`). Changing or removing a row is a `gates` PR.
+- **The row check.** It runs in `pr-body`, next to the path check, which sees only that the ceiling file changed. A `port` or `shell` PR may only add rows for its own Tool (`page:/tools/<key>`, `wasm:<Tool entry>`), and a `bridge(<name>)` PR only `bridge:<name>`. Changing or removing a row is a `gates` PR.
 
 ## PR kinds
 
@@ -294,7 +322,7 @@ The title starts with the kind. The path check fails a PR that changes a file ou
 | `port` | `port(<key>): …` | `crates/tools/<key>/**`; logic it adds for that Tool in `crates/logic/<name>/**` (never a change to logic another ported Tool already uses); one line each in `crates/app/Cargo.toml` and the Ported Tool list; that Tool's new rows in the ceiling file, `storage.rs` and the #38 goldens; its line in the Dioxus spec filter |
 | `split` | `split(<crate>): …` | `crates/logic/<name>/**` and `wasm/crates/<name>/**` |
 | `shell` | `shell(<layout>): …` | one shell and the `ui` parts only it needs, under `crates/ui/**`, plus one Tool's `port` set |
-| `foundation` | `ui(…)`, `platform(…)`, `bridge(…)`, `persist(…)`, `registry(…)`, `worker(…)`, `app(…)`, `logic(…)` | one primitive, kit, capability, bridge or part, in that crate; `crates/app/Cargo.toml`; the root `Cargo.toml` only to add that crate as a workspace member, when that is its only change (the PR that brings in `crates/ui`, `crates/app` and the other single crates); for a bridge, `crates/bridges/js/**`; for the registry generator, `scripts/dioxus/**`. Never a Tool crate |
+| `foundation` | `ui(…)`, `platform(…)`, `bridge(…)`, `persist(…)`, `registry(…)`, `worker(…)`, `app(…)`, `logic(…)` | one primitive, kit, capability, bridge or part, in that crate; `crates/app/Cargo.toml`; the root `Cargo.toml` only to add that crate as a workspace member, when that is its only change (the PR that brings in `crates/ui`, `crates/app` and the other single crates); for a bridge, `crates/bridges/**`, its URL in `crates/platform/src/bridges.rs`, `pnpm-lock.yaml`, and its new `bridge:<name>` row in the ceiling file; for the registry generator, `scripts/dioxus/**`. Never a Tool crate |
 | `gates` | `gates: …` | gate files, `docs/quality/**`, and an ADR that records the change; or `Cargo.lock` alone, for `cargo update` |
 | `docs` | `docs: …` | `docs/**` except `docs/quality/**`, plus `CONTEXT.md`, `CONTRIBUTING.md`, `CLAUDE.md` and `.claude/**` |
 | `sync` | `chore: sync main into develop …` | anything, as a merge commit from `main` |
@@ -302,7 +330,7 @@ The title starts with the kind. The path check fails a PR that changes a file ou
 - **No hard cap on lines.** A CI warning, not a failure, shows above 1,000 changed lines, not counting generated files and lockfiles.
 - **Hand-reviewed `gates` PRs.** The path check and the mixing rule cannot judge two kinds of PR, so the maintainer reviews them by hand. Both are titled `gates: …`, and the path check is expected to fail on their code files.
   - **The workspace skeleton PR,** which added the gates themselves along with the first crates ([#63](https://github.com/boengai/csr-dev-tools/pull/63)).
-  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`, and the stylesheet step comes with the first `crates/ui` ([#237](https://github.com/boengai/csr-dev-tools/issues/237), ADR-0034 → "Amendment, 2026-11-29: how the stylesheet is built"). It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
+  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`, the bridge gates with the first bridge package ([#275](https://github.com/boengai/csr-dev-tools/issues/275)), and the stylesheet step comes with the first `crates/ui` ([#237](https://github.com/boengai/csr-dev-tools/issues/237), ADR-0034 → "Amendment, 2026-11-29: how the stylesheet is built"). It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
 
 ## The PR body
 

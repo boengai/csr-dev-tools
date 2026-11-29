@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use gates::npm_licences::{allowed_licences, check_licences};
+use gates::npm_licences::{allowed_licences, check_declared, check_licences};
 
 fn read(path: &str) -> std::io::Result<String> {
     std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
@@ -65,4 +65,47 @@ fn output_that_is_not_pnpm_s_shape_is_an_error() {
         check_licences("No licenses in packages found\n", &allowed).unwrap(),
         vec![]
     );
+}
+
+#[test]
+fn a_listing_without_a_declared_dependency_fails() {
+    let package = r#"{"dependencies": {"left-pad": "1.3.0", "@scope/held": "1.0.0"},
+        "devDependencies": {"dev-only": "1.0.0"}}"#;
+    let listing = r#"{"MIT": [{"name": "@scope/held", "versions": ["1.0.0"]}]}"#;
+    let found = check_declared(package, listing).unwrap();
+    let at: Vec<&str> = found.iter().map(|finding| finding.at.as_str()).collect();
+    assert_eq!(at, vec!["left-pad"]);
+
+    // pnpm's answer for nothing, which a package with dependencies cannot get.
+    let found = check_declared(package, "No licenses in packages found\n").unwrap();
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert_eq!(
+        check_declared(r#"{"name": "none"}"#, "No licenses in packages found").unwrap(),
+        vec![]
+    );
+    assert!(check_declared("[", "{}").is_err());
+}
+
+/// CI's licence check over one directory's npm packages, which
+/// `scripts/npm-licences.sh` runs:
+///
+/// - `GATES_NPM_LICENCES`: a file holding `pnpm licenses list --json --prod`,
+///   filtered to the directory;
+/// - `GATES_NPM_PACKAGE`: the directory's `package.json`.
+///
+/// `#[ignore]`d so a plain `cargo test` skips it; a missing variable fails.
+#[test]
+#[ignore = "CI runs it over pnpm's listing"]
+fn npm_licence_check() {
+    let read_var = |name: &str| {
+        let path = std::env::var(name)
+            .map_err(|_| format!("{name} is not set; npm-licences.sh sets it"))
+            .unwrap();
+        std::fs::read_to_string(path).unwrap()
+    };
+    let listing = read_var("GATES_NPM_LICENCES");
+    let mut findings = check_declared(&read_var("GATES_NPM_PACKAGE"), &listing).unwrap();
+    findings.extend(check_licences(&listing, &allowed().unwrap()).unwrap());
+    let report: Vec<String> = findings.iter().map(ToString::to_string).collect();
+    assert!(report.is_empty(), "{}", report.join("\n"));
 }

@@ -547,6 +547,36 @@ stopped requiring them ticked (§9). This overrides §9's last bullet and the
 - **Open PRs** whose body still has a `## Hand check` section pass: the
   check asks only for the template's headings, and ignores extra ones.
 
+## Amended when the bridge gates were built
+
+[Issue 275](https://github.com/boengai/csr-dev-tools/issues/275) built them
+on 2026-11-29, with the first package under `crates/bridges/js`: a probe
+bridge and its URL in `platform`. It also took over what
+[#70](https://github.com/boengai/csr-dev-tools/issues/70) had left of the
+npm licence check, the feed from a package to the judge. The bridge gates
+had no row in the table of deferred gates: nothing failed when bridge code
+appeared, except the byte check's stray-file rule and the TypeScript gates'
+refusal of a `package.json`.
+
+What building it found, besides
+[ADR-0033's amendment](0033-engine-split-and-interop-boundary.md#amendment-2026-11-29-how-a-bridge-is-built-and-shipped):
+
+- **A licence listing can pass over nothing, or over the wrong tree.** With
+  pnpm 10.11.0, `pnpm -C <dir> licenses list` lists the whole workspace,
+  React's LGPL and `Unknown` packages included. A `--filter` that matches
+  nothing exits 0 with no output, and `./<dir>` in a filter is resolved
+  against the working directory, not against `-C`. So the feed filters from
+  the workspace root with `--fail-if-no-match`, and every `dependencies`
+  entry must be in the listing.
+- **The licence rule had a hole for a bundler.** Vite resolves an import by
+  walking up to the root `node_modules`, so a bridge could bundle one of
+  React's packages that its own tree does not list. The output check reads
+  the package's sources for that.
+- **The bridge gates read through Node,** so their must-fail fixtures are CI
+  steps as well as `cargo test`s, as the stylesheet's is.
+- **Node now comes before the cargo gates in `dioxus`,** since `platform`
+  does not compile without the built bridges.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the

@@ -1,0 +1,219 @@
+//! The bridge output check (docs/quality/gates.md → "Engine bridges"): each
+//! bridge ships exactly the files it declares, each loading nothing but what
+//! Rust hands it, and bundles only npm packages the licence check judged.
+
+use gates::bridge_outputs::{COMPUTED_IMPORTS, Facts, check_bridges};
+use serde_json::{Value, json};
+
+/// One bridge, `probe`, that passes. Each test breaks one thing in it.
+fn passing() -> Value {
+    json!({
+        "manifest": { "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] } },
+        "dependencies": [],
+        "sources": { "src/probe.ts": {} },
+        "outputs": { "bridge-probe.js": { "sha256": "aa" } },
+        "shipped": { "assets/bridge-probe-dxh01.js": "aa" }
+    })
+}
+
+/// `(rule, at)` of each finding, with `computed` as the allow-list.
+fn found(facts: &Value, computed: &[(&str, &str)]) -> Result<Vec<(&'static str, String)>, String> {
+    let facts = Facts::from_json(&facts.to_string())?;
+    Ok(check_bridges(&facts, computed)
+        .into_iter()
+        .map(|finding| (finding.rule, finding.at))
+        .collect())
+}
+
+const NONE: [(&str, &str); 0] = [];
+
+fn at(rule: &'static str, at: &str) -> (&'static str, String) {
+    (rule, at.to_owned())
+}
+
+#[test]
+fn a_self_contained_bridge_passes() {
+    assert_eq!(found(&passing(), &NONE).unwrap(), vec![]);
+}
+
+#[test]
+fn an_output_loads_nothing_by_a_name_of_its_own() {
+    for (fact, specifier) in [
+        ("imports", "left-pad"),
+        ("reexports", "./shared.js"),
+        ("fixedImports", "./chunk.js"),
+        ("metaUrls", "./worker.js"),
+    ] {
+        let mut facts = passing();
+        facts["outputs"]["bridge-probe.js"][fact] = json!([specifier]);
+        let facts = Facts::from_json(&facts.to_string()).unwrap();
+        // Even the bridges on the allow-list: it covers computed import() only.
+        let findings = check_bridges(&facts, &[("probe", "x")]);
+        assert_eq!(findings.len(), 1, "{fact}: {findings:#?}");
+        assert_eq!(findings[0].rule, "bridge-output");
+        assert!(findings[0].message.contains(specifier), "{findings:#?}");
+    }
+}
+
+#[test]
+fn a_computed_import_needs_its_bridge_on_the_allow_list() {
+    let mut facts = passing();
+    facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)"]);
+    assert_eq!(
+        found(&facts, &[("monaco", "the diff module")]).unwrap(),
+        vec![at("bridge-output", "bridge-probe.js")]
+    );
+    assert_eq!(found(&facts, &[("probe", "x")]).unwrap(), vec![]);
+
+    // One entry allows one: a second is a new URL nobody has named.
+    facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)", "import(t)"]);
+    assert_eq!(
+        found(&facts, &[("probe", "x")]).unwrap(),
+        vec![at("bridge-output", "probe")]
+    );
+}
+
+#[test]
+fn the_allow_list_is_the_two_adr_0033_names() {
+    let bridges: Vec<&str> = COMPUTED_IMPORTS.iter().map(|(bridge, _)| *bridge).collect();
+    assert_eq!(bridges, vec!["monaco", "pdfjs"]);
+    assert!(COMPUTED_IMPORTS.iter().all(|(_, url)| !url.is_empty()));
+}
+
+#[test]
+fn a_bridge_emits_exactly_the_files_it_declares() {
+    let mut facts = passing();
+    facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-probe.worker.js"]);
+    facts["outputs"]["chunk.js"] = json!({ "sha256": "bb" });
+    facts["shipped"]["assets/chunk-dxh02.js"] = json!("bb");
+    let mut found = found(&facts, &NONE).unwrap();
+    found.sort();
+    assert_eq!(
+        found,
+        vec![
+            at("bridge-files", "bridge-probe.worker.js"),
+            at("bridge-files", "chunk.js"),
+            // dx did not ship it as a bridge's file.
+            at("bridge-shipped", "chunk.js"),
+        ]
+    );
+}
+
+#[test]
+fn a_manifest_names_each_file_for_its_bridge() {
+    let mut facts = passing();
+    // No bridge at all would pass every other rule over nothing.
+    facts["manifest"] = json!({});
+    facts["outputs"] = json!({});
+    facts["shipped"] = json!({});
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![at("bridge-manifest", "bridges.json")]
+    );
+
+    let mut facts = passing();
+    facts["manifest"]["Bad_Name"] = json!({ "entry": "src/probe.ts", "files": [] });
+    facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-other.js"]);
+    facts["outputs"]["bridge-other.js"] = json!({ "sha256": "bb" });
+    facts["shipped"]["assets/bridge-other-dxh02.js"] = json!("bb");
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![
+            // not a name, and no module
+            at("bridge-manifest", "Bad_Name"),
+            at("bridge-manifest", "Bad_Name"),
+            // another bridge's file
+            at("bridge-manifest", "bridge-other.js"),
+        ]
+    );
+}
+
+#[test]
+fn what_ships_is_what_was_parsed() {
+    // dx changed the bytes (its minifier, say), and a bridge-named file that
+    // the bridge build never wrote.
+    let mut facts = passing();
+    facts["shipped"] = json!({
+        "assets/bridge-probe-dxh01.js": "changed",
+        "assets/bridge-by-hand-dxh02.js": "cc"
+    });
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![
+            at("bridge-shipped", "assets/bridge-by-hand-dxh02.js"),
+            at("bridge-shipped", "assets/bridge-probe-dxh01.js"),
+        ]
+    );
+    // No asset!() for it, so the build never shipped it.
+    facts["shipped"] = json!({});
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![at("bridge-shipped", "bridge-probe.js")]
+    );
+}
+
+#[test]
+fn a_bridge_bundles_only_what_its_package_declares() {
+    let mut facts = passing();
+    facts["dependencies"] = json!(["@codemirror/view", "declared"]);
+    facts["sources"]["src/probe.ts"] = json!({
+        "imports": ["@codemirror/view", "declared/sub", "./near", "../loader.js",
+                    "dompurify", "@codemirror/state", "node:fs"],
+        "reexports": ["../../../../src/utils/aes", "../node_modules/left-pad/index.js"],
+        "fixedImports": ["/etc/hosts"]
+    });
+    let findings = check_bridges(&Facts::from_json(&facts.to_string()).unwrap(), &NONE);
+    let named: Vec<&str> = findings
+        .iter()
+        .map(|finding| finding.message.split('`').nth(1).unwrap_or_default())
+        .collect();
+    assert_eq!(
+        named,
+        vec![
+            "dompurify",
+            "@codemirror/state",
+            "node:fs",
+            "../../../../src/utils/aes",
+            "../node_modules/left-pad/index.js",
+            "/etc/hosts",
+        ],
+        "{findings:#?}"
+    );
+    assert!(findings.iter().all(|f| f.rule == "bridge-source"));
+
+    // An entry outside the package would carry its imports out of reach.
+    let mut facts = passing();
+    facts["manifest"]["probe"]["entry"] = json!("../../ui/probe.ts");
+    assert_eq!(
+        found(&facts, &NONE).unwrap(),
+        vec![at("bridge-source", "bridges.json")]
+    );
+}
+
+#[test]
+fn facts_that_are_not_the_reader_s_shape_are_an_error() {
+    for part in ["manifest", "dependencies", "sources", "outputs", "shipped"] {
+        let mut facts = passing();
+        facts.as_object_mut().unwrap().remove(part);
+        assert!(found(&facts, &NONE).is_err(), "read without {part}");
+    }
+    assert!(Facts::from_json("[]").is_err());
+}
+
+/// CI's bridge output check, over what `scripts/read-bridges.mjs` read:
+/// `GATES_BRIDGES` is a file holding its output.
+///
+/// `#[ignore]`d so a plain `cargo test` skips it; a missing variable fails.
+#[test]
+#[ignore = "CI runs it over the bridges it built"]
+fn bridge_check() {
+    let path = std::env::var("GATES_BRIDGES")
+        .map_err(|_| "GATES_BRIDGES is not set; check-bridges.sh sets it")
+        .unwrap();
+    let facts = Facts::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let report: Vec<String> = check_bridges(&facts, &COMPUTED_IMPORTS)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert!(report.is_empty(), "{}", report.join("\n"));
+}

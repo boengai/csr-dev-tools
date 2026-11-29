@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Finding;
 use crate::paths::{
-    APP_MANIFEST, CEILING_FILE, DIOXUS_SPEC_FILTER, GOLDENS, PORTED_LIST, STORAGE_TABLE,
-    follows_code, is_gate_file, is_generated, logic_name, tool_key,
+    APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, GOLDENS, PORTED_LIST,
+    STORAGE_TABLE, follows_code, is_gate_file, is_generated, logic_name, tool_key,
 };
 
 /// Above this many changed lines a PR gets a warning, never a failure.
@@ -176,6 +176,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                         .any(|root| root.trim_end_matches('/') == member)
                 });
             path == APP_MANIFEST
+                || (layer == "bridge" && BRIDGE_PR_FILES.contains(&path))
                 || follows_code(path)
                 || adds_own_member
                 || roots.iter().any(|root| path.starts_with(root))

@@ -17,6 +17,10 @@
 - **Amended:** 2026-11-29. Self-hosted Monaco needs no CSP change if the
   bridge creates its workers through `getWorker` only. See
   [its amendment](#amendment-2026-11-29-monaco-under-the-post-migration-csp).
+- **Amended:** 2026-11-29. `platform` owns each bridge's `asset!()` URL,
+  the Bridge facade takes that URL, and the bridge build and output check
+  of Decision 3 are built. See
+  [its amendment](#amendment-2026-11-29-how-a-bridge-is-built-and-shipped).
 
 ## Context
 
@@ -778,6 +782,74 @@ the self-hosted Monaco bridge needs from the post-migration CSP
 - **Caveat:** the test harness was a code-split Vite app, not the single-file
   bridge served by `dx`. The directives involved are all `'self'`, but
   the bridge PR's own CSP run is the proof.
+
+## Amendment, 2026-11-29: how a bridge is built and shipped
+
+[Issue 275](https://github.com/boengai/csr-dev-tools/issues/275) held the
+gate changes the first Engine bridge needs. The maintainer decided its open
+choices, and the gates were built with a probe bridge.
+
+- **`platform` owns every bridge's `asset!()`,** in
+  `crates/platform/src/bridges.rs`, as it owns the worker ones
+  ([ADR-0040](0040-shipping-worker-packages.md) §2). This settles who calls
+  `asset!()` in Decision 3's "URLs come from Rust".
+  - The bridge build writes each bridge's module under
+    `crates/platform/assets/bridges/`, which is gitignored, because
+    `asset!()` cannot reach outside its crate
+    ([ADR-0035](0035-dioxus-workspace-and-crate-layers.md) §11).
+  - **The Bridge facade takes the URL** and does the `import()`.
+    `bridges` stays on `wasm-bindgen` and `js-sys`, with no Dioxus
+    dependency. `js-sys`'s `futures` feature awaits the Promise that
+    `import()` returns.
+  - A caller that may use both `platform` and `bridges` hands the one's
+    URL to the other.
+  - Each `asset!()` turns dx's minifier off, so the bytes the output check
+    parsed are the bytes that ship. The bridge build minifies instead.
+    Vite keeps the whitespace of an ES library, so its Rolldown output
+    option removes it.
+  - Rejected: a Dioxus dependency for `bridges`, and `asset!()` in `ui`,
+    which would put the build's output and every bridge PR inside
+    `crates/ui`.
+- **The package and the build.** `crates/bridges/js` is a package of the new
+  `pnpm-workspace.yaml` (Decision 2). Its `bridges.json` declares each
+  bridge's entry and the exact files it emits, named
+  `bridge-<name>[.<part>].<ext>`. `build.ts` makes one Vite library build
+  per bridge, so no two can share a chunk.
+- **The build hook.** `pnpm dioxus:assets` runs it before every cargo step
+  that compiles `platform`, and in each checkout `build-dioxus.sh` builds,
+  the base branch's included. The worker build of ADR-0040 §1 joins the
+  same script.
+- **The output check** is Decision 3's, parsed with Vite's parser
+  (`docs/quality/gates.md` → "Engine bridges"). The allow-list covers
+  computed `import()` only. It is a gate file and holds the two Decision 3
+  names. The check also fails when what `dist-dioxus` ships differs from
+  what it parsed, and when a bridge's source imports a package its
+  `package.json` does not list in `dependencies`, which the licence check
+  would not see.
+- **Bytes.** A bridge's row is `bridge:<name>`, the brotli-11 sum of every
+  file it ships. A `bridge(<name>)` PR adds that row itself. CodeMirror's
+  two bundles are two bridges, `codemirror` and `codemirror-lang`, with a
+  row each.
+- **Where dx 0.7.10 puts the loader shim.** A trial facade bound a snippet
+  with `#[wasm_bindgen(module = "/js/loader.js")]`. dx bundled it into
+  `app-dxh….js`, with no file of its own. So the shim needs no byte row,
+  and its computed `import()` is in the app's JavaScript, which the output
+  check does not read.
+- **What linking costs `wasm:main`,** in brotli bytes, from local macOS
+  builds on this PR's first base (`f01ee86f`):
+  - each `asset!()` in a linked crate adds about 200 B, whether or not
+    anything reads it. dx ships the file either way, so a bridge's row can
+    land before its first caller;
+  - a trial that also linked the facade into `app`, called its loader at
+    startup and formatted the URL there added 4,490 B, over the 2% rule.
+    Which part costs that was not isolated. The facade is not built yet:
+    it lands with the first bridge.
+- **The probe bridge** is the smallest code the gates run on: one exported
+  function, which nothing calls.
+- **Not verified:** no browser has run a bridge on the Dioxus build.
+  Decision 6's check needs a Tool journey, and no Tool calls a bridge yet,
+  so the browser proof is deferred to
+  [#272](https://github.com/boengai/csr-dev-tools/issues/272).
 
 ## Revisit when
 

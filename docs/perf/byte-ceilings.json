@@ -1,4 +1,5 @@
 {
+  "bridge:probe": 1024,
   "page:/": 158720,
   "wasm:chunks": 1024,
   "wasm:main": 147456

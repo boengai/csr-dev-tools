@@ -1,0 +1,3 @@
+packages:
+  # The Engine bridges and the npm packages they bundle (ADR-0033 §2).
+  - crates/bridges/js
