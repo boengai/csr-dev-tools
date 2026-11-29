@@ -2,8 +2,11 @@
 //! a `<dialog>`, shows it, delays its close until the exit has played, and
 //! then unmounts it. [`lifecycle`] decides; [`screen`] does.
 
+mod backdrop;
 mod lifecycle;
 mod screen;
+#[cfg(test)]
+pub(crate) mod stand_in;
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -12,6 +15,7 @@ use std::rc::Rc;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 
+use self::backdrop::BackdropPress;
 use self::lifecycle::{Effect, Event, Lifecycle, Phase};
 use self::screen::Screen;
 use crate::primitives::dialog::DialogSize;
@@ -72,6 +76,11 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
         }
     });
     myself.set(Some(send));
+    #[cfg(test)]
+    if let Some(browser) = try_consume_context::<stand_in::StandInBrowser>() {
+        screen.read().borrow_mut().stand_in();
+        browser.render_frame(send);
+    }
     Frame {
         lifecycle,
         screen,
@@ -95,9 +104,7 @@ pub(crate) fn ModalFrame(
     use_effect(use_reactive!(|open| frame.send.call(Event::Wanted(open))));
     let ask = use_callback(move |()| frame.send.call(Event::UserAsked));
     use_context_provider(|| ModalClose(ask));
-    // A backdrop click is a press and a release that both reach the
-    // `<dialog>`. The panel fills it and keeps its own from getting there.
-    let mut pressed_backdrop = use_signal(|| false);
+    let mut backdrop_press = use_signal(BackdropPress::default);
 
     let phase = frame.lifecycle.read().phase();
     let size_class = size.class();
@@ -123,9 +130,9 @@ pub(crate) fn ModalFrame(
                 frame.screen.read().borrow_mut().mounted(&event);
                 frame.send.call(Event::Mounted);
             },
-            onpointerdown: move |_| pressed_backdrop.set(true),
+            onpointerdown: move |_| backdrop_press.write().down_on_backdrop(),
             onclick: move |_| {
-                if pressed_backdrop.replace(false) {
+                if backdrop_press.write().click() {
                     ask.call(());
                 }
             },
@@ -133,8 +140,9 @@ pub(crate) fn ModalFrame(
                 class: "flex w-full grow flex-col overflow-hidden rounded-[inherit] border border-gray-800",
                 onpointerdown: move |event| {
                     event.stop_propagation();
-                    pressed_backdrop.set(false);
+                    backdrop_press.write().down_in_panel();
                 },
+                onpointerup: move |_| backdrop_press.write().up_in_panel(),
                 onclick: move |event| event.stop_propagation(),
                 {children}
             }

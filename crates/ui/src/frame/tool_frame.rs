@@ -127,6 +127,10 @@ fn Description(text: Option<String>) -> Element {
 /// component replaces it (#301).
 #[component]
 fn TileTrigger(label: &'static str, on_click: EventHandler<()>) -> Element {
+    #[cfg(test)]
+    if let Some(browser) = try_consume_context::<crate::primitives::stand_in::StandInBrowser>() {
+        browser.render_trigger(on_click);
+    }
     rsx! {
         button {
             class: "relative inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-md border border-primary bg-transparent px-4 py-2 font-medium text-white shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-0 active:scale-98 active:duration-100",

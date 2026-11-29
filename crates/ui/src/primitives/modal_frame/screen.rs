@@ -23,9 +23,17 @@ pub(super) struct Screen {
     dialog: Option<ElementRef>,
     shown: Option<Shown>,
     exit_timeout: Option<Timeout>,
+    #[cfg(test)]
+    stood_in: bool,
 }
 
 impl Screen {
+    /// A host test's stand-in browser shows the dialog and ends its exit.
+    #[cfg(test)]
+    pub(super) fn stand_in(&mut self) {
+        self.stood_in = true;
+    }
+
     pub(super) fn mounted(&mut self, event: &MountedEvent) {
         self.dialog = ElementRef::from_mounted(event)
             .inspect_err(|error| warn!("the modal's <dialog> cannot be reached: {error}"))
@@ -33,6 +41,10 @@ impl Screen {
     }
 
     pub(super) fn show(&mut self, send: Callback<Event>) -> Result<(), Error> {
+        #[cfg(test)]
+        if self.stood_in {
+            return Ok(());
+        }
         let dialog = self.dialog.clone().ok_or(Error::Unsupported)?;
         self.shown = Some(Shown::open(dialog, send)?);
         Ok(())
@@ -41,6 +53,10 @@ impl Screen {
     /// Starts the wait for the exit. Returns the event that ends it at once
     /// when no timeout can be set, so a closing dialog never stays behind.
     pub(super) fn start_exit(&mut self, send: Callback<Event>) -> Option<Event> {
+        #[cfg(test)]
+        if self.stood_in {
+            return None;
+        }
         match Timeout::start(EXIT_TIMEOUT, move || send.call(Event::ExitFinished)) {
             Ok(timeout) => {
                 self.exit_timeout = Some(timeout);

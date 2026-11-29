@@ -5,6 +5,7 @@ use dioxus::core::NoOpMutations;
 
 use super::*;
 use crate::frame::presentation::{ToolPresentation, use_tool_presentation};
+use crate::primitives::stand_in::StandInBrowser;
 
 /// What the page and the Tool's body saw, in order.
 #[derive(Clone, Default)]
@@ -66,6 +67,54 @@ fn tile() -> Element {
 #[test]
 fn on_the_dashboard_the_body_waits_for_the_dialog_to_open() {
     let (_dom, log, _) = mount(tile);
+    assert_eq!(log.take(), Vec::<&str>::new());
+}
+
+fn resettable_tile() -> Element {
+    let log = use_context::<Log>();
+    rsx! {
+        ToolFrame {
+            title: "Hashes",
+            triggers: vec!["Hash It"],
+            on_reset: move |()| log.add("input cleared"),
+            Body {}
+        }
+    }
+}
+
+#[test]
+fn a_dismissed_dialog_clears_the_input_once_after_its_exit() {
+    let browser = StandInBrowser::default();
+    let log = Log::default();
+    let mut dom = VirtualDom::new(resettable_tile)
+        .with_root_context(log.clone())
+        .with_root_context(browser.clone());
+    dom.rebuild_in_place();
+    settle(&mut dom);
+
+    browser.press_trigger(&dom);
+    settle(&mut dom);
+    browser.dialog_mounted(&dom);
+    settle(&mut dom);
+    assert_eq!(log.take(), ["body sees dialog"]);
+
+    browser.user_dismisses(&dom);
+    settle(&mut dom);
+    assert_eq!(
+        log.take(),
+        Vec::<&str>::new(),
+        "cleared now, the dialog would blank while it fades"
+    );
+
+    browser.exit_ends(&dom);
+    settle(&mut dom);
+    let mut after_exit = log.take();
+    after_exit.sort_unstable();
+    assert_eq!(after_exit, ["body gone", "input cleared"]);
+
+    // The timeout after the transitionend, or the other way round.
+    browser.exit_ends(&dom);
+    settle(&mut dom);
     assert_eq!(log.take(), Vec::<&str>::new());
 }
 

@@ -2,3 +2,5 @@
 
 pub mod dialog;
 mod modal_frame;
+#[cfg(test)]
+pub(crate) use modal_frame::stand_in;

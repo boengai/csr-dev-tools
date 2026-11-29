@@ -9,7 +9,9 @@ use crate::primitives::modal_frame::{ModalFrame, use_modal_close};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DialogSize {
-    /// As wide and as high as its content, up to most of the viewport.
+    /// As wide and as high as its content, up to most of the viewport. As on
+    /// `main`, its minimum width wins on a screen too narrow for it, such as a
+    /// 320 px phone, where it runs 20 px past each edge.
     #[default]
     Fit,
     Small,
