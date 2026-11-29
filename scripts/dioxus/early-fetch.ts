@@ -9,7 +9,11 @@ import { join } from 'node:path'
 const ROUTE_MODULE_LIMIT = 128 * 1024
 
 // The inline script, byte for byte on every page, so one hash covers them all.
-const SCRIPT = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8').trim()
+// A browser reads CRLF and CR in a page as LF before it hashes the script, so a
+// checkout with those line endings must not carry them into the page or the hash.
+const SCRIPT = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8')
+  .replace(/\r\n?/g, '\n')
+  .trim()
 
 /** The `script-src` source that allows the inline script, and no other. */
 export const EARLY_FETCH_SOURCE = `'sha256-${createHash('sha256').update(SCRIPT).digest('base64')}'`
@@ -45,17 +49,30 @@ export const earlyModules = (dist: string, key: string): Array<string> => {
   return [main, ...(small ? [route] : [])].map((file) => `/assets/${file}`)
 }
 
+const linksIn = (html: string): Array<string> => html.match(/<link\b[^>]*>/gi) ?? []
+
+/** The keywords of a tag's `rel`, double-quoted, single-quoted or bare. */
+const relsOf = (link: string): Array<string> => {
+  const value = /\srel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(link)
+  return (value?.[1] ?? value?.[2] ?? value?.[3] ?? '').toLowerCase().split(/\s+/)
+}
+
 /** What dx's page must be for a stamped copy of it to work. */
 export const checkPage = (html: string): void => {
+  // The tags are found in the text, so a commented-out charset or head tag would
+  // pass for the live one. The template is ours, so it holds no comment.
+  if (html.includes('<!--')) throw new Error('[stamp] index.html holds an HTML comment: remove it from the template')
   const charset = CHARSET.exec(html)
   if (!charset) throw new Error('[stamp] index.html has no <meta charset> to put the early fetch after')
   // A script below a stylesheet waits for that stylesheet.
-  if (html.slice(0, charset.index).includes('rel="stylesheet"')) {
+  if (linksIn(html.slice(0, charset.index)).some((link) => relsOf(link).includes('stylesheet'))) {
     throw new Error('[stamp] index.html links a stylesheet ahead of <meta charset>')
   }
   // WebKit downloads a preloaded module a second time.
-  const links = html.match(/<link\b[^>]*>/gi) ?? []
-  if (links.some((link) => /\srel="(?:module)?preload"/i.test(link) && /\.wasm\b/i.test(link))) {
+  const preloads = linksIn(html).filter((link) =>
+    relsOf(link).some((rel) => rel === 'preload' || rel === 'modulepreload'),
+  )
+  if (preloads.some((link) => /\.wasm\b/i.test(link))) {
     throw new Error('[stamp] index.html preloads a .wasm file')
   }
   if (!html.includes('</head>')) throw new Error('[stamp] index.html has no </head>')

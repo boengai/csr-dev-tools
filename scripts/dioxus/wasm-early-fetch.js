@@ -15,6 +15,8 @@
     if (!response) return nativeFetch.apply(this, arguments)
     started.delete(url)
     if (!started.size) window.fetch = nativeFetch
-    return response.catch(() => nativeFetch(input))
+    // A failed early request, an HTTP error too, is not handed over: the loader's own call asks again.
+    const again = () => nativeFetch(input)
+    return response.then((early) => (early.ok ? early : again()), again)
   }
 })()

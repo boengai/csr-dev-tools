@@ -14,16 +14,17 @@ import { type HomeHead, readHomeHead } from './home-head.ts'
 type HeadTag = {
   /** The tag as renderRouteHtml matches it. */
   find: RegExp
-  /** Any tag that claims to be this one, however its attributes are ordered. */
+  /** Any tag that claims to be this one, however its attributes are ordered or quoted. */
   claim: RegExp
   label: string
   write: (value: string) => string
 }
 
-const claimOf = (attribute: string): RegExp => new RegExp(`<(?:meta|link)\\b[^>]*\\s${attribute}(?=[\\s/>])`, 'g')
+const claimOf = (attribute: string, value: string): RegExp =>
+  new RegExp(`<(?:meta|link)\\b[^>]*\\s${attribute}\\s*=\\s*(?:"${value}"|'${value}'|${value})(?=[\\s/>])`, 'gi')
 
 const metaTag = (kind: 'name' | 'property', key: string): HeadTag => ({
-  claim: claimOf(`${kind}="${key}"`),
+  claim: claimOf(kind, key),
   find: new RegExp(`<meta ${kind}="${key}"[^>]*>`),
   label: key,
   write: (value) => `<meta ${kind}="${key}" content="${value}">`,
@@ -31,7 +32,7 @@ const metaTag = (kind: 'name' | 'property', key: string): HeadTag => ({
 
 const HEAD_TAGS: Record<keyof HomeHead, HeadTag> = {
   canonical: {
-    claim: claimOf('rel="canonical"'),
+    claim: claimOf('rel', 'canonical'),
     find: /<link rel="canonical"[^>]*>/,
     label: 'canonical',
     write: (value) => `<link rel="canonical" href="${value}">`,

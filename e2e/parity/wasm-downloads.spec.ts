@@ -63,7 +63,7 @@ const serveFixture = async (page: Page): Promise<void> => {
  * neither can be answered from the other's cache entry; holding the loader
  * tells a download the page started from one the loader started.
  */
-const download = async (page: Page, path: string) => {
+const download = async (page: Page, path: string, andRoute?: () => Promise<void>) => {
   const requests: Array<string> = []
   let loaderArrived = false
   let mainBeforeLoader = false
@@ -82,6 +82,8 @@ const download = async (page: Page, path: string) => {
     loaderArrived = true
     await route.continue()
   })
+  // The last route added is asked first.
+  await andRoute?.()
 
   await page.goto(path)
   // The app renders it, so the main module has run.
@@ -107,7 +109,33 @@ test('the fixture Tool page downloads each module once, the main one before the 
   expect(counts()).toEqual(onceEach(counts()))
 })
 
-// The two probes: each assertion above can come out the other way.
+/** Answers the first request for the main module, the early one, with a 503, as a host's passing error would. */
+const failFirstMain = async (page: Page): Promise<void> => {
+  let failed = false
+  await page.route(
+    (url) => MAIN.test(url.pathname),
+    async (route) => {
+      if (failed) return route.fallback()
+      failed = true
+      await hold()
+      await route.fulfill({ status: 503 })
+    },
+  )
+}
+
+// Without the early fetch, the loader makes its own request, later. So a failed
+// early one must not be the answer it gets.
+test('a failed early request is not handed to the loader, which makes its own', async ({ page }) => {
+  await serveFixture(page)
+
+  // `download` waits for the app to render.
+  const { counts, main, mainBeforeLoader } = await download(page, FIXTURE_PATH, () => failFirstMain(page))
+
+  expect(mainBeforeLoader, 'the request that failed was the early one').toBe(true)
+  expect(counts()[main]).toBe(2)
+})
+
+// The two probes: each assertion of the first test can come out the other way.
 test('the home page, with no early fetch, asks for the main module only after the loader', async ({ page }) => {
   const { main, mainBeforeLoader } = await download(page, '/')
 

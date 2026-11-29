@@ -28,10 +28,11 @@ fail() {
   missing=1
 }
 
+serve="$root/crates/gates/scripts/serve-dioxus.mjs"
 # Starts the server on any free port, and waits until it serves or exits. It
 # leaves its output in $scratch/log; `port` is empty when it did not serve.
 start() {
-  node "$root/crates/gates/scripts/serve-dioxus.mjs" "$dist" 0 "$root/docs/quality/post-migration-csp.txt" \
+  node "$serve" "$dist" 0 "$root/docs/quality/post-migration-csp.txt" \
     >"$scratch/log" 2>&1 &
   server=$!
   port=""
@@ -93,6 +94,16 @@ refuses "'unsafe-inline' in script-src" "${good/"script-src 'self'"/"script-src 
 refuses "a second CSP for another path" "$good"$'\n/tools/*\n  Content-Security-Policy: default-src *'
 refuses "the CSP detached from a path" "$good"$'\n/tools/*\n  ! content-security-policy'
 refuses "the CSP under one path only" "$(sed 's|^/\*$|/tools/*|' <<<"$good")"
+
+# A checkout whose script has CRLF line endings, stood in by a copy of the
+# server and the script. A browser reads them as LF before it hashes the inline
+# script, so the server must still want the hash of the LF text.
+checkout="$scratch/crlf"
+mkdir -p "$checkout/crates/gates/scripts" "$checkout/scripts/dioxus"
+cp "$serve" "$checkout/crates/gates/scripts/"
+awk '{ printf "%s\r\n", $0 }' "$root/scripts/dioxus/wasm-early-fetch.js" >"$checkout/scripts/dioxus/wasm-early-fetch.js"
+serve="$checkout/crates/gates/scripts/serve-dioxus.mjs"
+serves "a checkout with CRLF line endings" "$good"
 
 [[ $missing -eq 0 ]] && echo "serve-dioxus fixture: only the post-migration CSP plus the committed script's hash is served."
 exit $missing

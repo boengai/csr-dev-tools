@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -110,9 +110,12 @@ describe('the home page', () => {
     }
   })
 
-  it('refuses a tag spelled so that a second one would be added beside it', () => {
-    const reordered = '<meta content="old" name="description">'
-    writeFileSync(join(dist, 'index.html'), DX_PAGE.replace('</head>', `${reordered}</head>`))
+  it.each([
+    ['with its attributes reordered', '<meta content="old" name="description">'],
+    ['single-quoted', "<meta name='description' content='old'>"],
+    ['unquoted', '<meta name=description content=old>'],
+  ])('refuses a tag spelled so that a second one would be added beside it: %s', (_, spelled) => {
+    writeFileSync(join(dist, 'index.html'), DX_PAGE.replace('</head>', `${spelled}</head>`))
 
     expect(() => stampBuild(dist, [])).toThrow('two description tags')
   })
@@ -200,12 +203,76 @@ describe('the early fetch', () => {
       '<link href="/assets/app_bg-dxhaaaa.wasm" as="fetch" rel="preload"></head>',
       'preloads a .wasm file',
     ],
+    [
+      'a commented-out charset ahead of the live one',
+      '<title>',
+      '<!-- <meta charset="UTF-8"> --><title>',
+      'holds an HTML comment',
+    ],
+    [
+      'a commented-out head tag',
+      '</head>',
+      '<!-- <meta name="description" content="old"> --></head>',
+      'holds an HTML comment',
+    ],
+    [
+      'a commented-out head tag in the body',
+      '</body>',
+      '<!-- <meta name="description" content="old"> --></body>',
+      'holds an HTML comment',
+    ],
+    [
+      'a single-quoted stylesheet ahead of the charset',
+      '<title>',
+      "<link rel='stylesheet' href='/a.css'><title>",
+      'ahead of <meta charset>',
+    ],
+    [
+      'an unquoted stylesheet ahead of the charset',
+      '<title>',
+      '<link href=/a.css REL = Stylesheet><title>',
+      'ahead of <meta charset>',
+    ],
+    [
+      'a single-quoted wasm preload',
+      '</head>',
+      "<link rel='preload' as='fetch' href='/assets/app_bg-dxhaaaa.wasm'></head>",
+      'preloads a .wasm file',
+    ],
+    [
+      'an unquoted wasm modulepreload',
+      '</head>',
+      '<link rel=modulepreload href=/assets/app_bg-dxhaaaa.wasm></head>',
+      'preloads a .wasm file',
+    ],
     ['no </head> to add a tag before', '</head>', '', 'has no </head>'],
     ['a root that is not empty', '<div id="root"></div>', '<div id="root">hi</div>', 'empty #root'],
   ])('refuses a page with %s', (_, from, to, message) => {
     writeFileSync(join(dist, 'index.html'), DX_PAGE.replace(from, to))
 
     expect(toolPage).toThrow(message)
+  })
+})
+
+describe('a checkout with other line endings', () => {
+  // A browser reads CRLF and CR as LF before it hashes an inline script.
+  const committed = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8').trim()
+
+  it.each([
+    ['CRLF', '\r\n'],
+    ['CR', '\r'],
+  ])('inlines and hashes the script with LF, when the file has %s', (_, ending) => {
+    // The real module, beside a copy of the script with those line endings.
+    cpSync(new URL('./early-fetch.ts', import.meta.url), join(dist, 'early-fetch.ts'))
+    writeFileSync(join(dist, 'wasm-early-fetch.js'), `${committed}\n`.replaceAll('\n', ending))
+    const print = `const { EARLY_FETCH_SOURCE, withEarlyFetch } = await import('./early-fetch.ts')
+      console.log(JSON.stringify([EARLY_FETCH_SOURCE, withEarlyFetch('<meta charset="UTF-8">', [])]))`
+
+    const out = execFileSync(process.execPath, ['--input-type=module', '--eval', print], { cwd: dist, stdio: 'pipe' })
+    const [source, html] = JSON.parse(out.toString()) as [string, string]
+
+    expect(html).toContain(`<script>${committed}</script>`)
+    expect(source).toBe(`'sha256-${createHash('sha256').update(committed).digest('base64')}'`)
   })
 })
 

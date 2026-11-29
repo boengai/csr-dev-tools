@@ -607,6 +607,12 @@ them, so this was the maintainer's call and not the table's rule.
   a PR that could change its bytes could change the policy. Being on the
   list was not enough: a `registry` PR's directory holds it, so the path
   check also leaves it out of that directory.
+- **The script is not quite the measured one.** The one in
+  `docs/perf/wasm-early-fetch.md` handed the loader any early response,
+  an HTTP error too. The committed script hands over only an `ok` one, so
+  a passing error on the early request does not reach the loader. The
+  download test holds this. Both the stamper and `serve-dioxus.mjs` read
+  the script with LF line endings, as a browser hashes it.
 - **The CSP run holds the whole CSP line, not only the hash.** The issue
   proposed taking one `'sha256-…'` source from the build's `_headers`
   into the policy file. That would judge the policy file while the static

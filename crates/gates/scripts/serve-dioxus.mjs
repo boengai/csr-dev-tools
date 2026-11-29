@@ -31,9 +31,12 @@ const policy = lines(cspFile)
   .map((line) => line.trim())
   .join(' ')
 
-// This checkout's script. The stamper inlines it trimmed, and a browser hashes
-// exactly the text between the tags.
-const script = readFileSync(new URL('../../../scripts/dioxus/wasm-early-fetch.js', import.meta.url), 'utf8').trim()
+// This checkout's script. The stamper inlines it trimmed, with LF line endings,
+// and a browser hashes exactly the text between the tags, after it has read CRLF
+// and CR as LF.
+const script = readFileSync(new URL('../../../scripts/dioxus/wasm-early-fetch.js', import.meta.url), 'utf8')
+  .replace(/\r\n?/g, '\n')
+  .trim()
 const scriptHash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`
 const csp = policy.replace(/(^|; )(script-src [^;]*)/, `$1$2 ${scriptHash}`)
 
