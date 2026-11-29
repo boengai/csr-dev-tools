@@ -30,9 +30,22 @@ fn without_trailing_slash(path: &str) -> &str {
 }
 
 /// The path as the router writes its route: `%75` becomes `u`, for one.
+/// Spelled until it stops changing: the router reads its own spelling again
+/// and would rewrite once more, so `%2575` must end as `u`, not `%75`.
 fn router_spelling(path: &str) -> String {
-    path.parse::<Route>()
-        .map_or_else(|_| path.to_owned(), |route| route.to_string())
+    let mut spelled = path.to_owned();
+    // A path shrinks or stays as it is each round; the bound only guards
+    // against a spelling that never settles.
+    for _ in 0..8 {
+        let next = spelled
+            .parse::<Route>()
+            .map_or_else(|_| spelled.clone(), |route| route.to_string());
+        if next == spelled {
+            break;
+        }
+        spelled = next;
+    }
+    spelled
 }
 
 impl PathHistory {
@@ -153,6 +166,15 @@ mod tests {
     #[test]
     fn a_path_the_router_spells_differently_keeps_the_query_and_fragment() {
         let browser = visit("/tools/%75rl-parser/?q=a%26b#top");
+        browser.go_back();
+        assert_eq!(browser.current_route(), "/tools/url-parser?q=a%26b#top");
+    }
+
+    /// A doubly escaped path is spelled until the router would not rewrite it
+    /// again, so its query and fragment survive the second rewrite too.
+    #[test]
+    fn a_doubly_escaped_path_keeps_the_query_and_fragment() {
+        let browser = visit("/tools/%2575rl-parser?q=a%26b#top");
         browser.go_back();
         assert_eq!(browser.current_route(), "/tools/url-parser?q=a%26b#top");
     }
