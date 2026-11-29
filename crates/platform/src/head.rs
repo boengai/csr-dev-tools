@@ -1,5 +1,5 @@
-//! The head tags: the title, and the `content` of `<meta>` tags, edited in
-//! place, so no tag is ever there twice.
+//! The head tags: the title, and the `content` of `<meta>` tags. A tag the
+//! head already has is edited in place, so a write never adds a second one.
 
 use crate::Error;
 
@@ -32,7 +32,8 @@ impl Meta {
     }
 }
 
-/// Sets the document's title.
+/// Sets the document's title: the text of its `<title>`, which the browser
+/// adds to the head if there is none.
 pub fn set_title(title: &str) -> Result<(), Error> {
     #[cfg(target_arch = "wasm32")]
     {
