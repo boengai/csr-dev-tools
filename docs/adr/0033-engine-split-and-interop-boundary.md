@@ -10,6 +10,9 @@
   tract replaces transformers.js. The ONNX Runtime exception ends when
   background-remover's port ships. See
   [its amendment](#amendment-2026-11-28-the-tract-trial).
+- **Amended:** 2026-11-29. Self-hosted Monaco needs no CSP change if the
+  bridge creates its workers through `getWorker` only. See
+  [its amendment](#amendment-2026-11-29-monaco-under-the-post-migration-csp).
 
 ## Context
 
@@ -619,6 +622,56 @@ on in #44, so it replaces transformers.js and ONNX Runtime
   - The bad-input cases ran in Node, on the same wasm build.
   - Cold start was measured on the vite dev server.
 
+## Amendment, 2026-11-29: Monaco under the post-migration CSP
+
+[Issue 77](https://github.com/boengai/csr-dev-tools/issues/77) asked what
+the self-hosted Monaco bridge needs from the post-migration CSP
+([write-up](../research/0077-monaco-under-post-migration-csp.md)).
+
+- **No CSP change.** Self-hosted Monaco 0.55.1, 0.57.0 and 0.58.0 ran the
+  playground journey with zero violations under
+  [`post-migration-csp.txt`](../quality/post-migration-csp.txt) as written:
+  - on the page, in Chromium and WebKit;
+  - inside the workers, in Chromium only. WebKit reports no violations
+    inside workers, so its clean result there proves nothing.
+
+  Firefox was not run; its Playwright build would not launch on the trial
+  machine.
+- **The version stays 0.55.1.** It passes the CSP check in 6, which is
+  the condition Decision 3 set.
+- **The bridge must create both workers through
+  `MonacoEnvironment.getWorker` only,** returning
+  `new Worker(url, { type: 'module' })` with the `asset!()` URLs from
+  Decision 3. This is what Decision 3's "no `blob:`" means in practice:
+  - From 0.57.0, `getWorkerUrl` wraps the URL in a `blob:` worker, which
+    `worker-src 'self'` blocks. 0.56 was not checked.
+  - With no hook set, 0.57 and later also try a `blob:` worker, and
+    0.55.1 quietly runs the editor worker on the main thread.
+  - `MonacoEnvironment` is set before the Monaco module evaluates, because
+    Monaco reads it (and `globalAPI`) then.
+- **`style-src 'unsafe-inline'` stays, and Monaco needs it.** It writes
+  `<style>` elements for themes, token colours and icons, and `style`
+  attributes on editor lines through HTML strings. It has no nonce
+  option, and a nonce cannot cover attributes. Without the keyword the
+  editor loads but is unusable. This settles ADR-0034 §11's "possibly the
+  engine bridges" for Monaco: it is one of them. Our own Rust code still
+  does not need the keyword.
+- **Nothing in Decision 6 is needed:** no `'unsafe-eval'`, no wasm, no
+  jsdelivr, no `script-src blob:`, and no request off the origin. The
+  codicon font loads from `'self'` or as `data:`, which `font-src`
+  already allows.
+- **The Cutover item stands as written** in Consequences: once Monaco is
+  self-hosted, its jsdelivr entries and `worker-src blob:` go, and
+  `style-src 'unsafe-inline'` stays.
+- **Not decided here:** the CSP gate does not see violations inside
+  workers, and TypeScript runs in one. Whether the gate grows a
+  worker-side channel (a report endpoint in `serve-dioxus.mjs`, say)
+  belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
+  Until it does, the bridge's clean worker result is a Chromium result.
+- **Caveat:** the trial was a code-split Vite app, not the single-file
+  bridge served by `dx`. The directives involved are all `'self'`, but
+  the bridge PR's own CSP run is the proof.
+
 ## Revisit when
 
 - A hayro release, with its standard fonts and CMaps compiled in or
@@ -633,6 +686,8 @@ on in #44, so it replaces transformers.js and ONNX Runtime
 - `mmdr` gains a wasm build and full diagram coverage.
 - A Rust code editor or a TypeScript language service reaches the
   browser.
+- Monaco is upgraded. 0.57 moved `getWorkerUrl` onto `blob:`, so the
+  CSP journey runs again on the new version, workers included.
 - `dx` gains npm bundling, a worker build step, or chunk-aware hashing.
 - The background-remover port cannot meet the tract amendment's memory
   condition, or misses the trial's 1.25× latency bar. That reopens trial
