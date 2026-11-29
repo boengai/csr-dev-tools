@@ -15,9 +15,15 @@ use crate::shapes::*;
 struct Run {
     on_read: BTreeMap<String, String>,
     written: String,
+    /// What the Tool was handed, as JSON.
+    received: serde_json::Result<Value>,
+    /// The contract's value decoded by serde alone, with no restore path, as
+    /// JSON.
+    wanted: serde_json::Result<Value>,
 }
 
-fn run<T: Serialize + DeserializeOwned + Default>(entry: &Entry) -> Run {
+/// `react` is what the contract says React holds for the key.
+fn run<T: Serialize + DeserializeOwned + Default>(entry: &Entry, react: &Value) -> Run {
     let store: MemoryStore = entry.stored.clone().into_iter().collect();
     let (mut saved, value) = match entry.reader.as_str() {
         // Only the settings store comes here; the layout is `layout.rs`.
@@ -25,17 +31,26 @@ fn run<T: Serialize + DeserializeOwned + Default>(entry: &Entry) -> Run {
         _ => Saved::<T>::read(&store, &entry.key),
     };
     let on_read = store.snapshot();
+    // The contract keeps a Zustand value in its envelope.
+    let react = match entry.reader.as_str() {
+        "zustand" => &react["state"],
+        _ => react,
+    };
+    let wanted = T::deserialize(react).and_then(serde_json::to_value);
+    let received = serde_json::to_value(&value);
     assert_eq!(saved.write(&store, &value), Ok(()), "{}", entry.id);
     Run {
         on_read,
         written: store.get(&entry.key).unwrap_or_default(),
+        received,
+        wanted,
     }
 }
 
 /// `None` when no model is written for the entry's key.
-fn run_key(entry: &Entry) -> Option<Run> {
+fn run_key(entry: &Entry, react: &Value) -> Option<Run> {
     if entry.key == "settings" {
-        return Some(run::<SettingsState>(entry));
+        return Some(run::<SettingsState>(entry, react));
     }
     let name = entry
         .key
@@ -47,42 +62,42 @@ fn run_key(entry: &Entry) -> Option<Run> {
         | "mermaid-renderer"
         | "text-case-converter"
         | "user-agent-parser"
-        | "word-counter" => run::<Source>(entry),
-        "json-diff" | "text-diff" => run::<Diff>(entry),
-        "css-formatter" | "html-formatter" => run::<CssLike>(entry),
-        "javascript-minifier" => run::<Javascript>(entry),
-        "sql-formatter" => run::<Sql>(entry),
-        "yaml-formatter" => run::<Yaml>(entry),
-        "json-to-typescript" => run::<JsonToTypescript>(entry),
-        "json-schema-validator" => run::<JsonSchema>(entry),
-        "text-sort-dedupe" => run::<TextSort>(entry),
-        "timezone-converter" => run::<Timezone>(entry),
-        "jsonpath-evaluator-v2" => run::<JsonPath>(entry),
-        "color-palette-generator" => run::<ColorPalette>(entry),
-        "crontab-generator" => run::<Crontab>(entry),
-        "lorem-ipsum-generator" => run::<LoremIpsum>(entry),
-        "markdown-table-generator" => run::<MarkdownTable>(entry),
-        "password-generator" => run::<Password>(entry),
-        "placeholder-image-generator" => run::<PlaceholderImage>(entry),
-        "rsa-key-generator" => run::<Rsa>(entry),
-        "uuid-generator" => run::<Uuid>(entry),
-        "protobuf-codec-input" => run::<ProtobufCodec>(entry),
-        "timezone-favorites" => run::<Vec<String>>(entry),
+        | "word-counter" => run::<Source>(entry, react),
+        "json-diff" | "text-diff" => run::<Diff>(entry, react),
+        "css-formatter" | "html-formatter" => run::<CssLike>(entry, react),
+        "javascript-minifier" => run::<Javascript>(entry, react),
+        "sql-formatter" => run::<Sql>(entry, react),
+        "yaml-formatter" => run::<Yaml>(entry, react),
+        "json-to-typescript" => run::<JsonToTypescript>(entry, react),
+        "json-schema-validator" => run::<JsonSchema>(entry, react),
+        "text-sort-dedupe" => run::<TextSort>(entry, react),
+        "timezone-converter" => run::<Timezone>(entry, react),
+        "jsonpath-evaluator-v2" => run::<JsonPath>(entry, react),
+        "color-palette-generator" => run::<ColorPalette>(entry, react),
+        "crontab-generator" => run::<Crontab>(entry, react),
+        "lorem-ipsum-generator" => run::<LoremIpsum>(entry, react),
+        "markdown-table-generator" => run::<MarkdownTable>(entry, react),
+        "password-generator" => run::<Password>(entry, react),
+        "placeholder-image-generator" => run::<PlaceholderImage>(entry, react),
+        "rsa-key-generator" => run::<Rsa>(entry, react),
+        "uuid-generator" => run::<Uuid>(entry, react),
+        "protobuf-codec-input" => run::<ProtobufCodec>(entry, react),
+        "timezone-favorites" => run::<Vec<String>>(entry, react),
         "html-to-pdf"
         | "markdown-to-pdf"
         | "graphql-schema-viewer-input"
-        | "protobuf-to-json-input" => run::<String>(entry),
-        "base64-mode" | "url-encoder-mode" | "html-entity-mode" => run::<Base64Mode>(entry),
-        "escaped-json-mode" => run::<StringifyMode>(entry),
-        "string-escape-unescape-mode" => run::<EscapeMode>(entry),
-        "json-to-csv-mode" => run::<CsvMode>(entry),
-        "json-to-toml-mode" => run::<TomlMode>(entry),
-        "json-to-xml-mode" => run::<XmlMode>(entry),
-        "json-to-yaml-mode" => run::<YamlMode>(entry),
-        "html-to-markdown-mode" => run::<MarkdownMode>(entry),
-        "env-file-converter-mode" => run::<EnvMode>(entry),
-        "aes-encrypt-decrypt-mode" => run::<AesMode>(entry),
-        _ if entry.reader == "codec-source" => run::<String>(entry),
+        | "protobuf-to-json-input" => run::<String>(entry, react),
+        "base64-mode" | "url-encoder-mode" | "html-entity-mode" => run::<Base64Mode>(entry, react),
+        "escaped-json-mode" => run::<StringifyMode>(entry, react),
+        "string-escape-unescape-mode" => run::<EscapeMode>(entry, react),
+        "json-to-csv-mode" => run::<CsvMode>(entry, react),
+        "json-to-toml-mode" => run::<TomlMode>(entry, react),
+        "json-to-xml-mode" => run::<XmlMode>(entry, react),
+        "json-to-yaml-mode" => run::<YamlMode>(entry, react),
+        "html-to-markdown-mode" => run::<MarkdownMode>(entry, react),
+        "env-file-converter-mode" => run::<EnvMode>(entry, react),
+        "aes-encrypt-decrypt-mode" => run::<AesMode>(entry, react),
+        _ if entry.reader == "codec-source" => run::<String>(entry, react),
         _ => return None,
     };
     Some(run)
@@ -118,8 +133,12 @@ fn current_entries() -> serde_json::Result<Vec<Entry>> {
 #[test]
 fn every_value_reads_as_the_contract_says_and_reading_writes_nothing() {
     for entry in plain_entries().unwrap() {
-        let run = run_key(&entry).expect(&entry.id);
+        let run = run_key(&entry, &entry.expected).expect(&entry.id);
         assert_eq!(run.on_read, entry.stored, "{}: reading wrote", entry.id);
+        // The write above does not show this: an unchanged value leaves
+        // storage as it was, whatever the fields are.
+        let (received, wanted) = (run.received.unwrap(), run.wanted.unwrap());
+        assert_eq!(received, wanted, "{}: the Tool's fields", entry.id);
         let written: Value = serde_json::from_str(&run.written).unwrap();
         assert_eq!(written, entry.expected, "{}", entry.id);
         // A hand-written value (a deliberate difference) says nothing about key order.
@@ -135,7 +154,7 @@ fn what_react_wrote_is_written_back_byte_for_byte() {
     let entries = current_entries().unwrap();
     assert!(entries.len() > 60, "{} current entries", entries.len());
     for entry in entries {
-        let written = run_key(&entry).expect(&entry.id).written;
+        let written = run_key(&entry, &entry.expected).expect(&entry.id).written;
         assert_eq!(Some(&written), entry.stored.get(&entry.key), "{}", entry.id);
     }
 }
@@ -150,8 +169,10 @@ fn every_model_defaults_to_what_react_defaults_to() {
         };
         // Compared as text: it shows the model's field order is React's, and
         // that its `3.0` is written as React's `3`.
-        let written = run_key(&empty).expect(&empty.id).written;
-        let react = defaults.get(&empty.key).map(Value::to_string);
-        assert_eq!(Some(written), react, "{}", empty.id);
+        let react = defaults.get(&empty.key).expect(&empty.id);
+        let run = run_key(&empty, react).expect(&empty.id);
+        let (received, wanted) = (run.received.unwrap(), run.wanted.unwrap());
+        assert_eq!(received, wanted, "{}: the Tool's fields", empty.id);
+        assert_eq!(run.written, react.to_string(), "{}", empty.id);
     }
 }
