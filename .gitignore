@@ -43,6 +43,3 @@ docs/superpowers
 # WASM build output
 wasm/pkg/
 wasm/target/
-
-# codegraph local index (not committed; rebuilt per-machine)
-.codegraph/
