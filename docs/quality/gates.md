@@ -2,7 +2,7 @@
 
 The mechanical checks that keep slop out of `develop`, decided in [What are the anti-slop gates?](https://github.com/boengai/csr-dev-tools/issues/25). Slop is code that passes the compiler but nobody chose deliberately. [ADR-0036](../adr/0036-mechanical-gates-keep-slop-out-of-develop.md) records why the gates have this shape. This page holds the lists, which are cheap to change. A change to them is a `gates` PR.
 
-[Build the anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/57) builds this page, with the workspace skeleton, before the first `port` or `shell` PR merges. Built so far: the root workspace, the lint files, the `gates` crate with its must-fail fixtures, `deny.toml`, `.jscpd.json`, both workflows, and, with the first `crates/app` ([Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)), the Dioxus build, the byte check with its row check, the CSP run and the ported-Tool list reader, and, with the registry generator in `scripts/dioxus` ([#82](https://github.com/boengai/csr-dev-tools/issues/82)), the TypeScript gates, the npm licence check and the registry drift check. The npm licence check judges no package yet, because no gated directory has a `package.json` (see "Dependencies"). The `const` layout assertion waits for `ui`'s entry macro.
+[Build the anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/57) builds this page, with the workspace skeleton, before the first `port` or `shell` PR merges. Built so far: the root workspace, the lint files, the `gates` crate with its must-fail fixtures, `deny.toml`, `.jscpd.json`, both workflows, and, with the first `crates/app` ([Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)), the Dioxus build, the byte check with its row check, the CSP run and the ported-Tool list reader, and, with the registry generator in `scripts/dioxus` ([#82](https://github.com/boengai/csr-dev-tools/issues/82)), the TypeScript gates, the npm licence check and the registry drift check, and, with the `crates/ui` skeleton ([#237](https://github.com/boengai/csr-dev-tools/issues/237)), the stylesheet step. The npm licence check judges no package yet, because no gated directory has a `package.json` (see "Dependencies"). The `const` layout assertion waits for `ui`'s entry macro.
 
 ## Scope
 
@@ -22,7 +22,9 @@ Pull requests into `develop` need three checks: `ci` (React, shared with `main`)
 4. The must-fail fixtures.
 5. cargo-deny, cargo-shear and jscpd.
 6. cargo-mutants `--in-diff`.
-7. oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, and the npm licence rule (`crates/gates/scripts/ts-gates.sh`), then its must-fail fixture (`ts-gates-fixture.sh`, over `crates/gates/fixtures/ts`). Then the registry drift check: `scripts/dioxus/generate-registry.ts` rewrites `crates/registry/src/generated.rs`, and any diff fails. A `sync` that brings a `tool-routes.ts` change from `main` therefore comes from a branch, not from `main` itself: it merges `main` into `develop` and adds the regenerated file.
+7. oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, and the npm licence rule (`crates/gates/scripts/ts-gates.sh`), then its must-fail fixture (`ts-gates-fixture.sh`, over `crates/gates/fixtures/ts`). Then the registry drift check: `scripts/dioxus/generate-registry.ts` rewrites `crates/registry/src/generated.rs`, and any diff fails. A `sync` that brings a `tool-routes.ts` change from `main` therefore comes from a branch, not from `main` itself: it merges `main` into `develop` and adds the regenerated file. The same goes for a `src/index.css` change, which needs the stylesheet rebuilt (below).
+
+   Then the stylesheet step. `crates/gates/scripts/stylesheet.sh` runs the pinned Tailwind over `crates/ui/input.css`, which imports `src/index.css` with its scan moved to `crates/**/*.rs` (the gates crate left out, since its fixtures hold class names on purpose). CI builds it into a scratch file and compares it with `crates/ui/assets/stylesheet.css`, so the build after it still judges the committed file; a Tailwind error, any difference or a missing file fails. dx discards Tailwind's errors, which is why the step runs Tailwind itself (ADR-0034 §5). The file is committed, because `asset!()` does not compile without it. Its must-fail fixture (`stylesheet-fixture.sh`, over `crates/gates/fixtures/stylesheet`) applies a class Tailwind does not know. Tailwind writes it `--optimize`d but not minified, so its diff stays readable, and `ui` tells dx not to minify it: dx's minifier rewrites every `oklch()` colour as `lab()` with a hex fallback, and React's build keeps `oklch()`.
 8. The Dioxus build (`crates/gates/scripts/build-dioxus.sh`, dx with `--wasm-split`, into `dist-dioxus`), and the merge base's when it has an app; the byte check with the check that every ported Tool emits its own module; and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`).
 
 ### `pr-body` (`.github/workflows/pr-body.yml`, on `develop` only)
@@ -34,7 +36,7 @@ It runs on `opened`, `edited`, `synchronize` and `reopened`, so editing the titl
 
 ### Pinned tools
 
-Each tool comes from `taiki-e/install-action`, pinned to a commit SHA, so it is installed against a checksum (ADR-0031, condition 3). The action has no manifest for jscpd or dx, so those two come from crates.io through its pinned `cargo-binstall` fallback, at an exact version but without the action's checksum. A manifest for either in the action is the fix.
+Each tool comes from `taiki-e/install-action`, pinned to a commit SHA, so it is installed against a checksum (ADR-0031, condition 3). The action has no manifest for jscpd or dx, so those two come from crates.io through its pinned `cargo-binstall` fallback, at an exact version but without the action's checksum. A manifest for either in the action is the fix. Nor has it one for Tailwind, so `crates/gates/scripts/stylesheet.sh` downloads the release binary itself and checks it against the sha256 it holds, before every run. It pins linux-x64, for CI, and macos-arm64, for local runs.
 
 | Tool | Version |
 |---|---|
@@ -43,6 +45,7 @@ Each tool comes from `taiki-e/install-action`, pinned to a commit SHA, so it is 
 | cargo-mutants | 27.1.0 |
 | jscpd | 5.4.3 |
 | dx | 0.7.10 (ADR-0031) |
+| Tailwind (standalone) | 4.3.3 (ADR-0034 §5) |
 
 ## Gate files
 
@@ -209,6 +212,7 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 ### Must-fail fixtures
 
 - Each custom check (the path check, the allowlist, each source rule, the ceiling check) has a committed fixture that must fail, under `crates/gates/fixtures/`. The `gates` crate's tests run each one and assert the failure, so `cargo test` in CI is the proof. The fixtures are kept out of the gated packages, `cargo fmt`, `dx fmt`, jscpd and the source-rule walk.
+- The stylesheet step's fixture (`crates/gates/fixtures/stylesheet`) is run by `crates/gates/scripts/stylesheet-fixture.sh`, a CI step, since it needs the Tailwind binary.
 - The denied Clippy lints and the disallowed methods share one fixture crate (`crates/gates/fixtures/clippy`), with one violation each. `crates/gates/scripts/clippy-fixture.sh` checks that Clippy fails on it and that every line of its `expected.txt` appears in the output.
 
 ## Dependencies
@@ -261,7 +265,7 @@ A Tool entry is an invocation of `wasm_split::lazy_loader!` or of `ui`'s entry m
 
 - **The post-migration CSP** is a gate file (ADR-0033 Decision 6 and "Handed on"). The Dioxus Playwright project serves `dist-dioxus` with it, through `crates/gates/scripts/serve-dioxus.mjs`.
 - **A shared fixture**, for the Dioxus project only, fails any test that sees a `securitypolicyviolation` event (`e2e/parity/csp.ts`). The specs import `test` from `@playwright/test` and are never edited, so the Dioxus config maps that import to the fixture through its own tsconfig (`e2e/tsconfig.dioxus.json`). It listens on every page of the test's context, and of any context the test opens itself (`browser.newContext`, `browser.newPage`), as the screenshot tests do. A violation inside a worker fires on the worker, and it does not see that.
-- **Its must-fail check** is `e2e/parity/csp.spec.ts`: a test that runs an inline script and is marked `test.fail()`. Its body asserts nothing, so only the fixture can fail it. If the CSP ever let the script run, or the fixture stopped reporting, the test would pass and the run would fail. The other test checks that the app shell renders with the CSP header sent.
+- **Its must-fail check** is `e2e/parity/csp.spec.ts`: a test that runs an inline script and is marked `test.fail()`. Its body asserts nothing, so only the fixture can fail it. If the CSP ever let the script run, or the fixture stopped reporting, the test would pass and the run would fail. The other two check that the app shell renders with the CSP header sent, and that it is styled: one stylesheet link in the static head, and `#root`, the mount element, laid out by `src/index.css`.
 - **It covers every journey,** not only those of Tools with an Engine bridge.
 - **The early-fetch script's hash** (`docs/perf/wasm-early-fetch.md`) is added to `script-src` by the build that stamps the Tool pages (`scripts/dioxus`, not built yet). That PR also hands the hash to `serve-dioxus.mjs`, so the CSP run serves what the static host will.
 
@@ -283,7 +287,7 @@ The PR that first ships a file sets its row.
 
 ## PR kinds
 
-The title starts with the kind. The path check fails a PR that changes a file outside its kind's set. `Cargo.lock` may change in any kind except `docs`.
+The title starts with the kind. The path check fails a PR that changes a file outside its kind's set. `Cargo.lock` and the generated stylesheet (`crates/ui/assets/stylesheet.css`) may change in any kind except `docs`: Tailwind reads class names from every `.rs` file under `crates/`, so a PR that adds one rebuilds the stylesheet.
 
 | Kind | Title | May change |
 |---|---|---|
@@ -298,7 +302,7 @@ The title starts with the kind. The path check fails a PR that changes a file ou
 - **No hard cap on lines.** A CI warning, not a failure, shows above 1,000 changed lines, not counting generated files and lockfiles.
 - **Hand-reviewed `gates` PRs.** The path check and the mixing rule cannot judge two kinds of PR, so the maintainer reviews them by hand. Both are titled `gates: …`, and the path check is expected to fail on their code files.
   - **The workspace skeleton PR,** which added the gates themselves along with the first crates ([#63](https://github.com/boengai/csr-dev-tools/pull/63)).
-  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, and the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`. It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
+  - **A PR that brings in a deferred gate with the code it judges** (ADR-0036 → "Amended when the gates were built"). The Dioxus build, byte and CSP gates come with the first `crates/app`, the TypeScript and npm licence gates come with the first `crates/bridges/js` or `scripts/dioxus`, and the stylesheet step comes with the first `crates/ui` ([#237](https://github.com/boengai/csr-dev-tools/issues/237), ADR-0034 → "Amendment, 2026-11-29: how the stylesheet is built"). It holds only the smallest code the gate needs, and its body shows the gate's must-fail fixture failing.
 
 ## The PR body
 

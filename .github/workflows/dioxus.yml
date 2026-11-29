@@ -179,6 +179,25 @@ jobs:
             exit 1
           fi
 
+      # The stylesheet is built by our pinned, checksummed Tailwind (ADR-0034
+      # §5), not dx's, which discards its errors: a Tailwind error fails here,
+      # and so does a committed stylesheet that is not what Tailwind writes now.
+      - name: Stylesheet is what Tailwind builds now
+        if: ${{ !cancelled() }}
+        run: |
+          # Built beside the checkout, not over it, so the build, byte check and
+          # CSP run below judge the committed stylesheet. A deleted one fails too.
+          committed=crates/ui/assets/stylesheet.css
+          crates/gates/scripts/stylesheet.sh crates/ui/input.css "$RUNNER_TEMP/stylesheet.css"
+          if ! cmp -s "$RUNNER_TEMP/stylesheet.css" "$committed"; then
+            diff -u "$committed" "$RUNNER_TEMP/stylesheet.css" || true
+            echo "::error file=$committed::stylesheet.css is stale: run crates/gates/scripts/stylesheet.sh and commit it"
+            exit 1
+          fi
+      - name: Stylesheet fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/stylesheet-fixture.sh
+
       # 9. The Dioxus build, the byte check and the CSP run (gates.md →
       # "Byte ceilings" and "CSP"). The checkout is the merge commit, so the
       # 2% rule compares it with the base branch's tip (HEAD^1), not the merge

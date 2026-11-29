@@ -1,0 +1,14 @@
+//! The UI foundation (ADR-0034). For now it holds only the stylesheet; the
+//! primitives, kits and shells join it in their own PRs.
+
+use dioxus::prelude::*;
+
+/// The stylesheet Tailwind builds from `src/index.css` (ADR-0034 §5). dx
+/// links it in the static head, so the first frame is styled, and copies it
+/// as Tailwind wrote it: its minifier would rewrite the `oklch()` colours.
+pub static STYLESHEET: Asset = asset!(
+    "/assets/stylesheet.css",
+    AssetOptions::css()
+        .with_static_head(true)
+        .with_minify(false)
+);

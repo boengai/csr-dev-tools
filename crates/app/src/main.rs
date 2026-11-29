@@ -6,12 +6,21 @@ mod ported_tools;
 use dioxus::prelude::*;
 
 fn main() {
-    dioxus::launch(App);
+    // Referenced so the linker keeps the stylesheet; dx then links it in the
+    // static head (ADR-0034 §5).
+    std::hint::black_box(&ui::STYLESHEET);
+    // `#root`, not dx's default `#main`: src/index.css styles `#root`, and
+    // index.html holds it, since a missing id renders into a detached element.
+    LaunchBuilder::new()
+        .with_cfg(dioxus::web::Config::new().rootname("root"))
+        .launch(App);
 }
 
 #[component]
 fn App() -> Element {
     rsx! {
-        main { id: "app-shell" }
+        // `isolate` is a class React never uses: the CSP run checks it, to prove
+        // Tailwind scans the Rust sources.
+        main { id: "app-shell", class: "isolate" }
     }
 }

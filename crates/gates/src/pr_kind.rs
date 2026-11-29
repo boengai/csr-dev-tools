@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::Finding;
 use crate::paths::{
     APP_MANIFEST, CEILING_FILE, DIOXUS_SPEC_FILTER, GOLDENS, PORTED_LIST, STORAGE_TABLE,
-    is_gate_file, is_generated, logic_name, tool_key,
+    follows_code, is_gate_file, is_generated, logic_name, tool_key,
 };
 
 /// Above this many changed lines a PR gets a warning, never a failure.
@@ -162,7 +162,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
     match kind {
         Kind::Port { key } => in_port_set(key, path, ctx),
         Kind::Split { name } => {
-            path == "Cargo.lock"
+            follows_code(path)
                 || logic_name(path) == Some(name.as_str())
                 || path.starts_with(&format!("wasm/crates/{name}/"))
         }
@@ -176,7 +176,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                         .any(|root| root.trim_end_matches('/') == member)
                 });
             path == APP_MANIFEST
-                || path == "Cargo.lock"
+                || follows_code(path)
                 || adds_own_member
                 || roots.iter().any(|root| path.starts_with(root))
         }
@@ -184,7 +184,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
             is_gate_file(path)
                 || path.starts_with("docs/quality/")
                 || path.starts_with("docs/adr/")
-                || path == "Cargo.lock"
+                || follows_code(path)
         }
         Kind::Docs => {
             !is_gate_file(path)
@@ -213,9 +213,9 @@ fn in_port_set(key: &str, path: &str, ctx: &PathContext) -> bool {
         STORAGE_TABLE,
         GOLDENS,
         DIOXUS_SPEC_FILTER,
-        "Cargo.lock",
     ]
     .contains(&path)
+        || follows_code(path)
 }
 
 fn foundation_roots(layer: &str, part: &str) -> Vec<String> {
