@@ -56,6 +56,37 @@ describe('readHomeHead', () => {
     )
   })
 
+  it('reads only the head, not a tag in the body', () => {
+    const page = `${HEAD}\n<body><template><meta property="og:url" content="https://body.test/" /></template></body>`
+    expect(readHomeHead(page).ogUrl).toBe('https://example.test/')
+  })
+
+  it('refuses a page with no head', () => {
+    expect(() => readHomeHead('<html><body></body></html>')).toThrow('index.html has no <head>')
+  })
+
+  it('refuses a blank value', () => {
+    expect(() => readHomeHead(HEAD.replace('content="Twitter title"', 'content="  "'))).toThrow(
+      'the twitter:title tag in index.html is blank',
+    )
+  })
+
+  it('refuses an entity without its semicolon', () => {
+    for (const text of ['Home &#38 Tools', 'Home &amp Tools', 'Home &#x26 Tools']) {
+      expect(() => readHomeHead(HEAD.replace('Home | Tools', text)), text).toThrow('without its semicolon')
+    }
+  })
+
+  it('names the reference that lacks its semicolon, not an earlier one', () => {
+    expect(() => readHomeHead(HEAD.replace('Home | Tools', 'Home &amp; &#38 Tools'))).toThrow(
+      'index.html uses &#38 without',
+    )
+  })
+
+  it('keeps a bare ampersand', () => {
+    expect(readHomeHead(HEAD.replace('Home | Tools', 'Home & Tools')).title).toBe('Home & Tools')
+  })
+
   it('ignores a tag inside an HTML comment', () => {
     const commented = HEAD.replace(
       '<head>',

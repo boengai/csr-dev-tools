@@ -58,40 +58,59 @@ const isPlainCharacter = (code: number): boolean =>
 
 // The registry holds text, not HTML, so entities are decoded. Only the ones
 // with one obvious meaning: anything else fails rather than being guessed at.
+// A bare `&` (before a space, say) is text; one that starts a reference must
+// end it with `;`, since a browser's rules for the rest are not worth copying.
 const decodeEntities = (value: string): string =>
-  value.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (entity, name: string) => {
-    if (name.startsWith('#')) {
-      const hex = name[1] === 'x' || name[1] === 'X'
-      const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10)
-      if (!isPlainCharacter(code)) {
-        throw new Error(`index.html uses the entity ${entity}, which is not a character`)
+  value.replace(
+    /&(?:(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);|(?=[#a-z]))/gi,
+    (entity, name: string | undefined, offset: number) => {
+      if (name === undefined) {
+        const start = value.slice(offset).match(/^&#?[a-z0-9]*/i)?.[0] ?? entity
+        throw new Error(`index.html uses ${start} without its semicolon: end it with ; or write &amp;`)
       }
-      return String.fromCodePoint(code)
-    }
-    const text = NAMED_ENTITIES.get(name)
-    if (text === undefined) throw new Error(`index.html uses the entity ${entity}: write the character itself`)
-    return text
-  })
+      if (name.startsWith('#')) {
+        const hex = name[1] === 'x' || name[1] === 'X'
+        const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10)
+        if (!isPlainCharacter(code)) {
+          throw new Error(`index.html uses the entity ${entity}, which is not a character`)
+        }
+        return String.fromCodePoint(code)
+      }
+      const text = NAMED_ENTITIES.get(name)
+      if (text === undefined) throw new Error(`index.html uses the entity ${entity}: write the character itself`)
+      return text
+    },
+  )
 
-// A tag inside a comment is not in the head, so it neither counts nor reads.
-const withoutComments = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, '')
+// The head's own markup: a tag in a comment or in the body neither counts
+// nor reads.
+const headOf = (html: string): string => {
+  const head = html.replace(/<!--[\s\S]*?-->/g, '').match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
+  if (head === undefined) throw new Error('index.html has no <head>')
+  return head
+}
 
-const readTag = (html: string, { attribute, label, pattern }: TagRule): string => {
-  const matches = [...withoutComments(html).matchAll(pattern)]
+const readTag = (head: string, { attribute, label, pattern }: TagRule): string => {
+  const matches = [...head.matchAll(pattern)]
   const match = matches.length === 1 ? matches[0] : undefined
   if (match === undefined) throw new Error(`index.html has ${matches.length} ${label} tags, not one`)
   const value = attribute === undefined ? match[1] : match[0].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1]
   if (value === undefined) throw new Error(`the ${label} tag in index.html has no ${attribute}`)
-  return decodeEntities(value)
+  const text = decodeEntities(value)
+  if (text.trim() === '') throw new Error(`the ${label} tag in index.html is blank`)
+  return text
 }
 
-export const readHomeHead = (html: string): HomeHead => ({
-  canonical: readTag(html, TAGS.canonical),
-  description: readTag(html, TAGS.description),
-  ogDescription: readTag(html, TAGS.ogDescription),
-  ogTitle: readTag(html, TAGS.ogTitle),
-  ogUrl: readTag(html, TAGS.ogUrl),
-  title: readTag(html, TAGS.title),
-  twitterDescription: readTag(html, TAGS.twitterDescription),
-  twitterTitle: readTag(html, TAGS.twitterTitle),
-})
+export const readHomeHead = (html: string): HomeHead => {
+  const head = headOf(html)
+  return {
+    canonical: readTag(head, TAGS.canonical),
+    description: readTag(head, TAGS.description),
+    ogDescription: readTag(head, TAGS.ogDescription),
+    ogTitle: readTag(head, TAGS.ogTitle),
+    ogUrl: readTag(head, TAGS.ogUrl),
+    title: readTag(head, TAGS.title),
+    twitterDescription: readTag(head, TAGS.twitterDescription),
+    twitterTitle: readTag(head, TAGS.twitterTitle),
+  }
+}
