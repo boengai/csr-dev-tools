@@ -1,0 +1,143 @@
+//! The one modal frame (ADR-0034 §3) that every modal is built on. It mounts
+//! a `<dialog>`, shows it, delays its close until the exit has played, and
+//! then unmounts it. [`lifecycle`] decides; [`screen`] does.
+
+mod lifecycle;
+mod screen;
+
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::rc::Rc;
+
+use dioxus::logger::tracing::warn;
+use dioxus::prelude::*;
+
+use self::lifecycle::{Effect, Event, Lifecycle, Phase};
+use self::screen::Screen;
+use crate::primitives::dialog::DialogSize;
+
+/// Asks the modal it is rendered in to close, as the user.
+#[derive(Clone, Copy)]
+struct ModalClose(Callback<()>);
+
+/// For a control inside a modal frame that closes it, such as the close dot.
+pub(crate) fn use_modal_close() -> Callback<()> {
+    use_context::<ModalClose>().0
+}
+
+#[derive(Clone, Copy)]
+struct Frame {
+    lifecycle: Signal<Lifecycle>,
+    screen: CopyValue<Rc<RefCell<Screen>>>,
+    send: Callback<Event>,
+}
+
+fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()>) -> Frame {
+    let mut lifecycle = use_signal(Lifecycle::default);
+    let screen = use_hook(|| CopyValue::new(Rc::new(RefCell::new(Screen::default()))));
+    // The listeners `Screen` sets call back into `send`, which runs `Screen`.
+    let myself = use_hook(|| Rc::new(Cell::new(None::<Callback<Event>>)));
+    let send = use_callback({
+        let myself = myself.clone();
+        move |event: Event| {
+            let mut queue = VecDeque::from([event]);
+            while let Some(event) = queue.pop_front() {
+                // `peek`: an effect that sends must not come to subscribe here.
+                let mut next = *lifecycle.peek();
+                let effects = next.step(event);
+                lifecycle.set(next);
+                for effect in effects {
+                    let screen = screen.read().clone();
+                    match effect {
+                        Effect::AskToClose => on_close_request.call(()),
+                        Effect::ReportAfterClose => on_after_close.call(()),
+                        Effect::Show => {
+                            if let Some(send) = myself.get()
+                                && let Err(error) = screen.borrow_mut().show(send)
+                            {
+                                warn!("the modal cannot be shown: {error}");
+                                queue.push_back(Event::ShowFailed);
+                            }
+                        }
+                        Effect::StartExit => {
+                            if let Some(send) = myself.get() {
+                                queue.extend(screen.borrow_mut().start_exit(send));
+                            }
+                        }
+                        Effect::CancelExit => screen.borrow_mut().cancel_exit(),
+                        Effect::Finish => screen.borrow_mut().take_down(),
+                    }
+                }
+            }
+        }
+    });
+    myself.set(Some(send));
+    Frame {
+        lifecycle,
+        screen,
+        send,
+    }
+}
+
+#[component]
+pub(crate) fn ModalFrame(
+    open: bool,
+    size: DialogSize,
+    labelled_by: String,
+    described_by: String,
+    /// The user asked to close: the owner sets `open` to `false`.
+    on_close_request: EventHandler<()>,
+    /// A close the user asked for has finished.
+    on_after_close: EventHandler<()>,
+    children: Element,
+) -> Element {
+    let frame = use_frame(on_close_request, on_after_close);
+    use_effect(use_reactive!(|open| frame.send.call(Event::Wanted(open))));
+    let ask = use_callback(move |()| frame.send.call(Event::UserAsked));
+    use_context_provider(|| ModalClose(ask));
+    // A backdrop click is a press and a release that both reach the
+    // `<dialog>`. The panel fills it and keeps its own from getting there.
+    let mut pressed_backdrop = use_signal(|| false);
+
+    let phase = frame.lifecycle.read().phase();
+    let size_class = size.class();
+    if phase == Phase::Closed {
+        return rsx! {};
+    }
+    rsx! {
+        dialog {
+            // Tailwind's preflight drops the browser's `margin: auto`, so the
+            // frame places itself (ADR-0034 §3). `open:flex`, never `flex`:
+            // a closed <dialog> must stay hidden.
+            class: "fixed top-1/2 right-auto bottom-auto left-1/2 m-0 -translate-1/2 flex-col overflow-hidden bg-gray-900 text-[14px] leading-[1.6] tracking-normal shadow-[0_0_40px_12px] shadow-primary/30 outline-none open:flex",
+            // The exit, and the entry it mirrors (ADR-0034 §6).
+            class: "transition-[opacity,scale,translate] duration-200 ease-out starting:open:-translate-y-[calc(50%+0.5rem)] starting:open:scale-95 starting:open:opacity-0 data-exiting:-translate-y-[calc(50%+0.5rem)] data-exiting:scale-95 data-exiting:opacity-0",
+            class: "backdrop:bg-black/50 backdrop:backdrop-blur-sm backdrop:transition-opacity backdrop:duration-200 backdrop:ease-out starting:open:backdrop:opacity-0 data-exiting:backdrop:opacity-0",
+            class: "{size_class}",
+            role: "dialog",
+            tabindex: "-1",
+            "aria-labelledby": labelled_by,
+            "aria-describedby": described_by,
+            "data-exiting": (phase == Phase::Exiting).then_some("true"),
+            onmounted: move |event| {
+                frame.screen.read().borrow_mut().mounted(&event);
+                frame.send.call(Event::Mounted);
+            },
+            onpointerdown: move |_| pressed_backdrop.set(true),
+            onclick: move |_| {
+                if pressed_backdrop.replace(false) {
+                    ask.call(());
+                }
+            },
+            div {
+                class: "flex w-full grow flex-col overflow-hidden rounded-[inherit] border border-gray-800",
+                onpointerdown: move |event| {
+                    event.stop_propagation();
+                    pressed_backdrop.set(false);
+                },
+                onclick: move |event| event.stop_propagation(),
+                {children}
+            }
+        }
+    }
+}
