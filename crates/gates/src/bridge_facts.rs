@@ -55,6 +55,16 @@ pub struct Bundled {
     pub texts: Vec<String>,
 }
 
+/// The notice of code that a bundled package holds from elsewhere, from the
+/// bridges package's `embedded-licences.json`.
+#[derive(Debug)]
+pub struct Embedded {
+    /// The licence id of that code.
+    pub licence: String,
+    /// The text of its licence file, as committed beside the table.
+    pub text: String,
+}
+
 /// The packages a bridge bundles, each by `<name>@<version>`.
 pub type Packages = BTreeMap<String, Bundled>;
 
@@ -72,6 +82,9 @@ pub struct Facts {
     /// What each bridge bundles, by bridge name. The reader follows the
     /// sources and each `package.json`, so the build has no say in it.
     pub notices: BTreeMap<String, Packages>,
+    /// Each entry of the bridges package's `embedded-licences.json`, by the
+    /// name its code's legal comment opens with.
+    pub embedded: BTreeMap<String, Embedded>,
     /// The sha256 of each file under the Dioxus build's `assets/`, by path.
     pub shipped: BTreeMap<String, String>,
 }
@@ -92,6 +105,7 @@ impl Facts {
             notices: map(part("notices")?, "notices", |at, value| {
                 map(value, at, bundled)
             })?,
+            embedded: map(part("embedded")?, "embedded", embedded)?,
             shipped: map(part("shipped")?, "shipped", |at, value| string(value, at))?,
         })
     }
@@ -154,6 +168,26 @@ fn bundled(package: &str, value: &Value) -> Result<Bundled, String> {
     }
     let texts = texts.ok_or_else(|| format!("{package} has no `texts`"))?;
     Ok(Bundled { licence, texts })
+}
+
+fn embedded(name: &str, value: &Value) -> Result<Embedded, String> {
+    let fields = object(value, name)?;
+    if let Some(other) = fields
+        .keys()
+        .find(|key| !["licence", "text"].contains(&key.as_str()))
+    {
+        return Err(format!("{name} holds an unknown `{other}`"));
+    }
+    let field = |key: &str| {
+        let value = fields
+            .get(key)
+            .ok_or_else(|| format!("{name} has no `{key}`"))?;
+        string(value, name)
+    };
+    Ok(Embedded {
+        licence: field("licence")?,
+        text: field("text")?,
+    })
 }
 
 /// `fields`' lists, each empty when absent. `others` are the keys the caller reads.

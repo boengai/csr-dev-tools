@@ -3,8 +3,10 @@
 //! check judges whether a package's licence is allowed. This judges whether
 //! what ships carries it.
 
+use std::collections::BTreeSet;
+
 use crate::Finding;
-use crate::bridge_facts::Facts;
+use crate::bridge_facts::{Facts, Packages};
 use crate::bridge_files::licences_file;
 
 const RULE: &str = "bridge-licence";
@@ -73,8 +75,127 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
                 report(&file, message);
             }
         }
+        check_embedded(facts, packages, name, held, &mut report);
     }
     findings
+}
+
+/// Code that a package holds from elsewhere, such as the Babel helpers in
+/// `DOMPurify`'s dist, is no package of its own, so no package's section covers
+/// it. Its legal comment in the module names it, and the bridges package's
+/// table gives its notice, which the licences file must hold.
+fn check_embedded(
+    facts: &Facts,
+    packages: &Packages,
+    name: &str,
+    held: Option<&str>,
+    report: &mut impl FnMut(&str, String),
+) {
+    let module = format!("bridge-{name}.js");
+    let file = licences_file(name);
+    let Some(output) = facts.outputs.get(&module) else {
+        return;
+    };
+    let bundled: BTreeSet<String> = packages
+        .keys()
+        .map(|package| package_name(package).to_lowercase())
+        .collect();
+    let mut judged = BTreeSet::new();
+    for comment in &output.legal_comments {
+        let Some(lead) = lead_name(comment) else {
+            continue;
+        };
+        if bundled.contains(&lead.to_lowercase()) || !judged.insert(lead) {
+            continue;
+        }
+        let entry = facts
+            .embedded
+            .get(lead)
+            .filter(|entry| !entry.licence.is_empty() && !as_written(&entry.text).is_empty());
+        let Some(entry) = entry else {
+            let message = format!(
+                "holds a legal comment for `{lead}`, which is no package it bundles and has no licence id and text in the bridges package's {EMBEDDED_TABLE}"
+            );
+            report(&module, message);
+            continue;
+        };
+        let Some(held) = held else {
+            continue;
+        };
+        let heading = embedded_heading(lead);
+        if !held.contains(&section(
+            &heading,
+            &entry.licence,
+            &[as_written(&entry.text)],
+        )) {
+            let message = format!(
+                "does not cover `{lead}`: it needs a section headed by `{heading}` and `Licence: {}`, followed by its text from {EMBEDDED_TABLE}",
+                entry.licence
+            );
+            report(&file, message);
+        }
+    }
+}
+
+/// The table, in the bridges package, of code that packages hold from elsewhere.
+const EMBEDDED_TABLE: &str = "embedded-licences.json";
+
+/// The heading of such code's section. It holds a space, so no package's
+/// `<name>@<version>` can be it.
+fn embedded_heading(name: &str) -> String {
+    format!("{name} (inside a bundled package)")
+}
+
+/// A package's name, without the `@<version>` the reader keys it by.
+fn package_name(package: &str) -> &str {
+    match package.rsplit_once('@') {
+        Some((name, _)) if !name.is_empty() => name,
+        _ => package,
+    }
+}
+
+/// The name a legal comment that speaks of a licence or a copyright opens
+/// with, after any `@license` or `@preserve` tag: `DOMPurify` in
+/// `! @license DOMPurify 3.4.16 | …`, `regenerator-runtime` in
+/// `! regenerator-runtime -- Copyright … -- license (MIT): …`. None for any
+/// other comment, one that opens with no name, or a banner, this bridge's or
+/// not, which the banner rule judges. `build.ts` reads it the same way.
+fn lead_name(comment: &str) -> Option<&str> {
+    let body = comment.strip_prefix('!')?;
+    let lower = body.to_lowercase();
+    let speaks = ["licence", "license", "copyright", "(c)"]
+        .iter()
+        .any(|word| lower.contains(word));
+    if !speaks {
+        return None;
+    }
+    let mut rest = skip_stars(body);
+    if rest.starts_with("Licences:") {
+        return None;
+    }
+    // One tag, as a word of its own.
+    for tag in ["@license", "@preserve"] {
+        let after = rest
+            .get(..tag.len())
+            .filter(|head| head.eq_ignore_ascii_case(tag))
+            .and_then(|_| rest.get(tag.len()..));
+        if let Some(after) = after.filter(|after| !after.starts_with(is_name_char)) {
+            rest = skip_stars(after);
+            break;
+        }
+    }
+    let end = rest.find(|c: char| !is_name_char(c)).unwrap_or(rest.len());
+    rest.get(..end).filter(|name| !name.is_empty())
+}
+
+/// `text` from its first character that is no space and no `*`.
+fn skip_stars(text: &str) -> &str {
+    text.trim_start_matches(|c: char| c.is_whitespace() || c == '*')
+}
+
+/// Whether `c` may be in a name a legal comment opens with.
+fn is_name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || "@._/-".contains(c)
 }
 
 /// A package's section as a licences file must hold it: its heading, then its

@@ -7,7 +7,8 @@
 # bridges that each import a stylesheet. For bridges that bundle packages, it
 # must pass what the build writes, a licences file beside each module that names
 # it, and fail it without the banner, without a package's section, or without
-# the file.
+# the file. Code that a package holds from elsewhere, named by its legal comment,
+# must have its own section, from the bridges package's embedded-licences.json.
 # Usage: crates/gates/scripts/bridges-fixture.sh
 set -uo pipefail
 
@@ -171,8 +172,11 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   expect_in "$licences" "${asked_for[@]}" 'licensed-optional@4.0.0' \
     'Licence: (MIT OR Apache-2.0)' 'Licence: ISC' 'Licence: 0BSD' 'Licence: BSD-3-Clause' \
     'Fixture NOTICE of `licensed`.' 'src/*/ and */ again.' \
-    'A line of its own above, like the one that heads a section.'
-  expect_in "$notes" "@license licensed's own header"
+    'A line of its own above, like the one that heads a section.' \
+    'embedded-helper (inside a bundled package)' 'The stand-in permission notice of the embedded helper.'
+  # `licensed-peer`'s header opens with no name, so it asks for no section.
+  expect_in "$notes" "@license licensed's own header" '/*! embedded-helper -- Copyright (c) Helper Authors' \
+    "/*! @license (c) the peer's authors */"
   # The module names the file and holds none of its texts.
   if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
     echo "::error::bridge-notes.js does not start with its banner" >&2
@@ -210,13 +214,31 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   sed -n '1p' "$scratch/notes.LICENSES.txt" >"$licences"
   ship "$scratch/notes" "$scratch/dist"
   uncovered=()
-  for package in "${asked_for[@]}"; do
+  for package in "${asked_for[@]}" embedded-helper; do
     uncovered+=("[bridge-licence] bridge-notes.LICENSES.txt: does not cover \`$package\`")
   done
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" "${uncovered[@]}"
   expect_absent 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-optional' 'licensed-types' \
     'has no banner' '[bridge-shipped]'
   cp "$scratch/notes.LICENSES.txt" "$licences"
+
+  # Without the section of the code that `licensed-dep` holds from elsewhere.
+  perl -0pe 's/\n=+\nembedded-helper \(inside a bundled package\)\n.*?(?=\n=+\n[^\n]+\nLicence: )//s' \
+    "$scratch/notes.LICENSES.txt" >"$licences"
+  ship "$scratch/notes" "$scratch/dist"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.LICENSES.txt: does not cover `embedded-helper`'
+  expect_absent "does not cover \`licensed" 'has no banner' '[bridge-shipped]'
+  cp "$scratch/notes.LICENSES.txt" "$licences"
+
+  # Without its entry in the table, no notice is known for it: the check and
+  # the build both fail.
+  mv "$licensed/embedded-licences.json" "$scratch/embedded-licences.json"
+  ship "$scratch/notes" "$scratch/dist"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.js: holds a legal comment for `embedded-helper`, which is no package it bundles'
+  expect_build_failure 'a legal comment names embedded-helper, which is no bundled package'
+  mv "$scratch/embedded-licences.json" "$licensed/embedded-licences.json"
 
   # Beside the module, but not in the Dioxus build.
   ship "$scratch/notes" "$scratch/dist"

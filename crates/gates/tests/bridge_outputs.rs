@@ -14,6 +14,7 @@ fn passing() -> Value {
         "symlinks": [],
         "outputs": { "bridge-probe.js": { "sha256": "aa" } },
         "notices": { "probe": {} },
+        "embedded": {},
         "shipped": { "assets/bridge-probe-dxh01.js": "aa" }
     })
 }
@@ -239,6 +240,7 @@ fn facts_that_are_not_the_reader_s_shape_are_an_error() {
         "symlinks",
         "outputs",
         "notices",
+        "embedded",
         "shipped",
     ] {
         let mut facts = passing();

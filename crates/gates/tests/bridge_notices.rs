@@ -56,6 +56,7 @@ fn bundling() -> Value {
                 "texts": ["MIT License\nCopyright A", "NOTICE B"]
             }
         } },
+        "embedded": {},
         "shipped": {
             "assets/bridge-probe-dxh01.js": "aa",
             "assets/bridge-probe.LICENSES.txt": "bb"

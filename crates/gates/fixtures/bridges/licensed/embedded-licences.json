@@ -1,0 +1,8 @@
+{
+  "embedded-helper": {
+    "in": "licensed-dep",
+    "licence": "MIT",
+    "file": "embedded-licences/embedded-helper.LICENSE",
+    "source": "A stand-in for code that a package copied in from elsewhere."
+  }
+}

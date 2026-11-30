@@ -882,6 +882,14 @@ CodeMirror bridge carried none either.
   build.
 - **The module starts with a comment that names that file,** and the build
   keeps the legal comments in the packages' own code.
+- **Code a package holds from elsewhere gets a section too.** DOMPurify's
+  dist holds Babel's regenerator helpers, named by a legal comment
+  (`regenerator-runtime … license (MIT)`), and no `package.json` gives
+  their notice. `embedded-licences.json`, in the bridges package, maps the
+  name such a comment opens with to a licence id and a committed licence
+  text, with where the text came from. A legal comment that names a licence
+  and leads with no bundled package must have an entry, or the build and the
+  check fail.
 - **It is a file the bridge declares and ships.** `bridges.json` lists it,
   and `platform` gives it an `asset!()` with dx's hash suffix off, so it
   ships under the name the module's comment gives. dx 0.7.10 hashes an

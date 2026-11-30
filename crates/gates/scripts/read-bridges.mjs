@@ -2,7 +2,8 @@
 // Reads the Engine bridges for the bridge output check (docs/quality/gates.md →
 // "Engine bridges"): the manifest and the package's dependencies, what each
 // source and output file loads, each output's legal comments, each licences
-// file's text, the licence id and licence files of what each bridge bundles, and
+// file's text, the licence id and licence files of what each bridge bundles, the
+// notices of code a bundled package holds from elsewhere, and
 // the hashes of the outputs and of what the Dioxus build ships. It reads syntax trees, from Vite's own parser, because
 // text such as `from` and `import(` is also in strings and grammar data. The
 // `gates` crate judges what it prints (tests/bridge_outputs.rs).
@@ -324,9 +325,35 @@ const bundledBy = ({ entry }) => {
   return packages
 }
 
+/**
+ * The notices of code that a bundled package holds from elsewhere, which no
+ * package.json names: each entry of the bridges package's
+ * `embedded-licences.json`, by the name the code's legal comment opens with,
+ * with its licence id and the text of the file it names. An entry with no id,
+ * or a file that cannot be read, is given an empty one, which the judge fails.
+ */
+const embeddedOf = () => {
+  const table = join(packageDir, 'embedded-licences.json')
+  if (!existsSync(table)) return {}
+  const textOf = (file) => {
+    try {
+      return typeof file === 'string' ? readFileSync(join(packageDir, file), 'utf8') : ''
+    } catch {
+      return ''
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(readJson(table)).map(([name, { file, licence }]) => [
+      name,
+      { licence: typeof licence === 'string' ? licence : '', text: textOf(file) },
+    ]),
+  )
+}
+
 process.stdout.write(
   `${JSON.stringify({
     dependencies: Object.keys(readJson(join(packageDir, 'package.json')).dependencies ?? {}),
+    embedded: embeddedOf(),
     manifest,
     notices: Object.fromEntries(Object.entries(manifest).map(([name, bridge]) => [name, bundledBy(bridge)])),
     outputs: Object.fromEntries(outputs),

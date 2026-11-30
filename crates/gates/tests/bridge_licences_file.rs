@@ -20,6 +20,7 @@ fn licensed() -> Value {
             "bridge-probe.LICENSES.txt": { "sha256": "bb", "text": "" }
         },
         "notices": { "probe": {} },
+        "embedded": {},
         "shipped": {
             "assets/bridge-probe-dxh01.js": "aa",
             "assets/bridge-probe.LICENSES.txt": "bb"
