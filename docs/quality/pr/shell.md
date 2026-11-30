@@ -22,7 +22,7 @@
 
 ## Rows added
 
-<!-- New rows in the ceiling file, storage.rs and the #38 goldens, and the line removed from the Dioxus spec filter. -->
+<!-- New rows in the ceiling file, storage.rs and the #38 goldens, and the line added to the Dioxus spec filter. -->
 
 ## Exemptions
 

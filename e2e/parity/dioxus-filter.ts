@@ -1,12 +1,18 @@
 import type { ToolRegistryKey } from '../../src/types/constants/tool-registry'
+import type { ToolJourneys } from './dioxus-journeys'
 
 /**
- * The Dioxus spec filter (docs/ux/parity.md): which Tools and journeys the
- * Dioxus run holds to parity. A `port` PR adds its Tool's key to `PORTED`, and
- * its spec files and test titles to `JOURNEYS`. It is the one part of the
- * Dioxus run a `port` PR may change: `playwright.dioxus.config.ts`, which
- * holds the CSP project and the fixture's alias, is a gate file.
+ * The Dioxus spec filter (docs/ux/parity.md): one line per ported Tool, with
+ * the spec files in `e2e/` that hold its journeys (`testMatch`) and the pattern
+ * that picks its tests in those files (`grep`). For example:
+ *
+ *   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
+ *
+ * A `port` PR adds its Tool's line, sorted by key, and changes nothing else
+ * here (docs/quality/gates.md → "The Dioxus spec filter"). It is the one part
+ * of the Dioxus run a `port` PR may change: dioxus-journeys.ts, which combines
+ * the lines, and `playwright.dioxus.config.ts` are gate files.
  */
-export const PORTED: Array<ToolRegistryKey> = []
-
-export const JOURNEYS: { grep?: RegExp; testMatch: Array<string> } = { testMatch: [] }
+export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
+  // One line per ported Tool, sorted by key.
+}

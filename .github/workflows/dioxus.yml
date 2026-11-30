@@ -264,13 +264,14 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: crates/gates/scripts/check-bridges.sh dist-dioxus
 
-      # The spec filter's PORTED, as Node evaluates it, equals the ported-Tool list.
+      # The spec filter holds one sorted line per ported Tool, each naming journeys
+      # it can run. Node reads it, and the gates crate judges what it read.
       - name: Dioxus spec filter
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          node crates/gates/scripts/spec-filter.mjs >"$RUNNER_TEMP/spec-filter.json"
-          GATES_SPEC_FILTER="$RUNNER_TEMP/spec-filter.json" \
-            cargo test -p gates --test spec_filter -- --ignored --exact spec_filter
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/check-spec-filter.sh
+      - name: Dioxus spec filter fixtures
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/spec-filter-fixture.sh
 
       # The maintainer accepts a planned jump of more than 2% with the
       # bytes-jump-accepted label (gates.md → "Byte ceilings"); agents never add
