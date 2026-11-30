@@ -14,12 +14,29 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
     }
 
     // Identical texts have a header and no hunks.
-    let hunks = hunk_ranges(&ops, context as usize)
-        .into_iter()
-        .map(|range| hunk(&ops, range));
-    std::iter::once("--- text\n+++ text\n".to_string())
-        .chain(hunks)
-        .collect()
+    let mut output = "--- text\n+++ text\n".to_string();
+    // The next line of each side, and how many ops lie before it.
+    let (mut old_line, mut new_line, mut passed) = (1, 1, 0);
+    for range in hunk_ranges(&ops, context as usize) {
+        // No change lies between two hunks, so each op there is a line of both
+        // sides. Counting on from the last hunk reads each op once.
+        let gap = range.start - passed;
+        old_line += gap;
+        new_line += gap;
+        passed = range.end;
+
+        let inside = &ops[range];
+        let old_count = lines_without(inside, Op::Insert);
+        let new_count = lines_without(inside, Op::Delete);
+        // A side starts at its next line, even when the hunk holds none of its
+        // lines.
+        let header = format!("@@ -{old_line},{old_count} +{new_line},{new_count} @@\n");
+        output.push_str(&header);
+        output.extend(inside.iter().flat_map(|&(op, line)| marked(op, line)));
+        old_line += old_count;
+        new_line += new_count;
+    }
+    output
 }
 
 /// The ops each hunk covers: every change with its context, merged where two
@@ -46,32 +63,15 @@ fn lines_without(ops: &[(Op, &str)], other: Op) -> usize {
     ops.iter().filter(|(op, _)| *op != other).count()
 }
 
-/// One hunk: its header, then its lines.
-fn hunk(ops: &[(Op, &str)], range: Range<usize>) -> String {
-    let before = &ops[..range.start];
-    let inside = &ops[range];
-    // A side starts at the line after those before the hunk, even when the
-    // hunk holds none of its lines.
-    let mut output = format!(
-        "@@ -{},{} +{},{} @@\n",
-        lines_without(before, Op::Insert) + 1,
-        lines_without(inside, Op::Insert),
-        lines_without(before, Op::Delete) + 1,
-        lines_without(inside, Op::Delete),
-    );
-
-    for &(op, line) in inside {
-        let mark = match op {
-            Op::Equal => " ",
-            Op::Delete => "-",
-            Op::Insert => "+",
-        };
-        let (content, ending) = match line.strip_suffix('\n') {
-            Some(content) => (content, "\n"),
-            None => (line, "\n\\ No newline at end of file\n"),
-        };
-        output.extend([mark, content, ending]);
+/// One line of a hunk, in the parts it is written from.
+fn marked(op: Op, line: &str) -> [&str; 3] {
+    let mark = match op {
+        Op::Equal => " ",
+        Op::Delete => "-",
+        Op::Insert => "+",
+    };
+    match line.strip_suffix('\n') {
+        Some(content) => [mark, content, "\n"],
+        None => [mark, line, "\n\\ No newline at end of file\n"],
     }
-
-    output
 }
