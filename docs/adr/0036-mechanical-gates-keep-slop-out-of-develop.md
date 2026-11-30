@@ -662,8 +662,10 @@ rule that judges what it writes cannot either of them land first.
   bridge PR, so the reader works out each bridge's packages itself. The two
   walks follow the same rule over `package.json`, and each is run by the
   must-fail fixtures.
-- **The `bridge:codemirror` ceiling rose** from 105,472 to 106,496 for the
-  notices.
+- **Two ceilings rose** for the notices: `bridge:codemirror` from 105,472
+  to 106,496, and `bridge:dompurify` from 10,240 to 17,408. The second is a
+  planned jump of about 72%, over the 2% rule, which only the maintainer's
+  `bytes-jump-accepted` label lets through.
 
 ## Revisit when
 

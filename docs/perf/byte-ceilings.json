@@ -1,7 +1,7 @@
 {
   "bridge:codemirror": 106496,
   "bridge:codemirror-lang": 119808,
-  "bridge:dompurify": 10240,
+  "bridge:dompurify": 17408,
   "bridge:probe": 1024,
   "page:/": 218112,
   "wasm:chunks": 1024,
