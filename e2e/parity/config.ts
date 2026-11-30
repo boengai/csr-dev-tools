@@ -16,7 +16,9 @@ export type ParityConfigOptions = {
    * Whether this build has the home page and its dashboard. Without them, the
    * tests that open `/` (axe on the home page and in the dashboard dialog, the
    * layout contract on the dashboard and in its dialog, loading the home page,
-   * the Dashboard layout and Settings journeys) skip and say why. Default: true.
+   * the Dashboard layout and Settings journeys, and the journeys that start on
+   * `/` or open a Tool from its dashboard tile) skip and say why, and recording
+   * the a11y baseline refuses to run. Default: true.
    */
   home?: boolean
   /**

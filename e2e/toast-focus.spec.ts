@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { NO_HOME_REASON, parityHasHome } from './parity/tools'
+
 /**
  * The toast primitive's keyboard and focus journey (docs/ux/parity.md →
  * Accessibility; ADR-0034 §4), with toasts raised by a real Copy. It reads only
@@ -271,6 +273,9 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
 })
 
 test.describe('Toast over an open dialog (UUID Generator)', () => {
+  // The dialog opens from the UUID Generator tile on the dashboard.
+  test.skip(!parityHasHome(), NO_HOME_REASON)
+
   const dialogCopy = (dialog: Locator): Locator =>
     dialog.getByRole('button', { exact: true, name: 'Copy all UUIDs to clipboard' })
 

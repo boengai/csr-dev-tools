@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { commandPalette, sidebar } from '../helpers/selectors'
+import { NO_HOME_REASON, parityHasHome } from '../parity/tools'
 
 const TOOL_ROUTES = [
   '/tools/text-case-converter',
@@ -17,6 +18,7 @@ const TOOL_ROUTES = [
 
 test.describe('Navigation', () => {
   test('sidebar shows tool categories', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     await page.goto('/')
     await sidebar.toggleButton(page).click()
     await expect(sidebar.nav(page)).toBeVisible()
@@ -28,6 +30,7 @@ test.describe('Navigation', () => {
   })
 
   test('command palette finds tools by name', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     await page.goto('/')
     await page.waitForLoadState('networkidle')
     await page.locator('main').click()

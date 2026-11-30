@@ -38,6 +38,10 @@ const RECORD = !!process.env.PARITY_A11Y_RECORD
 if (RECORD && (parityToolFilter() || process.env.PARITY_BUILD !== 'react')) {
   throw new Error('Record the a11y baseline from the React build with every Tool: unset PARITY_TOOLS.')
 }
+// Without the home page the home and dashboard-dialog pages skip, and their entries would be dropped.
+if (RECORD && !parityHasHome()) {
+  throw new Error('Record the a11y baseline from a build with the home page: set `home` to true (the default).')
+}
 const baseline: A11yBaseline = BASELINE
 
 /** Runs axe and holds the result to the baseline (or, when recording, writes it down). */
