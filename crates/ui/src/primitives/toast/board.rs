@@ -4,6 +4,10 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
+use self::time::TimeLeft;
+
+mod time;
+
 /// A leaving toast is removed when its 200 ms slide is over (ADR-0034 §6).
 /// Its `transitionend` is not waited for: Dioxus cannot say which property
 /// ended, and the fade ends before the slide.
@@ -78,6 +82,7 @@ pub(super) struct Toast {
     /// It has changed host, so its entry has played.
     pub(super) moved: bool,
     speech: Speech,
+    time: TimeLeft,
 }
 
 /// A live node, and what it holds now.
@@ -122,8 +127,11 @@ pub(super) struct Board {
     /// Oldest first.
     toasts: Vec<Toast>,
     pushed: u64,
-    /// Focus is in the region, so no toast expires.
-    focused: bool,
+    /// No toast expires: focus is in the region, or the window lost focus.
+    /// As on `main`, both share this one flag.
+    paused: bool,
+    /// How many times the toasts have been resumed.
+    resumes: u32,
     /// The open modals, bottom first, as the top layer stacks them.
     modals: Vec<ModalId>,
     /// How many times the list has changed host.
@@ -131,8 +139,9 @@ pub(super) struct Board {
 }
 
 impl Board {
-    pub(super) fn push(&mut self, kind: Kind, message: String) {
+    pub(super) fn push(&mut self, kind: Kind, message: String, now: Duration) {
         self.pushed += 1;
+        let time = TimeLeft::new(kind.lifetime(), (!self.paused).then_some(now));
         self.toasts.push(Toast {
             id: ToastId(self.pushed),
             kind,
@@ -140,6 +149,7 @@ impl Board {
             leaving: false,
             moved: false,
             speech: Speech::Waiting,
+            time,
         });
     }
 
@@ -173,8 +183,8 @@ impl Board {
             };
             if toast.leaving {
                 wait(WaitFor::Exit, EXIT, 0);
-            } else if !self.focused {
-                wait(WaitFor::Lifetime, toast.kind.lifetime(), 0);
+            } else if !self.paused {
+                wait(WaitFor::Lifetime, toast.time.left(), self.resumes);
             }
             if toast.speech == Speech::Waiting {
                 wait(WaitFor::Speak, SPEAK_AFTER, self.moves);
@@ -189,8 +199,8 @@ impl Board {
 
     pub(super) fn elapsed(&mut self, wait: Wait) {
         match wait.what {
-            // A timer can fire after focus arrives and before it is dropped.
-            WaitFor::Lifetime if self.focused => {}
+            // A timer can fire after a pause and before it is dropped.
+            WaitFor::Lifetime if self.paused || wait.round != self.resumes => {}
             WaitFor::Lifetime => self.dismiss(wait.id),
             WaitFor::Exit => self.toasts.retain(|toast| toast.id != wait.id),
             // An old host's timer that fired before it was dropped.
@@ -207,10 +217,6 @@ impl Board {
         }
     }
 
-    pub(super) fn focus_changed(&mut self, in_region: bool) {
-        self.focused = in_region;
-    }
-
     /// Where the list is drawn: in the topmost modal, since a modal makes all
     /// outside it inert.
     pub(super) fn host(&self) -> Host {
@@ -219,24 +225,24 @@ impl Board {
             .map_or(Host::Page, |&top| Host::Modal(top))
     }
 
-    pub(super) fn modal_shown(&mut self, modal: ModalId) {
-        self.change_modals(|modals| modals.push(modal));
+    pub(super) fn modal_shown(&mut self, modal: ModalId, now: Duration) {
+        self.change_modals(now, |modals| modals.push(modal));
     }
 
-    pub(super) fn modal_gone(&mut self, modal: ModalId) {
-        self.change_modals(|modals| modals.retain(|&open| open != modal));
+    pub(super) fn modal_gone(&mut self, modal: ModalId, now: Duration) {
+        self.change_modals(now, |modals| modals.retain(|&open| open != modal));
     }
 
-    fn change_modals(&mut self, change: impl FnOnce(&mut Vec<ModalId>)) {
+    fn change_modals(&mut self, now: Duration, change: impl FnOnce(&mut Vec<ModalId>)) {
         let before = self.host();
         change(&mut self.modals);
         if self.host() == before {
             return;
         }
         self.moves += 1;
-        // The old host's nodes are gone, and with them the focus they held.
-        self.focused = false;
         self.toasts.retain(|toast| !toast.leaving);
+        // The old host's nodes are gone, and with them the focus they held.
+        self.resume(now);
         for toast in &mut self.toasts {
             toast.moved = true;
             if toast.speech == Speech::Speaking {

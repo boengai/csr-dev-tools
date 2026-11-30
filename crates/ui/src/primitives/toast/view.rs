@@ -6,12 +6,13 @@ use std::rc::Rc;
 use dioxus::events::MountedEvent;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use platform::ElementRef;
+use platform::events::{KeyDown, Listener, on_document_key_down, on_window_blur, on_window_focus};
 use platform::focus::focus;
 use platform::timers::Timeout;
+use platform::{ElementRef, Error};
 
-use super::BOARD;
 use super::board::{Host, Kind, Toast, Wait};
+use super::{BOARD, now};
 
 /// The toasts while no modal is open, and the timers of every toast, wherever
 /// it is drawn. The app renders it once.
@@ -41,6 +42,7 @@ use super::board::{Host, Kind, Toast, Wait};
 pub fn Toaster() -> Element {
     rsx! {
         Timers {}
+        WindowFocus {}
         ToastOutlet { host: Host::Page }
     }
 }
@@ -68,6 +70,44 @@ fn Timer(wait: Wait) -> Element {
         )
     });
     rsx! {}
+}
+
+/// Window blur pauses every toast and window focus resumes it, as on `main`.
+#[component]
+fn WindowFocus() -> Element {
+    let blurred = use_callback(move |()| BOARD.write().window_blurred(now()));
+    let focused = use_callback(move |()| BOARD.write().window_focused(now()));
+    use_hook(move || {
+        Rc::new((
+            listening(on_window_blur(move || blurred.call(()))),
+            listening(on_window_focus(move || focused.call(()))),
+        ))
+    });
+    rsx! {}
+}
+
+/// F8 moves focus to the list, wherever focus is, `<body>` included.
+#[component]
+fn ListKey(on_press: Callback<()>) -> Element {
+    use_hook(move || {
+        Rc::new(listening(on_document_key_down(move |key| {
+            if moves_to_the_list(key) {
+                on_press.call(());
+            }
+        })))
+    });
+    rsx! {}
+}
+
+/// As on `main`, only the key's code counts: Shift+F8 moves focus too.
+pub(super) fn moves_to_the_list(key: &KeyDown) -> bool {
+    key.code() == "F8"
+}
+
+fn listening(listener: Result<Listener, Error>) -> Option<Listener> {
+    listener
+        .inspect_err(|error| warn!("a toast cannot listen: {error}"))
+        .ok()
 }
 
 /// Draws the list and the live nodes while `host` has them.
@@ -101,12 +141,17 @@ fn Region(host: Host) -> Element {
         Host::Modal(_) => "top-[calc((100%-100dvh)/2)] w-dvw",
     };
     rsx! {
+        // Not in a modal, as on `main`, whose focus trap takes focus straight
+        // back.
+        if host == Host::Page {
+            ListKey { on_press: focus_list }
+        }
         div {
             role: "region",
             "aria-label": "Notifications (F8)",
             tabindex: "-1",
-            onfocusin: move |_| BOARD.write().focus_changed(true),
-            onfocusout: move |_| BOARD.write().focus_changed(false),
+            onfocusin: move |_| BOARD.write().focus_changed(true, now()),
+            onfocusout: move |_| BOARD.write().focus_changed(false, now()),
             ol {
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
                 class: "{place}",

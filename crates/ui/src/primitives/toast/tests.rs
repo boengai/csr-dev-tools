@@ -288,3 +288,11 @@ fn success_and_error_each_add_a_toast_of_their_kind() {
         ]
     );
 }
+
+#[test]
+fn f8_moves_focus_to_the_list_and_other_keys_do_not() {
+    use platform::events::KeyDown;
+    assert!(view::moves_to_the_list(&KeyDown::new("F8")));
+    assert!(!view::moves_to_the_list(&KeyDown::new("F7")));
+    assert!(!view::moves_to_the_list(&KeyDown::new("KeyF")));
+}
