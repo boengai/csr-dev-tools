@@ -68,7 +68,7 @@ const DOCUMENT_MD: &str = include_str!("golden/document.md");
 const DOCUMENT_SVG: &str = include_str!("golden/document.svg");
 
 /// Numbers typst-svg's glyph ids in the order they first appear. An id is a
-/// hash that Typst does not promise to keep from one build or target to another.
+/// hash, and the golden should not depend on how a hash comes out on a target.
 fn number_glyph_ids(svg: &str) -> String {
     let mut seen: Vec<&str> = Vec::new();
     let values: Vec<String> = svg
