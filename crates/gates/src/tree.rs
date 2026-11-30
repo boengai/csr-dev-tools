@@ -162,6 +162,34 @@ pub fn ported_list(root: &Path) -> Result<BTreeSet<String>, String> {
     parse_ported_list(&text)
 }
 
+/// The spec files the Dioxus run can take journeys from, each as its path from
+/// `e2e/`. It leaves out what `journeys` never runs (`testIgnore` in
+/// `e2e/parity/config.ts`).
+pub fn journey_files(root: &Path) -> Result<BTreeSet<String>, String> {
+    let e2e = root.join("e2e");
+    let mut pending = vec![e2e.clone()];
+    let mut files = BTreeSet::new();
+    while let Some(dir) = pending.pop() {
+        let entries = fs::read_dir(&dir)
+            .map_err(|error| format!("cannot list {}: {error}", dir.display()))?;
+        for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let name = path.strip_prefix(&e2e).unwrap_or(&path).to_string_lossy();
+            let name = name.replace('\\', "/");
+            let ignored = name.starts_with("parity/")
+                || name.starts_with("perf/")
+                || name == "persistence.spec.ts";
+            if name.ends_with(".spec.ts") && !ignored {
+                files.insert(name);
+            }
+        }
+    }
+    Ok(files)
+}
+
 /// Every `.rs` file under the member, with whether it is the crate root.
 fn read_sources(root: &Path, member: &Member) -> Result<Vec<(SourceFile, bool)>, String> {
     let dir = root.join(&member.dir);

@@ -1,0 +1,18 @@
+[package]
+name = "logic-certificate"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Certificate Decoder's reading of a PEM-encoded X.509 certificate (ADR-0035 §5)."
+
+[dependencies]
+chrono = { workspace = true, features = ["std"] }
+serde = { workspace = true }
+x509-parser = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

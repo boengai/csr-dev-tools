@@ -1,7 +1,14 @@
-//! Moving focus, and returning it to where it was before a modal opened
-//! (ADR-0034 §3, folding in `useReturnFocus` from `main`).
+//! Moving focus, keeping Tab inside a modal, and returning focus to where it
+//! was before the modal opened (ADR-0034 §3, folding in `useReturnFocus`
+//! from `main`).
 
 use crate::{ElementRef, Error};
+
+#[cfg(any(target_arch = "wasm32", test))]
+mod tab_order;
+mod tab_wrap;
+
+pub use tab_wrap::wrap_tab;
 
 /// Focuses the element without scrolling it into view.
 pub fn focus(element: &ElementRef) -> Result<(), Error> {
