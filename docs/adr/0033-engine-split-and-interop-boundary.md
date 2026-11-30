@@ -885,7 +885,7 @@ CodeMirror bridge carried none either.
 - **It is a file the bridge declares and ships.** `bridges.json` lists it,
   and `platform` gives it an `asset!()` with dx's hash suffix off, so it
   ships under the name the module's comment gives. dx 0.7.10 hashes an
-  asset's name by default. With four such bridges, the calls add 644 B of
+  asset's name by default. With four such bridges, the calls add about 600 B of
   brotli to `wasm:main`, and each new one adds more.
 - **No page fetches it,** so it is in no byte row.
 - **React is not the model here.** Its Vite build drops every legal comment
