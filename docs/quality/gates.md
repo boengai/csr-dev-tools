@@ -239,7 +239,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   - a line with no `testMatch` file, or with one that is not a spec file the `journeys` project runs (a misspelt name, a glob, `persistence.spec.ts`, or a file under `parity/` or `perf/`);
   - a line whose `grep` is not a `RegExp`, or has flags, which combining would drop.
 - **Its must-fail fixtures** (`spec-filter-fixture.sh`, over `crates/gates/fixtures/spec-filter`) run the real reader. A clean filter must pass, and each other one must fail with exactly its findings. Then Playwright lists what the combined filter selects from a fixture suite (`combined/`), which must be each line's tests in its own files and no others, in `journeys` and `phone-journeys`.
-- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or all of its Tool's tests, in its files. A pattern that matches no title passes.
+- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or only and all of its Tool's tests, in its files. A pattern that matches no title passes. So does one that matches the file's own path, which then picks every test in that file, and a numbered backreference, which would point at another line's group once the lines are combined.
 
 ## Dependencies
 

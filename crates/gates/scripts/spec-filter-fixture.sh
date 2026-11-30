@@ -68,7 +68,7 @@ expect_failure outside-the-lines.ts 8 \
   'word-counter: is ported but has no line' \
   'url-parser: has a line in the Dioxus spec filter but is not in the ported-Tool list' \
   'json-formatter: has a line in the Dioxus spec filter but is not in the ported-Tool list'
-expect_failure empty-rows.ts 5 \
+expect_failure bad-rows.ts 5 \
   'text-case-converter: persistence.spec.ts is not a spec file in e2e/' \
   'text-case-converter: tex-tools.spec.ts is not a spec file in e2e/' \
   'text-case-converter: grep has the flags `i`' \
@@ -81,9 +81,9 @@ if [[ $status -eq 0 ]] || ! grep -qF 'JOURNEYS must be exported as an object lit
   missing=1
 fi
 
-# The combined filter, as Playwright applies it: each row's grep picks only in
-# that row's files. So no Beta in shared.journey.ts and no Alpha in
-# other.journey.ts, whose other row would pick them, and nothing in the nested
+# The combined filter, as Playwright applies it: each line's grep picks only in
+# that line's files. So no Beta in shared.journey.ts and no Alpha in
+# other.journey.ts, which the other line's grep would pick, and nothing in the nested
 # file of the same name, which testMatch alone takes in. Listing runs no test.
 expected="[journeys] › other.journey.ts › Beta › converts
 [journeys] › other.journey.ts › Beta › fits a mobile viewport
@@ -100,9 +100,9 @@ status=$?
 echo "$output"
 listed=$(grep -E '^ +\[' <<<"$output" | sed -E 's/^ +//; s/:[0-9]+:[0-9]+ / /' | LC_ALL=C sort)
 if [[ $status -ne 0 ]] || ! diff <(LC_ALL=C sort <<<"$expected") <(echo "$listed"); then
-  echo "::error::the combined spec filter does not select what each row should" >&2
+  echo "::error::the combined spec filter does not select what each line should" >&2
   missing=1
 fi
 
-[[ $missing -eq 0 ]] && echo "Spec filter fixtures: the clean one passed, and each rule fired, and the combined filter held each row to its files."
+[[ $missing -eq 0 ]] && echo "Spec filter fixtures: the clean one passed, and each rule fired, and the combined filter held each line to its files."
 exit $missing

@@ -1,5 +1,5 @@
 // The combined filter (e2e/parity/dioxus-journeys.ts) as Playwright applies it,
-// over two made-up rows. spec-filter-fixture.sh lists what it selects.
+// over two made-up lines. spec-filter-fixture.sh lists what it selects.
 import { defineParityConfig } from '../../../../../e2e/parity/config'
 import { combineJourneys } from '../../../../../e2e/parity/dioxus-journeys'
 
@@ -12,4 +12,5 @@ const parity = defineParityConfig({
   ]),
 })
 
-export default { ...parity, testDir: './journeys' }
+// In CI the parity config also writes an HTML report, which a listing has no use for.
+export default { ...parity, reporter: 'list', testDir: './journeys' }
