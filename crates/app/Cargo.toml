@@ -10,6 +10,7 @@ description = "The Dioxus app: the shell, the router and the ported-Tool list (A
 dioxus = { workspace = true, features = ["router", "web"] }
 platform = { path = "../platform" }
 registry = { path = "../registry" }
+tool-url-parser = { path = "../tools/url-parser" }
 ui = { path = "../ui" }
 
 [lints]
