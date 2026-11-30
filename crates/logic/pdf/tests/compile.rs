@@ -180,16 +180,21 @@ fn refusal(md: &str) -> String {
     }
 }
 
-// Kept from develop: strong text that ends inside a word translates to a `*`
-// that Typst does not read as closing.
+/// A list nested `depth` levels deep, one item a level.
+fn nested_list(depth: usize) -> String {
+    (0..depth)
+        .map(|level| "  ".repeat(level) + "- x\n")
+        .collect()
+}
+
+// Strong text inside a word compiles since #350, so a list nested past
+// Typst's show-rule depth is what it still refuses. Each message is a line
+// of its own (`compile.rs`'s `each_message_is_a_line_of_its_own`).
 #[test]
-fn a_refused_document_reports_each_typst_message() {
+fn a_refused_document_reports_typst_message() {
+    assert_eq!(refusal("**API**s"), "\"**API**s\" compiled");
     assert_eq!(
-        refusal("**API**s"),
-        "Typst compile failed: unclosed delimiter"
-    );
-    assert_eq!(
-        refusal("**a**b\n\n**c**d"),
-        "Typst compile failed: unclosed delimiter\nunclosed delimiter"
+        refusal(&nested_list(40)),
+        "Typst compile failed: maximum show rule depth exceeded"
     );
 }

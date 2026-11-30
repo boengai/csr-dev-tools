@@ -71,15 +71,7 @@ impl World for InMemoryWorld {
 /// Prepend the fixed PREAMBLE to `typst_source`, compile the combined Typst
 /// source, and return per-page SVG strings + PDF bytes.
 pub(crate) fn compile(typst_source: &str) -> Result<(Vec<String>, Vec<u8>), String> {
-    let full_source = format!("{PREAMBLE}{typst_source}");
-    let world = InMemoryWorld::new(full_source);
-
-    let document: PagedDocument = typst::compile(&world).output.map_err(|errs| {
-        errs.iter()
-            .map(|e| e.message.to_string())
-            .collect::<Vec<_>>()
-            .join("\n")
-    })?;
+    let document = layout(typst_source)?;
 
     let svgs: Vec<String> = document.pages.iter().map(typst_svg::svg).collect();
 
@@ -91,6 +83,19 @@ pub(crate) fn compile(typst_source: &str) -> Result<(Vec<String>, Vec<u8>), Stri
     })?;
 
     Ok((svgs, pdf))
+}
+
+/// Prepend the fixed PREAMBLE to `typst_source` and lay it out into pages.
+pub(crate) fn layout(typst_source: &str) -> Result<PagedDocument, String> {
+    let full_source = format!("{PREAMBLE}{typst_source}");
+    let world = InMemoryWorld::new(full_source);
+
+    typst::compile(&world).output.map_err(|errs| {
+        errs.iter()
+            .map(|e| e.message.to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
 }
 
 #[cfg(test)]
@@ -116,6 +121,16 @@ mod tests {
         assert_eq!(
             error_of("#datetime.today().display()"),
             "unable to get the current date"
+        );
+    }
+
+    // What the translator made of `**a**b\n\n**c**d` before #350: strong text
+    // that ends inside a word, which Typst never closes.
+    #[test]
+    fn each_message_is_a_line_of_its_own() {
+        assert_eq!(
+            error_of("*a*b\n\n*c*d\n\n"),
+            "unclosed delimiter\nunclosed delimiter"
         );
     }
 
