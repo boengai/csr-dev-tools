@@ -2998,6 +2998,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-pdf-decrypt"
+version = "0.0.0"
+dependencies = [
+ "log",
+ "lopdf",
+]
+
+[[package]]
 name = "logic-qrcode"
 version = "0.0.0"
 dependencies = [
@@ -3482,8 +3490,7 @@ dependencies = [
 name = "pdf-decrypt"
 version = "0.1.0"
 dependencies = [
- "log",
- "lopdf",
+ "logic-pdf-decrypt",
  "wasm-bindgen",
 ]
 
