@@ -45,6 +45,43 @@ const fireWindowEvent = (page: Page, type: 'blur' | 'focus'): Promise<void> =>
     window.dispatchEvent(new Event(eventType))
   }, type)
 
+/** Polls often enough to time a toast's exit to a few tens of milliseconds; the default backoff waits up to a second. */
+const FINE_POLL = { intervals: [25] }
+
+/** Waits, polling finely, until no toast is left. */
+const expectNoToasts = (page: Page, message: string): Promise<void> =>
+  expect.poll(() => toasts(page).count(), { ...FINE_POLL, message, timeout: EXPIRY_TIMEOUT }).toBe(0)
+
+/** Any node a screen reader announces changes in. */
+const LIVE_REGION = '[role="status"], [role="alert"], [role="log"], [aria-live="polite"], [aria-live="assertive"]'
+
+/** The attribute on <html> that holds how many times a live region has carried the toast text so far. */
+const ANNOUNCEMENTS = 'data-toast-announcements'
+
+/**
+ * Starts counting the times the toast text shows up in a live region: each live region node counts the most times
+ * the text has sat in it at once. React announces through a node it adds outside the notifications region and
+ * removes a second later, so the count is kept by an observer rather than read once.
+ */
+const recordAnnouncements = (page: Page): Promise<void> =>
+  page.evaluate(
+    ({ attribute, selector, text }) => {
+      const counts = new Map<Element, number>()
+      const scan = (): void => {
+        for (const node of document.querySelectorAll(selector)) {
+          const times = (node.textContent ?? '').split(text).length - 1
+          if (times > (counts.get(node) ?? 0)) counts.set(node, times)
+        }
+        let total = 0
+        for (const times of counts.values()) total += times
+        document.documentElement.setAttribute(attribute, String(total))
+      }
+      new MutationObserver(scan).observe(document.body, { characterData: true, childList: true, subtree: true })
+      scan()
+    },
+    { attribute: ANNOUNCEMENTS, selector: LIVE_REGION, text: TOAST_TEXT },
+  )
+
 /** Copies once and waits for one more toast. */
 const raiseToast = async (page: Page, copy: Locator): Promise<Locator> => {
   const before = await toasts(page).count()
@@ -59,7 +96,7 @@ const measureLifetime = async (page: Page): Promise<number> => {
   const started = Date.now()
   await parkMouse(page)
   await expect(toasts(page)).toHaveCount(1)
-  await expect(toasts(page), 'an untouched toast leaves on its own').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
+  await expectNoToasts(page, 'an untouched toast leaves on its own')
   return Date.now() - started
 }
 
@@ -70,10 +107,21 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toasts(page)).toHaveCount(0)
   })
 
-  test('a toast is announced once: its text sits in exactly one node', async ({ page }) => {
+  test('a toast is announced once: its text sits in exactly one node, and in one live region once', async ({
+    page,
+  }) => {
+    await recordAnnouncements(page)
     await raiseToast(page, pageCopy(page))
     await expect(page.getByText(TOAST_TEXT, { exact: true })).toHaveCount(1)
     await expect(region(page)).toBeAttached()
+    await expect(page.locator('html'), 'the text reaches a live region').not.toHaveAttribute(ANNOUNCEMENTS, '0')
+
+    await parkMouse(page)
+    await expectNoToasts(page, 'the toast leaves on its own')
+    await expect(page.locator('html'), 'the text reached a live region exactly once').toHaveAttribute(
+      ANNOUNCEMENTS,
+      '1',
+    )
   })
 
   test('a toast leaves the page on its own after its lifetime', async ({ page }) => {
@@ -155,17 +203,20 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
 
     await fireWindowEvent(page, 'focus')
     const resumed = Date.now()
-    await expect(toasts(page), 'the toast expires once the window has focus again').toHaveCount(0, {
-      timeout: EXPIRY_TIMEOUT,
-    })
-    expect(Date.now() - resumed, 'the timer resumed with the time it had left, not a whole new lifetime').toBeLessThan(
-      0.8 * lifetime,
-    )
+    // A dismissed toast stays in the DOM while it animates out, so only the lower bound below tells a resumed timer
+    // from a dismissal.
+    await expect(toasts(page), 'the toast is still there right after window focus').toHaveCount(1)
+    await expectNoToasts(page, 'the toast expires once the window has focus again')
+    const left = Date.now() - resumed
+    expect(left, 'window focus resumed the timer rather than dismissing the toast').toBeGreaterThan(lifetime / 4)
+    expect(left, 'the timer resumed with the time it had left, not a whole new lifetime').toBeLessThan(0.8 * lifetime)
   })
 
   // What `main` does today: window focus restarts every timer, even one whose toast still has focus. A build that
   // keeps a focused toast paused here differs from React, and must change this check through docs/ux/parity.md.
   test('window focus resumes the timers even while a toast has focus', async ({ page }) => {
+    const lifetime = await measureLifetime(page)
+
     const toast = await raiseToast(page, pageCopy(page))
     await parkMouse(page)
     await page.keyboard.press('F8')
@@ -174,9 +225,12 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
 
     await fireWindowEvent(page, 'blur')
     await fireWindowEvent(page, 'focus')
-    await expect(toasts(page), 'the focused toast expires after a window blur and focus').toHaveCount(0, {
-      timeout: EXPIRY_TIMEOUT,
-    })
+    const resumed = Date.now()
+    await expect(toasts(page), 'the toast is still there right after window focus').toHaveCount(1)
+    await expectNoToasts(page, 'the focused toast expires after a window blur and focus')
+    expect(Date.now() - resumed, 'window focus resumed the timer rather than dismissing the toast').toBeGreaterThan(
+      lifetime / 4,
+    )
   })
 
   test('Escape on a focused toast removes it, and focus moves to the list', async ({ page }) => {
@@ -218,6 +272,7 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     await dialogCopy(dialog).click()
     await parkMouse(page)
     await expect(page.getByText(TOAST_TEXT, { exact: true }), 'the toast text sits in exactly one node').toHaveCount(1)
+    await expect(dialogToast(page), 'the toast is in the notifications region').toHaveCount(1)
     await expect(dialogToast(page), 'the toast leaves on its own').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
     await expect(dialog).toBeVisible()
   })
