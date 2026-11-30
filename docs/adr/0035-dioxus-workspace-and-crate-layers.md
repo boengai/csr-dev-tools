@@ -609,8 +609,13 @@ section 7's wording, "a hand-written `wasm_split::lazy_loader!` loader".
   So a Tool crate cannot name another Tool's key and be checked against
   that Tool's layout, and a misspelt module cannot mis-key its byte row or
   the stamper's early fetch. A unit test holds every registry key to its
-  variant in kebab case, the rule these checks rest on. Each name check
-  has a `compile_fail` doctest, the passing doctest with one name changed.
+  variant in kebab case, the rule these checks rest on. The module and
+  entry checks each have a `compile_fail` doctest, the passing doctest
+  with one name changed. The package check has none: everything compiled
+  in `ui` is package `ui`, which is exempt, so a failing case needs a
+  second crate. It was checked by hand with a temporary
+  `tool-hash-generator` crate declaring another Tool's entry, and the
+  first Tool crate (#87) covers only the passing case.
 - **Section 9:** `ToolView<L>` carries a layout marker; ADR-0036's
   amendment of the same date records the layout assertion.
 - **Checked:** wasm32 Clippy compiles the real `lazy_loader!` expansion
