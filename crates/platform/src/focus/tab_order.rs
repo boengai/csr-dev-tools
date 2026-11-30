@@ -1,8 +1,8 @@
-//! Which elements of a container Tab reaches, in what order, and what one
+//! Which elements of a root Tab reaches, in what order, and what one
 //! press of Tab in it must do. No browser types, so it is tested natively;
 //! `tab_wrap` reads the facts from the page.
 
-/// An element of the container that could be a Tab stop, as the page has it.
+/// An element of the root that could be a Tab stop, as the page has it.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Candidate {
     /// The `tabIndex` property.
@@ -22,7 +22,7 @@ pub(super) struct State {
     /// Rendered, and not made invisible.
     pub(super) shown: bool,
     pub(super) disabled: bool,
-    /// Inside an `inert` subtree of the container.
+    /// Inside an `inert` subtree of the root.
     pub(super) inert: bool,
 }
 
@@ -49,11 +49,11 @@ impl Candidate {
 /// Where focus is when Tab is pressed.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Focus {
-    /// On the container itself.
+    /// On the root itself.
     Container,
     /// On this candidate.
     On(usize),
-    /// On an element of the container that is no candidate, such as a
+    /// On an element of the root that is no candidate, such as a
     /// scroll area. `before` candidates precede it in the document.
     Between { before: usize },
 }
@@ -61,9 +61,9 @@ pub(super) enum Focus {
 /// What the press must do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Press {
-    /// Left to the browser, which keeps focus in the container.
+    /// Left to the browser, which keeps focus in the root.
     Browser,
-    /// Prevented: there is nowhere in the container to go.
+    /// Prevented: there is nowhere in the root to go.
     Block,
     /// Prevented, and this candidate is focused.
     Wrap(usize),

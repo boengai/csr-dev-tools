@@ -5,35 +5,35 @@
 use crate::events::Listener;
 use crate::{ElementRef, Error};
 
-/// Keeps Tab and Shift+Tab inside `container`, wrapping at both ends, until
-/// the returned [`Listener`] is dropped. Shift+Tab on the container itself
+/// Keeps Tab and Shift+Tab inside `root`, wrapping at both ends, until
+/// the returned [`Listener`] is dropped. Shift+Tab on the root itself
 /// goes to the last Tab stop, and with no stop inside, Tab does nothing.
 ///
 /// A `keydown` already prevented is left alone, so a nested dialog or a code
 /// editor that uses Tab wins. To win it must prevent the key in a native
-/// listener on the container or below it. A Dioxus `onkeydown` handler runs
+/// listener on the root or below it. A Dioxus `onkeydown` handler runs
 /// after this listener, so it cannot stop a wrap.
 ///
 /// A control with Tab stops of its own, such as a date input or a media
 /// player, counts as one stop, as in React's focus trap: at an end of the
-/// container, Tab wraps from any part of it.
+/// root, Tab wraps from any part of it.
 ///
-/// Not seen: stops inside a shadow root or an `<iframe>` (Tab can leave from
+/// Not seen: stops inside a web component or an `<iframe>` (Tab can leave from
 /// inside a frame), SVG elements, and scroll areas that a browser lets Tab
 /// reach by itself, which Tab skips at an end. Safari, unless set to Tab to
 /// every control, passes over buttons and radios, and the page cannot read
 /// that setting: with one of them at an end, Tab can still leave.
-pub fn wrap_tab(container: &ElementRef) -> Result<Listener, Error> {
+pub fn wrap_tab(root: &ElementRef) -> Result<Listener, Error> {
     #[cfg(target_arch = "wasm32")]
     {
-        let own = container.element().clone();
-        Listener::add(container, "keydown", move |event| {
+        let own = root.element().clone();
+        Listener::add(root, "keydown", move |event| {
             page::on_keydown(&own, &event);
         })
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _ = container;
+        let _ = root;
         Err(Error::Unsupported)
     }
 }
@@ -56,7 +56,7 @@ mod page {
     /// What the radios of one group share: their name and their form.
     type RadioGroup = (String, Option<Element>);
 
-    pub(super) fn on_keydown(container: &Element, event: &web_sys::Event) {
+    pub(super) fn on_keydown(root: &Element, event: &web_sys::Event) {
         let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() else {
             return;
         };
@@ -66,15 +66,15 @@ mod page {
         }
         // Without the page there is nothing to decide from: the browser's own
         // Tab goes on.
-        let Ok(elements) = candidate_elements(container) else {
+        let Ok(elements) = candidate_elements(root) else {
             return;
         };
         let mut groups = Vec::new();
         let candidates: Vec<Candidate> = elements
             .iter()
-            .map(|element| candidate(container, element, &mut groups))
+            .map(|element| candidate(root, element, &mut groups))
             .collect();
-        match tab_press(&candidates, focus_in(container, &elements), key.shift_key()) {
+        match tab_press(&candidates, focus_in(root, &elements), key.shift_key()) {
             Press::Browser => {}
             Press::Block => event.prevent_default(),
             Press::Wrap(to) => {
@@ -87,8 +87,8 @@ mod page {
     }
 
     /// The elements matching [`CANDIDATES`], in document order.
-    fn candidate_elements(container: &Element) -> Result<Vec<HtmlElement>, Error> {
-        let nodes = container
+    fn candidate_elements(root: &Element) -> Result<Vec<HtmlElement>, Error> {
+        let nodes = root
             .query_selector_all(CANDIDATES)
             .map_err(Error::thrown("Element.querySelectorAll"))?;
         Ok((0..nodes.length())
@@ -97,11 +97,11 @@ mod page {
             .collect())
     }
 
-    fn focus_in(container: &Element, elements: &[HtmlElement]) -> Focus {
+    fn focus_in(root: &Element, elements: &[HtmlElement]) -> Focus {
         let active = crate::globals::document()
             .ok()
             .and_then(|document| document.active_element())
-            .filter(|active| active != container);
+            .filter(|active| active != root);
         let Some(active) = active else {
             return Focus::Container;
         };
@@ -123,11 +123,7 @@ mod page {
         }
     }
 
-    fn candidate(
-        container: &Element,
-        element: &HtmlElement,
-        groups: &mut Vec<RadioGroup>,
-    ) -> Candidate {
+    fn candidate(root: &Element, element: &HtmlElement, groups: &mut Vec<RadioGroup>) -> Candidate {
         Candidate {
             tab_index: element.tab_index(),
             has_tabindex_attribute: element.has_attribute("tabindex"),
@@ -135,7 +131,7 @@ mod page {
             state: State {
                 shown: is_shown(element),
                 disabled: element.matches(":disabled").unwrap_or(false),
-                inert: is_inert(container, element),
+                inert: is_inert(root, element),
             },
             radio: radio(element, groups),
         }
@@ -197,13 +193,13 @@ mod page {
         false
     }
 
-    /// An `inert` above the container does not count: a modal dialog escapes it.
-    fn is_inert(container: &Element, element: &Element) -> bool {
+    /// An `inert` above the root does not count: a modal dialog escapes it.
+    fn is_inert(root: &Element, element: &Element) -> bool {
         element
             .closest("[inert]")
             .ok()
             .flatten()
-            .is_some_and(|inert| container.contains(Some(&inert)))
+            .is_some_and(|inert| root.contains(Some(&inert)))
     }
 
     fn radio(element: &HtmlElement, groups: &mut Vec<RadioGroup>) -> Option<Radio> {
@@ -227,7 +223,7 @@ mod page {
     /// Focuses the element as Tab would: scrolled into view, and with a text
     /// field's text selected, as React's focus trap also does.
     fn move_to(element: &HtmlElement) {
-        // A focus that throws leaves focus where it was, inside the container.
+        // A focus that throws leaves focus where it was, inside the root.
         if element.focus().is_ok()
             && let Some(input) = element.dyn_ref::<HtmlInputElement>()
         {

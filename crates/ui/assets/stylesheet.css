@@ -400,28 +400,6 @@
     isolation: isolate;
   }
 
-  .container {
-    width: 100%;
-  }
-
-  @media (min-width: 48rem) {
-    .container {
-      max-width: 48rem;
-    }
-  }
-
-  @media (min-width: 80rem) {
-    .container {
-      max-width: 80rem;
-    }
-  }
-
-  @media (min-width: 120rem) {
-    .container {
-      max-width: 120rem;
-    }
-  }
-
   .m-0 {
     margin: 0;
   }
@@ -685,11 +663,6 @@
 
   .opacity-0 {
     opacity: 0;
-  }
-
-  .shadow {
-    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #0000001a), 0 1px 2px -1px var(--tw-shadow-color, #0000001a);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
   .shadow-\[0_0_40px_12px\] {
