@@ -72,6 +72,36 @@ fn tab_indexes(edits: &[Mutation]) -> Vec<AttributeValue> {
         .collect()
 }
 
+/// The `class` values `edits` set on toasts. Only the toast's class varies
+/// with its host, so the others live in the template.
+fn toast_classes(edits: &[Mutation]) -> Vec<String> {
+    edits
+        .iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetAttribute {
+                name: "class",
+                value: AttributeValue::Text(value),
+                ..
+            } if value.contains("popover") => Some(value.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether a toast drawn by `edits` takes the pointer. Not a hit test: no
+/// layout runs here. What lets a click land on a toast over a modal's
+/// backdrop, and not on the backdrop, is this class.
+fn takes_the_pointer(edits: &[Mutation]) -> Vec<bool> {
+    toast_classes(edits)
+        .iter()
+        .map(|class| {
+            class
+                .split_whitespace()
+                .any(|name| name == "pointer-events-auto")
+        })
+        .collect()
+}
+
 /// Adds a success toast, and returns the edits that follow.
 fn toast_in(dom: &mut VirtualDom, message: &'static str) -> Vec<Mutation> {
     dom.in_scope(ScopeId::APP, || success(message));
@@ -151,6 +181,26 @@ fn a_toast_is_a_tab_stop_on_the_page() {
     let edits = toast_in(&mut dom, "Copied to clipboard");
     assert!(draws_a_toast(&edits, "Copied to clipboard"), "{edits:?}");
     assert_eq!(tab_indexes(&edits), [AttributeValue::Text("0".to_owned())]);
+}
+
+#[test]
+fn a_toast_takes_the_pointer_in_a_modal_and_not_on_the_page() {
+    let mut page = VirtualDom::new(|| {
+        rsx! {
+            Toaster {}
+        }
+    });
+    page.rebuild_in_place();
+    let edits = toast_in(&mut page, "Copied to clipboard");
+    assert_eq!(takes_the_pointer(&edits), [false], "a click goes under it");
+
+    let (mut dom, _owner, _browser) = open_dialog();
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert_eq!(
+        takes_the_pointer(&edits),
+        [true],
+        "under it is the backdrop, which would close the modal"
+    );
 }
 
 /// As on `main`, whose focus trap keeps focus out of the toasts.
