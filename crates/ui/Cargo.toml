@@ -8,6 +8,7 @@ description = "The UI foundation: primitives, kits, shells and the stylesheet (A
 
 [dependencies]
 dioxus = { workspace = true }
+platform = { path = "../platform" }
 
 [lints]
 workspace = true

@@ -1,5 +1,9 @@
-//! The UI foundation (ADR-0034). For now it holds only the stylesheet; the
-//! primitives, kits and shells join it in their own PRs.
+//! The UI foundation (ADR-0034): the primitives, the Tool dialog frame and the
+//! stylesheet. The kits and shells join it in their own PRs.
+
+mod components;
+pub mod frame;
+pub mod primitives;
 
 use dioxus::prelude::*;
 
