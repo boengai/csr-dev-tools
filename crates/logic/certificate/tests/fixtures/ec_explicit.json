@@ -1,0 +1,1 @@
+{"subject":"CN=explicit","issuer":"CN=explicit","serialNumber":"09","notBefore":"2025-01-01T00:00:00.000Z","notAfter":"2035-01-01T00:00:00.000Z","signatureAlgorithm":"SHA-256 with ECDSA","publicKeyAlgorithm":"ECDSA","publicKeySize":0,"extensions":[]}
