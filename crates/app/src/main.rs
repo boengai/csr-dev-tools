@@ -1,4 +1,5 @@
-//! The Dioxus app: for now the router in an otherwise empty shell.
+//! The Dioxus app: for now the router in an otherwise empty shell, and the
+//! toasts.
 
 mod head;
 mod history;
@@ -10,6 +11,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use dioxus::web::WebHistory;
+use ui::primitives::toast::Toaster;
 
 use crate::head::Metas;
 use crate::history::PathHistory;
@@ -41,5 +43,56 @@ fn App() -> Element {
         // `isolate` is a class React never uses: the CSP run checks it, to prove
         // Tailwind scans the Rust sources.
         main { id: "app-shell", class: "isolate", Router::<Route> {} }
+        // After `main`, as React's `ToastProvider` is. Outside the router, so
+        // a toast outlives the page it was shown on.
+        Toaster {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use dioxus::core::Mutation;
+    use dioxus::history::{History, MemoryHistory};
+    use dioxus::prelude::*;
+    use ui::primitives::toast;
+
+    use super::App;
+    use crate::history::PathHistory;
+
+    /// How many text nodes `edits` give exactly `text`. The live node's
+    /// "Notification " prefix keeps it from counting.
+    fn drawn(edits: &[Mutation], text: &str) -> usize {
+        edits
+            .iter()
+            .filter(|edit| match edit {
+                Mutation::CreateTextNode { value, .. } | Mutation::SetText { value, .. } => {
+                    value == text
+                }
+                _ => false,
+            })
+            .count()
+    }
+
+    /// The toast draws on the page, and once: one `Toaster`, outside the
+    /// router, so on every page.
+    #[test]
+    fn a_toast_shows_once_on_the_page() {
+        let browser: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/"));
+        let history: Rc<dyn History> = Rc::new(PathHistory::new(browser));
+        let mut dom = VirtualDom::new(App).with_root_context(history);
+        dom.rebuild_in_place();
+        let settle = |dom: &mut VirtualDom| -> Vec<Mutation> {
+            (0..3)
+                .flat_map(|_| dom.render_immediate_to_vec().edits)
+                .collect()
+        };
+        settle(&mut dom);
+
+        dom.in_scope(ScopeId::APP, || toast::success("Copied to clipboard"));
+        let edits = settle(&mut dom);
+
+        assert_eq!(drawn(&edits, "Copied to clipboard"), 1, "{edits:?}");
     }
 }
