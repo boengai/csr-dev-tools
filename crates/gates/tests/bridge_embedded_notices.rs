@@ -172,3 +172,88 @@ fn an_embedded_entry_that_is_not_the_reader_s_shape_is_an_error() {
         assert!(Facts::from_json(&facts.to_string()).is_err());
     }
 }
+
+/// A minifier keeps a comment that holds `@license` or `@preserve` as it keeps
+/// one that opens with `!`, so such a comment names code as well.
+#[test]
+fn a_tagged_comment_without_a_bang_names_code_too() {
+    for tagged in [
+        "*\n * @license helper -- (c) Helper Co. -- MIT\n ",
+        " @license helper (c) Helper Co.",
+        " @preserve helper -- Copyright Helper Co. ",
+        "*\n * helper v1.0\n * @license MIT\n ",
+    ] {
+        let mut facts = embedding(&[LEFT]);
+        facts["outputs"][MODULE]["legalComments"] = json!([BANNER, tagged]);
+        assert_eq!(lacking(&facts).unwrap(), lacks(FILE), "{tagged:?}");
+    }
+    // A comment that is neither is no legal comment, whatever it says.
+    let mut facts = embedding(&[LEFT]);
+    facts["outputs"][MODULE]["legalComments"] =
+        json!([BANNER, " helper -- (c) Helper Co. -- license MIT "]);
+    assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
+}
+
+/// A comment that opens with a copyright word, after any tag, opens with the
+/// holder or the year, never the name of the code.
+#[test]
+fn a_comment_that_opens_with_a_copyright_names_nothing() {
+    let mut facts = embedding(&[LEFT]);
+    facts["outputs"][MODULE]["legalComments"] = json!([
+        BANNER,
+        "! Copyright (c) 2016 Jed Watson. Licensed under the MIT license ",
+        "! COPYRIGHT 2020 its authors ",
+        "! copyright(c) its authors ",
+        "*\n * @license\n * Copyright 2019 Google LLC\n * SPDX-License-Identifier: BSD-3-Clause\n ",
+        " @preserve Copyright Helper Co. ",
+    ]);
+    facts["embedded"] = json!({});
+    assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
+    // A name that only starts with the word is a name.
+    facts["outputs"][MODULE]["legalComments"] =
+        json!([BANNER, "! Copyrighted-helper (c) its authors "]);
+    assert_eq!(
+        lacking(&facts).unwrap(),
+        vec![format!("{MODULE} Copyrighted-helper")]
+    );
+}
+
+/// An optional dependency is no package the check asks for, but its own header
+/// in the module shows it was bundled: its package section covers it, and the
+/// licences file must hold that.
+#[test]
+fn an_optional_package_s_own_header_asks_for_its_section() {
+    let optional = ("extra@4.0.0", "0BSD", "Licence of extra");
+    let mut facts = embedding(&[LEFT, HELPER, optional]);
+    facts["notices"]["probe"]["extra@4.0.0"] =
+        json!({ "licence": "0BSD", "texts": ["Licence of extra"], "optional": true });
+    facts["outputs"][MODULE]["legalComments"] = json!([
+        BANNER,
+        HELPER_COMMENT,
+        "! @license Extra 4.0.0 | (c) its authors "
+    ]);
+    assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
+    // Without its section, it is not covered.
+    facts["outputs"][FILE]["text"] = json!(licences_file(&[LEFT, HELPER]));
+    assert_eq!(
+        lacking(&facts).unwrap(),
+        vec![format!("{FILE} extra@4.0.0")]
+    );
+    // Named by no comment, it asks for nothing, even with no text to carry.
+    facts["outputs"][MODULE]["legalComments"] = json!([BANNER, HELPER_COMMENT]);
+    facts["notices"]["probe"]["extra@4.0.0"] = json!({ "texts": [], "optional": true });
+    assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
+    // Named, but with nothing to carry, it is reported as a bundled package is.
+    facts["outputs"][MODULE]["legalComments"] = json!([
+        BANNER,
+        HELPER_COMMENT,
+        "! @license extra | (c) its authors "
+    ]);
+    assert_eq!(
+        lacking(&facts).unwrap(),
+        vec![format!("{MODULE} extra@4.0.0")]
+    );
+    // `optional` is a flag.
+    facts["notices"]["probe"]["extra@4.0.0"] = json!({ "texts": [], "optional": "yes" });
+    assert!(Facts::from_json(&facts.to_string()).is_err());
+}

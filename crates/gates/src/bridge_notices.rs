@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::Finding;
-use crate::bridge_facts::{Facts, Packages};
+use crate::bridge_facts::{Bundled, Facts, Packages};
 use crate::bridge_files::licences_file;
 
 const RULE: &str = "bridge-licence";
@@ -51,39 +51,54 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
                 format!("was not emitted: it holds the notices of the packages {module} bundles");
             report(&file, message);
         }
-        for (package, bundled) in packages {
-            let texts: Vec<String> = bundled.texts.iter().map(|text| as_written(text)).collect();
-            if texts.is_empty() || texts.iter().any(String::is_empty) {
-                let message = format!(
-                    "bundles `{package}`, which has no licence or notice text to carry: it is not installed, holds no such file, or holds an empty one"
-                );
-                report(&module, message);
-                continue;
-            }
-            let Some(licence) = bundled.licence.as_deref().filter(|id| !id.is_empty()) else {
-                let message = format!("bundles `{package}`, whose package.json names no `license`");
-                report(&module, message);
-                continue;
-            };
-            let Some(held) = held else {
-                continue;
-            };
-            if !held.contains(&section(package, licence, &texts)) {
-                let message = format!(
-                    "does not cover `{package}`: it needs a section headed by that name and `Licence: {licence}`, followed by each of its licence and notice files"
-                );
-                report(&file, message);
-            }
+        for (package, bundled) in packages.iter().filter(|(_, bundled)| !bundled.optional) {
+            cover(name, package, bundled, held, &mut report);
         }
         check_embedded(facts, packages, name, held, &mut report);
     }
     findings
 }
 
+/// Whether the licences file of bridge `name`, `held`, carries the notice of
+/// `package`, which it bundles.
+fn cover(
+    name: &str,
+    package: &str,
+    bundled: &Bundled,
+    held: Option<&str>,
+    report: &mut impl FnMut(&str, String),
+) {
+    let module = format!("bridge-{name}.js");
+    let texts: Vec<String> = bundled.texts.iter().map(|text| as_written(text)).collect();
+    if texts.is_empty() || texts.iter().any(String::is_empty) {
+        let message = format!(
+            "bundles `{package}`, which has no licence or notice text to carry: it is not installed, holds no such file, or holds an empty one"
+        );
+        report(&module, message);
+        return;
+    }
+    let Some(licence) = bundled.licence.as_deref().filter(|id| !id.is_empty()) else {
+        let message = format!("bundles `{package}`, whose package.json names no `license`");
+        report(&module, message);
+        return;
+    };
+    let Some(held) = held else {
+        return;
+    };
+    if !held.contains(&section(package, licence, &texts)) {
+        let message = format!(
+            "does not cover `{package}`: it needs a section headed by that name and `Licence: {licence}`, followed by each of its licence and notice files"
+        );
+        report(&licences_file(name), message);
+    }
+}
+
 /// Code that a package holds from elsewhere, such as the Babel helpers in
 /// `DOMPurify`'s dist, is no package of its own, so no package's section covers
 /// it. Its legal comment in the module names it, and the bridges package's
-/// table gives its notice, which the licences file must hold.
+/// table gives its notice, which the licences file must hold. An optional
+/// dependency or peer is no package the check asks for, but its own legal
+/// comment in the module shows that it was bundled, so its section is wanted.
 fn check_embedded(
     facts: &Facts,
     packages: &Packages,
@@ -97,8 +112,9 @@ fn check_embedded(
         return;
     };
     let bundled: BTreeSet<String> = packages
-        .keys()
-        .map(|package| package_name(package).to_lowercase())
+        .iter()
+        .filter(|(_, bundled)| !bundled.optional)
+        .map(|(package, _)| package_name(package).to_lowercase())
         .collect();
     let mut judged = BTreeSet::new();
     for comment in &output.legal_comments {
@@ -106,6 +122,18 @@ fn check_embedded(
             continue;
         };
         if bundled.contains(&lead.to_lowercase()) || !judged.insert(lead) {
+            continue;
+        }
+        let optional: Vec<_> = packages
+            .iter()
+            .filter(|(package, bundled)| {
+                bundled.optional && package_name(package).eq_ignore_ascii_case(lead)
+            })
+            .collect();
+        if !optional.is_empty() {
+            for (package, bundled) in optional {
+                cover(name, package, bundled, held, report);
+            }
             continue;
         }
         let entry = facts
@@ -155,13 +183,21 @@ fn package_name(package: &str) -> &str {
 }
 
 /// The name a legal comment that speaks of a licence or a copyright opens
-/// with, after any `@license` or `@preserve` tag: `DOMPurify` in
+/// with, after any `!` and any `@license` or `@preserve` tag: `DOMPurify` in
 /// `! @license DOMPurify 3.4.16 | …`, `regenerator-runtime` in
-/// `! regenerator-runtime -- Copyright … -- license (MIT): …`. None for any
-/// other comment, one that opens with no name, or a banner, this bridge's or
-/// not, which the banner rule judges. `build.ts` reads it the same way.
+/// `! regenerator-runtime -- Copyright … -- license (MIT): …`. A legal comment
+/// is one a minifier keeps: it opens with `!`, or holds `@license` or
+/// `@preserve`. None for any other comment, one that opens with no name, such
+/// as `(c) …` or `Copyright …`, whose next word is a year or a holder, or a
+/// banner, this bridge's or not, which the banner rule judges. `build.ts` reads
+/// it the same way.
 fn lead_name(comment: &str) -> Option<&str> {
-    let body = comment.strip_prefix('!')?;
+    let legal =
+        comment.starts_with('!') || comment.contains("@license") || comment.contains("@preserve");
+    if !legal {
+        return None;
+    }
+    let body = comment.strip_prefix('!').unwrap_or(comment);
     let lower = body.to_lowercase();
     let speaks = ["licence", "license", "copyright", "(c)"]
         .iter()
@@ -185,7 +221,8 @@ fn lead_name(comment: &str) -> Option<&str> {
         }
     }
     let end = rest.find(|c: char| !is_name_char(c)).unwrap_or(rest.len());
-    rest.get(..end).filter(|name| !name.is_empty())
+    rest.get(..end)
+        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("copyright"))
 }
 
 /// `text` from its first character that is no space and no `*`.

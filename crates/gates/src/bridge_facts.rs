@@ -38,8 +38,8 @@ pub struct Output {
     pub sha256: String,
     /// Empty for a stylesheet or a wasm file, which are not parsed.
     pub loads: Loads,
-    /// Each comment a minifier must keep (`/*! … */`), without its
-    /// delimiters. Empty for a file that is not parsed.
+    /// Each comment a minifier must keep (one that opens with `!`, or holds
+    /// `@license` or `@preserve`), without its delimiters. Empty for a file that is not parsed.
     pub legal_comments: Vec<String>,
     /// The content of a licences file. No other file's is read.
     pub text: Option<String>,
@@ -53,6 +53,9 @@ pub struct Bundled {
     /// The text of every licence and notice file it holds. A package whose
     /// files could not be read has none.
     pub texts: Vec<String>,
+    /// Whether only an optional dependency or peer leads to it. The check asks
+    /// for its section only when its own legal comment is in the module.
+    pub optional: bool,
 }
 
 /// The notice of code that a bundled package holds from elsewhere, from the
@@ -159,15 +162,25 @@ fn declared(name: &str, value: &Value) -> Result<Declared, String> {
 fn bundled(package: &str, value: &Value) -> Result<Bundled, String> {
     let mut licence = None;
     let mut texts = None;
+    let mut optional = false;
     for (key, value) in object(value, package)? {
         match key.as_str() {
             "licence" => licence = Some(string(value, package)?),
             "texts" => texts = Some(strings(value, package)?),
+            "optional" => {
+                optional = value
+                    .as_bool()
+                    .ok_or_else(|| format!("{package}'s `optional` is not a flag"))?;
+            }
             other => return Err(format!("{package} holds an unknown `{other}`")),
         }
     }
     let texts = texts.ok_or_else(|| format!("{package} has no `texts`"))?;
-    Ok(Bundled { licence, texts })
+    Ok(Bundled {
+        licence,
+        texts,
+        optional,
+    })
 }
 
 fn embedded(name: &str, value: &Value) -> Result<Embedded, String> {

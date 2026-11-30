@@ -7,8 +7,9 @@
 # bridges that each import a stylesheet. For bridges that bundle packages, it
 # must pass what the build writes, a licences file beside each module that names
 # it, and fail it without the banner, without a package's section, or without
-# the file. Code that a package holds from elsewhere, named by its legal comment,
-# must have its own section, from the bridges package's embedded-licences.json.
+# the file. Code that a package holds from elsewhere, named by its legal comment
+# (one that opens with `!`, or holds `@license` or `@preserve`), must have its
+# own section, from the bridges package's embedded-licences.json.
 # Usage: crates/gates/scripts/bridges-fixture.sh
 set -uo pipefail
 
@@ -173,10 +174,19 @@ if build_and_pass "$licensed" "$scratch/notes"; then
     'Licence: (MIT OR Apache-2.0)' 'Licence: ISC' 'Licence: 0BSD' 'Licence: BSD-3-Clause' \
     'Fixture NOTICE of `licensed`.' 'src/*/ and */ again.' \
     'A line of its own above, like the one that heads a section.' \
-    'embedded-helper (inside a bundled package)' 'The stand-in permission notice of the embedded helper.'
-  # `licensed-peer`'s header opens with no name, so it asks for no section.
+    'embedded-helper (inside a bundled package)' 'The stand-in permission notice of the embedded helper.' \
+    'embedded-tagged (inside a bundled package)' 'The stand-in permission notice of the tagged helper.'
+  # `licensed-peer`'s header opens with no name, and `licensed-dep`'s
+  # `Copyright (c) 2016 Jed Watson` with a year and a holder, so neither asks
+  # for a section. `licensed-optional`'s names itself, which its own section
+  # covers. `embedded-tagged`'s has `@license` and no `!`, and is kept too.
   expect_in "$notes" "@license licensed's own header" '/*! embedded-helper -- Copyright (c) Helper Authors' \
-    "/*! @license (c) the peer's authors */"
+    "/*! @license (c) the peer's authors */" '/*! Copyright (c) 2016 Jed Watson.' \
+    '/*! @license licensed-optional 4.0.0' '@license embedded-tagged -- (c) Tagged Authors'
+  if grep -qF -- 'Copyright (inside a bundled package)' "$licences"; then
+    echo "::error::the bridge build took a copyright line for the name of the code" >&2
+    missing=1
+  fi
   # The module names the file and holds none of its texts.
   if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
     echo "::error::bridge-notes.js does not start with its banner" >&2
@@ -210,15 +220,16 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   cp "$scratch/notes.js" "$notes"
 
   # A licences file with no section: each package the check asks for is
-  # reported, and no other.
+  # reported, and `licensed-optional`, whose own header is in the module, and
+  # no other.
   sed -n '1p' "$scratch/notes.LICENSES.txt" >"$licences"
   ship "$scratch/notes" "$scratch/dist"
   uncovered=()
-  for package in "${asked_for[@]}" embedded-helper; do
+  for package in "${asked_for[@]}" licensed-optional@4.0.0 embedded-helper embedded-tagged; do
     uncovered+=("[bridge-licence] bridge-notes.LICENSES.txt: does not cover \`$package\`")
   done
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" "${uncovered[@]}"
-  expect_absent 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-optional' 'licensed-types' \
+  expect_absent 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-types' 'Copyright' \
     'has no banner' '[bridge-shipped]'
   cp "$scratch/notes.LICENSES.txt" "$licences"
 
@@ -229,6 +240,15 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-licence] bridge-notes.LICENSES.txt: does not cover `embedded-helper`'
   expect_absent "does not cover \`licensed" 'has no banner' '[bridge-shipped]'
+  cp "$scratch/notes.LICENSES.txt" "$licences"
+
+  # Nor without that of the code whose comment has `@license` and no `!`.
+  perl -0pe 's/\n=+\nembedded-tagged \(inside a bundled package\)\n.*?(?=\n=+\n[^\n]+\nLicence: )//s' \
+    "$scratch/notes.LICENSES.txt" >"$licences"
+  ship "$scratch/notes" "$scratch/dist"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.LICENSES.txt: does not cover `embedded-tagged`'
+  expect_absent "does not cover \`licensed" 'embedded-helper' 'has no banner' '[bridge-shipped]'
   cp "$scratch/notes.LICENSES.txt" "$licences"
 
   # Without its entry in the table, no notice is known for it: the check and

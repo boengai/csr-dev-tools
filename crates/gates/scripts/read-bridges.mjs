@@ -154,11 +154,18 @@ const parsedSource = (name) => {
   const code = read(packageDir, name)
   return loadsOf(code, parse(name, code).program)
 }
+/**
+ * Whether a minifier keeps a comment, by its text without delimiters, as
+ * esbuild and Rolldown decide: it opens with `!` (`/*!` or `//!`), or holds
+ * `@license` or `@preserve`.
+ */
+const isLegal = (value) => value.startsWith('!') || value.includes('@license') || value.includes('@preserve')
+
 /** An output's loads, and each comment a minifier must keep, without its delimiters. */
 const parsedOutput = (name) => {
   const code = read(outputDir, name)
   const { comments, program } = parse(name, code)
-  const legalComments = comments.map((comment) => comment.value).filter((value) => value.startsWith('!'))
+  const legalComments = comments.map((comment) => comment.value).filter(isLegal)
   return { ...loadsOf(code, program), legalComments }
 }
 
@@ -293,11 +300,20 @@ const requirements = ({ dependencies, optionalDependencies, peerDependencies, pe
   ...Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional),
 ]
 
+/** The optional dependencies and peers of a package, which may be for another platform. */
+const optionals = ({ optionalDependencies, peerDependencies, peerDependenciesMeta }) => [
+  ...Object.keys(optionalDependencies ?? {}),
+  ...Object.keys(peerDependencies ?? {}).filter((name) => peerDependenciesMeta?.[name]?.optional),
+]
+
 /**
  * Every package a bridge may bundle, by `<name>@<version>`, with the licence id
  * its package.json names and its licence files' text: what its sources import,
  * and all that those must have. That is more than a build takes when it shakes
  * a package out, never less. What cannot be found is listed with no text.
+ * Then each installed package that only an optional dependency or peer leads
+ * to, marked `optional`: the judge asks for its section only when its own legal
+ * comment shows that the module holds it.
  */
 const bundledBy = ({ entry }) => {
   const { names, untraced } = importsOf(entry)
@@ -305,6 +321,14 @@ const bundledBy = ({ entry }) => {
   const seen = new Set()
   const root = realpathSync(packageDir)
   const queue = names.map((name) => [root, name])
+  const listed = (dir, manifest, extra) => {
+    packages[`${manifest.name}@${manifest.version}`] = {
+      // Any other form, such as the old `licenses` list, names none.
+      ...(typeof manifest.license === 'string' ? { licence: manifest.license } : {}),
+      texts: licenceTexts(dir),
+      ...extra,
+    }
+  }
   while (queue.length > 0) {
     const [from, name] = queue.pop()
     const dir = installed(from, name)
@@ -315,12 +339,22 @@ const bundledBy = ({ entry }) => {
     if (seen.has(dir)) continue
     seen.add(dir)
     const manifest = readJson(join(dir, 'package.json'))
-    packages[`${manifest.name}@${manifest.version}`] = {
-      // Any other form, such as the old `licenses` list, names none.
-      ...(typeof manifest.license === 'string' ? { licence: manifest.license } : {}),
-      texts: licenceTexts(dir),
-    }
+    listed(dir, manifest, {})
     queue.push(...requirements(manifest).map((next) => [dir, next]))
+  }
+  // Only after every package asked for is found, so that none is taken for an
+  // optional one. One that is not installed is for no build here.
+  const optionalQueue = [...seen].flatMap((dir) =>
+    optionals(readJson(join(dir, 'package.json'))).map((next) => [dir, next]),
+  )
+  while (optionalQueue.length > 0) {
+    const [from, name] = optionalQueue.pop()
+    const dir = installed(from, name)
+    if (dir === undefined || seen.has(dir)) continue
+    seen.add(dir)
+    const manifest = readJson(join(dir, 'package.json'))
+    if (!Object.hasOwn(packages, `${manifest.name}@${manifest.version}`)) listed(dir, manifest, { optional: true })
+    optionalQueue.push(...[...requirements(manifest), ...optionals(manifest)].map((next) => [dir, next]))
   }
   return packages
 }
