@@ -24,8 +24,20 @@ pub(super) struct State {
     /// Rendered, and not made invisible.
     pub(super) shown: bool,
     pub(super) disabled: bool,
-    /// Inside an `inert` subtree of the root.
+    /// Inside an inert subtree of the root, by the `inert` attribute or by
+    /// CSS `interactivity`.
     pub(super) inert: bool,
+}
+
+/// Whether CSS `interactivity` bars an element, from the computed value on it
+/// and on each element above it up to the root. One `inert` among them is
+/// enough: Chromium keeps focus out of that whole subtree, even from an
+/// element in it that computes `auto` again. A browser without the property
+/// reads it as empty.
+pub(super) fn is_css_inert(from_element_to_root: impl IntoIterator<Item = String>) -> bool {
+    from_element_to_root
+        .into_iter()
+        .any(|value| value == "inert")
 }
 
 /// A radio button's place in its group.
@@ -234,6 +246,29 @@ mod tests {
             inert: true,
             ..stop().state
         }));
+    }
+
+    fn values(from_element_to_root: &[&str]) -> impl Iterator<Item = String> {
+        from_element_to_root.iter().map(|&value| value.to_owned())
+    }
+
+    #[test]
+    fn css_interactivity_inert_on_the_element_bars_it() {
+        assert!(is_css_inert(values(&["inert", "auto"])));
+    }
+
+    #[test]
+    fn an_inert_wrapper_bars_an_element_that_computes_auto_again() {
+        // As measured in Chromium 156, where such an element refuses focus.
+        assert!(is_css_inert(values(&["auto", "inert", "auto"])));
+    }
+
+    #[test]
+    fn nothing_is_css_inert_without_the_value_inert() {
+        assert!(!is_css_inert(values(&["auto", "auto"])));
+        // A browser without `interactivity`.
+        assert!(!is_css_inert(values(&["", ""])));
+        assert!(!is_css_inert(values(&[])));
     }
 
     #[test]

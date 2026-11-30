@@ -50,7 +50,7 @@ mod page {
     use web_sys::{Element, HtmlElement, HtmlFormElement, HtmlInputElement, Node};
 
     use crate::Error;
-    use crate::focus::tab_order::{Candidate, Focus, Press, Radio, State, tab_press};
+    use crate::focus::tab_order::{Candidate, Focus, Press, Radio, State, is_css_inert, tab_press};
 
     /// Every element that could be a Tab stop.
     const CANDIDATES: &str = "a[href], button, input, select, textarea, iframe, \
@@ -207,12 +207,18 @@ mod page {
     }
 
     /// An `inert` above the root does not count: a modal dialog escapes it.
+    /// That goes for CSS `interactivity` too, so it is read no higher than the
+    /// root.
     fn is_inert(root: &Element, element: &Element) -> bool {
-        element
+        let by_attribute = element
             .closest("[inert]")
             .ok()
             .flatten()
-            .is_some_and(|inert| root.contains(Some(&inert)))
+            .is_some_and(|inert| root.contains(Some(&inert)));
+        let up_to_root = std::iter::successors(Some(element.clone()), |from| {
+            from.parent_element().filter(|_| from != root)
+        });
+        by_attribute || is_css_inert(up_to_root.filter_map(|from| computed(&from, "interactivity")))
     }
 
     fn radio(element: &HtmlElement, groups: &mut Vec<RadioGroup>) -> Option<Radio> {
