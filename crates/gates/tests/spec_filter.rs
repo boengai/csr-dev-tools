@@ -31,7 +31,7 @@ fn tool(key: &str, line: usize) -> (String, String) {
 
 fn printed(rows: &[String], entries: &[String]) -> String {
     format!(
-        r#"{{"rows":[{}],"entries":[{}]}}"#,
+        r#"{{"rows":[{}],"entries":[{}],"outside":[]}}"#,
         rows.join(","),
         entries.join(",")
     )
@@ -66,10 +66,12 @@ fn a_filter_the_reader_cannot_read_fails() {
         "[]",
         "{}",
         r#"{"rows":[]}"#,
-        r#"{"rows":{},"entries":[]}"#,
-        r#"{"rows":[{"tool":1,"testMatch":[],"grep":null}],"entries":[]}"#,
-        r#"{"rows":[{"tool":"a","testMatch":[1],"grep":null}],"entries":[]}"#,
-        r#"{"rows":[],"entries":[{"tool":"a","alone":true}]}"#,
+        r#"{"rows":{},"entries":[],"outside":[]}"#,
+        r#"{"rows":[{"tool":1,"testMatch":[],"grep":null}],"entries":[],"outside":[]}"#,
+        r#"{"rows":[{"tool":"a","testMatch":[1],"grep":null}],"entries":[],"outside":[]}"#,
+        r#"{"rows":[],"entries":[{"tool":"a","alone":true}],"outside":[]}"#,
+        r#"{"rows":[],"entries":[]}"#,
+        r#"{"rows":[],"entries":[],"outside":["1"]}"#,
     ] {
         assert!(parse_spec_filter(json).is_err(), "read {json:?}");
     }
@@ -156,6 +158,20 @@ fn nothing_outside_the_object_may_add_or_remove_a_tool() {
         report(&["alpha"], &removed),
         vec![
             "[spec-filter] beta: has a line, but JOURNEYS does not hold it: something changes JOURNEYS after the object",
+        ]
+    );
+}
+
+/// A later write could give a Tool another pattern than its line, and the keys
+/// would still match.
+#[test]
+fn the_filter_holds_no_other_code() {
+    let json = filter_of(&["alpha"]).replace(r#""outside":[]"#, r#""outside":[7,9]"#);
+    assert_eq!(
+        report(&["alpha"], &json),
+        vec![
+            "[spec-filter] e2e/parity/dioxus-filter.ts:7: only `import type` lines and the `export const JOURNEYS` object may be in the filter: other code could change what a line says",
+            "[spec-filter] e2e/parity/dioxus-filter.ts:9: only `import type` lines and the `export const JOURNEYS` object may be in the filter: other code could change what a line says",
         ]
     );
 }

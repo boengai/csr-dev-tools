@@ -7,6 +7,7 @@
 // - `entries`: what the JOURNEYS object literal holds, from Vite's own parser,
 //   with each one's line. Evaluating the object loses a key written twice, and
 //   says nothing of lines.
+// - `outside`: the line of each piece of other code in the file.
 // Usage: node crates/gates/scripts/spec-filter.mjs <filter.ts> > spec-filter.json
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -26,9 +27,10 @@ if (errors.length > 0) {
   throw new Error(`${filter} does not parse: ${errors.map((error) => error.message).join('; ')}`)
 }
 
-const journeys = program.body
-  .flatMap((node) => (node.type === 'ExportNamedDeclaration' ? (node.declaration?.declarations ?? []) : []))
-  .find((declarator) => declarator.id.name === 'JOURNEYS')?.init
+const declaratorsOf = (node) => (node.type === 'ExportNamedDeclaration' ? (node.declaration?.declarations ?? []) : [])
+const isJourneys = (declarator) => declarator.id.name === 'JOURNEYS'
+const declarator = program.body.flatMap(declaratorsOf).find(isJourneys)
+const journeys = declarator?.init
 if (journeys?.type !== 'ObjectExpression') {
   throw new Error(`${filter}: JOURNEYS must be exported as an object literal, so that its lines can be read`)
 }
@@ -40,9 +42,22 @@ const toolOf = (property) => {
   return property.key.type === 'Identifier' ? property.key.name : String(property.key.value)
 }
 
+const lineOf = (node) => code.slice(0, node.start).split('\n').length
+
+// All but `import type` lines and the JOURNEYS declaration: any other code could
+// replace or change what a line says, perhaps in some runs only. A plain import
+// runs its module, so it is other code too.
+const outside = program.body
+  .flatMap((node) => {
+    if (node.type === 'ImportDeclaration' && node.importKind === 'type') return []
+    const declarators = declaratorsOf(node)
+    return declarators.includes(declarator) ? declarators.filter((other) => other !== declarator) : [node]
+  })
+  .map(lineOf)
+
 const lines = code.split('\n')
 const entries = journeys.properties.map((property) => {
-  const line = code.slice(0, property.start).split('\n').length
+  const line = lineOf(property)
   const written = code.slice(property.start, property.end)
   const text = lines[line - 1].trim()
   // Alone: the line is the entry, with at most its comma and a comment after it.
@@ -57,4 +72,4 @@ const rows = Object.entries(JOURNEYS).map(([tool, row]) => ({
   tool,
 }))
 
-process.stdout.write(`${JSON.stringify({ entries, rows })}\n`)
+process.stdout.write(`${JSON.stringify({ entries, outside, rows })}\n`)

@@ -19,6 +19,9 @@ pub struct SpecFilter {
     pub rows: Vec<Row>,
     /// What the `JOURNEYS` object literal holds, in source order.
     pub entries: Vec<Entry>,
+    /// The line of each piece of code in the file that is neither an
+    /// `import type` nor the `JOURNEYS` declaration.
+    pub outside: Vec<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -56,7 +59,18 @@ pub fn parse_spec_filter(json: &str) -> Result<SpecFilter, String> {
             .iter()
             .map(entry)
             .collect::<Result<_, _>>()?,
+        outside: list(&value, "outside")?
+            .iter()
+            .map(line_number)
+            .collect::<Result<_, _>>()?,
     })
+}
+
+fn line_number(value: &Value) -> Result<usize, String> {
+    value
+        .as_u64()
+        .and_then(|line| usize::try_from(line).ok())
+        .ok_or_else(|| format!("{value} is not a line number"))
 }
 
 fn list<'a>(value: &'a Value, name: &str) -> Result<&'a Vec<Value>, String> {
@@ -94,10 +108,7 @@ fn entry(value: &Value) -> Result<Entry, String> {
         Value::Null => None,
         tool => Some(string(tool, "an entry's Tool")?),
     };
-    let line = value["line"]
-        .as_u64()
-        .and_then(|line| usize::try_from(line).ok())
-        .ok_or("an entry has no line number")?;
+    let line = line_number(&value["line"])?;
     let alone = value["alone"].as_bool().ok_or("an entry has no `alone`")?;
     Ok(Entry { tool, line, alone })
 }
@@ -112,6 +123,7 @@ pub fn check_spec_filter(
     let mut findings = check_tools(ported, filter);
     findings.extend(check_entries(&filter.entries));
     findings.extend(check_entries_are_the_rows(filter));
+    findings.extend(check_nothing_else(&filter.outside));
     for row in &filter.rows {
         findings.extend(check_row(row, journey_files));
     }
@@ -161,6 +173,16 @@ fn check_entries(entries: &[Entry]) -> Vec<Finding> {
         last = Some(tool);
     }
     findings
+}
+
+/// The file's only code is the object and the types it names. So what a line
+/// says is what Playwright runs: nothing can replace or change its row later.
+fn check_nothing_else(outside: &[usize]) -> Vec<Finding> {
+    let message = "only `import type` lines and the `export const JOURNEYS` object may be in the filter: other code could change what a line says";
+    outside
+        .iter()
+        .map(|line| Finding::new(RULE, DIOXUS_SPEC_FILTER, *line, message))
+        .collect()
 }
 
 /// The object's entries are all that `JOURNEYS` holds, so the rules on the

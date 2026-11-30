@@ -59,7 +59,8 @@ expect_failure shared-line.ts 2 \
   "$at:2: text-case-converter's entry must be one line" \
   "$at:2: word-counter's entry must be one line"
 # word-counter is deleted after the object; url-parser and json-formatter come in beside the lines.
-expect_failure outside-the-lines.ts 8 \
+expect_failure outside-the-lines.ts 11 \
+  "$at:2: only \`import type\` lines" "$at:3: only \`import type\` lines" "$at:11: only \`import type\` lines" \
   "$at:6: only a \`'<tool>': { grep, testMatch }\` entry may be in JOURNEYS" \
   "$at:7: only a \`'<tool>': { grep, testMatch }\` entry may be in JOURNEYS" \
   'url-parser: JOURNEYS holds it, but no line of the object does' \
@@ -68,6 +69,12 @@ expect_failure outside-the-lines.ts 8 \
   'word-counter: is ported but has no line' \
   'url-parser: has a line in the Dioxus spec filter but is not in the ported-Tool list' \
   'json-formatter: has a line in the Dioxus spec filter but is not in the ported-Tool list'
+# Each of these replaces, or could replace, what a line says after the object: a second
+# declarator, a new row, a write through another name, and one only some runs reach.
+other='only `import type` lines and the `export const JOURNEYS` object may be in the filter'
+expect_failure rewritten.ts 6 \
+  "$at:3: $other" "$at:8: $other" "$at:9: $other" \
+  "$at:10: $other" "$at:11: $other" "$at:12: $other"
 expect_failure bad-rows.ts 5 \
   'text-case-converter: persistence.spec.ts is not a spec file in e2e/' \
   'text-case-converter: tex-tools.spec.ts is not a spec file in e2e/' \
