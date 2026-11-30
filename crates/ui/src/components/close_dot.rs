@@ -8,6 +8,9 @@ pub(crate) fn CloseDot(on_click: EventHandler<()>) -> Element {
         button {
             class: "group relative size-3 shrink-0 rounded-full bg-error transition-transform duration-150 ease-out outline-none before:absolute before:inset-[-12px] before:content-[''] hover:scale-115 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 active:scale-90",
             r#type: "button",
+            // As on `main`, where `motion` adds it. Without it WebKit leaves the
+            // dot out of the Tab order.
+            tabindex: "0",
             title: "Close",
             "aria-label": "Close dialog",
             onclick: move |_| on_click.call(()),
