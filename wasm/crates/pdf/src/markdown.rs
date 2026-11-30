@@ -336,11 +336,20 @@ impl Out {
             return;
         }
         list.loose = true;
-        // Back to front, so the earlier offsets stay valid.
-        for &end in list.item_ends.iter().rev() {
-            self.buf.insert(end, '\n');
+        let ends = std::mem::take(&mut list.item_ends);
+        let Some(&first) = ends.first() else { return };
+        // Rebuild everything after the first item once, rather than insert
+        // at each offset and shift the rest of the output every time.
+        let tail = self.buf.split_off(first);
+        self.buf.reserve(tail.len() + ends.len());
+        let mut from = first;
+        for &end in &ends {
+            self.buf.push_str(&tail[from - first..end - first]);
+            self.buf.push('\n');
+            from = end;
         }
-        let shift = list.item_ends.len();
+        self.buf.push_str(&tail[from - first..]);
+        let shift = ends.len();
         if let Some(m) = self.marker_end.as_mut() {
             *m += shift;
         }
@@ -1026,6 +1035,27 @@ mod tests {
         let out = md_to_typst(md);
         assert!(out.contains(")\n\n- beta\n\n- gamma"), "got: {out:?}");
         compiles(md).unwrap();
+    }
+
+    #[test]
+    fn loose_list_found_late_is_spaced_in_linear_time() {
+        // Many items with no paragraph before the one that shows the list is
+        // loose: spacing them all must take one pass over the output, not one
+        // per item. Run apart from the harness thread so a regression fails
+        // instead of stalling the suite.
+        const ITEMS: usize = 400_000;
+        let mut md = "- # h\n".repeat(ITEMS);
+        md.push_str("\n- last\n");
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(md_to_typst(&md));
+        });
+        let out = rx
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("still translating after the deadline");
+        let mut expected = "- = h\n\n".repeat(ITEMS);
+        expected.push_str("- last\n\n\n");
+        assert!(out == expected, "got {} bytes, starting {:?}", out.len(), &out[..40]);
     }
 
     #[test]
