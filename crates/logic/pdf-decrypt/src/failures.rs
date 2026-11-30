@@ -49,3 +49,56 @@ pub(crate) fn watch<T>(load: impl FnOnce() -> T) -> (T, bool) {
     let loaded = load();
     (loaded, listening && !WARNED.get())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whether a load that logs this record still counts as fully decrypted.
+    /// The record goes straight to the logger, so no macro level filters it.
+    fn trusted_after(level: Level, target: &str, message: &str) -> bool {
+        watch(|| {
+            log::logger().log(
+                &Record::builder()
+                    .level(level)
+                    .target(target)
+                    .args(format_args!("{message}"))
+                    .build(),
+            );
+        })
+        .1
+    }
+
+    #[test]
+    fn distrusts_a_load_after_lopdf_warns_of_a_failed_decryption() {
+        let warning = "object (6, 0) could not be fully decrypted: bad padding";
+        assert!(!trusted_after(Level::Warn, "lopdf::reader", warning));
+        assert!(!trusted_after(Level::Error, "lopdf", warning));
+        // The next load starts clean.
+        assert!(watch(|| ()).1);
+    }
+
+    #[test]
+    fn ignores_every_other_record() {
+        let warning = "object (6, 0) could not be fully decrypted: bad padding";
+        assert!(trusted_after(Level::Warn, "other::reader", warning));
+        assert!(trusted_after(Level::Info, "lopdf::reader", warning));
+        assert!(trusted_after(
+            Level::Warn,
+            "lopdf::reader",
+            "xref is broken"
+        ));
+    }
+
+    #[test]
+    fn asks_for_warnings_and_returns_what_the_load_returned() {
+        assert_eq!(watch(|| 7), (7, true));
+        assert_eq!(log::max_level(), LevelFilter::Warn);
+        let wants = |level, target| {
+            log::logger().enabled(&Metadata::builder().level(level).target(target).build())
+        };
+        assert!(wants(Level::Warn, "lopdf::reader"));
+        assert!(!wants(Level::Info, "lopdf::reader"));
+        assert!(!wants(Level::Warn, "other::reader"));
+    }
+}
