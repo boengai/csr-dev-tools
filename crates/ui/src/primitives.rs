@@ -1,0 +1,6 @@
+//! The primitives we write ourselves (ADR-0034 §1).
+
+pub mod dialog;
+mod modal_frame;
+#[cfg(test)]
+pub(crate) use modal_frame::stand_in;
