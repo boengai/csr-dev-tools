@@ -2997,6 +2997,7 @@ name = "logic-pdf"
 version = "0.0.0"
 dependencies = [
  "pulldown-cmark",
+ "syntect",
  "typst",
  "typst-pdf",
  "typst-svg",
