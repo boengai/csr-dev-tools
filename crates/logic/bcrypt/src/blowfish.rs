@@ -397,7 +397,9 @@ impl Blowfish {
         }
 
         // Step 3: 2^cost rounds of expand_key(key) then expand_key(salt)
-        let rounds = 1u64 << cost;
+        // A hash being checked can name any cost up to 99. Past 63 the shift
+        // wraps, as in the release wasm build, where a debug build would panic.
+        let rounds = 1u64.wrapping_shl(cost);
         for _ in 0..rounds {
             self.expand_key(key);
             self.expand_key(salt);
