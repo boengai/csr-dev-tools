@@ -35,6 +35,67 @@ pub(super) const fn is_kebab_key(key: &str, kebab: &str) -> bool {
 }
 
 /// The module is the key in snake case and the entry is the key plus `Entry`.
+///
+/// [`tool_entry!`](crate::tool_entry)'s passing doctest fails this check with
+/// its module misspelt:
+///
+/// ```compile_fail,E0080
+/// use dioxus::prelude::*;
+/// use ui::entry::{Custom, ToolEntry, ToolView};
+/// use ui::frame::tool_frame::{DialogSize, ToolFrameProps};
+///
+/// static ENTRY: ToolEntry<Custom> = ui::tool_entry!(
+///     AspectRatioCalculator,
+///     extern "aspect_ratio_calc" fn AspectRatioCalculatorEntry() -> ToolView<Custom>
+/// );
+///
+/// #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
+/// fn AspectRatioCalculatorEntry((): ()) -> ToolView<Custom> {
+///     ToolView::frame(ToolFrameProps {
+///         title: "A Tool".to_owned(),
+///         description: None,
+///         size: DialogSize::Screen,
+///         triggers: vec![],
+///         on_trigger: None,
+///         on_reset: None,
+///         children: rsx! {},
+///     })
+/// }
+/// # let _ = &ENTRY;
+/// ```
+///
+/// and with its entry renamed, where it is declared too, so the name resolves:
+///
+/// ```compile_fail,E0080
+/// use dioxus::prelude::*;
+/// use ui::entry::{Custom, ToolEntry, ToolView};
+/// use ui::frame::tool_frame::{DialogSize, ToolFrameProps};
+///
+/// static ENTRY: ToolEntry<Custom> = ui::tool_entry!(
+///     AspectRatioCalculator,
+///     extern "aspect_ratio_calculator" fn AspectRatioCalculatorView() -> ToolView<Custom>
+/// );
+///
+/// #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
+/// fn AspectRatioCalculatorView((): ()) -> ToolView<Custom> {
+///     ToolView::frame(ToolFrameProps {
+///         title: "A Tool".to_owned(),
+///         description: None,
+///         size: DialogSize::Screen,
+///         triggers: vec![],
+///         on_trigger: None,
+///         on_reset: None,
+///         children: rsx! {},
+///     })
+/// }
+/// # let _ = &ENTRY;
+/// ```
+///
+/// Each differs from the passing doctest in that one name, which a unit test
+/// holds them to, so each fails on this check alone. Unmarked, each fails
+/// with: ``error[E0080]: evaluation panicked: `AspectRatioCalculator`'s entry
+/// must be `extern "<the key in snake case>" fn AspectRatioCalculatorEntry()`
+/// (ADR-0035 §7)``.
 pub const fn names_match(key: &str, module: &str, entry: &str) -> bool {
     let (key, entry) = (key.as_bytes(), entry.as_bytes());
     if !spells(key, module.as_bytes(), 0, b'_') || entry.len() != key.len() + SUFFIX.len() {

@@ -164,7 +164,7 @@ fn the_failing_doctest_is_its_twin_with_another_key() {
         let (block, _) = after.split_once("/// ```\n").unwrap_or_default();
         block.to_owned()
     };
-    let passing = block("/// ```\n");
+    let passing = passing_doctest();
     let failing = block("/// ```compile_fail,E0080\n");
     assert!(passing.contains("AspectRatioCalculator,"));
     assert_eq!(
@@ -173,4 +173,38 @@ fn the_failing_doctest_is_its_twin_with_another_key() {
             .replace("hash_generator", "aspect_ratio_calculator"),
         passing
     );
+}
+
+/// A `compile_fail` doctest on `names_match`, by its order there.
+fn names_doctest(nth: usize) -> String {
+    let source = include_str!("names.rs");
+    let fence = "/// ```compile_fail,E0080\n";
+    let after = source.split(fence).nth(nth + 1).unwrap_or_default();
+    let (block, _) = after.split_once("/// ```\n").unwrap_or_default();
+    block.to_owned()
+}
+
+/// The passing doctest on `tool_entry!`.
+fn passing_doctest() -> String {
+    let source = include_str!("../entry.rs");
+    let (_, after) = source.split_once("/// ```\n").unwrap_or_default();
+    let (block, _) = after.split_once("/// ```\n").unwrap_or_default();
+    block.to_owned()
+}
+
+/// The doctests on `names_match` prove its assertion only if each is the
+/// passing doctest with one name changed.
+#[test]
+fn the_failing_name_doctests_are_twins_with_one_name_changed() {
+    let passing = passing_doctest();
+    assert!(passing.contains("\"aspect_ratio_calculator\" fn AspectRatioCalculatorEntry()"));
+    for (nth, wrong, right) in [
+        (0, "\"aspect_ratio_calc\"", "\"aspect_ratio_calculator\""),
+        (1, "AspectRatioCalculatorView", "AspectRatioCalculatorEntry"),
+    ] {
+        let failing = names_doctest(nth);
+        assert!(failing.contains(wrong), "doctest {nth} lacks {wrong}");
+        assert_eq!(failing.replace(wrong, right), passing, "doctest {nth}");
+    }
+    assert_eq!(names_doctest(2), "");
 }

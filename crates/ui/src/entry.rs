@@ -178,6 +178,8 @@ pub mod __private {
 /// fails with: ``error[E0080]: evaluation panicked: `HashGenerator` is a
 /// `transformer` Tool in tool-routes.ts, so its entry must return
 /// `TransformerShell`'s view``.
+///
+/// `names_match`'s doctests do the same for a wrong module and a wrong entry.
 #[macro_export]
 macro_rules! tool_entry {
     ($key:ident, extern $module:literal fn $entry:ident() -> ToolView<$layout:ty>) => {{
