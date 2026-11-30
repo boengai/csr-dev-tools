@@ -10,6 +10,8 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - Closed, it is not in the DOM.
 - A header holds the close dot, a button named "Close dialog" (tooltip
   "Close"), and the title, an `h2`. The body scrolls.
+- The close dot has `tabindex="0"`, as on `main`. Without it, Tab in `WebKit`
+  passes the dot over.
 
 ## What is announced
 
@@ -31,9 +33,12 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - **Enter** and **Space** on the close dot close it.
 - **Tab** and **Shift+Tab** stay in the dialog and wrap at both ends: from the
   last Tab stop to the close dot, and from the close dot, or from the dialog
-  itself, to the last Tab stop. **Not met yet (#299):** `platform` has no call
-  that finds the Tab stops, and a native modal `<dialog>` lets Tab leave it
-  for the browser's own controls.
+  itself, to the last Tab stop. A native modal `<dialog>` alone lets Tab leave
+  it, so the frame uses `platform::focus::wrap_tab`, whose doc comment says
+  what counts as a Tab stop and which stops it cannot see.
+- A nested dialog wraps its own Tab. A code editor, or anything else in the
+  dialog that uses Tab, keeps the key by preventing it in a native listener. A
+  Dioxus `onkeydown` runs too late.
 
 ## Pointer
 
@@ -57,5 +62,9 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - Focus always goes to the dialog on open. `main` lets a child with
   `autoFocus` keep it; no dialog on `main` has one.
 - No `trigger` prop: nothing on `main` uses it (ADR-0034 §10).
+- Tab does not follow Radix's trap everywhere: `wrap_tab` skips inert
+  elements and has a rule for radio groups (#306, item 4).
+- **A gap:** when the focused element is removed, the next Tab can leave the
+  dialog. Radix moves focus back to the dialog (#306, item 3).
 - ADR-0034 §9's first difference (Escape with a toast showing closes the
   dialog) arrives with the toast (#86).

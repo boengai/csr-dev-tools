@@ -1,5 +1,6 @@
 {
   "bridge:codemirror": 105472,
+  "bridge:codemirror-lang": 119808,
   "bridge:jsonpath": 9216,
   "bridge:probe": 1024,
   "page:/": 218112,

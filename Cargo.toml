@@ -55,6 +55,8 @@ web-sys = "0.3"
 chrono = { version = "0.4", default-features = false }
 flate2 = { version = "1", default-features = false }
 getrandom = "0.3"
+# lopdf reports a failed decryption only through a log warning (ADR-0037).
+log = "0.4"
 # Pinned exactly, as `wasm/crates/pdf-decrypt` pins it (ADR-0037).
 lopdf = { version = "=0.47.0", default-features = false }
 pulldown-cmark = { version = "0.13.4", default-features = false }

@@ -1,9 +1,10 @@
-//! The Bridge facades (ADR-0033 §2, ADR-0035 §8): one module per Engine
-//! bridge in `js/`. Tool and `ui` code calls these and never sees a
-//! `wasm-bindgen` or `js-sys` type.
+//! The Bridge facades (ADR-0033 §2, ADR-0035 §8): one module per library in
+//! `js/`. Tool and `ui` code calls these and never sees a `wasm-bindgen` or
+//! `js-sys` type.
 //!
 //! A bridge is a file of its own, loaded on first use. `platform` owns its
-//! URL, and the caller hands that URL to the facade.
+//! URL, and the caller hands that URL to the facade. `CodeMirror` has two
+//! bridges, and one facade for both.
 //!
 //! On the host target no bridge can load, so `ui` and Tools build and run
 //! native tests. Browser behaviour is for the Playwright suites, which reach a
