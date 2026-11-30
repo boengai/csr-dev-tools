@@ -13,13 +13,11 @@ struct Vector {
 #[track_caller]
 fn assert_reproduces(vectors: &[Vector]) {
     for vector in vectors {
-        let cost = Cost::new(vector.rounds).unwrap();
-
         // `$2a$`, `$2b$` and `$2y$` name one algorithm here: we write `$2b$`.
-        assert_eq!(
-            hash_password(vector.password, cost, &vector.salt),
-            format!("$2b${}", &vector.hash[4..]),
-        );
+        let hash =
+            Cost::new(vector.rounds).map(|cost| hash_password(vector.password, cost, &vector.salt));
+        let after_version = vector.hash.split_at(4).1;
+        assert_eq!(hash.ok(), Some(format!("$2b${after_version}")));
         assert!(
             verify_password(vector.password, vector.hash),
             "{}",

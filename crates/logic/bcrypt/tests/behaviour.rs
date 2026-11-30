@@ -12,7 +12,7 @@ const SALT: [u8; 16] = [
 fn with_char(at: usize, to: u8) -> String {
     let mut bytes = HASH.as_bytes().to_vec();
     bytes[at] = to;
-    String::from_utf8(bytes).unwrap()
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn refuses_a_hash_with_any_one_character_changed() {
 }
 
 /// Both swaps differ from the real hash by the same bits twice, which a
-/// comparison that XORed the differences together would cancel out.
+/// comparison that `XORed` the differences together would cancel out.
 #[test]
 fn refuses_a_hash_with_two_neighbours_swapped() {
     let mut bytes = HASH.as_bytes().to_vec();
@@ -98,7 +98,13 @@ fn refuses_a_salt_character_outside_the_alphabet() {
 #[test]
 fn refuses_strings_that_are_not_60_bytes() {
     let longer = format!("{HASH}.");
-    for hash in ["", "not-a-hash", "$2b$04$tooshort", &HASH[..59], &longer] {
+    for hash in [
+        "",
+        "not-a-hash",
+        "$2b$04$tooshort",
+        HASH.split_at(59).0,
+        &longer,
+    ] {
         assert!(!verify_password(b"password", hash), "{hash}");
     }
 }
@@ -136,5 +142,17 @@ fn refuses_a_cost_that_is_not_a_number() {
             !verify_password(b"password", &HASH.replace("$04$", cost)),
             "{cost}"
         );
+    }
+}
+
+/// 60 bytes with a two-byte character across byte 6, where the cost ends, or
+/// byte 29, where the salt ends. Slicing the `str` there trapped in wasm.
+#[test]
+fn refuses_a_character_that_straddles_a_field() {
+    let across_cost = format!("$2b$0é{}", "a".repeat(53));
+    let across_salt = format!("$2b$04${}é{}", "a".repeat(21), "a".repeat(30));
+    for hash in [across_cost, across_salt] {
+        assert_eq!(hash.len(), 60);
+        assert!(!verify_password(b"password", &hash), "{hash}");
     }
 }

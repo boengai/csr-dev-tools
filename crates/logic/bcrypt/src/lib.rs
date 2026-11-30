@@ -5,6 +5,7 @@ use std::fmt;
 
 mod bcrypt;
 mod blowfish;
+mod tables;
 
 /// A cost factor [`hash_password`] takes: 4 to 31.
 #[derive(Clone, Copy, Debug)]

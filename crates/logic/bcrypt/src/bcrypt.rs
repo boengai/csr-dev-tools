@@ -1,8 +1,13 @@
 use crate::blowfish::Blowfish;
 
-/// "OrpheanBeholderScryDoubt" as big-endian u32 words
+/// `OrpheanBeholderScryDoubt` as big-endian u32 words
 const CTEXT: [u32; 6] = [
-    0x4f727068, 0x65616e42, 0x65686f6c, 0x64657253, 0x63727944, 0x6f756274,
+    0x4f72_7068,
+    0x6561_6e42,
+    0x6568_6f6c,
+    0x6465_7253,
+    0x6372_7944,
+    0x6f75_6274,
 ];
 
 /// bcrypt custom base64 alphabet
@@ -12,92 +17,46 @@ const BCRYPT_BASE64: &[u8] = b"./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstu
 /// Uses the same bit ordering as standard base64 but with bcrypt's character set:
 /// `./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789`
 pub(crate) fn bcrypt_base64_encode(data: &[u8]) -> String {
-    let n = data.len();
-    let out_len = (n * 4 + 2) / 3;
-    let mut out = Vec::with_capacity(out_len);
-    let mut i = 0;
-    while i < n {
-        let b0 = data[i] as u32;
-        let b1 = if i + 1 < n { data[i + 1] as u32 } else { 0 };
-        let b2 = if i + 2 < n { data[i + 2] as u32 } else { 0 };
-
-        // Standard base64 MSB-first packing: take 6 bits at a time from the combined 24-bit group
-        let c0 = (b0 >> 2) & 0x3f;
-        let c1 = ((b0 << 4) | (b1 >> 4)) & 0x3f;
-        let c2 = ((b1 << 2) | (b2 >> 6)) & 0x3f;
-        let c3 = b2 & 0x3f;
-
-        out.push(BCRYPT_BASE64[c0 as usize]);
-        out.push(BCRYPT_BASE64[c1 as usize]);
-        if i + 1 < n {
-            out.push(BCRYPT_BASE64[c2 as usize]);
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let mut group = [0u8; 4];
+        group[1..=chunk.len()].copy_from_slice(chunk);
+        let bits = u32::from_be_bytes(group);
+        // A chunk of n bytes takes n + 1 characters
+        for shift in [18, 12, 6, 0].into_iter().take(chunk.len() + 1) {
+            out.push(char::from(BCRYPT_BASE64[((bits >> shift) & 0x3f) as usize]));
         }
-        if i + 2 < n {
-            out.push(BCRYPT_BASE64[c3 as usize]);
-        }
-
-        i += 3;
-    }
-    out.into_iter().map(char::from).collect()
-}
-
-/// Decode bcrypt base64 string back to bytes.
-/// Uses MSB-first bit ordering (same as standard base64) with bcrypt's alphabet.
-pub(crate) fn bcrypt_base64_decode(encoded: &str) -> Vec<u8> {
-    // Build reverse lookup table
-    let mut table = [0xffu8; 256];
-    for (i, &c) in BCRYPT_BASE64.iter().enumerate() {
-        table[c as usize] = i as u8;
-    }
-
-    let bytes = encoded.as_bytes();
-    let n = bytes.len();
-    let mut out = Vec::with_capacity((n * 3) / 4);
-    let mut i = 0;
-    while i < n {
-        let c0 = table[bytes[i] as usize] as u32;
-        let c1 = if i + 1 < n {
-            table[bytes[i + 1] as usize] as u32
-        } else {
-            0
-        };
-        let c2 = if i + 2 < n {
-            table[bytes[i + 2] as usize] as u32
-        } else {
-            0
-        };
-        let c3 = if i + 3 < n {
-            table[bytes[i + 3] as usize] as u32
-        } else {
-            0
-        };
-
-        // Reverse MSB-first: reconstruct bytes from 6-bit values
-        let b0 = (c0 << 2) | (c1 >> 4);
-        let b1 = ((c1 & 0xf) << 4) | (c2 >> 2);
-        let b2 = ((c2 & 0x3) << 6) | c3;
-
-        out.push(b0 as u8);
-        if i + 2 < n {
-            out.push(b1 as u8);
-        }
-        if i + 3 < n {
-            out.push(b2 as u8);
-        }
-
-        i += 4;
     }
     out
+}
+
+/// Decode the salt of a hash: 22 characters of bcrypt base64 to 16 bytes.
+pub(crate) fn decode_salt(encoded: &[u8]) -> [u8; 16] {
+    let mut salt = [0u8; 16];
+    for (bytes, chars) in salt.chunks_mut(3).zip(encoded.chunks(4)) {
+        let bits = (0..4).fold(0, |bits, i| {
+            bits * 64 + chars.get(i).map_or(0, |&c| sextet(c))
+        });
+        bytes.copy_from_slice(&bits.to_be_bytes()[1..=bytes.len()]);
+    }
+    salt
+}
+
+/// The 6 bits a character stands for. A character outside the alphabet counts
+/// as 0: such a hash matches nothing, since `verify` compares the salt as
+/// written out again, which holds only the alphabet.
+fn sextet(c: u8) -> u32 {
+    (0u32..)
+        .zip(BCRYPT_BASE64)
+        .find_map(|(value, &letter)| (letter == c).then_some(value))
+        .unwrap_or(0)
 }
 
 /// Hash a password using bcrypt with the given cost and salt.
 /// Returns a bcrypt hash string in $2b$ format (60 chars total).
 pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> String {
     // Truncate password to 72 bytes, append null terminator
-    let pw_len = password.len().min(72);
-    let mut key = Vec::with_capacity(pw_len + 1);
-    key.extend_from_slice(&password[..pw_len]);
-    key.push(0u8);
+    let key: Vec<u8> = password.iter().copied().take(72).chain([0]).collect();
 
     // Create and set up Blowfish with Eksblowfish schedule
     let mut bf = Blowfish::new();
@@ -125,7 +84,7 @@ pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> Stri
     let hash_encoded = bcrypt_base64_encode(&hash_bytes); // 31 chars
 
     // Format: $2b$XX$<22-char-salt><31-char-hash>
-    format!("$2b${:02}${}{}", cost, salt_encoded, hash_encoded)
+    format!("$2b${cost:02}${salt_encoded}{hash_encoded}")
 }
 
 /// Verify a password against a bcrypt hash string.
@@ -144,30 +103,15 @@ pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
     if bytes[1] != b'2' || !matches!(bytes[2], b'a' | b'b' | b'y') || bytes[3] != b'$' {
         return false;
     }
-    // Parse cost
-    let cost_str = &hash_str[4..6];
-    let cost: u32 = match cost_str.parse() {
-        Ok(c) => c,
-        Err(_) => return false,
+    // Parse cost. `get`, since bytes 4..6 can split a character
+    let Some(Ok(cost)) = hash_str.get(4..6).map(str::parse::<u32>) else {
+        return false;
     };
     if bytes[6] != b'$' {
         return false;
     }
     // Remaining 53 chars: 22 salt + 31 hash
-    let rest = &hash_str[7..];
-    if rest.len() != 53 {
-        return false;
-    }
-    let salt_encoded = &rest[..22];
-    // Decode salt
-    let salt_bytes = bcrypt_base64_decode(salt_encoded);
-    if salt_bytes.len() < 16 {
-        return false;
-    }
-    let salt: [u8; 16] = match salt_bytes[..16].try_into() {
-        Ok(s) => s,
-        Err(_) => return false,
-    };
+    let salt = decode_salt(&bytes[7..29]);
 
     // Re-hash with the same salt and cost. hash_password always emits $2b$,
     // so compare only the salt+hash portion (bytes 7..60) to accept $2a$ /
@@ -197,7 +141,7 @@ mod tests {
     fn base64_roundtrip() {
         let data = b"hello world!";
         let encoded = bcrypt_base64_encode(data);
-        let decoded = bcrypt_base64_decode(&encoded);
+        let decoded = decode_salt(encoded.as_bytes());
         assert_eq!(&decoded[..data.len()], data.as_slice());
     }
 
@@ -206,8 +150,8 @@ mod tests {
         let salt = [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
         let encoded = bcrypt_base64_encode(&salt);
         assert_eq!(encoded.len(), 22); // 16 bytes -> 22 base64 chars
-        let decoded = bcrypt_base64_decode(&encoded);
-        assert_eq!(&decoded[..16], &salt);
+        let decoded = decode_salt(encoded.as_bytes());
+        assert_eq!(decoded, salt);
     }
 
     #[test]
@@ -216,15 +160,13 @@ mod tests {
         let hash = hash_password(b"password", 4, &salt);
         assert!(
             hash.starts_with("$2b$04$"),
-            "hash should start with $2b$04$, got: {}",
-            hash
+            "hash should start with $2b$04$, got: {hash}"
         );
         assert_eq!(
             hash.len(),
             60,
-            "hash should be 60 chars, got: {} ({})",
-            hash.len(),
-            hash
+            "hash should be 60 chars, got: {} ({hash})",
+            hash.len()
         );
     }
 
@@ -272,8 +214,8 @@ mod tests {
         assert!(!verify(b"password", "$2b$04$tooshort"));
     }
 
-    /// $2a$ and $2y$ use the same algorithm as $2b$ — only the version tag
-    /// differs. Real-world hashes from other libraries are usually $2a$;
+    /// `$2a$` and `$2y$` use the same algorithm as `$2b$` — only the version tag
+    /// differs. Real-world hashes from other libraries are usually `$2a$`;
     /// verify must accept them.
     #[test]
     fn verify_accepts_2a_and_2y_hashes() {
@@ -288,7 +230,7 @@ mod tests {
         );
 
         // Manufacture a $2y$ variant of the same hash (same algorithm, different tag).
-        let known_2y = format!("$2y${}", &known_2a[4..]);
+        let known_2y = format!("$2y${}", known_2a.trim_start_matches("$2a$"));
         assert!(
             verify(b"", &known_2y),
             "$2y$ hash with correct password should verify"
@@ -296,24 +238,18 @@ mod tests {
     }
 
     /// Test against known bcrypt test vectors.
-    /// Vector from: https://www.openwall.com/crypt/
+    /// Vector from: <https://www.openwall.com/crypt/>
     /// password: "" (empty), cost: 6
     /// expected: $2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s.
     #[test]
     fn known_test_vector_empty_password() {
         let known_hash = "$2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s.";
-        let salt_encoded = &known_hash[7..29];
-        let salt_bytes = bcrypt_base64_decode(salt_encoded);
-        let salt: [u8; 16] = salt_bytes[..16].try_into().unwrap();
+        let salt = decode_salt(&known_hash.as_bytes()[7..29]);
         let our_hash = hash_password(b"", 6, &salt);
-        eprintln!("our hash:    {}", our_hash);
-        eprintln!("known hash:  {}", known_hash);
         assert_eq!(
-            our_hash[7..],
-            known_hash[7..],
-            "hash mismatch:\n  our:   {}\n  known: {}",
-            our_hash,
-            known_hash
+            our_hash.as_bytes()[7..],
+            known_hash.as_bytes()[7..],
+            "hash mismatch:\n  our:   {our_hash}\n  known: {known_hash}"
         );
     }
 
@@ -322,18 +258,12 @@ mod tests {
     #[test]
     fn known_test_vector_single_char() {
         let known_hash = "$2a$06$m0CrhHm10qJ3lXRY.5zDGO3rS2KdeeWLuGmsfGlMfOxih58VYVfxe";
-        let salt_encoded = &known_hash[7..29];
-        let salt_bytes = bcrypt_base64_decode(salt_encoded);
-        let salt: [u8; 16] = salt_bytes[..16].try_into().unwrap();
+        let salt = decode_salt(&known_hash.as_bytes()[7..29]);
         let our_hash = hash_password(b"a", 6, &salt);
-        eprintln!("our hash:    {}", our_hash);
-        eprintln!("known hash:  {}", known_hash);
         assert_eq!(
-            our_hash[7..],
-            known_hash[7..],
-            "hash mismatch:\n  our:   {}\n  known: {}",
-            our_hash,
-            known_hash
+            our_hash.as_bytes()[7..],
+            known_hash.as_bytes()[7..],
+            "hash mismatch:\n  our:   {our_hash}\n  known: {known_hash}"
         );
     }
 }
