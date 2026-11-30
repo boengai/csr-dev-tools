@@ -10,7 +10,7 @@ import { base, compact, field, sizing } from './codemirror-theme.ts'
 /** What an editor can highlight. A bridge reads the ones it ships. */
 export type Language = 'json' | 'sql'
 
-export type Languages = Partial<Record<Language, Extension>>
+type Languages = Partial<Record<Language, Extension>>
 
 export type Options = {
   ariaLabel?: string

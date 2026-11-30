@@ -6,11 +6,11 @@
 //!
 //! The URL handed to [`mount`] picks the bundle. `Options::language` cannot
 //! pick it alone: db-diagram's DBML editor has no language and still takes the
-//! second bundle, as all of db-diagram's editors do, so its pages load one
-//! `CodeMirror`. So a caller passes `platform::bridges::CODEMIRROR`, whose
-//! downloads then carry no language, or `CODEMIRROR_LANG` for a page that
-//! shows JSON or SQL. A language asked of the first is [`BridgeError::Engine`],
-//! not plain text.
+//! second bundle, as all of db-diagram's editors do, so that its page loads one
+//! `CodeMirror`. A page that shows no JSON or SQL passes
+//! `platform::bridges::CODEMIRROR`, and downloads no language. A page that
+//! shows either passes `CODEMIRROR_LANG` for all its editors. A language asked
+//! of the plain bundle is [`BridgeError::Engine`], not plain text.
 //!
 //! [`mount`] draws an editor into an element of the page, and the [`Editor`]
 //! it returns removes it when dropped. The caller draws what is around the
@@ -142,9 +142,10 @@ pub struct Editor {
     never: std::convert::Infallible,
 }
 
-/// Loads the bridge at `url`, either of the two, and mounts an editor inside the element whose id
-/// is `parent_id`. `on_change` hears the whole document after each edit made
-/// in the editor, and nothing after [`Editor::set_value`].
+/// Loads the bridge at `url`, either of the two, and mounts an editor inside
+/// the element whose id is `parent_id`. `on_change` hears the whole document
+/// after each edit made in the editor, and nothing after
+/// [`Editor::set_value`].
 ///
 /// The element is looked up after the load, so dropping this future before it
 /// ends mounts nothing.
