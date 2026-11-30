@@ -120,6 +120,16 @@ describe('the CodeMirror bridge', () => {
     expect(view.state.selection.main.anchor).toBe(2)
   })
 
+  it('keeps the caret when the CRLF document set from outside is the one shown', () => {
+    const { editor, parent } = open({ doc: 'one\r\ntwo' })
+    const view = EditorView.findFromDOM(textbox(parent))!
+    view.dispatch({ selection: { anchor: 5 } })
+
+    editor.setValue('one\r\ntwo')
+
+    expect(view.state.selection.main.anchor).toBe(5)
+  })
+
   it('takes no typing while disabled, and takes it again once enabled', () => {
     const { editor, parent } = open({ disabled: true })
     expect(textbox(parent).getAttribute('contenteditable')).toBe('false')
@@ -129,6 +139,38 @@ describe('the CodeMirror bridge', () => {
 
     editor.update({ disabled: true })
     expect(textbox(parent).getAttribute('contenteditable')).toBe('false')
+  })
+
+  // React reconfigures the whole editor when `editable` changes, which drops
+  // what a command appended: an open search panel closes, either way.
+  it.each([false, true])('closes an open search panel when disabled changes from %s', (disabled) => {
+    const { editor, parent } = open({ disabled })
+    press(parent, 'f', 70, { ctrlKey: true })
+    expect(parent.querySelector('.cm-search')).not.toBeNull()
+
+    editor.update({ disabled: !disabled })
+
+    expect(parent.querySelector('.cm-search')).toBeNull()
+  })
+
+  it('keeps an open search panel when disabled does not change', () => {
+    const { editor, parent } = open()
+    press(parent, 'f', 70, { ctrlKey: true })
+
+    editor.update({ disabled: false })
+
+    expect(parent.querySelector('.cm-search')).not.toBeNull()
+  })
+
+  it('keeps the undo history across a disable and an enable', () => {
+    const { editor, onChange, parent } = open({ doc: 'a' })
+    type(parent, 'b')
+
+    editor.update({ disabled: true })
+    editor.update({ disabled: false })
+    press(parent, 'z', 90, { ctrlKey: true })
+
+    expect(onChange).toHaveBeenLastCalledWith('a')
   })
 
   it('shows the placeholder over an empty document', () => {

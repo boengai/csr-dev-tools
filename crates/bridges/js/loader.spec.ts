@@ -23,4 +23,14 @@ describe('the loader shim', () => {
     expect(second).not.toBe(first)
     await expect(second).rejects.toThrow()
   })
+
+  // A browser may keep a failed fetch under its URL, and the loader cannot be
+  // asked which URL it used. Vitest's error names what was asked for.
+  it('asks again under a new URL after each failure', async () => {
+    const missing = './no-such-retry.js'
+
+    await expect(load(missing)).rejects.toThrow("no-such-retry.js'")
+    await expect(load(missing)).rejects.toThrow("no-such-retry.js?retry=1'")
+    await expect(load(missing)).rejects.toThrow("no-such-retry.js?retry=2'")
+  })
 })

@@ -2,16 +2,26 @@
 // through. It is bundled into the app's own JavaScript by dx, as the facades'
 // wasm-bindgen module. A bridge's URL comes from Rust's asset!().
 const modules = new Map()
+/** How many imports of each URL have failed. */
+const failures = new Map()
 
 /**
  * The bridge module at `url`, imported once. A failed import is dropped, so the
- * next call tries again.
+ * next call tries again, under a new query: some browsers, Firefox before 155
+ * among them (Mozilla bug 2055211), keep a failed fetch under its URL and do
+ * not ask the server again. An asset!() URL has no query of its own, and names
+ * the same file with one added.
  */
 export const load = (url) => {
   const cached = modules.get(url)
   if (cached) return cached
-  const module = import(url)
+  const failed = failures.get(url) ?? 0
+  const request = failed ? `${url}?retry=${failed}` : url
+  const module = import(request)
   modules.set(url, module)
-  module.catch(() => modules.delete(url))
+  module.catch(() => {
+    modules.delete(url)
+    failures.set(url, failed + 1)
+  })
   return module
 }

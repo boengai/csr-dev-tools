@@ -1,4 +1,4 @@
-import { Annotation, Compartment } from '@codemirror/state'
+import { Annotation, StateEffect } from '@codemirror/state'
 import { EditorView, placeholder } from '@codemirror/view'
 
 import { setup } from './codemirror-setup.ts'
@@ -36,34 +36,40 @@ const contentAttributes = ({ ariaLabel, ariaLabelledBy, id }: Options) => {
 export const mount = (parentId: string, options: Options, onChange: (doc: string) => void): Editor => {
   const parent = document.getElementById(parentId)
   if (!parent) throw new Error(`no element has the id "${parentId}"`)
-  const editable = new Compartment()
-  const view = new EditorView({
-    doc: options.doc,
-    extensions: [
-      sizing(options),
-      options.placeholder ? placeholder(options.placeholder) : [],
-      setup,
-      field,
-      base,
-      EditorView.updateListener.of((update) => {
-        if (!update.docChanged || update.transactions.some((tr) => tr.annotation(fromOutside))) return
-        onChange(update.state.doc.toString())
-      }),
-      EditorView.lineWrapping,
-      EditorView.contentAttributes.of(contentAttributes(options)),
-      editable.of(EditorView.editable.of(!options.disabled)),
-      options.compact ? compact : [],
-    ],
-    parent,
-  })
+  const extensions = [
+    sizing(options),
+    options.placeholder ? placeholder(options.placeholder) : [],
+    setup,
+    field,
+    base,
+    EditorView.updateListener.of((update) => {
+      if (!update.docChanged || update.transactions.some((tr) => tr.annotation(fromOutside))) return
+      onChange(update.state.doc.toString())
+    }),
+    EditorView.lineWrapping,
+    EditorView.contentAttributes.of(contentAttributes(options)),
+    options.compact ? compact : [],
+  ]
+  /** The same instances each time, so the history survives a reconfiguration. */
+  const configuration = (disabled: boolean) => [extensions, EditorView.editable.of(!disabled)]
+  let { disabled } = options
+  const view = new EditorView({ doc: options.doc, extensions: configuration(disabled), parent })
   return {
     destroy: () => view.destroy(),
     setValue: (doc) => {
-      if (doc === view.state.doc.toString()) return
+      // Compared as the editor stores it, so that CRLF text it already shows leaves
+      // the caret where it is. React compares the strings, but only runs when its
+      // value changes; this runs whenever it is called.
+      if (view.state.toText(doc).eq(view.state.doc)) return
       view.dispatch({ annotations: fromOutside.of(true), changes: { from: 0, insert: doc, to: view.state.doc.length } })
     },
-    update: ({ disabled }) => {
-      view.dispatch({ effects: editable.reconfigure(EditorView.editable.of(!disabled)) })
+    // As React does when `editable` changes, and only then: what a command
+    // appended is dropped, so an open search panel closes and cannot replace text
+    // in a disabled editor. As there, the state is not made read-only.
+    update: (changes) => {
+      if (changes.disabled === disabled) return
+      disabled = changes.disabled
+      view.dispatch({ effects: StateEffect.reconfigure.of(configuration(disabled)) })
     },
   }
 }

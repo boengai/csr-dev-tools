@@ -39,12 +39,12 @@ fn engine(thrown: &JsValue) -> BridgeError {
     BridgeError::Engine(message(thrown))
 }
 
-fn object(options: &Options) -> Result<Object, BridgeError> {
+fn object(entries: &[(&str, Entry<'_>)]) -> Result<Object, BridgeError> {
     let object = Object::new();
-    for (name, entry) in options.entries() {
+    for (name, entry) in entries {
         let value = match entry {
             Entry::Text(text) => JsValue::from_str(text),
-            Entry::Flag(flag) => JsValue::from_bool(flag),
+            Entry::Flag(flag) => JsValue::from_bool(*flag),
         };
         Reflect::set(&object, &JsValue::from_str(name), &value)
             .map_err(|thrown| engine(&thrown))?;
@@ -69,7 +69,7 @@ impl Mounted {
         let module: Module = load(url).await?.unchecked_into();
         let on_change = Closure::<dyn FnMut(String)>::new(on_change);
         let view = module
-            .mount(parent_id, &object(options)?, &on_change)
+            .mount(parent_id, &object(&options.entries())?, &on_change)
             .map_err(|thrown| engine(&thrown))?;
         Ok(Self {
             view,
@@ -79,7 +79,7 @@ impl Mounted {
 
     pub(super) fn update(&self, options: &Options) -> Result<(), BridgeError> {
         self.view
-            .update(&object(options)?)
+            .update(&object(&options.changes())?)
             .map_err(|thrown| engine(&thrown))
     }
 

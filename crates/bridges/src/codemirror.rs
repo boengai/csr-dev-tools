@@ -58,14 +58,20 @@ enum Entry<'a> {
 
 #[cfg(any(test, target_arch = "wasm32"))]
 impl Options {
+    /// What may change on a mounted editor: the `Changes` that `update` in
+    /// `js/src/codemirror.ts` reads.
+    fn changes(&self) -> Vec<(&'static str, Entry<'_>)> {
+        vec![("disabled", Entry::Flag(self.disabled))]
+    }
+
     /// The options under the names `js/src/codemirror.ts` reads. An option
     /// that is not set has no entry.
     fn entries(&self) -> Vec<(&'static str, Entry<'_>)> {
         let mut entries = vec![
             ("doc", Entry::Text(&self.doc)),
             ("compact", Entry::Flag(self.size == Size::Compact)),
-            ("disabled", Entry::Flag(self.disabled)),
         ];
+        entries.extend(self.changes());
         let optional = [
             ("placeholder", &self.placeholder),
             ("id", &self.id),
@@ -134,7 +140,8 @@ pub async fn mount(
 
 impl Editor {
     /// Applies what may change on a mounted editor: `disabled`. The other
-    /// options hold from [`mount`] on.
+    /// options hold from [`mount`] on. As in React, a change of `disabled`
+    /// closes an open search panel.
     ///
     /// # Errors
     ///
@@ -245,6 +252,18 @@ mod tests {
                 ("minHeight", Entry::Text("96px")),
             ]
         );
+    }
+
+    /// `doc` may be large, and the bridge's `update` does not read it.
+    #[test]
+    fn an_update_sends_only_what_may_change() {
+        let options = Options {
+            doc: "a long document".to_owned(),
+            placeholder: Some("b".to_owned()),
+            disabled: true,
+            ..Options::default()
+        };
+        assert_eq!(options.changes(), vec![("disabled", Entry::Flag(true))]);
     }
 
     /// A variable the editor's theme reads and the stylesheet lacks would
