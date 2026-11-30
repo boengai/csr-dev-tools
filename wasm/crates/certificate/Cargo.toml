@@ -2,13 +2,15 @@
 name = "certificate"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-wasm-bindgen = "0.2"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-x509-parser = "0.16"
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+logic-certificate = { path = "../../../crates/logic/certificate" }
+serde_json = { workspace = true }
+wasm-bindgen = { workspace = true }
+
+[lints]
+workspace = true

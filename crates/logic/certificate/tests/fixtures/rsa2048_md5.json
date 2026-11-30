@@ -1,0 +1,1 @@
+{"subject":"CN=md5","issuer":"CN=md5","serialNumber":"02","notBefore":"2025-01-01T00:00:00.000Z","notAfter":"2035-01-01T00:00:00.000Z","signatureAlgorithm":"1.2.840.113549.1.1.4","publicKeyAlgorithm":"RSA","publicKeySize":2048,"extensions":[]}

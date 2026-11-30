@@ -1,0 +1,1 @@
+{"subject":"CN=rsa4096","issuer":"CN=rsa4096","serialNumber":"ff:00:ff:00:ff:00:ff:00:ff:00:ff:00:ff:00:ff:00:ff:00:ff","notBefore":"2025-01-01T00:00:00.000Z","notAfter":"2035-01-01T00:00:00.000Z","signatureAlgorithm":"SHA-512 with RSA","publicKeyAlgorithm":"RSA","publicKeySize":4096,"extensions":[]}

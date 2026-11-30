@@ -4,6 +4,7 @@
 
 use dioxus::prelude::*;
 
+use crate::components::button::Button;
 use crate::frame::presentation::{DialogPresentation, ToolPresentation, use_tool_presentation};
 use crate::primitives::dialog::Dialog;
 /// Re-exported for Tools: the `gates` crate bans the path to the primitive
@@ -81,20 +82,26 @@ fn Tile(
     children: Element,
 ) -> Element {
     let mut open = use_signal(|| false);
+    let press = use_callback(move |index: usize| {
+        if let Some(on_trigger) = on_trigger {
+            on_trigger.call(index);
+        }
+        open.set(true);
+    });
+    #[cfg(test)]
+    if let Some(browser) = try_consume_context::<crate::primitives::stand_in::StandInBrowser>() {
+        browser.render_tile(press);
+    }
     rsx! {
         div { class: "flex w-full grow flex-col gap-4",
             Description { text: description }
             div { class: "flex grow flex-col items-center justify-center gap-2",
                 for (index, label) in triggers.into_iter().enumerate() {
-                    TileTrigger {
+                    Button {
                         key: "{label}",
-                        label,
-                        on_click: move |()| {
-                            if let Some(on_trigger) = on_trigger {
-                                on_trigger.call(index);
-                            }
-                            open.set(true);
-                        },
+                        block: true,
+                        on_click: move |()| press.call(index),
+                        "{label}"
                     }
                 }
             }
@@ -119,24 +126,6 @@ fn Description(text: Option<String>) -> Element {
     rsx! {
         if let Some(text) = text {
             p { class: "shrink-0 text-body-xs text-gray-400", "{text}" }
-        }
-    }
-}
-
-/// `main`'s block `Button`, as far as a tile needs it. `ui`'s `Button`
-/// component replaces it (#301).
-#[component]
-fn TileTrigger(label: &'static str, on_click: EventHandler<()>) -> Element {
-    #[cfg(test)]
-    if let Some(browser) = try_consume_context::<crate::primitives::stand_in::StandInBrowser>() {
-        browser.render_trigger(on_click);
-    }
-    rsx! {
-        button {
-            class: "relative inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-md border border-primary bg-transparent px-4 py-2 font-medium text-white shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-0 active:scale-98 active:duration-100",
-            r#type: "button",
-            onclick: move |_| on_click.call(()),
-            "{label}"
         }
     }
 }
