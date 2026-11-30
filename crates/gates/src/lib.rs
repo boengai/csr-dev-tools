@@ -6,6 +6,7 @@
 pub mod bridge_facts;
 pub mod bridge_files;
 pub mod bridge_lockfile;
+mod bridge_notices;
 pub mod bridge_outputs;
 pub mod bytes;
 pub mod ceiling_rows;
