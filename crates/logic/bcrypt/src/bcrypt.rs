@@ -38,8 +38,7 @@ pub(crate) fn bcrypt_base64_encode(data: &[u8]) -> String {
 
         i += 3;
     }
-    // SAFETY: all bytes are from BCRYPT_BASE64 which is ASCII
-    unsafe { String::from_utf8_unchecked(out) }
+    out.into_iter().map(char::from).collect()
 }
 
 /// Decode bcrypt base64 string back to bytes.
