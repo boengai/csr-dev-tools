@@ -896,8 +896,7 @@ dependencies = [
 name = "csv"
 version = "0.1.0"
 dependencies = [
- "serde",
- "serde_json",
+ "logic-csv",
  "wasm-bindgen",
 ]
 
@@ -2915,6 +2914,14 @@ name = "logic-color"
 version = "0.0.0"
 
 [[package]]
+name = "logic-csv"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-hash"
 version = "0.0.0"
 dependencies = [
@@ -2937,7 +2944,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-number-base"
+version = "0.0.0"
+
+[[package]]
+name = "logic-qrcode"
+version = "0.0.0"
+dependencies = [
+ "flate2",
+ "logic-shared",
+]
+
+[[package]]
 name = "logic-shared"
+version = "0.0.0"
+
+[[package]]
+name = "logic-uuid"
 version = "0.0.0"
 
 [[package]]
@@ -3291,6 +3314,7 @@ dependencies = [
 name = "number-base"
 version = "0.1.0"
 dependencies = [
+ "logic-number-base",
  "wasm-bindgen",
 ]
 
@@ -3434,6 +3458,14 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "persist"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "phf"
@@ -3689,7 +3721,7 @@ checksum = "edecfcd5d755a5e5d98e24cf43113e7cdaec5a070edd0f6b250c03a573da30fa"
 name = "qrcode"
 version = "0.1.0"
 dependencies = [
- "flate2",
+ "logic-qrcode",
  "wasm-bindgen",
 ]
 
@@ -5615,6 +5647,7 @@ name = "uuid"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
+ "logic-uuid",
  "wasm-bindgen",
 ]
 

@@ -1,0 +1,3 @@
+{
+  "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] }
+}

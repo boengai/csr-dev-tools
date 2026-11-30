@@ -2,19 +2,21 @@
 //! `docs/quality/gates.md` → "Byte ceilings").
 //!
 //! `scripts/measure-bytes.mjs` measures a build: each file's brotli size and
-//! the files each page's HTML loads. Here that becomes one row per page and
-//! per wasm module, judged against the base branch (2%) and the committed
-//! ceiling file.
+//! the files each page's HTML loads. Here that becomes one row per page, per
+//! wasm module and per Engine bridge, judged against the base branch (2%) and
+//! the committed ceiling file.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
 use crate::Finding;
+use crate::bridge_files::{bridge_of, row_key, shipped_from};
 use crate::paths::CEILING_FILE;
 
 /// Bytes by row key: `page:<route>`, `wasm:main`, `wasm:<Tool entry>` for
-/// each loader's module, or `wasm:chunks` for the chunks they share.
+/// each loader's module, `wasm:chunks` for the chunks they share, or
+/// `bridge:<name>` for the files an Engine bridge ships.
 pub type Rows = BTreeMap<String, u64>;
 
 /// What `measure-bytes.mjs` read from a build.
@@ -111,15 +113,31 @@ fn classify_wasm(path: &str) -> Option<Wasm> {
 }
 
 /// The build's rows. A page's row is its HTML, the files it loads and the
-/// main module, counted once even when the HTML preloads it. A wasm, JS or
-/// CSS file that is neither a known module nor loaded by a page is a finding:
-/// its kind of row (a bridge or worker file) is built in a `gates` PR with the
+/// main module, counted once even when the HTML preloads it. A bridge's row
+/// sums its files, which `import()` loads, not a page's HTML. Any other wasm,
+/// JS or CSS file that is neither a known module nor loaded by a page is a
+/// finding: its kind of row (a worker file) is built in a `gates` PR with the
 /// first such file.
 pub fn rows(build: &Build) -> (Rows, Vec<Finding>) {
     let mut rows = Rows::new();
     let mut findings = Vec::new();
     let loaded: BTreeSet<&String> = build.pages.values().flatten().collect();
+    let mut bridge_outputs = BTreeSet::new();
     for (path, &bytes) in &build.files {
+        if let Some(output) = shipped_from(path)
+            && let Some(name) = bridge_of(&output)
+        {
+            *rows.entry(row_key(name)).or_default() += bytes;
+            if !bridge_outputs.insert(output) {
+                findings.push(Finding::new(
+                    "bytes",
+                    path,
+                    0,
+                    "a second build of one bridge file: two files claim its bytes",
+                ));
+            }
+            continue;
+        }
         let key = match classify_wasm(path) {
             Some(Wasm::Main) => "wasm:main".to_owned(),
             Some(Wasm::Module(function)) => format!("wasm:{function}"),
