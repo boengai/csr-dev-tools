@@ -83,6 +83,19 @@ fn minify_collapses_a_block_that_is_not_whole() {
     assert_eq!(minify("</pre>  <pre a  b"), "</pre><pre a b");
 }
 
+#[test]
+fn minify_ends_a_block_at_the_first_closing_tag() {
+    assert_eq!(
+        minify("<pre> a </pre><pre>  b  </pre>"),
+        "<pre> a </pre><pre>  b  </pre>"
+    );
+    // The inner opening tag is part of the block, and starts none of its own.
+    assert_eq!(
+        minify("<pre><pre>  a  </pre>  b   </pre>"),
+        "<pre><pre>  a  </pre> b </pre>"
+    );
+}
+
 // An opening tag is found by its first characters only.
 #[test]
 fn minify_starts_a_block_at_any_tag_that_begins_with_a_kept_name() {
@@ -115,39 +128,10 @@ fn minify_reads_a_placeholder_typed_into_the_input_as_one() {
     );
 }
 
-// The tags are found in a lowercased copy, and its offsets are used on the
-// original. `İ` grows by a byte when lowercased and the Kelvin sign shrinks by
-// two, so the block taken out is shifted.
-#[test]
-fn minify_shifts_a_block_after_a_character_that_changes_length_in_lowercase() {
-    assert_eq!(
-        minify("\u{130}<pre>  a  </pre>  z  "),
-        "\u{130}<pre>  a  </pre>  z"
-    );
-    assert_eq!(
-        minify("\u{130}<pre>  a  </pre>  z   !"),
-        "\u{130}<pre>  a  </pre>  z !"
-    );
-    assert_eq!(
-        minify("\u{212a}\u{212a}\u{212a}\u{212a}abcdefgh<pre>xxxx  </pre>"),
-        "\u{212a}\u{212a}\u{212a}\u{212a}abcdefgh<pre>xxxx </pre>"
-    );
-}
-
 #[test]
 fn minify_returns_nothing_for_blank_input() {
     assert_eq!(minify(""), "");
     assert_eq!(minify("  \n "), "");
-}
-
-// A closing tag that ends right where the opening one starts takes out an empty
-// block. After a shifted offset that splits the opening tag, and nothing is kept.
-#[test]
-fn minify_takes_out_an_empty_block_between_adjacent_tags() {
-    assert_eq!(
-        minify("\u{23a}</pre><PRE\n</pre>="),
-        "\u{23a}</pre><PRE </pre>="
-    );
 }
 
 // From here on, the minifier trapped or never returned while its logic was in
@@ -169,33 +153,49 @@ fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {
     assert_eq!(minify("</code>  <code>  x"), "</code><code> x");
 }
 
-// A stray `</pre>` that ends where `<pre>` starts leaves an empty block's
-// placeholder between them. A later `script` block swallows it, and
-// placeholders are put back oldest first, so it stays in the output.
+// There is no `pre` block here: the stray `</pre>` ends where `<pre>` starts,
+// and nothing closes that one. Only the `script` block is kept.
 #[test]
-fn minify_leaves_a_placeholder_when_a_block_swallows_an_empty_one() {
+fn minify_makes_no_block_of_a_stray_closing_tag_and_the_opening_tag_after_it() {
     assert_eq!(
         minify("<script></pre><pre></script>"),
-        "<script></pre>\0PRESERVE_0\0<pre></script>"
+        "<script></pre><pre></script>"
     );
 }
 
+// Before the split, the earlier `</pre>` made the minifier trap. The twenty `İ`
+// are each a byte longer in lowercase, more than the block's length, so offsets
+// from a fully lowercased copy miss both tags and find them again on every retry.
 #[test]
-fn minify_leaves_a_block_unkept_when_its_shifted_offsets_miss_the_text() {
-    // Past the end.
-    assert_eq!(minify("\u{130}<pre>  a  </pre>"), "\u{130}<pre> a </pre>");
-    // Inside the Kelvin sign.
-    assert_eq!(minify("\u{212a}<pre>  </pre>"), "\u{212a}<pre></pre>");
+fn minify_takes_a_block_once_after_many_characters_that_grow_in_lowercase() {
+    let grown = "\u{130}".repeat(20);
+    let long = "y".repeat(100_000);
+    let input = format!("<!-- </pre> --><h1>{grown}</h1><pre>  a  </pre><p>{long}   z</p>");
+    let expected = format!("<h1>{grown}</h1><pre>  a  </pre><p>{long} z</p>");
+    assert_eq!(minify(&input), expected);
 }
 
-// Shifted far enough, the block taken out holds neither tag, so the same tags
-// are found again each time.
+// `İ` is longer in lowercase, and the Kelvin sign and `Ⱥ` change length too.
+// Before the split, the offsets of a fully lowercased copy were used on the
+// original: after these, the minifier took out a shifted block, trapped or
+// never returned.
 #[test]
-fn minify_returns_when_a_shifted_block_never_takes_its_tags_out() {
-    let grown = "\u{130}".repeat(11);
-    let input = format!("{grown}<pre></pre>yyyyyyyyyyyyyyyyyyyy  >");
+fn minify_keeps_a_block_after_a_character_that_changes_length_in_lowercase() {
+    for input in [
+        "\u{130}<pre>  a  </pre>",
+        "\u{212a}<pre>  </pre>",
+        "\u{212a}\u{212a}\u{212a}\u{212a}abcdefgh<pre>xxxx  </pre>",
+        "\u{23a}</pre><PRE\n</pre>=",
+    ] {
+        assert_eq!(minify(input), input);
+    }
     assert_eq!(
-        minify(&input),
+        minify("\u{130}<pre>  a  </pre>  z   !"),
+        "\u{130}<pre>  a  </pre> z !"
+    );
+    let grown = "\u{130}".repeat(11);
+    assert_eq!(
+        minify(&format!("{grown}<pre></pre>yyyyyyyyyyyyyyyyyyyy  >")),
         format!("{grown}<pre></pre>yyyyyyyyyyyyyyyyyyyy >")
     );
 }
