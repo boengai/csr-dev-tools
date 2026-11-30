@@ -26,6 +26,10 @@ impl TimeLeft {
         self.left
     }
 
+    fn start(&mut self, now: Duration) {
+        self.since = Some(now);
+    }
+
     fn stop(&mut self, now: Duration) {
         if let Some(since) = self.since.take() {
             // A reading before the start, as the host's zero is, takes nothing
@@ -45,12 +49,9 @@ impl Board {
         }
     }
 
-    /// The window lost focus. As on `main`, whose listeners are there only
-    /// while a toast shows, a blur with none showing changes nothing.
+    /// The window lost focus.
     pub(in crate::primitives::toast) fn window_blurred(&mut self, now: Duration) {
-        if !self.toasts.is_empty() {
-            self.pause(now);
-        }
+        self.pause(now);
     }
 
     /// The window got focus back. It resumes the toasts even while one has
@@ -59,9 +60,14 @@ impl Board {
         self.resume(now);
     }
 
-    /// A second pause changes nothing: a stopped toast has no start left to
-    /// count from.
+    /// As on `main`, whose listeners are there only while a toast shows, a
+    /// pause with none showing changes nothing: neither a window blur nor F8
+    /// focusing the empty list. A second pause changes nothing either: a
+    /// stopped toast has no start left to count from.
     fn pause(&mut self, now: Duration) {
+        if self.toasts.is_empty() {
+            return;
+        }
         self.paused = true;
         for toast in &mut self.toasts {
             toast.time.stop(now);
@@ -77,7 +83,7 @@ impl Board {
         self.paused = false;
         self.resumes += 1;
         for toast in &mut self.toasts {
-            toast.time.since = Some(now);
+            toast.time.start(now);
         }
     }
 }

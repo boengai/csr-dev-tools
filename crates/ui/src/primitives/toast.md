@@ -80,12 +80,17 @@ behaves in Chromium.
   getting focus back resumes the toasts even while one has focus**, and a
   focus leaving the region resumes them while the window has none. This is a
   deliberate match (#356); keeping a focused toast paused would be a
-  `ux-improvement` (`docs/ux/parity.md`).
-- A blur while no toast shows changes nothing, as on `main`, which listens
-  only while a toast shows: a toast shown after the window lost focus is not
-  paused.
+  `ux-improvement` (`docs/ux/parity.md`). In a real browser the focused toast
+  also gets `focusout` before the window's blur and `focusin` after its focus,
+  so it ends paused again; a script that sends only the window's events, as
+  the journey does, sees the restart.
+- With no toast showing, nothing pauses, as on `main`, which listens only
+  while a toast shows: a toast shown after the window lost focus, or while F8
+  holds focus on the empty list, runs its time.
 - A move to another host resumes the toasts, as focus leaving the region
-  does, since the old host's nodes go and with them the focus they held.
+  does, since the old host's nodes go and with them the focus they held. It
+  does so even while the window has no focus, which needs a script or a timer
+  to open or close a modal; `main`'s list never moves.
 - Time is measured with `performance.now()` (`platform::clock`), not `main`'s
   wall clock (`Date`). In some browsers it stands still while the computer
   sleeps, so a toast running then keeps that time.

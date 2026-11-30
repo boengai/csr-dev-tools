@@ -192,3 +192,25 @@ fn a_move_resumes_a_toast_paused_by_focus_with_the_time_it_had_left() {
     board.modal_shown(modal, MS(4000));
     assert_eq!(lifetime_left(&board, "error"), Some(MS(2000)));
 }
+
+/// F8 can focus the list with no toast showing. As on `main`, which listens
+/// for focus only while a toast shows, that pauses nothing.
+#[test]
+fn focus_in_the_region_with_no_toast_showing_pauses_nothing() {
+    let mut board = Board::default();
+    board.focus_changed(true, MS(0));
+    board.push(Kind::Error, "error".into(), MS(100));
+    assert_eq!(lifetime_left(&board, "error"), Some(MS(3000)));
+}
+
+#[test]
+fn each_pause_takes_off_the_time_run_since_the_last_resume() {
+    let mut board = Board::default();
+    board.push(Kind::Error, "error".into(), MS(0));
+
+    board.window_blurred(MS(500));
+    board.window_focused(MS(1000));
+    board.window_blurred(MS(1700));
+    board.window_focused(MS(9000));
+    assert_eq!(lifetime_left(&board, "error"), Some(MS(1800)));
+}
