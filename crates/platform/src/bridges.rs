@@ -2,6 +2,10 @@
 //! built and shipped"). `platform` owns the `asset!()` calls, and a Bridge
 //! facade takes the URL and `import()`s it. `pnpm dioxus:assets` writes the
 //! files they name, so it runs before cargo compiles this crate.
+//!
+//! A bridge that bundles packages ships a licences file too, under its own
+//! name, since the module's banner names it. No code reads its URL, so it is
+//! `#[used]`, which keeps it in the build.
 
 use dioxus::prelude::*;
 
@@ -19,11 +23,25 @@ pub static CODEMIRROR: Asset = asset!(
     AssetOptions::js().with_minify(false)
 );
 
+/// The licences of what `bridge:codemirror` bundles.
+#[used]
+static CODEMIRROR_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-codemirror.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);
+
 /// The same editor with JSON and SQL, for a page that shows either, which then
 /// loads it for all its editors (ADR-0033 §3). The facade is the same one.
 pub static CODEMIRROR_LANG: Asset = asset!(
     "/assets/bridges/bridge-codemirror-lang.js",
     AssetOptions::js().with_minify(false)
+);
+
+/// The licences of what `bridge:codemirror-lang` bundles.
+#[used]
+static CODEMIRROR_LANG_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-codemirror-lang.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
 );
 
 /// The `DOMPurify` bridge: the sanitiser of the markup pane and SVG Viewer.
@@ -33,9 +51,23 @@ pub static DOMPURIFY: Asset = asset!(
     AssetOptions::js().with_minify(false)
 );
 
+/// The licences of what `bridge:dompurify` bundles.
+#[used]
+static DOMPURIFY_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-dompurify.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);
+
 /// The `jsonpath-plus` bridge: the `JSONPath` Evaluator's engine (ADR-0033 §1).
 /// `bridges::jsonpath` is its facade.
 pub static JSONPATH: Asset = asset!(
     "/assets/bridges/bridge-jsonpath.js",
     AssetOptions::js().with_minify(false)
+);
+
+/// The licences of what `bridge:jsonpath` bundles.
+#[used]
+static JSONPATH_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-jsonpath.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
 );

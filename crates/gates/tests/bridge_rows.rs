@@ -24,6 +24,8 @@ fn kind(title: &str) -> Result<Kind, gates::Finding> {
 
 #[test]
 fn a_bridge_s_files_share_its_row() {
+    // The fixture also ships three licences files. No page loads one, so none
+    // counts in a row or is a finding, hashed or not.
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/bytes/bridges.json");
     let build = Build::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
     let (rows, findings) = rows(&build);

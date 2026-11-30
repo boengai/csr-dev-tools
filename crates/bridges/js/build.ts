@@ -3,16 +3,34 @@
 // not committed. One Vite library build per bridge, so no two can share a
 // chunk. The build tooling comes from the repository's root package.json;
 // package.json here lists only what a bridge ships.
+// A module that bundles packages gets a licences file beside it,
+// bridge-<name>.LICENSES.txt, with each package's name, version, licence id and
+// licence and notice files, since MIT and Apache-2.0 ask for them with every
+// copy. The module starts with a comment that names that file, and keeps the
+// legal comments in the packages' own code. Code that a package holds from
+// elsewhere, such as the Babel helpers in DOMPurify's dist, has no package.json
+// to read: its legal comment names it, and embedded-licences.json, in the
+// bridges package, gives its licence id and the file of its licence text.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
 // outside the checkout and the package, and hold nothing but bridge outputs.
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-import { build } from 'vite'
+import { build, parseSync, type Plugin } from 'vite'
 
 type Bridges = Record<string, { entry: string }>
+type Embedded = Record<string, { file: string; licence: string }>
+type Manifest = {
+  dependencies?: Record<string, string>
+  license?: unknown
+  name: string
+  optionalDependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  version: string
+}
 
 const ASSETS = 'crates/platform/assets/bridges'
 const checkout = join(import.meta.dirname, '../../..')
@@ -40,10 +58,148 @@ const refusal = () => {
   const holdsOther =
     existsSync(out) &&
     readdirSync(out, { withFileTypes: true }).some(
-      (entry) => !entry.isFile() || !/^bridge-[a-z0-9.-]+\.(js|mjs|css|wasm)$/.test(entry.name),
+      (entry) =>
+        !entry.isFile() || !/^bridge-([a-z0-9.-]+\.(js|mjs|css|wasm)|[a-z0-9-]+\.LICENSES\.txt)$/.test(entry.name),
     )
   return holdsOther ? 'it holds more than bridge outputs' : undefined
 }
+
+// The gates work out the same set on their own (read-bridges.mjs), and fail a
+// licences file that does not cover one of those packages.
+
+const manifestOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest
+
+/** The directory of the package `name`, found from `from` as Node finds it. */
+const installed = (from: string, name: string): string | undefined => {
+  const found = join(from, 'node_modules', name)
+  if (existsSync(join(found, 'package.json'))) return realpathSync(found)
+  return dirname(from) === from ? undefined : installed(dirname(from), name)
+}
+
+/**
+ * The packages in the module graph, and all that each must have beside it,
+ * loaded or not. An optional dependency or peer counts only when it is in the
+ * graph: one that is not may be for another platform, with no licence file.
+ */
+const packagesOf = (moduleIds: Array<string>) => {
+  const queue = moduleIds.flatMap((id) => /^[^\0]*\/node_modules\/(@[^/]+\/)?[^/]+(?=\/)/.exec(id)?.[0] ?? [])
+  const found = new Set<string>()
+  for (let dir = queue.pop(); dir !== undefined; dir = queue.pop()) {
+    if (found.has(dir)) continue
+    found.add(dir)
+    const { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta } = manifestOf(dir)
+    const peers = Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional)
+    // A name in both lists is optional, as npm reads it.
+    const needed = Object.keys(dependencies ?? {}).filter((name) => !Object.hasOwn(optionalDependencies ?? {}, name))
+    for (const name of [...needed, ...peers]) {
+      const next = installed(dir, name)
+      if (next === undefined) throw new Error(`${dir}: ${name} is not installed`)
+      queue.push(next)
+    }
+  }
+  return [...found]
+}
+
+/** The line that opens and closes a section's heading in a licences file. */
+const DIVIDER = '='.repeat(80)
+
+/** A package's section of a licences file. */
+const sectionOf = (dir: string) => {
+  const { license, name, version } = manifestOf(dir)
+  const label = `${name}@${version}`
+  if (typeof license !== 'string' || license === '') {
+    throw new Error(`bridge notices: ${label} names no license in its package.json`)
+  }
+  const texts = readdirSync(dir)
+    .filter((file) => /^(licen[cs]e|copying|notice)([-.].*)?$/i.test(file) && !/\.([cm]?[jt]s|json)$/i.test(file))
+    .filter((file) => statSync(join(dir, file)).isFile())
+    .sort()
+    .map((file) => readFileSync(join(dir, file), 'utf8').replace(/\r\n?/g, '\n').trim())
+  if (texts.length === 0 || texts.includes('')) {
+    throw new Error(`bridge notices: ${label} holds no licence or notice file with text in it`)
+  }
+  return { label, text: `${DIVIDER}\n${label}\nLicence: ${license}\n${DIVIDER}\n\n${texts.join('\n\n')}\n` }
+}
+
+/**
+ * The name a legal comment that speaks of a licence or a copyright opens with,
+ * after any `!` and any `@license` or `@preserve` tag: `DOMPurify` in
+ * `! @license DOMPurify 3.4.16 | …`, `regenerator-runtime` in
+ * `! regenerator-runtime -- Copyright … -- license (MIT): …`. A legal comment is
+ * one the minifier keeps: it opens with `!`, or holds `@license` or
+ * `@preserve`. Undefined for any other comment, one that opens with no name,
+ * such as `(c) …` or `Copyright …`, whose next word is a year or a holder, or a
+ * banner. The gates read it the same way (bridge_notices.rs).
+ */
+const leadName = (comment: string) => {
+  const legal = comment.startsWith('!') || comment.includes('@license') || comment.includes('@preserve')
+  if (!legal || !/licen[cs]e|copyright|\(c\)/i.test(comment)) return undefined
+  const body = comment.replace(/^!?[\s*]*/, '')
+  if (body.startsWith('Licences:')) return undefined
+  // One tag, as a word of its own, then the name, if one follows it.
+  const rest = body.replace(/^@(?:license|preserve)(?![\w@./-])[\s*]*/i, '')
+  const name = /^[\w@./-]+/.exec(rest)?.[0]
+  return name?.toLowerCase() === 'copyright' ? undefined : name
+}
+
+/**
+ * The sections for code that the packages of `dirs` hold from elsewhere: one
+ * for each name that a legal comment of `code` opens with and that is no
+ * package's.
+ */
+const embeddedSections = (code: string, dirs: Array<string>) => {
+  const packages = new Set(dirs.map((dir) => manifestOf(dir).name.toLowerCase()))
+  const names = parseSync('bridge.js', code, { sourceType: 'module' })
+    .comments.map((comment) => leadName(comment.value))
+    .filter((name): name is string => name !== undefined && !packages.has(name.toLowerCase()))
+  if (names.length === 0) return []
+  const tablePath = join(root, 'embedded-licences.json')
+  const table = (existsSync(tablePath) ? JSON.parse(readFileSync(tablePath, 'utf8')) : {}) as Embedded
+  return [...new Set(names)].map((name) => {
+    const entry = Object.hasOwn(table, name) ? table[name] : undefined
+    const text = entry && readFileSync(join(root, entry.file), 'utf8').replace(/\r\n?/g, '\n').trim()
+    if (!entry?.licence || !text) {
+      throw new Error(
+        `bridge notices: a legal comment names ${name}, which is no bundled package and has no licence id and text in embedded-licences.json`,
+      )
+    }
+    const label = `${name} (inside a bundled package)`
+    return { label, text: `${DIVIDER}\n${label}\nLicence: ${entry.licence}\n${DIVIDER}\n\n${text}\n` }
+  })
+}
+
+/**
+ * The licences file of `module`: one section for each of `dirs`' packages, by
+ * name, and the `embedded` sections.
+ */
+const licencesFile = (module: string, dirs: Array<string>, embedded: Array<{ label: string; text: string }>) => {
+  // A package installed twice, for two sets of peers, is listed once.
+  const sections = new Map([...dirs.map(sectionOf), ...embedded].map(({ label, text }) => [label, text]))
+  const sorted = [...sections].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, text]) => text)
+  return [`Licences of the packages that ${module} bundles.\n`, ...sorted].join('\n')
+}
+
+/**
+ * Writes the licences file of a bridge that bundles packages, and heads its
+ * module with a comment that names it. The comment goes into the finished
+ * chunk, so no minifier or comment option can take it out.
+ */
+const notices = (name: string): Plugin => ({
+  generateBundle(_options, bundle) {
+    const dirs = packagesOf([...this.getModuleIds()])
+    if (dirs.length === 0) return
+    const module = `bridge-${name}.js`
+    const fileName = `bridge-${name}.LICENSES.txt`
+    const embedded = []
+    for (const file of Object.values(bundle)) {
+      if (file.type !== 'chunk') continue
+      embedded.push(...embeddedSections(file.code, dirs))
+      file.code = `/*! Licences: ${fileName} */\n${file.code}`
+    }
+    this.emitFile({ fileName, source: licencesFile(module, dirs, embedded), type: 'asset' })
+  },
+  name: 'bridge-notices',
+})
 
 const refused = refusal()
 if (refused !== undefined) {
@@ -61,10 +217,11 @@ for (const [name, { entry }] of Object.entries(bridges)) {
       outDir,
       // Vite keeps the whitespace of an ES library; dx ships these bytes as they
       // are, so Rolldown removes it here.
-      rolldownOptions: { output: { codeSplitting: false, minify: true } },
+      rolldownOptions: { output: { codeSplitting: false, comments: { legal: true }, minify: true } },
     },
     configFile: false,
     logLevel: 'warn',
+    plugins: [notices(name)],
     publicDir: false,
     root,
   })

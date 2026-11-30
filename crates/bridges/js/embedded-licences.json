@@ -1,0 +1,8 @@
+{
+  "regenerator-runtime": {
+    "in": "dompurify",
+    "licence": "MIT",
+    "file": "embedded-licences/regenerator-runtime.LICENSE",
+    "source": "https://github.com/babel/babel/blob/a0690e39ea63cdcc3d9282ece739e6677c83ad6e/packages/babel-helpers/LICENSE, the file DOMPurify's comment names (its main branch, pinned to the commit current on 2026-11-30). It is not @babel/runtime's LICENSE, which lacks the Facebook, Inc. copyright the comment names."
+  }
+}
