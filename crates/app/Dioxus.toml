@@ -1,5 +1,11 @@
 [application]
 name = "app"
+# React's static files, which Vite copies as they are: index.html's icons, the
+# manifest and the link previews' image are among them. dx copies the directory
+# to the same paths, minifying the JSON and re-encoding the PNGs as it goes.
+# The stamper then writes its own _headers over React's.
+public_dir = "../../public"
 
 [web.app]
-title = "CSR Dev Tools"
+# The title `dx` writes into index.html: React's home title.
+title = "CSR - Free Web Developer Tools Collection | Color Converter, Base64 Codec, Image Tools"
