@@ -4,6 +4,29 @@
  * Not named tailwind.css: dx runs its own Tailwind on a file of that name. */
 @import '../../src/index.css' source(none);
 @source '../**/*.rs';
+/* The toast icon's turn and growth, as `motion` plays them on `main`. Two
+ * properties, so each has its own keyframes and neither is a transform. */
+@keyframes toast-icon-turn {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  33.333% {
+    rotate: 5deg;
+  }
+  66.667% {
+    rotate: -5deg;
+  }
+}
+@keyframes toast-icon-grow {
+  0%,
+  100% {
+    scale: 1;
+  }
+  33.333% {
+    scale: 1.2;
+  }
+}
 /* The must-fail fixtures hold class names on purpose. */
 @source not '../gates';
 
