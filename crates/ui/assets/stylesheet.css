@@ -1201,6 +1201,12 @@
     opacity: 0;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .motion-reduce\:data-exiting\:pointer-events-none[data-exiting] {
+      pointer-events: none;
+    }
+  }
+
   @media (min-width: 48rem) {
     .tablet\:h-\[95dvh\] {
       height: 95dvh;

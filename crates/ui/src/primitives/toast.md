@@ -74,6 +74,11 @@ behaves in Chromium.
 - On the page, toasts take no pointer: a click goes to what is under them.
 - In a modal, a toast takes the click, so a click on one over the backdrop
   does not close the modal, as on `main`. It does not take focus.
+- A toast leaving a modal keeps taking the click for the last 50 ms of its
+  exit, when it can no longer be seen (`main`: 67 to 90 ms). With reduced
+  motion it is out of sight as soon as it starts leaving, so it then takes
+  none: the click goes to what is under it. `main`'s exit ignores reduced
+  motion.
 - No hover pause and no swipe (ADR-0034 §4).
 
 ## Motion

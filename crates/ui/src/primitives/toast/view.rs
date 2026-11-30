@@ -135,8 +135,10 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
             class: "transition-[opacity,translate] duration-[150ms,200ms] ease-[ease-in-out] data-exiting:-translate-y-5 data-exiting:opacity-0",
             class: if !toast.moved { "starting:-translate-y-5 starting:opacity-0" },
             // On the page a click goes to what is under the toast. In a modal that
-            // would be the backdrop, and close it.
-            class: if in_modal { "pointer-events-auto" },
+            // would be the backdrop, and close it. With reduced motion a leaving
+            // toast is out of sight at once but stays for its exit, so then it
+            // lets the click through.
+            class: if in_modal { "pointer-events-auto motion-reduce:data-exiting:pointer-events-none" },
             // Not in a modal, as on `main`, whose focus trap keeps focus out of
             // the toasts. On its way out not focusable at all, not even by a
             // script or a screen reader: Safari says nothing when a focused node

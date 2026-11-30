@@ -248,6 +248,25 @@ fn a_toast_on_its_way_out_cannot_take_focus() {
     assert_eq!(tab_indexes(&edits), [AttributeValue::None], "in a modal");
 }
 
+/// With reduced motion it fades at once but stays its 200 ms, so a click
+/// there goes to the backdrop under it. `main`'s fade ignores reduced motion.
+#[test]
+fn a_toast_leaving_a_modal_under_reduced_motion_lets_clicks_through() {
+    let (mut dom, _owner, _browser) = open_dialog();
+    let shown = toast_in(&mut dom, "Copied to clipboard");
+    let rule = "motion-reduce:data-exiting:pointer-events-none";
+    let has_rule = |class: &String| class.split_whitespace().any(|name| name == rule);
+    assert!(toast_classes(&shown).iter().all(has_rule), "{shown:?}");
+    let leaving = dismiss(&mut dom, "Copied to clipboard");
+    assert!(
+        leaving.iter().any(|edit| matches!(
+            edit,
+            Mutation::SetAttribute { name: "data-exiting", value: AttributeValue::Text(on), .. } if on == "true"
+        )),
+        "{leaving:?}"
+    );
+}
+
 #[test]
 fn success_and_error_each_add_a_toast_of_their_kind() {
     let mut dom = VirtualDom::new(VNode::empty);
