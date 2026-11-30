@@ -116,10 +116,10 @@ behaves in Chromium.
   (ADR-0034 §9, difference 1), unless the toast has focus.
 - **Escape on the page:** Radix removes the newest toast, wherever focus is.
   Here only a focused toast closes (ADR-0034 §4).
-- **Focus in a modal:** Radix's focus trap keeps focus out of the toasts, F8
-  included, and `main` hides the list from assistive technology while a dialog
-  is open. Here the toasts are in the dialog and read with it. As on `main`,
-  Tab does not reach them.
+- **Focus in a modal:** Radix's focus trap keeps focus out of the toasts, and
+  `main` hides the list from assistive technology while a dialog is open.
+  Here the toasts are in the dialog and read with it. As on `main`, neither
+  Tab nor F8 reaches them.
 - **The list's order:** newest first in the DOM, in a plain column, so Tab
   meets the newest first without Radix's focus proxies. `main` renders oldest
   first in a reversed column. The proxies are not built.
