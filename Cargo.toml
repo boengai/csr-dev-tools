@@ -7,6 +7,7 @@ resolver = "3"
 # ui crates join this list in the PR that adds each one.
 members = [
   "crates/app",
+  "crates/bridges",
   "crates/gates",
   "crates/gates/fixtures/clippy",
   "crates/logic/*",
