@@ -629,7 +629,10 @@ them, so this was the maintainer's call and not the table's rule.
   main module: a fixture page of an unported Tool makes dx's real loader
   ask for it. It walks the ported-Tool list for the rest. The fixture page
   is answered by intercepting its URL, so the build, the byte check and
-  the ceilings never see it.
+  the ceilings never see it. Counting requests is not enough: a module
+  fetched early and never used is requested once, too. So the test also
+  requires the loader to have claimed every early response, shown by the
+  script putting the browser's own `fetch` back.
 - **The byte scanner reads the early-fetch `<meta>`.** No tag it read
   named those modules, so a Tool's module would have been missing from its
   page's row.

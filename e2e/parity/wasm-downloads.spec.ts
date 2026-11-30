@@ -30,6 +30,10 @@ const LOADER = /\/assets\/app-dxh[0-9a-f]+\.js$/
 
 const hold = () => new Promise((resolve) => setTimeout(resolve, HOLD_MS))
 
+/** dx's PascalCase for a Tool key, plus `Entry`, which names the Tool's module file. */
+const entryOf = (key: string): string =>
+  `${key.replace(/(^|-)([a-z0-9])/g, (_, __, first: string) => first.toUpperCase())}Entry`
+
 /** The page the stamper writes for the fixture Tool, over a copy of the served build. */
 const fixturePage = async (): Promise<string> => {
   const copy = await mkdtemp(join(tmpdir(), 'download-fixture-'))
@@ -42,9 +46,15 @@ const fixturePage = async (): Promise<string> => {
   }
 }
 
-/** Answers the fixture's URL with its stamped page, under the headers the server sends. */
-const serveFixture = async (page: Page): Promise<void> => {
-  const body = await fixturePage()
+/**
+ * Answers the fixture's URL with its stamped page, under the headers the server
+ * sends. `alsoEarly` is one more module for the page to fetch early.
+ */
+const serveFixture = async (page: Page, alsoEarly?: string): Promise<void> => {
+  const stamped = await fixturePage()
+  const body = alsoEarly
+    ? stamped.replace(/<meta name="wasm-early-fetch" content="[^"]*(?=")/, (meta) => `${meta} ${alsoEarly}`)
+    : stamped
   const csp = (await page.request.get('/')).headers()['content-security-policy'] ?? ''
   await page.route(
     (url) => url.pathname === FIXTURE_PATH,
@@ -63,7 +73,7 @@ const serveFixture = async (page: Page): Promise<void> => {
  * neither can be answered from the other's cache entry; holding the loader
  * tells a download the page started from one the loader started.
  */
-const download = async (page: Page, path: string, andRoute?: () => Promise<void>) => {
+const download = async (page: Page, path: string, andRoute?: () => Promise<unknown>) => {
   const requests: Array<string> = []
   let loaderArrived = false
   let mainBeforeLoader = false
@@ -99,6 +109,20 @@ const download = async (page: Page, path: string, andRoute?: () => Promise<void>
 
 const onceEach = (counts: Record<string, number>) => Object.fromEntries(Object.keys(counts).map((url) => [url, 1]))
 
+/**
+ * Waits until the loader has asked for every module the page fetched early. A
+ * count cannot show it: a module fetched early and never asked for is requested
+ * once, too. The script puts the browser's own `fetch` back only when its last
+ * early response is claimed. A page with no early fetch never replaced it, so
+ * this says something only beside `mainBeforeLoader`.
+ */
+const expectAllClaimed = (page: Page): Promise<void> =>
+  expect
+    .poll(() => page.evaluate(() => Function.prototype.toString.call(window.fetch).includes('[native code]')), {
+      message: 'the loader asked for every module fetched early',
+    })
+    .toBe(true)
+
 test('the fixture Tool page downloads each module once, the main one before the loader arrives', async ({ page }) => {
   await serveFixture(page)
 
@@ -106,6 +130,7 @@ test('the fixture Tool page downloads each module once, the main one before the 
 
   expect(main, 'the main module was requested').not.toBe('')
   expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
+  await expectAllClaimed(page)
   expect(counts()).toEqual(onceEach(counts()))
 })
 
@@ -152,17 +177,42 @@ test('a second download of a module is counted', async ({ page }) => {
   expect(counts()[main]).toBe(2)
 })
 
+/** What a ported Tool's page must do, on the page `download` loaded and what it saw. */
+const judgeToolPage = async (
+  page: Page,
+  key: string,
+  { counts, mainBeforeLoader }: Awaited<ReturnType<typeof download>>,
+) => {
+  const entry = entryOf(key)
+  const ownModule = new RegExp(`/module_\\d+_${entry}-dxh`)
+  expect(
+    Object.keys(counts()).some((url) => ownModule.test(url)),
+    `${entry}'s module was requested`,
+  ).toBe(true)
+  expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
+  await expectAllClaimed(page)
+  expect(counts()).toEqual(onceEach(counts()))
+}
+
+// The case a count cannot see: a Tool module fetched early and never used is requested once, too.
+// The app has no such module, so no loader asks for it.
+test("a Tool module fetched early that the loader never asks for fails a ported Tool's checks", async ({ page }) => {
+  const unasked = `/assets/module_9999_${entryOf(FIXTURE)}-dxh0.wasm`
+  await serveFixture(page, unasked)
+
+  const seen = await download(page, FIXTURE_PATH, () =>
+    page.route(
+      (url) => url.pathname === unasked,
+      (route) => route.fulfill({ body: '', contentType: 'application/wasm' }),
+    ),
+  )
+
+  expect(seen.counts()[unasked], 'the page fetched it early').toBe(1)
+  await expect(judgeToolPage(page, FIXTURE, seen)).rejects.toThrow('the loader asked for every module fetched early')
+})
+
 for (const key of PORTED) {
   test(`${key} downloads each module once, the main one before the loader arrives`, async ({ page }) => {
-    const { counts, mainBeforeLoader } = await download(page, `/tools/${key}/`)
-
-    const entry = `${key.replace(/(^|-)([a-z0-9])/g, (_, __, first: string) => first.toUpperCase())}Entry`
-    const ownModule = new RegExp(`/module_\\d+_${entry}-dxh`)
-    expect(
-      Object.keys(counts()).some((url) => ownModule.test(url)),
-      `${entry}'s module was requested`,
-    ).toBe(true)
-    expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
-    expect(counts()).toEqual(onceEach(counts()))
+    await judgeToolPage(page, key, await download(page, `/tools/${key}/`))
   })
 }
