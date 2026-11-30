@@ -92,7 +92,7 @@ fn a_dismissed_dialog_clears_the_input_once_after_its_exit() {
     dom.rebuild_in_place();
     settle(&mut dom);
 
-    browser.press_trigger(&dom);
+    browser.press_first_trigger(&dom);
     settle(&mut dom);
     browser.dialog_mounted(&dom);
     settle(&mut dom);
