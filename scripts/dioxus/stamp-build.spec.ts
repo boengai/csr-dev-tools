@@ -77,6 +77,9 @@ describe('a Tool page', () => {
 
   it('refuses a key that tool-routes.ts does not know', () => {
     expect(() => stampBuild(dist, ['no-such-tool'])).toThrow('no-such-tool is not a Tool in tool-routes.ts')
+    // Nothing is written, the split loader included, so the build is as dx left it.
+    expect(page('assets/app-dxh2.js')).toBe(DX_MAKE_LOAD)
+    expect(page('index.html')).toBe(DX_PAGE)
   })
 })
 

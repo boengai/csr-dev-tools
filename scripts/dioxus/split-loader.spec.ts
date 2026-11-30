@@ -70,6 +70,18 @@ describe('reportFailedLoads', () => {
     expect(patched).toContain('try{!q&&a$!==void 0')
   })
 
+  it("calls back even when the catch's error is named as the loader's own names", async () => {
+    // A minifier may reuse any outer name the catch does not read: the module's initSync (n),
+    // the loaded flag (r), the callback index (u) or its data (o).
+    for (const name of ['n', 'r', 'u', 'o']) {
+      const shadowing = MAKE_LOAD.replace(
+        'catch(m){console.error("Failed to load wasm-split module",m,',
+        `catch(${name}){console.error("Failed to load wasm-split module",${name},`,
+      )
+      expect(await loadFailing(reportFailedLoads(shadowing)), name).toEqual([{ data: 'data', index: 7, loaded: false }])
+    }
+  })
+
   it('refuses a loader it does not know, rather than ship it unpatched', () => {
     const changed = MAKE_LOAD.replace('await fetch(i)', 'await fetch(i,{cache:"no-store"})')
     expect(() => reportFailedLoads(changed)).toThrow("dx's split loader is not the one this patch knows")

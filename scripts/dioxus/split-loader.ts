@@ -19,14 +19,22 @@ const NAME = String.raw`[\w$]+`
 
 // `let alreadyLoaded = false; return async (callbackIndex, callbackData) => { ... (initIt ||
 // globalThis.__wasm_split_main_initSync) ... } catch (e) { console.error(MESSAGE, e, url, deps,
-// fusedImports); return }`, up to that `return`.
+// fusedImports); return }`. The groups: the code up to the `catch`, alreadyLoaded, callbackIndex,
+// callbackData, initIt, the catch's error, and the three names it logs after the error.
 const LOADER = new RegExp(
   String.raw`(let (${NAME})=!1;return async\((${NAME}),(${NAME})\)=>\{` +
     String.raw`if\(await Promise\.all\(${NAME}\.map\(${NAME}=>${NAME}\(\)\)\),!\2\)` +
     String.raw`try\{let ${NAME}=await fetch\(${NAME}\),${NAME}=\((${NAME})\|\|globalThis\.__wasm_split_main_initSync\)\(void 0,void 0\)` +
-    String.raw`[\s\S]*?\}catch\(${NAME}\)\{console\.error\("${MESSAGE}",(?:${NAME},){3}${NAME}\);)return\}`,
+    String.raw`[\s\S]*?\})catch\((${NAME})\)\{console\.error\("${MESSAGE}",\6,((?:${NAME},){2}${NAME})\);return\}`,
   'g',
 )
+
+/**
+ * A name for the catch's error that hides none of `read`, the names the patched catch reads. A
+ * minifier may give the error any outer name the original catch does not read, initIt's say.
+ */
+const errorName = (error: string, read: ReadonlyArray<string>): string =>
+  read.includes(error) ? errorName(`${error}$`, read) : error
 
 // A loader this has already patched: its `catch` reports, then returns.
 const PATCHED = new RegExp(
@@ -44,12 +52,16 @@ export const reportFailedLoads = (script: string): string => {
   let patched = 0
   const result = script.replace(
     LOADER,
-    (_, head: string, loaded: string, index: string, data: string, initIt: string) => {
+    (_, head: string, loaded: string, index: string, data: string, initIt: string, thrown: string, logged: string) => {
       patched += 1
+      const error = errorName(thrown, [loaded, index, data, initIt, ...logged.split(',')])
       // The main module is instantiated by now, so initSync returns its exports. A module that
       // loaded has called back already, and its callback must not run twice: it frees its data.
       const initSync = `(${initIt}||globalThis.__wasm_split_main_initSync)(void 0,void 0)`
-      return `${head}try{!${loaded}&&${index}!==void 0&&${initSync}.__indirect_function_table.get(${index})(${data},!1)}catch{}return}`
+      return (
+        `${head}catch(${error}){console.error("${MESSAGE}",${error},${logged});` +
+        `try{!${loaded}&&${index}!==void 0&&${initSync}.__indirect_function_table.get(${index})(${data},!1)}catch{}return}`
+      )
     },
   )
   if (patched !== found) {
