@@ -47,11 +47,14 @@ pub fn md_to_typst(md: &str) -> String {
             Event::Start(Tag::Paragraph) => {}
             Event::End(TagEnd::Paragraph) => out.push_str("\n\n"),
 
-            Event::Start(Tag::Emphasis) => out.push('_'),
-            Event::End(TagEnd::Emphasis) => out.push('_'),
+            // Function calls, not `_`/`*` markup: Typst only closes those
+            // at a word boundary, so `*API*s` would leave the strong text
+            // unclosed and fail the document.
+            Event::Start(Tag::Emphasis) => out.push_str("#emph["),
+            Event::End(TagEnd::Emphasis) => out.push(']'),
 
-            Event::Start(Tag::Strong) => out.push('*'),
-            Event::End(TagEnd::Strong) => out.push('*'),
+            Event::Start(Tag::Strong) => out.push_str("#strong["),
+            Event::End(TagEnd::Strong) => out.push(']'),
 
             Event::Code(s) => {
                 out.push_str("#raw(");
@@ -87,6 +90,11 @@ pub fn md_to_typst(md: &str) -> String {
             }
 
             Event::Start(Tag::List(start)) => {
+                // A nested list in a tight item follows the item text with
+                // no paragraph end; it must start on a line of its own.
+                if !list_stack.is_empty() && !out.ends_with('\n') {
+                    out.push('\n');
+                }
                 list_stack.push(match start {
                     Some(_) => ListKind::Ordered,
                     None => ListKind::Bullet,
@@ -94,7 +102,10 @@ pub fn md_to_typst(md: &str) -> String {
             }
             Event::End(TagEnd::List(_)) => {
                 list_stack.pop();
-                out.push('\n');
+                // The enclosing item ends the line itself.
+                if list_stack.is_empty() {
+                    out.push('\n');
+                }
             }
             Event::Start(Tag::Item) => {
                 let marker = match list_stack.last() {
@@ -102,13 +113,15 @@ pub fn md_to_typst(md: &str) -> String {
                     Some(ListKind::Ordered) => "+ ",
                     None => "- ",
                 };
+                // Typst nests a list by indenting its markers.
+                out.push_str(&"  ".repeat(list_stack.len().saturating_sub(1)));
                 out.push_str(marker);
             }
             Event::End(TagEnd::Item) => out.push('\n'),
 
             Event::Start(Tag::Link { link_type, dest_url, .. }) => {
                 // A dropped link still wraps its label in a content block, so
-                // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
+                // markup inside it stays bounded by the link text.
                 match link_target(link_type, &dest_url) {
                     Some(target) => {
                         out.push_str("#link(");
@@ -301,8 +314,34 @@ mod tests {
     #[test]
     fn bold_and_italic() {
         let out = md_to_typst("**bold** and *italic*");
-        assert!(out.contains("*bold*"));
-        assert!(out.contains("_italic_"));
+        assert!(out.contains("#strong[bold]"), "got: {out}");
+        assert!(out.contains("#emph[italic]"), "got: {out}");
+    }
+
+    #[test]
+    fn strong_and_emphasis_ending_inside_a_word_compile() {
+        // Typst only closes `*`/`_` markup at a word boundary, so `*API*s`
+        // left the strong text unclosed and failed the whole document (#350).
+        compiles("**API**s, *it*x, __a__b and _c_d").unwrap();
+        let out = md_to_typst("**API**s");
+        assert!(out.contains("#strong[API]s"), "got: {out}");
+    }
+
+    #[test]
+    fn nested_list_starts_on_its_own_line() {
+        // A tight item has no paragraph end, so the nested list used to run
+        // into the parent text: `- parent- child` (#350).
+        let out = md_to_typst("- parent
+  - child
+- next");
+        assert!(out.contains("- parent
+  - child
+"), "got: {out}");
+        assert!(out.contains("- next"), "got: {out}");
+        compiles("- parent
+  - child
+    1. deep
+- next").unwrap();
     }
 
     #[test]
@@ -565,11 +604,11 @@ mod tests {
 
     #[test]
     fn dropped_link_label_keeps_its_content_block() {
-        // Without a block around the label, `*API*s` leaves the closing `*`
-        // between letters and Typst rejects the unclosed strong delimiter.
+        // The label stays in a content block, so whatever markup it holds
+        // ends with the link text.
         compiles("[**API**](#api)s and [_it_](page.html)x").unwrap();
         let out = md_to_typst("[**API**](#api)s");
-        assert!(out.contains("#[*API*]s"), "got: {out}");
+        assert!(out.contains("#[#strong[API]]s"), "got: {out}");
     }
 
     // ---- Syntax highlighting must terminate (#350) ----
