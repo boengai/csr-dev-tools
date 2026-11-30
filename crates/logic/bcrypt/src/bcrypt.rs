@@ -56,9 +56,21 @@ pub(crate) fn bcrypt_base64_decode(encoded: &str) -> Vec<u8> {
     let mut i = 0;
     while i < n {
         let c0 = table[bytes[i] as usize] as u32;
-        let c1 = if i + 1 < n { table[bytes[i + 1] as usize] as u32 } else { 0 };
-        let c2 = if i + 2 < n { table[bytes[i + 2] as usize] as u32 } else { 0 };
-        let c3 = if i + 3 < n { table[bytes[i + 3] as usize] as u32 } else { 0 };
+        let c1 = if i + 1 < n {
+            table[bytes[i + 1] as usize] as u32
+        } else {
+            0
+        };
+        let c2 = if i + 2 < n {
+            table[bytes[i + 2] as usize] as u32
+        } else {
+            0
+        };
+        let c3 = if i + 3 < n {
+            table[bytes[i + 3] as usize] as u32
+        } else {
+            0
+        };
 
         // Reverse MSB-first: reconstruct bytes from 6-bit values
         let b0 = (c0 << 2) | (c1 >> 4);
@@ -96,7 +108,8 @@ pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> Stri
     for _ in 0..64 {
         // Encrypt each of the 3 pairs
         for pair in 0..3 {
-            (ctext[pair * 2], ctext[pair * 2 + 1]) = bf.encrypt(ctext[pair * 2], ctext[pair * 2 + 1]);
+            (ctext[pair * 2], ctext[pair * 2 + 1]) =
+                bf.encrypt(ctext[pair * 2], ctext[pair * 2 + 1]);
         }
     }
 
@@ -108,7 +121,7 @@ pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> Stri
     hash_bytes.truncate(23);
 
     // Encode salt and hash using bcrypt base64
-    let salt_encoded = bcrypt_base64_encode(salt);   // 22 chars
+    let salt_encoded = bcrypt_base64_encode(salt); // 22 chars
     let hash_encoded = bcrypt_base64_encode(&hash_bytes); // 31 chars
 
     // Format: $2b$XX$<22-char-salt><31-char-hash>
@@ -201,22 +214,38 @@ mod tests {
     fn hash_produces_valid_format() {
         let salt = [0u8; 16];
         let hash = hash_password(b"password", 4, &salt);
-        assert!(hash.starts_with("$2b$04$"), "hash should start with $2b$04$, got: {}", hash);
-        assert_eq!(hash.len(), 60, "hash should be 60 chars, got: {} ({})", hash.len(), hash);
+        assert!(
+            hash.starts_with("$2b$04$"),
+            "hash should start with $2b$04$, got: {}",
+            hash
+        );
+        assert_eq!(
+            hash.len(),
+            60,
+            "hash should be 60 chars, got: {} ({})",
+            hash.len(),
+            hash
+        );
     }
 
     #[test]
     fn hash_and_verify_correct_password() {
         let salt = [1u8, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
         let hash = hash_password(b"correcthorsebatterystaple", 4, &salt);
-        assert!(verify(b"correcthorsebatterystaple", &hash), "correct password should verify");
+        assert!(
+            verify(b"correcthorsebatterystaple", &hash),
+            "correct password should verify"
+        );
     }
 
     #[test]
     fn verify_wrong_password_fails() {
         let salt = [1u8, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
         let hash = hash_password(b"correcthorsebatterystaple", 4, &salt);
-        assert!(!verify(b"wrongpassword", &hash), "wrong password should not verify");
+        assert!(
+            !verify(b"wrongpassword", &hash),
+            "wrong password should not verify"
+        );
     }
 
     #[test]
@@ -249,12 +278,21 @@ mod tests {
     #[test]
     fn verify_accepts_2a_and_2y_hashes() {
         let known_2a = "$2a$06$DCq7YPn5Rq63x1Lad4cll.TV4S6ytwfsfvkgY8jIucDrjc8deX1s.";
-        assert!(verify(b"", known_2a), "$2a$ hash with correct password should verify");
-        assert!(!verify(b"wrong", known_2a), "$2a$ hash with wrong password should not verify");
+        assert!(
+            verify(b"", known_2a),
+            "$2a$ hash with correct password should verify"
+        );
+        assert!(
+            !verify(b"wrong", known_2a),
+            "$2a$ hash with wrong password should not verify"
+        );
 
         // Manufacture a $2y$ variant of the same hash (same algorithm, different tag).
         let known_2y = format!("$2y${}", &known_2a[4..]);
-        assert!(verify(b"", &known_2y), "$2y$ hash with correct password should verify");
+        assert!(
+            verify(b"", &known_2y),
+            "$2y$ hash with correct password should verify"
+        );
     }
 
     /// Test against known bcrypt test vectors.
@@ -270,8 +308,13 @@ mod tests {
         let our_hash = hash_password(b"", 6, &salt);
         eprintln!("our hash:    {}", our_hash);
         eprintln!("known hash:  {}", known_hash);
-        assert_eq!(our_hash[7..], known_hash[7..],
-            "hash mismatch:\n  our:   {}\n  known: {}", our_hash, known_hash);
+        assert_eq!(
+            our_hash[7..],
+            known_hash[7..],
+            "hash mismatch:\n  our:   {}\n  known: {}",
+            our_hash,
+            known_hash
+        );
     }
 
     /// Test vector: password="a", cost=6
@@ -285,7 +328,12 @@ mod tests {
         let our_hash = hash_password(b"a", 6, &salt);
         eprintln!("our hash:    {}", our_hash);
         eprintln!("known hash:  {}", known_hash);
-        assert_eq!(our_hash[7..], known_hash[7..],
-            "hash mismatch:\n  our:   {}\n  known: {}", our_hash, known_hash);
+        assert_eq!(
+            our_hash[7..],
+            known_hash[7..],
+            "hash mismatch:\n  our:   {}\n  known: {}",
+            our_hash,
+            known_hash
+        );
     }
 }

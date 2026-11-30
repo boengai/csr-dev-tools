@@ -8,7 +8,11 @@ pub fn hash_password(password: &str, rounds: u32) -> Result<String, JsError> {
     let cost = logic_bcrypt::Cost::new(rounds).map_err(|e| JsError::new(&e.to_string()))?;
     let mut salt = [0u8; 16];
     getrandom::fill(&mut salt).map_err(|e| JsError::new(&format!("RNG error: {e}")))?;
-    Ok(logic_bcrypt::hash_password(password.as_bytes(), cost, &salt))
+    Ok(logic_bcrypt::hash_password(
+        password.as_bytes(),
+        cost,
+        &salt,
+    ))
 }
 
 /// Verify a password against a bcrypt hash string.

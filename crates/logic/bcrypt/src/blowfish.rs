@@ -416,7 +416,10 @@ mod tests {
         let bf = Blowfish::new();
         let (l, r) = bf.encrypt(0, 0);
         // Encrypting zeros should not produce zeros with initialized state
-        assert!(l != 0 || r != 0, "encrypt(0,0) should produce non-zero output");
+        assert!(
+            l != 0 || r != 0,
+            "encrypt(0,0) should produce non-zero output"
+        );
     }
 
     #[test]

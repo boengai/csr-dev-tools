@@ -51,8 +51,15 @@ fn accepts_versions_2a_2b_and_2y_only() {
 #[test]
 fn refuses_a_hash_with_any_one_character_changed() {
     for at in 0..HASH.len() {
-        let to = if HASH.as_bytes()[at] == b'.' { b'/' } else { b'.' };
-        assert!(!verify_password(b"password", &with_char(at, to)), "position {at}");
+        let to = if HASH.as_bytes()[at] == b'.' {
+            b'/'
+        } else {
+            b'.'
+        };
+        assert!(
+            !verify_password(b"password", &with_char(at, to)),
+            "position {at}"
+        );
     }
 }
 
@@ -63,7 +70,10 @@ fn refuses_a_hash_with_two_neighbours_swapped() {
     let mut bytes = HASH.as_bytes().to_vec();
     bytes.swap(40, 41);
 
-    assert!(!verify_password(b"password", &String::from_utf8(bytes).unwrap()));
+    assert!(!verify_password(
+        b"password",
+        &String::from_utf8(bytes).unwrap()
+    ));
 }
 
 /// The 22nd salt character holds two bits of the salt. The hash is compared
@@ -78,7 +88,10 @@ fn refuses_a_salt_whose_last_character_has_spare_bits_set() {
 #[test]
 fn refuses_a_salt_character_outside_the_alphabet() {
     for at in [7, 18, 28] {
-        assert!(!verify_password(b"password", &with_char(at, b'!')), "position {at}");
+        assert!(
+            !verify_password(b"password", &with_char(at, b'!')),
+            "position {at}"
+        );
     }
 }
 
@@ -119,6 +132,9 @@ fn reads_cost_68_as_cost_4() {
 #[test]
 fn refuses_a_cost_that_is_not_a_number() {
     for cost in ["$4 $", "$-4$", "$ab$"] {
-        assert!(!verify_password(b"password", &HASH.replace("$04$", cost)), "{cost}");
+        assert!(
+            !verify_password(b"password", &HASH.replace("$04$", cost)),
+            "{cost}"
+        );
     }
 }

@@ -20,7 +20,11 @@ fn assert_reproduces(vectors: &[Vector]) {
             hash_password(vector.password, cost, &vector.salt),
             format!("$2b${}", &vector.hash[4..]),
         );
-        assert!(verify_password(vector.password, vector.hash), "{}", vector.hash);
+        assert!(
+            verify_password(vector.password, vector.hash),
+            "{}",
+            vector.hash
+        );
         let mut wrong = vector.password.to_vec();
         wrong.insert(0, b'x');
         assert!(!verify_password(&wrong, vector.hash), "{}", vector.hash);
