@@ -37,30 +37,34 @@ pub(crate) fn Tool(slug: String) -> Element {
 fn ToolPage(tool: ToolKey, children: Element) -> Element {
     use_effect(use_reactive!(|tool| apply(&tool_head(tool.tool()))));
     let navigator = use_navigator();
-    // The Tool's frame registers the reset it would run as its dialog closed;
-    // the close dot runs it before going home, so closing is still "done".
-    let mut reset = use_signal(|| None::<EventHandler<()>>);
-    let register_reset = use_callback(move |handler| reset.set(handler));
-    let close = move |()| {
-        if let Some(reset) = reset() {
-            reset.call(());
-        }
-        navigator.push(Route::Home {});
-    };
-    // A Tool that fails to load takes the page, as the failed import does on
-    // `main`. The boundary goes with the page, and is keyed by the Tool, so
-    // leaving for any other page recovers.
     rsx! {
-        ErrorBoundary {
-            key: "{tool.as_str()}",
-            handle_error: |errors| rsx! {
-                Crash { errors }
-            },
+        PageBoundary { tool,
             PageCard {
                 title: tool.tool().name,
-                register_reset,
-                on_close: close,
+                on_close: move |()| {
+                    navigator.push(Route::Home {});
+                },
                 {children}
+            }
+        }
+    }
+}
+
+/// A Tool that fails to load takes the page, as the failed import does on
+/// `main`, until the user leaves it: for home, or straight for another Tool's
+/// page, since `main`'s router resets its error boundary on every navigation.
+#[component]
+pub(crate) fn PageBoundary(tool: ToolKey, children: Element) -> Element {
+    // Keyed in a list of one: Dioxus compares keys among siblings only, never
+    // on a component's root, so a root boundary would outlive the Tool.
+    rsx! {
+        for tool in [tool] {
+            ErrorBoundary {
+                key: "{tool.as_str()}",
+                handle_error: |errors| rsx! {
+                    Crash { errors }
+                },
+                {children.clone()}
             }
         }
     }
@@ -69,13 +73,18 @@ fn ToolPage(tool: ToolKey, children: Element) -> Element {
 /// The card that holds the Tool's name, with the flying saucer in its place
 /// until the Tool's module has loaded. The Tool sees the page presentation.
 #[component]
-pub(crate) fn PageCard(
-    title: String,
-    register_reset: Callback<Option<EventHandler<()>>>,
-    on_close: EventHandler<()>,
-    children: Element,
-) -> Element {
+pub(crate) fn PageCard(title: String, on_close: EventHandler<()>, children: Element) -> Element {
+    // The Tool's frame registers the reset it would run as its dialog closed;
+    // the close dot runs it before leaving, so closing is still "done".
+    let mut reset = use_signal(|| None::<EventHandler<()>>);
+    let register_reset = use_callback(move |handler| reset.set(handler));
     use_context_provider(|| ToolPresentation::Page { register_reset });
+    let on_close = move |()| {
+        if let Some(reset) = reset() {
+            reset.call(());
+        }
+        on_close.call(());
+    };
     rsx! {
         div { class: "flex min-h-0 grow flex-col p-2 pb-[calc(0.5rem+var(--safe-area-inset-bottom))] tablet:p-4",
             SuspenseBoundary {
@@ -151,13 +160,14 @@ mod tests {
 
 #[cfg(test)]
 mod page_card_tests {
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use dioxus::prelude::*;
     use ui::frame::presentation::{ToolPresentation, use_tool_presentation};
 
     use super::PageCard;
+    use crate::test_dom::click::click;
     use crate::test_dom::{Dom, ROOT};
 
     /// Whether the Tool saw the page presentation.
@@ -198,7 +208,6 @@ mod page_card_tests {
             rsx! {
                 PageCard {
                     title: "URL Parser",
-                    register_reset: move |_| {},
                     on_close: move |()| {},
                     LoadedTool {}
                 }
@@ -219,7 +228,6 @@ mod page_card_tests {
             rsx! {
                 PageCard {
                     title: "URL Parser",
-                    register_reset: move |_| {},
                     on_close: move |()| {},
                     LoadingTool {}
                 }
@@ -231,5 +239,111 @@ mod page_card_tests {
             dom.attribute(saucer, "src"),
             Some("https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.gif")
         );
+    }
+
+    /// Registers a reset as a Tool's frame does, which logs its runs.
+    #[component]
+    fn ResettingTool() -> Element {
+        let log = use_context::<Log>();
+        let presentation = use_tool_presentation();
+        use_effect(move || {
+            if let ToolPresentation::Page { register_reset } = presentation {
+                let log = log.clone();
+                register_reset.call(Some(EventHandler::new(move |()| {
+                    log.0.borrow_mut().push("reset");
+                })));
+            }
+        });
+        rsx! { "the tool" }
+    }
+
+    /// What ran, in order.
+    #[derive(Clone, Default)]
+    struct Log(Rc<RefCell<Vec<&'static str>>>);
+
+    /// As on `main`, closing runs the Tool's reset and then leaves.
+    #[test]
+    fn the_close_dot_runs_the_registered_reset_then_closes() {
+        let log = Log::default();
+        let mut vdom = VirtualDom::new(|| {
+            let log = use_context::<Log>();
+            rsx! {
+                PageCard {
+                    title: "URL Parser",
+                    on_close: move |()| log.0.borrow_mut().push("close"),
+                    ResettingTool {}
+                }
+            }
+        })
+        .with_root_context(log.clone());
+        let mut dom = Dom::new();
+        vdom.rebuild(&mut dom);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+        assert!(log.0.borrow().is_empty());
+        let close = dom.button(ROOT, "Close").unwrap();
+        click(&vdom, &dom, close);
+        vdom.render_immediate(&mut dom);
+        assert_eq!(*log.0.borrow(), ["reset", "close"]);
+    }
+}
+
+#[cfg(test)]
+mod page_boundary_tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use dioxus::core::CapturedError;
+    use dioxus::prelude::*;
+    use registry::ToolKey;
+
+    use super::PageBoundary;
+    use crate::test_dom::{Dom, ROOT};
+
+    /// The Tool the page shows; the test changes it between renders.
+    #[derive(Clone)]
+    struct Showing(Rc<Cell<ToolKey>>);
+
+    /// The hash generator fails to load; any other Tool loads.
+    #[component]
+    fn Part(tool: ToolKey) -> Element {
+        if tool == ToolKey::HashGenerator {
+            Err(CapturedError::from_display(
+                "Failed to load wasm-split module",
+            ))?;
+        }
+        rsx! { "the tool" }
+    }
+
+    /// As on `main`, where the router resets its error boundary on every
+    /// navigation: going straight from a crashed Tool's page to another
+    /// Tool's shows the other Tool, not the first one's crash.
+    #[test]
+    fn another_tools_page_clears_the_crash() {
+        let showing = Showing(Rc::new(Cell::new(ToolKey::HashGenerator)));
+        let mut vdom = VirtualDom::new(|| {
+            let tool = use_context::<Showing>().0.get();
+            rsx! {
+                PageBoundary { tool,
+                    Part { tool }
+                }
+            }
+        })
+        .with_root_context(showing.clone());
+        let mut dom = Dom::new();
+        vdom.rebuild(&mut dom);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+        assert_eq!(dom.count_text(ROOT, "Something went wrong!"), 1);
+
+        showing.0.set(ToolKey::UuidGenerator);
+        vdom.mark_dirty(ScopeId::APP);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+        assert_eq!(dom.count_text(ROOT, "Something went wrong!"), 0);
+        assert_eq!(dom.count_text(ROOT, "the tool"), 1);
     }
 }
