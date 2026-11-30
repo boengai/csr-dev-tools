@@ -81,6 +81,8 @@ expect_failure bad-rows.ts 5 \
   'text-case-converter: grep has the flags `i`' \
   'word-counter: names no spec file in testMatch' \
   'word-counter: needs a RegExp as its grep'
+expect_failure backreference.ts 1 \
+  'word-counter: grep has a backreference'
 
 check not-an-object.ts
 if [[ $status -eq 0 ]] || ! grep -qF 'JOURNEYS must be exported as an object literal' <<<"$output"; then

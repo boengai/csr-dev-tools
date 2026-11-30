@@ -67,7 +67,7 @@ const entries = journeys.properties.map((property) => {
 
 const { JOURNEYS } = await import(pathToFileURL(path).href)
 const rows = Object.entries(JOURNEYS).map(([tool, row]) => ({
-  grep: row.grep instanceof RegExp ? { flags: row.grep.flags } : null,
+  grep: row.grep instanceof RegExp ? { flags: row.grep.flags, source: row.grep.source } : null,
   testMatch: row.testMatch ?? [],
   tool,
 }))

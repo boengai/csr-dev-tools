@@ -34,6 +34,7 @@ pub struct Row {
 
 #[derive(Clone, Debug)]
 pub struct Grep {
+    pub source: String,
     pub flags: String,
 }
 
@@ -90,6 +91,7 @@ fn row(value: &Value) -> Result<Row, String> {
     let grep = match &value["grep"] {
         Value::Null => None,
         grep => Some(Grep {
+            source: string(&grep["source"], "a grep's source")?,
             flags: string(&grep["flags"], "a grep's flags")?,
         }),
     };
@@ -205,8 +207,21 @@ fn check_entries_are_the_rows(filter: &SpecFilter) -> Vec<Finding> {
     added.chain(removed).collect()
 }
 
-/// A row picks at least one journey file, and its grep survives the combining
-/// (`e2e/parity/dioxus-journeys.ts`), which keeps only its source.
+/// Whether a pattern holds `\1` to `\9`, or `\k`. It reads escape by escape, so
+/// that the `1` after an escaped backslash is only a `1`.
+fn has_backreference(source: &str) -> bool {
+    let mut chars = source.chars();
+    while let Some(char) = chars.next() {
+        if char == '\\' && matches!(chars.next(), Some('1'..='9' | 'k')) {
+            return true;
+        }
+    }
+    false
+}
+
+/// A row picks at least one journey file, and its grep means the same once
+/// combined (`e2e/parity/dioxus-journeys.ts`): the source alone is kept, beside
+/// the other lines' groups.
 fn check_row(row: &Row, journey_files: &BTreeSet<String>) -> Vec<Finding> {
     let mut messages: Vec<String> = row
         .test_match
@@ -223,6 +238,10 @@ fn check_row(row: &Row, journey_files: &BTreeSet<String>) -> Vec<Finding> {
             "grep has the flags `{}`, which the combined filter drops: write the pattern without them",
             grep.flags
         )),
+        Some(grep) if has_backreference(&grep.source) => messages.push(
+            "grep has a backreference, which can point at another line's group once the lines are combined: write the pattern without one"
+                .to_owned(),
+        ),
         Some(_) => {}
     }
     messages

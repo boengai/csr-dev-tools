@@ -69,6 +69,7 @@ fn a_filter_the_reader_cannot_read_fails() {
         r#"{"rows":{},"entries":[],"outside":[]}"#,
         r#"{"rows":[{"tool":1,"testMatch":[],"grep":null}],"entries":[],"outside":[]}"#,
         r#"{"rows":[{"tool":"a","testMatch":[1],"grep":null}],"entries":[],"outside":[]}"#,
+        r#"{"rows":[{"tool":"a","testMatch":[],"grep":{"flags":""}}],"entries":[],"outside":[]}"#,
         r#"{"rows":[],"entries":[{"tool":"a","alone":true}],"outside":[]}"#,
         r#"{"rows":[],"entries":[]}"#,
         r#"{"rows":[],"entries":[],"outside":["1"]}"#,
@@ -211,6 +212,32 @@ fn each_line_has_a_grep_without_flags() {
             "[spec-filter] alpha: grep has the flags `i`, which the combined filter drops: write the pattern without them",
         ]
     );
+}
+
+/// Combining puts each line's pattern after the groups of the lines before it.
+#[test]
+fn a_grep_has_no_backreference() {
+    // As the pattern is written: a JSON string spells each backslash twice.
+    let report = |source: &str| {
+        let grep = format!(
+            r#"{{"source":"{}","flags":""}}"#,
+            source.replace('\\', r"\\")
+        );
+        row_report(r#"["a.spec.ts"]"#, &grep)
+    };
+    for source in [r"(a)\1", r"(a)(b)\9x", r"(?<n>a)\k<n>", r"(a)\\\1"] {
+        assert_eq!(
+            report(source),
+            vec![
+                "[spec-filter] alpha: grep has a backreference, which can point at another line's group once the lines are combined: write the pattern without one",
+            ],
+            "{source}"
+        );
+    }
+    // No backslash, other escapes, and a `1` or `k` after an escaped backslash.
+    for source in ["a1k", r"\d1\.k\0", r"a\\1", r"a\\k", r"(a)(?<n>b)"] {
+        assert_eq!(report(source), Vec::<String>::new(), "{source}");
+    }
 }
 
 /// What `journeys` never runs (`testIgnore`, `e2e/parity/config.ts`) is no
