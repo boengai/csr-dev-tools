@@ -8,7 +8,11 @@
 # such as an older base branch, has none to build. DIOXUS_ASSETS_BUILT=1 says
 # this checkout's are already built, as CI's are by the time it builds the
 # pull request's, so they are not built again; never set it for another
-# checkout. Its fixture is build-dioxus-fixture.sh.
+# checkout.
+# After dx, the checkout's own stamper (scripts/dioxus/stamp.ts) head-stamps
+# <out>: the Tool pages, the home page's head and _headers. A checkout without
+# one, such as an older base branch, is left as dx wrote it. It runs with Node
+# and the checkout's own files only. Its fixture is build-dioxus-fixture.sh.
 set -euo pipefail
 
 checkout="$(cd "$1" && pwd)"
@@ -24,3 +28,6 @@ fi
 rm -rf "$public" "$out"
 (cd "$checkout/crates/app" && dx build --release --platform web --package app --wasm-split)
 cp -R "$public" "$out"
+if [[ -f "$checkout/scripts/dioxus/stamp.ts" ]]; then
+  node "$checkout/scripts/dioxus/stamp.ts" "$out"
+fi

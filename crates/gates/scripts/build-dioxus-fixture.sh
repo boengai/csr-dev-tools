@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Proves when build-dioxus.sh builds the files asset!() names, over a stand-in
-# checkout, with a pnpm and a dx that only note how they were called. On its
+# Proves what build-dioxus.sh runs, over a stand-in checkout, with a pnpm and a
+# dx that only note how they were called. The files asset!() names: on its
 # own it installs the packages and builds them, so a local run, and the base
 # branch's worktree, need nothing first. With DIOXUS_ASSETS_BUILT=1, which CI
 # sets for the checkout it has already built them in, it runs no pnpm. A
-# checkout with no `dioxus:assets` script has none to build.
+# checkout with no `dioxus:assets` script has none to build. The stamper: a
+# checkout that has one runs it over the copied output, after dx; one that has
+# none, such as an older base branch, runs nothing; one that fails, fails the
+# build.
 # Usage: crates/gates/scripts/build-dioxus-fixture.sh
 set -uo pipefail
 
@@ -20,6 +23,7 @@ cat >"$scratch/bin/dx" <<'STUB'
 #!/usr/bin/env bash
 echo "dx $1" >>"$CALLS"
 mkdir -p "$CARGO_TARGET_DIR/dx/app/release/web/public"
+touch "$CARGO_TARGET_DIR/dx/app/release/web/public/index.html"
 STUB
 chmod +x "$scratch/bin/pnpm" "$scratch/bin/dx"
 
@@ -42,10 +46,26 @@ expect_calls() {
   fi
 }
 
-with='{"scripts":{"dioxus:assets":"true"}}'
+with='{"type":"module","scripts":{"dioxus:assets":"true"}}'
 expect_calls "on its own" "" "$with" "pnpm install --frozen-lockfile" "pnpm run dioxus:assets" "dx build"
 expect_calls "with the assets already built" 1 "$with" "dx build"
-expect_calls "on a checkout with no dioxus:assets" "" '{"scripts":{}}' "dx build"
+expect_calls "on a checkout with no dioxus:assets" "" '{"type":"module","scripts":{}}' "dx build"
 
-[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset files are built once, and still on its own."
+# A checkout with a stamper: it gets the output, once dx's page is in it.
+mkdir -p "$scratch/checkout/scripts/dioxus"
+cat >"$scratch/checkout/scripts/dioxus/stamp.ts" <<'STUB'
+import { appendFileSync, existsSync } from 'node:fs'
+const [out] = process.argv.slice(2)
+appendFileSync(process.env.CALLS, `stamp ${out} ${existsSync(`${out}/index.html`) ? 'built' : 'empty'}\n`)
+STUB
+expect_calls "on a checkout with a stamper" 1 '{"type":"module","scripts":{}}' "dx build" "stamp $scratch/out built"
+
+echo 'process.exit(1)' >"$scratch/checkout/scripts/dioxus/stamp.ts"
+if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" \
+  "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1; then
+  echo "::error::build-dioxus.sh passed although its stamper failed" >&2
+  missing=1
+fi
+
+[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset files are built once, and the stamper runs where there is one."
 exit $missing
