@@ -10,7 +10,7 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - Closed, it is not in the DOM.
 - A header holds the close dot, a button named "Close dialog" (tooltip
   "Close"), and the title, an `h2`. The body scrolls.
-- The close dot has `tabindex="0"`, as on `main`. Without it, Tab in WebKit
+- The close dot has `tabindex="0"`, as on `main`. Without it, Tab in `WebKit`
   passes the dot over.
 
 ## What is announced
