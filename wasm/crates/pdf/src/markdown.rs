@@ -29,8 +29,10 @@ pub fn md_to_typst(md: &str) -> String {
     opts.insert(Options::ENABLE_TASKLISTS);
     let parser = Parser::new_ext(md, opts);
 
-    let mut out = String::new();
-    let mut list_stack: Vec<ListKind> = vec![];
+    let mut out = Out::default();
+    // Item and block-quote nesting, innermost last: a paragraph directly in
+    // an item is what makes its list loose.
+    let mut parents: Vec<Parent> = vec![];
     let mut in_table_header = false;
     let mut code_block: Option<CodeBlock> = None;
     let mut in_image = false;
@@ -38,25 +40,32 @@ pub fn md_to_typst(md: &str) -> String {
     for event in parser {
         match event {
             Event::Start(Tag::Heading { level, .. }) => {
-                out.push('\n');
-                out.push_str(&"=".repeat(level as usize));
-                out.push(' ');
+                out.open_block(true);
+                out.put(&"=".repeat(level as usize));
+                out.put(" ");
             }
-            Event::End(TagEnd::Heading(_)) => out.push_str("\n\n"),
+            Event::End(TagEnd::Heading(_)) => out.end_line("\n\n"),
 
-            Event::Start(Tag::Paragraph) => {}
-            Event::End(TagEnd::Paragraph) => out.push_str("\n\n"),
+            Event::Start(Tag::Paragraph) => {
+                if parents.last() == Some(&Parent::Item) {
+                    out.mark_loose();
+                }
+            }
+            Event::End(TagEnd::Paragraph) => out.end_line("\n\n"),
 
-            Event::Start(Tag::Emphasis) => out.push('_'),
-            Event::End(TagEnd::Emphasis) => out.push('_'),
+            // Function calls, not `_`/`*` markup: Typst only closes those
+            // at a word boundary, so `*API*s` would leave the strong text
+            // unclosed and fail the document.
+            Event::Start(Tag::Emphasis) => out.put("#emph["),
+            Event::End(TagEnd::Emphasis) => out.put("]"),
 
-            Event::Start(Tag::Strong) => out.push('*'),
-            Event::End(TagEnd::Strong) => out.push('*'),
+            Event::Start(Tag::Strong) => out.put("#strong["),
+            Event::End(TagEnd::Strong) => out.put("]"),
 
             Event::Code(s) => {
-                out.push_str("#raw(");
-                out.push_str(&typst_str(&s));
-                out.push_str(", block: false)");
+                out.put("#raw(");
+                out.put(&typst_str(&s));
+                out.put(", block: false)");
             }
 
             Event::Start(Tag::CodeBlock(kind)) => {
@@ -75,58 +84,74 @@ pub fn md_to_typst(md: &str) -> String {
                     // pulldown-cmark keeps the trailing newline of the last
                     // line; a block-level raw renders it as an empty line.
                     let text = block.text.strip_suffix('\n').unwrap_or(&block.text);
-                    out.push_str("\n#raw(");
-                    out.push_str(&typst_str(text));
-                    out.push_str(", block: true");
+                    out.open_block(true);
+                    out.put("#raw(");
+                    out.put(&typst_str(text));
+                    out.put(", block: true");
                     if !block.lang.is_empty() {
-                        out.push_str(", lang: ");
-                        out.push_str(&typst_str(&block.lang));
+                        out.put(", lang: ");
+                        out.put(&typst_str(&block.lang));
                     }
-                    out.push_str(")\n\n");
+                    out.put(")");
+                    out.end_line("\n\n");
                 }
             }
 
             Event::Start(Tag::List(start)) => {
-                list_stack.push(match start {
+                let kind = match start {
                     Some(_) => ListKind::Ordered,
                     None => ListKind::Bullet,
-                });
-            }
-            Event::End(TagEnd::List(_)) => {
-                list_stack.pop();
-                out.push('\n');
-            }
-            Event::Start(Tag::Item) => {
-                let marker = match list_stack.last() {
-                    Some(ListKind::Bullet) => "- ",
-                    Some(ListKind::Ordered) => "+ ",
-                    None => "- ",
                 };
-                out.push_str(marker);
+                out.open_list(kind);
             }
-            Event::End(TagEnd::Item) => out.push('\n'),
+            Event::End(TagEnd::List(_)) => out.close_list(),
+            Event::Start(Tag::Item) => {
+                out.open_item();
+                parents.push(Parent::Item);
+            }
+            Event::End(TagEnd::Item) => {
+                parents.pop();
+                out.close_item();
+            }
 
             Event::Start(Tag::Link { link_type, dest_url, .. }) => {
                 // A dropped link still wraps its label in a content block, so
-                // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
+                // markup inside it stays bounded by the link text.
                 match link_target(link_type, &dest_url) {
                     Some(target) => {
-                        out.push_str("#link(");
-                        out.push_str(&typst_str(&target));
-                        out.push_str(")[");
+                        out.put("#link(");
+                        out.put(&typst_str(&target));
+                        out.put(")[");
                     }
-                    None => out.push_str("#["),
+                    None => out.put("#["),
                 }
             }
-            Event::End(TagEnd::Link) => out.push(']'),
+            Event::End(TagEnd::Link) => out.put("]"),
 
-            Event::Start(Tag::BlockQuote(_)) => out.push_str("#quote[\n"),
-            Event::End(TagEnd::BlockQuote(_)) => out.push_str("\n]\n\n"),
+            Event::Start(Tag::BlockQuote(_)) => {
+                out.open_block(false);
+                out.put("#quote[");
+                out.end_line("\n");
+                parents.push(Parent::Quote);
+            }
+            Event::End(TagEnd::BlockQuote(_)) => {
+                parents.pop();
+                out.end_line("\n");
+                out.put("]");
+                out.end_line("\n\n");
+            }
 
-            Event::Rule => out.push_str("\n#line(length: 100%)\n\n"),
+            Event::Rule => {
+                out.open_block(true);
+                out.put("#line(length: 100%)");
+                out.end_line("\n\n");
+            }
 
-            Event::SoftBreak => out.push(' '),
-            Event::HardBreak => out.push_str(" \\\n"),
+            Event::SoftBreak => out.put(" "),
+            Event::HardBreak => {
+                out.put(" \\");
+                out.end_line("\n");
+            }
 
             Event::Text(s) => {
                 if in_image {
@@ -134,7 +159,7 @@ pub fn md_to_typst(md: &str) -> String {
                 } else if let Some(block) = code_block.as_mut() {
                     block.text.push_str(&s);
                 } else {
-                    out.push_str(&escape_typst(&s));
+                    out.put(&escape_typst(&s));
                 }
             }
 
@@ -150,10 +175,13 @@ pub fn md_to_typst(md: &str) -> String {
 
             // GFM tables:
             Event::Start(Tag::Table(alignments)) => {
-                out.push_str(&format!("\n#table(columns: {},\n", alignments.len()));
+                out.open_block(true);
+                out.put(&format!("#table(columns: {},", alignments.len()));
+                out.end_line("\n");
             }
             Event::End(TagEnd::Table) => {
-                out.push_str(")\n\n");
+                out.put(")");
+                out.end_line("\n\n");
             }
             Event::Start(Tag::TableHead) => {
                 in_table_header = true;
@@ -164,16 +192,16 @@ pub fn md_to_typst(md: &str) -> String {
             Event::Start(Tag::TableRow) | Event::End(TagEnd::TableRow) => {}
             Event::Start(Tag::TableCell) => {
                 if in_table_header {
-                    out.push_str("[*");
+                    out.put("[*");
                 } else {
-                    out.push('[');
+                    out.put("[");
                 }
             }
             Event::End(TagEnd::TableCell) => {
                 if in_table_header {
-                    out.push_str("*], ");
+                    out.put("*], ");
                 } else {
-                    out.push_str("], ");
+                    out.put("], ");
                 }
             }
 
@@ -181,12 +209,151 @@ pub fn md_to_typst(md: &str) -> String {
         }
     }
 
-    out
+    out.buf
 }
 
 enum ListKind {
     Bullet,
     Ordered,
+}
+
+struct List {
+    kind: ListKind,
+    /// Markdown made this list loose, which pulldown-cmark shows by wrapping
+    /// the inline content of every item in a paragraph. An item with no
+    /// inline content (only a code block, say) shows nothing, so a list whose
+    /// items are all like that stays tight.
+    loose: bool,
+    /// Where each item closed so far ended, while the list still looked
+    /// tight, so a blank line can be put there once a later item shows it is
+    /// loose.
+    item_ends: Vec<usize>,
+}
+
+#[derive(PartialEq)]
+enum Parent {
+    Item,
+    Quote,
+}
+
+/// The Typst source being written, and the lists open at its end.
+///
+/// Typst nests a list by indenting its markers and ends a list item at the
+/// first line that is not indented past its marker. So every line of an
+/// item's content, whatever block or inline starts it, is indented to the
+/// item's depth; [`Out::put`] does that lazily, when something is written
+/// at the start of a line. Typst also makes a list wide when a blank line
+/// separates two of its items and tight otherwise, so the blank lines
+/// between items follow the Markdown list's looseness, not whatever blank
+/// line the last block of an item left behind.
+#[derive(Default)]
+struct Out {
+    buf: String,
+    lists: Vec<List>,
+    /// Where the newest item's marker ends: a block that starts right there
+    /// shares the marker's line.
+    marker_end: Option<usize>,
+}
+
+impl Out {
+    /// Write content, indenting it to the open item first if it starts a
+    /// line.
+    fn put(&mut self, s: &str) {
+        if !self.lists.is_empty() && self.buf.ends_with('\n') {
+            self.buf.push_str(&"  ".repeat(self.lists.len()));
+        }
+        self.buf.push_str(s);
+    }
+
+    /// End the current line (`"\n"`) or paragraph (`"\n\n"`).
+    fn end_line(&mut self, s: &str) {
+        self.buf.push_str(s);
+    }
+
+    /// Start a block on a line of its own, or on the marker's line when it
+    /// is the first thing in an item. Outside a list, `blank_before` keeps
+    /// the empty line some blocks have always started with.
+    fn open_block(&mut self, blank_before: bool) {
+        if self.lists.is_empty() {
+            if blank_before {
+                self.buf.push('\n');
+            }
+        } else if self.marker_end != Some(self.buf.len()) && !self.buf.ends_with('\n') {
+            self.buf.push('\n');
+        }
+    }
+
+    fn open_list(&mut self, kind: ListKind) {
+        // A nested list in a tight item follows the item text with no
+        // paragraph end; it must start on a line of its own.
+        if !self.lists.is_empty() && !self.buf.ends_with('\n') {
+            self.buf.push('\n');
+        }
+        self.lists.push(List { kind, loose: false, item_ends: vec![] });
+    }
+
+    fn close_list(&mut self) {
+        self.lists.pop();
+        // The enclosing item ends the line itself.
+        if self.lists.is_empty() {
+            self.buf.push('\n');
+        }
+    }
+
+    fn open_item(&mut self) {
+        let depth = self.lists.len();
+        let marker = match self.lists.last().map(|l| &l.kind) {
+            Some(ListKind::Ordered) => "+ ",
+            Some(ListKind::Bullet) | None => "- ",
+        };
+        self.buf.push_str(&"  ".repeat(depth.saturating_sub(1)));
+        self.buf.push_str(marker);
+        self.marker_end = Some(self.buf.len());
+    }
+
+    fn close_item(&mut self) {
+        // The item's last block, or a nested item that closed just before,
+        // may already have ended the line or left a blank one.
+        while self.buf.ends_with("\n\n") {
+            self.buf.pop();
+        }
+        if !self.buf.ends_with('\n') {
+            self.buf.push('\n');
+        }
+        let end = self.buf.len();
+        match self.lists.last_mut() {
+            Some(list) if list.loose => self.buf.push('\n'),
+            Some(list) => list.item_ends.push(end),
+            None => {}
+        }
+    }
+
+    /// The innermost list is loose: put a blank line after every item of it
+    /// closed so far, and after the ones still to close.
+    fn mark_loose(&mut self) {
+        let Some(list) = self.lists.last_mut() else { return };
+        if list.loose {
+            return;
+        }
+        list.loose = true;
+        let ends = std::mem::take(&mut list.item_ends);
+        let Some(&first) = ends.first() else { return };
+        // Rebuild everything after the first item once, rather than insert
+        // at each offset and shift the rest of the output every time.
+        let tail = self.buf.split_off(first);
+        self.buf.reserve(tail.len() + ends.len());
+        let mut from = first;
+        for &end in &ends {
+            self.buf.push_str(&tail[from - first..end - first]);
+            self.buf.push('\n');
+            from = end;
+        }
+        self.buf.push_str(&tail[from - first..]);
+        let shift = ends.len();
+        if let Some(m) = self.marker_end.as_mut() {
+            *m += shift;
+        }
+    }
 }
 
 struct CodeBlock {
@@ -301,8 +468,34 @@ mod tests {
     #[test]
     fn bold_and_italic() {
         let out = md_to_typst("**bold** and *italic*");
-        assert!(out.contains("*bold*"));
-        assert!(out.contains("_italic_"));
+        assert!(out.contains("#strong[bold]"), "got: {out}");
+        assert!(out.contains("#emph[italic]"), "got: {out}");
+    }
+
+    #[test]
+    fn strong_and_emphasis_ending_inside_a_word_compile() {
+        // Typst only closes `*`/`_` markup at a word boundary, so `*API*s`
+        // left the strong text unclosed and failed the whole document (#350).
+        compiles("**API**s, *it*x, __a__b and _c_d").unwrap();
+        let out = md_to_typst("**API**s");
+        assert!(out.contains("#strong[API]s"), "got: {out}");
+    }
+
+    #[test]
+    fn nested_list_starts_on_its_own_line() {
+        // A tight item has no paragraph end, so the nested list used to run
+        // into the parent text: `- parent- child` (#350).
+        let out = md_to_typst("- parent
+  - child
+- next");
+        assert!(out.contains("- parent
+  - child
+"), "got: {out}");
+        assert!(out.contains("- next"), "got: {out}");
+        compiles("- parent
+  - child
+    1. deep
+- next").unwrap();
     }
 
     #[test]
@@ -565,11 +758,105 @@ mod tests {
 
     #[test]
     fn dropped_link_label_keeps_its_content_block() {
-        // Without a block around the label, `*API*s` leaves the closing `*`
-        // between letters and Typst rejects the unclosed strong delimiter.
+        // The label stays in a content block, so whatever markup it holds
+        // ends with the link text.
         compiles("[**API**](#api)s and [_it_](page.html)x").unwrap();
         let out = md_to_typst("[**API**](#api)s");
-        assert!(out.contains("#[*API*]s"), "got: {out}");
+        assert!(out.contains("#[#strong[API]]s"), "got: {out}");
+    }
+
+    // ---- Syntax highlighting must terminate (#350) ----
+    // syntect 5.3.0 loops forever when two contexts `set` each other without
+    // consuming input. The JavaScript grammar does this on an expression
+    // followed by blanks and a `/*` comment to the end of the line, and every
+    // grammar that embeds JavaScript inherits it. A hang must fail the test,
+    // not stall the suite, so each document compiles on its own thread
+    // against one shared deadline.
+
+    const HIGHLIGHT_DEADLINE: std::time::Duration = std::time::Duration::from_secs(60);
+
+    fn assert_all_compile_in_time(cases: &[(&str, &str)]) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        for (i, (lang, body)) in cases.iter().enumerate() {
+            let md = format!("````{lang}\n{body}\n````");
+            let tx = tx.clone();
+            // A thread stuck in a loop is left running; the test process
+            // exits when the harness finishes.
+            std::thread::spawn(move || {
+                let _ = tx.send((i, compiles(&md)));
+            });
+        }
+        drop(tx);
+
+        let deadline = std::time::Instant::now() + HIGHLIGHT_DEADLINE;
+        let mut done = vec![false; cases.len()];
+        while done.iter().any(|d| !d) {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            match rx.recv_timeout(left) {
+                Ok((i, result)) => {
+                    done[i] = true;
+                    if let Err(e) = result {
+                        panic!("{:?} failed to compile: {e}", cases[i]);
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+        let hung: Vec<_> = cases
+            .iter()
+            .zip(&done)
+            .filter(|(_, d)| !**d)
+            .map(|(c, _)| c)
+            .collect();
+        assert!(hung.is_empty(), "still compiling after {HIGHLIGHT_DEADLINE:?}: {hung:?}");
+    }
+
+    #[test]
+    fn javascript_block_comment_after_expression_terminates() {
+        assert_all_compile_in_time(&[
+            ("js", "x = 1 /* c */"),
+            ("js", "a /* b */"),
+            ("js", "I /*"),
+            ("javascript", "x = 1 /*"),
+            ("js", "a /*\n*/"),
+            ("js", "  | { type: \"a\" }\n  /** x */"),
+        ]);
+    }
+
+    #[test]
+    fn javascript_comment_after_expression_is_still_highlighted() {
+        // Recovering from the loop skips a character; the comment after it
+        // must still come out as a comment, not as plain text. Run apart
+        // from the harness thread so a regression fails instead of hanging.
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let r = runs("```js\nx = 1 /* c */\n```");
+            let fill = |pred: &dyn Fn(&str) -> bool| {
+                r.iter().find(|run| pred(&run.text)).map(|run| run.fill.clone())
+            };
+            let _ = tx.send((
+                fill(&|t| t.trim_start().starts_with('x')),
+                fill(&|t| t.contains("/*")),
+                r.iter().map(|run| run.text.clone()).collect::<Vec<_>>(),
+            ));
+        });
+        let (code, comment, texts) = rx
+            .recv_timeout(HIGHLIGHT_DEADLINE)
+            .expect("still compiling after the deadline");
+        let (code, comment) = (code.expect("no x run"), comment.expect("no comment run"));
+        assert_ne!(code, comment, "comment drawn like code; runs: {texts:?}");
+    }
+
+    #[test]
+    fn javascript_embedded_in_other_languages_terminates() {
+        assert_all_compile_in_time(&[
+            ("html", "<script>\nx = 1 /* c */\n</script>"),
+            ("vue", "<script>\nx = 1 /* c */\n</script>"),
+            ("php", "<script>\nx = 1 /* c */\n</script>"),
+            ("markdown", "```js\nx = 1 /* c */\n```"),
+            ("js.erb", "x = 1 /* c */"),
+            ("qml", "x = 1 /* c */"),
+        ]);
     }
 
     #[test]
@@ -579,5 +866,354 @@ mod tests {
             out.contains("#link(\"mailto:help%23desk%3Fx@example.com\")"),
             "got: {out}"
         );
+    }
+
+    // ---- Nested list shape (#350) ----
+    // These lay the document out and read where each word lands, so they
+    // check what Typst draws, not just the markup we hand it. Each word in a
+    // case is unique, so its position identifies the block it belongs to.
+
+    /// A run of text as Typst placed it, in points from the page origin.
+    struct Run {
+        text: String,
+        x: f64,
+        y: f64,
+        fill: typst::visualize::Paint,
+    }
+
+    fn runs(md: &str) -> Vec<Run> {
+        fn walk(
+            frame: &typst::layout::Frame,
+            dx: f64,
+            dy: f64,
+            out: &mut Vec<Run>,
+        ) {
+            for (pos, item) in frame.items() {
+                let (x, y) = (dx + pos.x.to_pt(), dy + pos.y.to_pt());
+                match item {
+                    typst::layout::FrameItem::Group(group) => walk(
+                        &group.frame,
+                        x + group.transform.tx.to_pt(),
+                        y + group.transform.ty.to_pt(),
+                        out,
+                    ),
+                    typst::layout::FrameItem::Text(text) => {
+                        out.push(Run {
+                        text: text.text.to_string(),
+                        x,
+                        y,
+                        fill: text.fill.clone(),
+                    })
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let typst = md_to_typst(md);
+        let doc = crate::compile::layout(typst.clone())
+            .unwrap_or_else(|e| panic!("{e}\n--- typst source ---\n{typst}"));
+        assert_eq!(doc.pages.len(), 1, "typst source:\n{typst}");
+        let mut out = vec![];
+        walk(&doc.pages[0].frame, 0.0, 0.0, &mut out);
+        out
+    }
+
+    /// Where `word` starts. Panics unless exactly one run holds it.
+    fn at(runs: &[Run], word: &str) -> (f64, f64) {
+        let words = |r: &Run| -> Vec<String> {
+            r.text
+                .split_whitespace()
+                .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+                .collect()
+        };
+        let found: Vec<&Run> = runs.iter().filter(|r| words(r).iter().any(|w| w == word)).collect();
+        assert_eq!(
+            found.len(),
+            1,
+            "{word:?} in {:?}",
+            runs.iter().map(|r| &r.text).collect::<Vec<_>>()
+        );
+        // A run can hold several words of one line; measure from the run's
+        // start, which is where the first of them begins.
+        assert_eq!(words(found[0]).first().map(String::as_str), Some(word), "{word:?} is not first in {:?}", found[0].text);
+        (found[0].x, found[0].y)
+    }
+
+    /// One expectation about a case's layout.
+    enum Shape {
+        /// The second word's block is indented past the first's.
+        Inside(&'static str, &'static str),
+        /// Both words start at the same x: same item text, or an item's
+        /// continuation block lined up with its text.
+        Aligned(&'static str, &'static str),
+        /// The second word starts the next line with list-item leading,
+        /// as in a tight list.
+        TightAfter(&'static str, &'static str),
+        /// The second word follows with paragraph spacing, as in a loose
+        /// list.
+        LooseAfter(&'static str, &'static str),
+    }
+
+    const X_TOLERANCE: f64 = 0.5;
+
+    /// Line advance of a tight and of a loose list, measured, not assumed.
+    fn advances() -> (f64, f64) {
+        let gap = |md: &str| {
+            let r = runs(md);
+            at(&r, "qq").1 - at(&r, "pp").1
+        };
+        let tight = gap("- pp\n- qq");
+        let loose = gap("- pp\n\n- qq");
+        assert!(loose - tight > 2.0, "tight {tight}, loose {loose}");
+        (tight, loose)
+    }
+
+    fn assert_shape(md: &str, shapes: &[Shape]) {
+        let (tight, loose) = advances();
+        let r = runs(md);
+        let ctx = || format!("markdown:\n{md}\n--- typst ---\n{}", md_to_typst(md));
+        for shape in shapes {
+            match *shape {
+                Shape::Inside(outer, inner) => {
+                    let (a, b) = (at(&r, outer).0, at(&r, inner).0);
+                    assert!(b > a + X_TOLERANCE, "{inner} (x {b}) not inside {outer} (x {a})\n{}", ctx());
+                }
+                Shape::Aligned(first, second) => {
+                    let (a, b) = (at(&r, first).0, at(&r, second).0);
+                    assert!((a - b).abs() < X_TOLERANCE, "{second} (x {b}) not aligned with {first} (x {a})\n{}", ctx());
+                }
+                Shape::TightAfter(first, second) | Shape::LooseAfter(first, second) => {
+                    let want = if matches!(shape, Shape::TightAfter(..)) { tight } else { loose };
+                    let got = at(&r, second).1 - at(&r, first).1;
+                    assert!(
+                        (got - want).abs() < X_TOLERANCE,
+                        "{first} -> {second} advances {got}, want {want} (tight {tight}, loose {loose})\n{}",
+                        ctx()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tight_sibling_after_a_sublist_stays_tight() {
+        // Both item ends used to write a newline, so a blank line split
+        // the siblings and Typst made the outer list wide.
+        let md = "- alpha\n  - beta\n- gamma";
+        assert!(!md_to_typst(md).contains("\n\n-"), "got: {:?}", md_to_typst(md));
+        assert_shape(
+            md,
+            &[
+                Shape::Inside("alpha", "beta"),
+                Shape::Aligned("alpha", "gamma"),
+                Shape::TightAfter("alpha", "beta"),
+                Shape::TightAfter("beta", "gamma"),
+            ],
+        );
+    }
+
+    #[test]
+    fn nested_item_continuation_stays_in_the_item() {
+        // A second paragraph of a nested item used to start at column
+        // zero, which closed both lists before it.
+        assert_shape(
+            "- alpha\n  - beta\n\n    betamore\n- gamma",
+            &[
+                Shape::Inside("alpha", "beta"),
+                Shape::Aligned("beta", "betamore"),
+                Shape::Aligned("alpha", "gamma"),
+            ],
+        );
+    }
+
+    #[test]
+    fn loose_list_found_late_spaces_its_earlier_items() {
+        // The first item holds only a code block, so nothing shows the list
+        // is loose until the second item's paragraph; the blank line after
+        // the first item is put in then.
+        let md = "- ```\n  codeword\n  ```\n\n- beta\n- gamma";
+        let out = md_to_typst(md);
+        assert!(out.contains(")\n\n- beta\n\n- gamma"), "got: {out:?}");
+        compiles(md).unwrap();
+    }
+
+    #[test]
+    fn loose_list_found_late_is_spaced_in_linear_time() {
+        // Many items with no paragraph before the one that shows the list is
+        // loose: spacing them all must take one pass over the output, not one
+        // per item. Run apart from the harness thread so a regression fails
+        // instead of stalling the suite.
+        const ITEMS: usize = 400_000;
+        let mut md = "- # h\n".repeat(ITEMS);
+        md.push_str("\n- last\n");
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(md_to_typst(&md));
+        });
+        let out = rx
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("still translating after the deadline");
+        let mut expected = "- = h\n\n".repeat(ITEMS);
+        expected.push_str("- last\n\n\n");
+        assert!(out == expected, "got {} bytes, starting {:?}", out.len(), &out[..40]);
+    }
+
+    #[test]
+    fn nested_item_code_block_stays_in_the_item() {
+        assert_shape(
+            "- alpha\n  - beta\n\n    ```\n    codeword\n    ```\n- gamma",
+            &[Shape::Inside("alpha", "beta"), Shape::Aligned("beta", "codeword")],
+        );
+    }
+
+    /// Nested-list shapes that must each compile and nest as the Markdown
+    /// means.
+    #[test]
+    fn nested_list_shapes() {
+        use Shape::*;
+        let cases: &[(&str, &[Shape])] = &[
+            // Tight, depth 3, back out to the top.
+            (
+                "- alpha\n  - beta\n    - gamma\n- delta",
+                &[
+                    Inside("alpha", "beta"),
+                    Inside("beta", "gamma"),
+                    Aligned("alpha", "delta"),
+                    TightAfter("alpha", "beta"),
+                    TightAfter("beta", "gamma"),
+                    TightAfter("gamma", "delta"),
+                ],
+            ),
+            // Tight, depth 3, back out one level.
+            (
+                "- alpha\n  - beta\n    - gamma\n  - delta\n- epsilon",
+                &[
+                    Inside("beta", "gamma"),
+                    Aligned("beta", "delta"),
+                    Aligned("alpha", "epsilon"),
+                    TightAfter("gamma", "delta"),
+                    TightAfter("delta", "epsilon"),
+                ],
+            ),
+            // Ordered inside bullet inside ordered.
+            (
+                "1. alpha\n   - beta\n     1. gamma\n2. delta",
+                &[
+                    Inside("alpha", "beta"),
+                    Inside("beta", "gamma"),
+                    Aligned("alpha", "delta"),
+                    TightAfter("gamma", "delta"),
+                ],
+            ),
+            // Loose outer list: the sibling after the sublist keeps
+            // paragraph spacing.
+            (
+                "- alpha\n\n  - beta\n\n- gamma",
+                &[
+                    Inside("alpha", "beta"),
+                    Aligned("alpha", "gamma"),
+                    LooseAfter("alpha", "beta"),
+                    LooseAfter("beta", "gamma"),
+                ],
+            ),
+            // Loose list with a tight sublist of two.
+            (
+                "- alpha\n\n  - beta\n  - gamma\n\n- delta",
+                &[
+                    Aligned("beta", "gamma"),
+                    TightAfter("beta", "gamma"),
+                    LooseAfter("gamma", "delta"),
+                ],
+            ),
+            // Loose sublist inside a tight list.
+            (
+                "- alpha\n  - beta\n\n  - gamma\n- delta",
+                &[
+                    Aligned("beta", "gamma"),
+                    LooseAfter("beta", "gamma"),
+                    Aligned("alpha", "delta"),
+                ],
+            ),
+            // Top-level continuation paragraph.
+            (
+                "- alpha\n\n  alphamore\n- beta",
+                &[Aligned("alpha", "alphamore"), Aligned("alpha", "beta")],
+            ),
+            // Continuation at depth 3.
+            (
+                "- alpha\n  - beta\n    - gamma\n\n      gammamore\n- delta",
+                &[
+                    Inside("beta", "gamma"),
+                    Aligned("gamma", "gammamore"),
+                    Aligned("alpha", "delta"),
+                ],
+            ),
+            // Fenced code in a tight item, no blank line.
+            (
+                "- alpha\n  ```\n  codeword\n  ```\n- beta",
+                &[Aligned("alpha", "codeword"), Aligned("alpha", "beta")],
+            ),
+            // Fenced code at depth 3, with a language.
+            (
+                "- alpha\n  - beta\n    - gamma\n\n      ```js\n      codeword()\n      ```\n- delta",
+                &[Aligned("gamma", "codeword"), Aligned("alpha", "delta")],
+            ),
+            // Hard line break in a nested item.
+            (
+                "- alpha\n  - beta  \n    betanext\n- gamma",
+                &[Aligned("beta", "betanext"), Aligned("alpha", "gamma")],
+            ),
+            // Block quote in a nested item. `#quote` is inline, so the
+            // quoted text starts where the item text does.
+            (
+                "- alpha\n  - beta\n\n    > quoteword\n- gamma",
+                &[Aligned("beta", "quoteword"), Aligned("alpha", "gamma")],
+            ),
+            // Text after a code block in a tight item: no paragraph tags
+            // in a tight list, so it arrives as bare text.
+            (
+                "- alpha\n  ```\n  codeword\n  ```\n  alphamore\n- beta",
+                &[Aligned("alpha", "codeword"), Aligned("alpha", "alphamore"), Aligned("alpha", "beta")],
+            ),
+            // Inline code and strong text first on the line after a block.
+            (
+                "- alpha\n  - beta\n    ```\n    codeword\n    ```\n    `inl` betamore\n\n    **bold** betalast\n- gamma",
+                &[
+                    Aligned("beta", "codeword"),
+                    Aligned("beta", "inl"),
+                    Aligned("beta", "bold"),
+                    Aligned("alpha", "gamma"),
+                ],
+            ),
+            // Text after a rule in a tight item.
+            (
+                "- alpha\n  - beta\n    ***\n    betamore\n- gamma",
+                &[Aligned("beta", "betamore"), Aligned("alpha", "gamma")],
+            ),
+            // Table in a nested item.
+            (
+                "- alpha\n  - beta\n\n    | head |\n    |---|\n    | cellword |\n- gamma",
+                &[Inside("alpha", "beta"), Inside("alpha", "cellword"), Aligned("alpha", "gamma")],
+            ),
+            // Paragraph after the sublist, in the parent item.
+            (
+                "- alpha\n\n  - beta\n\n  alphamore\n- gamma",
+                &[
+                    Inside("alpha", "beta"),
+                    Aligned("alpha", "alphamore"),
+                    Aligned("alpha", "gamma"),
+                ],
+            ),
+        ];
+        // Run every case and report all that fail, not just the first.
+        let failed: Vec<String> = cases
+            .iter()
+            .filter_map(|(md, shapes)| {
+                std::panic::catch_unwind(|| assert_shape(md, shapes))
+                    .err()
+                    .map(|e| format!("{md:?}: {}", e.downcast_ref::<String>().cloned().unwrap_or_default()))
+            })
+            .collect();
+        assert!(failed.is_empty(), "{} of {} shapes wrong:\n{}", failed.len(), cases.len(), failed.join("\n\n"));
     }
 }
