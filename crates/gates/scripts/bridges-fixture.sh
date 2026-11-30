@@ -2,9 +2,11 @@
 # Proves the bridge output check fires, through the real parser: check-bridges.sh
 # must fail on crates/gates/fixtures/bridges and report each thing wrong in it,
 # and nothing about the text and URLs that only look like loads. It must also
-# fail on an output that does not parse, and on one that is not there. Last, it
-# must pass on what the real build (crates/bridges/js/build.ts) writes for two
-# bridges that each import a stylesheet.
+# fail on an output that does not parse, and on one that is not there. It must
+# pass on what the real build (crates/bridges/js/build.ts) writes for two
+# bridges that each import a stylesheet. For bridges that bundle packages, it
+# must pass what the build writes, with each package's notice in it, and fail
+# the same files without it.
 # Usage: crates/gates/scripts/bridges-fixture.sh
 set -uo pipefail
 
@@ -14,11 +16,11 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 missing=0
 
-# expect_failure <outputs> <line it must print>...
+# expect_failure <dist> <bridges-package> <outputs> <line it must print>...
 expect_failure() {
-  local outputs="$1" status expected
-  shift
-  output=$("$root/crates/gates/scripts/check-bridges.sh" "$fixture/shipped" "$fixture/js" "$outputs" 2>&1)
+  local dist="$1" package="$2" outputs="$3" status expected
+  shift 3
+  output=$("$root/crates/gates/scripts/check-bridges.sh" "$dist" "$package" "$outputs" 2>&1)
   status=$?
   echo "$output"
   if [[ $status -eq 0 ]]; then
@@ -33,7 +35,7 @@ expect_failure() {
   done
 }
 
-expect_failure "$fixture/out" \
+expect_failure "$fixture/shipped" "$fixture/js" "$fixture/out" \
   'static import of `./static-import.js`' \
   're-exports from `./star-reexport.js`' \
   're-exports from `./named-reexport.js`' \
@@ -46,6 +48,7 @@ expect_failure "$fixture/out" \
   '[bridge-files] bridge-bad.worker.js: is declared' \
   '[bridge-files] undeclared-chunk.js: was emitted' \
   '[bridge-shipped] assets/bridge-clean-dxh03.js: does not hold the bytes' \
+  '[bridge-licence] bridge-bad.js: bundles `declared`, which has no licence or notice text' \
   '[bridge-shipped] assets/bridge-by-hand-dxh04.js: is named as a bridge' \
   '[bridge-shipped] assets/bridge-linked-dxh05.js: is named as a bridge' \
   '[bridge-source] src/linked: is a symlink' \
@@ -73,23 +76,91 @@ done
 
 mkdir "$scratch/broken"
 printf 'export const = ;\n' >"$scratch/broken/bridge-bad.js"
-expect_failure "$scratch/broken" "bridge-bad.js does not parse"
-expect_failure "$scratch/no-such-directory" "no-such-directory"
+expect_failure "$fixture/shipped" "$fixture/js" "$scratch/broken" "bridge-bad.js does not parse"
+expect_failure "$fixture/shipped" "$fixture/js" "$scratch/no-such-directory" "no-such-directory"
 
-# Each bridge's stylesheet is named for its bridge. dx's part is stood in for:
-# it ships each output unchanged under a hashed name.
-styled="$fixture/styled"
-mkdir -p "$scratch/dist/assets"
-if ! (cd "$root" && node crates/bridges/js/build.ts "$styled" "$scratch/styled"); then
-  echo "::error::the bridge build failed on $styled" >&2
-  missing=1
-else
-  for file in "$scratch"/styled/*; do
+# ship <outputs> <dist>: dx's part, stood in for. It ships each output unchanged
+# under a hashed name.
+ship() {
+  local file name
+  rm -rf "$2"
+  mkdir -p "$2/assets"
+  for file in "$1"/*; do
     name=${file##*/}
-    cp "$file" "$scratch/dist/assets/${name%.*}-dxh01.${name##*.}"
+    cp "$file" "$2/assets/${name%.*}-dxh01.${name##*.}"
   done
-  if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/dist" "$styled" "$scratch/styled"; then
-    echo "::error::the bridge output check failed what the bridge build wrote for $styled" >&2
+}
+
+# build_and_pass <bridges-package> <outputs>: the real build, then the check
+# over what it wrote.
+build_and_pass() {
+  if ! (cd "$root" && node crates/bridges/js/build.ts "$1" "$2"); then
+    echo "::error::the bridge build failed on $1" >&2
+    missing=1
+    return 1
+  fi
+  ship "$2" "$scratch/dist"
+  if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/dist" "$1" "$2"; then
+    echo "::error::the bridge output check failed what the bridge build wrote for $1" >&2
+    missing=1
+    return 1
+  fi
+}
+
+# Each bridge's stylesheet is named for its bridge.
+styled="$fixture/styled"
+build_and_pass "$styled" "$scratch/styled"
+
+# Notices. The stand-in packages are installed into a copy of their bridges
+# package, since a node_modules is not committed.
+licensed="$scratch/licensed"
+cp -R "$root/$fixture/licensed" "$licensed"
+mv "$licensed/packages" "$licensed/node_modules"
+notes="$scratch/notes/bridge-notes.js"
+if build_and_pass "$licensed" "$scratch/notes"; then
+  # `licensed-types` is never loaded: the build and the check both follow each
+  # package.json, so neither may leave it out.
+  for expected in 'licensed@1.2.3' 'licensed-dep@2.0.0' 'licensed-peer@3.0.0' 'licensed-types@0.1.0' \
+    'Fixture NOTICE of `licensed`.' 'src/* / and * / again.' "@license licensed's own header"; do
+    if ! grep -qF -- "$expected" "$notes"; then
+      echo "::error::the bridge build did not write into bridge-notes.js: $expected" >&2
+      missing=1
+    fi
+  done
+  if [[ "$(head -n 1 "$notes")" != '/*!' ]]; then
+    echo "::error::bridge-notes.js does not start with its notices" >&2
+    missing=1
+  fi
+  if grep -qF -- '/*!' "$scratch/notes/bridge-plain.js"; then
+    echo "::error::bridge-plain.js bundles no package, and was given a notice" >&2
+    missing=1
+  fi
+  # The same module without the comment at its head, as the build wrote it
+  # before it carried notices. It ships as it is, so only the notices are wrong.
+  sed '1,/^\*\/$/d' "$notes" >"$scratch/stripped.js"
+  cp "$scratch/stripped.js" "$notes"
+  ship "$scratch/notes" "$scratch/dist"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed@1.2.3`' \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-dep@2.0.0`' \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`' \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-types@0.1.0`'
+  for unwanted in 'bridge-plain' 'licensed-absent' '[bridge-shipped]'; do
+    if grep -qF -- "$unwanted" <<<"$output"; then
+      echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
+      missing=1
+    fi
+  done
+  # A package with no licence file has no notice to carry.
+  rm "$licensed/node_modules/licensed-dep/LICENSE.md"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.js: bundles `licensed-dep@2.0.0`, which has no licence or notice text'
+  if output=$(cd "$root" && node crates/bridges/js/build.ts "$licensed" "$scratch/unlicensed" 2>&1); then
+    echo "::error::the bridge build bundled a package with no licence file" >&2
+    missing=1
+  elif ! grep -qF -- 'licensed-dep@2.0.0 holds no licence or notice file' <<<"$output"; then
+    echo "$output"
+    echo "::error::the bridge build failed on a package with no licence file for some other reason" >&2
     missing=1
   fi
 fi

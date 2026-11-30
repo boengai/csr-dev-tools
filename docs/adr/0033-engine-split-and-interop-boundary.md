@@ -867,6 +867,31 @@ choices, and the gates were built with a probe bridge.
   so the browser proof is deferred to
   [#272](https://github.com/boengai/csr-dev-tools/issues/272).
 
+## Amendment, 2026-11-30: a bridge carries its packages' notices
+
+Review of the DOMPurify bridge
+([#337](https://github.com/boengai/csr-dev-tools/pull/337)) found that the
+bridge build dropped every licence notice
+([#338](https://github.com/boengai/csr-dev-tools/issues/338)). The
+CodeMirror bridge carried none either.
+
+- **Each bridge's module starts with a `/*! … */` comment** that names every
+  package it bundles and holds the text of each one's licence and notice
+  files. The build also keeps the legal comments in the packages' own code.
+  A package with no licence file fails the build.
+- **React is not the model here.** Its Vite build drops every legal comment
+  and writes no licences file. That is a gap on `main`, left as it is.
+- **Rejected: legal comments alone.** The CodeMirror and Lezer packages ship
+  none, so their MIT notices would still be missing.
+- **Rejected: a licences file beside each module.** dx ships only what
+  `asset!()` names, and hashes the name, so the module could not point to
+  it without a copy step after dx. The cost of that choice is bytes that
+  each user downloads.
+- **The output check judges it,** from its own reading of the bridges
+  package and each `package.json`, not from what the build says it bundled
+  (`docs/quality/gates.md` → "Engine bridges" → "Notices", which also lists
+  what no rule reads).
+
 ## Revisit when
 
 - A hayro release, with its standard fonts and CMaps compiled in or

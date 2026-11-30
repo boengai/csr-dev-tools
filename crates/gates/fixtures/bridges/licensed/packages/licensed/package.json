@@ -1,0 +1,10 @@
+{
+  "name": "licensed",
+  "version": "1.2.3",
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": { "licensed-dep": "2.0.0" },
+  "optionalDependencies": { "licensed-types": "0.1.0" },
+  "peerDependencies": { "licensed-peer": "3.0.0", "licensed-absent": "1.0.0" },
+  "peerDependenciesMeta": { "licensed-absent": { "optional": true } }
+}

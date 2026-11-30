@@ -1,0 +1,7 @@
+{
+  "name": "fixture-licensed-bridges",
+  "private": true,
+  "dependencies": {
+    "licensed": "1.2.3"
+  }
+}

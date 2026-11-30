@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Reads the Engine bridges for the bridge output check (docs/quality/gates.md →
 // "Engine bridges"): the manifest and the package's dependencies, what each
-// source and output file loads, and the hashes of the outputs and of what the
+// source and output file loads, each output's legal comments, the licence files
+// of what each bridge bundles, and the hashes of the outputs and of what the
 // Dioxus build ships. It reads syntax trees, from Vite's own parser, because
 // text such as `from` and `import(` is also in strings and grammar data. The
 // `gates` crate judges what it prints (tests/bridge_outputs.rs).
 // Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist>
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, join, posix, relative, sep } from 'node:path'
 import { parseSync, Visitor } from 'vite'
 
 const [packageDir, outputDir, dist] = process.argv.slice(2)
@@ -80,12 +81,17 @@ const isUrlConstructor = (callee) =>
     ? callee.name === 'URL'
     : callee.type === 'MemberExpression' && callee.property.name === 'URL'
 
-/** What one file loads. A type-only import or re-export is erased, so it loads nothing. */
-const loadsOf = (name, code) => {
-  const { errors, program } = parseSync(name, code, { sourceType: 'module' })
+/** One file's syntax tree and comments. */
+const parse = (name, code) => {
+  const { comments, errors, program } = parseSync(name, code, { sourceType: 'module' })
   if (errors.length > 0) {
     throw new Error(`${name} does not parse: ${errors.map((error) => error.message).join('; ')}`)
   }
+  return { comments, program }
+}
+
+/** What one file loads. A type-only import or re-export is erased, so it loads nothing. */
+const loadsOf = (code, program) => {
   const loads = { computedImports: [], expansions: [], fixedImports: [], imports: [], reexports: [] }
   const written = (node) => code.slice(node.start, node.end)
   // What Vite may turn into files of the bundle, leaving nothing for the other
@@ -141,7 +147,18 @@ const loadsOf = (name, code) => {
   return loads
 }
 
-const parsed = (dir, name) => loadsOf(name, readFileSync(join(dir, name), 'utf8'))
+const read = (dir, name) => readFileSync(join(dir, name), 'utf8')
+const parsedSource = (name) => {
+  const code = read(packageDir, name)
+  return loadsOf(code, parse(name, code).program)
+}
+/** An output's loads, and each comment a minifier must keep, without its delimiters. */
+const parsedOutput = (name) => {
+  const code = read(outputDir, name)
+  const { comments, program } = parse(name, code)
+  const legalComments = comments.map((comment) => comment.value).filter((value) => value.startsWith('!'))
+  return { ...loadsOf(code, program), legalComments }
+}
 
 // The sources that may ship: not the build tooling, nor a spec, nor an installed package.
 const packageFiles = walk(packageDir, (name) => name === 'node_modules')
@@ -150,19 +167,125 @@ const sources = packageFiles.files.filter(
 )
 const outputs = built(outputDir).map((name) => [
   name,
-  { sha256: sha256(join(outputDir, name)), ...(/\.m?js$/.test(name) ? parsed(outputDir, name) : {}) },
+  { sha256: sha256(join(outputDir, name)), ...(/\.m?js$/.test(name) ? parsedOutput(name) : {}) },
 ])
-const readJson = (name) => JSON.parse(readFileSync(join(packageDir, name), 'utf8'))
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const manifest = readJson(join(packageDir, 'bridges.json'))
+const loadsBySource = Object.fromEntries(sources.map((name) => [name, parsedSource(name)]))
+
+// What each bridge bundles is worked out here, from the sources and each
+// package.json, and never asked of build.ts, which a bridge PR may change.
+
+/** The package a bare specifier names: `@scope/name` or `name`. */
+const packageOf = (specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+
+/** The source an import of `path` reads, with or without its extension. */
+const sourceAt = (path) =>
+  ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.jsx', '/index.ts', '/index.js']
+    .map((suffix) => path + suffix)
+    .find((name) => Object.hasOwn(loadsBySource, name))
+
+/**
+ * The npm packages the sources of a bridge import, from its entry through the
+ * package's own files, and the imports of those files that lead nowhere. What
+ * leaves the package is the source rule's to report.
+ */
+const importsOf = (entry) => {
+  const names = new Set()
+  const untraced = []
+  const seen = new Set()
+  const queue = [posix.normalize(entry)]
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (seen.has(file) || !Object.hasOwn(loadsBySource, file)) continue
+    seen.add(file)
+    const { fixedImports, imports, reexports } = loadsBySource[file]
+    for (const specifier of [...imports, ...reexports, ...fixedImports]) {
+      if (!/^\.\.?\//.test(specifier)) {
+        names.add(packageOf(specifier))
+        continue
+      }
+      const path = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''))
+      if (path === '..' || path.startsWith('../')) continue
+      const source = sourceAt(path)
+      if (source !== undefined) queue.push(source)
+      // A file that is no source, such as a stylesheet, imports no package here.
+      else if (!existsSync(join(packageDir, path)) || !statSync(join(packageDir, path)).isFile()) {
+        untraced.push(specifier)
+      }
+    }
+  }
+  return { names: [...names], untraced }
+}
+
+/** The directory of the package `name`, found from `from` as Node finds it. */
+const installed = (from, name) => {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const found = join(dir, 'node_modules', name)
+    if (existsSync(join(found, 'package.json'))) return realpathSync(found)
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+/** The text of each licence and notice file at a package's root. */
+const licenceTexts = (dir) =>
+  readdirSync(dir)
+    .filter((name) => /^(licen[cs]e|copying|notice)([-.].*)?$/i.test(name) && !/\.([cm]?[jt]s|json)$/i.test(name))
+    .filter((name) => statSync(join(dir, name)).isFile())
+    .sort()
+    .map((name) => readFileSync(join(dir, name), 'utf8'))
+
+/**
+ * What a package asks to have installed beside it, each with whether it must be.
+ * An optional peer is the consumer's choice, so only an import of it counts.
+ */
+const requirements = ({ dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta }) => {
+  const peers = Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional)
+  return [
+    ...[...Object.keys(dependencies ?? {}), ...peers].map((name) => [name, true]),
+    ...Object.keys(optionalDependencies ?? {}).map((name) => [name, false]),
+  ]
+}
+
+/**
+ * Every package a bridge may bundle, by `<name>@<version>`, with its licence
+ * files' text: what its sources import, and all that those ask for. That is
+ * more than a build takes when it shakes a package out, never less. What cannot
+ * be found is listed with no text.
+ */
+const bundledBy = ({ entry }) => {
+  const { names, untraced } = importsOf(entry)
+  const packages = Object.fromEntries(untraced.map((specifier) => [specifier, []]))
+  const seen = new Set()
+  const root = realpathSync(packageDir)
+  const queue = names.map((name) => [root, name, true])
+  while (queue.length > 0) {
+    const [from, name, required] = queue.pop()
+    const dir = installed(from, name)
+    if (dir === undefined) {
+      // An optional dependency of another platform is not installed, and ships nothing.
+      if (required) packages[name] = []
+      continue
+    }
+    if (seen.has(dir)) continue
+    seen.add(dir)
+    const manifest = readJson(join(dir, 'package.json'))
+    packages[`${manifest.name}@${manifest.version}`] = licenceTexts(dir)
+    queue.push(...requirements(manifest).map(([next, must]) => [dir, next, must]))
+  }
+  return packages
+}
 
 process.stdout.write(
   `${JSON.stringify({
-    dependencies: Object.keys(readJson('package.json').dependencies ?? {}),
-    manifest: readJson('bridges.json'),
+    dependencies: Object.keys(readJson(join(packageDir, 'package.json')).dependencies ?? {}),
+    manifest,
+    notices: Object.fromEntries(Object.entries(manifest).map(([name, bridge]) => [name, bundledBy(bridge)])),
     outputs: Object.fromEntries(outputs),
     shipped: Object.fromEntries(
       built(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
     ),
-    sources: Object.fromEntries(sources.map((name) => [name, parsed(packageDir, name)])),
+    sources: loadsBySource,
     symlinks: packageFiles.symlinks,
   })}\n`,
 )

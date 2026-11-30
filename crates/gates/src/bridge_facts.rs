@@ -38,7 +38,15 @@ pub struct Output {
     pub sha256: String,
     /// Empty for a stylesheet or a wasm file, which are not parsed.
     pub loads: Loads,
+    /// Each comment a minifier must keep (`/*! … */`), without its
+    /// delimiters. Empty for a file that is not parsed.
+    pub legal_comments: Vec<String>,
 }
+
+/// The packages a bridge bundles, each by `<name>@<version>` with the text of
+/// every licence and notice file it holds. A package whose files could not be
+/// read has no text.
+pub type Packages = BTreeMap<String, Vec<String>>;
 
 #[derive(Debug)]
 pub struct Facts {
@@ -51,6 +59,9 @@ pub struct Facts {
     pub symlinks: Vec<String>,
     /// Each file the bridge build wrote.
     pub outputs: BTreeMap<String, Output>,
+    /// What each bridge bundles, by bridge name. The reader follows the
+    /// sources and each `package.json`, so the build has no say in it.
+    pub notices: BTreeMap<String, Packages>,
     /// The sha256 of each file under the Dioxus build's `assets/`, by path.
     pub shipped: BTreeMap<String, String>,
 }
@@ -68,6 +79,9 @@ impl Facts {
             })?,
             symlinks: strings(part("symlinks")?, "symlinks")?,
             outputs: map(part("outputs")?, "outputs", output)?,
+            notices: map(part("notices")?, "notices", |at, value| {
+                map(value, at, |package, texts| strings(texts, package))
+            })?,
             shipped: map(part("shipped")?, "shipped", |at, value| string(value, at))?,
         })
     }
@@ -142,8 +156,13 @@ fn output(name: &str, value: &Value) -> Result<Output, String> {
     let sha256 = fields
         .get("sha256")
         .ok_or_else(|| format!("{name} has no `sha256`"))?;
+    let legal_comments = fields
+        .get("legalComments")
+        .map(|comments| strings(comments, name))
+        .transpose()?;
     Ok(Output {
         sha256: string(sha256, name)?,
-        loads: loads(name, fields, &["sha256"])?,
+        loads: loads(name, fields, &["sha256", "legalComments"])?,
+        legal_comments: legal_comments.unwrap_or_default(),
     })
 }

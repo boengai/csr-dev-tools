@@ -1,0 +1,4 @@
+{
+  "notes": { "entry": "src/notes.ts", "files": ["bridge-notes.js"] },
+  "plain": { "entry": "src/plain.ts", "files": ["bridge-plain.js"] }
+}

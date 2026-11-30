@@ -647,6 +647,24 @@ to the stamper alone is titled. The path check already lets any
 `registry(…)` PR change `scripts/dioxus`, all but the script above, and
 `docs/quality/gates.md` now says that covers the stamper.
 
+## Amended when bridges carried their notices
+
+[Issue 338](https://github.com/boengai/csr-dev-tools/issues/338), on
+2026-11-30, added the `bridge-licence` rule to the bridge output check
+([ADR-0033's amendment](0033-engine-split-and-interop-boundary.md#amendment-2026-11-30-a-bridge-carries-its-packages-notices)).
+It is a hand-reviewed `gates` PR of the third kind in
+`docs/quality/gates.md`: `build.ts`, which is not a gate file, and the
+rule that judges what it writes cannot either of them land first.
+
+- **The licence check did not cover this.** It judges whether a package's
+  licence is allowed, not whether what we ship meets that licence's terms.
+- **The judge must not take the build's word.** `build.ts` is open to a
+  bridge PR, so the reader works out each bridge's packages itself. The two
+  walks follow the same rule over `package.json`, and each is run by the
+  must-fail fixtures.
+- **The `bridge:codemirror` ceiling rose** from 105,472 to 106,496 for the
+  notices.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the

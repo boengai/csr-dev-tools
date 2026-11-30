@@ -1,0 +1,1 @@
+{ "name": "licensed-peer", "version": "3.0.0", "type": "module", "exports": "./index.js" }
