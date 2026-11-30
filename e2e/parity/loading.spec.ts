@@ -9,7 +9,7 @@ import {
   WIDGET_LOADING,
   WIDGET_LOADING_EMOJI,
 } from './page'
-import { parityTools } from './tools'
+import { NO_HOME_REASON, parityHasHome, parityTools } from './tools'
 
 /**
  * The loading check (docs/ux/parity.md → Waiting and loading), once per page
@@ -167,6 +167,8 @@ for (const loading of PAGES) {
   const { content, indicator, name, path, slot } = loading
   const app = `${slot} ${content}`
   test.describe(`loading the ${name}`, () => {
+    test.skip(path === '/' && !parityHasHome(), NO_HOME_REASON)
+
     test('shows the loading indicator first, then fills the root without a layout shift', async ({ page }) => {
       await stubEmoji(page)
       await throttle(page)
