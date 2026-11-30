@@ -12,8 +12,10 @@ dioxus = { workspace = true }
 # The browser crates exist only on wasm32; on the host every call returns
 # `Error::Unsupported`, so `ui` and Tools build and run native tests.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = [
+  "Clipboard",
   "CssStyleDeclaration",
   "Document",
   "DomException",
@@ -27,6 +29,7 @@ web-sys = { workspace = true, features = [
   "HtmlFormElement",
   "HtmlInputElement",
   "KeyboardEvent",
+  "Navigator",
   "Node",
   "NodeList",
   "Performance",

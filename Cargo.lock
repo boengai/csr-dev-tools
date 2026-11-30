@@ -3612,6 +3612,7 @@ name = "platform"
 version = "0.0.0"
 dependencies = [
  "dioxus",
+ "js-sys",
  "wasm-bindgen",
  "web-sys",
 ]
