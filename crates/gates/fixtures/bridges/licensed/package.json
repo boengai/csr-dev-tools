@@ -2,6 +2,7 @@
   "name": "fixture-licensed-bridges",
   "private": true,
   "dependencies": {
-    "licensed": "1.2.3"
+    "licensed": "1.2.3",
+    "licensed-decoy": "1.0.0"
   }
 }

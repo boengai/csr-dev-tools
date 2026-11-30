@@ -120,7 +120,10 @@ notes="$scratch/notes/bridge-notes.js"
 if build_and_pass "$licensed" "$scratch/notes"; then
   # `licensed-optional` is an optional dependency that is loaded, so the build
   # writes its notice; the check does not ask for it.
+  # No module loads `licensed-unloaded` or its peer, so only following each
+  # package.json finds them.
   for expected in 'licensed@1.2.3' 'licensed-dep@2.0.0' 'licensed-peer@3.0.0' 'licensed-optional@4.0.0' \
+    'licensed-unloaded@5.0.0' 'licensed-unloaded-peer@6.0.0' \
     'Fixture NOTICE of `licensed`.' 'src/* / and * / again.' "@license licensed's own header"; do
     if ! grep -qF -- "$expected" "$notes"; then
       echo "::error::the bridge build did not write into bridge-notes.js: $expected" >&2
@@ -149,8 +152,10 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed@1.2.3`' \
     '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-dep@2.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`'
-  for unwanted in 'bridge-plain' 'licensed-absent' 'licensed-optional' 'licensed-types' '[bridge-shipped]'; do
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`' \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-unloaded@5.0.0`' \
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-unloaded-peer@6.0.0`'
+  for unwanted in 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-optional' 'licensed-types' '[bridge-shipped]'; do
     if grep -qF -- "$unwanted" <<<"$output"; then
       echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
       missing=1

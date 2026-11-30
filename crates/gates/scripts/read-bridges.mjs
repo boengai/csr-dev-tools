@@ -179,11 +179,26 @@ const loadsBySource = Object.fromEntries(sources.map((name) => [name, parsedSour
 /** The package a bare specifier names: `@scope/name` or `name`. */
 const packageOf = (specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
 
-/** The source an import of `path` reads, with or without its extension. */
-const sourceAt = (path) =>
-  ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.jsx', '/index.ts', '/index.js']
-    .map((suffix) => path + suffix)
-    .find((name) => Object.hasOwn(loadsBySource, name))
+/** Whether `path`, in the bridges package, is a file. */
+const isFile = (path) => existsSync(join(packageDir, path)) && statSync(join(packageDir, path)).isFile()
+
+// Vite's default `resolve.extensions`, in its order.
+const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json']
+
+/**
+ * The file a relative import of `path` reads, tried as Vite 8 tries them: the
+ * path itself, the TypeScript file a JavaScript name may stand for, each
+ * extension in turn, then an index file.
+ */
+const fileAt = (path) => {
+  const typescript = /\.([cm]js|jsx?)$/.test(path)
+    ? [path.replace(/js(x?)$/, 'ts$1'), ...(path.endsWith('.js') ? [path.replace(/js$/, 'tsx')] : [])]
+    : []
+  const index = posix.join(path, 'index')
+  return [path, ...typescript, ...[path, index].flatMap((stem) => EXTENSIONS.map((extension) => stem + extension))].find(
+    isFile,
+  )
+}
 
 /**
  * The npm packages the sources of a bridge import, from its entry through the
@@ -207,12 +222,11 @@ const importsOf = (entry) => {
       }
       const path = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''))
       if (path === '..' || path.startsWith('../')) continue
-      const source = sourceAt(path)
-      if (source !== undefined) queue.push(source)
-      // A file that is no source, such as a stylesheet, imports no package here.
-      else if (!existsSync(join(packageDir, path)) || !statSync(join(packageDir, path)).isFile()) {
-        untraced.push(specifier)
-      }
+      const target = fileAt(path)
+      if (target === undefined) untraced.push(specifier)
+      // A file that is no source, such as a stylesheet, imports no package here:
+      // the loop passes over it.
+      else queue.push(target)
     }
   }
   return { names: [...names], untraced }

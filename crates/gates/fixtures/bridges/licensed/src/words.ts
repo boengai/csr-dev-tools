@@ -1,2 +1,2 @@
-// The package is a file away from the entry, so the reader has to follow it.
-export { word } from 'licensed'
+// With both a `pick.js` and a `pick.ts`, Vite takes the `.js` one.
+export { word } from './pick'
