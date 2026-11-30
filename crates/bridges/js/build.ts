@@ -61,7 +61,7 @@ const refusal = () => {
 }
 
 // The gates work out the same set on their own (read-bridges.mjs), and fail a
-// module that lacks one of its notices.
+// licences file that does not cover one of those packages.
 
 const manifestOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest
 
