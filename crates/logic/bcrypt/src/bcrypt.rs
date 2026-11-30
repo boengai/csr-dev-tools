@@ -87,33 +87,36 @@ pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> Stri
     format!("$2b${cost:02}${salt_encoded}{hash_encoded}")
 }
 
-/// Verify a password against a bcrypt hash string.
-/// Supports $2a$, $2b$, $2y$ versions.
-pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
-    // Parse hash string
-    // Format: $2b$XX$<53 chars of salt+hash>
+/// The cost and salt of a hash string, or `None` when it is not a bcrypt hash.
+/// Format: `$2b$XX$` then 53 characters of salt and hash.
+fn parse(hash_str: &str) -> Option<(u32, [u8; 16])> {
     // A bcrypt hash is ASCII throughout, and `hash_password` only emits ASCII,
     // so a non-ASCII hash can never match: refuse it before hashing at its cost.
     if hash_str.len() != 60 || !hash_str.is_ascii() {
-        return false;
+        return None;
     }
     let bytes = hash_str.as_bytes();
     if bytes[0] != b'$' {
-        return false;
+        return None;
     }
     // Check version ($2a$, $2b$, $2y$)
     if bytes[1] != b'2' || !matches!(bytes[2], b'a' | b'b' | b'y') || bytes[3] != b'$' {
-        return false;
+        return None;
     }
-    // Parse cost. `get`, since bytes 4..6 can split a character
-    let Some(Ok(cost)) = hash_str.get(4..6).map(str::parse::<u32>) else {
-        return false;
-    };
+    let cost = hash_str.get(4..6)?.parse::<u32>().ok()?;
     if bytes[6] != b'$' {
-        return false;
+        return None;
     }
     // Remaining 53 chars: 22 salt + 31 hash
-    let salt = decode_salt(&bytes[7..29]);
+    Some((cost, decode_salt(&bytes[7..29])))
+}
+
+/// Verify a password against a bcrypt hash string.
+/// Supports $2a$, $2b$, $2y$ versions.
+pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
+    let Some((cost, salt)) = parse(hash_str) else {
+        return false;
+    };
 
     // Re-hash with the same salt and cost. hash_password always emits $2b$,
     // so compare only the salt+hash portion (bytes 7..60) to accept $2a$ /
@@ -210,19 +213,18 @@ mod tests {
         assert!(h5.starts_with("$2b$05$"));
     }
 
-    /// Refused before hashing. Cost 13 takes seconds in a test build, so a hash
-    /// that ran would fail the time bound rather than hang the test.
+    /// Refused by `parse`, so `verify` never hashes it at its cost.
     #[test]
     fn a_non_ascii_hash_is_refused_without_hashing() {
-        let mut hash = String::from("$2b$13$");
+        let mut hash = String::from("$2b$31$");
         hash.push_str(&"a".repeat(21));
         hash.push('é');
         hash.push_str(&"a".repeat(60 - hash.len()));
         assert_eq!(hash.len(), 60);
         assert!(!hash.is_char_boundary(29));
-        let started = std::time::Instant::now();
-        assert!(!verify(b"password", &hash));
-        assert!(started.elapsed() < std::time::Duration::from_millis(100));
+        assert_eq!(parse(&hash), None);
+        let valid = "$2b$31$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        assert_eq!(parse(valid).map(|(cost, _)| cost), Some(31));
     }
 
     #[test]
