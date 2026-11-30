@@ -370,8 +370,28 @@
 }
 
 @layer utilities {
+  .pointer-events-auto {
+    pointer-events: auto;
+  }
+
+  .pointer-events-none {
+    pointer-events: none;
+  }
+
   .visible {
     visibility: visible;
+  }
+
+  .sr-only {
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    position: absolute;
+    overflow: hidden;
   }
 
   .absolute {
@@ -394,8 +414,16 @@
     inset: 0;
   }
 
+  .top-0 {
+    top: 0;
+  }
+
   .top-1\/2 {
     top: 50%;
+  }
+
+  .top-\[calc\(\(100\%-100dvh\)\/2\)\] {
+    top: calc(50% - 50dvh);
   }
 
   .right-auto {
@@ -412,6 +440,10 @@
 
   .isolate {
     isolation: isolate;
+  }
+
+  .z-999 {
+    z-index: 999;
   }
 
   .container {
@@ -438,6 +470,10 @@
 
   .m-0 {
     margin: 0;
+  }
+
+  .mt-\(--header-height\) {
+    margin-top: var(--header-height);
   }
 
   .block {
@@ -514,6 +550,10 @@
     width: 100dvw;
   }
 
+  .w-fit {
+    width: fit-content;
+  }
+
   .w-full {
     width: 100%;
   }
@@ -542,6 +582,15 @@
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
     --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+
+  .-translate-x-1\/2 {
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+
+  .animate-\[toast-icon-turn_600ms_ease-in-out\,toast-icon-grow_600ms_ease-in-out\] {
+    animation: .6s ease-in-out toast-icon-turn, .6s ease-in-out toast-icon-grow;
   }
 
   .resize {
@@ -586,6 +635,10 @@
     overflow: hidden;
   }
 
+  .overflow-visible {
+    overflow: visible;
+  }
+
   .overflow-y-auto {
     overflow-y: auto;
   }
@@ -608,6 +661,10 @@
 
   .rounded-none {
     border-radius: 0;
+  }
+
+  .rounded-sm {
+    border-radius: var(--radius-sm);
   }
 
   .border {
@@ -665,12 +722,24 @@
     background-color: var(--color-secondary);
   }
 
+  .bg-success {
+    background-color: var(--color-success);
+  }
+
   .bg-transparent {
     background-color: #0000;
   }
 
   .p-0\! {
     padding: 0 !important;
+  }
+
+  .p-0\.5 {
+    padding: calc(var(--spacing) * .5);
+  }
+
+  .p-2 {
+    padding: calc(var(--spacing) * 2);
   }
 
   .p-4 {
@@ -777,6 +846,10 @@
     color: var(--color-white);
   }
 
+  .capitalize {
+    text-transform: capitalize;
+  }
+
   .lowercase {
     text-transform: lowercase;
   }
@@ -831,6 +904,12 @@
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
 
+  .transition-\[opacity\,translate\] {
+    transition-property: opacity, translate;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+
   .transition-opacity {
     transition-property: opacity;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
@@ -858,9 +937,19 @@
     transition-duration: .15s, .15s, .15s, .3s, .15s, .15s;
   }
 
+  .duration-\[150ms\,200ms\] {
+    --tw-duration: .15s,.2s;
+    transition-duration: .15s, .2s;
+  }
+
   .ease-\[cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.25\,0\.1\,0\.35\,1\)\,ease-out\,ease-out\] {
     --tw-ease: cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1),cubic-bezier(.25,.1,.35,1),ease-out,ease-out;
     transition-timing-function: cubic-bezier(.4, 0, .2, 1), cubic-bezier(.4, 0, .2, 1), cubic-bezier(.4, 0, .2, 1), cubic-bezier(.25, .1, .35, 1), ease-out, ease-out;
+  }
+
+  .ease-\[ease-in-out\] {
+    --tw-ease: ease-in-out;
+    transition-timing-function: ease-in-out;
   }
 
   .ease-out {
@@ -871,6 +960,11 @@
   .outline-none {
     --tw-outline-style: none;
     outline-style: none;
+  }
+
+  .select-none {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   @media (hover: hover) {
@@ -1086,6 +1180,11 @@
     opacity: .5;
   }
 
+  .data-exiting\:-translate-y-5[data-exiting] {
+    --tw-translate-y: calc(var(--spacing) * -5);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+
   .data-exiting\:-translate-y-\[calc\(50\%\+0\.5rem\)\][data-exiting] {
     --tw-translate-y: calc(calc(50% + .5rem) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -1100,6 +1199,12 @@
 
   .data-exiting\:opacity-0[data-exiting], .data-exiting\:backdrop\:opacity-0[data-exiting]::backdrop {
     opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .motion-reduce\:data-exiting\:pointer-events-none[data-exiting] {
+      pointer-events: none;
+    }
   }
 
   @media (min-width: 48rem) {
@@ -1117,6 +1222,15 @@
   }
 
   @starting-style {
+    .starting\:-translate-y-5 {
+      --tw-translate-y: calc(var(--spacing) * -5);
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
+
+    .starting\:opacity-0 {
+      opacity: 0;
+    }
+
     .starting\:open\:-translate-y-\[calc\(50\%\+0\.5rem\)\]:is([open], :popover-open, :open) {
       --tw-translate-y: calc(calc(50% + .5rem) * -1);
       translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -1208,7 +1322,40 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, :before, :after, ::backdrop {
+  *, :before, :after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes toast-icon-turn {
+  0%, 100% {
+    rotate: 0deg;
+  }
+
+  33.333% {
+    rotate: 5deg;
+  }
+
+  66.667% {
+    rotate: -5deg;
+  }
+}
+
+@keyframes toast-icon-grow {
+  0%, 100% {
+    scale: 1;
+  }
+
+  33.333% {
+    scale: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::backdrop {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;

@@ -2993,6 +2993,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-pdf"
+version = "0.0.0"
+dependencies = [
+ "pulldown-cmark",
+ "typst",
+ "typst-pdf",
+ "typst-svg",
+]
+
+[[package]]
 name = "logic-pdf-decrypt"
 version = "0.0.0"
 dependencies = [
@@ -3476,12 +3486,8 @@ checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 name = "pdf"
 version = "0.1.0"
 dependencies = [
+ "logic-pdf",
  "markdown",
- "pulldown-cmark",
- "typst",
- "typst-library",
- "typst-pdf",
- "typst-svg",
  "wasm-bindgen",
 ]
 
