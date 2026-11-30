@@ -23,13 +23,13 @@ const FONT_DATA: &[&[u8]] = &[
     include_bytes!("../assets/fonts/JetBrainsMono-Italic.ttf"),
 ];
 
-pub struct Fonts {
-    pub book: FontBook,
-    pub fonts: Vec<Font>,
+pub(crate) struct Fonts {
+    pub(crate) book: FontBook,
+    pub(crate) fonts: Vec<Font>,
 }
 
 impl Fonts {
-    pub fn load() -> Self {
+    pub(crate) fn load() -> Self {
         let mut book = FontBook::new();
         let mut fonts = Vec::with_capacity(FONT_DATA.len());
 

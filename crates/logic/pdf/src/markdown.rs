@@ -22,7 +22,7 @@ use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 /// `javascript:` or `data:`, and scheme-less (relative or `#anchor`) targets
 /// keep only the link text, so they never reach the PDF's URI actions or the
 /// preview SVG's `<a href>`.
-pub fn md_to_typst(md: &str) -> String {
+pub(crate) fn md_to_typst(md: &str) -> String {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_TABLES);
     opts.insert(Options::ENABLE_STRIKETHROUGH);

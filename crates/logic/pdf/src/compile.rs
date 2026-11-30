@@ -13,7 +13,7 @@ use crate::preamble::PREAMBLE;
 
 /// World impl with no filesystem access — everything (source, fonts, library)
 /// is in-memory.
-pub struct InMemoryWorld {
+struct InMemoryWorld {
     library: LazyHash<Library>,
     book: LazyHash<FontBook>,
     fonts: Vec<Font>,
@@ -70,7 +70,7 @@ impl World for InMemoryWorld {
 
 /// Prepend the fixed PREAMBLE to `typst_source`, compile the combined Typst
 /// source, and return per-page SVG strings + PDF bytes.
-pub fn compile(typst_source: String) -> Result<(Vec<String>, Vec<u8>), String> {
+pub(crate) fn compile(typst_source: String) -> Result<(Vec<String>, Vec<u8>), String> {
     let full_source = format!("{}{}", PREAMBLE, typst_source);
     let world = InMemoryWorld::new(full_source);
 
@@ -98,4 +98,16 @@ pub fn compile(typst_source: String) -> Result<(Vec<String>, Vec<u8>), String> {
         })?;
 
     Ok((svgs, pdf))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn malformed_typst_returns_err() {
+        // `#unclosed_block(` is invalid Typst.
+        let result = compile("#unclosed_block(".to_string());
+        assert!(result.is_err(), "expected compile error for malformed Typst");
+    }
 }
