@@ -57,3 +57,17 @@ static DOMPURIFY_LICENCES: Asset = asset!(
     "/assets/bridges/bridge-dompurify.LICENSES.txt",
     AssetOptions::builder().with_hash_suffix(false)
 );
+
+/// The `jsonpath-plus` bridge: the `JSONPath` Evaluator's engine (ADR-0033 §1).
+/// `bridges::jsonpath` is its facade.
+pub static JSONPATH: Asset = asset!(
+    "/assets/bridges/bridge-jsonpath.js",
+    AssetOptions::js().with_minify(false)
+);
+
+/// The licences of what `bridge:jsonpath` bundles.
+#[used]
+static JSONPATH_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-jsonpath.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);
