@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { codeInputIn, copyButton, toast, toolSurface } from './helpers/selectors'
+import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
 /**
  * One journey per layout shell (ADR-0027, docs/ux/<layout>.md): empty state →
@@ -100,6 +101,7 @@ test.describe('Tool presentation (ADR-0029)', () => {
   })
 
   test('the dashboard opens the tool in a dialog; Escape closes it and resets the input', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     await page.goto('/')
     await page.getByRole('button', { exact: true, name: 'Format' }).click()
     const dialog = page.getByRole('dialog')

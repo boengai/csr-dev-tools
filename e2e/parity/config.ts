@@ -13,6 +13,15 @@ export type ParityConfigOptions = {
   /** Which build this is. The React run leaves out the `@dioxus-only` checks. */
   build: ParityBuild
   /**
+   * Whether this build has the home page and its dashboard. Without them, the
+   * tests that open `/` (axe on the home page and in the dashboard dialog, the
+   * layout contract on the dashboard and in its dialog, loading the home page,
+   * the Dashboard layout and Settings journeys, and the journeys that start on
+   * `/` or open a Tool from its dashboard tile) skip and say why, and recording
+   * the a11y baseline refuses to run. Default: true.
+   */
+  home?: boolean
+  /**
    * The journeys (`e2e/*.spec.ts`, `e2e/platform/`) this build runs: the
    * React spec files, filtered to the ported Tools, never edited
    * (docs/ux/parity.md → The Playwright specs). Default: all of them.
@@ -48,9 +57,17 @@ const both = (a: RegExp, b: RegExp): RegExp =>
  * No retries: a flaky check is a finding, not noise. The React site's own
  * run (`playwright.config.ts`) keeps its retries.
  */
-export const defineParityConfig = ({ baseURL, build, journeys = {}, tools, webServer }: ParityConfigOptions) => {
+export const defineParityConfig = ({
+  baseURL,
+  build,
+  home = true,
+  journeys = {},
+  tools,
+  webServer,
+}: ParityConfigOptions) => {
   // Read by the specs at collection time, in the runner and in every worker (each loads this config).
   process.env.PARITY_BUILD = build
+  process.env.PARITY_HOME = home ? '1' : '0'
   // An empty list would join to an empty filter, which means every Tool: say which, or leave it out.
   if (tools?.length === 0)
     throw new Error('defineParityConfig: `tools` is empty; list the ported Tools, or omit it for every Tool')

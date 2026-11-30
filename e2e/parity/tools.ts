@@ -15,6 +15,16 @@ export const parityToolFilter = (): ReadonlySet<string> | null => {
   return new Set(raw.split(',').map((key) => key.trim()))
 }
 
+/**
+ * Whether this build has the home page and its dashboard (`home` in
+ * `defineParityConfig`, which sets `PARITY_HOME`). Unset means it does: the
+ * React site's own run (`playwright.config.ts`) never sets it.
+ */
+export const parityHasHome = (): boolean => process.env.PARITY_HOME !== '0'
+
+/** Why a test that needs the home page skips on a build without one. */
+export const NO_HOME_REASON = 'this build has no home page or dashboard until the app wave (#222)'
+
 /** Every Tool this run covers, in registry order. */
 export const parityTools = (): Array<ToolRoute> => {
   const filter = parityToolFilter()
