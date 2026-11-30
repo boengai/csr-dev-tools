@@ -2,7 +2,7 @@
 //! press of Tab in it must do. No browser types, so it is tested natively;
 //! `tab_wrap` reads the facts from the page.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// An element of the root that could be a Tab stop, as the page has it.
 #[derive(Clone, Copy, Debug)]
@@ -82,7 +82,7 @@ pub(super) enum Press {
     /// Prevented, and this candidate is focused.
     Wrap(usize),
     /// Prevented, and this candidate is focused, with no wrap: it is next,
-    /// but the browser might pass over it and leave the root.
+    /// but it is an unchecked radio, which the browser might pass over.
     Step(usize),
 }
 
@@ -127,27 +127,42 @@ fn tab_order(candidates: &[Candidate], focus: Focus) -> Vec<usize> {
     stops
 }
 
+/// A wrap enters the root afresh from its other end, wherever focus is
+/// leaving from. The radio that has focus stands for its group only while
+/// Tab goes on from it: were it still the group's only stop here, Tab would
+/// come back to it every time and never reach the others.
+fn wrap(candidates: &[Candidate], backwards: bool) -> Press {
+    let entering = tab_order(candidates, Focus::Container);
+    let end = if backwards {
+        entering.last()
+    } else {
+        entering.first()
+    };
+    end.map_or(Press::Block, |&stop| Press::Wrap(stop))
+}
+
 /// A press is wrapped when no stop lies beyond focus the way it is going,
 /// and not only when focus is on the first or last stop: focus can rest on
 /// an element that is no stop, past the last one, and Tab must not leave
 /// from there either.
 ///
-/// A stop beyond focus does not always keep the browser in the root.
-/// Chromium remembers the radio that last had focus in a group with nothing
-/// checked, and passes over the others. When all that lies beyond is radios
-/// of groups that also lie behind focus, the browser might pass over all of
-/// it, so the next one is focused here.
+/// In a group with nothing checked, Chromium remembers the radio that last
+/// had focus, and passes over the others. Left to it, a radio could drop out
+/// of reach of both keys once another of its group had focus, and with only
+/// such radios ahead, Tab could leave the root. So a press onto an unchecked
+/// radio is always made here: Tab then reaches the same radios however focus
+/// moved before. Anything else that is next, the browser cannot pass over.
 pub(super) fn tab_press(candidates: &[Candidate], focus: Focus, backwards: bool) -> Press {
     let stops = tab_order(candidates, focus);
-    let (Some(&first), Some(&last)) = (stops.first(), stops.last()) else {
+    if stops.is_empty() {
         return Press::Block;
-    };
+    }
     // The stops on each side of focus, each side in Tab order. When focus is
     // on no stop, candidates before it precede it in the document.
     let by_position =
         |at: usize| -> (Vec<usize>, Vec<usize>) { stops.iter().partition(|&&stop| stop < at) };
     let (earlier, later) = match focus {
-        Focus::Container if backwards => return Press::Wrap(last),
+        Focus::Container if backwards => return wrap(candidates, backwards),
         Focus::Container => return Press::Browser,
         Focus::On(on) => match stops.iter().position(|&stop| stop == on) {
             Some(place) => (stops[..place].to_vec(), stops[place + 1..].to_vec()),
@@ -155,23 +170,17 @@ pub(super) fn tab_press(candidates: &[Candidate], focus: Focus, backwards: bool)
         },
         Focus::Between { before } => by_position(before),
     };
-    let (beyond, behind, next, other_end) = if backwards {
-        let next = earlier.last().copied();
-        (earlier, later, next, last)
+    let next = if backwards {
+        earlier.last()
     } else {
-        let next = later.first().copied();
-        (later, earlier, next, first)
+        later.first()
     };
-    let Some(next) = next else {
-        return Press::Wrap(other_end);
+    let Some(&next) = next else {
+        return wrap(candidates, backwards);
     };
-    let group_of = |&stop: &usize| candidates[stop].radio.map(|radio| radio.group);
-    // Only a group with nothing checked and no focus has more than one stop,
-    // so only such a group can be on both sides.
-    let groups_behind: HashSet<usize> = behind.iter().filter_map(group_of).collect();
-    let may_be_passed_over =
-        |stop: &usize| group_of(stop).is_some_and(|group| groups_behind.contains(&group));
-    if beyond.iter().all(may_be_passed_over) {
+    // A radio that is a stop and not checked is in a group with nothing
+    // checked: in any other, only the checked one is a stop ahead of focus.
+    if candidates[next].radio.is_some_and(|radio| !radio.checked) {
         Press::Step(next)
     } else {
         Press::Browser
@@ -402,7 +411,7 @@ mod tests {
         let ends_in_a_group = [stop(), radio(0, false), radio(0, false)];
         assert_eq!(
             tab_press(&ends_in_a_group, Focus::On(0), FORWARDS),
-            Press::Browser
+            Press::Step(1)
         );
         assert_eq!(
             tab_press(&ends_in_a_group, Focus::On(0), BACKWARDS),
@@ -433,17 +442,25 @@ mod tests {
     }
 
     #[test]
-    fn a_split_radio_group_is_left_to_the_browser_when_another_stop_lies_beyond() {
+    fn an_unchecked_radio_that_is_next_is_focused_here_even_with_stops_beyond_it() {
         let then_a_button = [radio(0, false), stop(), radio(0, false), stop()];
         assert_eq!(
             tab_press(&then_a_button, Focus::On(1), FORWARDS),
-            Press::Browser
+            Press::Step(2)
         );
         let after_a_button = [stop(), radio(0, false), stop(), radio(0, false)];
         assert_eq!(
             tab_press(&after_a_button, Focus::On(2), BACKWARDS),
-            Press::Browser
+            Press::Step(1)
         );
+    }
+
+    #[test]
+    fn a_checked_radio_or_another_stop_that_is_next_is_left_to_the_browser() {
+        let around = [radio(0, true), stop(), radio(1, true)];
+        for backwards in [FORWARDS, BACKWARDS] {
+            assert_eq!(tab_press(&around, Focus::On(1), backwards), Press::Browser);
+        }
     }
 
     #[test]
@@ -454,19 +471,183 @@ mod tests {
         assert_eq!(tab_press(&split, between, BACKWARDS), Press::Step(0));
     }
 
+    /// Where focus goes on each of `presses` presses of Tab or Shift+Tab,
+    /// starting on the container. `remembered` is a radio that had focus
+    /// earlier. All the candidates have `tabindex` 0, so Tab goes in
+    /// document order.
+    fn walk(
+        layout: &[Candidate],
+        remembered: Option<usize>,
+        backwards: bool,
+        presses: usize,
+    ) -> Vec<usize> {
+        let group_of = |index: usize| layout[index].radio.map(|radio| radio.group);
+        let mut memory = HashMap::new();
+        if let Some(index) = remembered {
+            memory.extend(group_of(index).map(|group| (group, index)));
+        }
+        let mut focus = Focus::Container;
+        let mut visited = Vec::new();
+        for _ in 0..presses {
+            let to = match tab_press(layout, focus, backwards) {
+                Press::Wrap(to) | Press::Step(to) => to,
+                Press::Browser => native_tab(layout, focus, backwards, &memory)
+                    .unwrap_or_else(|| panic!("Tab left the root after {visited:?}")),
+                Press::Block => panic!("Tab was blocked after {visited:?}"),
+            };
+            memory.extend(group_of(to).map(|group| (group, to)));
+            focus = Focus::On(to);
+            visited.push(to);
+        }
+        visited
+    }
+
+    /// Chromium 156's own Tab, as measured with real key presses, for the
+    /// layouts `walk` takes. It passes over the other radios of the group
+    /// focus is in. Of any other group it reaches only the checked radio,
+    /// or with none checked the one that last had focus, or with neither
+    /// whichever comes first on the way. `None` when it leaves the root.
+    fn native_tab(
+        layout: &[Candidate],
+        focus: Focus,
+        backwards: bool,
+        memory: &HashMap<usize, usize>,
+    ) -> Option<usize> {
+        let from = match focus {
+            Focus::On(on) => Some(on),
+            _ => None,
+        };
+        let reaches = |&index: &usize| {
+            let Some(radio) = layout[index].radio else {
+                return true;
+            };
+            let in_focused_group = from
+                .and_then(|from| layout[from].radio)
+                .is_some_and(|focused| focused.group == radio.group);
+            let has_checked = layout.iter().any(|other| {
+                other
+                    .radio
+                    .is_some_and(|other| other.group == radio.group && other.checked)
+            });
+            let remembered = memory.get(&radio.group);
+            !in_focused_group
+                && if has_checked {
+                    radio.checked
+                } else {
+                    remembered.is_none_or(|&last| last == index)
+                }
+        };
+        let all = 0..layout.len();
+        if backwards {
+            all.take(from.unwrap_or(layout.len())).rev().find(reaches)
+        } else {
+            all.skip(from.map_or(0, |from| from + 1)).find(reaches)
+        }
+    }
+
+    #[test]
+    fn a_split_radio_group_cycles_through_every_radio_both_ways() {
+        // [r1, button, r2]
+        let split = [radio(0, false), stop(), radio(0, false)];
+        assert_eq!(walk(&split, None, FORWARDS, 6), [0, 1, 2, 0, 1, 2]);
+        assert_eq!(walk(&split, None, BACKWARDS, 6), [2, 1, 0, 2, 1, 0]);
+    }
+
+    #[test]
+    fn a_remembered_radio_in_a_split_group_does_not_trap_tab() {
+        // [r1, button, r2], with r1 or r2 focused earlier.
+        let split = [radio(0, false), stop(), radio(0, false)];
+        assert_eq!(walk(&split, Some(0), FORWARDS, 6), [0, 1, 2, 0, 1, 2]);
+        assert_eq!(walk(&split, Some(0), BACKWARDS, 6), [2, 1, 0, 2, 1, 0]);
+        assert_eq!(walk(&split, Some(2), FORWARDS, 6), [1, 2, 0, 1, 2, 0]);
+        assert_eq!(walk(&split, Some(2), BACKWARDS, 6), [2, 1, 0, 2, 1, 0]);
+    }
+
+    #[test]
+    fn a_radio_does_not_drop_out_once_another_of_its_group_has_had_focus() {
+        // [button, r1, button, r2]: focusing r2 makes the browser pass over
+        // r1 from then on, so r1 must not be left to it.
+        let last = [stop(), radio(0, false), stop(), radio(0, false)];
+        assert_eq!(walk(&last, None, FORWARDS, 8), [0, 1, 2, 3, 0, 1, 2, 3]);
+        assert_eq!(walk(&last, None, BACKWARDS, 8), [3, 2, 1, 0, 3, 2, 1, 0]);
+        assert_eq!(walk(&last, Some(3), FORWARDS, 4), [0, 1, 2, 3]);
+
+        // [r1, button, r2, button, r3]
+        let thrice = [
+            radio(0, false),
+            stop(),
+            radio(0, false),
+            stop(),
+            radio(0, false),
+        ];
+        assert_eq!(walk(&thrice, None, FORWARDS, 6), [0, 1, 2, 3, 4, 0]);
+        assert_eq!(walk(&thrice, None, BACKWARDS, 6), [4, 3, 2, 1, 0, 4]);
+
+        // [r1, s1, r2, s2]: two groups, each split by the other.
+        let interleaved = [
+            radio(0, false),
+            radio(1, false),
+            radio(0, false),
+            radio(1, false),
+        ];
+        assert_eq!(
+            walk(&interleaved, None, FORWARDS, 8),
+            [0, 1, 2, 3, 0, 1, 2, 3]
+        );
+        assert_eq!(
+            walk(&interleaved, None, BACKWARDS, 8),
+            [3, 2, 1, 0, 3, 2, 1, 0]
+        );
+    }
+
+    #[test]
+    fn adjacent_unchecked_radios_are_entered_at_the_near_end_each_way() {
+        // [button, r1, r2, button]: Tab reaches r1 and Shift+Tab r2,
+        // whichever had focus last.
+        let adjacent = [stop(), radio(0, false), radio(0, false), stop()];
+        for remembered in [None, Some(1), Some(2)] {
+            assert_eq!(walk(&adjacent, remembered, FORWARDS, 6), [0, 1, 3, 0, 1, 3]);
+            assert_eq!(
+                walk(&adjacent, remembered, BACKWARDS, 6),
+                [3, 2, 0, 3, 2, 0]
+            );
+        }
+
+        // [r1, r2, button, r3]
+        let run = [radio(0, false), radio(0, false), stop(), radio(0, false)];
+        assert_eq!(walk(&run, None, FORWARDS, 6), [0, 2, 3, 0, 2, 3]);
+        assert_eq!(walk(&run, None, BACKWARDS, 6), [3, 2, 1, 3, 2, 1]);
+    }
+
+    #[test]
+    fn a_checked_radio_is_its_groups_only_stop_all_the_way_round() {
+        // [r1 checked, button, r2], [r1, button, r2 checked] and
+        // [button, r1, r2 checked, button].
+        let first = [radio(0, true), stop(), radio(0, false)];
+        assert_eq!(walk(&first, None, FORWARDS, 4), [0, 1, 0, 1]);
+        assert_eq!(walk(&first, None, BACKWARDS, 4), [1, 0, 1, 0]);
+        let last = [radio(0, false), stop(), radio(0, true)];
+        assert_eq!(walk(&last, None, FORWARDS, 4), [1, 2, 1, 2]);
+        assert_eq!(walk(&last, None, BACKWARDS, 4), [2, 1, 2, 1]);
+        let adjacent = [stop(), radio(0, false), radio(0, true), stop()];
+        assert_eq!(walk(&adjacent, None, FORWARDS, 6), [0, 2, 3, 0, 2, 3]);
+        assert_eq!(walk(&adjacent, None, BACKWARDS, 6), [3, 2, 0, 3, 2, 0]);
+    }
+
     #[test]
     fn the_radio_with_focus_stands_for_its_group_before_the_checked_one() {
         // Either side of the checked radio: from the one with focus, Tab
-        // leaves the group.
+        // leaves the group, here by a wrap that enters it again at the
+        // checked one.
         let focus_first = [radio(0, false), radio(0, true)];
         assert_eq!(
             tab_press(&focus_first, Focus::On(0), FORWARDS),
-            Press::Wrap(0)
+            Press::Wrap(1)
         );
         let focus_last = [radio(0, true), radio(0, false)];
         assert_eq!(
             tab_press(&focus_last, Focus::On(1), BACKWARDS),
-            Press::Wrap(1)
+            Press::Wrap(0)
         );
     }
 
@@ -504,7 +685,7 @@ mod tests {
         let two_groups = [radio(0, true), radio(1, false), radio(1, false)];
         assert_eq!(
             tab_press(&two_groups, Focus::On(0), FORWARDS),
-            Press::Browser
+            Press::Step(1)
         );
         assert_eq!(
             tab_press(&two_groups, Focus::Container, BACKWARDS),

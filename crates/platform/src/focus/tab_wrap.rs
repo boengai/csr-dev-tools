@@ -18,6 +18,11 @@ use crate::{ElementRef, Error};
 /// player, counts as one stop, as in React's focus trap: at an end of the
 /// root, Tab wraps from any part of it.
 ///
+/// In a radio group with nothing checked, Tab and Shift+Tab reach the near
+/// end of each run of its radios, whichever had focus last, where the
+/// browser's own Tab would keep to that one. A radio inside a run of three
+/// or more is for the arrow keys.
+///
 /// A Tab pressed while focus is on `<body>`, as after the focused element is
 /// removed, never reaches `root`: it is the browser's own.
 ///
