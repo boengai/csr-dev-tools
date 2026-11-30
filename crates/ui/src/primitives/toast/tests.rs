@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dioxus::core::{Mutation, NoOpMutations};
+use dioxus::core::{AttributeValue, Mutation, NoOpMutations};
 
 use super::*;
 use crate::primitives::dialog::Dialog;
@@ -54,6 +54,22 @@ fn draws_a_toast(edits: &[Mutation], message: &str) -> bool {
         }
         _ => false,
     })
+}
+
+/// The `tabindex` values `edits` set. The region's and the list's never vary,
+/// so they live in the template and are not listed: these are the toasts'.
+fn tab_indexes(edits: &[Mutation]) -> Vec<AttributeValue> {
+    edits
+        .iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetAttribute {
+                name: "tabindex",
+                value,
+                ..
+            } => Some(value.clone()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Adds a success toast, and returns the edits that follow.
@@ -122,6 +138,28 @@ fn a_modal_unmounted_while_open_hands_the_list_back() {
         draws_a_toast(&edits, "Copied to clipboard"),
         "drawn on the page: {edits:?}"
     );
+}
+
+#[test]
+fn a_toast_is_a_tab_stop_on_the_page() {
+    let mut dom = VirtualDom::new(|| {
+        rsx! {
+            Toaster {}
+        }
+    });
+    dom.rebuild_in_place();
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert!(draws_a_toast(&edits, "Copied to clipboard"), "{edits:?}");
+    assert_eq!(tab_indexes(&edits), [AttributeValue::Text("0".to_owned())]);
+}
+
+/// As on `main`, whose focus trap keeps focus out of the toasts.
+#[test]
+fn a_toast_in_a_modal_is_not_a_tab_stop() {
+    let (mut dom, _owner, _browser) = open_dialog();
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert!(draws_a_toast(&edits, "Copied to clipboard"), "{edits:?}");
+    assert_eq!(tab_indexes(&edits), [AttributeValue::Text("-1".to_owned())]);
 }
 
 #[test]

@@ -13,8 +13,9 @@ behaves in Chromium.
   giving their computation no way to toast.
 - A `div` with role `region`, named "Notifications (F8)", with
   `tabindex="-1"`. In it, the list, an `ol` with `tabindex="-1"`. Each toast
-  is an `li` with `tabindex="0"` (`-1` on its way out, so Tab cannot land on
-  a toast about to be removed): an icon, then its text, capitalised by CSS.
+  is an `li` with `tabindex="0"` on the page: an icon, then its text,
+  capitalised by CSS. It has `-1` in a modal (see Keys and focus), and on
+  its way out, so Tab cannot land on a toast about to be removed.
   The text is in that one node only.
 - The list sits at the top centre of the viewport. The newest toast is on top.
 - A success toast stays 1.5 s, and an error toast 3 s. Toasts stack, and
@@ -49,10 +50,16 @@ behaves in Chromium.
 ## Keys and focus
 
 - **Tab** from the list goes to the newest toast, then to older ones.
+- In a modal, no toast is a Tab stop, as on `main`, whose focus trap keeps
+  focus out of the toasts.
+- A focused toast draws nothing, as on `main`: the stylesheet removes the
+  outline from `:focus`, and the toast adds no ring. A ring would be a
+  `ux-improvement` (`docs/ux/parity.md`).
 - While focus is in the region, no toast expires. When focus leaves, each
   starts its full time again (see the gaps).
 - **Escape** on a toast that has focus removes it, and moves focus to the
-  list. The key goes no further, so a modal around the toast stays open.
+  list. The key goes no further, so a modal around a toast that has focus
+  anyway, from a screen reader, stays open.
 - **Escape** anywhere else is not the toast's. In a modal, it closes the
   modal.
 
@@ -89,8 +96,8 @@ These need browser calls `platform` does not have yet (#340):
   Here only a focused toast closes (ADR-0034 §4).
 - **Focus in a modal:** Radix's focus trap keeps focus out of the toasts, F8
   included, and `main` hides the list from assistive technology while a dialog
-  is open. Here the toasts are in the dialog: read with it, and the last of its
-  Tab stops while they show.
+  is open. Here the toasts are in the dialog and read with it. As on `main`,
+  Tab does not reach them.
 - **The list's order:** newest first in the DOM, in a plain column, so Tab
   meets the newest first without Radix's focus proxies. `main` renders oldest
   first in a reversed column. The proxies are not built.

@@ -162,7 +162,7 @@ pub(crate) fn ModalFrame(
                 onclick: move |event| event.stop_propagation(),
                 {children}
                 // In the panel, so a press on a toast is not one on the backdrop,
-                // and after the content, so the toasts come last for Tab.
+                // and after the content, so the toasts are read last.
                 ToastOutlet { host: Host::Modal(frame.toast_host) }
             }
         }

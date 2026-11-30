@@ -68,4 +68,5 @@ Written before the primitive was built (ADR-0034 §1). The reference is
   dialog. Radix moves focus back to the dialog (#306, item 3).
 - Escape with a toast showing closes the dialog, unless the toast has focus
   (ADR-0034 §9, difference 1). `main` closes the toast first.
-- While a toast shows, it is the dialog's last Tab stop (`toast.md`).
+- A toast showing in the dialog is not one of its Tab stops, as on `main`
+  (`toast.md`).
