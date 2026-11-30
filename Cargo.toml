@@ -34,6 +34,9 @@ license = "MIT"
 cargo_metadata = "0.23"
 dioxus = { version = "=0.7.10" }
 dioxus-rsx = { version = "=0.7.10" }
+# `lazy_loader!` for `ui`'s Tool entry macro: `dioxus/wasm-split`, which
+# re-exports it, also turns route splitting back on (ADR-0035 §7).
+wasm-splitter = { version = "=0.7.10" }
 # The browser crates (js-sys, wasm-bindgen, web-sys), already in the tree
 # through `dioxus-web`. `web-sys` is for `platform` only, which names the
 # features it uses in its own manifest; `js-sys` and `wasm-bindgen` are also
