@@ -91,3 +91,27 @@ fn toml_key(key: &str) -> String {
         format!("\"{}\"", escape_string(key))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn simple_object() {
+        let value = json!({"name": "John", "age": 30});
+        assert_eq!(
+            value_to_toml(&value).as_deref(),
+            Ok("name = \"John\"\nage = 30\n")
+        );
+    }
+
+    #[test]
+    fn table_section() {
+        let value = json!({"server": {"host": "localhost", "port": 8080}});
+        assert_eq!(
+            value_to_toml(&value).as_deref(),
+            Ok("[server]\nhost = \"localhost\"\nport = 8080\n")
+        );
+    }
+}

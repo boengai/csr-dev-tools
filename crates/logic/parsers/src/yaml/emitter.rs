@@ -133,3 +133,49 @@ fn escape_key(key: &str) -> String {
         key.to_string()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn emit(value: &Value, sort_keys: bool) -> String {
+        value_to_yaml(
+            value,
+            &EmitOptions {
+                indent: 2,
+                sort_keys,
+            },
+        )
+    }
+
+    #[test]
+    fn simple_map() {
+        let value = json!({"name": "John", "age": 30});
+        assert_eq!(emit(&value, false), "name: John\nage: 30\n");
+    }
+
+    #[test]
+    fn sorted_keys() {
+        let value = json!({"z": 1, "a": 2, "m": 3});
+        assert_eq!(emit(&value, true), "a: 2\nm: 3\nz: 1\n");
+    }
+
+    #[test]
+    fn nested_object() {
+        let value = json!({"a": {"b": {"c": 1}}});
+        assert_eq!(emit(&value, false), "a:\n  b:\n    c: 1\n");
+    }
+
+    #[test]
+    fn array() {
+        let value = json!({"items": [1, 2, 3]});
+        assert_eq!(emit(&value, false), "items:\n  - 1\n  - 2\n  - 3\n");
+    }
+
+    #[test]
+    fn unicode() {
+        let value = json!({"emoji": "🎉", "cjk": "日本語"});
+        assert_eq!(emit(&value, false), "emoji: 🎉\ncjk: 日本語\n");
+    }
+}

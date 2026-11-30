@@ -130,3 +130,58 @@ fn set_dotted_key(
         _ => Err(format!("Key '{key}' is not a table")),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The whole result as compact JSON, so that key order counts too.
+    fn read(input: &str) -> Result<String, String> {
+        toml_to_value(input).map(|value| value.to_string())
+    }
+
+    #[test]
+    fn simple_kv() {
+        assert_eq!(
+            read("name = \"John\"\nage = 30").as_deref(),
+            Ok(r#"{"name":"John","age":30}"#)
+        );
+    }
+
+    #[test]
+    fn table() {
+        assert_eq!(
+            read("[server]\nhost = \"localhost\"\nport = 8080").as_deref(),
+            Ok(r#"{"server":{"host":"localhost","port":8080}}"#)
+        );
+    }
+
+    #[test]
+    fn empty_input() {
+        assert_eq!(read(""), Err("Empty input".to_string()));
+    }
+
+    #[test]
+    fn boolean_values() {
+        assert_eq!(
+            read("a = true\nb = false").as_deref(),
+            Ok(r#"{"a":true,"b":false}"#)
+        );
+    }
+
+    #[test]
+    fn inline_array() {
+        assert_eq!(
+            read("tags = [\"a\", \"b\", \"c\"]").as_deref(),
+            Ok(r#"{"tags":["a","b","c"]}"#)
+        );
+    }
+
+    #[test]
+    fn unterminated_table_header() {
+        assert_eq!(
+            read("[invalid"),
+            Err("Line 1: unterminated table header".to_string())
+        );
+    }
+}

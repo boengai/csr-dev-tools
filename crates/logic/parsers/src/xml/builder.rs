@@ -116,3 +116,29 @@ fn encode_entities(text: &str) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&apos;")
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::json_to_xml;
+
+    #[test]
+    fn simple_json_to_xml() {
+        assert_eq!(
+            json_to_xml(r#"{"root":{"name":"John","age":30}}"#).as_deref(),
+            Ok("<root>\n  <name>John</name>\n  <age>30</age>\n</root>\n")
+        );
+    }
+
+    #[test]
+    fn empty_input() {
+        assert_eq!(json_to_xml(""), Err("Empty input".to_string()));
+    }
+
+    #[test]
+    fn invalid_json() {
+        assert_eq!(
+            json_to_xml("{invalid}"),
+            Err("key must be a string at line 1 column 2".to_string())
+        );
+    }
+}

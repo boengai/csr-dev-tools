@@ -244,4 +244,78 @@ mod tests {
             .collect();
         assert_eq!(read, [(0, "a"), (3, "\u{3000}b #d"), (1, "\t- e")]);
     }
+
+    /// The whole result as compact JSON, so that key order counts too.
+    fn read(input: &str) -> Result<String, String> {
+        yaml_to_value(input).map(|value| value.to_string())
+    }
+
+    #[test]
+    fn simple_map() {
+        assert_eq!(
+            read("name: John\nage: 30").as_deref(),
+            Ok(r#"{"name":"John","age":30}"#)
+        );
+    }
+
+    #[test]
+    fn nested_map() {
+        assert_eq!(
+            read("a:\n  b:\n    c: 1").as_deref(),
+            Ok(r#"{"a":{"b":{"c":1}}}"#)
+        );
+    }
+
+    #[test]
+    fn sequence() {
+        assert_eq!(
+            read("items:\n  - 1\n  - 2\n  - 3").as_deref(),
+            Ok(r#"{"items":[1,2,3]}"#)
+        );
+    }
+
+    #[test]
+    fn block_literal() {
+        assert_eq!(
+            read("text: |\n  line one\n  line two").as_deref(),
+            Ok(r#"{"text":"line one\nline two\n"}"#)
+        );
+    }
+
+    #[test]
+    fn flow_sequence() {
+        assert_eq!(
+            read("items: [1, 2, 3]").as_deref(),
+            Ok(r#"{"items":[1,2,3]}"#)
+        );
+    }
+
+    #[test]
+    fn empty_input() {
+        assert_eq!(read(""), Err("Empty input".to_string()));
+    }
+
+    #[test]
+    fn boolean_and_null() {
+        assert_eq!(
+            read("a: true\nb: false\nc: null").as_deref(),
+            Ok(r#"{"a":true,"b":false,"c":null}"#)
+        );
+    }
+
+    #[test]
+    fn unicode() {
+        assert_eq!(
+            read("emoji: 🎉\ncjk: 日本語").as_deref(),
+            Ok(r#"{"emoji":"🎉","cjk":"日本語"}"#)
+        );
+    }
+
+    #[test]
+    fn invalid_flow_sequence() {
+        assert_eq!(
+            read("key: [unclosed"),
+            Err("Expected ',' or ']' in flow sequence".to_string())
+        );
+    }
 }

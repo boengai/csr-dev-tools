@@ -183,3 +183,71 @@ fn coerce_value(text: &str) -> Value {
         _ => Value::String(text.to_string()),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The whole result as compact JSON, so that key order counts too.
+    fn read(input: &str) -> Result<String, String> {
+        parse(input).map(|value| value.to_string())
+    }
+
+    #[test]
+    fn simple_element() {
+        assert_eq!(
+            read("<root><name>John</name><age>30</age></root>").as_deref(),
+            Ok(r#"{"root":{"name":"John","age":30}}"#)
+        );
+    }
+
+    #[test]
+    fn attributes() {
+        assert_eq!(
+            read("<item id=\"1\">test</item>").as_deref(),
+            Ok(r##"{"item":{"@_id":1,"#text":"test"}}"##)
+        );
+    }
+
+    #[test]
+    fn empty_input() {
+        assert_eq!(read(""), Err("Empty input".to_string()));
+    }
+
+    #[test]
+    fn whitespace_input() {
+        assert_eq!(read("   "), Err("Empty input".to_string()));
+    }
+
+    #[test]
+    fn self_closing() {
+        assert_eq!(
+            read("<root><br/></root>").as_deref(),
+            Ok(r#"{"root":{"br":""}}"#)
+        );
+    }
+
+    #[test]
+    fn xml_declaration_skipped() {
+        assert_eq!(
+            read("<?xml version=\"1.0\"?><root><a>1</a></root>").as_deref(),
+            Ok(r#"{"root":{"a":1}}"#)
+        );
+    }
+
+    #[test]
+    fn mismatched_tags() {
+        assert_eq!(
+            read("<a></b>"),
+            Err("Mismatched closing tag: expected </a>, found </b>".to_string())
+        );
+    }
+
+    #[test]
+    fn unclosed_tag() {
+        assert_eq!(
+            read("<root><unclosed>"),
+            Err("Unclosed tag <unclosed>".to_string())
+        );
+    }
+}
