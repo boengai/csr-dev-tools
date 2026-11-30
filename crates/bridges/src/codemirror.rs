@@ -227,19 +227,8 @@ impl Editor {
 
 #[cfg(test)]
 mod tests {
-    use std::future::Future;
-    use std::pin::pin;
-    use std::task::{Context, Poll, Waker};
-
     use super::*;
-
-    /// The host never waits on a browser, so one poll finishes the call.
-    fn now<T>(call: impl Future<Output = T>) -> Option<T> {
-        match pin!(call).poll(&mut Context::from_waker(Waker::noop())) {
-            Poll::Ready(value) => Some(value),
-            Poll::Pending => None,
-        }
-    }
+    use crate::testing::now;
 
     #[test]
     fn without_a_browser_the_bridge_does_not_load() {

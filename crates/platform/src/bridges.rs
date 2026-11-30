@@ -25,3 +25,10 @@ pub static CODEMIRROR_LANG: Asset = asset!(
     "/assets/bridges/bridge-codemirror-lang.js",
     AssetOptions::js().with_minify(false)
 );
+
+/// The `DOMPurify` bridge: the sanitiser of the markup pane and SVG Viewer.
+/// `bridges::dompurify` is its facade.
+pub static DOMPURIFY: Asset = asset!(
+    "/assets/bridges/bridge-dompurify.js",
+    AssetOptions::js().with_minify(false)
+);
