@@ -14,7 +14,7 @@ import { type HomeHead, readHomeHead } from './home-head.ts'
 type HeadTag = {
   /** The tag as renderRouteHtml matches it. */
   find: RegExp
-  /** Any tag that claims to be this one, however its attributes are ordered or quoted. */
+  /** Any tag that claims to be this one, in any letter case, however its attributes are ordered or quoted. */
   claim: RegExp
   label: string
   write: (value: string) => string
@@ -42,7 +42,7 @@ const HEAD_TAGS: Record<keyof HomeHead, HeadTag> = {
   ogTitle: metaTag('property', 'og:title'),
   ogUrl: metaTag('property', 'og:url'),
   title: {
-    claim: /<title\b/g,
+    claim: /<title\b/gi,
     find: /<title>[^<]*<\/title>/,
     label: '<title>',
     write: (value) => `<title>${value}</title>`,

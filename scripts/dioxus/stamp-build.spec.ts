@@ -119,6 +119,18 @@ describe('the home page', () => {
 
     expect(() => stampBuild(dist, [])).toThrow('two description tags')
   })
+
+  // A browser reads tag names in any case, and shows the first of two titles.
+  it.each([
+    ['<title>', '<title>CSR Dev Tools</title>', '<TITLE>CSR Dev Tools</TITLE>'],
+    ['<title>', '<title>CSR Dev Tools</title>', '<title>CSR Dev Tools</Title>'],
+    ['description', '</head>', '<META NAME="description" CONTENT="old"></head>'],
+    ['canonical', '</head>', '<LINK REL="canonical" HREF="old"></head>'],
+  ])('refuses a %s tag that is not lowercase, instead of adding a second: %#', (label, from, to) => {
+    writeFileSync(join(dist, 'index.html'), DX_PAGE.replace(from, to))
+
+    expect(() => stampBuild(dist, ['base64-codec'])).toThrow(`two ${label} tags`)
+  })
 })
 
 describe('the early fetch', () => {
