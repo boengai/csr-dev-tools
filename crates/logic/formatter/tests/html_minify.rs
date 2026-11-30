@@ -79,7 +79,7 @@ fn minify_keeps_every_block_and_the_comments_inside_one() {
 fn minify_collapses_a_block_that_is_not_whole() {
     assert_eq!(minify("<pre>  a   b"), "<pre> a b");
     assert_eq!(minify("a  </pre>  b"), "a </pre> b");
-    // No `>` at or after the opening tag.
+    // Nothing closes the opening tag after the stray closing one.
     assert_eq!(minify("</pre>  <pre a  b"), "</pre><pre a b");
 }
 
@@ -134,8 +134,8 @@ fn minify_returns_nothing_for_blank_input() {
     assert_eq!(minify("  \n "), "");
 }
 
-// From here on, the minifier trapped or never returned while its logic was in
-// the wasm crate.
+// From here on, each test has input on which the minifier trapped or never
+// returned while its logic was in the wasm crate.
 
 #[test]
 fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {
