@@ -239,6 +239,26 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   cp "$scratch/plain.ts" "$licensed/src/plain.ts"
   rm -r "$licensed/src/nested"
 
+  # The reader alone, over the outputs already built. `?url&no-inline` emits the
+  # file beside the module, so a build would fail on that, and the reader must
+  # not follow it either.
+  echo "export { default as emitted } from './sample.js?url&no-inline'" >>"$licensed/src/plain.ts"
+  ship "$scratch/notes" "$scratch/dist"
+  if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/dist" "$licensed" "$scratch/notes"; then
+    echo "::error::the bridge output check followed the imports of a ?url&no-inline file" >&2
+    missing=1
+  fi
+  cp "$scratch/plain.ts" "$licensed/src/plain.ts"
+  # Vite 8 bundles the file as a module, its imports and all, when the query has
+  # no bare `raw` or `url`, and as a worker, its imports and all, when it has a
+  # `worker` or `sharedworker` too, which Vite reads first.
+  for query in inline no-inline url=1 urlx worker 'worker&url' 'url&worker' 'raw&sharedworker'; do
+    echo "export { word as followed } from './sample.js?$query'" >>"$licensed/src/plain.ts"
+    expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+      '[bridge-licence] bridge-plain.js: bundles `licensed-decoy`, which has no licence or notice text'
+    cp "$scratch/plain.ts" "$licensed/src/plain.ts"
+  done
+
   # A package that names no licence cannot be listed under one.
   ship "$scratch/notes" "$scratch/dist"
   cp "$licensed/node_modules/licensed-peer/package.json" "$scratch/peer.json"

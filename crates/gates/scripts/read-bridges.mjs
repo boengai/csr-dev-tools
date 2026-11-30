@@ -211,6 +211,28 @@ const fileAt = (path) => {
 }
 
 /**
+ * Whether the query of `specifier` holds the parameter `name`, bare, as Vite 8
+ * tests it (`urlRE`, `rawRE`, `workerOrSharedWorkerRE`): `url` in `?url&inline`
+ * or `?v=2&url`, but not in `?url=1` or `?urlx`.
+ */
+const hasParameter = (specifier, name) => {
+  const start = specifier.indexOf('?')
+  return start !== -1 && new RegExp(`[?&]${name}(?:&|$)`).test(specifier.slice(start))
+}
+
+/**
+ * Whether Vite bundles the file a relative import reads as text (`raw`) or as a
+ * URL (`url`, a `data:` one or an emitted file, whatever else the query holds,
+ * such as `inline` or `no-inline`), and follows none of its imports. Vite's
+ * worker plugin runs first, so with `worker` or `sharedworker` too it bundles a
+ * worker, imports and all, and so does an import with neither parameter.
+ */
+const isAsset = (specifier) =>
+  (hasParameter(specifier, 'raw') || hasParameter(specifier, 'url')) &&
+  !hasParameter(specifier, 'worker') &&
+  !hasParameter(specifier, 'sharedworker')
+
+/**
  * The npm packages the sources of a bridge import, from its entry through the
  * package's own files, and the imports of those files that lead nowhere. What
  * leaves the package is the source rule's to report.
@@ -232,9 +254,7 @@ const importsOf = (entry) => {
       }
       const path = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''))
       if (path === '..' || path.startsWith('../')) continue
-      // Vite bundles such a file as text or as a data: URL, and follows none of
-      // its imports.
-      if (/\?(raw|url)$/.test(specifier)) continue
+      if (isAsset(specifier)) continue
       const target = fileAt(path)
       if (target === undefined) untraced.push(specifier)
       // A file that is no source, such as a stylesheet, imports no package here:
