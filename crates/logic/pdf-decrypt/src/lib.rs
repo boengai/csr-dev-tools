@@ -1,5 +1,6 @@
 //! Rewrites a PDF without its encryption, for Combine PDF (ADR-0037). lopdf
-//! decrypts as it loads; this refuses a file it would write out damaged.
+//! decrypts as it loads; this refuses the files where it can tell that lopdf
+//! would damage the output.
 //!
 //! The crate installs the process's `log` logger (`failures.rs`), and nothing
 //! else in the process may: with another logger in place, every encrypted file
