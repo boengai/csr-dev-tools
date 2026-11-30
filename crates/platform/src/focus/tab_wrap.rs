@@ -22,10 +22,11 @@ use crate::{ElementRef, Error};
 /// removed, never reaches `root`: it is the browser's own.
 ///
 /// Not seen: stops inside a web component or an `<iframe>` (Tab can leave from
-/// inside a frame), SVG elements, and scroll areas that a browser lets Tab
-/// reach by itself, which Tab skips at an end. Safari, unless set to Tab to
-/// every control, passes over buttons and radios, and the page cannot read
-/// that setting: with one of them at an end, Tab can still leave.
+/// inside a frame), SVG elements, image-map areas, `<object>` and `<embed>`,
+/// and scroll areas that a browser lets Tab reach by itself, which Tab skips
+/// at an end. Safari, unless set to Tab to every control, passes over buttons
+/// and radios, and the page cannot read that setting: with one of them at an
+/// end, Tab can still leave.
 pub fn wrap_tab(root: &ElementRef) -> Result<Listener, Error> {
     #[cfg(target_arch = "wasm32")]
     {
@@ -46,7 +47,7 @@ pub fn wrap_tab(root: &ElementRef) -> Result<Listener, Error> {
 #[cfg(target_arch = "wasm32")]
 mod page {
     use wasm_bindgen::JsCast;
-    use web_sys::{Element, HtmlElement, HtmlInputElement, Node};
+    use web_sys::{Element, HtmlElement, HtmlFormElement, HtmlInputElement, Node};
 
     use crate::Error;
     use crate::focus::tab_order::{Candidate, Focus, Press, Radio, State, tab_press};
@@ -57,7 +58,7 @@ mod page {
         [tabindex], [contenteditable]";
 
     /// What the radios of one group share: their name and their form.
-    type RadioGroup = (String, Option<Element>);
+    type RadioGroup = (String, Option<HtmlFormElement>);
 
     pub(super) fn on_keydown(root: &Element, event: &web_sys::Event) {
         let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() else {
@@ -218,7 +219,8 @@ mod page {
         let input = element
             .dyn_ref::<HtmlInputElement>()
             .filter(|input| input.type_() == "radio" && !input.name().is_empty())?;
-        let key = (input.name(), input.closest("form").ok().flatten());
+        // Its form owner, which a `form` attribute can set from outside the form.
+        let key = (input.name(), input.form());
         let group = groups
             .iter()
             .position(|known| *known == key)
