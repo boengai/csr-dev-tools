@@ -6,9 +6,11 @@ use std::time::Duration;
 use crate::Error;
 
 /// The time since the page's time origin (`performance.now()`). It never
-/// goes back, so the difference between two readings is how long passed
-/// between them, whatever the wall clock does. It is a plain `Duration`, so
-/// code that keeps time can be tested with made-up readings.
+/// goes back, so the difference between two readings is how long the page
+/// ran between them, whatever the wall clock does. It is not wall time: in
+/// some browsers it stands still while the computer sleeps, and browsers
+/// round it, to 0.1 ms or coarser. It is a plain `Duration`, so code that
+/// keeps time can be tested with made-up readings.
 pub fn now() -> Result<Duration, Error> {
     #[cfg(target_arch = "wasm32")]
     {

@@ -97,6 +97,11 @@ pub struct KeyDown {
 }
 
 impl KeyDown {
+    /// A key with this code, for tests of what a handler does with it.
+    pub fn new(code: impl Into<String>) -> Self {
+        Self { code: code.into() }
+    }
+
     /// The physical key, as `KeyboardEvent.code` names it (`"F8"`,
     /// `"KeyA"`), whatever the layout and the modifiers held.
     pub fn code(&self) -> &str {
@@ -107,7 +112,9 @@ impl KeyDown {
 /// Calls `handler` for every key pressed while the page has focus, wherever
 /// focus is, `<body>` included, after the element with focus has had the
 /// event. A Dioxus `onkeydown` does not hear a key pressed on `<body>`.
-/// A key whose propagation a listener below stopped never gets here.
+/// A key that a native listener below stopped with `stopPropagation` never
+/// gets here. A Dioxus `stop_propagation` does not stop it: Dioxus stops
+/// only its own dispatch.
 /// Nothing is prevented: what the key does by default still happens.
 pub fn on_document_key_down(
     mut handler: impl FnMut(&KeyDown) + 'static,
@@ -118,7 +125,7 @@ pub fn on_document_key_down(
         Listener::add_to(document.into(), "keydown", move |event| {
             use wasm_bindgen::JsCast;
             if let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() {
-                handler(&KeyDown { code: key.code() });
+                handler(&KeyDown::new(key.code()));
             }
         })
     }
@@ -175,7 +182,6 @@ mod tests {
 
     #[test]
     fn a_key_down_gives_its_code() {
-        let key = KeyDown { code: "F8".into() };
-        assert_eq!(key.code(), "F8");
+        assert_eq!(KeyDown::new("F8").code(), "F8");
     }
 }
