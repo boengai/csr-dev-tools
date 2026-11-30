@@ -3,6 +3,7 @@
 // are named `name@version`, since a split wrapper can share its name with a
 // crates.io package in the tree (#287).
 import { execFileSync, spawnSync } from 'node:child_process'
+import { relative, sep } from 'node:path'
 
 const metadata = JSON.parse(
   execFileSync('cargo', ['metadata', '--no-deps', '--format-version', '1'], {
@@ -13,7 +14,12 @@ const metadata = JSON.parse(
 const members = new Set(metadata.workspace_members)
 const specs = metadata.packages
   .filter((pkg) => members.has(pkg.id))
-  .filter((pkg) => /\/(wasm\/crates|crates\/logic)\//.test(pkg.manifest_path))
+  // Judged by the path inside the workspace, so the checkout's own location
+  // (or a Windows separator) cannot match.
+  .filter((pkg) => {
+    const inside = relative(metadata.workspace_root, pkg.manifest_path).split(sep).join('/')
+    return inside.startsWith('wasm/crates/') || inside.startsWith('crates/logic/')
+  })
   .map((pkg) => `${pkg.name}@${pkg.version}`)
   .sort()
 
