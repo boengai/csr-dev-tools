@@ -107,7 +107,26 @@ mod tests {
     #[test]
     fn malformed_typst_returns_err() {
         // `#unclosed_block(` is invalid Typst.
-        let result = compile("#unclosed_block(".to_string());
-        assert!(result.is_err(), "expected compile error for malformed Typst");
+        assert_eq!(error_of("#unclosed_block("), "unclosed delimiter");
+    }
+
+    #[test]
+    fn the_document_cannot_read_files() {
+        assert_eq!(
+            error_of("#read(\"notes.txt\")"),
+            "file not found (searched at notes.txt)"
+        );
+    }
+
+    #[test]
+    fn the_document_cannot_read_the_date() {
+        assert_eq!(
+            error_of("#datetime.today().display()"),
+            "unable to get the current date"
+        );
+    }
+
+    fn error_of(typst_source: &str) -> String {
+        compile(typst_source.to_string()).err().unwrap_or_default()
     }
 }

@@ -580,4 +580,121 @@ mod tests {
             "got: {out}"
         );
     }
+
+    // ---- Whole outputs, as develop translates them ----
+
+    fn assert_translates(cases: &[(&str, &str)]) {
+        for (md, typst) in cases {
+            assert_eq!(md_to_typst(md), *typst, "for {md:?}");
+        }
+    }
+
+    #[test]
+    fn blocks_translate_exactly() {
+        assert_translates(&[
+            ("# a", "\n= a\n\n"),
+            ("###### a", "\n====== a\n\n"),
+            ("a\n\nb", "a\n\nb\n\n"),
+            ("> q", "#quote[\nq\n\n\n]\n\n"),
+            ("a\n\n---", "a\n\n\n#line(length: 100%)\n\n"),
+        ]);
+    }
+
+    #[test]
+    fn code_blocks_translate_exactly() {
+        assert_translates(&[
+            (
+                "~~~rust ignore\nfn f() {}\n\n~~~",
+                "\n#raw(\"fn f() {}\\n\", block: true, lang: \"rust\")\n\n",
+            ),
+            ("~~~\n~~~", "\n#raw(\"\", block: true)\n\n"),
+            ("    a\n    b\n\nc", "\n#raw(\"a\\nb\", block: true)\n\nc\n\n"),
+        ]);
+    }
+
+    #[test]
+    fn inline_marks_and_breaks_translate_exactly() {
+        assert_translates(&[
+            ("*i* **b** ~~s~~", "_i_ *b* s\n\n"),
+            ("a\nb", "a b\n\n"),
+            ("a  \nb", "a \\\nb\n\n"),
+            ("~x\"y~ is gone", "x\"y is gone\n\n"),
+            ("`x\"y`", "#raw(\"x\\\"y\", block: false)\n\n"),
+            ("[a](https://e.com) [b](c.html)", "#link(\"https://e.com\")[a] #[b]\n\n"),
+        ]);
+    }
+
+    #[test]
+    fn lists_translate_exactly() {
+        assert_translates(&[
+            ("- a\n- b", "- a\n- b\n\n"),
+            ("5. a\n6. b", "+ a\n+ b\n\n"),
+            ("- a\n\n- b", "- a\n\n\n- b\n\n\n\n"),
+            ("- [x] done", "- done\n\n"),
+        ]);
+    }
+
+    // Kept from develop: a list inside a tight item starts on the item's line,
+    // so Typst shows its marker as text. After it, the outer marker returns.
+    #[test]
+    fn nested_lists_translate_exactly() {
+        assert_translates(&[
+            ("- a\n  1. b\n- c", "- a+ b\n\n\n- c\n\n"),
+            ("1. a\n   - b\n2. c", "+ a- b\n\n\n+ c\n\n"),
+        ]);
+    }
+
+    #[test]
+    fn tables_bold_their_header_cells_only() {
+        assert_translates(&[(
+            "| a | b | c |\n|---|:-:|--:|\n| 1 | 2 | 3 |\n\n| d |\n|---|\n| 4 |",
+            "\n#table(columns: 3,\n[*a*], [*b*], [*c*], [1], [2], [3], )\n\n\n#table(columns: 1,\n[*d*], [4], )\n\n",
+        )]);
+    }
+
+    // Kept from develop: an image drops its text, but not the marks or code in
+    // its alt text, nor what follows an image inside that alt text.
+    #[test]
+    fn images_and_html_translate_exactly() {
+        assert_translates(&[
+            ("a ![alt](u.png) b", "a  b\n\n"),
+            ("![*x*](u.png)", "__\n\n"),
+            ("![`x`](u.png)", "#raw(\"x\", block: false)\n\n"),
+            ("![a ![b](u.png) c](v.png) d", " c d\n\n"),
+            ("a <b>x</b>", "a x\n\n"),
+            ("<div>\nx\n</div>", ""),
+        ]);
+    }
+
+    #[test]
+    fn every_ascii_punctuation_but_quotes_is_escaped() {
+        assert_eq!(
+            escape_typst("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ aZ9é"),
+            "\\!\"\\#\\$\\%\\&'\\(\\)\\*\\+\\,\\-\\.\\/\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~ aZ9é"
+        );
+    }
+
+    #[test]
+    fn string_literals_escape_quotes_backslashes_and_controls() {
+        assert_eq!(
+            typst_str("a\\b\"c\nd\re\tf\u{1}g\u{7f}h\u{85}é'#"),
+            "\"a\\\\b\\\"c\\nd\\re\\tf\\u{1}g\\u{7f}h\\u{85}é'#\""
+        );
+    }
+
+    #[test]
+    fn email_addresses_keep_only_unreserved_characters_and_the_at() {
+        assert_eq!(
+            percent_encode_address("Az09-._~@ +!é#?%"),
+            "Az09-._~@%20%2B%21%C3%A9%23%3F%25"
+        );
+    }
+
+    #[test]
+    fn link_targets_are_trimmed_and_kept_as_written() {
+        assert_eq!(
+            md_to_typst("[a](< MailTo:b@c.d >)"),
+            "#link(\"MailTo:b@c.d\")[a]\n\n"
+        );
+    }
 }
