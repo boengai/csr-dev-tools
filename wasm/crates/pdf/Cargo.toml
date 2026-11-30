@@ -11,5 +11,8 @@ crate-type = ["cdylib", "rlib"]
 logic-pdf = { path = "../../../crates/logic/pdf" }
 wasm-bindgen = { workspace = true }
 
+[dev-dependencies]
+markdown = { path = "../markdown" }
+
 [lints]
 workspace = true

@@ -2,9 +2,9 @@
 //!
 //! The preview SVG is written into the page with `innerHTML`, under a CSP with
 //! no `'unsafe-inline'` for scripts or styles. These tests compile through the
-//! public `compile_markdown` entry point and check every page of the SVG. For
-//! HTML to PDF they compile what the HTML converter writes. React's
-//! `src/wasm/pdf.dom.spec.ts` runs the converter and the compiler together.
+//! public `compile_markdown` entry point — and, for HTML to PDF, through
+//! `markdown::html_to_markdown` first, as `compileHtmlToPdf` does — and check
+//! every page of the SVG.
 
 use pdf::{CompileResult, compile_markdown};
 
@@ -73,21 +73,21 @@ fn markdown_path_drops_unsafe_link_targets() {
     assert_pdf_links_safe(&result);
 }
 
-/// What `html_to_markdown` (the `markdown` crate) returns for four `<a href>`
-/// links to these targets, the one thing `compileHtmlToPdf` does before it
-/// compiles. It copies each target as written. This crate does not depend on
-/// `markdown`: Clippy would then lint it as part of this one.
-const CONVERTED_HTML_MD: &str = "[js](javascript:alert(1)) [data](data:text/html,x) \
-[mixed](  JavaScript:alert(1)) [ok](https://example.com/ok)\n";
-
 #[test]
 fn html_path_drops_unsafe_link_targets() {
-    let result = compile_markdown(CONVERTED_HTML_MD).unwrap();
+    let html = r#"<p>
+<a href="javascript:alert(1)">js</a>
+<a href="data:text/html,x">data</a>
+<a href="  JavaScript:alert(1)">mixed</a>
+<a href="https://example.com/ok">ok</a>
+</p>"#;
+    let md = markdown::html_to_markdown(html);
+    let result = compile_markdown(&md).unwrap();
     let svgs = svg_pages(&result);
     assert_only_safe_hrefs(&svgs);
     assert!(
         hrefs(&svgs).iter().any(|h| h == "https://example.com/ok"),
-        "the https link should survive"
+        "the https link should survive, md was: {md}"
     );
     assert_pdf_links_safe(&result);
 }
