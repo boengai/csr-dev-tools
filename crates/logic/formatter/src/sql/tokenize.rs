@@ -1,6 +1,6 @@
 //! SQL tokens. Whitespace only separates them.
 
-use super::keywords::SQL_KEYWORDS;
+use super::keywords::keyword;
 use crate::scan::{comment_len, run_len};
 
 pub(super) enum Token {
@@ -65,14 +65,10 @@ fn token(text: String) -> Token {
         ")" => Token::CloseParen,
         ";" => Token::Semicolon,
         "." => Token::Dot,
-        _ => {
-            let upper = text.to_uppercase();
-            if SQL_KEYWORDS.contains(&upper.as_str()) {
-                Token::Keyword(upper)
-            } else {
-                Token::Other(text)
-            }
-        }
+        _ => match keyword(&text) {
+            Some(upper) => Token::Keyword(upper),
+            None => Token::Other(text),
+        },
     }
 }
 
