@@ -5,8 +5,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use gates::registry::{
-    ToolSets, check_opt_out_adrs, check_spec_filter, check_tool_sets, parse_ported_list,
-    parse_spec_filter, parse_tool_routes,
+    ToolSets, check_opt_out_adrs, check_tool_sets, parse_ported_list, parse_tool_routes,
 };
 
 fn fixture_routes() -> std::io::Result<Vec<gates::registry::Route>> {
@@ -131,30 +130,4 @@ fn a_ported_list_the_reader_cannot_read_fails() {
     ] {
         assert!(parse_ported_list(text).is_err(), "read {text:?}");
     }
-}
-
-#[test]
-fn the_spec_filter_is_read_as_node_prints_it() {
-    assert_eq!(
-        parse_spec_filter(r#"["hash-generator", "uuid-generator"]"#).unwrap(),
-        set(&["hash-generator", "uuid-generator"])
-    );
-    assert_eq!(parse_spec_filter("[]\n").unwrap(), set(&[]));
-    for json in ["", "{}", r#"["a", 1]"#] {
-        assert!(parse_spec_filter(json).is_err(), "read {json:?}");
-    }
-}
-
-#[test]
-fn the_spec_filter_must_list_the_ported_tools() {
-    let found: Vec<String> =
-        check_spec_filter(&set(&["hash-generator"]), &set(&["uuid-generator"]))
-            .iter()
-            .map(|f| f.at.clone())
-            .collect();
-    assert_eq!(found, vec!["hash-generator", "uuid-generator"]);
-    assert!(
-        check_spec_filter(&set(&["a"]), &set(&["a"])).is_empty(),
-        "same sets"
-    );
 }

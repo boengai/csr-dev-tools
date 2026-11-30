@@ -19,6 +19,8 @@ pub const GOLDENS: &str = "e2e/stored-values/golden.json";
 pub const A11Y_BASELINE: &str = "e2e/parity/a11y-baseline.json";
 /// The Dioxus spec filter, the one part of the Dioxus run a `port` PR changes.
 pub const DIOXUS_SPEC_FILTER: &str = "e2e/parity/dioxus-filter.ts";
+/// What combines the spec filter's lines into the Dioxus run's filter.
+pub const DIOXUS_JOURNEYS: &str = "e2e/parity/dioxus-journeys.ts";
 /// The Dioxus Playwright config: the CSP project and the fixture's alias.
 pub const DIOXUS_CONFIG: &str = "playwright.dioxus.config.ts";
 /// The post-migration CSP (ADR-0033 Decision 6).
@@ -45,7 +47,7 @@ pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, LOCKFILE, CEILING_FILE];
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 
-const GATE_FILES: [&str; 18] = [
+const GATE_FILES: [&str; 19] = [
     "Cargo.toml",
     "clippy.toml",
     "rustfmt.toml",
@@ -59,6 +61,7 @@ const GATE_FILES: [&str; 18] = [
     CSP_CHECK,
     CSP_TSCONFIG,
     DIOXUS_CONFIG,
+    DIOXUS_JOURNEYS,
     DOWNLOAD_CHECK,
     EARLY_FETCH_SCRIPT,
     "crates/logic/README.md",

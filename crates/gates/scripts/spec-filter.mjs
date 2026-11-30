@@ -1,8 +1,60 @@
 #!/usr/bin/env node
-// Prints the Dioxus spec filter's PORTED as JSON, as Playwright sees it: Node
-// runs the TypeScript itself, so no hand-written parser has to guess what an
-// expression means. The gates crate compares it with app's ported-Tool list
-// (tests/spec_filter.rs).
-// Usage: node crates/gates/scripts/spec-filter.mjs > spec-filter.json
-const { PORTED } = await import(new URL('../../../e2e/parity/dioxus-filter.ts', import.meta.url).href)
-process.stdout.write(`${JSON.stringify(PORTED)}\n`)
+// Prints the Dioxus spec filter (e2e/parity/dioxus-filter.ts) for the `gates`
+// crate to judge (tests/spec_filter.rs):
+// - `rows`: JOURNEYS as Playwright sees it, in its own key order. Node runs the
+//   TypeScript itself, so no hand-written parser has to guess what an
+//   expression means.
+// - `entries`: what the JOURNEYS object literal holds, from Vite's own parser,
+//   with each one's line. Evaluating the object loses a key written twice, and
+//   says nothing of lines.
+// Usage: node crates/gates/scripts/spec-filter.mjs <filter.ts> > spec-filter.json
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { parseSync } from 'vite'
+
+const [filter] = process.argv.slice(2)
+if (!filter) {
+  process.stderr.write('usage: spec-filter.mjs <filter.ts>\n')
+  process.exit(2)
+}
+const path = resolve(filter)
+const code = readFileSync(path, 'utf8')
+const { errors, program } = parseSync(path, code, { sourceType: 'module' })
+if (errors.length > 0) {
+  throw new Error(`${filter} does not parse: ${errors.map((error) => error.message).join('; ')}`)
+}
+
+const journeys = program.body
+  .flatMap((node) => (node.type === 'ExportNamedDeclaration' ? (node.declaration?.declarations ?? []) : []))
+  .find((declarator) => declarator.id.name === 'JOURNEYS')?.init
+if (journeys?.type !== 'ObjectExpression') {
+  throw new Error(`${filter}: JOURNEYS must be exported as an object literal, so that its lines can be read`)
+}
+
+/** The Tool a property names, or null for a spread, a computed key, a shorthand or a method. */
+const toolOf = (property) => {
+  if (property.type !== 'Property' || property.computed || property.shorthand || property.method) return null
+  if (property.kind !== 'init') return null
+  return property.key.type === 'Identifier' ? property.key.name : String(property.key.value)
+}
+
+const lines = code.split('\n')
+const entries = journeys.properties.map((property) => {
+  const line = code.slice(0, property.start).split('\n').length
+  const written = code.slice(property.start, property.end)
+  const text = lines[line - 1].trim()
+  // Alone: the line is the entry, with at most its comma and a comment after it.
+  const alone = text.startsWith(written) && /^,?\s*(\/\/.*)?$/.test(text.slice(written.length))
+  return { alone, line, tool: toolOf(property) }
+})
+
+const { JOURNEYS } = await import(pathToFileURL(path).href)
+const rows = Object.entries(JOURNEYS).map(([tool, row]) => ({
+  grep: row.grep instanceof RegExp ? { flags: row.grep.flags } : null,
+  testMatch: row.testMatch ?? [],
+  tool,
+}))
+
+process.stdout.write(`${JSON.stringify({ entries, rows })}\n`)

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Proves the spec filter gate fires, through the real reader: check-spec-filter.sh
+# must pass the clean fixture, and must fail each other one under
+# crates/gates/fixtures/spec-filter with exactly the findings listed here. Then
+# Playwright lists what the combined filter selects from a fixture suite.
+# Usage: crates/gates/scripts/spec-filter-fixture.sh
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+fixtures=crates/gates/fixtures/spec-filter
+missing=0
+
+check() {
+  output=$("$root/crates/gates/scripts/check-spec-filter.sh" "$fixtures/$1" "$fixtures/ported.rs" 2>&1)
+  status=$?
+  echo "$output"
+}
+
+# expect_failure <fixture> <findings> <line it must print>...
+# <findings> is how many the check must report, so a fixture fails for its own reasons alone.
+expect_failure() {
+  local fixture="$1" count="$2" reported expected
+  shift 2
+  check "$fixture"
+  if [[ $status -eq 0 ]]; then
+    echo "::error::the spec filter check passed $fixture; it should fail it" >&2
+    missing=1
+  fi
+  reported=$(grep -c '^\[spec-filter\] ' <<<"$output")
+  if [[ $reported -ne $count ]]; then
+    echo "::error::the spec filter check reported $reported findings for $fixture, not $count" >&2
+    missing=1
+  fi
+  for expected in "$@"; do
+    if ! grep -qF -- "$expected" <<<"$output"; then
+      echo "::error::the spec filter check did not report, for $fixture: $expected" >&2
+      missing=1
+    fi
+  done
+}
+
+check clean.ts
+if [[ $status -ne 0 ]]; then
+  echo "::error::the spec filter check failed clean.ts; it should pass it" >&2
+  missing=1
+fi
+
+at=e2e/parity/dioxus-filter.ts
+expect_failure unsorted.ts 1 \
+  "$at:3: text-case-converter comes after word-counter: keep the lines sorted by Tool"
+expect_failure duplicate.ts 1 \
+  "$at:6: word-counter has two lines; the first is lost"
+expect_failure unported.ts 2 \
+  'word-counter: is ported but has no line in the Dioxus spec filter' \
+  'url-parser: has a line in the Dioxus spec filter but is not in the ported-Tool list'
+expect_failure multi-line.ts 1 \
+  "$at:2: text-case-converter's entry must be one line, holding nothing else"
+expect_failure shared-line.ts 2 \
+  "$at:2: text-case-converter's entry must be one line" \
+  "$at:2: word-counter's entry must be one line"
+# word-counter is deleted after the object; url-parser and json-formatter come in beside the lines.
+expect_failure outside-the-lines.ts 8 \
+  "$at:6: only a \`'<tool>': { grep, testMatch }\` entry may be in JOURNEYS" \
+  "$at:7: only a \`'<tool>': { grep, testMatch }\` entry may be in JOURNEYS" \
+  'url-parser: JOURNEYS holds it, but no line of the object does' \
+  'json-formatter: JOURNEYS holds it, but no line of the object does' \
+  'word-counter: has a line, but JOURNEYS does not hold it' \
+  'word-counter: is ported but has no line' \
+  'url-parser: has a line in the Dioxus spec filter but is not in the ported-Tool list' \
+  'json-formatter: has a line in the Dioxus spec filter but is not in the ported-Tool list'
+expect_failure empty-rows.ts 5 \
+  'text-case-converter: persistence.spec.ts is not a spec file in e2e/' \
+  'text-case-converter: tex-tools.spec.ts is not a spec file in e2e/' \
+  'text-case-converter: grep has the flags `i`' \
+  'word-counter: names no spec file in testMatch' \
+  'word-counter: needs a RegExp as its grep'
+
+check not-an-object.ts
+if [[ $status -eq 0 ]] || ! grep -qF 'JOURNEYS must be exported as an object literal' <<<"$output"; then
+  echo "::error::the reader did not refuse not-an-object.ts" >&2
+  missing=1
+fi
+
+# The combined filter, as Playwright applies it: each row's grep picks only in
+# that row's files. So no Beta in shared.journey.ts and no Alpha in
+# other.journey.ts, whose other row would pick them, and nothing in the nested
+# file of the same name, which testMatch alone takes in. Listing runs no test.
+expected="[journeys] › other.journey.ts › Beta › converts
+[journeys] › other.journey.ts › Beta › fits a mobile viewport
+[journeys] › shared.journey.ts › Alpha › converts
+[journeys] › shared.journey.ts › Alpha › fits a mobile viewport
+[journeys] › shared.journey.ts › Gamma › converts
+[journeys] › shared.journey.ts › Gamma › fits a mobile viewport
+[phone-journeys] › other.journey.ts › Beta › fits a mobile viewport
+[phone-journeys] › shared.journey.ts › Alpha › fits a mobile viewport
+[phone-journeys] › shared.journey.ts › Gamma › fits a mobile viewport"
+output=$(cd "$root" && pnpm exec playwright test -c "$fixtures/combined/playwright.config.ts" \
+  --list --project=journeys --project=phone-journeys 2>&1)
+status=$?
+echo "$output"
+listed=$(grep -E '^ +\[' <<<"$output" | sed -E 's/^ +//; s/:[0-9]+:[0-9]+ / /' | LC_ALL=C sort)
+if [[ $status -ne 0 ]] || ! diff <(LC_ALL=C sort <<<"$expected") <(echo "$listed"); then
+  echo "::error::the combined spec filter does not select what each row should" >&2
+  missing=1
+fi
+
+[[ $missing -eq 0 ]] && echo "Spec filter fixtures: the clean one passed, and each rule fired, and the combined filter held each row to its files."
+exit $missing
