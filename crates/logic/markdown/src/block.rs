@@ -48,7 +48,11 @@ pub(crate) fn parse_blocks(input: &str) -> Vec<Block> {
     let lines: Vec<&str> = input.lines().collect();
     let mut rest = lines.as_slice();
     let mut blocks = Vec::new();
-    while let Some((first, tail)) = rest.split_first() {
+    // Every turn takes at least one line, so there are no more turns than lines.
+    for _ in 0..lines.len() {
+        let Some((first, tail)) = rest.split_first() else {
+            break;
+        };
         if first.trim().is_empty() {
             rest = tail;
             continue;

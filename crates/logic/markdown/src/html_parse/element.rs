@@ -65,10 +65,11 @@ fn stray_bracket(rest: &str) -> (Read, &str) {
 /// Reads attributes up to a `>` or a `/`.
 fn parse_attributes(mut rest: &str) -> (Vec<(String, String)>, &str) {
     let mut attrs = Vec::new();
-    loop {
+    // Every turn reads at least one byte, so there are no more turns than bytes.
+    for _ in 0..rest.len() {
         rest = skip_space(rest);
         if rest.is_empty() || rest.starts_with(['>', '/']) {
-            return (attrs, rest);
+            break;
         }
         // An `=` with no name before it.
         if let Some(after) = rest.strip_prefix('=') {
@@ -84,6 +85,7 @@ fn parse_attributes(mut rest: &str) -> (Vec<(String, String)>, &str) {
         attrs.push((name.to_lowercase(), entities::decode(value)));
         rest = after;
     }
+    (attrs, rest)
 }
 
 /// A quoted value, or one that runs to a space, a `>` or a `/`.

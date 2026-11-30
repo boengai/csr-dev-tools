@@ -93,16 +93,27 @@ fn close(open: Open, parents: &mut [Open], top: &mut Vec<HtmlNode>) {
     });
 }
 
+/// Ends the open elements, innermost first, through the one that the closing
+/// tag at `rest` names. A tag that names none of them ends them all.
+fn close_through(rest: &str, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
+    while let Some(ended) = open.pop() {
+        let named = closes(rest, &ended.tag);
+        close(ended, open, top);
+        if named {
+            break;
+        }
+    }
+}
+
 /// Reads a document into its top-level nodes. The open elements are kept on a
 /// stack here, not on the call stack, which deep nesting would use up.
 pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
     let mut top = Vec::new();
     let mut open: Vec<Open> = Vec::new();
-    while !rest.is_empty() {
-        if let Some(ended) = open.pop_if(|element| closes(rest, &element.tag)) {
-            close(ended, &mut open, &mut top);
-            rest = after_tag_end(rest);
-            continue;
+    // Every turn reads at least one byte, so there are no more turns than bytes.
+    for _ in 0..rest.len() {
+        if rest.is_empty() {
+            break;
         }
         let nodes = open
             .last_mut()
@@ -110,15 +121,8 @@ pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
         rest = if let Some(comment) = rest.strip_prefix("<!--") {
             comment.split_once("-->").map_or("", |(_, after)| after)
         } else if rest.starts_with("</") {
-            // Another closing tag ends the open element, and is read again.
-            // With none open, it is skipped.
-            match open.pop() {
-                Some(ended) => {
-                    close(ended, &mut open, &mut top);
-                    rest
-                }
-                None => after_tag_end(rest),
-            }
+            close_through(rest, &mut open, &mut top);
+            after_tag_end(rest)
         } else if let Some(tag) = rest.strip_prefix('<') {
             let (read, after) = element::parse(tag);
             match read {

@@ -149,6 +149,15 @@ fn offsets_drift_after_a_character_that_lowercases_to_two() {
 }
 
 const OFFSETS_DRIFT_AFTER_A_CHARACTER_THAT_LOWERCASES_TO_TWO: &[(&str, &str)] = &[
+    // A `<` inside a tag can be read as the start of a handler.
+    (
+        "<div \u{130}\u{130}\u{130}onx<yz>",
+        "<div \u{130}\u{130}\u{130}onx>\n",
+    ),
+    // A handler needs three characters of the text, not of the lowercase copy.
+    ("<div \u{130}onx", "<div \u{130}onx\n"),
+    // So does an opening tag need one after its name.
+    ("<div>\u{130}<embed>", "<div>\u{130}<embed>\n"),
     ("<div>\u{130}<form>abc</form>tail</div>", "<div>\u{130}<\n"),
     (
         "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<form>abc</form>tail</div>",
