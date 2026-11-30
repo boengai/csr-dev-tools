@@ -84,6 +84,21 @@ fn while_focus_is_in_the_region_no_toast_expires_and_each_starts_again_after() {
     assert!(wait(&board, "two", WaitFor::Lifetime).is_some());
 }
 
+/// The view keeps a timer while its wait's key stays. Focus that comes and
+/// goes in one task, with no render between, so keeps the timer running: the
+/// toast keeps what was left, as on `main`. No timer can fire in between, since
+/// the render runs in a microtask and drops the timer then.
+#[test]
+fn focus_that_comes_and_goes_before_a_render_keeps_the_wait() {
+    let mut board = Board::default();
+    board.push(Kind::Success, "one".into());
+    let before = wait(&board, "one", WaitFor::Lifetime);
+
+    board.focus_changed(true);
+    board.focus_changed(false);
+    assert_eq!(wait(&board, "one", WaitFor::Lifetime), before);
+}
+
 #[test]
 fn a_dismissed_toast_leaves_even_while_focus_holds_the_others() {
     let mut board = Board::default();

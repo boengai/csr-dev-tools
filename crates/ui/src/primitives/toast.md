@@ -57,6 +57,9 @@ behaves in Chromium.
   `ux-improvement` (`docs/ux/parity.md`).
 - While focus is in the region, no toast expires. When focus leaves, each
   starts its full time again (see the gaps).
+  Focus that comes and goes with no render between, as when a script moves
+  it twice in one task, keeps each toast's time running, as `main` keeps
+  what was left.
 - **Escape** on a toast that has focus removes it, and moves focus to the
   list. The key goes no further, so a modal around a toast that has focus
   anyway, from a screen reader, stays open.
