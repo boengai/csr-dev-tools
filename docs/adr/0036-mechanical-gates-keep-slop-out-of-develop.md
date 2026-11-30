@@ -351,9 +351,6 @@ A gate that silently matches nothing looks the same as one that passes.
 
 ## Not verified
 
-- The `const` layout assertion inside the `ui` entry macro was not built.
-  Neither was its error text through `lazy_loader!`. Both wait for `ui`
-  ([Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)).
 - cargo-mutants' run time on a real logic crate was not measured.
 - jscpd's false-positive rate on real Tool glue is unknown.
 
@@ -669,6 +666,65 @@ rule that judges what it writes cannot either of them land first.
   ceilings and needed the maintainer's `bytes-jump-accepted` label. The
   maintainer chose the file beside the module instead. The byte check does
   not count it.
+
+## Amended when the layout assertion was built
+
+[Build the deferred anti-slop gates](https://github.com/boengai/csr-dev-tools/issues/70)
+built its last row on 2026-11-30: §7's `const` layout assertion, in `ui`'s
+entry macro. It removes the first item of "Not verified", and settles the
+two sentences above that said it still waited: "The `const` layout
+assertion waits in the same way" and "so the first item of 'Not verified'
+stands".
+
+- **It took two PRs.** `lazy_loader!` is reachable only through
+  `wasm-splitter =0.7.10`, since `dioxus/wasm-split` is banned (ADR-0035
+  §7). A new crate is a `gates` PR, so
+  [#369](https://github.com/boengai/csr-dev-tools/pull/369) added it to
+  `[workspace.dependencies]` alone. Then
+  [#370](https://github.com/boengai/csr-dev-tools/pull/370), `ui(entry)`,
+  added the macro as an ordinary `foundation` PR, as the table's paragraph
+  above says.
+- **What was built,** in `crates/ui/src/entry.rs`:
+  - a sealed `ToolView<L>`, which only a shell or `ToolView::frame` builds;
+  - a sealed `LayoutMarker` trait whose `const LAYOUT` is a registry
+    `Layout`, and `Custom`, `ToolFrame`'s marker, the only one so far. Each
+    shell adds its own with the shell;
+  - `tool_entry!(Key, extern "module" fn KeyEntry() -> ToolView<L>)`, which
+    builds the Tool's `ToolEntry<L>` and asserts, in a `const`, that
+    `L::LAYOUT` is the key's row in the registry. ADR-0035's amendment of
+    the same date says what `ToolEntry<L>` is, and the name checks the
+    macro also makes.
+- **The error names the `ToolKey` variant, not the key.** This overrides
+  §7's example. The build fails with:
+
+  > error[E0080]: evaluation panicked: `HashGenerator` is a `transformer`
+  > Tool in tool-routes.ts, so its entry must return `TransformerShell`'s
+  > view
+
+  A `const` panic takes one literal, and `registry`'s hyphenated key
+  strings cannot be reached from a `const`, so the macro spells the variant
+  it was given. Each of the six registry layouts has its own literal, one
+  arm each; a new shell adds a marker, not an arm.
+- **How it is proven in CI.** `cargo test` runs a pair of doctests on
+  `tool_entry!`, built as their own crate, as a Tool would be:
+  `AspectRatioCalculator`, a `custom` Tool returning `ToolView<Custom>`,
+  compiles, and the same entry for `HashGenerator`, a `transformer` Tool,
+  is `compile_fail`. Stable rustdoc ignores the `E0080` in the fence, and
+  a `compile_fail` doctest passes on any error. So the twin pins the
+  cause, not the code: a unit test
+  (`the_failing_doctest_is_its_twin_with_another_key`) holds the failing
+  doctest to the passing one with only the key changed, in its three
+  spellings. Its fixture lives in `ui`, not under `crates/gates/fixtures/`.
+- **What was checked by hand only,** when #370 was built:
+  - the error text above, with the `compile_fail` mark taken off;
+  - with the assertion neutered (`let ok = true || …`), the failing
+    doctest compiles, and rustdoc fails it as marked `compile_fail`;
+  - the same failure inside `ui`, on the host and in the wasm32 Clippy.
+
+  No stable tool asserts a compile error's text, so a change to the
+  wording is the reviewer's to catch.
+- **Not proven:** the entry under a real `dx --wasm-split` build, since no
+  Tool invokes the macro yet. That stays ADR-0035 §7's first-port check.
 
 ## Revisit when
 

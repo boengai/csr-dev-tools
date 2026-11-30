@@ -494,7 +494,9 @@ src/                  React, until cutover
 - Every number above comes from stub Tools in scratch builds of two to
   84 Tools, not from ported Tools.
 - Not yet built:
-  - `lazy_loader!` re-exported through `ui`;
+  - `lazy_loader!` through `ui`'s `tool_entry!` in a real
+    `dx --wasm-split` build, from a Tool crate (see "Amendment,
+    2026-11-30: the Tool entry");
   - a macro shared between crates that emits the Routable enum;
   - `platform`'s host-target build.
 - The spike's `codegen-units` panic ([DioxusLabs/dioxus#4769](https://github.com/DioxusLabs/dioxus/issues/4769)) did not
@@ -570,6 +572,58 @@ backported, in `wasm/vendor/syntect`
   takes syntect as a dev-dependency through `[workspace.dependencies]`.
 - **Remove both** once a syntect release contains #706 and `Cargo.lock`
   takes it (`wasm/vendor/syntect/PATCHED.md`).
+
+## Amendment, 2026-11-30: the Tool entry
+
+[Issue 70](https://github.com/boengai/csr-dev-tools/issues/70) built `ui`'s
+entry macro, `tool_entry!`, with ADR-0036 §7's layout assertion
+([#369](https://github.com/boengai/csr-dev-tools/pull/369),
+[#370](https://github.com/boengai/csr-dev-tools/pull/370)). It departs from
+section 7's wording, "a hand-written `wasm_split::lazy_loader!` loader".
+
+- **Section 7: a Tool declares its entry through `tool_entry!`,** not by
+  writing `lazy_loader!` itself:
+  `tool_entry!(Key, extern "module" fn KeyEntry() -> ToolView<L>)`, whose
+  value is a `ToolEntry<L>`, `ui`'s own type, with `load` and `call`.
+  - **On wasm32 it wraps `lazy_loader!`'s `LazyLoader` unchanged,** so the
+    entry is split into its own module as before. `ui` reaches the macro
+    through `wasm-splitter =0.7.10`, re-exported under the name
+    `wasm_split` that the macro's expansion uses. Tool crates need not depend
+    on `wasm-splitter`.
+  - **On the host it calls the entry `fn` directly.** `lazy_loader!`'s host
+    branch, `LazyLoader::preloaded`, transmutes the Rust-ABI entry to
+    `extern "C"`, so every `call` through it is undefined behaviour. Miri
+    showed it on a loaded entry: "calling a function with calling
+    convention "Rust" using calling convention "C"". The sound constructor
+    is `unsafe`, which the workspace forbids, so the host builds no
+    `LazyLoader`. Native tests and the host build call the entry through
+    its own ABI.
+- **Section 7: the key is the `ToolKey` variant** (`HashGenerator`), from
+  which the macro checks, each in a `const`:
+  - the module is the key in snake case (`hash_generator`);
+  - the entry is the key plus `Entry` (`HashGeneratorEntry`);
+  - the invoking crate is `tool-<key>` in kebab case (section 4), read
+    from `env!("CARGO_PKG_NAME")`. `ui`'s own tests and doctests are
+    exempt.
+
+  So a Tool crate cannot name another Tool's key and be checked against
+  that Tool's layout, and a misspelt module cannot mis-key its byte row or
+  the stamper's early fetch. A unit test holds every registry key to its
+  variant in kebab case, the rule these checks rest on. The module and
+  entry checks each have a `compile_fail` doctest, the passing doctest
+  with one name changed. The package check has none: everything compiled
+  in `ui` is package `ui`, which is exempt, so a failing case needs a
+  second crate. It was checked by hand with a temporary
+  `tool-hash-generator` crate declaring another Tool's entry, and the
+  first Tool crate (#87) covers only the passing case.
+- **Section 9:** `ToolView<L>` carries a layout marker; ADR-0036's
+  amendment of the same date records the layout assertion.
+- **Checked:** wasm32 Clippy compiles the real `lazy_loader!` expansion
+  through `ui`, from a `static ToolEntry<Custom>` in `ui`'s unit tests,
+  under `unsafe_code = "forbid"`. The doctests build as a crate of their
+  own, but on the host, where the macro does not expand `lazy_loader!`.
+- **Not verified:** the entry from a Tool crate in a real
+  `dx --wasm-split` build. That is still section 7's first-port check.
 
 ## Revisit when
 
