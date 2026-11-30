@@ -69,7 +69,16 @@ const GATE_FILES: [&str; 19] = [
     "crates/workers/README.md",
 ];
 
-const GATE_DIRS: [&str; 3] = ["crates/gates/", ".github/workflows/", "docs/quality/pr/"];
+/// A patched third-party crate the root `[patch.crates-io]` points at: every
+/// crate that takes it builds against this copy, not the checksummed one.
+pub const VENDORED_CRATES: &str = "wasm/vendor/";
+
+const GATE_DIRS: [&str; 4] = [
+    "crates/gates/",
+    ".github/workflows/",
+    "docs/quality/pr/",
+    VENDORED_CRATES,
+];
 
 /// A gate file decides what CI accepts (`docs/quality/gates.md` → "Gate files").
 pub fn is_gate_file(path: &str) -> bool {
