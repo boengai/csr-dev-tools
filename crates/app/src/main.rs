@@ -1,6 +1,7 @@
 //! The Dioxus app: for now the router in an otherwise empty shell, and the
 //! toasts.
 
+mod crash;
 mod head;
 mod history;
 mod pages;
@@ -42,9 +43,14 @@ fn App() -> Element {
     // Read here, above every page, so no page has edited the head yet.
     use_context_provider(Metas::read);
     rsx! {
-        // `isolate` is a class React never uses: the CSP run checks it, to prove
-        // Tailwind scans the Rust sources.
-        main { id: "app-shell", class: "isolate", Router::<Route> {} }
+        // `main`'s classes on `main`, so a page fills the height below the
+        // header. `isolate` is a class React never uses: the CSP run checks
+        // it, to prove Tailwind scans the Rust sources.
+        main {
+            id: "app-shell",
+            class: "bg-pixel-texture relative isolate flex grow flex-col overflow-y-auto [&>*:not(:first-child)]:relative",
+            Router::<Route> {}
+        }
         // After `main`, as React's `ToastProvider` is. Outside the router, so
         // a toast outlives the page it was shown on.
         Toaster {}
