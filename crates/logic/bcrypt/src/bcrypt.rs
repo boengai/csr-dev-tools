@@ -92,7 +92,9 @@ pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> Stri
 pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
     // Parse hash string
     // Format: $2b$XX$<53 chars of salt+hash>
-    if hash_str.len() != 60 {
+    // A bcrypt hash is ASCII throughout, and `hash_password` only emits ASCII,
+    // so a non-ASCII hash can never match: refuse it before hashing at its cost.
+    if hash_str.len() != 60 || !hash_str.is_ascii() {
         return false;
     }
     let bytes = hash_str.as_bytes();
@@ -206,6 +208,21 @@ mod tests {
         assert_ne!(h4, h5);
         assert!(h4.starts_with("$2b$04$"));
         assert!(h5.starts_with("$2b$05$"));
+    }
+
+    /// Refused before hashing. Cost 13 takes seconds in a test build, so a hash
+    /// that ran would fail the time bound rather than hang the test.
+    #[test]
+    fn a_non_ascii_hash_is_refused_without_hashing() {
+        let mut hash = String::from("$2b$13$");
+        hash.push_str(&"a".repeat(21));
+        hash.push('é');
+        hash.push_str(&"a".repeat(60 - hash.len()));
+        assert_eq!(hash.len(), 60);
+        assert!(!hash.is_char_boundary(29));
+        let started = std::time::Instant::now();
+        assert!(!verify(b"password", &hash));
+        assert!(started.elapsed() < std::time::Duration::from_millis(100));
     }
 
     #[test]
