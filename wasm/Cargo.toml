@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/*"]
+exclude = ["vendor/syntect"]
 resolver = "2"
 
 [workspace.package]
@@ -11,3 +12,8 @@ lto = "fat"
 opt-level = "z"
 strip = "debuginfo"
 codegen-units = 1
+
+# syntect 5.3.0 with upstream's non-consuming `set` loop guard backported.
+# See vendor/syntect/PATCHED.md for why and when to remove it.
+[patch.crates-io]
+syntect = { path = "vendor/syntect" }
