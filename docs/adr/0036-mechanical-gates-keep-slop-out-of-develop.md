@@ -591,6 +591,62 @@ What building it found, besides
 - **Node now comes before the cargo gates in `dioxus`,** since `platform`
   does not compile without the built bridges.
 
+## Amended when the stamper was built
+
+[Issue 297](https://github.com/boengai/csr-dev-tools/issues/297) asked for
+gate changes before the stamper
+([#84](https://github.com/boengai/csr-dev-tools/issues/84)) could land: no
+PR kind could hold both it and the build step and CSP server it needs. The
+maintainer chose one hand-reviewed `gates` PR that carries the stamper and
+those gates, built on 2026-11-30. The deferred table above did not list
+them, so this was the maintainer's call and not the table's rule.
+`app(stamp)` gets no new paths.
+
+- **The early-fetch script is a gate file,** though it sits in
+  `scripts/dioxus`. Its hash is the one inline script the CSP allows, so
+  a PR that could change its bytes could change the policy. Being on the
+  list was not enough: a `registry` PR's directory holds it, so the path
+  check also leaves it out of that directory.
+- **The script is not quite the measured one.** The one in
+  `docs/perf/wasm-early-fetch.md` handed the loader any early response,
+  an HTTP error too. The committed script hands over only an `ok` one, so
+  a passing error on the early request does not reach the loader. The
+  download test holds this. Both the stamper and `serve-dioxus.mjs` read
+  the script with LF line endings, as a browser hashes it.
+- **The CSP run holds the whole CSP line, not only the hash.** The issue
+  proposed taking one `'sha256-…'` source from the build's `_headers`
+  into the policy file. That would judge the policy file while the static
+  host sent `_headers`. So `serve-dioxus.mjs` computes the hash from the
+  committed script, and starts only when `_headers` names the CSP once, for
+  every path, as the policy plus that hash. It reads the file as the repo's
+  model of the static host does (`e2e/perf/pages-server.ts`), with its own
+  copy of that parser: a CSP line that is not indented is a path there, so
+  it fails.
+- **The download test landed here, not with the first port.** A `port` PR
+  adds no spec and cannot change the Dioxus config, so a test that waited
+  for a Tool would have needed another hand-reviewed PR just when the
+  first condition of ADR-0031 had to hold. It does not need a Tool for the
+  main module: a fixture page of an unported Tool makes dx's real loader
+  ask for it. It walks the ported-Tool list for the rest. The fixture page
+  is answered by intercepting its URL, so the build, the byte check and
+  the ceilings never see it. Counting requests is not enough: a module
+  fetched early and never used is requested once, too. So the test also
+  requires the loader to have claimed every early response, shown by the
+  script putting the browser's own `fetch` back.
+- **The byte scanner reads the early-fetch `<meta>`.** No tag it read
+  named those modules, so a Tool's module would have been missing from its
+  page's row.
+- **The build hook skips a checkout with no stamper,** because
+  `dioxus.yml` runs the PR's build script over the base branch. On this PR
+  the base is not stamped, so the 2% rule compared a stamped `page:/` with
+  an unstamped one: in a local macOS build the home page's HTML grew from
+  229 to 437 brotli bytes, about 0.1% of the row.
+
+Not decided here: the other headers in `_headers`, and what a later change
+to the stamper alone is titled. The path check already lets any
+`registry(…)` PR change `scripts/dioxus`, all but the script above, and
+`docs/quality/gates.md` now says that covers the stamper.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the

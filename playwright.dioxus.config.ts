@@ -12,6 +12,8 @@ import { DIOXUS_ONLY } from './e2e/parity/tags'
 // A gate file: a `port` PR changes only the spec filter, in e2e/parity/dioxus-filter.ts.
 
 const PORT = 4174
+// WebKit does not hand a preload to the loader, so one engine cannot show a double download.
+const DOWNLOADS = 'parity/wasm-downloads.spec.ts'
 // The server listens on loopback only, and `localhost` may resolve to ::1.
 const url = `http://127.0.0.1:${PORT}`
 const webServer = {
@@ -37,7 +39,8 @@ export default defineConfig({
   use: { baseURL: url, trace: 'retain-on-failure' },
   webServer,
   ...parity,
-  // The CSP fixture's own checks, and the alias that hands the fixture to every spec, hold for every run.
+  // The CSP fixture's own checks, the two-engine download test, and the alias that hands the
+  // fixture to every spec, hold for every run.
   projects: [
     {
       grep: new RegExp(DIOXUS_ONLY),
@@ -45,6 +48,8 @@ export default defineConfig({
       testMatch: 'parity/csp.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
+    { name: 'downloads', testMatch: DOWNLOADS, use: { ...devices['Desktop Chrome'] } },
+    { name: 'downloads-webkit', testMatch: DOWNLOADS, use: { ...devices['Desktop Safari'] } },
     ...(parity?.projects ?? []),
   ],
   tsconfig: './e2e/tsconfig.dioxus.json',

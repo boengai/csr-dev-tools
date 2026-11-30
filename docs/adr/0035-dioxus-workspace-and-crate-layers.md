@@ -5,6 +5,8 @@
 - **Amended:** 2026-11-29. `platform` holds each Engine bridge's `asset!()`
   URL. See
   [the amendment](#amendment-2026-11-29-platform-holds-each-bridges-url).
+  2026-11-30. What building the stamper settled. See
+  [the amendment](#amendment-2026-11-30-the-stamper).
 
 ## Context
 
@@ -520,6 +522,29 @@ src/                  React, until cutover
 
 How a bridge is built, checked and shipped is
 [ADR-0033's amendment](0033-engine-split-and-interop-boundary.md#amendment-2026-11-29-how-a-bridge-is-built-and-shipped).
+
+## Amendment, 2026-11-30: the stamper
+
+[Issue 297](https://github.com/boengai/csr-dev-tools/issues/297) built the
+stamper, `scripts/dioxus/stamp.ts`. What it does is listed in
+`docs/quality/gates.md` → "Head-stamped pages".
+
+- **Section 6:** stamping reuses `renderRouteHtml` unchanged, so nothing
+  changes on `main`. Plain Node cannot import it unaided, because
+  `vite-plugins/prerender.ts` imports without an extension, so the
+  stamper's entry file registers a resolve hook before it loads it. The
+  home page is not written by that function, which gives three tags one
+  title: the stamper writes `index.html`'s eight values, read as the
+  registry generator reads them.
+- **Section 7:** the stamper finds a Tool's module by the function it loads
+  (`module_<n>_HashGeneratorEntry`), not by the loader's module name,
+  which dx 0.7.10 does not put in the file name (ADR-0036, "Amended when
+  the app gates were built"). Section 7 points to `docs/perf/budgets.md`
+  for the `auto` size rule, which that file does not hold. The rule is in
+  `docs/perf/wasm-early-fetch.md`, and its 128 KiB is the file's
+  uncompressed size, as the measured build had it.
+- **`_headers`** holds the post-migration CSP and the script's hash, and no
+  other header yet. Cutover decides the rest.
 
 ## Revisit when
 

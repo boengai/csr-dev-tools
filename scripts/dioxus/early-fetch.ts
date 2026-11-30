@@ -1,0 +1,86 @@
+// The early WebAssembly download of a Tool page (docs/perf/wasm-early-fetch.md,
+// ADR-0035 §7): a <meta> naming the modules, then wasm-early-fetch.js inline,
+// which fetches them and hands each response to dx's loader.
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** The route module is fetched early only up to this size, uncompressed. */
+const ROUTE_MODULE_LIMIT = 128 * 1024
+
+// The inline script, byte for byte on every page, so one hash covers them all.
+// A browser reads CRLF and CR in a page as LF before it hashes the script, so a
+// checkout with those line endings must not carry them into the page or the hash.
+const SCRIPT = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8')
+  .replace(/\r\n?/g, '\n')
+  .trim()
+
+/** The `script-src` source that allows the inline script, and no other. */
+export const EARLY_FETCH_SOURCE = `'sha256-${createHash('sha256').update(SCRIPT).digest('base64')}'`
+
+const CHARSET = /<meta charset="[^"]*"\s*\/?>/i
+
+/** dx's PascalCase for a Tool key, plus `Entry`: the function its loader loads. */
+const entryOf = (key: string): string =>
+  `${key
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('')}Entry`
+
+/**
+ * The modules a Tool's page starts early: the main one, and the Tool's own
+ * when it is small enough. dx names a module's file for the function it loads,
+ * `module_<n>_<Entry>-dxh<hex>.wasm`. A Tool with no such file gets the main
+ * module alone: the byte check is what fails a Tool that emits none.
+ */
+export const earlyModules = (dist: string, key: string): Array<string> => {
+  const files = readdirSync(join(dist, 'assets'))
+  const [main, ...otherMains] = files.filter((file) => /^app_bg-dxh[0-9a-f]+\.wasm$/.test(file))
+  if (!main || otherMains.length > 0) {
+    throw new Error(`[stamp] the build has ${main ? otherMains.length + 1 : 0} main modules, not one`)
+  }
+  const entry = entryOf(key)
+  const pattern = new RegExp(`^module_\\d+_${entry}-dxh[0-9a-f]+\\.wasm$`)
+  const [route, ...otherRoutes] = files.filter((file) => pattern.test(file))
+  if (otherRoutes.length > 0) {
+    throw new Error(`[stamp] the build has ${otherRoutes.length + 1} modules for ${entry}`)
+  }
+  const small = route && statSync(join(dist, 'assets', route)).size <= ROUTE_MODULE_LIMIT
+  return [main, ...(small ? [route] : [])].map((file) => `/assets/${file}`)
+}
+
+const linksIn = (html: string): Array<string> => html.match(/<link\b[^>]*>/gi) ?? []
+
+/** The keywords of a tag's `rel`, double-quoted, single-quoted or bare. */
+const relsOf = (link: string): Array<string> => {
+  const value = /\srel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(link)
+  return (value?.[1] ?? value?.[2] ?? value?.[3] ?? '').toLowerCase().split(/\s+/)
+}
+
+/** What dx's page must be for a stamped copy of it to work. */
+export const checkPage = (html: string): void => {
+  // The tags are found in the text, so a commented-out charset or head tag would
+  // pass for the live one. The template is ours, so it holds no comment.
+  if (html.includes('<!--')) throw new Error('[stamp] index.html holds an HTML comment: remove it from the template')
+  const charset = CHARSET.exec(html)
+  if (!charset) throw new Error('[stamp] index.html has no <meta charset> to put the early fetch after')
+  // A script below a stylesheet waits for that stylesheet.
+  if (linksIn(html.slice(0, charset.index)).some((link) => relsOf(link).includes('stylesheet'))) {
+    throw new Error('[stamp] index.html links a stylesheet ahead of <meta charset>')
+  }
+  // WebKit downloads a preloaded module a second time.
+  const preloads = linksIn(html).filter((link) =>
+    relsOf(link).some((rel) => rel === 'preload' || rel === 'modulepreload'),
+  )
+  if (preloads.some((link) => /\.wasm\b/i.test(link))) {
+    throw new Error('[stamp] index.html preloads a .wasm file')
+  }
+  if (!html.includes('</head>')) throw new Error('[stamp] index.html has no </head>')
+  if (!html.includes('<div id="root"></div>')) throw new Error('[stamp] index.html has no empty #root')
+}
+
+/** The page with `modules` fetched early, straight after its `<meta charset>`. */
+export const withEarlyFetch = (html: string, modules: ReadonlyArray<string>): string => {
+  const meta = `<meta name="wasm-early-fetch" content="${modules.join(' ')}">`
+  return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)
+}
