@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Reads the Engine bridges for the bridge output check (docs/quality/gates.md →
 // "Engine bridges"): the manifest and the package's dependencies, what each
-// source and output file loads, and the hashes of the outputs and of what the
-// Dioxus build ships. It reads syntax trees, from Vite's own parser, because
+// source and output file loads, each output's legal comments, each licences
+// file's text, the licence id and licence files of what each bridge bundles, the
+// notices of code a bundled package holds from elsewhere, and
+// the hashes of the outputs and of what the Dioxus build ships. It reads syntax trees, from Vite's own parser, because
 // text such as `from` and `import(` is also in strings and grammar data. The
 // `gates` crate judges what it prints (tests/bridge_outputs.rs).
 // Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist>
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, join, posix, relative, sep } from 'node:path'
+
 import { parseSync, Visitor } from 'vite'
 
 const [packageDir, outputDir, dist] = process.argv.slice(2)
@@ -80,12 +83,17 @@ const isUrlConstructor = (callee) =>
     ? callee.name === 'URL'
     : callee.type === 'MemberExpression' && callee.property.name === 'URL'
 
-/** What one file loads. A type-only import or re-export is erased, so it loads nothing. */
-const loadsOf = (name, code) => {
-  const { errors, program } = parseSync(name, code, { sourceType: 'module' })
+/** One file's syntax tree and comments. */
+const parse = (name, code) => {
+  const { comments, errors, program } = parseSync(name, code, { sourceType: 'module' })
   if (errors.length > 0) {
     throw new Error(`${name} does not parse: ${errors.map((error) => error.message).join('; ')}`)
   }
+  return { comments, program }
+}
+
+/** What one file loads. A type-only import or re-export is erased, so it loads nothing. */
+const loadsOf = (code, program) => {
   const loads = { computedImports: [], expansions: [], fixedImports: [], imports: [], reexports: [] }
   const written = (node) => code.slice(node.start, node.end)
   // What Vite may turn into files of the bundle, leaving nothing for the other
@@ -141,7 +149,25 @@ const loadsOf = (name, code) => {
   return loads
 }
 
-const parsed = (dir, name) => loadsOf(name, readFileSync(join(dir, name), 'utf8'))
+const read = (dir, name) => readFileSync(join(dir, name), 'utf8')
+const parsedSource = (name) => {
+  const code = read(packageDir, name)
+  return loadsOf(code, parse(name, code).program)
+}
+/**
+ * Whether a minifier keeps a comment, by its text without delimiters, as
+ * esbuild and Rolldown decide: it opens with `!` (`/*!` or `//!`), or holds
+ * `@license` or `@preserve`.
+ */
+const isLegal = (value) => value.startsWith('!') || value.includes('@license') || value.includes('@preserve')
+
+/** An output's loads, and each comment a minifier must keep, without its delimiters. */
+const parsedOutput = (name) => {
+  const code = read(outputDir, name)
+  const { comments, program } = parse(name, code)
+  const legalComments = comments.map((comment) => comment.value).filter(isLegal)
+  return { ...loadsOf(code, program), legalComments }
+}
 
 // The sources that may ship: not the build tooling, nor a spec, nor an installed package.
 const packageFiles = walk(packageDir, (name) => name === 'node_modules')
@@ -150,19 +176,225 @@ const sources = packageFiles.files.filter(
 )
 const outputs = built(outputDir).map((name) => [
   name,
-  { sha256: sha256(join(outputDir, name)), ...(/\.m?js$/.test(name) ? parsed(outputDir, name) : {}) },
+  {
+    sha256: sha256(join(outputDir, name)),
+    ...(/\.m?js$/.test(name) ? parsedOutput(name) : {}),
+    ...(name.endsWith('.LICENSES.txt') ? { text: read(outputDir, name) } : {}),
+  },
 ])
-const readJson = (name) => JSON.parse(readFileSync(join(packageDir, name), 'utf8'))
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const manifest = readJson(join(packageDir, 'bridges.json'))
+const loadsBySource = Object.fromEntries(sources.map((name) => [name, parsedSource(name)]))
+
+// What each bridge bundles is worked out here, from the sources and each
+// package.json, and never asked of build.ts, which a bridge PR may change.
+
+/** The package a bare specifier names: `@scope/name` or `name`. */
+const packageOf = (specifier) =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/')
+
+/** Whether `path`, in the bridges package, is a file. */
+const isFile = (path) => existsSync(join(packageDir, path)) && statSync(join(packageDir, path)).isFile()
+
+// Vite's default `resolve.extensions`, in its order.
+const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json']
+
+/**
+ * The file a relative import of `path` reads, tried as Vite 8 tries them: the
+ * path itself, the TypeScript file a JavaScript name may stand for, each
+ * extension in turn, then an index file. A directory with a package.json is not
+ * resolved: Vite takes its `main`, or another field, over the index.
+ */
+const fileAt = (path) => {
+  const typescript = /\.([cm]js|jsx?)$/.test(path)
+    ? [path.replace(/js(x?)$/, 'ts$1'), ...(path.endsWith('.js') ? [path.replace(/js$/, 'tsx')] : [])]
+    : []
+  const withExtension = (stem) => EXTENSIONS.map((extension) => stem + extension)
+  const file = [path, ...typescript, ...withExtension(path)].find(isFile)
+  if (file !== undefined || isFile(posix.join(path, 'package.json'))) return file
+  return withExtension(posix.join(path, 'index')).find(isFile)
+}
+
+/**
+ * Whether the query of `specifier` holds the parameter `name`, bare, as Vite 8
+ * tests it (`urlRE`, `rawRE`, `workerOrSharedWorkerRE`): `url` in `?url&inline`
+ * or `?v=2&url`, but not in `?url=1` or `?urlx`.
+ */
+const hasParameter = (specifier, name) => {
+  const start = specifier.indexOf('?')
+  return start !== -1 && new RegExp(`[?&]${name}(?:&|$)`).test(specifier.slice(start))
+}
+
+/**
+ * Whether Vite bundles the file a relative import reads as text (`raw`) or as a
+ * URL (`url`, a `data:` one or an emitted file, whatever else the query holds,
+ * such as `inline` or `no-inline`), and follows none of its imports. Vite's
+ * worker plugin runs first, so with `worker` or `sharedworker` too it bundles a
+ * worker, imports and all, and so does an import with neither parameter.
+ */
+const isAsset = (specifier) =>
+  (hasParameter(specifier, 'raw') || hasParameter(specifier, 'url')) &&
+  !hasParameter(specifier, 'worker') &&
+  !hasParameter(specifier, 'sharedworker')
+
+/**
+ * The npm packages the sources of a bridge import, from its entry through the
+ * package's own files, and the imports of those files that lead nowhere. What
+ * leaves the package is the source rule's to report.
+ */
+const importsOf = (entry) => {
+  const names = new Set()
+  const untraced = []
+  const seen = new Set()
+  const queue = [posix.normalize(entry)]
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (seen.has(file) || !Object.hasOwn(loadsBySource, file)) continue
+    seen.add(file)
+    const { fixedImports, imports, reexports } = loadsBySource[file]
+    for (const specifier of [...imports, ...reexports, ...fixedImports]) {
+      if (!/^\.\.?\//.test(specifier)) {
+        names.add(packageOf(specifier))
+        continue
+      }
+      const path = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''))
+      if (path === '..' || path.startsWith('../')) continue
+      if (isAsset(specifier)) continue
+      const target = fileAt(path)
+      if (target === undefined) untraced.push(specifier)
+      // A file that is no source, such as a stylesheet, imports no package here:
+      // the loop passes over it.
+      else queue.push(target)
+    }
+  }
+  return { names: [...names], untraced }
+}
+
+/** The directory of the package `name`, found from `from` as Node finds it. */
+const installed = (from, name) => {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const found = join(dir, 'node_modules', name)
+    if (existsSync(join(found, 'package.json'))) return realpathSync(found)
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+/** The text of each licence and notice file at a package's root. */
+const licenceTexts = (dir) =>
+  readdirSync(dir)
+    .filter((name) => /^(licen[cs]e|copying|notice)([-.].*)?$/i.test(name) && !/\.([cm]?[jt]s|json)$/i.test(name))
+    .filter((name) => statSync(join(dir, name)).isFile())
+    .sort()
+    .map((name) => readFileSync(join(dir, name), 'utf8'))
+
+/**
+ * What a package must have installed beside it: its dependencies and peers, but
+ * the optional ones. Those may be for another platform, with no licence file,
+ * and a name listed as an optional dependency too is optional, as npm reads it.
+ */
+const requirements = ({ dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta }) => [
+  ...Object.keys(dependencies ?? {}).filter((name) => !Object.hasOwn(optionalDependencies ?? {}, name)),
+  ...Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional),
+]
+
+/** The optional dependencies and peers of a package, which may be for another platform. */
+const optionals = ({ optionalDependencies, peerDependencies, peerDependenciesMeta }) => [
+  ...Object.keys(optionalDependencies ?? {}),
+  ...Object.keys(peerDependencies ?? {}).filter((name) => peerDependenciesMeta?.[name]?.optional),
+]
+
+/**
+ * Every package a bridge may bundle, by `<name>@<version>`, with the licence id
+ * its package.json names and its licence files' text: what its sources import,
+ * and all that those must have. That is more than a build takes when it shakes
+ * a package out, never less. What cannot be found is listed with no text.
+ * Then each installed package that only an optional dependency or peer leads
+ * to, marked `optional`: the judge asks for its section only when its own legal
+ * comment shows that the module holds it.
+ */
+const bundledBy = ({ entry }) => {
+  const { names, untraced } = importsOf(entry)
+  const packages = Object.fromEntries(untraced.map((specifier) => [specifier, { texts: [] }]))
+  const seen = new Set()
+  const root = realpathSync(packageDir)
+  const queue = names.map((name) => [root, name])
+  const listed = (dir, manifest, extra) => {
+    packages[`${manifest.name}@${manifest.version}`] = {
+      // Any other form, such as the old `licenses` list, names none.
+      ...(typeof manifest.license === 'string' ? { licence: manifest.license } : {}),
+      texts: licenceTexts(dir),
+      ...extra,
+    }
+  }
+  while (queue.length > 0) {
+    const [from, name] = queue.pop()
+    const dir = installed(from, name)
+    if (dir === undefined) {
+      packages[name] = { texts: [] }
+      continue
+    }
+    if (seen.has(dir)) continue
+    seen.add(dir)
+    const manifest = readJson(join(dir, 'package.json'))
+    listed(dir, manifest, {})
+    queue.push(...requirements(manifest).map((next) => [dir, next]))
+  }
+  // Only after every package asked for is found, so that none is taken for an
+  // optional one. One that is not installed is for no build here.
+  const optionalQueue = [...seen].flatMap((dir) =>
+    optionals(readJson(join(dir, 'package.json'))).map((next) => [dir, next]),
+  )
+  while (optionalQueue.length > 0) {
+    const [from, name] = optionalQueue.pop()
+    const dir = installed(from, name)
+    if (dir === undefined || seen.has(dir)) continue
+    seen.add(dir)
+    const manifest = readJson(join(dir, 'package.json'))
+    if (!Object.hasOwn(packages, `${manifest.name}@${manifest.version}`)) listed(dir, manifest, { optional: true })
+    optionalQueue.push(...[...requirements(manifest), ...optionals(manifest)].map((next) => [dir, next]))
+  }
+  return packages
+}
+
+/**
+ * The notices of code that a bundled package holds from elsewhere, which no
+ * package.json names: each entry of the bridges package's
+ * `embedded-licences.json`, by the name the code's legal comment opens with,
+ * with its licence id and the text of the file it names. An entry with no id,
+ * or a file that cannot be read, is given an empty one, which the judge fails.
+ */
+const embeddedOf = () => {
+  const table = join(packageDir, 'embedded-licences.json')
+  if (!existsSync(table)) return {}
+  const textOf = (file) => {
+    try {
+      return typeof file === 'string' ? readFileSync(join(packageDir, file), 'utf8') : ''
+    } catch {
+      return ''
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(readJson(table)).map(([name, { file, licence }]) => [
+      name,
+      { licence: typeof licence === 'string' ? licence : '', text: textOf(file) },
+    ]),
+  )
+}
 
 process.stdout.write(
   `${JSON.stringify({
-    dependencies: Object.keys(readJson('package.json').dependencies ?? {}),
-    manifest: readJson('bridges.json'),
+    dependencies: Object.keys(readJson(join(packageDir, 'package.json')).dependencies ?? {}),
+    embedded: embeddedOf(),
+    manifest,
+    notices: Object.fromEntries(Object.entries(manifest).map(([name, bridge]) => [name, bundledBy(bridge)])),
     outputs: Object.fromEntries(outputs),
     shipped: Object.fromEntries(
       built(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
     ),
-    sources: Object.fromEntries(sources.map((name) => [name, parsed(packageDir, name)])),
+    sources: loadsBySource,
     symlinks: packageFiles.symlinks,
   })}\n`,
 )

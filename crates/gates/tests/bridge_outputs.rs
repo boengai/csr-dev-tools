@@ -13,6 +13,8 @@ fn passing() -> Value {
         "sources": { "src/probe.ts": {} },
         "symlinks": [],
         "outputs": { "bridge-probe.js": { "sha256": "aa" } },
+        "notices": { "probe": {} },
+        "embedded": {},
         "shipped": { "assets/bridge-probe-dxh01.js": "aa" }
     })
 }
@@ -114,6 +116,7 @@ fn a_manifest_names_each_file_for_its_bridge() {
 
     let mut facts = passing();
     facts["manifest"]["Bad_Name"] = json!({ "entry": "src/probe.ts", "files": [] });
+    facts["notices"]["Bad_Name"] = json!({});
     facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-other.js"]);
     facts["outputs"]["bridge-other.js"] = json!({ "sha256": "bb" });
     facts["shipped"]["assets/bridge-other-dxh02.js"] = json!("bb");
@@ -236,6 +239,8 @@ fn facts_that_are_not_the_reader_s_shape_are_an_error() {
         "sources",
         "symlinks",
         "outputs",
+        "notices",
+        "embedded",
         "shipped",
     ] {
         let mut facts = passing();

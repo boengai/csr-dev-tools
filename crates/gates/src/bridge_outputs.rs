@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use crate::Finding;
 pub use crate::bridge_facts::Facts;
 use crate::bridge_facts::Loads;
-use crate::bridge_files::{bridge_of, is_bridge_name, shipped_from};
+use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, licences_of, shipped_from};
+use crate::bridge_notices::check_notices;
 
 /// The bridges whose output may hold a computed `import()`, one per entry, each
 /// with the URL it reaches (ADR-0033 §3 names these two). Each entry allows one.
@@ -34,6 +35,7 @@ pub fn check_bridges(facts: &Facts, computed: &[(&str, &str)]) -> Vec<Finding> {
         findings.extend(check_self_contained(file, &output.loads));
     }
     findings.extend(check_computed(facts, computed));
+    findings.extend(check_notices(facts));
     findings.extend(check_shipped(facts));
     findings.extend(check_sources(facts));
     findings.extend(check_symlinks(facts));
@@ -61,7 +63,7 @@ fn check_manifest(facts: &Facts) -> Vec<Finding> {
             report(name, format!("does not declare its module, {module}"));
         }
         for file in &bridge.files {
-            if bridge_of(file) != Some(name.as_str()) {
+            if bridge_of(file) != Some(name.as_str()) && *file != licences_file(name) {
                 report(
                     file,
                     format!("is not named bridge-{name}.<ext> or bridge-{name}.<part>.<ext>"),
@@ -166,7 +168,7 @@ fn check_shipped(facts: &Facts) -> Vec<Finding> {
         if !path.starts_with("assets/bridge-") {
             continue;
         }
-        let output = shipped_from(path).and_then(|name| Some((facts.outputs.get(&name)?, name)));
+        let output = output_of(path).and_then(|name| Some((facts.outputs.get(&name)?, name)));
         let message = match output {
             Some((output, name)) => {
                 shipped.insert(name);
@@ -184,11 +186,25 @@ fn check_shipped(facts: &Facts) -> Vec<Finding> {
             .keys()
             .filter(|file| !shipped.contains(*file))
             .map(|file| {
-                let message = "is not in the Dioxus build: `platform` needs its asset!()";
+                let hash = match licences_of(file) {
+                    Some(_) => ", with `with_hash_suffix(false)`",
+                    None => "",
+                };
+                let message =
+                    format!("is not in the Dioxus build: `platform` needs its asset!(){hash}");
                 finding("bridge-shipped", file, message)
             }),
     );
     findings
+}
+
+/// The output a shipped `bridge-*` file is a copy of. dx hashes each file's
+/// name but the licences file's, which the module's banner names.
+fn output_of(path: &str) -> Option<String> {
+    path.strip_prefix("assets/")
+        .filter(|file| licences_of(file).is_some())
+        .map(str::to_owned)
+        .or_else(|| shipped_from(path))
 }
 
 /// The licence check judges the bridges package's `dependencies` (and what they

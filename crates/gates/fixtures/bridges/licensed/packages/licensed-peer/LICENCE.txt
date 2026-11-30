@@ -1,0 +1,3 @@
+Fixture licence of `licensed-peer`.
+================================================================================
+A line of its own above, like the one that heads a section.
