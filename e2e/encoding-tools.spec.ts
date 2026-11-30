@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { base64 } from './helpers/fixtures'
-import { codeInputIn, toolSurface } from './helpers/selectors'
+import { codeInputIn, copyButton, toast, toolSurface } from './helpers/selectors'
 
 test.describe('Base64 Codec', () => {
   test('encodes text to base64', async ({ page }) => {
@@ -59,5 +59,24 @@ test.describe('URL Parser', () => {
       'Invalid URL',
       { timeout: 3000 },
     )
+  })
+
+  test('copies a row to the clipboard', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/tools/url-parser')
+
+    const input = page
+      .locator('fieldset')
+      .filter({ has: page.locator('label:text-is("URL")') })
+      .locator('input')
+    await input.fill('https://example.com:8080/path?key=value#section')
+
+    const output = toolSurface(page).locator('[data-slot="tool-output"]')
+    await expect(output.getByText('example.com', { exact: true })).toBeVisible({ timeout: 3000 })
+
+    await copyButton.byLabel(page, 'Hostname').click()
+
+    await expect(toast.copied(page)).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('example.com')
   })
 })
