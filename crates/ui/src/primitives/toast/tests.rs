@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dioxus::core::NoOpMutations;
+use dioxus::core::{Mutation, NoOpMutations};
 
 use super::*;
 use crate::primitives::dialog::Dialog;
@@ -15,14 +15,14 @@ struct Owner {
 
 fn app() -> Element {
     let owner = use_context::<Owner>();
-    if owner.removed.get() {
-        return rsx! {};
-    }
     rsx! {
-        Dialog {
-            open: owner.open.get(),
-            title: "Settings",
-            on_close_request: move |()| {},
+        Toaster {}
+        if !owner.removed.get() {
+            Dialog {
+                open: owner.open.get(),
+                title: "Settings",
+                on_close_request: move |()| {},
+            }
         }
     }
 }
@@ -36,6 +36,30 @@ fn settle(dom: &mut VirtualDom) {
 fn rerender(dom: &mut VirtualDom) {
     dom.mark_dirty(ScopeId::APP);
     settle(dom);
+}
+
+/// What `settle` does, with the edits it makes.
+fn settle_to_vec(dom: &mut VirtualDom) -> Vec<Mutation> {
+    (0..3)
+        .flat_map(|_| dom.render_immediate_to_vec().edits)
+        .collect()
+}
+
+/// Whether `edits` draw a toast saying `message`. It is matched whole, so the
+/// live node's "Notification " text does not count.
+fn draws_a_toast(edits: &[Mutation], message: &str) -> bool {
+    edits.iter().any(|edit| match edit {
+        Mutation::CreateTextNode { value, .. } | Mutation::SetText { value, .. } => {
+            value == message
+        }
+        _ => false,
+    })
+}
+
+/// Adds a success toast, and returns the edits that follow.
+fn toast_in(dom: &mut VirtualDom, message: &'static str) -> Vec<Mutation> {
+    dom.in_scope(ScopeId::APP, || success(message));
+    settle_to_vec(dom)
 }
 
 fn drawn_in_a_modal(dom: &VirtualDom) -> bool {
@@ -61,24 +85,43 @@ fn open_dialog() -> (VirtualDom, Owner, StandInBrowser) {
 fn a_shown_modal_is_the_toast_host_until_its_exit_ends() {
     let (mut dom, owner, browser) = open_dialog();
     assert!(drawn_in_a_modal(&dom));
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert!(
+        draws_a_toast(&edits, "Copied to clipboard"),
+        "drawn in the modal: {edits:?}"
+    );
 
     owner.open.set(false);
     rerender(&mut dom);
     assert!(drawn_in_a_modal(&dom), "through the exit");
 
     browser.exit_ends(&dom);
-    settle(&mut dom);
+    let edits = settle_to_vec(&mut dom);
     assert!(!drawn_in_a_modal(&dom));
+    assert!(
+        draws_a_toast(&edits, "Copied to clipboard"),
+        "drawn on the page again: {edits:?}"
+    );
 }
 
 #[test]
 fn a_modal_unmounted_while_open_hands_the_list_back() {
     let (mut dom, owner, _browser) = open_dialog();
     assert!(drawn_in_a_modal(&dom));
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert!(
+        draws_a_toast(&edits, "Copied to clipboard"),
+        "drawn in the modal: {edits:?}"
+    );
 
     owner.removed.set(true);
-    rerender(&mut dom);
+    dom.mark_dirty(ScopeId::APP);
+    let edits = settle_to_vec(&mut dom);
     assert!(!drawn_in_a_modal(&dom));
+    assert!(
+        draws_a_toast(&edits, "Copied to clipboard"),
+        "drawn on the page: {edits:?}"
+    );
 }
 
 #[test]
