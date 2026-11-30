@@ -29,6 +29,11 @@ pub const CSP_FIXTURE: &str = "e2e/parity/csp.ts";
 pub const CSP_CHECK: &str = "e2e/parity/csp.spec.ts";
 /// The tsconfig that hands the fixture to every Dioxus spec.
 pub const CSP_TSCONFIG: &str = "e2e/tsconfig.dioxus.json";
+/// The two-engine check that a stamped Tool page downloads each module once.
+pub const DOWNLOAD_CHECK: &str = "e2e/parity/wasm-downloads.spec.ts";
+/// The stamper's inline script. The CSP allows its hash and no other inline
+/// script, so its bytes are part of the policy.
+pub const EARLY_FETCH_SCRIPT: &str = "scripts/dioxus/wasm-early-fetch.js";
 /// The one file of `platform` that holds each Engine bridge's `asset!()` URL
 /// (ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped").
 pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
@@ -40,7 +45,7 @@ pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, LOCKFILE, CEILING_FILE];
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 
-const GATE_FILES: [&str; 16] = [
+const GATE_FILES: [&str; 18] = [
     "Cargo.toml",
     "clippy.toml",
     "rustfmt.toml",
@@ -54,6 +59,8 @@ const GATE_FILES: [&str; 16] = [
     CSP_CHECK,
     CSP_TSCONFIG,
     DIOXUS_CONFIG,
+    DOWNLOAD_CHECK,
+    EARLY_FETCH_SCRIPT,
     "crates/logic/README.md",
     "crates/tools/README.md",
     "crates/workers/README.md",

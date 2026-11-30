@@ -25,9 +25,11 @@ const brotli = (bytes) =>
   }).length
 
 // The page loads these at first: a script, an image or media source, a video's poster,
-// and a stylesheet, preload or icon link. A link to another page (`<a href>`) is not a load.
+// a stylesheet, preload or icon link, and each module a stamped page fetches early
+// (`<meta name="wasm-early-fetch">`, docs/perf/wasm-early-fetch.md). A link to another
+// page (`<a href>`) is not a load.
 // A quoted attribute may hold `>`, so the tag runs to the first `>` outside quotes.
-const LOADING_TAG = /<(script|img|source|link|video)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
+const LOADING_TAG = /<(script|img|source|link|video|meta)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
 // A commented-out tag loads nothing.
 const HTML_COMMENT = /<!--[\s\S]*?-->/g
 // The attribute that names what a tag loads; a video's own `src` streams on play, its poster at once.
@@ -89,6 +91,16 @@ const firstLoads = (html, route, files) => {
     const isLink = kind === 'link'
     const parsed = attributes(tag)
     const attribute = (key) => parsed.get(key)
+    // Every module the meta names is fetched, and one the build does not hold is
+    // returned too. Any other meta loads nothing.
+    if (kind === 'meta') {
+      if (attribute('name') !== 'wasm-early-fetch') return []
+      return (attribute('content') ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .map((value) => sitePath(value, base))
+        .filter((path) => path !== undefined)
+    }
     if (isLink && !(attribute('rel') ?? '').split(/\s+/).some((rel) => LOADING_REL.test(rel))) return []
     const candidates = [attribute(LOADED_BY[kind] ?? 'src'), ...(isLink ? [] : srcsetUrls(attribute('srcset') ?? ''))]
       .filter(Boolean)
