@@ -71,19 +71,8 @@ async fn sanitize(url: &str, markup: &str, pass: Pass) -> Result<SanitizedMarkup
 
 #[cfg(test)]
 mod tests {
-    use std::future::Future;
-    use std::pin::pin;
-    use std::task::{Context, Poll, Waker};
-
     use super::*;
-
-    /// The host never waits on a browser, so one poll finishes the call.
-    fn now<T>(call: impl Future<Output = T>) -> Option<T> {
-        match pin!(call).poll(&mut Context::from_waker(Waker::noop())) {
-            Poll::Ready(value) => Some(value),
-            Poll::Pending => None,
-        }
-    }
+    use crate::testing::now;
 
     /// ADR-0033 §2: empty input is not sent. The host cannot load a bridge,
     /// so an `Ok` here asked for none.

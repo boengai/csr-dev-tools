@@ -15,6 +15,8 @@ mod error;
 #[cfg(target_arch = "wasm32")]
 mod loader;
 mod sanitized;
+#[cfg(test)]
+mod testing;
 
 pub use error::BridgeError;
 pub use sanitized::SanitizedMarkup;
