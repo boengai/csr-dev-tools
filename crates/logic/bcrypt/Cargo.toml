@@ -1,0 +1,10 @@
+[package]
+name = "logic-bcrypt"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "bcrypt hashing from a salt the caller supplies, and its check, for the Bcrypt Hasher's worker (ADR-0035 §5)."
+
+[lints]
+workspace = true

@@ -266,6 +266,7 @@ name = "bcrypt"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
+ "logic-bcrypt",
  "wasm-bindgen",
 ]
 
@@ -1779,6 +1780,7 @@ dependencies = [
 name = "formatter"
 version = "0.1.0"
 dependencies = [
+ "logic-formatter",
  "wasm-bindgen",
 ]
 
@@ -2916,6 +2918,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
+name = "logic-bcrypt"
+version = "0.0.0"
+
+[[package]]
 name = "logic-certificate"
 version = "0.0.0"
 dependencies = [
@@ -2943,6 +2949,10 @@ version = "0.0.0"
 dependencies = [
  "serde",
 ]
+
+[[package]]
+name = "logic-formatter"
+version = "0.0.0"
 
 [[package]]
 name = "logic-hash"
@@ -2980,6 +2990,14 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "logic-pdf-decrypt"
+version = "0.0.0"
+dependencies = [
+ "log",
+ "lopdf",
 ]
 
 [[package]]
@@ -3471,8 +3489,7 @@ dependencies = [
 name = "pdf-decrypt"
 version = "0.1.0"
 dependencies = [
- "log",
- "lopdf",
+ "logic-pdf-decrypt",
  "wasm-bindgen",
 ]
 
