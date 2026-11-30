@@ -1,0 +1,1 @@
+{"subject":"CN=version one","issuer":"CN=version one","serialNumber":"68","notBefore":"2026-11-29T18:07:21.000Z","notAfter":"2036-11-26T18:07:21.000Z","signatureAlgorithm":"SHA-256 with RSA","publicKeyAlgorithm":"RSA","publicKeySize":2048,"extensions":[]}

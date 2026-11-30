@@ -193,9 +193,10 @@ mod tests {
             .find(|e| e.oid.to_id_string() == "2.5.29.17")
             .expect("fixture has SAN");
         let value = format_extension(san);
-        assert!(value.contains("DNS:test.example.com"));
-        assert!(value.contains("DNS:www.test.example.com"));
-        assert!(value.contains("IP:127.0.0.1"));
+        assert_eq!(
+            value,
+            "DNS:test.example.com, DNS:www.test.example.com, IP:127.0.0.1"
+        );
     }
 
     #[test]
@@ -208,7 +209,24 @@ mod tests {
             .find(|e| e.oid.to_id_string() == "2.5.29.15")
             .expect("fixture has KeyUsage");
         let value = format_extension(ku);
-        assert!(value.contains("Digital Signature"));
-        assert!(value.contains("Key Encipherment"));
+        assert_eq!(value, "Digital Signature, Key Encipherment");
+    }
+
+    #[test]
+    fn formats_only_four_and_sixteen_bytes_as_an_ip_address() {
+        assert_eq!(format_ip(&[10, 0, 0, 255]), Some("10.0.0.255".into()));
+        let v6 = [
+            0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xab, 0xcd,
+        ];
+        assert_eq!(format_ip(&v6), Some("2001:db8:0:0:0:0:0:abcd".into()));
+        for len in [0, 3, 5, 15, 17] {
+            assert_eq!(format_ip(&vec![1; len]), None, "{len} bytes");
+        }
+    }
+
+    #[test]
+    fn formats_bytes_as_colon_hex() {
+        assert_eq!(bytes_to_colon_hex(&[]), "");
+        assert_eq!(bytes_to_colon_hex(&[0x00, 0x0f, 0xa0]), "00:0f:a0");
     }
 }
