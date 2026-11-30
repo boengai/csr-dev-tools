@@ -779,7 +779,7 @@ mod tests {
         /// Both words start at the same x: same item text, or an item's
         /// continuation block lined up with its text.
         Aligned(&'static str, &'static str),
-        /// The second word starts the next line with list-item leading, as
+        /// The second word starts the next line with a list item's leading, as
         /// in a tight list.
         TightAfter(&'static str, &'static str),
         /// The second word follows with paragraph spacing, as in a loose
