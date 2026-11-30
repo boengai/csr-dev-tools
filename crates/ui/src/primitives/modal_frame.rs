@@ -19,6 +19,7 @@ use self::backdrop::BackdropPress;
 use self::lifecycle::{Effect, Event, Lifecycle, Phase};
 use self::screen::Screen;
 use crate::primitives::dialog::DialogSize;
+use crate::primitives::toast::{self, Host, ModalId, ToastOutlet};
 
 /// Asks the modal it is rendered in to close, as the user.
 #[derive(Clone, Copy)]
@@ -31,6 +32,8 @@ pub(crate) fn use_modal_close() -> Callback<()> {
 
 #[derive(Clone, Copy)]
 struct Frame {
+    /// This frame as a toast host.
+    toast_host: ModalId,
     lifecycle: Signal<Lifecycle>,
     screen: CopyValue<Rc<RefCell<Screen>>>,
     send: Callback<Event>,
@@ -38,6 +41,9 @@ struct Frame {
 
 fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()>) -> Frame {
     let mut lifecycle = use_signal(Lifecycle::default);
+    let toast_host = use_hook(ModalId::new);
+    // Unmounted while open, the frame reaches no `Finish`.
+    use_drop(move || toast::modal_gone(toast_host));
     let screen = use_hook(|| CopyValue::new(Rc::new(RefCell::new(Screen::default()))));
     // The listeners `Screen` sets call back into `send`, which runs `Screen`.
     let myself = use_hook(|| Rc::new(Cell::new(None::<Callback<Event>>)));
@@ -56,11 +62,15 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
                         Effect::AskToClose => on_close_request.call(()),
                         Effect::ReportAfterClose => on_after_close.call(()),
                         Effect::Show => {
-                            if let Some(send) = myself.get()
-                                && let Err(error) = screen.borrow_mut().show(send)
-                            {
-                                warn!("the modal cannot be shown: {error}");
-                                queue.push_back(Event::ShowFailed);
+                            if let Some(send) = myself.get() {
+                                let shown = screen.borrow_mut().show(send);
+                                match shown {
+                                    Ok(()) => toast::modal_shown(toast_host),
+                                    Err(error) => {
+                                        warn!("the modal cannot be shown: {error}");
+                                        queue.push_back(Event::ShowFailed);
+                                    }
+                                }
                             }
                         }
                         Effect::StartExit => {
@@ -69,7 +79,11 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
                             }
                         }
                         Effect::CancelExit => screen.borrow_mut().cancel_exit(),
-                        Effect::Finish => screen.borrow_mut().take_down(),
+                        Effect::Finish => {
+                            screen.borrow_mut().take_down();
+                            // After `close`: until then the page is inert.
+                            toast::modal_gone(toast_host);
+                        }
                     }
                 }
             }
@@ -82,6 +96,7 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
         browser.render_frame(send);
     }
     Frame {
+        toast_host,
         lifecycle,
         screen,
         send,
@@ -115,8 +130,10 @@ pub(crate) fn ModalFrame(
         dialog {
             // Tailwind's preflight drops the browser's `margin: auto`, so the
             // frame places itself (ADR-0034 §3). `open:flex`, never `flex`:
-            // a closed <dialog> must stay hidden.
-            class: "fixed top-1/2 right-auto bottom-auto left-1/2 m-0 -translate-1/2 flex-col overflow-hidden bg-gray-900 text-[14px] leading-[1.6] tracking-normal shadow-[0_0_40px_12px] shadow-primary/30 outline-none open:flex",
+            // a closed <dialog> must stay hidden. `overflow-visible`, over the
+            // browser's `auto`, so the toasts are not clipped to the dialog:
+            // the panel inside clips the content.
+            class: "fixed top-1/2 right-auto bottom-auto left-1/2 m-0 -translate-1/2 flex-col overflow-visible bg-gray-900 text-[14px] leading-[1.6] tracking-normal shadow-[0_0_40px_12px] shadow-primary/30 outline-none open:flex",
             // The exit, and the entry it mirrors (ADR-0034 §6).
             class: "transition-[opacity,scale,translate] duration-200 ease-out starting:open:-translate-y-[calc(50%+0.5rem)] starting:open:scale-95 starting:open:opacity-0 data-exiting:-translate-y-[calc(50%+0.5rem)] data-exiting:scale-95 data-exiting:opacity-0",
             class: "backdrop:bg-black/50 backdrop:backdrop-blur-sm backdrop:transition-opacity backdrop:duration-200 backdrop:ease-out starting:open:backdrop:opacity-0 data-exiting:backdrop:opacity-0",
@@ -144,6 +161,9 @@ pub(crate) fn ModalFrame(
                 },
                 onclick: move |event| event.stop_propagation(),
                 {children}
+                // In the panel, so a press on a toast is not one on the backdrop,
+                // and after the content, so the toasts come last for Tab.
+                ToastOutlet { host: Host::Modal(frame.toast_host) }
             }
         }
     }

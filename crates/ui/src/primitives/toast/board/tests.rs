@@ -46,7 +46,7 @@ fn a_success_toast_stays_a_second_and_a_half_and_an_error_toast_three() {
 }
 
 #[test]
-fn a_toast_whose_time_is_up_leaves_and_is_removed_once_its_exit_ends() {
+fn a_toast_whose_time_is_up_leaves_and_is_removed_after_its_exit() {
     let mut board = Board::default();
     board.push(Kind::Success, "first".into());
     board.push(Kind::Success, "second".into());
@@ -55,28 +55,10 @@ fn a_toast_whose_time_is_up_leaves_and_is_removed_once_its_exit_ends() {
     elapse(&mut board, "first", WaitFor::Lifetime);
     assert_eq!(shown(&board), [("second", false), ("first", true)]);
     assert_eq!(wait(&board, "first", WaitFor::Lifetime), None);
-    assert_eq!(
-        delay(&board, "first", WaitFor::Exit),
-        Some(MS(400)),
-        "the exit's backstop (ADR-0034 §8)"
-    );
+    assert_eq!(delay(&board, "first", WaitFor::Exit), Some(MS(200)));
 
-    let id = wait(&board, "first", WaitFor::Exit).expect("leaving").id;
-    board.exit_finished(id);
+    elapse(&mut board, "first", WaitFor::Exit);
     assert_eq!(shown(&board), [("second", false)]);
-    board.exit_finished(id);
-    assert_eq!(shown(&board), [("second", false)], "the timeout after it");
-}
-
-#[test]
-fn the_exit_of_a_toast_that_is_not_leaving_does_not_remove_it() {
-    let mut board = Board::default();
-    board.push(Kind::Success, "staying".into());
-    let id = wait(&board, "staying", WaitFor::Lifetime)
-        .expect("showing")
-        .id;
-    board.exit_finished(id);
-    assert_eq!(shown(&board), [("staying", false)]);
 }
 
 #[test]

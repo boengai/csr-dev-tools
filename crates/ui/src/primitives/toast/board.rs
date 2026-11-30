@@ -4,9 +4,8 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-/// How long the view waits for a leaving toast's `transitionend` (ADR-0034
-/// §8). The slide takes 200 ms.
-const EXIT_BACKSTOP: Duration = Duration::from_millis(400);
+/// A leaving toast is removed when its 200 ms slide is over (ADR-0034 §6).
+const EXIT: Duration = Duration::from_millis(200);
 /// A live node is announced when what it holds changes, so it is added empty
 /// and filled once the browser has had it for a few frames.
 const SPEAK_AFTER: Duration = Duration::from_millis(100);
@@ -31,6 +30,13 @@ impl Kind {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct ToastId(u64);
+
+impl ToastId {
+    /// For the keys of the nodes that show the toast.
+    pub(super) fn key(self) -> u64 {
+        self.0
+    }
+}
 
 /// One modal frame, which is a toast host while it is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,7 +66,7 @@ enum Speech {
     Done,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Toast {
     pub(super) id: ToastId,
     pub(super) kind: Kind,
@@ -82,7 +88,7 @@ pub(super) struct Announcement {
 pub(super) enum WaitFor {
     /// A toast's time on screen.
     Lifetime,
-    /// The end of a leaving toast's transition, at the latest.
+    /// A leaving toast's way out.
     Exit,
     /// Until an empty live node is filled.
     Speak,
@@ -163,7 +169,7 @@ impl Board {
                 });
             };
             if toast.leaving {
-                wait(WaitFor::Exit, EXIT_BACKSTOP, 0);
+                wait(WaitFor::Exit, EXIT, 0);
             } else if !self.focused {
                 wait(WaitFor::Lifetime, toast.kind.lifetime(), 0);
             }
@@ -182,7 +188,7 @@ impl Board {
             // A timer can fire after focus arrives and before it is dropped.
             WaitFor::Lifetime if self.focused => {}
             WaitFor::Lifetime => self.dismiss(wait.id),
-            WaitFor::Exit => self.exit_finished(wait.id),
+            WaitFor::Exit => self.toasts.retain(|toast| toast.id != wait.id),
             WaitFor::Speak if wait.round == self.moves => self.say(wait.id, Speech::Speaking),
             WaitFor::Speak => {}
             WaitFor::Silence => self.say(wait.id, Speech::Done),
@@ -194,11 +200,6 @@ impl Board {
         if let Some(toast) = self.toast(id) {
             toast.leaving = true;
         }
-    }
-
-    /// The leaving toast's `transitionend`, or its backstop.
-    pub(super) fn exit_finished(&mut self, id: ToastId) {
-        self.toasts.retain(|toast| toast.id != id || !toast.leaving);
     }
 
     pub(super) fn focus_changed(&mut self, in_region: bool) {
@@ -215,6 +216,10 @@ impl Board {
 
     pub(super) fn modal_shown(&mut self, modal: ModalId) {
         self.change_modals(|modals| modals.push(modal));
+    }
+
+    pub(super) fn has_modal(&self, modal: ModalId) -> bool {
+        self.modals.contains(&modal)
     }
 
     pub(super) fn modal_gone(&mut self, modal: ModalId) {

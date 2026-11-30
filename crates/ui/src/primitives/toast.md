@@ -63,7 +63,8 @@ behaves in Chromium.
 ## Motion
 
 - A new toast fades in over 150 ms and slides down over 200 ms. It leaves the
-  same way, and is removed once its slide ends, or 400 ms after it started.
+  same way, and a 200 ms timer then removes it. No `transitionend` is waited
+  for: Dioxus cannot say which property ended, and the fade ends first.
 - The icon of a new toast turns and grows once, over 600 ms.
 - All of it is CSS, so the reduced-motion reset in `src/index.css` covers it.
 

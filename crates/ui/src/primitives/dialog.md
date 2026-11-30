@@ -66,5 +66,6 @@ Written before the primitive was built (ADR-0034 §1). The reference is
   elements and has a rule for radio groups (#306, item 4).
 - **A gap:** when the focused element is removed, the next Tab can leave the
   dialog. Radix moves focus back to the dialog (#306, item 3).
-- ADR-0034 §9's first difference (Escape with a toast showing closes the
-  dialog) arrives with the toast (#86).
+- Escape with a toast showing closes the dialog, unless the toast has focus
+  (ADR-0034 §9, difference 1). `main` closes the toast first.
+- While a toast shows, it is the dialog's last Tab stop (`toast.md`).
