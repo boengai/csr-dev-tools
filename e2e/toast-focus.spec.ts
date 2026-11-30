@@ -52,7 +52,7 @@ const FINE_POLL = { intervals: [25] }
 const expectNoToasts = (page: Page, message: string): Promise<void> =>
   expect.poll(() => toasts(page).count(), { ...FINE_POLL, message, timeout: EXPIRY_TIMEOUT }).toBe(0)
 
-/** Any node a screen reader announces changes in. */
+/** Any node a screen reader may announce changes in; `recordAnnouncements` drops those `aria-live="off"` mutes. */
 const LIVE_REGION = '[role="status"], [role="alert"], [role="log"], [aria-live="polite"], [aria-live="assertive"]'
 
 /** The attribute on <html> that holds how many times the toast text has arrived in a live region so far. */
@@ -62,7 +62,8 @@ const ANNOUNCEMENTS = 'data-toast-announcements'
  * Starts counting the times the toast text arrives in a live region a screen reader can reach: each time a copy of
  * the text appears in a live region node that did not hold it at the last look, so a node that clears and repeats
  * the text counts twice. A node that is `aria-hidden` or `hidden` (itself or an ancestor), or not rendered
- * (`display: none`, `visibility: hidden`), holds nothing. React announces through a node it adds outside the
+ * (`display: none`, `visibility: hidden`), holds nothing; so does one that is not live, because the nearest
+ * `aria-live` on it or an ancestor is `off`, which overrides the live behaviour its role implies. React announces through a node it adds outside the
  * notifications region and removes a second later, so the count is kept by an observer rather than read once.
  */
 const recordAnnouncements = (page: Page): Promise<void> =>
@@ -70,20 +71,22 @@ const recordAnnouncements = (page: Page): Promise<void> =>
     ({ attribute, selector, text }) => {
       const exposed = (node: Element): boolean =>
         node.closest('[aria-hidden="true"], [hidden]') === null && node.checkVisibility({ visibilityProperty: true })
+      const live = (node: Element): boolean =>
+        node.closest('[aria-live]')?.getAttribute('aria-live')?.trim().toLowerCase() !== 'off'
       // How many copies of the text each live region node held at the last look; a node gone or hidden holds none.
       let held = new Map<Element, number>()
       let arrivals = 0
       const scan = (): void => {
         const now = new Map<Element, number>()
         for (const node of document.querySelectorAll(selector)) {
-          const times = exposed(node) ? (node.textContent ?? '').split(text).length - 1 : 0
+          const times = exposed(node) && live(node) ? (node.textContent ?? '').split(text).length - 1 : 0
           arrivals += Math.max(0, times - (held.get(node) ?? 0))
           now.set(node, times)
         }
         held = now
         document.documentElement.setAttribute(attribute, String(arrivals))
       }
-      // Attributes too, so hiding or showing a live region is looked at when it happens.
+      // Attributes too, so hiding, showing, muting or unmuting a live region is looked at when it happens.
       new MutationObserver(scan).observe(document.body, {
         attributes: true,
         characterData: true,
@@ -195,8 +198,15 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toast, 'the focused toast is still there after twice its lifetime').toBeVisible()
 
     await pageCopy(page).focus()
+    const left = Date.now()
     await expect(toast, 'focus has left the toast').not.toBeFocused()
-    await expect(toasts(page), 'the toast expires once focus has left it').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
+    // A dismissed toast stays in the DOM while it animates out, so only the lower bound below tells a resumed timer
+    // from a dismissal.
+    await expect(toasts(page), 'the toast is still there right after focus leaves it').toHaveCount(1)
+    await expectNoToasts(page, 'the toast expires once focus has left it')
+    expect(Date.now() - left, 'focus leaving resumed the timer rather than dismissing the toast').toBeGreaterThan(
+      lifetime / 4,
+    )
   })
 
   test('window blur pauses a toast, and window focus resumes it with the time it had left', async ({ page }) => {
@@ -284,12 +294,17 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
   test('a toast leaves on its own after its lifetime, and the dialog stays open', async ({ page }) => {
     const dialog = await openDialog(page)
+    await recordAnnouncements(page)
     await dialogCopy(dialog).click()
     await parkMouse(page)
     await expect(page.getByText(TOAST_TEXT, { exact: true }), 'the toast text sits in exactly one node').toHaveCount(1)
     await expect(dialogToast(page), 'the toast is in the notifications region').toHaveCount(1)
     await expect(dialogToast(page), 'the toast leaves on its own').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
     await expect(dialog).toBeVisible()
+    await expect(page.locator('html'), 'the text reached a live region exactly once').toHaveAttribute(
+      ANNOUNCEMENTS,
+      '1',
+    )
   })
 
   test('clicking the toast keeps the dialog open and focus put; a click just beside it reaches the backdrop', async ({
@@ -297,6 +312,7 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
   }) => {
     const dialog = await openDialog(page)
     const copy = dialogCopy(dialog)
+    await recordAnnouncements(page)
     await copy.click()
     const toast = dialogToast(page)
     await expect(toast).toBeVisible()
@@ -313,10 +329,18 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       await focusedBefore.evaluate((el) => el === document.activeElement),
       'focus has not moved since the toast was clicked',
     ).toBe(true)
+    await expect(page.locator('html'), 'the first toast reached a live region exactly once').toHaveAttribute(
+      ANNOUNCEMENTS,
+      '1',
+    )
 
     await copy.click()
     // A trial click waits for the new toast to stop moving, so its box is where it rests.
     await toast.click({ trial: true })
+    await expect(page.locator('html'), 'the second toast reached a live region exactly once').toHaveAttribute(
+      ANNOUNCEMENTS,
+      '2',
+    )
     const toastBox = await toast.boundingBox()
     const dialogBox = await dialog.boundingBox()
     expect(toastBox && dialogBox, 'the toast and the dialog both have a box').toBeTruthy()
