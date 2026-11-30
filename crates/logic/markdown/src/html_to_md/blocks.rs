@@ -13,16 +13,8 @@ pub(super) fn render_block(
     context: Context,
 ) -> bool {
     match tag {
-        "h1" => render_text_block("# ", children, out, context),
-        "h2" => render_text_block("## ", children, out, context),
-        "h3" => render_text_block("### ", children, out, context),
-        "h4" => render_text_block("#### ", children, out, context),
-        "h5" => render_text_block("##### ", children, out, context),
-        "h6" => render_text_block("###### ", children, out, context),
-        "p" => render_text_block("", children, out, context),
         "pre" => render_pre(children, out, context),
-        "ul" => render_list(children, out, context, false),
-        "ol" => render_list(children, out, context, true),
+        "ul" | "ol" => render_list(children, out, context, tag == "ol"),
         "li" => render_item(children, out, context),
         "blockquote" => render_quote(children, out, context),
         "hr" => {
@@ -33,18 +25,34 @@ pub(super) fn render_block(
             ensure_blank_line(out);
             render_table(children, out);
         }
-        _ => return false,
+        _ => {
+            let Some(marks) = text_block_marks(tag) else {
+                return false;
+            };
+            // Written here, not in a function of its own, which would take
+            // call stack at every level of nesting.
+            ensure_blank_line(out);
+            out.push_str(marks);
+            render_nodes(children, out, context);
+            ensure_newline(out);
+            out.push('\n');
+        }
     }
     true
 }
 
-/// A heading, or with no `marks` a paragraph.
-fn render_text_block(marks: &str, children: &[HtmlNode], out: &mut String, context: Context) {
-    ensure_blank_line(out);
-    out.push_str(marks);
-    render_nodes(children, out, context);
-    ensure_newline(out);
-    out.push('\n');
+/// What goes before the content of a heading or a paragraph.
+fn text_block_marks(tag: &str) -> Option<&'static str> {
+    match tag {
+        "h1" => Some("# "),
+        "h2" => Some("## "),
+        "h3" => Some("### "),
+        "h4" => Some("#### "),
+        "h5" => Some("##### "),
+        "h6" => Some("###### "),
+        "p" => Some(""),
+        _ => None,
+    }
 }
 
 /// A fence around the first `<code>` child, which names the language, or
