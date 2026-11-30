@@ -4,7 +4,13 @@
 // model of the static host does (e2e/perf/pages-server.ts): a directory URL
 // redirects to its trailing slash, and a path with no file gets the root
 // index.html, the app shell.
+// The CSP is the policy file's plus one source: the hash of the committed
+// early-fetch script, which the stamper inlines in every Tool page. The build's
+// `_headers` must hold exactly that CSP, once, for every path, or the server
+// does not start. So the run judges what the static host will send, and a build
+// cannot loosen the policy. Its fixture is serve-dioxus-fixture.sh.
 // Usage: node crates/gates/scripts/serve-dioxus.mjs <dist-dioxus> <port> <csp-file>
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
@@ -15,11 +21,72 @@ if (!dist || !port || !cspFile) {
   process.exit(2)
 }
 
-const csp = readFileSync(cspFile, 'utf8')
+const policy = readFileSync(cspFile, 'utf8')
   .split('\n')
-  .filter((line) => line.trim() && !line.startsWith('#'))
   .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith('#'))
   .join(' ')
+
+// This checkout's script. The stamper inlines it trimmed, with LF line endings,
+// and a browser hashes exactly the text between the tags, after it has read CRLF
+// and CR as LF.
+const script = readFileSync(new URL('../../../scripts/dioxus/wasm-early-fetch.js', import.meta.url), 'utf8')
+  .replace(/\r\n?/g, '\n')
+  .trim()
+const scriptHash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`
+const csp = policy.replace(/(^|; )(script-src [^;]*)/, `$1$2 ${scriptHash}`)
+
+/**
+ * `_headers` as the static host reads it, mirroring `readHeaderRules` in
+ * e2e/perf/pages-server.ts: a line that is not indented names a path, and each
+ * indented `Name: value` line below it is a header of that path. Blank lines and
+ * lines that start with `#` are skipped.
+ */
+const headerRules = (text) => {
+  const rules = []
+  for (const line of text.split('\n')) {
+    if (line.trim() === '' || line.startsWith('#')) continue
+    if (!/^\s/.test(line)) {
+      rules.push({ headers: [], path: line.trim() })
+      continue
+    }
+    const colon = line.indexOf(':')
+    rules.at(-1)?.headers.push([line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim()])
+  }
+  return rules
+}
+
+/** Why `_headers` does not send `csp`, and only it, on every path; undefined when it does. */
+const headersProblem = (path) => {
+  if (csp === policy) return `${cspFile} has no script-src to add the early-fetch hash to`
+  if (!existsSync(path)) return 'the build has no _headers: build it with build-dioxus.sh, which stamps it'
+  const text = readFileSync(path, 'utf8')
+  // Any mention outside a comment: another path's CSP counts too, and a
+  // `! Content-Security-Policy` that detaches it.
+  const mentions = text
+    .split('\n')
+    .filter((line) => !line.startsWith('#') && /content-security-policy/i.test(line)).length
+  if (mentions !== 1) return `_headers names the CSP ${mentions} times, not once`
+  const [held, ...others] = headerRules(text).flatMap((rule) =>
+    rule.headers
+      .filter(([name]) => name === 'content-security-policy')
+      .map(([, value]) => ({ path: rule.path, value })),
+  )
+  if (!held || others.length > 0) {
+    return '_headers sends no CSP: write it as an indented "Content-Security-Policy: …" line under its path'
+  }
+  if (held.path !== '/*') return '_headers does not set the CSP for every path (/*)'
+  if (held.value !== csp) {
+    return `_headers holds another CSP than ${cspFile} plus the early-fetch hash\n  wanted: ${csp}\n  holds:  ${held.value}`
+  }
+  return undefined
+}
+
+const problem = headersProblem(join(dist, '_headers'))
+if (problem) {
+  process.stderr.write(`serve-dioxus: ${problem}\n`)
+  process.exit(1)
+}
 
 const TYPES = {
   '.css': 'text/css',
@@ -66,7 +133,7 @@ const resolve = (url) => {
   return existsSync(shell) && inside(shell) ? { file: shell } : undefined
 }
 
-createServer((request, response) => {
+const server = createServer((request, response) => {
   const served = resolve(request.url ?? '/')
   if (!served) {
     response.writeHead(404).end()
@@ -81,7 +148,8 @@ createServer((request, response) => {
     'Content-Type': TYPES[extname(served.file)] ?? 'application/octet-stream',
   })
   response.end(readFileSync(served.file))
-  // Loopback only: the test run is the one client.
-}).listen(Number(port), '127.0.0.1', () =>
-  process.stdout.write(`serving ${dist} on ${port} under the post-migration CSP\n`),
+})
+// Loopback only: the test run is the one client.
+server.listen(Number(port), '127.0.0.1', () =>
+  process.stdout.write(`serving ${dist} on ${server.address().port} under the post-migration CSP\n`),
 )
