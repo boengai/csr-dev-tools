@@ -147,8 +147,14 @@ impl Dom {
         })
     }
 
+    /// Takes the top `m` nodes off the stack, each out of its parent: every
+    /// edit that pops then inserts them, and inserting moves a node.
     fn pop(&mut self, m: usize) -> Vec<usize> {
-        self.stack.split_off(self.stack.len() - m)
+        let nodes = self.stack.split_off(self.stack.len() - m);
+        for &node in &nodes {
+            self.detach(node);
+        }
+        nodes
     }
 
     fn detach(&mut self, node: usize) -> Option<(usize, usize)> {
@@ -277,5 +283,52 @@ impl WriteMutations for Dom {
     fn push_root(&mut self, id: ElementId) {
         let node = self.node(id);
         self.stack.push(node);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::core::{AttributeValue, ElementId, Template, TemplateNode, WriteMutations};
+
+    use super::{Dom, ROOT};
+
+    static SPAN: Template = Template {
+        roots: &[TemplateNode::Element {
+            tag: "span",
+            namespace: None,
+            attrs: &[],
+            children: &[],
+        }],
+        node_paths: &[],
+        attr_paths: &[],
+    };
+
+    fn ids(dom: &Dom) -> Vec<String> {
+        dom.elements(ROOT)
+            .into_iter()
+            .map(|node| dom.describe(node))
+            .collect()
+    }
+
+    /// Inserting a node that is already in the tree moves it, as in the DOM.
+    #[test]
+    fn a_pushed_root_moves_rather_than_copies() {
+        let mut dom = Dom::new();
+        for (id, name) in [(1, "a"), (2, "b")] {
+            dom.load_template(SPAN, 0, ElementId(id));
+            dom.set_attribute(
+                "id",
+                None,
+                &AttributeValue::Text(name.to_owned()),
+                ElementId(id),
+            );
+        }
+        dom.append_children(ElementId(0), 2);
+        assert_eq!(ids(&dom), ["span#a", "span#b"]);
+
+        dom.push_root(ElementId(1));
+        dom.insert_nodes_after(ElementId(2), 1);
+
+        assert_eq!(ids(&dom), ["span#b", "span#a"]);
     }
 }
