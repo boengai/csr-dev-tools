@@ -13,6 +13,7 @@
 pub mod codemirror;
 pub mod dompurify;
 mod error;
+pub mod jsonpath;
 #[cfg(target_arch = "wasm32")]
 mod loader;
 mod sanitized;
