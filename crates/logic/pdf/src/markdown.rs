@@ -225,15 +225,19 @@ fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
 /// Percent-encode every byte of an email address except URI unreserved
 /// characters and the `@` separator.
 fn percent_encode_address(addr: &str) -> String {
-    addr.bytes()
-        .map(|b| {
-            if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
-                char::from(b).to_string()
-            } else {
-                format!("%{b:02X}")
-            }
-        })
-        .collect()
+    const HEX: [char; 16] = [
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
+    ];
+    let mut out = String::with_capacity(addr.len());
+    for b in addr.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
+            out.push(char::from(b));
+        } else {
+            out.push('%');
+            out.extend([HEX[usize::from(b >> 4)], HEX[usize::from(b & 0x0F)]]);
+        }
+    }
+    out
 }
 
 /// Escape text for Typst *markup* mode.
