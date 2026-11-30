@@ -230,16 +230,18 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
 ```
 
 - **`testMatch`** names the Tool's spec files, as paths from `e2e/`. **`grep`** picks its tests in those files. Many spec files hold several Tools' journeys.
-- **A gate file combines the lines** (`e2e/parity/dioxus-journeys.ts`). `PORTED`, which the harness and the download test read, is the lines' keys. A Playwright project has one `testMatch` and one `grep`, so a union of each would let one Tool's pattern pick another's tests out of a file they share. The combined `grep` therefore holds each line's pattern to that line's files, which works because Playwright matches `grep` against the file's path as well as the titles.
+- **A gate file combines the lines** (`e2e/parity/dioxus-journeys.ts`). `PORTED`, which the harness and the download test read, is the lines' keys. A Playwright project has one `testMatch` and one `grep`, so a union of each would let one Tool's pattern pick another's tests out of a file they share. The combined `grep` therefore holds each line's pattern to that line's files, which works because Playwright matches `grep` against the project, the file's path and the titles. It reads the path only where it stands, straight after the project, so a title that names a file changes nothing, and it takes either path separator.
 - **The check** is `crates/gates/scripts/check-spec-filter.sh`. Node evaluates the filter, so no parser has to guess what a TypeScript expression means, and Vite's parser reads the object's entries, because evaluating it loses a key written twice and says nothing of lines (`spec-filter.mjs`). The `gates` crate judges both (`spec_filter.rs`). It fails on:
   - a ported Tool with no line, and a line for a Tool that is not ported, so no ported Tool skips its parity checks;
   - a Tool with two lines, and lines not sorted by key;
-  - an entry that is not one line of its own, its comma and a comment aside;
+  - an entry that is not one line of its own, its comma and any comments after it aside;
   - anything else in the object, such as a spread or a computed key, and a `JOURNEYS` that is not an object literal or that holds other Tools than the object's lines;
+  - any other code in the file: only `import type` lines and the `export const JOURNEYS` object may be in it, with no second declarator. So nothing can replace or change a row after its line, not even in some runs only;
   - a line with no `testMatch` file, or with one that is not a spec file the `journeys` project runs (a misspelt name, a glob, `persistence.spec.ts`, or a file under `parity/` or `perf/`);
-  - a line whose `grep` is not a `RegExp`, or has flags, which combining would drop.
-- **Its must-fail fixtures** (`spec-filter-fixture.sh`, over `crates/gates/fixtures/spec-filter`) run the real reader. A clean filter must pass, and each other one must fail with exactly its findings. Then Playwright lists what the combined filter selects from a fixture suite (`combined/`), which must be each line's tests in its own files and no others, in `journeys` and `phone-journeys`.
-- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or only and all of its Tool's tests, in its files. A pattern that matches no title passes. So does one that matches the file's own path, which then picks every test in that file, and a numbered backreference, which would point at another line's group once the lines are combined.
+  - a line whose `grep` is not a `RegExp`, or has flags, which combining would drop;
+  - a `grep` with a backreference (`\1` to `\9`, or `\k`), which can point at another line's group once the lines are combined.
+- **Its must-fail fixtures** (`spec-filter-fixture.sh`, over `crates/gates/fixtures/spec-filter`) run the real reader. A clean filter must pass, and each other one must fail with exactly its findings. Then Playwright lists what the combined filter selects from a fixture suite (`combined/`), which must be each line's tests in its own files and no others, in `journeys` and `phone-journeys`. Last, the combined `grep` must match a nested file's title with each path separator, since a listing shows only the host's.
+- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or only and all of its Tool's tests, in its files. A pattern that matches no title passes. So does one that matches the file's own path, which then picks every test in that file. Nor is code inside a row judged, such as a getter.
 
 ## Dependencies
 

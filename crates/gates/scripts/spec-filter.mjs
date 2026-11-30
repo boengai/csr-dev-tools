@@ -55,13 +55,17 @@ const outside = program.body
   })
   .map(lineOf)
 
+// What may follow an entry on its line: its comma and comments. A block comment
+// ends at its first `*/`, so two of them cannot hide the code between.
+const TRAILING = /^(?:\s|,|\/\*(?:(?!\*\/).)*\*\/)*(?:\/\/.*)?$/
+
 const lines = code.split('\n')
 const entries = journeys.properties.map((property) => {
   const line = lineOf(property)
   const written = code.slice(property.start, property.end)
   const text = lines[line - 1].trim()
-  // Alone: the line is the entry, with at most its comma and a comment after it.
-  const alone = text.startsWith(written) && /^,?\s*(\/\/.*)?$/.test(text.slice(written.length))
+  // Alone: the line is the entry, with at most its comma and comments after it.
+  const alone = text.startsWith(written) && TRAILING.test(text.slice(written.length))
   return { alone, line, tool: toolOf(property) }
 })
 
