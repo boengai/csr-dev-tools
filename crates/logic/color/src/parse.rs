@@ -1,4 +1,4 @@
-/// Color structs for internal representation.
+//! Color structs for internal representation, and the parsers that read them.
 
 #[derive(Debug, Clone, Copy)]
 pub struct Rgb {
@@ -37,29 +37,24 @@ pub struct Oklch {
 
 /// Parse a hex color string (with or without #, 3 or 6 digits).
 pub fn parse_hex(input: &str) -> Result<Rgb, String> {
-    let clean = input.trim_start_matches('#').to_ascii_lowercase();
+    let digits: Option<Vec<u8>> = input
+        .trim_start_matches('#')
+        .chars()
+        .map(|c| c.to_digit(16).and_then(|digit| u8::try_from(digit).ok()))
+        .collect();
 
-    if clean.len() == 3 && clean.chars().all(|c| c.is_ascii_hexdigit()) {
-        let chars: Vec<char> = clean.chars().collect();
-        let r = hex_char_to_u8(chars[0]) * 17;
-        let g = hex_char_to_u8(chars[1]) * 17;
-        let b = hex_char_to_u8(chars[2]) * 17;
-        Ok(Rgb { r, g, b })
-    } else if clean.len() == 6 && clean.chars().all(|c| c.is_ascii_hexdigit()) {
-        let r = u8::from_str_radix(&clean[0..2], 16).unwrap();
-        let g = u8::from_str_radix(&clean[2..4], 16).unwrap();
-        let b = u8::from_str_radix(&clean[4..6], 16).unwrap();
-        Ok(Rgb { r, g, b })
-    } else {
-        Err("Invalid hex color format. Use #111 or #111111".to_string())
-    }
-}
-
-fn hex_char_to_u8(c: char) -> u8 {
-    match c {
-        '0'..='9' => c as u8 - b'0',
-        'a'..='f' => c as u8 - b'a' + 10,
-        _ => 0,
+    match digits.as_deref() {
+        Some(&[r, g, b]) => Ok(Rgb {
+            r: r * 17,
+            g: g * 17,
+            b: b * 17,
+        }),
+        Some(&[r1, r0, g1, g0, b1, b0]) => Ok(Rgb {
+            r: r1 * 16 + r0,
+            g: g1 * 16 + g0,
+            b: b1 * 16 + b0,
+        }),
+        _ => Err("Invalid hex color format. Use #111 or #111111".to_string()),
     }
 }
 
@@ -71,84 +66,79 @@ pub fn parse_rgb(input: &str) -> Result<Rgb, String> {
         .and_then(|s| s.strip_suffix(')'))
         .ok_or("Invalid RGB color format")?;
 
-    let parts: Vec<&str> = inner.split(',').map(|s| s.trim()).collect();
-    if parts.len() != 3 {
+    let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+    let [r, g, b] = parts[..] else {
         return Err("Invalid RGB color format".to_string());
-    }
+    };
 
-    let r: i32 = parts[0]
-        .parse()
-        .map_err(|_| "Invalid RGB color format: contains non-numeric values".to_string())?;
-    let g: i32 = parts[1]
-        .parse()
-        .map_err(|_| "Invalid RGB color format: contains non-numeric values".to_string())?;
-    let b: i32 = parts[2]
-        .parse()
-        .map_err(|_| "Invalid RGB color format: contains non-numeric values".to_string())?;
+    // All three are read before any range is checked.
+    let number = |part: &str| {
+        part.parse::<i32>()
+            .map_err(|_| "Invalid RGB color format: contains non-numeric values".to_string())
+    };
+    let (r, g, b) = (number(r)?, number(g)?, number(b)?);
 
-    if r < 0 || r > 255 {
-        return Err(format!(
-            "Invalid RGB red value: {}. Must be between 0 and 255",
-            r
-        ));
-    }
-    if g < 0 || g > 255 {
-        return Err(format!(
-            "Invalid RGB green value: {}. Must be between 0 and 255",
-            g
-        ));
-    }
-    if b < 0 || b > 255 {
-        return Err(format!(
-            "Invalid RGB blue value: {}. Must be between 0 and 255",
-            b
-        ));
-    }
-
+    let channel = |value: i32, name: &str| {
+        u8::try_from(value)
+            .map_err(|_| format!("Invalid RGB {name} value: {value}. Must be between 0 and 255"))
+    };
     Ok(Rgb {
-        r: r as u8,
-        g: g as u8,
-        b: b as u8,
+        r: channel(r, "red")?,
+        g: channel(g, "green")?,
+        b: channel(b, "blue")?,
     })
+}
+
+/// The three space-separated parts between `prefix` and `)`. `name` is the
+/// format as errors write it.
+fn components<'a>(input: &'a str, prefix: &str, name: &str) -> Result<[&'a str; 3], String> {
+    let invalid = || format!("Invalid {name} color format");
+    let inner = input
+        .strip_prefix(prefix)
+        .and_then(|s| s.strip_suffix(')'))
+        .ok_or_else(invalid)?;
+
+    let parts: Vec<&str> = inner.split_whitespace().collect();
+    parts.try_into().map_err(|_| invalid())
+}
+
+fn numbers(parts: [&str; 3], name: &str) -> Result<[f64; 3], String> {
+    let number = |part: &str| {
+        part.parse::<f64>()
+            .map_err(|_| format!("Invalid {name} color format: contains non-numeric values"))
+    };
+    let [first, second, third] = parts;
+    Ok([number(first)?, number(second)?, number(third)?])
+}
+
+/// False for NaN, so NaN passes the range checks.
+fn outside(value: f64, min: f64, max: f64) -> bool {
+    value < min || value > max
+}
+
+/// As [`outside`], with 360 itself outside.
+fn outside_hue(hue: f64) -> bool {
+    hue < 0.0 || hue >= 360.0
 }
 
 /// Parse `hsl(H S% L%)` format (space-separated).
 pub fn parse_hsl(input: &str) -> Result<Hsl, String> {
-    let inner = input
-        .strip_prefix("hsl(")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or("Invalid HSL color format")?;
+    let [h, s, l] = components(input, "hsl(", "HSL")?;
+    let [h, s, l] = numbers([h, s.trim_end_matches('%'), l.trim_end_matches('%')], "HSL")?;
 
-    let parts: Vec<&str> = inner.split_whitespace().collect();
-    if parts.len() != 3 {
-        return Err("Invalid HSL color format".to_string());
-    }
-
-    let h: f64 = parts[0]
-        .parse()
-        .map_err(|_| "Invalid HSL color format: contains non-numeric values".to_string())?;
-    let s: f64 = parts[1]
-        .trim_end_matches('%')
-        .parse()
-        .map_err(|_| "Invalid HSL color format: contains non-numeric values".to_string())?;
-    let l: f64 = parts[2]
-        .trim_end_matches('%')
-        .parse()
-        .map_err(|_| "Invalid HSL color format: contains non-numeric values".to_string())?;
-
-    if h < 0.0 || h >= 360.0 {
+    if outside_hue(h) {
         return Err(format!(
             "Invalid HSL hue value: {}. Must be between 0 and 359",
             format_hsl_val(h)
         ));
     }
-    if s < 0.0 || s > 100.0 {
+    if outside(s, 0.0, 100.0) {
         return Err(format!(
             "Invalid HSL saturation value: {}%. Must be between 0% and 100%",
             format_hsl_val(s)
         ));
     }
-    if l < 0.0 || l > 100.0 {
+    if outside(l, 0.0, 100.0) {
         return Err(format!(
             "Invalid HSL lightness value: {}%. Must be between 0% and 100%",
             format_hsl_val(l)
@@ -159,49 +149,36 @@ pub fn parse_hsl(input: &str) -> Result<Hsl, String> {
 }
 
 /// Format a float to match JS Number behavior (strip trailing zeros but keep integer form).
+#[expect(
+    clippy::float_cmp,
+    clippy::cast_possible_truncation,
+    reason = "the exact test picks whole numbers, and the saturating cast is how infinity has always printed"
+)]
 fn format_hsl_val(v: f64) -> String {
     if v == v.floor() {
         format!("{}", v as i64)
     } else {
-        format!("{}", v)
+        format!("{v}")
     }
 }
 
 /// Parse `lab(L A B)` format (space-separated).
 pub fn parse_lab(input: &str) -> Result<Lab, String> {
-    let inner = input
-        .strip_prefix("lab(")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or("Invalid LAB color format")?;
+    let [l, a, b] = numbers(components(input, "lab(", "LAB")?, "LAB")?;
 
-    let parts: Vec<&str> = inner.split_whitespace().collect();
-    if parts.len() != 3 {
-        return Err("Invalid LAB color format".to_string());
-    }
-
-    let l: f64 = parts[0]
-        .parse()
-        .map_err(|_| "Invalid LAB color format: contains non-numeric values".to_string())?;
-    let a: f64 = parts[1]
-        .parse()
-        .map_err(|_| "Invalid LAB color format: contains non-numeric values".to_string())?;
-    let b: f64 = parts[2]
-        .parse()
-        .map_err(|_| "Invalid LAB color format: contains non-numeric values".to_string())?;
-
-    if l < 0.0 || l > 100.0 {
+    if outside(l, 0.0, 100.0) {
         return Err(format!(
             "Invalid LAB lightness value: {}. Must be between 0 and 100",
             format_hsl_val(l)
         ));
     }
-    if a < -200.0 || a > 200.0 {
+    if outside(a, -200.0, 200.0) {
         return Err(format!(
             "Invalid LAB a value: {}. Must be between -200 and 200",
             format_hsl_val(a)
         ));
     }
-    if b < -200.0 || b > 200.0 {
+    if outside(b, -200.0, 200.0) {
         return Err(format!(
             "Invalid LAB b value: {}. Must be between -200 and 200",
             format_hsl_val(b)
@@ -213,27 +190,9 @@ pub fn parse_lab(input: &str) -> Result<Lab, String> {
 
 /// Parse `lch(L C H)` format (space-separated).
 pub fn parse_lch(input: &str) -> Result<Lch, String> {
-    let inner = input
-        .strip_prefix("lch(")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or("Invalid LCH color format")?;
+    let [l, c, h] = numbers(components(input, "lch(", "LCH")?, "LCH")?;
 
-    let parts: Vec<&str> = inner.split_whitespace().collect();
-    if parts.len() != 3 {
-        return Err("Invalid LCH color format".to_string());
-    }
-
-    let l: f64 = parts[0]
-        .parse()
-        .map_err(|_| "Invalid LCH color format: contains non-numeric values".to_string())?;
-    let c: f64 = parts[1]
-        .parse()
-        .map_err(|_| "Invalid LCH color format: contains non-numeric values".to_string())?;
-    let h: f64 = parts[2]
-        .parse()
-        .map_err(|_| "Invalid LCH color format: contains non-numeric values".to_string())?;
-
-    if l < 0.0 || l > 100.0 {
+    if outside(l, 0.0, 100.0) {
         return Err(format!(
             "Invalid LCH lightness value: {}. Must be between 0 and 100",
             format_hsl_val(l)
@@ -245,7 +204,7 @@ pub fn parse_lch(input: &str) -> Result<Lch, String> {
             format_hsl_val(c)
         ));
     }
-    if h < 0.0 || h >= 360.0 {
+    if outside_hue(h) {
         return Err(format!(
             "Invalid LCH hue value: {}. Must be between 0 and 359",
             format_hsl_val(h)
@@ -257,27 +216,9 @@ pub fn parse_lch(input: &str) -> Result<Lch, String> {
 
 /// Parse `oklch(L C H)` format (space-separated).
 pub fn parse_oklch(input: &str) -> Result<Oklch, String> {
-    let inner = input
-        .strip_prefix("oklch(")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or("Invalid OKLCH color format")?;
+    let [l, c, h] = numbers(components(input, "oklch(", "OKLCH")?, "OKLCH")?;
 
-    let parts: Vec<&str> = inner.split_whitespace().collect();
-    if parts.len() != 3 {
-        return Err("Invalid OKLCH color format".to_string());
-    }
-
-    let l: f64 = parts[0]
-        .parse()
-        .map_err(|_| "Invalid OKLCH color format: contains non-numeric values".to_string())?;
-    let c: f64 = parts[1]
-        .parse()
-        .map_err(|_| "Invalid OKLCH color format: contains non-numeric values".to_string())?;
-    let h: f64 = parts[2]
-        .parse()
-        .map_err(|_| "Invalid OKLCH color format: contains non-numeric values".to_string())?;
-
-    if l < 0.0 || l > 1.0 {
+    if outside(l, 0.0, 1.0) {
         return Err(format!(
             "Invalid OKLCH lightness value: {}. Must be between 0 and 1",
             format_hsl_val(l)
@@ -289,7 +230,7 @@ pub fn parse_oklch(input: &str) -> Result<Oklch, String> {
             format_hsl_val(c)
         ));
     }
-    if h < 0.0 || h >= 360.0 {
+    if outside_hue(h) {
         return Err(format!(
             "Invalid OKLCH hue value: {}. Must be between 0 and 359",
             format_hsl_val(h)
@@ -329,9 +270,12 @@ mod tests {
 
     #[test]
     fn parse_hex_invalid() {
-        assert!(parse_hex("#invalid").is_err());
-        assert!(parse_hex("#12345").is_err());
-        assert!(parse_hex("#ff000080").is_err());
+        for input in ["#invalid", "#12345", "#ff000080"] {
+            assert_eq!(
+                parse_hex(input).unwrap_err(),
+                "Invalid hex color format. Use #111 or #111111"
+            );
+        }
     }
 
     #[test]
@@ -344,9 +288,17 @@ mod tests {
 
     #[test]
     fn parse_rgb_out_of_range() {
-        assert!(parse_rgb("rgb(256, 0, 0)").is_err());
-        assert!(parse_rgb("rgb(0, 256, 0)").is_err());
-        assert!(parse_rgb("rgb(0, 0, 256)").is_err());
+        let cases = [
+            ("rgb(256, 0, 0)", "red"),
+            ("rgb(0, 256, 0)", "green"),
+            ("rgb(0, 0, 256)", "blue"),
+        ];
+        for (input, channel) in cases {
+            assert_eq!(
+                parse_rgb(input).unwrap_err(),
+                format!("Invalid RGB {channel} value: 256. Must be between 0 and 255")
+            );
+        }
     }
 
     #[test]
