@@ -75,6 +75,27 @@
   {"hash":"","hostname":"%","input":"sc://%/","params":[],"pathname":"/","port":"","protocol":"sc:","search":""},
   {"hash":"","hostname":"test","input":"non-special://test:@test/x","params":[],"pathname":"/x","port":"","protocol":"non-special:","search":""},
   {"hash":"","hostname":"example.com","input":"https://example.com/\u00a0","params":[],"pathname":"/%C2%A0","port":"","protocol":"https:","search":""},
-  {"hash":"","hostname":"example.com","input":"https://\u00adexample.com","params":[],"pathname":"/","port":"","protocol":"https:","search":""}
+  {"hash":"","hostname":"example.com","input":"https://\u00adexample.com","params":[],"pathname":"/","port":"","protocol":"https:","search":""},
+  {"hash":"","hostname":"","input":"file:////server/share","params":[],"pathname":"//server/share","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"server","input":"file://server///","params":[],"pathname":"///","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file://localhost////x","params":[],"pathname":"////x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:////../x","params":[],"pathname":"/x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:///C:/..//x","params":[],"pathname":"/C://x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:////C|/x","params":[],"pathname":"//C|/x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:\\\\\\\\server\\share","params":[],"pathname":"//server/share","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:.//x","params":[],"pathname":"//x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:/.//x","params":[],"pathname":"//x","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":" FILE:\t////a","params":[],"pathname":"//a","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:////","params":[],"pathname":"//","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file://","params":[],"pathname":"/","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file:","params":[],"pathname":"/","port":"","protocol":"file:","search":""},
+  {"hash":"","hostname":"","input":"file://C:/x","params":[],"pathname":"/C:/x","port":"","protocol":"file:","search":""},
+  {"hash":"#b","hostname":"","input":"file:////server/share?a#b","params":[["a",""]],"pathname":"//server/share","port":"","protocol":"file:","search":"?a"},
+  {"hash":"","hostname":"","input":"sc:abc ?x","params":[["x",""]],"pathname":"abc%20","port":"","protocol":"sc:","search":"?x"},
+  {"hash":"#x","hostname":"","input":"sc:abc #x","params":[],"pathname":"abc%20","port":"","protocol":"sc:","search":""},
+  {"hash":"","hostname":"","input":"sc:abc ?","params":[],"pathname":"abc%20","port":"","protocol":"sc:","search":""},
+  {"hash":"","hostname":"","input":"sc: ?x","params":[["x",""]],"pathname":"%20","port":"","protocol":"sc:","search":"?x"},
+  {"hash":"","hostname":"","input":"mailto:a b  ?q","params":[["q",""]],"pathname":"a b %20","port":"","protocol":"mailto:","search":"?q"},
+  {"hash":"#x","hostname":"","input":"javascript:alert(1) #x","params":[],"pathname":"alert(1)%20","port":"","protocol":"javascript:","search":""}
  ]
 }

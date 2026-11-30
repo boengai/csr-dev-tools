@@ -50,7 +50,7 @@ pub fn parse_url(input: &str) -> Result<UrlParts, InvalidUrl> {
         protocol: quirks::protocol(&url).to_owned(),
         hostname: quirks::hostname(&url).to_owned(),
         port: quirks::port(&url).to_owned(),
-        pathname: quirks::pathname(&url).to_owned(),
+        pathname: pathname(input, &url),
         search: quirks::search(&url).to_owned(),
         hash: quirks::hash(&url).to_owned(),
         search_params: url
@@ -61,6 +61,57 @@ pub fn parse_url(input: &str) -> Result<UrlParts, InvalidUrl> {
             })
             .collect(),
     })
+}
+
+/// The `pathname` getter, where the `url` crate (2.5.9) departs from the
+/// standard in two places:
+///
+/// - An opaque path's last space before a query or fragment is written `%20`
+///   (`sc:abc ?x` has `abc%20`). The crate keeps it a space. Only that space
+///   can end the path: the input's trailing spaces are trimmed, and a path
+///   that is not opaque writes every space `%20`.
+/// - A `file:` path keeps its leading empty segments (`file:////server/share`
+///   has `//server/share`). The crate drops them, as the standard once did.
+///   [`file_pathname`] reads them back.
+fn pathname(input: &str, url: &Url) -> String {
+    let pathname = quirks::pathname(url);
+    if url.scheme() == "file" {
+        return file_pathname(input, pathname);
+    }
+    match pathname.strip_suffix(' ') {
+        Some(kept) => format!("{kept}%20"),
+        None => pathname.to_owned(),
+    }
+}
+
+/// A `file:` URL's path with its leading empty segments, given `parsed`, the
+/// crate's pathname without them. The same URL under a non-special scheme
+/// keeps them, and reads its path by the same rules, apart from three:
+/// backslashes, written as slashes here, with tabs and newlines dropped as the
+/// parser drops them; a path that does not start with a slash, which is
+/// opaque there, so one is added; and Windows drive letters,
+/// which `file:` keeps from `..`. A reading that differs from `parsed` other
+/// than in its leading slashes is one of those, and `parsed` stands.
+fn file_pathname(input: &str, parsed: &str) -> String {
+    let after_scheme = input.split_once(':').map_or("", |(_, rest)| rest);
+    // As the parser does, with tabs and newlines gone, so they hide no slash.
+    let mut path: String = after_scheme
+        .chars()
+        .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
+        .map(|c| if c == '\\' { '/' } else { c })
+        .collect();
+    if !path.starts_with('/') {
+        path.insert(0, '/');
+    }
+    match Url::parse(&format!("x:{path}")) {
+        Ok(url)
+            if url.path().starts_with('/')
+                && url.path().trim_start_matches('/') == parsed.trim_start_matches('/') =>
+        {
+            url.path().to_owned()
+        }
+        _ => parsed.to_owned(),
+    }
 }
 
 #[cfg(test)]

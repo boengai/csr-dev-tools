@@ -3,9 +3,12 @@
 //   node crates/logic/url/tests/whatwg/corpus.mjs > crates/logic/url/tests/whatwg/corpus.json
 // `answers` is self-contained, so the same function can be run in a browser to check
 // that Node and the browser agree on every input. On 2026-12-01 Playwright's WebKit agreed on
-// all of them. Chromium differed on two, where Chrome departs from the standard: it accepts
-// `https://exa mple.com` (host `exa%20mple.com`) and leaves `|` unescaped in a path. The
-// standard's answer is kept (ADR-0033 §5 names the `url` crate for WHATWG `URL`).
+// all of them. Chromium differed on 17, where Chrome departs from the standard:
+// - it accepts `https://exa mple.com` (host `exa%20mple.com`) and escapes `|` in a path;
+// - as the url crate does, it drops a `file:` path's leading empty segments and keeps an opaque
+//   path's last space before `?` or `#` (logic-url corrects both);
+// - it keeps `localhost` as a `file:` host, refuses `file://C:/x`, and lets `..` pop a drive letter.
+// The standard's answer is kept (ADR-0033 §5 names the `url` crate for WHATWG `URL`).
 export const INPUTS = [
   'https://example.com:8080/path?key=value#section',
   'https://example.com/path',
@@ -83,6 +86,29 @@ export const INPUTS = [
   'non-special://test:@test/x',
   'https://example.com/ ',
   'https://­example.com',
+  // A file: path keeps its leading empty segments, which the url crate drops.
+  'file:////server/share',
+  'file://server///',
+  'file://localhost////x',
+  'file:////../x',
+  'file:///C:/..//x',
+  'file:////C|/x',
+  'file:\\\\\\\\server\\share',
+  'file:.//x',
+  'file:/.//x',
+  ' FILE:\t////a',
+  'file:////',
+  'file://',
+  'file:',
+  'file://C:/x',
+  'file:////server/share?a#b',
+  // An opaque path's last space before a query or fragment is written %20.
+  'sc:abc ?x',
+  'sc:abc #x',
+  'sc:abc ?',
+  'sc: ?x',
+  'mailto:a b  ?q',
+  'javascript:alert(1) #x',
 ]
 export const answers = (inputs) => {
   const parse = (input) => {
