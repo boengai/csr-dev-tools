@@ -212,6 +212,42 @@ fn a_toast_in_a_modal_is_not_a_tab_stop() {
     assert_eq!(tab_indexes(&edits), [AttributeValue::Text("-1".to_owned())]);
 }
 
+/// Starts the exit of the toast showing `message`, and returns the edits that
+/// follow.
+fn dismiss(dom: &mut VirtualDom, message: &str) -> Vec<Mutation> {
+    dom.in_scope(ScopeId::APP, || {
+        let id = BOARD
+            .read()
+            .newest_first()
+            .find(|toast| toast.message == message)
+            .map(|toast| toast.id)
+            .expect("showing");
+        BOARD.write().dismiss(id);
+    });
+    settle_to_vec(dom)
+}
+
+/// Not focusable at all, so not even a script or a screen reader can put focus
+/// on it: Safari sends no `focusout` when a focused node is removed, and the
+/// region would hold every toast.
+#[test]
+fn a_toast_on_its_way_out_cannot_take_focus() {
+    let mut page = VirtualDom::new(|| {
+        rsx! {
+            Toaster {}
+        }
+    });
+    page.rebuild_in_place();
+    toast_in(&mut page, "Copied to clipboard");
+    let edits = dismiss(&mut page, "Copied to clipboard");
+    assert_eq!(tab_indexes(&edits), [AttributeValue::None], "on the page");
+
+    let (mut dom, _owner, _browser) = open_dialog();
+    toast_in(&mut dom, "Copied to clipboard");
+    let edits = dismiss(&mut dom, "Copied to clipboard");
+    assert_eq!(tab_indexes(&edits), [AttributeValue::None], "in a modal");
+}
+
 #[test]
 fn success_and_error_each_add_a_toast_of_their_kind() {
     let mut dom = VirtualDom::new(VNode::empty);

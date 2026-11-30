@@ -15,7 +15,9 @@ behaves in Chromium.
   `tabindex="-1"`. In it, the list, an `ol` with `tabindex="-1"`. Each toast
   is an `li` with `tabindex="0"` on the page: an icon, then its text,
   capitalised by CSS. It has `-1` in a modal (see Keys and focus), and on
-  its way out, so Tab cannot land on a toast about to be removed.
+  its way out no `tabindex`, so nothing can focus a toast about to be
+  removed: Safari sends no `focusout` when a focused node goes, and the
+  region would hold every toast.
   The text is in that one node only.
 - The list sits at the top centre of the viewport. The newest toast is on top.
 - A success toast stays 1.5 s, and an error toast 3 s. Toasts stack, and
@@ -42,8 +44,9 @@ behaves in Chromium.
   `aria-live="assertive"`, holding "Notification " and the text, as on `main`.
   The prefix keeps an exact search for the text from matching it.
 - The node is in the same host as the list. It is added empty, filled 100 ms
-  later, and removed 1 s after the toast appeared.
-- A toast that moves before its node is filled is announced in the new host.
+  later, and removed 1 s after it was added.
+- A toast that moves before its node is filled is announced in the new host,
+  by a new node with its own 100 ms and 1 s.
   One that moves after is not announced again.
 - There is no `role="alert"` and no live region while no toast is new.
 

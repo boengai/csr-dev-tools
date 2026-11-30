@@ -138,10 +138,10 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
             // would be the backdrop, and close it.
             class: if in_modal { "pointer-events-auto" },
             // Not in a modal, as on `main`, whose focus trap keeps focus out of
-            // the toasts. Not on its way out: focus on a node that is then
-            // removed would hold every toast, since not every browser says that
-            // focus has left.
-            tabindex: if in_modal || toast.leaving { "-1" } else { "0" },
+            // the toasts. On its way out not focusable at all, not even by a
+            // script or a screen reader: Safari says nothing when a focused node
+            // is removed, so the region would hold every toast.
+            tabindex: if toast.leaving { None } else if in_modal { Some("-1") } else { Some("0") },
             "data-exiting": toast.leaving.then_some("true"),
             onkeydown: move |event: KeyboardEvent| {
                 if event.key() == Key::Escape {
