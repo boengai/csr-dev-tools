@@ -1,7 +1,8 @@
 //! The JSON that `develop`'s wasm build returned for each certificate in
 //! `fixtures/`, before the split. React's wrapper serializes the same struct.
-//! Besides `self_signed_rsa` and `short_lived`, which were already there, the
-//! certificates were made with openssl, each to reach one way of reading them.
+//! `self_signed_rsa` and `short_lived` were already there. The rest are openssl
+//! certificates, or edits of their PEM text or bytes, each to reach one way of
+//! reading them.
 
 use logic_certificate::decode_pem;
 

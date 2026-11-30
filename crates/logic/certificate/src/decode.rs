@@ -160,6 +160,7 @@ mod tests {
     fn says_why_the_pem_is_refused() {
         let cases = [
             ("", "MissingHeader"),
+            ("this is not a certificate", "MissingHeader"),
             (" -----BEGIN CERTIFICATE-----\n", "MissingHeader"),
             ("-----BEGIN \n", "InvalidHeader"),
             ("-----BEGIN -x\n", "InvalidHeader"),
