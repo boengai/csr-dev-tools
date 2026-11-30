@@ -170,7 +170,8 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   # or its peer, so only following each package.json finds them.
   expect_in "$licences" "${asked_for[@]}" 'licensed-optional@4.0.0' \
     'Licence: (MIT OR Apache-2.0)' 'Licence: ISC' 'Licence: 0BSD' 'Licence: BSD-3-Clause' \
-    'Fixture NOTICE of `licensed`.' 'src/*/ and */ again.'
+    'Fixture NOTICE of `licensed`.' 'src/*/ and */ again.' \
+    'A line of its own above, like the one that heads a section.'
   expect_in "$notes" "@license licensed's own header"
   # The module names the file and holds none of its texts.
   if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
@@ -223,6 +224,20 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-shipped] bridge-notes.LICENSES.txt: is not in the Dioxus build'
   expect_absent '[bridge-licence]'
+
+  # Vite takes a directory import to its package.json's `main` over an index
+  # file. The reader does not resolve one, so it reports the import.
+  cp "$licensed/src/plain.ts" "$scratch/plain.ts"
+  mkdir "$licensed/src/nested"
+  echo '{ "main": "./real.js" }' >"$licensed/src/nested/package.json"
+  echo "export const nested = 'main'" >"$licensed/src/nested/real.js"
+  echo "export const nested = 'index'" >"$licensed/src/nested/index.js"
+  echo "export { nested } from './nested'" >>"$licensed/src/plain.ts"
+  ship "$scratch/notes" "$scratch/dist"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-plain.js: bundles `./nested`, which has no licence or notice text'
+  cp "$scratch/plain.ts" "$licensed/src/plain.ts"
+  rm -r "$licensed/src/nested"
 
   # A package that names no licence cannot be listed under one.
   ship "$scratch/notes" "$scratch/dist"

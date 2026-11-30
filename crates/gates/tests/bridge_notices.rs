@@ -225,6 +225,15 @@ fn a_package_with_no_licence_text_or_id_cannot_be_covered() {
     }
 }
 
+/// A licence or notice text may hold the very line that heads a section.
+#[test]
+fn a_text_that_holds_a_divider_line_is_not_cut_there() {
+    let text = format!("Part one\n{DIVIDER}\nPart two\n\n{DIVIDER}\nPart three");
+    let mut facts = with_file(&[("left@1.0.0", "MIT", &text)]);
+    facts["notices"]["probe"] = json!({ "left@1.0.0": { "licence": "MIT", "texts": [text] } });
+    assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
+}
+
 /// A bridge the reader listed no packages for would pass over nothing.
 #[test]
 fn every_declared_bridge_has_its_packages_listed() {

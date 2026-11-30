@@ -66,11 +66,9 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
             let Some(held) = held else {
                 continue;
             };
-            let covered = section(held, package, licence)
-                .is_some_and(|section| texts.iter().all(|text| section.contains(text)));
-            if !covered {
+            if !held.contains(&section(package, licence, &texts)) {
                 let message = format!(
-                    "does not cover `{package}`: it needs a section headed by that name and `Licence: {licence}`, which holds each of its licence and notice files"
+                    "does not cover `{package}`: it needs a section headed by that name and `Licence: {licence}`, followed by each of its licence and notice files"
                 );
                 report(&file, message);
             }
@@ -79,13 +77,13 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
     findings
 }
 
-/// The body of the section a licences file heads with `package` and `licence`,
-/// which runs to the next divider.
-fn section<'a>(file: &'a str, package: &str, licence: &str) -> Option<&'a str> {
+/// A package's section as a licences file must hold it: its heading, then its
+/// texts, in their files' name order, with a blank line between them. It is
+/// matched whole, and the file is never cut at a divider, since a text may hold
+/// that line too.
+fn section(package: &str, licence: &str, texts: &[String]) -> String {
     let heading = format!("\n{DIVIDER}\n{package}\nLicence: {licence}\n{DIVIDER}\n");
-    let (_, rest) = file.split_once(&heading)?;
-    let next = format!("\n{DIVIDER}\n");
-    Some(rest.split_once(&next).map_or(rest, |(body, _)| body))
+    format!("{heading}\n{}\n", texts.join("\n\n"))
 }
 
 /// A licence file's text as the build writes it: with LF line endings, and

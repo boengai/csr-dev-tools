@@ -197,18 +197,17 @@ const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json']
 /**
  * The file a relative import of `path` reads, tried as Vite 8 tries them: the
  * path itself, the TypeScript file a JavaScript name may stand for, each
- * extension in turn, then an index file.
+ * extension in turn, then an index file. A directory with a package.json is not
+ * resolved: Vite takes its `main`, or another field, over the index.
  */
 const fileAt = (path) => {
   const typescript = /\.([cm]js|jsx?)$/.test(path)
     ? [path.replace(/js(x?)$/, 'ts$1'), ...(path.endsWith('.js') ? [path.replace(/js$/, 'tsx')] : [])]
     : []
-  const index = posix.join(path, 'index')
-  return [
-    path,
-    ...typescript,
-    ...[path, index].flatMap((stem) => EXTENSIONS.map((extension) => stem + extension)),
-  ].find(isFile)
+  const withExtension = (stem) => EXTENSIONS.map((extension) => stem + extension)
+  const file = [path, ...typescript, ...withExtension(path)].find(isFile)
+  if (file !== undefined || isFile(posix.join(path, 'package.json'))) return file
+  return withExtension(posix.join(path, 'index')).find(isFile)
 }
 
 /**
@@ -233,6 +232,9 @@ const importsOf = (entry) => {
       }
       const path = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''))
       if (path === '..' || path.startsWith('../')) continue
+      // Vite bundles such a file as text or as a data: URL, and follows none of
+      // its imports.
+      if (/\?(raw|url)$/.test(specifier)) continue
       const target = fileAt(path)
       if (target === undefined) untraced.push(specifier)
       // A file that is no source, such as a stylesheet, imports no package here:
