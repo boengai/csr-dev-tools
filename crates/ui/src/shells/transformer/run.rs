@@ -2,6 +2,7 @@
 //! output it runs to 300 ms after the last keystroke (`docs/ux/README.md` →
 //! "Run timing").
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -14,12 +15,16 @@ const DEBOUNCE: Duration = Duration::from_millis(300);
 
 type Compute = fn(&str) -> Result<Vec<Field>, String>;
 
+/// What the source ran to. The rows are shared, so reading them, as the shell
+/// does on every keystroke, copies none of them.
+pub(super) type Output = Result<Rc<[Field]>, String>;
+
 /// The source the user typed and what it ran to. `Ok` and no rows is the
 /// empty state.
 #[derive(Clone, Copy)]
 pub(super) struct Transform {
     source: Signal<String>,
-    output: Signal<Result<Vec<Field>, String>>,
+    output: Signal<Output>,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
     run: Callback<()>,
@@ -27,9 +32,9 @@ pub(super) struct Transform {
 
 pub(super) fn use_transform(compute: Compute) -> Transform {
     let source = use_signal(String::new);
-    let mut output = use_signal(|| Ok(Vec::new()));
+    let mut output = use_signal(|| Ok(Rc::from([])));
     let pending = use_signal(|| None);
-    let run = use_callback(move |()| output.set(compute(&source.peek())));
+    let run = use_callback(move |()| output.set(compute(&source.peek()).map(Rc::from)));
     Transform {
         source,
         output,
@@ -43,7 +48,7 @@ impl Transform {
         self.source.cloned()
     }
 
-    pub(super) fn output(&self) -> Result<Vec<Field>, String> {
+    pub(super) fn output(&self) -> Output {
         self.output.cloned()
     }
 
@@ -54,7 +59,7 @@ impl Transform {
         self.source.set(source);
         self.pending.set(None);
         if blank {
-            self.output.set(Ok(Vec::new()));
+            self.output.set(Ok(Rc::from([])));
             return;
         }
         let run = self.run;
@@ -68,5 +73,42 @@ impl Transform {
     /// The reset the frame runs: the source cleared, and the empty state.
     pub(super) fn reset(&mut self) {
         self.input(String::new());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::*;
+
+    /// Where the test component leaves its `Transform`.
+    #[derive(Clone, Default)]
+    struct Kept(Rc<Cell<Option<Transform>>>);
+
+    /// The shell renders on every keystroke, before the run: reading the
+    /// output then must not copy every row.
+    #[test]
+    fn reading_the_output_shares_its_rows_rather_than_copying_them() {
+        let kept = Kept::default();
+        let mut vdom = VirtualDom::new(|| {
+            let transform = use_transform(|source| Ok(vec![Field::new("Source", source)]));
+            use_context::<Kept>().0.set(Some(transform));
+            rsx! {}
+        })
+        .with_root_context(kept.clone());
+        vdom.rebuild_in_place();
+        let mut transform = kept.0.get().unwrap();
+        vdom.in_runtime(|| {
+            // The host has no timers, so this runs at once.
+            transform.input("https://example.com".to_owned());
+            let (first, second) = (transform.output(), transform.output());
+            assert_eq!(
+                first.as_deref().unwrap(),
+                [Field::new("Source", "https://example.com")]
+            );
+            assert!(Rc::ptr_eq(&first.unwrap(), &second.unwrap()));
+        });
     }
 }

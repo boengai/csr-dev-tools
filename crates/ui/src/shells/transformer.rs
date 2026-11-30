@@ -6,6 +6,8 @@
 mod output;
 mod run;
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use self::output::FieldsOutput;
@@ -74,7 +76,7 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
     let (fields, error) = match transform.output() {
         Ok(fields) => (fields, None),
         // A stale result beside an error would read as valid output.
-        Err(error) => (Vec::new(), Some(error)),
+        Err(error) => (Rc::from([]), Some(error)),
     };
     rsx! {
         ToolFrame {

@@ -1,6 +1,8 @@
 //! The output side of the shell, `main`'s `TransformerOutputPane.tsx`, for
 //! the `fields` kind.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::components::field_list::{Field, FieldList};
@@ -8,7 +10,7 @@ use crate::components::field_list::{Field, FieldList};
 /// The output region (`data-slot="tool-output"`): its label, then the rows,
 /// or the placeholder while there are none. Each row copies its own value.
 #[component]
-pub(super) fn FieldsOutput(label: String, placeholder: String, fields: Vec<Field>) -> Element {
+pub(super) fn FieldsOutput(label: String, placeholder: String, fields: Rc<[Field]>) -> Element {
     let empty = fields.is_empty();
     rsx! {
         section {

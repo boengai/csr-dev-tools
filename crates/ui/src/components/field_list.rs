@@ -1,5 +1,7 @@
 //! [`FieldList`], `main`'s `FieldList.tsx`: the `fields` output.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::components::copy_button::CopyButton;
@@ -37,11 +39,11 @@ impl Field {
 /// Label/value rows, each with a Copy button named by its label unless the
 /// row has none.
 #[component]
-pub(crate) fn FieldList(fields: Vec<Field>) -> Element {
+pub(crate) fn FieldList(fields: Rc<[Field]>) -> Element {
     rsx! {
         dl { class: "flex min-h-0 grow flex-col gap-3 overflow-y-auto",
             // Labels may repeat, as two query parameters of one name do.
-            for (index, field) in fields.into_iter().enumerate() {
+            for (index, field) in fields.iter().enumerate() {
                 div {
                     key: "{index}-{field.label}",
                     class: "flex flex-col gap-1",
