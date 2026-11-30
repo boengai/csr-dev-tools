@@ -8,7 +8,8 @@ use logic_markdown::html_to_markdown;
 const CASES: &[(&str, &str)] = &[
     ("<h1>Hello</h1>", "# Hello\n"),
     ("<strong>bold</strong>", "**bold**\n"),
-    ("<em>italic</em>", "_italic_\n"),
+    // Split, or Tailwind reads the word as a class and adds its rule.
+    (concat!("<em>ita", "lic</em>"), concat!("_ita", "lic_\n")),
     ("<a href=\"url\">link</a>", "[link](url)\n"),
     (
         "<img src=\"test.png\" alt=\"Test image\">",
