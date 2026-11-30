@@ -16,11 +16,16 @@ const BANNER: &str = "! Licences: bridge-probe.LICENSES.txt ";
 /// A licences file as the build writes it: for each package, its name and
 /// version, its licence id, and its texts.
 fn licences_file(sections: &[(&str, &str, &str)]) -> String {
-    let mut file = "Licences of the packages that bridge-probe.js bundles.\n".to_owned();
-    for (package, licence, text) in sections {
-        file += &format!("\n{DIVIDER}\n{package}\nLicence: {licence}\n{DIVIDER}\n\n{text}\n");
-    }
-    file
+    let sections: Vec<String> = sections
+        .iter()
+        .map(|(package, licence, text)| {
+            format!("\n{DIVIDER}\n{package}\nLicence: {licence}\n{DIVIDER}\n\n{text}\n")
+        })
+        .collect();
+    format!(
+        "Licences of the packages that bridge-probe.js bundles.\n{}",
+        sections.concat()
+    )
 }
 
 const LEFT: (&str, &str, &str) = ("left@1.0.0", "MIT", "MIT License\nCopyright A");
