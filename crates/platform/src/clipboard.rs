@@ -10,9 +10,12 @@ use crate::Error;
 pub fn write_text(text: &str) -> impl Future<Output = Result<(), Error>> + use<> {
     #[cfg(target_arch = "wasm32")]
     {
-        let promise = clipboard().map(|clipboard| clipboard.write_text(text));
+        // Settling now, not on first poll, so a refusal is handled even if
+        // the future is dropped unpolled.
+        let settling =
+            clipboard().map(|clipboard| crate::promise::settle(&clipboard.write_text(text)));
         async move {
-            crate::promise::settle(&promise?)
+            settling?
                 .await
                 .map(drop)
                 .map_err(Error::thrown("Clipboard.writeText"))
