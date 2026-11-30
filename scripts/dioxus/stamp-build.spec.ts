@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
 import { readHomeHead } from './home-head.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
 
@@ -37,6 +38,8 @@ beforeEach(() => {
   writeFileSync(join(dist, 'index.html'), DX_PAGE)
   asset('app_bg-dxhaaaa.wasm')
   asset('chunk_0_split-dxhbbbb.wasm')
+  // The script the page loads, which holds the split loader the stamper patches.
+  writeFileSync(join(dist, 'assets', 'app-dxh2.js'), DX_MAKE_LOAD)
 })
 
 afterEach(() => rmSync(dist, { force: true, recursive: true }))

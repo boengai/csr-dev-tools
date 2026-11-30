@@ -10,6 +10,7 @@ import { renderRouteHtml } from '../../vite-plugins/prerender.ts'
 import { checkPage, earlyModules, withEarlyFetch } from './early-fetch.ts'
 import { renderHeaders } from './headers.ts'
 import { type HomeHead, readHomeHead } from './home-head.ts'
+import { patchSplitLoader } from './split-loader.ts'
 
 type HeadTag = {
   /** The tag as renderRouteHtml matches it. */
@@ -96,8 +97,10 @@ export const portedKeys = (checkout: string): Array<string> =>
 /**
  * Writes into the build at `dist`: `tools/<key>/index.html` for each key, the
  * home page's head over `index.html`, and `_headers`. Every root stays empty.
+ * It also makes the split loader report a module that fails to download.
  */
 export const stampBuild = (dist: string, keys: ReadonlyArray<string>): void => {
+  patchSplitLoader(dist)
   const built = readFileSync(join(dist, 'index.html'), 'utf8')
   checkPage(built)
   const template = withHeadTags(built)

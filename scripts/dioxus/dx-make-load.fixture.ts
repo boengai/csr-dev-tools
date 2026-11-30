@@ -1,0 +1,4 @@
+// wasm-split's `makeLoad` as dx 0.7.10 bundles it, byte for byte from a release build, for
+// the stamper's tests (split-loader.ts).
+export const DX_MAKE_LOAD =
+  'function J(i,t,e,n){let r=!1;return async(u,o)=>{if(await Promise.all(t.map(m=>m())),!r)try{let m=await fetch(i),y=(n||globalThis.__wasm_split_main_initSync)(void 0,void 0),k={env:{memory:y.memory},__wasm_split:{__indirect_function_table:y.__indirect_function_table,__stack_pointer:y.__stack_pointer,__tls_base:y.__tls_base,memory:y.memory}};for(let v in y)k.__wasm_split[v]=y[v];for(let v in e)k.__wasm_split[v]=e[v];let N=await WebAssembly.instantiateStreaming(m,k);r=!0;for(let v in N.instance.exports)e[v]=N.instance.exports[v];u!==void 0&&y.__indirect_function_table.get(u)(o,!0)}catch(m){console.error("Failed to load wasm-split module",m,i,t,e);return}}}'
