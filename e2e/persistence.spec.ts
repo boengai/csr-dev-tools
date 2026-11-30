@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { TOOL_ROUTES } from '../src/constants/tool-routes'
 import { toolSurface } from './helpers/selectors'
-import { parityToolFilter, parityTools } from './parity/tools'
+import { NO_HOME_REASON, parityHasHome, parityToolFilter, parityTools } from './parity/tools'
 import {
   EDIT,
   readGolden,
@@ -43,14 +43,18 @@ const nameOf = (key: string): string => {
  * Skips a journey unless every Tool it opens is in this run (`PARITY_TOOLS`,
  * set by `defineParityConfig`). A title naming two Tools matches either
  * Tool's `journeys.grep`, so the name filter alone is not enough. The
- * dashboard and settings are app-wide, so always run.
+ * dashboard and settings are app-wide: they run whenever the build has the
+ * home page (`home` in `defineParityConfig`).
  */
 // Throws on a PARITY_TOOLS key that names no Tool, so a typo fails the run instead of skipping journeys.
 parityTools()
 
+const APP_WIDE = ['dashboard', 'settings']
+
 const requirePorted = (...tools: Array<string>): void => {
+  test.skip(tools.some((tool) => APP_WIDE.includes(tool)) && !parityHasHome(), NO_HOME_REASON)
   const filter = parityToolFilter()
-  const missing = tools.filter((tool) => !['dashboard', 'settings'].includes(tool) && filter && !filter.has(tool))
+  const missing = tools.filter((tool) => !APP_WIDE.includes(tool) && filter && !filter.has(tool))
   test.skip(missing.length > 0, `not in this build: ${missing.join(', ')}`)
 }
 

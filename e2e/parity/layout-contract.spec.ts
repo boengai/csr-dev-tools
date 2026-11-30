@@ -15,7 +15,7 @@ import {
 } from './layout-contract'
 import { LAYOUT_ERROR_FIXTURES } from './layout-fixtures'
 import { CONTRACT } from './tags'
-import { parityToolFilter, SHELL_LAYOUTS, toolsWithLayout } from './tools'
+import { NO_HOME_REASON, parityHasHome, parityToolFilter, SHELL_LAYOUTS, toolsWithLayout } from './tools'
 
 /**
  * The layout contract suite (docs/ux/parity.md): every Tool with a layout, on
@@ -37,6 +37,7 @@ for (const layout of SHELL_LAYOUTS) {
       const { tile } = spec
       if (tile) {
         test(`${tool.key} on the dashboard: its tile is one button that opens the dialog`, async ({ page }) => {
+          test.skip(!parityHasHome(), NO_HOME_REASON)
           await seedDashboard(page, tool)
           await page.goto('/')
           await tile(dashboardTile(page, tool))
@@ -66,6 +67,8 @@ for (const layout of SHELL_LAYOUTS) {
     const dialogTool = dialogToolFor(layout)
     if (!dialogTool) return
     test.describe(`${dialogTool.key} in the dashboard dialog`, () => {
+      test.skip(!parityHasHome(), NO_HOME_REASON)
+
       test(opening, async ({ page }) => {
         await seedDashboard(page, dialogTool)
         await page.goto('/')

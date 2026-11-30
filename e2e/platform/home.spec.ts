@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { toolNames } from '../helpers/fixtures'
 import { commandPalette, sidebar } from '../helpers/selectors'
+import { NO_HOME_REASON, parityHasHome } from '../parity/tools'
 
 test.describe('Home Page', () => {
   test.beforeEach(async ({ page }) => {
@@ -9,6 +10,7 @@ test.describe('Home Page', () => {
   })
 
   test('renders 6 tool cards on the dashboard', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     // `main section` would over-match: when localStorage from prior tests assigns
     // tools to widgets, those tool components render their own nested <section>
     // elements. Scope to the outer widget slots only.
@@ -22,11 +24,13 @@ test.describe('Home Page', () => {
   })
 
   test('sidebar opens when toggle button is clicked', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     await sidebar.toggleButton(page).click()
     await expect(sidebar.nav(page)).toBeVisible()
   })
 
   test('command palette opens on keyboard shortcut', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     // Wait for dashboard to fully render before sending keyboard shortcut
     await page.waitForLoadState('networkidle')
     await page.locator('main').click()

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { NO_HOME_REASON, parityHasHome } from './parity/tools'
+
 /**
  * The dialog primitive's keyboard and focus journey (docs/ux/parity.md →
  * Accessibility), on a Tool dialog opened from its dashboard tile. It reads
@@ -57,6 +59,9 @@ const isOnLastStop = (dialog: Locator): Promise<boolean> =>
   })
 
 test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
+  // The dialog opens from the Unix Timestamp tile on the dashboard.
+  test.skip(!parityHasHome(), NO_HOME_REASON)
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     await expect(tileTrigger(page)).toBeVisible({ timeout: 15_000 })
