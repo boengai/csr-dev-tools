@@ -272,4 +272,23 @@ describe('the CodeMirror bridge', () => {
     expect(box(parent).fontSize).toBe('14px')
     expect([line.paddingTop, line.paddingLeft]).toEqual(['1.5px', '12px'])
   })
+
+  // A page that wants a language loads `codemirror-lang`. Plain text in its place
+  // would pass for a highlighter that does nothing.
+  it('refuses a language at mount, and adds no editor', () => {
+    expect(() => open({ language: 'json' })).toThrow('this CodeMirror bridge has no language "json"')
+    expect(document.querySelector('.cm-editor')).toBeNull()
+  })
+
+  it('refuses a language on a mounted editor, and changes nothing', () => {
+    const { editor, parent } = open()
+
+    expect(() => editor.update({ disabled: true, language: 'sql' })).toThrow('has no language "sql"')
+    // Not recorded as applied: the same change is refused again.
+    expect(() => editor.update({ disabled: true, language: 'sql' })).toThrow('has no language "sql"')
+    expect(textbox(parent).getAttribute('contenteditable')).toBe('true')
+
+    editor.update({ disabled: true })
+    expect(textbox(parent).getAttribute('contenteditable')).toBe('false')
+  })
 })

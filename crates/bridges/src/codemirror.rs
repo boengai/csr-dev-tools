@@ -1,6 +1,16 @@
-//! The `CodeMirror` bridge (`js/src/codemirror.ts`): the editor React's code
-//! field draws. It edits plain text; the bundle with JSON and SQL is a bridge
-//! of its own (#247).
+//! The two `CodeMirror` bridges (`js/src/codemirror-editor.ts`): the editor
+//! React's code field draws. One edits plain text only (`codemirror.ts`). The
+//! other is the same editor with JSON and SQL (`codemirror-lang.ts`), a whole
+//! bundle of its own, since a language module added to the first would bring a
+//! second `CodeMirror` with it, which breaks (ADR-0033 §3).
+//!
+//! The URL handed to [`mount`] picks the bundle. `Options::language` cannot
+//! pick it alone: db-diagram's DBML editor has no language and still takes the
+//! second bundle, as all of db-diagram's editors do, so its pages load one
+//! `CodeMirror`. So a caller passes `platform::bridges::CODEMIRROR`, whose
+//! downloads then carry no language, or `CODEMIRROR_LANG` for a page that
+//! shows JSON or SQL. A language asked of the first is [`BridgeError::Engine`],
+//! not plain text.
 //!
 //! [`mount`] draws an editor into an element of the page, and the [`Editor`]
 //! it returns removes it when dropped. The caller draws what is around the
@@ -28,6 +38,31 @@ pub enum Size {
     Compact,
 }
 
+/// What an editor highlights.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Language {
+    /// Plain text, which both bundles edit.
+    #[default]
+    None,
+    /// Needs the bundle with languages.
+    Json,
+    /// Needs the bundle with languages. No dialect: React highlights standard
+    /// SQL whatever dialect its import panel parses.
+    Sql,
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+impl Language {
+    /// The name the bridge reads, which plain text has none of.
+    fn name(self) -> Option<&'static str> {
+        match self {
+            Self::None => None,
+            Self::Json => Some("json"),
+            Self::Sql => Some("sql"),
+        }
+    }
+}
+
 /// What an editor shows and how its textbox is named.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
@@ -40,6 +75,7 @@ pub struct Options {
     pub aria_label: Option<String>,
     pub aria_labelledby: Option<String>,
     pub size: Size,
+    pub language: Language,
     /// A disabled editor takes no typing.
     pub disabled: bool,
     /// The editor's height, as a CSS length.
@@ -59,13 +95,20 @@ enum Entry<'a> {
 #[cfg(any(test, target_arch = "wasm32"))]
 impl Options {
     /// What may change on a mounted editor: the `Changes` that `update` in
-    /// `js/src/codemirror.ts` reads.
+    /// `js/src/codemirror-editor.ts` reads. It reads no `language` entry as
+    /// plain text.
     fn changes(&self) -> Vec<(&'static str, Entry<'_>)> {
-        vec![("disabled", Entry::Flag(self.disabled))]
+        let mut changes = vec![("disabled", Entry::Flag(self.disabled))];
+        changes.extend(
+            self.language
+                .name()
+                .map(|name| ("language", Entry::Text(name))),
+        );
+        changes
     }
 
-    /// The options under the names `js/src/codemirror.ts` reads. An option
-    /// that is not set has no entry.
+    /// The options under the names `js/src/codemirror-editor.ts` reads. An
+    /// option that is not set has no entry.
     fn entries(&self) -> Vec<(&'static str, Entry<'_>)> {
         let mut entries = vec![
             ("doc", Entry::Text(&self.doc)),
@@ -99,7 +142,7 @@ pub struct Editor {
     never: std::convert::Infallible,
 }
 
-/// Loads the bridge at `url` and mounts an editor inside the element whose id
+/// Loads the bridge at `url`, either of the two, and mounts an editor inside the element whose id
 /// is `parent_id`. `on_change` hears the whole document after each edit made
 /// in the editor, and nothing after [`Editor::set_value`].
 ///
@@ -110,7 +153,7 @@ pub struct Editor {
 ///
 /// [`BridgeError::Load`] if the bridge did not load, and
 /// [`BridgeError::Engine`] if it threw, as it does when the page has no
-/// element with that id.
+/// element with that id, or when the bridge does not ship the language.
 #[cfg_attr(
     not(target_arch = "wasm32"),
     expect(
@@ -139,13 +182,14 @@ pub async fn mount(
 }
 
 impl Editor {
-    /// Applies what may change on a mounted editor: `disabled`. The other
-    /// options hold from [`mount`] on. As in React, a change of `disabled`
-    /// closes an open search panel.
+    /// Applies what may change on a mounted editor: `disabled` and
+    /// `language`. The other options hold from [`mount`] on, and so does the
+    /// bundle. As in React, a change of either closes an open search panel.
     ///
     /// # Errors
     ///
-    /// [`BridgeError::Engine`] if the editor threw.
+    /// [`BridgeError::Engine`] if the editor threw, as it does when its bundle
+    /// does not ship the language. It then changes nothing.
     pub fn update(&self, options: &Options) -> Result<(), BridgeError> {
         #[cfg(target_arch = "wasm32")]
         {
@@ -224,7 +268,7 @@ mod tests {
         );
     }
 
-    /// The names `Options` in `js/src/codemirror.ts` declares.
+    /// The names `Options` in `js/src/codemirror-editor.ts` declares.
     #[test]
     fn each_option_takes_the_name_the_bridge_reads() {
         let options = Options {
@@ -237,6 +281,7 @@ mod tests {
             disabled: true,
             height: Some("192px".to_owned()),
             min_height: Some("96px".to_owned()),
+            language: Language::Sql,
         };
         assert_eq!(
             options.entries(),
@@ -244,6 +289,7 @@ mod tests {
                 ("doc", Entry::Text("a")),
                 ("compact", Entry::Flag(true)),
                 ("disabled", Entry::Flag(true)),
+                ("language", Entry::Text("sql")),
                 ("placeholder", Entry::Text("b")),
                 ("id", Entry::Text("c")),
                 ("ariaLabel", Entry::Text("d")),
@@ -264,6 +310,23 @@ mod tests {
             ..Options::default()
         };
         assert_eq!(options.changes(), vec![("disabled", Entry::Flag(true))]);
+    }
+
+    /// The names `Language` in `js/src/codemirror-editor.ts` declares.
+    #[test]
+    fn a_language_reaches_the_bridge_at_mount_and_on_update() {
+        for (language, name) in [(Language::Json, "json"), (Language::Sql, "sql")] {
+            let options = Options {
+                language,
+                ..Options::default()
+            };
+            let sent = ("language", Entry::Text(name));
+            assert!(options.entries().contains(&sent), "{name} at mount");
+            assert_eq!(
+                options.changes(),
+                vec![("disabled", Entry::Flag(false)), sent]
+            );
+        }
     }
 
     /// A variable the editor's theme reads and the stylesheet lacks would
