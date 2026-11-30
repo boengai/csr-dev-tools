@@ -12,6 +12,9 @@ export type ToolJourneys = { grep: RegExp; testMatch: Array<string> }
 
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** A spec file as the title spells it: with `\` for `/` on Windows. */
+const titled = (file: string): string => literal(file).replaceAll('/', '[/\\\\]')
+
 /**
  * The tests one line picks. Playwright matches `grep` against the project, the
  * spec file's path from `testDir` and the test's titles, joined by spaces. So
@@ -20,7 +23,7 @@ const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\
  * a file too. `combineJourneys` anchors this to the start.
  */
 const ownTests = ({ grep, testMatch }: ToolJourneys): string =>
-  `(?=[^ ]+ (?:${testMatch.map(literal).join('|')}) )(?=.*(?:${grep.source}))`
+  `(?=[^ ]+ (?:${testMatch.map(titled).join('|')}) )(?=.*(?:${grep.source}))`
 
 /**
  * Two unions would not do: a project has one `testMatch` and one `grep`, so a

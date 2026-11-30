@@ -111,5 +111,18 @@ if [[ $status -ne 0 ]] || ! diff <(LC_ALL=C sort <<<"$expected") <(echo "$listed
   missing=1
 fi
 
+# On Windows the title's file has backslashes, which a listing here cannot show.
+if ! (cd "$root" && node --input-type=module) <<'EOF'; then
+import { combineJourneys } from './e2e/parity/dioxus-journeys.ts'
+
+const { grep } = combineJourneys([{ grep: /Home Page/, testMatch: ['platform/home.spec.ts'] }])
+for (const file of ['platform/home.spec.ts', 'platform\\home.spec.ts']) {
+  if (!grep.test(`journeys ${file} Home Page loads`)) throw new Error(`the combined grep drops ${file}`)
+}
+EOF
+  echo "::error::the combined spec filter drops a nested spec file's tests with one of the path separators" >&2
+  missing=1
+fi
+
 [[ $missing -eq 0 ]] && echo "Spec filter fixtures: the clean one passed, and each rule fired, and the combined filter held each line to its files."
 exit $missing
