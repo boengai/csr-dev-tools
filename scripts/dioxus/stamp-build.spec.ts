@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
 import { readHomeHead } from './home-head.ts'
+import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
 
 // The page dx 0.7.10 writes for crates/app today, byte for byte but for the file hashes.
@@ -80,6 +81,12 @@ describe('a Tool page', () => {
     // Nothing is written, the split loader included, so the build is as dx left it.
     expect(page('assets/app-dxh2.js')).toBe(DX_MAKE_LOAD)
     expect(page('index.html')).toBe(DX_PAGE)
+  })
+
+  it('patches the split loader it shipped, so a module that fails reports it', () => {
+    stampBuild(dist, ['base64-codec'])
+
+    expect(page('assets/app-dxh2.js')).toBe(reportFailedLoads(DX_MAKE_LOAD))
   })
 })
 

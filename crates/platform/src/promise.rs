@@ -34,9 +34,14 @@ impl<T> Clone for Slot<T> {
 
 impl<T> Slot<T> {
     pub(crate) fn fill(&self, settled: T) {
-        let mut state = self.0.borrow_mut();
-        state.settled = Some(settled);
-        if let Some(waker) = state.waker.take() {
+        // The borrow ends before the wake: a waker that polls the future
+        // from here borrows the same state again.
+        let waker = {
+            let mut state = self.0.borrow_mut();
+            state.settled = Some(settled);
+            state.waker.take()
+        };
+        if let Some(waker) = waker {
             waker.wake();
         }
     }
@@ -189,6 +194,46 @@ mod tests {
         let mut future = pin!(future);
         assert_eq!(poll(future.as_mut()), Poll::Pending);
         slot.fill(7);
+        assert_eq!(poll(future.as_mut()), Poll::Ready(7));
+    }
+
+    #[test]
+    fn fill_releases_the_slot_before_waking() {
+        use std::cell::Cell;
+        use std::sync::Arc;
+        use std::task::Wake;
+
+        thread_local! {
+            static WOKEN_SLOT: RefCell<Option<Slot<u8>>> = const { RefCell::new(None) };
+            static SLOT_IS_FREE: Cell<Option<bool>> = const { Cell::new(None) };
+        }
+
+        /// Woken by `fill`, it borrows the state the way a poll does.
+        struct Probe;
+
+        impl Wake for Probe {
+            fn wake(self: Arc<Self>) {
+                let free = WOKEN_SLOT.with(|slot| {
+                    slot.borrow()
+                        .as_ref()
+                        .is_some_and(|slot| slot.0.try_borrow_mut().is_ok())
+                });
+                SLOT_IS_FREE.with(|seen| seen.set(Some(free)));
+            }
+        }
+
+        let (future, slot, _) = settling();
+        let mut future = pin!(future);
+        let waker = Waker::from(Arc::new(Probe));
+        assert_eq!(
+            future.as_mut().poll(&mut Context::from_waker(&waker)),
+            Poll::Pending
+        );
+        WOKEN_SLOT.with(|held| *held.borrow_mut() = Some(slot.clone()));
+
+        slot.fill(7);
+
+        assert_eq!(SLOT_IS_FREE.with(Cell::get), Some(true));
         assert_eq!(poll(future.as_mut()), Poll::Ready(7));
     }
 

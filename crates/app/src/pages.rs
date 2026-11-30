@@ -206,11 +206,7 @@ mod page_card_tests {
     fn the_tool_shows_in_a_card_headed_by_its_name_and_sees_the_page() {
         let (dom, saw) = render(|| {
             rsx! {
-                PageCard {
-                    title: "URL Parser",
-                    on_close: move |()| {},
-                    LoadedTool {}
-                }
+                PageCard { title: "URL Parser", on_close: move |()| {}, LoadedTool {} }
             }
         });
         assert_eq!(dom.count_text(ROOT, "URL Parser"), 1);
@@ -226,11 +222,7 @@ mod page_card_tests {
     fn a_tool_still_loading_shows_the_flying_saucer_in_place_of_the_card() {
         let (dom, _) = render(|| {
             rsx! {
-                PageCard {
-                    title: "URL Parser",
-                    on_close: move |()| {},
-                    LoadingTool {}
-                }
+                PageCard { title: "URL Parser", on_close: move |()| {}, LoadingTool {} }
             }
         });
         assert_eq!(dom.count_text(ROOT, "URL Parser"), 0);
