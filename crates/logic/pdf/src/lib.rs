@@ -33,7 +33,7 @@ pub fn compile_markdown(md: &str) -> Result<Compiled, CompileError> {
     }
 
     let typst_source = markdown::md_to_typst(md);
-    let (svgs, pdf) = compile::compile(typst_source).map_err(CompileError)?;
+    let (svgs, pdf) = compile::compile(&typst_source).map_err(CompileError)?;
 
     Ok(Compiled { svgs, pdf })
 }

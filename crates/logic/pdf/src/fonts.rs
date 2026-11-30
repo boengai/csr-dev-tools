@@ -8,7 +8,7 @@ use typst::text::{Font, FontBook};
 ///
 /// Only the families named in `preamble.rs` are bundled. Every font here
 /// adds its full size to `pdf_bg.wasm`, which must stay under Cloudflare
-/// Pages' 25 MiB per-file limit. Inter and NewCMMath were dropped: nothing
+/// Pages' 25 MiB per-file limit. Inter and `NewCMMath` were dropped: nothing
 /// selects Inter, and math mode is unreachable (`md_to_typst` escapes `$`
 /// and never enables pulldown-cmark math; the HTML path goes through
 /// Markdown first).

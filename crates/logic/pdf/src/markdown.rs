@@ -1,4 +1,4 @@
-use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
 
 /// Translate a Markdown string into Typst markup.
 ///
@@ -14,6 +14,7 @@ use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 /// - Typst string literals (link targets, inline/block code, code-block
 ///   language), via [`typst_str`], which escapes `\` and `"` plus control
 ///   characters.
+///
 /// No user text is ever placed in Typst code mode unquoted, and code spans no
 /// longer use backtick delimiters, so no delimiter in user text can close them.
 ///
@@ -27,170 +28,151 @@ pub(crate) fn md_to_typst(md: &str) -> String {
     opts.insert(Options::ENABLE_TABLES);
     opts.insert(Options::ENABLE_STRIKETHROUGH);
     opts.insert(Options::ENABLE_TASKLISTS);
-    let parser = Parser::new_ext(md, opts);
+    let mut translator = Translator::default();
+    for event in Parser::new_ext(md, opts) {
+        translator.event(event);
+    }
+    translator.out
+}
 
-    let mut out = String::new();
-    let mut list_stack: Vec<ListKind> = vec![];
-    let mut in_table_header = false;
-    let mut code_block: Option<CodeBlock> = None;
-    let mut in_image = false;
+/// The Typst source so far, and what the open Markdown tags change about it.
+#[derive(Default)]
+struct Translator {
+    out: String,
+    list_stack: Vec<ListKind>,
+    in_table_header: bool,
+    code_block: Option<CodeBlock>,
+    in_image: bool,
+}
 
-    for event in parser {
+impl Translator {
+    // Raw HTML and task-list markers are dropped. The parser's options leave
+    // footnotes and math off, so their events never arrive.
+    fn event(&mut self, event: Event<'_>) {
         match event {
-            Event::Start(Tag::Heading { level, .. }) => {
-                out.push('\n');
-                out.push_str(&"=".repeat(level as usize));
-                out.push(' ');
-            }
-            Event::End(TagEnd::Heading(_)) => out.push_str("\n\n"),
-
-            Event::Start(Tag::Paragraph) => {}
-            Event::End(TagEnd::Paragraph) => out.push_str("\n\n"),
-
-            Event::Start(Tag::Emphasis) => out.push('_'),
-            Event::End(TagEnd::Emphasis) => out.push('_'),
-
-            Event::Start(Tag::Strong) => out.push('*'),
-            Event::End(TagEnd::Strong) => out.push('*'),
-
-            Event::Code(s) => {
-                out.push_str("#raw(");
-                out.push_str(&typst_str(&s));
-                out.push_str(", block: false)");
-            }
-
-            Event::Start(Tag::CodeBlock(kind)) => {
-                let lang = match kind {
-                    pulldown_cmark::CodeBlockKind::Fenced(info) => {
-                        info.split_whitespace().next().unwrap_or("").to_string()
-                    }
-                    pulldown_cmark::CodeBlockKind::Indented => String::new(),
-                };
-                code_block = Some(CodeBlock {
-                    lang,
-                    text: String::new(),
-                });
-            }
-            Event::End(TagEnd::CodeBlock) => {
-                if let Some(block) = code_block.take() {
-                    // pulldown-cmark keeps the trailing newline of the last
-                    // line; a block-level raw renders it as an empty line.
-                    let text = block.text.strip_suffix('\n').unwrap_or(&block.text);
-                    out.push_str("\n#raw(");
-                    out.push_str(&typst_str(text));
-                    out.push_str(", block: true");
-                    if !block.lang.is_empty() {
-                        out.push_str(", lang: ");
-                        out.push_str(&typst_str(&block.lang));
-                    }
-                    out.push_str(")\n\n");
-                }
-            }
-
-            Event::Start(Tag::List(start)) => {
-                list_stack.push(match start {
-                    Some(_) => ListKind::Ordered,
-                    None => ListKind::Bullet,
-                });
-            }
-            Event::End(TagEnd::List(_)) => {
-                list_stack.pop();
-                out.push('\n');
-            }
-            Event::Start(Tag::Item) => {
-                let marker = match list_stack.last() {
-                    Some(ListKind::Bullet) => "- ",
-                    Some(ListKind::Ordered) => "+ ",
-                    None => "- ",
-                };
-                out.push_str(marker);
-            }
-            Event::End(TagEnd::Item) => out.push('\n'),
-
-            Event::Start(Tag::Link {
-                link_type,
-                dest_url,
-                ..
-            }) => {
-                // A dropped link still wraps its label in a content block, so
-                // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
-                match link_target(link_type, &dest_url) {
-                    Some(target) => {
-                        out.push_str("#link(");
-                        out.push_str(&typst_str(&target));
-                        out.push_str(")[");
-                    }
-                    None => out.push_str("#["),
-                }
-            }
-            Event::End(TagEnd::Link) => out.push(']'),
-
-            Event::Start(Tag::BlockQuote(_)) => out.push_str("#quote[\n"),
-            Event::End(TagEnd::BlockQuote(_)) => out.push_str("\n]\n\n"),
-
-            Event::Rule => out.push_str("\n#line(length: 100%)\n\n"),
-
-            Event::SoftBreak => out.push(' '),
-            Event::HardBreak => out.push_str(" \\\n"),
-
-            Event::Text(s) => {
-                if in_image {
-                    // suppress alt text — images are dropped in v1
-                } else if let Some(block) = code_block.as_mut() {
-                    block.text.push_str(&s);
-                } else {
-                    out.push_str(&escape_typst(&s));
-                }
-            }
-
-            // v1 explicit no-ops:
-            Event::Html(_) | Event::InlineHtml(_) => {}
-            Event::Start(Tag::Image { .. }) => {
-                in_image = true;
-            }
-            Event::End(TagEnd::Image) => {
-                in_image = false;
-            }
-            Event::TaskListMarker(_) => {}
-            Event::FootnoteReference(_) => {}
-            Event::Start(Tag::FootnoteDefinition(_)) => {}
-            Event::End(TagEnd::FootnoteDefinition) => {}
-            Event::Start(Tag::Strikethrough) | Event::End(TagEnd::Strikethrough) => {}
-
-            // GFM tables:
-            Event::Start(Tag::Table(alignments)) => {
-                out.push_str(&format!("\n#table(columns: {},\n", alignments.len()));
-            }
-            Event::End(TagEnd::Table) => {
-                out.push_str(")\n\n");
-            }
-            Event::Start(Tag::TableHead) => {
-                in_table_header = true;
-            }
-            Event::End(TagEnd::TableHead) => {
-                in_table_header = false;
-            }
-            Event::Start(Tag::TableRow) | Event::End(TagEnd::TableRow) => {}
-            Event::Start(Tag::TableCell) => {
-                if in_table_header {
-                    out.push_str("[*");
-                } else {
-                    out.push('[');
-                }
-            }
-            Event::End(TagEnd::TableCell) => {
-                if in_table_header {
-                    out.push_str("*], ");
-                } else {
-                    out.push_str("], ");
-                }
-            }
-
-            _ => {} // other event variants are no-ops in v1
+            Event::Start(tag) => self.start(tag),
+            Event::End(tag) => self.end(tag),
+            Event::Text(text) => self.text(&text),
+            Event::Code(code) => self.inline_code(&code),
+            Event::Rule => self.out.push_str("\n#line(length: 100%)\n\n"),
+            Event::SoftBreak => self.out.push(' '),
+            Event::HardBreak => self.out.push_str(" \\\n"),
+            _ => {}
         }
     }
 
-    out
+    // A paragraph, a table row and struck-through text open with nothing.
+    fn start(&mut self, tag: Tag<'_>) {
+        match tag {
+            Tag::Heading { level, .. } => {
+                self.out.push('\n');
+                self.out.push_str(&"=".repeat(level as usize));
+                self.out.push(' ');
+            }
+            Tag::Emphasis => self.out.push('_'),
+            Tag::Strong => self.out.push('*'),
+            Tag::CodeBlock(kind) => self.code_block = Some(CodeBlock::open(&kind)),
+            Tag::List(first_number) => self.list_stack.push(match first_number {
+                Some(_) => ListKind::Ordered,
+                None => ListKind::Bullet,
+            }),
+            Tag::Item => self.out.push_str(match self.list_stack.last() {
+                Some(ListKind::Ordered) => "+ ",
+                _ => "- ",
+            }),
+            Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            } => self.open_link(link_type, &dest_url),
+            Tag::BlockQuote(_) => self.out.push_str("#quote[\n"),
+            Tag::Image { .. } => self.in_image = true,
+            Tag::Table(alignments) => self.open_table(alignments.len()),
+            Tag::TableHead => self.in_table_header = true,
+            Tag::TableCell => {
+                self.out
+                    .push_str(if self.in_table_header { "[*" } else { "[" });
+            }
+            _ => {}
+        }
+    }
+
+    fn end(&mut self, tag: TagEnd) {
+        match tag {
+            TagEnd::Heading(_) | TagEnd::Paragraph => self.out.push_str("\n\n"),
+            TagEnd::Emphasis => self.out.push('_'),
+            TagEnd::Strong => self.out.push('*'),
+            TagEnd::CodeBlock => self.close_code_block(),
+            TagEnd::List(_) => {
+                self.list_stack.pop();
+                self.out.push('\n');
+            }
+            TagEnd::Item => self.out.push('\n'),
+            TagEnd::Link => self.out.push(']'),
+            TagEnd::BlockQuote(_) => self.out.push_str("\n]\n\n"),
+            TagEnd::Image => self.in_image = false,
+            TagEnd::Table => self.out.push_str(")\n\n"),
+            TagEnd::TableHead => self.in_table_header = false,
+            TagEnd::TableCell => {
+                self.out
+                    .push_str(if self.in_table_header { "*], " } else { "], " });
+            }
+            _ => {}
+        }
+    }
+
+    fn text(&mut self, text: &str) {
+        // An image's alt text goes with the image.
+        if self.in_image {
+            return;
+        }
+        match self.code_block.as_mut() {
+            Some(block) => block.text.push_str(text),
+            None => self.out.push_str(&escape_typst(text)),
+        }
+    }
+
+    fn inline_code(&mut self, code: &str) {
+        self.out.push_str("#raw(");
+        self.out.push_str(&typst_str(code));
+        self.out.push_str(", block: false)");
+    }
+
+    fn close_code_block(&mut self) {
+        let Some(block) = self.code_block.take() else {
+            return;
+        };
+        // pulldown-cmark keeps the trailing newline of the last line; a
+        // block-level raw renders it as an empty line.
+        let text = block.text.strip_suffix('\n').unwrap_or(&block.text);
+        self.out.push_str("\n#raw(");
+        self.out.push_str(&typst_str(text));
+        self.out.push_str(", block: true");
+        if !block.lang.is_empty() {
+            self.out.push_str(", lang: ");
+            self.out.push_str(&typst_str(&block.lang));
+        }
+        self.out.push_str(")\n\n");
+    }
+
+    fn open_link(&mut self, link_type: LinkType, dest_url: &str) {
+        // A dropped link still wraps its label in a content block, so markup
+        // inside it stays bounded (`#[*API*]s`, not `*API*s`).
+        match link_target(link_type, dest_url) {
+            Some(target) => {
+                self.out.push_str("#link(");
+                self.out.push_str(&typst_str(&target));
+                self.out.push_str(")[");
+            }
+            None => self.out.push_str("#["),
+        }
+    }
+
+    fn open_table(&mut self, columns: usize) {
+        self.out.push_str("\n#table(columns: ");
+        self.out.push_str(&columns.to_string());
+        self.out.push_str(",\n");
+    }
 }
 
 enum ListKind {
@@ -201,6 +183,19 @@ enum ListKind {
 struct CodeBlock {
     lang: String,
     text: String,
+}
+
+impl CodeBlock {
+    fn open(kind: &CodeBlockKind<'_>) -> Self {
+        let lang = match kind {
+            CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or("").to_string(),
+            CodeBlockKind::Indented => String::new(),
+        };
+        Self {
+            lang,
+            text: String::new(),
+        }
+    }
 }
 
 /// Schemes a link may keep in the PDF and its preview.
@@ -230,15 +225,15 @@ fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
 /// Percent-encode every byte of an email address except URI unreserved
 /// characters and the `@` separator.
 fn percent_encode_address(addr: &str) -> String {
-    let mut out = String::with_capacity(addr.len());
-    for b in addr.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
+    addr.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'@') {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
 }
 
 /// Escape text for Typst *markup* mode.
@@ -276,7 +271,7 @@ fn typst_str(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if c.is_control() => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
+            c if c.is_control() => out.extend(c.escape_unicode()),
             c => out.push(c),
         }
     }
@@ -379,7 +374,7 @@ mod tests {
     fn raw_html_dropped() {
         let out = md_to_typst("Hello <span>world</span>!");
         assert!(out.contains("Hello"));
-        assert!(out.contains("!"));
+        assert!(out.contains('!'));
         assert!(!out.contains("<span>"));
     }
 
@@ -389,8 +384,7 @@ mod tests {
         assert!(!out.contains("url.png"));
         assert!(
             !out.contains("sunset photo"),
-            "alt text should not leak, got: {}",
-            out
+            "alt text should not leak, got: {out}"
         );
     }
 
@@ -399,32 +393,28 @@ mod tests {
         let out = md_to_typst("```rust\nlet x = arr[0];\nlet h = #1;\n```");
         assert!(
             out.contains("arr[0]"),
-            "expected literal '[' in code, got: {}",
-            out
+            "expected literal '[' in code, got: {out}"
         );
         assert!(
             out.contains("#1"),
-            "expected literal '#' in code, got: {}",
-            out
+            "expected literal '#' in code, got: {out}"
         );
         assert!(
             !out.contains("\\["),
-            "did not expect escaped '[' in code, got: {}",
-            out
+            "did not expect escaped '[' in code, got: {out}"
         );
         assert!(
             !out.contains("\\#"),
-            "did not expect escaped '#' in code, got: {}",
-            out
+            "did not expect escaped '#' in code, got: {out}"
         );
     }
 
     #[test]
     fn task_list_is_plain_bullet_no_double_marker() {
         let out = md_to_typst("- [ ] todo\n- [x] done");
-        assert!(out.contains("- todo"), "got: {}", out);
-        assert!(out.contains("- done"), "got: {}", out);
-        assert!(!out.contains("- - "), "double-marker bug detected: {}", out);
+        assert!(out.contains("- todo"), "got: {out}");
+        assert!(out.contains("- done"), "got: {out}");
+        assert!(!out.contains("- - "), "double-marker bug detected: {out}");
     }
 
     #[test]
@@ -439,7 +429,7 @@ mod tests {
     fn gfm_table() {
         let md = "| a | b |\n|---|---|\n| 1 | 2 |";
         let out = md_to_typst(md);
-        assert!(out.contains("#table(columns: 2"), "got: {}", out);
+        assert!(out.contains("#table(columns: 2"), "got: {out}");
         assert!(out.contains("[*a*]"));
         assert!(out.contains("[1]"));
         assert!(out.contains("[2]"));
@@ -452,7 +442,7 @@ mod tests {
 
     fn compiles(md: &str) -> Result<(), String> {
         let typst = md_to_typst(md);
-        crate::compile::compile(typst.clone())
+        crate::compile::compile(&typst)
             .map(|_| ())
             .map_err(|e| format!("{e}\n--- typst source ---\n{typst}"))
     }
@@ -464,7 +454,7 @@ mod tests {
 
     #[test]
     fn link_dest_trailing_backslash_cannot_break_out() {
-        compiles(r#"[x](<https://a\\>) and more"#).unwrap();
+        compiles(r"[x](<https://a\\>) and more").unwrap();
     }
 
     #[test]

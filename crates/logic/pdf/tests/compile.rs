@@ -39,11 +39,8 @@ Visit [example](https://example.com).
 
 #[test]
 fn invalid_input_does_not_panic() {
-    // Null bytes / control characters survive MD parsing but may break Typst.
-    // Result may or may not error depending on Typst tolerance — this test
-    // exists to confirm no panic, not to assert a specific error path.
-    let result = compile_markdown("\u{0000}");
-    let _ = result;
+    // A null byte survives Markdown parsing, and Typst accepts it.
+    assert!(compile_markdown("\u{0000}").is_ok());
 }
 
 #[test]

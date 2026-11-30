@@ -70,8 +70,8 @@ impl World for InMemoryWorld {
 
 /// Prepend the fixed PREAMBLE to `typst_source`, compile the combined Typst
 /// source, and return per-page SVG strings + PDF bytes.
-pub(crate) fn compile(typst_source: String) -> Result<(Vec<String>, Vec<u8>), String> {
-    let full_source = format!("{}{}", PREAMBLE, typst_source);
+pub(crate) fn compile(typst_source: &str) -> Result<(Vec<String>, Vec<u8>), String> {
+    let full_source = format!("{PREAMBLE}{typst_source}");
     let world = InMemoryWorld::new(full_source);
 
     let document: PagedDocument = typst::compile(&world).output.map_err(|errs| {
@@ -120,6 +120,6 @@ mod tests {
     }
 
     fn error_of(typst_source: &str) -> String {
-        compile(typst_source.to_string()).err().unwrap_or_default()
+        compile(typst_source).err().unwrap_or_default()
     }
 }
