@@ -26,6 +26,8 @@ behaves in Chromium.
 - While a modal is open, the list draws inside the topmost modal frame, and
   nowhere else, so it is above the backdrop and neither inert nor hidden. It
   stays there through the modal's exit.
+- So a toast showing as a modal closes fades with it, for those 200 ms, and is
+  then solid again on the page. On `main` it stays solid.
 - It is at the same place on the screen as on the page. The dialog's
   transform makes it the list's containing block, so the list works out the
   viewport's top from the dialog's height, and the dialog does not clip.

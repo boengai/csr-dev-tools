@@ -5,6 +5,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 /// A leaving toast is removed when its 200 ms slide is over (ADR-0034 §6).
+/// Its `transitionend` is not waited for: Dioxus cannot say which property
+/// ended, and the fade ends before the slide.
 const EXIT: Duration = Duration::from_millis(200);
 /// A live node is announced when what it holds changes, so it is added empty
 /// and filled once the browser has had it for a few frames.

@@ -128,8 +128,6 @@ fn Region(host: Host) -> Element {
 #[component]
 fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
     let id = toast.id;
-    // No `transitionend` here: Dioxus cannot say which property ended, and the
-    // fade ends before the slide. The board times the exit (ADR-0034 §6).
     rsx! {
         li {
             class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm select-none",
@@ -160,9 +158,9 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
 
 #[component]
 fn Icon(kind: Kind, moved: bool) -> Element {
-    let (colour, strokes) = match kind {
-        Kind::Success => ("bg-success", ["M20 6 9 17l-5-5", ""]),
-        Kind::Error => ("bg-error", ["M18 6 6 18", "m6 6 12 12"]),
+    let (colour, strokes): (_, &[&str]) = match kind {
+        Kind::Success => ("bg-success", &["M20 6 9 17l-5-5"]),
+        Kind::Error => ("bg-error", &["M18 6 6 18", "m6 6 12 12"]),
     };
     rsx! {
         div {
@@ -179,8 +177,8 @@ fn Icon(kind: Kind, moved: bool) -> Element {
                 view_box: "0 0 24 24",
                 width: "12",
                 xmlns: "http://www.w3.org/2000/svg",
-                for stroke in strokes.into_iter().filter(|stroke| !stroke.is_empty()) {
-                    path { key: "{stroke}", d: stroke }
+                for stroke in strokes {
+                    path { key: "{stroke}", d: *stroke }
                 }
             }
         }
