@@ -26,6 +26,13 @@ pub static CODEMIRROR_LANG: Asset = asset!(
     AssetOptions::js().with_minify(false)
 );
 
+/// The `DOMPurify` bridge: the sanitiser of the markup pane and SVG Viewer.
+/// `bridges::dompurify` is its facade.
+pub static DOMPURIFY: Asset = asset!(
+    "/assets/bridges/bridge-dompurify.js",
+    AssetOptions::js().with_minify(false)
+);
+
 /// The `jsonpath-plus` bridge: the `JSONPath` Evaluator's engine (ADR-0033 §1).
 /// `bridges::jsonpath` is its facade.
 pub static JSONPATH: Asset = asset!(
