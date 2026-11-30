@@ -18,3 +18,17 @@ pub static CODEMIRROR: Asset = asset!(
     "/assets/bridges/bridge-codemirror.js",
     AssetOptions::js().with_minify(false)
 );
+
+/// The same editor with JSON and SQL, for a page that shows either, which then
+/// loads it for all its editors (ADR-0033 §3). The facade is the same one.
+pub static CODEMIRROR_LANG: Asset = asset!(
+    "/assets/bridges/bridge-codemirror-lang.js",
+    AssetOptions::js().with_minify(false)
+);
+
+/// The `DOMPurify` bridge: the sanitiser of the markup pane and SVG Viewer.
+/// `bridges::dompurify` is its facade.
+pub static DOMPURIFY: Asset = asset!(
+    "/assets/bridges/bridge-dompurify.js",
+    AssetOptions::js().with_minify(false)
+);

@@ -1,4 +1,6 @@
 {
   "codemirror": { "entry": "src/codemirror.ts", "files": ["bridge-codemirror.js"] },
+  "codemirror-lang": { "entry": "src/codemirror-lang.ts", "files": ["bridge-codemirror-lang.js"] },
+  "dompurify": { "entry": "src/dompurify.ts", "files": ["bridge-dompurify.js"] },
   "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] }
 }
