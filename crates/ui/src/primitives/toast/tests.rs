@@ -19,7 +19,11 @@ fn app() -> Element {
         return rsx! {};
     }
     rsx! {
-        Dialog { open: owner.open.get(), title: "Settings", on_close_request: move |()| {} }
+        Dialog {
+            open: owner.open.get(),
+            title: "Settings",
+            on_close_request: move |()| {},
+        }
     }
 }
 
