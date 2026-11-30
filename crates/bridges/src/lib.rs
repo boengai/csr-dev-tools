@@ -11,6 +11,7 @@
 
 pub mod codemirror;
 mod error;
+pub mod jsonpath;
 #[cfg(target_arch = "wasm32")]
 mod loader;
 

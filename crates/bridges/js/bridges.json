@@ -1,4 +1,5 @@
 {
   "codemirror": { "entry": "src/codemirror.ts", "files": ["bridge-codemirror.js"] },
+  "jsonpath": { "entry": "src/jsonpath.ts", "files": ["bridge-jsonpath.js"] },
   "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] }
 }

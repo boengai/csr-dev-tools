@@ -18,3 +18,10 @@ pub static CODEMIRROR: Asset = asset!(
     "/assets/bridges/bridge-codemirror.js",
     AssetOptions::js().with_minify(false)
 );
+
+/// The `jsonpath-plus` bridge: the `JSONPath` Evaluator's engine (ADR-0033 §1).
+/// `bridges::jsonpath` is its facade.
+pub static JSONPATH: Asset = asset!(
+    "/assets/bridges/bridge-jsonpath.js",
+    AssetOptions::js().with_minify(false)
+);

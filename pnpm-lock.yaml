@@ -198,6 +198,9 @@ importers:
       '@lezer/highlight':
         specifier: 1.2.5
         version: 1.2.5
+      jsonpath-plus:
+        specifier: 11.2.0
+        version: 11.2.0
 
 packages:
 
