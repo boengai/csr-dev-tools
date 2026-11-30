@@ -10,8 +10,11 @@
 //! bridge through the first Tool that uses it.
 
 pub mod codemirror;
+pub mod dompurify;
 mod error;
 #[cfg(target_arch = "wasm32")]
 mod loader;
+mod sanitized;
 
 pub use error::BridgeError;
+pub use sanitized::SanitizedMarkup;
