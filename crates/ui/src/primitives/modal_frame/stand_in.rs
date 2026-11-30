@@ -13,14 +13,14 @@ use super::lifecycle::Event;
 
 #[derive(Clone, Default)]
 pub(crate) struct StandInBrowser {
-    trigger: Rc<RefCell<Option<Callback<()>>>>,
+    tile: Rc<RefCell<Option<Callback<usize>>>>,
     frame: Rc<RefCell<Option<Callback<Event>>>>,
 }
 
 impl StandInBrowser {
-    /// The one trigger a test's tile renders.
-    pub(crate) fn render_trigger(&self, trigger: Callback<()>) {
-        self.trigger.replace(Some(trigger));
+    /// The one tile a test renders, told which trigger was pressed.
+    pub(crate) fn render_tile(&self, press: Callback<usize>) {
+        self.tile.replace(Some(press));
     }
 
     /// The one modal frame a test renders.
@@ -28,9 +28,9 @@ impl StandInBrowser {
         self.frame.replace(Some(frame));
     }
 
-    pub(crate) fn press_trigger(&self, dom: &VirtualDom) {
-        let trigger = *self.trigger.borrow();
-        dom.in_runtime(|| trigger.expect("no trigger is rendered").call(()));
+    pub(crate) fn press_first_trigger(&self, dom: &VirtualDom) {
+        let press = *self.tile.borrow();
+        dom.in_runtime(|| press.expect("no tile is rendered").call(0));
     }
 
     pub(crate) fn dialog_mounted(&self, dom: &VirtualDom) {
