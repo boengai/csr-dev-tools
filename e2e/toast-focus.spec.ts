@@ -55,28 +55,41 @@ const expectNoToasts = (page: Page, message: string): Promise<void> =>
 /** Any node a screen reader announces changes in. */
 const LIVE_REGION = '[role="status"], [role="alert"], [role="log"], [aria-live="polite"], [aria-live="assertive"]'
 
-/** The attribute on <html> that holds how many times a live region has carried the toast text so far. */
+/** The attribute on <html> that holds how many times the toast text has arrived in a live region so far. */
 const ANNOUNCEMENTS = 'data-toast-announcements'
 
 /**
- * Starts counting the times the toast text shows up in a live region: each live region node counts the most times
- * the text has sat in it at once. React announces through a node it adds outside the notifications region and
- * removes a second later, so the count is kept by an observer rather than read once.
+ * Starts counting the times the toast text arrives in a live region a screen reader can reach: each time a copy of
+ * the text appears in a live region node that did not hold it at the last look, so a node that clears and repeats
+ * the text counts twice. A node that is `aria-hidden` or `hidden` (itself or an ancestor), or not rendered
+ * (`display: none`, `visibility: hidden`), holds nothing. React announces through a node it adds outside the
+ * notifications region and removes a second later, so the count is kept by an observer rather than read once.
  */
 const recordAnnouncements = (page: Page): Promise<void> =>
   page.evaluate(
     ({ attribute, selector, text }) => {
-      const counts = new Map<Element, number>()
+      const exposed = (node: Element): boolean =>
+        node.closest('[aria-hidden="true"], [hidden]') === null && node.checkVisibility({ visibilityProperty: true })
+      // How many copies of the text each live region node held at the last look; a node gone or hidden holds none.
+      let held = new Map<Element, number>()
+      let arrivals = 0
       const scan = (): void => {
+        const now = new Map<Element, number>()
         for (const node of document.querySelectorAll(selector)) {
-          const times = (node.textContent ?? '').split(text).length - 1
-          if (times > (counts.get(node) ?? 0)) counts.set(node, times)
+          const times = exposed(node) ? (node.textContent ?? '').split(text).length - 1 : 0
+          arrivals += Math.max(0, times - (held.get(node) ?? 0))
+          now.set(node, times)
         }
-        let total = 0
-        for (const times of counts.values()) total += times
-        document.documentElement.setAttribute(attribute, String(total))
+        held = now
+        document.documentElement.setAttribute(attribute, String(arrivals))
       }
-      new MutationObserver(scan).observe(document.body, { characterData: true, childList: true, subtree: true })
+      // Attributes too, so hiding or showing a live region is looked at when it happens.
+      new MutationObserver(scan).observe(document.body, {
+        attributes: true,
+        characterData: true,
+        childList: true,
+        subtree: true,
+      })
       scan()
     },
     { attribute: ANNOUNCEMENTS, selector: LIVE_REGION, text: TOAST_TEXT },
@@ -224,8 +237,10 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toast).toBeFocused()
 
     await fireWindowEvent(page, 'blur')
+    await expect(toast, 'the toast keeps focus through window blur').toBeFocused()
     await fireWindowEvent(page, 'focus')
     const resumed = Date.now()
+    await expect(toast, 'the toast keeps focus through window focus').toBeFocused()
     await expect(toasts(page), 'the toast is still there right after window focus').toHaveCount(1)
     await expectNoToasts(page, 'the focused toast expires after a window blur and focus')
     expect(Date.now() - resumed, 'window focus resumed the timer rather than dismissing the toast').toBeGreaterThan(
