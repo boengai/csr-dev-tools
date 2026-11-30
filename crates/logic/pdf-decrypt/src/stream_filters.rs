@@ -196,6 +196,15 @@ mod tests {
     }
 
     #[test]
+    fn flags_skipped_metadata_whose_parameters_are_a_dictionary() {
+        // The form lopdf reads, but it skips this stream, so StdCF stays on it.
+        let clear_metadata = v4_metadata(vec![("StdCF", rc4())], "StdCF", false);
+        let mut stream = crypt_stream(named("StdCF"));
+        stream.dict.set("Type", Object::Name(b"Metadata".to_vec()));
+        assert!(flagged(&stream, &clear_metadata));
+    }
+
+    #[test]
     fn flags_an_indirect_name_in_the_form_lopdf_reads() {
         // lopdf reads a referenced /Name as Identity, so a StdCF stream stays encrypted.
         let std_cf = v4(vec![("StdCF", rc4())], "StdCF");

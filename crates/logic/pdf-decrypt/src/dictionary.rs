@@ -58,3 +58,36 @@ pub(crate) fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .windows(needle.len())
         .position(|window| window == needle)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_only_the_crypt_filters_of_method_none() {
+        let filter = |kind: Option<&str>, method: &str| {
+            let mut dict = Dictionary::new();
+            if let Some(kind) = kind {
+                dict.set("Type", Object::Name(kind.as_bytes().to_vec()));
+            }
+            dict.set("CFM", Object::Name(method.as_bytes().to_vec()));
+            Object::Dictionary(dict)
+        };
+        let mut filters = Dictionary::new();
+        filters.set("Bare", filter(None, "None"));
+        filters.set("Typed", filter(Some("CryptFilter"), "None"));
+        filters.set("OtherType", filter(Some("Font"), "None"));
+        filters.set("Rc4", filter(None, "V2"));
+        filters.set("TypedRc4", filter(Some("CryptFilter"), "V2"));
+        filters.set("NoMethod", Dictionary::new());
+        filters.set("NotADictionary", Object::Null);
+        let mut dict = Dictionary::new();
+        dict.set("CF", filters);
+        assert_eq!(
+            none_filters(Some(&dict)),
+            BTreeSet::from([b"Bare".to_vec(), b"Typed".to_vec()])
+        );
+        assert_eq!(none_filters(Some(&Dictionary::new())), BTreeSet::new());
+        assert_eq!(none_filters(None), BTreeSet::new());
+    }
+}

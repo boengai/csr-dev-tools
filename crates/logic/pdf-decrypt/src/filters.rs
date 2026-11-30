@@ -70,3 +70,26 @@ pub(crate) fn named_method<'a>(
         Ok(_) => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::*;
+
+    #[test]
+    fn skips_cross_references_always_and_metadata_only_when_kept_clear() {
+        for encrypt_metadata in [true, false] {
+            let state = v4_metadata(vec![("StdCF", rc4())], "StdCF", encrypt_metadata);
+            let typed = |kind: &str| {
+                let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
+                stream
+                    .dict
+                    .set("Type", Object::Name(kind.as_bytes().to_vec()));
+                stream
+            };
+            assert!(lopdf_decrypts(&typed("XObject"), &state));
+            assert!(!lopdf_decrypts(&typed("XRef"), &state));
+            assert_eq!(lopdf_decrypts(&typed("Metadata"), &state), encrypt_metadata);
+        }
+    }
+}

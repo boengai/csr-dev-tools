@@ -111,4 +111,25 @@ mod tests {
         // The dictionary could not be read, so `/EFF` is unknown.
         assert!(flagged_embedded_file("StdCF", None));
     }
+
+    #[test]
+    fn passes_a_file_with_no_embedded_file_to_take_eff() {
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        doc.encryption_state = Some(v4(vec![("StdCF", rc4())], "StdCF"));
+        // Page content is a stream, but no embedded file, so an `/EFF` that
+        // can't be read does not matter.
+        let none = BTreeSet::new();
+        assert!(!has_embedded_file_decrypted_with_wrong_filter(
+            &doc, None, &none
+        ));
+        // Nor does it for an embedded file that names its own filter.
+        let mut stream = crypt_stream(Object::Null);
+        stream
+            .dict
+            .set("Type", Object::Name(b"EmbeddedFile".to_vec()));
+        doc.add_object(stream);
+        assert!(!has_embedded_file_decrypted_with_wrong_filter(
+            &doc, None, &none
+        ));
+    }
 }

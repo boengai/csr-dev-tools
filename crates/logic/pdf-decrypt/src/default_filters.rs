@@ -64,7 +64,14 @@ fn has_string(object: &Object) -> bool {
 mod tests {
     use super::*;
     use crate::testing::*;
-    use lopdf::Dictionary;
+    use lopdf::encryption::crypt_filters::{Aes256CryptFilter, CryptFilter};
+    use lopdf::{Dictionary, EncryptionVersion, Permissions};
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
+
+    fn aes256() -> Arc<dyn CryptFilter> {
+        Arc::new(Aes256CryptFilter)
+    }
 
     #[test]
     fn reports_a_default_a_bare_stream_takes() {
@@ -89,5 +96,49 @@ mod tests {
         let mut doc = doc.clone();
         doc.add_object(xref);
         assert!(!ran_a_default_filter_as_rc4(&doc));
+    }
+
+    #[test]
+    fn reports_an_undeclared_default_at_v5() {
+        // AES-256 is V5, which has crypt filters as V4 does.
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        let state = EncryptionState::try_from(EncryptionVersion::V5 {
+            encrypt_metadata: true,
+            crypt_filters: BTreeMap::from([(b"StdCF".to_vec(), aes256())]),
+            file_encryption_key: &[0; 32],
+            stream_filter: b"OffCF".to_vec(),
+            string_filter: b"StdCF".to_vec(),
+            owner_password: "owner",
+            user_password: "",
+            permissions: Permissions::default(),
+        })
+        .unwrap();
+        doc.encryption_state = Some(state);
+        assert!(ran_a_default_filter_as_rc4(&doc));
+    }
+
+    #[test]
+    fn finds_a_string_wherever_an_object_holds_one() {
+        let string = || Object::string_literal("id");
+        let mut dict = Dictionary::new();
+        dict.set("ID", string());
+        let nested = Object::Array(vec![Object::Null, Object::Dictionary(dict.clone())]);
+        for object in [
+            string(),
+            Object::Array(vec![string()]),
+            Object::Dictionary(dict.clone()),
+            Object::Stream(Stream::new(dict, Vec::new())),
+            nested,
+        ] {
+            assert!(has_string(&object), "{object:?}");
+        }
+        for object in [
+            Object::Null,
+            Object::Name(b"id".to_vec()),
+            Object::Array(vec![Object::Integer(1)]),
+            Object::Stream(Stream::new(Dictionary::new(), b"(id)".to_vec())),
+        ] {
+            assert!(!has_string(&object), "{object:?}");
+        }
     }
 }
