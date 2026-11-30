@@ -2975,6 +2975,14 @@ name = "logic-number-base"
 version = "0.0.0"
 
 [[package]]
+name = "logic-parsers"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-qrcode"
 version = "0.0.0"
 dependencies = [
@@ -3436,8 +3444,7 @@ dependencies = [
 name = "parsers"
 version = "0.1.0"
 dependencies = [
- "serde",
- "serde_json",
+ "logic-parsers",
  "wasm-bindgen",
 ]
 
