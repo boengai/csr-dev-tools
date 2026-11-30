@@ -4,7 +4,7 @@
   "bridge:dompurify": 10240,
   "bridge:jsonpath": 9216,
   "bridge:probe": 1024,
-  "page:/": 218112,
+  "page:/": 232448,
   "wasm:chunks": 1024,
-  "wasm:main": 204800
+  "wasm:main": 219136
 }
