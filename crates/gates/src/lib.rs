@@ -20,6 +20,7 @@ pub mod pr_source;
 pub mod registry;
 pub mod rsx;
 pub mod sources;
+pub mod spec_filter;
 pub mod syntax;
 pub mod tree;
 pub mod workspace;

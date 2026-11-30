@@ -1,7 +1,7 @@
 //! The UI foundation (ADR-0034): the primitives, the Tool dialog frame and the
 //! stylesheet. The kits and shells join it in their own PRs.
 
-mod components;
+pub mod components;
 pub mod frame;
 pub mod primitives;
 

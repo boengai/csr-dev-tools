@@ -163,35 +163,3 @@ pub fn parse_ported_list(text: &str) -> Result<BTreeSet<String>, String> {
     }
     Ok(set)
 }
-
-/// Reads the Dioxus spec filter's `PORTED` as `scripts/spec-filter.mjs` prints it:
-/// a JSON array of Tool keys, evaluated by Node rather than parsed from the
-/// TypeScript.
-pub fn parse_spec_filter(json: &str) -> Result<BTreeSet<String>, String> {
-    let value: serde_json::Value =
-        serde_json::from_str(json).map_err(|error| format!("is not JSON: {error}"))?;
-    value
-        .as_array()
-        .ok_or("PORTED is not an array")?
-        .iter()
-        .map(|key| {
-            key.as_str()
-                .map(str::to_owned)
-                .ok_or_else(|| format!("PORTED holds {key}, which is not a Tool key"))
-        })
-        .collect()
-}
-
-/// The Dioxus spec filter lists exactly the ported Tools, so none skips parity.
-pub fn check_spec_filter(ported: &BTreeSet<String>, filter: &BTreeSet<String>) -> Vec<Finding> {
-    let missing = ported.difference(filter).map(|key| {
-        let message = format!("{key} is ported but not in the Dioxus spec filter's PORTED, so its parity checks never run");
-        Finding::new("spec-filter", key, 0, message)
-    });
-    let extra = filter.difference(ported).map(|key| {
-        let message =
-            format!("{key} is in the Dioxus spec filter's PORTED but not in the ported-Tool list");
-        Finding::new("spec-filter", key, 0, message)
-    });
-    missing.chain(extra).collect()
-}

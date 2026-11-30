@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 import { defineParityConfig } from './e2e/parity/config'
-import { JOURNEYS, PORTED } from './e2e/parity/dioxus-filter'
+import { DIOXUS_JOURNEYS, PORTED } from './e2e/parity/dioxus-journeys'
 import { DIOXUS_ONLY } from './e2e/parity/tags'
 
 // The Dioxus run, under the post-migration CSP (docs/quality/gates.md → "CSP").
@@ -9,7 +9,7 @@ import { DIOXUS_ONLY } from './e2e/parity/tags'
 // Every spec it runs gets the CSP fixture: e2e/tsconfig.dioxus.json maps
 // `@playwright/test` to e2e/parity/csp.ts.
 
-// A gate file: a `port` PR changes only the spec filter, in e2e/parity/dioxus-filter.ts.
+// A gate file: a `port` PR changes only the spec filter, its Tool's line in e2e/parity/dioxus-filter.ts.
 
 const PORT = 4174
 // WebKit does not hand a preload to the loader, so one engine cannot show a double download.
@@ -25,7 +25,7 @@ const webServer = {
 // The parity projects need at least one ported Tool; until then only the CSP project runs.
 const parity =
   PORTED.length > 0
-    ? defineParityConfig({ baseURL: url, build: 'dioxus', journeys: JOURNEYS, tools: PORTED, webServer })
+    ? defineParityConfig({ baseURL: url, build: 'dioxus', journeys: DIOXUS_JOURNEYS, tools: PORTED, webServer })
     : undefined
 
 export default defineConfig({

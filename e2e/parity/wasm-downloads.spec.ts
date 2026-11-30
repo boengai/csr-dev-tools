@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
 
 import { stampBuild } from '../../scripts/dioxus/stamp-build'
-import { PORTED } from './dioxus-filter'
+import { PORTED } from './dioxus-journeys'
 
 // The two-engine download test (docs/quality/gates.md → "CSP",
 // docs/perf/wasm-early-fetch.md → The test): a Tool page starts its
