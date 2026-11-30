@@ -10,6 +10,7 @@ import { renderRouteHtml } from '../../vite-plugins/prerender.ts'
 import { checkPage, earlyModules, withEarlyFetch } from './early-fetch.ts'
 import { renderHeaders } from './headers.ts'
 import { type HomeHead, readHomeHead } from './home-head.ts'
+import { patchSplitLoader } from './split-loader.ts'
 
 type HeadTag = {
   /** The tag as renderRouteHtml matches it. */
@@ -96,25 +97,29 @@ export const portedKeys = (checkout: string): Array<string> =>
 /**
  * Writes into the build at `dist`: `tools/<key>/index.html` for each key, the
  * home page's head over `index.html`, and `_headers`. Every root stays empty.
+ * It also makes the split loader report a module that fails to download.
+ * Every page is rendered before anything is written, so a key or page it
+ * refuses leaves the build as dx wrote it.
  */
 export const stampBuild = (dist: string, keys: ReadonlyArray<string>): void => {
   const built = readFileSync(join(dist, 'index.html'), 'utf8')
   checkPage(built)
   const template = withHeadTags(built)
-  for (const route of keys.map(routeOf)) {
-    const page = withEarlyFetch(template, earlyModules(dist, route.key))
-    const directory = join(dist, route.routePath)
+  const toolPages = keys.map(routeOf).map((route) => ({
+    directory: join(dist, route.routePath),
+    html: renderRouteHtml(withEarlyFetch(template, earlyModules(dist, route.key)), {
+      description: route.seo.description,
+      path: route.routePath,
+      title: route.seo.title,
+      url: route.routePath,
+    }),
+  }))
+  const home = homePage(template, reactHomeHead())
+  patchSplitLoader(dist)
+  for (const { directory, html } of toolPages) {
     mkdirSync(directory, { recursive: true })
-    writeFileSync(
-      join(directory, 'index.html'),
-      renderRouteHtml(page, {
-        description: route.seo.description,
-        path: route.routePath,
-        title: route.seo.title,
-        url: route.routePath,
-      }),
-    )
+    writeFileSync(join(directory, 'index.html'), html)
   }
-  writeFileSync(join(dist, 'index.html'), homePage(template, reactHomeHead()))
+  writeFileSync(join(dist, 'index.html'), home)
   writeFileSync(join(dist, '_headers'), renderHeaders())
 }
