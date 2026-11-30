@@ -25,7 +25,15 @@ const webServer = {
 // The parity projects need at least one ported Tool; until then only the CSP project runs.
 const parity =
   PORTED.length > 0
-    ? defineParityConfig({ baseURL: url, build: 'dioxus', journeys: DIOXUS_JOURNEYS, tools: PORTED, webServer })
+    ? defineParityConfig({
+        baseURL: url,
+        build: 'dioxus',
+        // No home page or dashboard until the app wave (#222): the tests that open `/` skip and say why.
+        home: false,
+        journeys: DIOXUS_JOURNEYS,
+        tools: PORTED,
+        webServer,
+      })
     : undefined
 
 export default defineConfig({
