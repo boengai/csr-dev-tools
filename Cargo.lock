@@ -1780,6 +1780,7 @@ dependencies = [
 name = "formatter"
 version = "0.1.0"
 dependencies = [
+ "logic-formatter",
  "wasm-bindgen",
 ]
 
@@ -2948,6 +2949,10 @@ version = "0.0.0"
 dependencies = [
  "serde",
 ]
+
+[[package]]
+name = "logic-formatter"
+version = "0.0.0"
 
 [[package]]
 name = "logic-hash"
