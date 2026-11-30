@@ -241,7 +241,7 @@ fn a_toast_that_moves_before_it_is_announced_is_announced_in_the_new_host() {
     let mut board = Board::default();
     board.push(Kind::Success, "one".into());
     let in_page = wait(&board, "one", WaitFor::Speak).expect("waiting");
-    let silence = wait(&board, "one", WaitFor::Silence);
+    let page_silence = wait(&board, "one", WaitFor::Silence).expect("live");
 
     board.modal_shown(modal);
     assert_eq!(announced(&board), [""]);
@@ -251,10 +251,37 @@ fn a_toast_that_moves_before_it_is_announced_is_announced_in_the_new_host() {
         in_page.key(),
         "a new node gets its own time to be noticed before it is filled"
     );
-    assert_eq!(wait(&board, "one", WaitFor::Silence), silence);
+    let modal_silence = wait(&board, "one", WaitFor::Silence).expect("live");
+    assert_ne!(
+        modal_silence.key(),
+        page_silence.key(),
+        "the new node stays its own second"
+    );
     board.elapsed(in_page);
-    assert_eq!(announced(&board), [""], "the old node's timer");
+    board.elapsed(page_silence);
+    assert_eq!(announced(&board), [""], "the old node's timers");
     board.elapsed(in_modal);
+    assert_eq!(announced(&board), ["Notification one"]);
+    board.elapsed(modal_silence);
+    assert_eq!(announced(&board), Vec::<String>::new());
+}
+
+/// Each move gives a new node, so moves closer together than its 100 ms
+/// cannot keep a toast unannounced past its first node's second.
+#[test]
+fn a_toast_that_keeps_moving_before_it_is_announced_is_announced_once_they_stop() {
+    let (_, _, modal, _) = hosts();
+    let mut board = Board::default();
+    board.push(Kind::Success, "one".into());
+    let first_silence = wait(&board, "one", WaitFor::Silence).expect("live");
+    for _ in 0..12 {
+        board.modal_shown(modal);
+        board.modal_gone(modal);
+    }
+    board.elapsed(first_silence);
+    assert_eq!(announced(&board), [""], "a timer from the first host");
+
+    elapse(&mut board, "one", WaitFor::Speak);
     assert_eq!(announced(&board), ["Notification one"]);
 }
 
@@ -268,6 +295,7 @@ fn a_toast_that_moves_after_it_is_announced_is_not_announced_again() {
     board.modal_shown(modal);
     assert_eq!(announced(&board), Vec::<String>::new());
     assert_eq!(wait(&board, "one", WaitFor::Speak), None);
+    assert_eq!(wait(&board, "one", WaitFor::Silence), None);
     board.modal_gone(modal);
     assert_eq!(announced(&board), Vec::<String>::new());
 }

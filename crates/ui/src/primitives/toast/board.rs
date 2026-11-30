@@ -11,7 +11,8 @@ const EXIT: Duration = Duration::from_millis(200);
 /// A live node is announced when what it holds changes, so it is added empty
 /// and filled once the browser has had it for a few frames.
 const SPEAK_AFTER: Duration = Duration::from_millis(100);
-/// How long a live node stays, as on `main`.
+/// How long a live node stays, as on `main`. A move adds a new node, which
+/// stays as long.
 const SILENCE_AFTER: Duration = Duration::from_millis(1000);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,8 +179,9 @@ impl Board {
             if toast.speech == Speech::Waiting {
                 wait(WaitFor::Speak, SPEAK_AFTER, self.moves);
             }
+            // A spoken node never moves: a move makes it `Done`.
             if toast.speech != Speech::Done {
-                wait(WaitFor::Silence, SILENCE_AFTER, 0);
+                wait(WaitFor::Silence, SILENCE_AFTER, self.moves);
             }
         }
         waits
@@ -191,8 +193,9 @@ impl Board {
             WaitFor::Lifetime if self.focused => {}
             WaitFor::Lifetime => self.dismiss(wait.id),
             WaitFor::Exit => self.toasts.retain(|toast| toast.id != wait.id),
-            WaitFor::Speak if wait.round == self.moves => self.say(wait.id, Speech::Speaking),
-            WaitFor::Speak => {}
+            // An old host's timer that fired before it was dropped.
+            WaitFor::Speak | WaitFor::Silence if wait.round != self.moves => {}
+            WaitFor::Speak => self.say(wait.id, Speech::Speaking),
             WaitFor::Silence => self.say(wait.id, Speech::Done),
         }
     }
