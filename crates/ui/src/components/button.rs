@@ -113,6 +113,10 @@ pub fn Button(
             class: "{size.class()}",
             class: if block { "w-full" },
             r#type: "button",
+            // As on `main`, where `motion` adds it. Without it WebKit leaves a
+            // button out of the Tab order and does not focus it on a click, so a
+            // dialog could not hand focus back to it.
+            tabindex: "0",
             disabled,
             "aria-label": aria_label,
             "data-testid": test_id,
