@@ -1,5 +1,5 @@
-use typst::text::{Font, FontBook};
 use typst::foundations::Bytes;
+use typst::text::{Font, FontBook};
 
 /// Bundled font bytes, baked into the crate via `include_bytes!`.
 ///
@@ -53,8 +53,18 @@ mod tests {
     fn every_bundled_font_parses() {
         let fonts = Fonts::load();
         assert_eq!(fonts.fonts.len(), FONT_DATA.len());
-        let families: Vec<_> = fonts.book.families().map(|(name, _)| name.to_string()).collect();
-        assert!(families.iter().any(|f| f == "New Computer Modern"), "{families:?}");
-        assert!(families.iter().any(|f| f == "JetBrains Mono"), "{families:?}");
+        let families: Vec<_> = fonts
+            .book
+            .families()
+            .map(|(name, _)| name.to_string())
+            .collect();
+        assert!(
+            families.iter().any(|f| f == "New Computer Modern"),
+            "{families:?}"
+        );
+        assert!(
+            families.iter().any(|f| f == "JetBrains Mono"),
+            "{families:?}"
+        );
     }
 }

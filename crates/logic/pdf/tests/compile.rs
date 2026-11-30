@@ -23,11 +23,18 @@ Visit [example](https://example.com).
 
     let result = compile_markdown(md).expect("compile should succeed");
     assert!(!result.svgs.is_empty(), "expected at least 1 page");
-    assert!(result.pdf.len() > 1000, "expected substantive PDF bytes, got {}", result.pdf.len());
+    assert!(
+        result.pdf.len() > 1000,
+        "expected substantive PDF bytes, got {}",
+        result.pdf.len()
+    );
 
     let svg = result.svgs.first().expect("first page should exist");
     assert!(svg.contains("<svg"), "page should be valid SVG");
-    assert!(svg.len() > 2000, "expected substantive SVG for multi-section doc");
+    assert!(
+        svg.len() > 2000,
+        "expected substantive SVG for multi-section doc"
+    );
 }
 
 #[test]
@@ -104,7 +111,11 @@ fn after_each<'a>(text: &'a str, marker: &str, end: char) -> Vec<&'a str> {
 #[test]
 fn a_document_renders_to_the_same_svg_page() {
     let result = compile_markdown(DOCUMENT_MD).unwrap();
-    let pages: Vec<String> = result.svgs.iter().map(|svg| number_glyph_ids(svg)).collect();
+    let pages: Vec<String> = result
+        .svgs
+        .iter()
+        .map(|svg| number_glyph_ids(svg))
+        .collect();
     assert_eq!(pages, [DOCUMENT_SVG]);
 }
 
@@ -176,7 +187,10 @@ fn refusal(md: &str) -> String {
 // that Typst does not read as closing.
 #[test]
 fn a_refused_document_reports_each_typst_message() {
-    assert_eq!(refusal("**API**s"), "Typst compile failed: unclosed delimiter");
+    assert_eq!(
+        refusal("**API**s"),
+        "Typst compile failed: unclosed delimiter"
+    );
     assert_eq!(
         refusal("**a**b\n\n**c**d"),
         "Typst compile failed: unclosed delimiter\nunclosed delimiter"

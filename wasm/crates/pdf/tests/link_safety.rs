@@ -141,7 +141,9 @@ fn kitchen_sink_svg_has_no_style_script_or_event_handlers() {
     // the safe-href check above would pass vacuously.
     let found = hrefs(&svgs);
     assert!(
-        found.iter().any(|h| h.starts_with("https://example.com/?on=1")),
+        found
+            .iter()
+            .any(|h| h.starts_with("https://example.com/?on=1")),
         "kitchen-sink https link not found in hrefs: {found:?}"
     );
 }

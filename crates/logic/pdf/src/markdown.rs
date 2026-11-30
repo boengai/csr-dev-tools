@@ -61,14 +61,15 @@ pub(crate) fn md_to_typst(md: &str) -> String {
 
             Event::Start(Tag::CodeBlock(kind)) => {
                 let lang = match kind {
-                    pulldown_cmark::CodeBlockKind::Fenced(info) => info
-                        .split_whitespace()
-                        .next()
-                        .unwrap_or("")
-                        .to_string(),
+                    pulldown_cmark::CodeBlockKind::Fenced(info) => {
+                        info.split_whitespace().next().unwrap_or("").to_string()
+                    }
                     pulldown_cmark::CodeBlockKind::Indented => String::new(),
                 };
-                code_block = Some(CodeBlock { lang, text: String::new() });
+                code_block = Some(CodeBlock {
+                    lang,
+                    text: String::new(),
+                });
             }
             Event::End(TagEnd::CodeBlock) => {
                 if let Some(block) = code_block.take() {
@@ -106,7 +107,11 @@ pub(crate) fn md_to_typst(md: &str) -> String {
             }
             Event::End(TagEnd::Item) => out.push('\n'),
 
-            Event::Start(Tag::Link { link_type, dest_url, .. }) => {
+            Event::Start(Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            }) => {
                 // A dropped link still wraps its label in a content block, so
                 // markup inside it stays bounded (`#[*API*]s`, not `*API*s`).
                 match link_target(link_type, &dest_url) {
@@ -140,8 +145,12 @@ pub(crate) fn md_to_typst(md: &str) -> String {
 
             // v1 explicit no-ops:
             Event::Html(_) | Event::InlineHtml(_) => {}
-            Event::Start(Tag::Image { .. }) => { in_image = true; }
-            Event::End(TagEnd::Image) => { in_image = false; }
+            Event::Start(Tag::Image { .. }) => {
+                in_image = true;
+            }
+            Event::End(TagEnd::Image) => {
+                in_image = false;
+            }
             Event::TaskListMarker(_) => {}
             Event::FootnoteReference(_) => {}
             Event::Start(Tag::FootnoteDefinition(_)) => {}
@@ -378,16 +387,36 @@ mod tests {
     fn image_dropped() {
         let out = md_to_typst("![sunset photo](url.png)");
         assert!(!out.contains("url.png"));
-        assert!(!out.contains("sunset photo"), "alt text should not leak, got: {}", out);
+        assert!(
+            !out.contains("sunset photo"),
+            "alt text should not leak, got: {}",
+            out
+        );
     }
 
     #[test]
     fn code_block_preserves_typst_chars() {
         let out = md_to_typst("```rust\nlet x = arr[0];\nlet h = #1;\n```");
-        assert!(out.contains("arr[0]"), "expected literal '[' in code, got: {}", out);
-        assert!(out.contains("#1"), "expected literal '#' in code, got: {}", out);
-        assert!(!out.contains("\\["), "did not expect escaped '[' in code, got: {}", out);
-        assert!(!out.contains("\\#"), "did not expect escaped '#' in code, got: {}", out);
+        assert!(
+            out.contains("arr[0]"),
+            "expected literal '[' in code, got: {}",
+            out
+        );
+        assert!(
+            out.contains("#1"),
+            "expected literal '#' in code, got: {}",
+            out
+        );
+        assert!(
+            !out.contains("\\["),
+            "did not expect escaped '[' in code, got: {}",
+            out
+        );
+        assert!(
+            !out.contains("\\#"),
+            "did not expect escaped '#' in code, got: {}",
+            out
+        );
     }
 
     #[test]
@@ -458,7 +487,10 @@ mod tests {
         let md = "[a /* b](https://example.com) and c // d";
         compiles(md).unwrap();
         let out = md_to_typst(md);
-        assert!(out.contains("\\/\\*") && out.contains("\\/\\/"), "got: {out}");
+        assert!(
+            out.contains("\\/\\*") && out.contains("\\/\\/"),
+            "got: {out}"
+        );
     }
 
     #[test]
@@ -474,7 +506,8 @@ mod tests {
 
     #[test]
     fn table_cell_content_cannot_break_out() {
-        compiles("| a | b |\n|---|---|\n| ], panic(\"pwned\"), [ | `` ` ``#panic(\"x\") |").unwrap();
+        compiles("| a | b |\n|---|---|\n| ], panic(\"pwned\"), [ | `` ` ``#panic(\"x\") |")
+            .unwrap();
     }
 
     #[test]
@@ -543,8 +576,14 @@ mod tests {
     #[test]
     fn allowed_schemes_are_linked_case_insensitively() {
         let out = md_to_typst("[a](HTTPS://example.com) [b](http://example.com) [c](mailto:a@b.c)");
-        assert!(out.contains("#link(\"HTTPS://example.com\")[a]"), "got: {out}");
-        assert!(out.contains("#link(\"http://example.com\")[b]"), "got: {out}");
+        assert!(
+            out.contains("#link(\"HTTPS://example.com\")[a]"),
+            "got: {out}"
+        );
+        assert!(
+            out.contains("#link(\"http://example.com\")[b]"),
+            "got: {out}"
+        );
         assert!(out.contains("#link(\"mailto:a@b.c\")[c]"), "got: {out}");
     }
 
@@ -560,7 +599,10 @@ mod tests {
         compiles(md).unwrap();
         let out = md_to_typst(md);
         assert!(!out.contains("javascript"), "got: {out}");
-        assert!(out.contains("#link(\"https://example.com\")[y]"), "got: {out}");
+        assert!(
+            out.contains("#link(\"https://example.com\")[y]"),
+            "got: {out}"
+        );
     }
 
     #[test]
@@ -608,7 +650,10 @@ mod tests {
                 "\n#raw(\"fn f() {}\\n\", block: true, lang: \"rust\")\n\n",
             ),
             ("~~~\n~~~", "\n#raw(\"\", block: true)\n\n"),
-            ("    a\n    b\n\nc", "\n#raw(\"a\\nb\", block: true)\n\nc\n\n"),
+            (
+                "    a\n    b\n\nc",
+                "\n#raw(\"a\\nb\", block: true)\n\nc\n\n",
+            ),
         ]);
     }
 
@@ -620,7 +665,10 @@ mod tests {
             ("a  \nb", "a \\\nb\n\n"),
             ("~x\"y~ is gone", "x\"y is gone\n\n"),
             ("`x\"y`", "#raw(\"x\\\"y\", block: false)\n\n"),
-            ("[a](https://e.com) [b](c.html)", "#link(\"https://e.com\")[a] #[b]\n\n"),
+            (
+                "[a](https://e.com) [b](c.html)",
+                "#link(\"https://e.com\")[a] #[b]\n\n",
+            ),
         ]);
     }
 

@@ -2,11 +2,11 @@ use std::sync::OnceLock;
 
 use typst::diag::{FileError, FileResult};
 use typst::foundations::{Bytes, Datetime};
+use typst::layout::PagedDocument;
 use typst::syntax::{FileId, Source};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
-use typst::layout::PagedDocument;
 
 use crate::fonts::Fonts;
 use crate::preamble::PREAMBLE;
@@ -74,28 +74,21 @@ pub(crate) fn compile(typst_source: String) -> Result<(Vec<String>, Vec<u8>), St
     let full_source = format!("{}{}", PREAMBLE, typst_source);
     let world = InMemoryWorld::new(full_source);
 
-    let document: PagedDocument = typst::compile(&world)
-        .output
-        .map_err(|errs| {
-            errs.iter()
-                .map(|e| e.message.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        })?;
+    let document: PagedDocument = typst::compile(&world).output.map_err(|errs| {
+        errs.iter()
+            .map(|e| e.message.to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })?;
 
-    let svgs: Vec<String> = document
-        .pages
-        .iter()
-        .map(typst_svg::svg)
-        .collect();
+    let svgs: Vec<String> = document.pages.iter().map(typst_svg::svg).collect();
 
-    let pdf = typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default())
-        .map_err(|errs| {
-            errs.iter()
-                .map(|e| e.message.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        })?;
+    let pdf = typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default()).map_err(|errs| {
+        errs.iter()
+            .map(|e| e.message.to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })?;
 
     Ok((svgs, pdf))
 }
