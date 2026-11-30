@@ -71,6 +71,9 @@ syntect = { version = "5.3", default-features = false }
 typst = "0.14.2"
 typst-pdf = "0.14.2"
 typst-svg = "0.14.2"
+# WHATWG `URL` in Rust, for the URL Parser (ADR-0033 §5). Already in app's tree
+# through dioxus-router.
+url = "2"
 x509-parser = "0.16"
 
 [workspace.lints.rust]
