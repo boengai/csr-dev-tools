@@ -2,7 +2,7 @@
 //! press of Tab in it must do. No browser types, so it is tested natively;
 //! `tab_wrap` reads the facts from the page.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// An element of the root that could be a Tab stop, as the page has it.
 #[derive(Clone, Copy, Debug)]
@@ -74,31 +74,36 @@ pub(super) enum Press {
     Step(usize),
 }
 
-/// The member that is a radio group's only stop for this press: the one with
-/// focus, since Tab leaves the group from there, or else the checked one.
-/// With neither, there is none, and every member is a stop: the browser's Tab
-/// can reach any of them.
-fn group_stop(candidates: &[Candidate], group: usize, focus: Focus) -> Option<usize> {
-    let mut members = (0..candidates.len()).filter(|&index| {
-        let member = candidates[index];
-        member.is_stop() && member.radio.is_some_and(|radio| radio.group == group)
-    });
-    let focused = |index: &usize| matches!(focus, Focus::On(on) if on == *index);
-    let checked = |index: &usize| candidates[*index].radio.is_some_and(|radio| radio.checked);
-    members
-        .clone()
-        .find(focused)
-        .or_else(|| members.find(checked))
+/// For each radio group that has one, the member that is its only stop for
+/// this press: the one with focus, since Tab leaves the group from there, or
+/// else the checked one. In a group with neither, every member is a stop: the
+/// browser's Tab can reach any of them. Found in one pass, so a large group
+/// costs no more than its size.
+fn only_stops(candidates: &[Candidate], focus: Focus) -> HashMap<usize, usize> {
+    let mut only = HashMap::new();
+    for (index, member) in candidates.iter().enumerate() {
+        let Some(radio) = member.radio.filter(|_| member.is_stop()) else {
+            continue;
+        };
+        if matches!(focus, Focus::On(on) if on == index) {
+            only.insert(radio.group, index);
+        } else if radio.checked {
+            only.entry(radio.group).or_insert(index);
+        }
+    }
+    only
 }
 
 /// The stops, as indices into the candidates, in the order Tab visits them.
 fn tab_order(candidates: &[Candidate], focus: Focus) -> Vec<usize> {
+    let only = only_stops(candidates, focus);
     let mut stops: Vec<usize> = (0..candidates.len())
         .filter(|&index| candidates[index].is_stop())
         .filter(|&index| {
-            candidates[index].radio.is_none_or(|radio| {
-                group_stop(candidates, radio.group, focus).is_none_or(|only| only == index)
-            })
+            candidates[index]
+                .radio
+                .and_then(|radio| only.get(&radio.group))
+                .is_none_or(|&stop| stop == index)
         })
         .collect();
     // A positive `tabindex` goes first, lowest first; the sort is stable, so
