@@ -7,6 +7,7 @@
 //! the Playwright suites.
 
 pub mod bridges;
+pub mod clipboard;
 pub mod clock;
 pub mod dialog;
 mod element;
@@ -16,6 +17,8 @@ pub mod focus;
 #[cfg(target_arch = "wasm32")]
 mod globals;
 pub mod head;
+#[cfg(any(target_arch = "wasm32", test))]
+mod promise;
 pub mod scroll_lock;
 pub mod timers;
 
