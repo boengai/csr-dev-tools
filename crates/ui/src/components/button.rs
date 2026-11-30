@@ -106,9 +106,15 @@ pub fn Button(
     rsx! {
         button {
             class: "relative inline-flex shrink-0 items-center justify-center rounded-md font-medium focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-            // Hover and press. The colours change faster than the movement.
+            // Hover and press.
             class: "shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] hover:translate-y-[-2px] hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] active:translate-y-0 active:scale-98",
-            class: "transition-[color,background-color,border-color,box-shadow,translate,scale] duration-[150ms,150ms,150ms,200ms,200ms,200ms] ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),ease-out,ease-out,ease-out] active:duration-[150ms,150ms,150ms,100ms,100ms,100ms]",
+            // CSS times a change by the state it goes to. Each list is in the
+            // properties' order: three colours, then the box-shadow, translate and
+            // scale. These are the times back to rest, fitted to `motion`'s
+            // defaults on `main`.
+            class: "transition-[color,background-color,border-color,box-shadow,translate,scale] duration-[150ms,150ms,150ms,300ms,150ms,150ms] ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.25,0.1,0.35,1),ease-out,ease-out]",
+            // Going to hover, and to pressed.
+            class: "hover:duration-[150ms,150ms,150ms,200ms,200ms,150ms] hover:ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),ease-out,ease-out,ease-out] active:duration-[150ms,150ms,150ms,200ms,100ms,100ms]",
             class: "{variant.class()}",
             class: "{size.class()}",
             class: if block { "w-full" },
