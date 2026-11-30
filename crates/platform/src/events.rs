@@ -1,10 +1,12 @@
 //! Event listeners the Dioxus event system does not give: ones that run
-//! inside the browser's dispatch (so `cancel` can be prevented) and that
-//! ignore events bubbling up from children.
+//! inside the browser's dispatch (so `cancel` can be prevented), that
+//! ignore events bubbling up from children, and ones on the document and
+//! the window, which Dioxus does not reach: it listens on its mount element.
 
 use crate::{ElementRef, Error};
 
-/// A listener on an element. Dropping it removes the listener.
+/// A listener on an element, the document or the window. Dropping it removes
+/// the listener.
 #[must_use = "dropping a Listener removes it at once"]
 pub struct Listener {
     #[cfg(target_arch = "wasm32")]
@@ -24,10 +26,17 @@ impl Listener {
         kind: &'static str,
         handler: impl FnMut(web_sys::Event) + 'static,
     ) -> Result<Self, Error> {
+        Self::add_to(element.element().clone().into(), kind, handler)
+    }
+
+    fn add_to(
+        target: web_sys::EventTarget,
+        kind: &'static str,
+        handler: impl FnMut(web_sys::Event) + 'static,
+    ) -> Result<Self, Error> {
         use wasm_bindgen::JsCast;
         use wasm_bindgen::closure::Closure;
         let callback = Closure::<dyn FnMut(web_sys::Event)>::new(handler);
-        let target: web_sys::EventTarget = element.element().clone().into();
         target
             .add_event_listener_with_callback(kind, callback.as_ref().unchecked_ref())
             .map_err(Error::thrown("EventTarget.addEventListener"))?;
@@ -81,6 +90,72 @@ pub fn on_transition_end(
     }
 }
 
+/// A key pressed anywhere on the page, as the document's `keydown` sees it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeyDown {
+    code: String,
+}
+
+impl KeyDown {
+    /// The physical key, as `KeyboardEvent.code` names it (`"F8"`,
+    /// `"KeyA"`), whatever the layout and the modifiers held.
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+}
+
+/// Calls `handler` for every key pressed while the page has focus, wherever
+/// focus is, `<body>` included, after the element with focus has had the
+/// event. A Dioxus `onkeydown` does not hear a key pressed on `<body>`.
+/// A key whose propagation a listener below stopped never gets here.
+/// Nothing is prevented: what the key does by default still happens.
+pub fn on_document_key_down(
+    mut handler: impl FnMut(&KeyDown) + 'static,
+) -> Result<Listener, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let document = crate::globals::document()?;
+        Listener::add_to(document.into(), "keydown", move |event| {
+            use wasm_bindgen::JsCast;
+            if let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() {
+                handler(&KeyDown { code: key.code() });
+            }
+        })
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = &mut handler;
+        Err(Error::Unsupported)
+    }
+}
+
+/// Calls `handler` when the window loses focus: the user moved to another
+/// window or tab, or into an `<iframe>`. Focus moving between elements of
+/// the page does not call it.
+pub fn on_window_blur(handler: impl FnMut() + 'static) -> Result<Listener, Error> {
+    on_window("blur", handler)
+}
+
+/// Calls `handler` when the window gets focus back.
+pub fn on_window_focus(handler: impl FnMut() + 'static) -> Result<Listener, Error> {
+    on_window("focus", handler)
+}
+
+/// `blur` and `focus` do not bubble, so a listener on the window, outside
+/// the capture phase, hears only the window's own.
+fn on_window(kind: &'static str, mut handler: impl FnMut() + 'static) -> Result<Listener, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let window = crate::globals::window()?;
+        Listener::add_to(window.into(), kind, move |_| handler())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = (kind, &mut handler);
+        Err(Error::Unsupported)
+    }
+}
+
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
@@ -89,5 +164,18 @@ mod tests {
     fn transition_end_is_unsupported_on_the_host() {
         let element = ElementRef::host();
         assert!(on_transition_end(&element, || {}).is_err_and(|e| e == Error::Unsupported));
+    }
+
+    #[test]
+    fn document_and_window_listeners_are_unsupported_on_the_host() {
+        assert!(on_document_key_down(|_| {}).is_err_and(|e| e == Error::Unsupported));
+        assert!(on_window_blur(|| {}).is_err_and(|e| e == Error::Unsupported));
+        assert!(on_window_focus(|| {}).is_err_and(|e| e == Error::Unsupported));
+    }
+
+    #[test]
+    fn a_key_down_gives_its_code() {
+        let key = KeyDown { code: "F8".into() };
+        assert_eq!(key.code(), "F8");
     }
 }
