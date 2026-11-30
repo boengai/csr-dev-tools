@@ -85,4 +85,14 @@ describe('the CodeMirror bridge with languages', () => {
     expect(() => open({ language })).toThrow('this CodeMirror bridge has no language "dbml"')
     expect(document.querySelector('.cm-editor')).toBeNull()
   })
+
+  // A name the language table only inherits, such as `constructor`, is not a language.
+  it('refuses an inherited key as a language', () => {
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      const language = name as Options['language']
+
+      expect(() => open({ language })).toThrow(`this CodeMirror bridge has no language "${name}"`)
+      expect(document.querySelector('.cm-editor')).toBeNull()
+    }
+  })
 })

@@ -49,7 +49,8 @@ export const mounter =
   (parentId: string, options: Options, onChange: (doc: string) => void): Editor => {
     const languageNamed = (name: Language | undefined): Extension => {
       if (!name) return []
-      const language = languages[name]
+      // Own keys only: an inherited name such as `constructor` is not a language.
+      const language = Object.hasOwn(languages, name) ? languages[name] : undefined
       if (!language) throw new Error(`this CodeMirror bridge has no language "${name}"`)
       return language
     }
