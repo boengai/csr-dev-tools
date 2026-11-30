@@ -23,8 +23,12 @@ const specs = metadata.packages
   .map((pkg) => `${pkg.name}@${pkg.version}`)
   .sort()
 
-if (specs.length === 0) {
-  process.stderr.write('wasm:test found no wasm or logic crates\n')
+// Both kinds must be there: losing every logic crate would silently drop the
+// tests the splits moved, which is what this script exists to run.
+const wrappers = specs.filter((spec) => !spec.startsWith('logic-'))
+const logic = specs.filter((spec) => spec.startsWith('logic-'))
+if (wrappers.length === 0 || logic.length === 0) {
+  process.stderr.write(`wasm:test found ${wrappers.length} wasm and ${logic.length} logic crates\n`)
   process.exit(1)
 }
 
