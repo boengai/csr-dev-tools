@@ -6,6 +6,7 @@
 //! and Tools build and run native tests. Browser behaviour is checked by
 //! the Playwright suites.
 
+pub mod bridges;
 pub mod dialog;
 mod element;
 mod error;

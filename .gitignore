@@ -41,6 +41,9 @@ playwright/.cache/
 .claude/settings.local.json
 docs/superpowers
 
+# Built before cargo compiles `platform`, by `pnpm dioxus:assets`
+crates/platform/assets/bridges/
+
 # WASM build output
 wasm/pkg/
 /target/

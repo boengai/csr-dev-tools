@@ -3,6 +3,10 @@
 //! Each check is a function from manifests, source text or PR data to a list
 //! of [`Finding`]s. An empty list passes.
 
+pub mod bridge_facts;
+pub mod bridge_files;
+pub mod bridge_lockfile;
+pub mod bridge_outputs;
 pub mod bytes;
 pub mod ceiling_rows;
 pub mod comments;

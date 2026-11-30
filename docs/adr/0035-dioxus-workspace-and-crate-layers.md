@@ -2,6 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
+- **Amended:** 2026-11-29. `platform` holds each Engine bridge's `asset!()`
+  URL. See
+  [the amendment](#amendment-2026-11-29-platform-holds-each-bridges-url).
 
 ## Context
 
@@ -497,6 +500,26 @@ src/                  React, until cutover
   real app.
 - The 14 `wasm/` crates other than `shared` and `hash` were resolved under
   the root workspace but not compiled.
+
+## Amendment, 2026-11-29: `platform` holds each bridge's URL
+
+[Issue 275](https://github.com/boengai/csr-dev-tools/issues/275) found that
+`bridges` may not call `asset!()` under section 2's allowlist.
+
+- **Section 8:** `platform` holds one `asset!()` per Engine bridge, in
+  `src/bridges.rs`. A Bridge facade takes the URL as a string.
+- **Section 2 is unchanged.** `bridges` still takes only `wasm-bindgen`
+  and `js-sys`, and gets no Dioxus dependency.
+- **Section 11:** besides `crates/bridges/js/`, the bridges leave files in
+  `crates/platform/assets/bridges/`: the built modules, gitignored, which
+  `pnpm dioxus:assets` writes. So cargo does not compile `platform`, or a
+  crate that depends on it, before that has run.
+- **`app` now depends on `platform`** directly, as section 2 already said it
+  should, and names one bridge's static so that the linker keeps the crate
+  and dx ships the bridges.
+
+How a bridge is built, checked and shipped is
+[ADR-0033's amendment](0033-engine-split-and-interop-boundary.md#amendment-2026-11-29-how-a-bridge-is-built-and-shipped).
 
 ## Revisit when
 

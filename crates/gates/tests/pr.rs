@@ -8,7 +8,9 @@
 //! - `GATES_BASE_MANIFEST`: a file holding the root `Cargo.toml` at the merge
 //!   base;
 //! - `GATES_BASE_CEILINGS`: a file holding the ceiling file at the base
-//!   branch's tip, empty when it has none.
+//!   branch's tip, empty when it has none;
+//! - `GATES_BASE_LOCKFILE`: a file holding `pnpm-lock.yaml` at the base
+//!   branch's tip, read when a bridge PR changes it.
 //!
 //! They are `#[ignore]`d so a plain `cargo test` skips them; CI runs them with
 //! `--ignored`, and a missing variable fails rather than passes.
@@ -17,9 +19,10 @@ use std::env;
 use std::fs;
 use std::path::Path;
 
+use gates::bridge_lockfile::check_bridge_lockfile;
 use gates::bytes::{Rows, parse_rows};
 use gates::ceiling_rows::check_ceiling_rows;
-use gates::paths::CEILING_FILE;
+use gates::paths::{CEILING_FILE, LOCKFILE};
 use gates::pr_body::{check_body, template_name};
 use gates::pr_kind::{ChangedFile, Kind, check_paths, parse_title, size_warning};
 use gates::pr_source::{added_member, check_sync_source, merges_main};
@@ -99,6 +102,12 @@ fn pr_paths() {
         let head = parse_rows(&fs::read_to_string(root().join(CEILING_FILE)).unwrap()).unwrap();
         let changed: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
         findings.extend(check_ceiling_rows(&kind, &changed, &base, &head));
+    }
+    if kind.is_bridge() && files.iter().any(|file| file.path == LOCKFILE) {
+        // The path check lets a bridge PR change the file; this one, what in it.
+        let base = fs::read_to_string(var("GATES_BASE_LOCKFILE").unwrap()).unwrap();
+        let head = fs::read_to_string(root().join(LOCKFILE)).unwrap();
+        findings.extend(check_bridge_lockfile(&base, &head));
     }
     assert!(findings.is_empty(), "{}", report(&findings));
 }

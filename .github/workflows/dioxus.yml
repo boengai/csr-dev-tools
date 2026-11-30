@@ -92,6 +92,31 @@ jobs:
           fi
           echo "GATED_SPECS=$(echo "$specs" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
 
+      # Node builds the files asset!() names, and runs the TypeScript gates, the
+      # registry generator and the later Dioxus steps. It comes after the gated
+      # packages are known, so a failed install cannot leave GATED empty and
+      # widen the cargo gates to wasm/.
+      - name: Setup pnpm
+        if: ${{ !cancelled() }}
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - name: Install npm packages
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+
+      # `platform`'s asset!() calls name files that are built, not committed
+      # (the Engine bridges), and cargo does not compile it without them: this
+      # runs before every cargo step that does. build-dioxus.sh runs it too, for
+      # the base branch's checkout, and not again for this one.
+      - name: Build the files asset!() names
+        if: ${{ !cancelled() }}
+        run: pnpm dioxus:assets
+
       # The path check (gates.md step 1) runs in pr-body.yml, which reruns
       # when the title changes. Every gate here runs even when an earlier one
       # fails (`!cancelled()`), so one red gate never hides the others.
@@ -152,30 +177,23 @@ jobs:
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/mutants.sh "$MERGE_BASE" HEAD^2
 
-      # Node runs the TypeScript gates, the registry generator and the later
-      # Dioxus steps. It comes after the gated packages are known, so a failed
-      # install cannot leave GATED empty and widen the cargo gates to wasm/.
-      - name: Setup pnpm
-        if: ${{ !cancelled() }}
-        uses: pnpm/action-setup@v4
-      - name: Setup Node.js
-        if: ${{ !cancelled() }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-      - name: Install npm packages
-        if: ${{ !cancelled() }}
-        run: pnpm install --frozen-lockfile
-
       # 8. oxlint and oxfmt over crates/bridges/js and scripts/dioxus, and the
       # npm licence rule; then their must-fail fixture.
       - name: TypeScript gates
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/ts-gates.sh
-      - name: TypeScript gates fixture fails
+      - name: TypeScript gates fixtures fail
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/ts-gates-fixture.sh
+      - name: npm licence fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/npm-licences-fixture.sh
+      - name: Bridge output fixtures fail
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/bridges-fixture.sh
+      - name: Dioxus build script fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/build-dioxus-fixture.sh
 
       # The registry is generated from tool-routes.ts (ADR-0035 §6), and the
       # checked-in file must be what the generator writes now.
@@ -207,14 +225,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/stylesheet-fixture.sh
 
-      # 9. The Dioxus build, the byte check and the CSP run (gates.md →
-      # "Byte ceilings" and "CSP"). The checkout is the merge commit, so the
-      # 2% rule compares it with the base branch's tip (HEAD^1), not the merge
-      # base: growth already on the base branch is not this PR's. The base is
-      # built when it has an app, sharing the target directory.
+      # 9. The Dioxus build, the bridge output check, the byte check and the CSP
+      # run (gates.md → "Engine bridges", "Byte ceilings" and "CSP"). The
+      # checkout is the merge commit, so the 2% rule compares it with the base
+      # branch's tip (HEAD^1), not the merge base: growth already on the base
+      # branch is not this PR's. The base is built when it has an app, sharing
+      # the target directory.
       - name: Dioxus build
         id: build
         if: ${{ !cancelled() }}
+        # "Build the files asset!() names" built this checkout's already.
+        env:
+          DIOXUS_ASSETS_BUILT: '1'
         run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
       - name: Dioxus build of the base branch
         id: build-base
@@ -226,6 +248,12 @@ jobs:
           else
             echo "The base branch has no crates/app: no 2% rule this time."
           fi
+
+      # Each bridge's output is one self-contained module, as declared, bundling
+      # only judged npm packages, and dist-dioxus ships those very bytes.
+      - name: Bridge outputs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: crates/gates/scripts/check-bridges.sh dist-dioxus
 
       # The spec filter's PORTED, as Node evaluates it, equals the ported-Tool list.
       - name: Dioxus spec filter

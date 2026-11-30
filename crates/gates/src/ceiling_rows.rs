@@ -5,12 +5,14 @@
 use std::collections::BTreeSet;
 
 use crate::Finding;
+use crate::bridge_files::row_key;
 use crate::bytes::{Rows, tool_rows};
 use crate::paths::{CEILING_FILE, tool_key};
 use crate::pr_kind::Kind;
 
-/// A `port` or `shell` PR only adds rows for its own Tool; only a `gates` PR
-/// (or a sync) changes or removes one. `changed` are the PR's changed paths,
+/// A `port` or `shell` PR only adds rows for its own Tool, and a
+/// `bridge(<name>)` PR only its bridge's; only a `gates` PR (or a sync) changes
+/// or removes one. `changed` are the PR's changed paths,
 /// which name a `shell` PR's Tool.
 pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Rows) -> Vec<Finding> {
     let own: BTreeSet<String> = match kind {
@@ -21,6 +23,7 @@ pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Row
             .filter_map(|path| tool_key(path))
             .flat_map(tool_rows)
             .collect(),
+        Kind::Foundation { layer, part } if layer == "bridge" => [row_key(part)].into(),
         _ => BTreeSet::new(),
     };
     let mut findings = Vec::new();
@@ -40,7 +43,10 @@ pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Row
                 "ceiling-rows",
                 key,
                 0,
-                format!("a {} PR adds rows for its own Tool only", kind.label()),
+                format!(
+                    "a {} PR adds rows for its own Tool or bridge only",
+                    kind.label()
+                ),
             ));
         }
     }

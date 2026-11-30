@@ -4,8 +4,9 @@
 # A directory with no package.json takes no npm package, which oxlint checks
 # with crates/gates/oxlint-no-npm.json. That config also rejects an import()
 # whose specifier is not a literal, since the ban cannot read one. A directory
-# with a package.json has its own packages, and their licences are not fed to
-# the licence check yet, so it fails until the PR that adds it does that.
+# with a package.json is a package of the pnpm workspace with packages of its
+# own: their licences are judged (npm-licences.sh), and it is typechecked with
+# its own tsconfig.json, since `pnpm typecheck` does not reach it.
 # Usage: crates/gates/scripts/ts-gates.sh [dir…]  (default: crates/bridges/js scripts/dioxus)
 set -uo pipefail
 
@@ -17,9 +18,14 @@ for dir in "$@"; do
   [[ -e "$dir" ]] || continue
   config=crates/gates/oxlint-no-npm.json
   if [[ -e "$dir/package.json" ]]; then
-    echo "::error file=$dir/package.json::$dir has npm packages: feed \`pnpm licenses list --json --prod\` for it to the licence check (tests/npm_licences.rs)"
-    status=1
     config=.oxlintrc.json
+    crates/gates/scripts/npm-licences.sh . "$dir" || status=1
+    if [[ -e "$dir/tsconfig.json" ]]; then
+      pnpm exec tsc -p "$dir/tsconfig.json" --noEmit || status=1
+    else
+      echo "::error file=$dir/package.json::$dir has no tsconfig.json, so nothing typechecks it"
+      status=1
+    fi
   fi
   pnpm exec oxlint -c "$config" --deny-warnings "$dir" || status=1
   pnpm exec oxfmt --check "$dir" || status=1

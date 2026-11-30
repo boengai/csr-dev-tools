@@ -1,6 +1,7 @@
 //! The npm licence check (`docs/quality/gates.md` → "Dependencies"). npm
-//! packages are held to the licences `deny.toml` allows for crates. pnpm
-//! prints the packages (`pnpm licenses list --json --prod`); this judges them.
+//! packages are held to the licences `deny.toml` allows for crates.
+//! `scripts/npm-licences.sh` has pnpm print one package directory's
+//! (`pnpm licenses list --json --prod`, filtered to it); this judges them.
 
 use crate::Finding;
 
@@ -23,11 +24,62 @@ pub fn allowed_licences(deny_toml: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
+/// pnpm 10 prints this line instead of `{}`, even with `--json`.
+const NOTHING_LISTED: &str = "No licenses in packages found";
+
+/// One finding per `dependencies` entry of `package_json` that pnpm did not
+/// list: a listing that lacks them would be judged in their place.
+pub fn check_declared(package_json: &str, pnpm_json: &str) -> Result<Vec<Finding>, String> {
+    let package: serde_json::Value = serde_json::from_str(package_json)
+        .map_err(|error| format!("package.json is not JSON: {error}"))?;
+    let declared = package
+        .get("dependencies")
+        .and_then(serde_json::Value::as_object);
+    let listing: serde_json::Value = if pnpm_json.trim() == NOTHING_LISTED {
+        serde_json::Value::Object(serde_json::Map::new())
+    } else {
+        serde_json::from_str(pnpm_json).map_err(|error| format!("is not JSON: {error}"))?
+    };
+    let listed: Vec<&str> = listing
+        .as_object()
+        .into_iter()
+        .flat_map(serde_json::Map::values)
+        .filter_map(serde_json::Value::as_array)
+        .flatten()
+        .filter_map(|package| package.get("name")?.as_str())
+        .collect();
+    Ok(declared
+        .into_iter()
+        .flatten()
+        .filter(|(name, spec)| !listed.contains(&listed_name(name, spec)))
+        .map(|(name, _)| {
+            Finding::new(
+                "npm-licence",
+                name,
+                0,
+                "is a declared dependency that pnpm's listing lacks, so its licence was not judged",
+            )
+        })
+        .collect())
+}
+
+/// The name pnpm lists a `dependencies` entry under: its own, or for an alias
+/// (`npm:<name>[@<range>]`) that of the package it installs.
+fn listed_name<'a>(name: &'a str, spec: &'a serde_json::Value) -> &'a str {
+    let Some(target) = spec.as_str().and_then(|spec| spec.strip_prefix("npm:")) else {
+        return name;
+    };
+    match target.rfind('@') {
+        // At the start it is a scope's, with no range after the name.
+        Some(at) if at > 0 => target.get(..at).unwrap_or(target),
+        _ => target,
+    }
+}
+
 /// One finding per package whose licence expression the allowed list does
 /// not satisfy, sorted by package. pnpm groups packages by expression.
 pub fn check_licences(pnpm_json: &str, allowed: &[String]) -> Result<Vec<Finding>, String> {
-    // pnpm 10 prints this line instead of `{}`, even with `--json`.
-    if pnpm_json.trim() == "No licenses in packages found" {
+    if pnpm_json.trim() == NOTHING_LISTED {
         return Ok(Vec::new());
     }
     let value: serde_json::Value =

@@ -1,0 +1,19 @@
+{
+  "files": {
+    "index.html": 1,
+    "assets/app_bg-dxh0123.wasm": 100,
+    "assets/bridge-codemirror-dxh0123456789abcdef.js": 1000,
+    "assets/bridge-codemirror-lang-dxh0123456789abcdef.js": 2000,
+    "assets/bridge-monaco-dxh0a.js": 30,
+    "assets/bridge-monaco.ts-worker-dxh0b.js": 40,
+    "assets/bridge-monaco.editor-dxh0c.css": 5,
+    "assets/bridge-monaco.grammar-dxh0d.wasm": 2,
+    "assets/bridge-pdfjs-dxhaaaa.js": 7,
+    "assets/bridge-pdfjs-dxhbbbb.js": 8,
+    "assets/bridge-unhashed.js": 9,
+    "assets/bridge--dxh0e.js": 10,
+    "assets/stray-bridge-dxh0123456789abcdef.js": 11,
+    "bridge-outside-assets-dxh0f.js": 12
+  },
+  "pages": { "/": ["index.html"] }
+}
