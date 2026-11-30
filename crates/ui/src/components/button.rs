@@ -1,0 +1,129 @@
+//! [`Button`], `main`'s `src/components/common/button/Button.tsx`.
+
+use dioxus::prelude::*;
+
+/// The colours. `Text` also has no padding.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonVariant {
+    #[default]
+    Default,
+    Error,
+    Info,
+    Primary,
+    Secondary,
+    Success,
+    Text,
+    Warning,
+}
+
+impl ButtonVariant {
+    fn class(self) -> &'static str {
+        match self {
+            Self::Default => {
+                "border border-primary bg-transparent text-white hover:bg-primary/90 hover:text-white"
+            }
+            Self::Error => {
+                "border border-error bg-transparent text-error hover:bg-error/90 hover:text-white"
+            }
+            Self::Info => {
+                "border border-info bg-transparent text-info hover:bg-info/90 hover:text-white"
+            }
+            Self::Primary => "border-none bg-primary text-white hover:bg-primary/90",
+            Self::Secondary => "border-none bg-secondary text-black hover:bg-secondary/90",
+            Self::Success => {
+                "border border-success bg-transparent text-success hover:bg-success/90 hover:text-white"
+            }
+            // `!` beats the size's padding.
+            Self::Text => "bg-transparent p-0! text-white hover:text-primary",
+            Self::Warning => {
+                "border border-warning bg-transparent text-warning hover:bg-warning/90 hover:text-white"
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonSize {
+    #[default]
+    Default,
+    Large,
+    Small,
+}
+
+impl ButtonSize {
+    fn class(self) -> &'static str {
+        match self {
+            Self::Default => "min-h-10 px-4 py-2",
+            Self::Large => "min-h-12 px-6 py-3 text-body-lg",
+            Self::Small => "min-h-8 px-3 py-1 text-body-sm",
+        }
+    }
+}
+
+/// A `type="button"` button: an icon, a label, or both. One with no label
+/// needs an `aria_label`.
+///
+/// On hover it lifts and its shadow grows, and a press shrinks it. Keyboard
+/// focus draws nothing, as on `main`, whose inline `box-shadow` hides the ring
+/// its classes ask for.
+///
+/// ```no_run
+/// # use dioxus::prelude::*;
+/// # use ui::components::button::{Button, ButtonVariant};
+/// fn download() -> Element {
+///     rsx! {
+///         Button { variant: ButtonVariant::Primary, on_click: move |()| {}, "Download" }
+///     }
+/// }
+/// ```
+///
+/// Like every common component, it takes no class (ADR-0034 §5):
+///
+/// ```compile_fail
+/// # use dioxus::prelude::*;
+/// # use ui::components::button::Button;
+/// fn download() -> Element {
+///     rsx! {
+///         Button { on_click: move |()| {}, class: "unstyled" }
+///     }
+/// }
+/// ```
+#[component]
+pub fn Button(
+    #[props(default)] variant: ButtonVariant,
+    #[props(default)] size: ButtonSize,
+    /// As wide as its container.
+    #[props(default)]
+    block: bool,
+    #[props(default)] disabled: bool,
+    icon: Option<Element>,
+    aria_label: Option<String>,
+    /// The `data-testid`.
+    test_id: Option<String>,
+    on_click: EventHandler<()>,
+    children: Element,
+) -> Element {
+    rsx! {
+        button {
+            class: "relative inline-flex shrink-0 items-center justify-center rounded-md font-medium focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
+            // The colours, then the shadow, lift and press, which take longer.
+            class: "shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] hover:translate-y-[-2px] hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] active:translate-y-0 active:scale-98",
+            class: "transition-[color,background-color,border-color,box-shadow,translate,scale] duration-[150ms,150ms,150ms,200ms,200ms,200ms] ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),ease-out,ease-out,ease-out] active:duration-[150ms,150ms,150ms,100ms,100ms,100ms]",
+            class: "{variant.class()}",
+            class: "{size.class()}",
+            class: if block { "w-full" },
+            r#type: "button",
+            disabled,
+            "aria-label": aria_label,
+            "data-testid": test_id,
+            onclick: move |_| on_click.call(()),
+            span { class: "flex items-center justify-center gap-x-2 [&>svg]:shrink-0",
+                {icon}
+                {children}
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
