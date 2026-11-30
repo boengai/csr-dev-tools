@@ -16,9 +16,13 @@ syntax highlighting of `raw` blocks in the `pdf` crate.
   the dev-dependencies and the `[profile]` tables, which point at the files
   left out or would be ignored in a dependency.
 - The workspace excludes this directory, so `cargo test` in `wasm/` does not
-  run syntect's own tests. They need the `testdata/` of the syntect git
-  repository; run them from a checkout of the `v5.3.0` tag with this `src/`
-  copied over.
+  run syntect's own unit tests. They need the `testdata/` and the default
+  syntax dumps of the syntect git repository; run them from a checkout of
+  the `v5.3.0` tag with this `src/` copied over.
+- The tests that cover the patch below are copied to
+  `crates/pdf/tests/syntect_set_loop.rs`, which builds against this copy
+  through the patch, so `cargo test` in `wasm/` (and CI) runs them. Keep
+  them in step if the patch changes; drop them with this directory.
 
 ## Patch: break loops between non-consuming `set`s
 

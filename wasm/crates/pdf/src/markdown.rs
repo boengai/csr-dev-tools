@@ -815,6 +815,30 @@ mod tests {
     }
 
     #[test]
+    fn javascript_comment_after_expression_is_still_highlighted() {
+        // Recovering from the loop skips a character; the comment after it
+        // must still come out as a comment, not as plain text. Run apart
+        // from the harness thread so a regression fails instead of hanging.
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let r = runs("```js\nx = 1 /* c */\n```");
+            let fill = |pred: &dyn Fn(&str) -> bool| {
+                r.iter().find(|run| pred(&run.text)).map(|run| run.fill.clone())
+            };
+            let _ = tx.send((
+                fill(&|t| t.trim_start().starts_with('x')),
+                fill(&|t| t.contains("/*")),
+                r.iter().map(|run| run.text.clone()).collect::<Vec<_>>(),
+            ));
+        });
+        let (code, comment, texts) = rx
+            .recv_timeout(HIGHLIGHT_DEADLINE)
+            .expect("still compiling after the deadline");
+        let (code, comment) = (code.expect("no x run"), comment.expect("no comment run"));
+        assert_ne!(code, comment, "comment drawn like code; runs: {texts:?}");
+    }
+
+    #[test]
     fn javascript_embedded_in_other_languages_terminates() {
         assert_all_compile_in_time(&[
             ("html", "<script>\nx = 1 /* c */\n</script>"),
@@ -845,6 +869,7 @@ mod tests {
         text: String,
         x: f64,
         y: f64,
+        fill: typst::visualize::Paint,
     }
 
     fn runs(md: &str) -> Vec<Run> {
@@ -864,7 +889,12 @@ mod tests {
                         out,
                     ),
                     typst::layout::FrameItem::Text(text) => {
-                        out.push(Run { text: text.text.to_string(), x, y })
+                        out.push(Run {
+                        text: text.text.to_string(),
+                        x,
+                        y,
+                        fill: text.fill.clone(),
+                    })
                     }
                     _ => {}
                 }

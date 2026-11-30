@@ -1771,6 +1771,7 @@ version = "0.1.0"
 dependencies = [
  "markdown",
  "pulldown-cmark",
+ "syntect",
  "typst",
  "typst-library",
  "typst-pdf",

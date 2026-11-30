@@ -16,3 +16,6 @@ pulldown-cmark = { version = "0.13.4", default-features = false }
 
 [dev-dependencies]
 markdown = { path = "../markdown" }
+# The vendored copy (see wasm/vendor/syntect/PATCHED.md), with the features
+# typst-library enables, for tests/syntect_set_loop.rs.
+syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy", "plist-load", "yaml-load"] }
