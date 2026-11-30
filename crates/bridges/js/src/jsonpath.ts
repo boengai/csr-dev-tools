@@ -4,7 +4,7 @@
 // are what saved expressions meet.
 import { JSONPath } from 'jsonpath-plus'
 
-export type Match = {
+type Match = {
   /** Where the value is, as `$['store']['book'][0]`. */
   path: string
   /**
