@@ -58,16 +58,42 @@ behaves in Chromium.
 - A focused toast draws nothing, as on `main`: the stylesheet removes the
   outline from `:focus`, and the toast adds no ring. A ring would be a
   `ux-improvement` (`docs/ux/parity.md`).
+- **F8**, with Shift or without, moves focus to the list, wherever focus is,
+  `<body>` included, and with no toast showing. What the key does by default
+  still happens. In a modal it does nothing, as on `main`, whose focus trap
+  takes focus straight back.
 - While focus is in the region, no toast expires. When focus leaves, each
-  starts its full time again (see the gaps).
-  Focus that comes and goes with no render between, as when a script moves
-  it twice in one task, keeps each toast's time running, as `main` keeps
-  what was left.
+  goes on with the time it had left. A toast shown meanwhile starts its whole
+  time then.
 - **Escape** on a toast that has focus removes it, and moves focus to the
   list. The key goes no further, so a modal around a toast that has focus
   anyway, from a screen reader, stays open.
 - **Escape** anywhere else is not the toast's. In a modal, it closes the
   modal.
+
+## The window's focus
+
+- When the window loses focus, no toast expires. When it gets focus back, each
+  goes on with the time it had left: a 3 s toast paused for 3 s goes at about
+  6.2 s, as on `main`. A second blur does nothing.
+- The window and the region share one pause, as on `main`. So **the window
+  getting focus back resumes the toasts even while one has focus**, and a
+  focus leaving the region resumes them while the window has none. This is a
+  deliberate match (#356); keeping a focused toast paused would be a
+  `ux-improvement` (`docs/ux/parity.md`). In a real browser the focused toast
+  also gets `focusout` before the window's blur and `focusin` after its focus,
+  so it ends paused again; a script that sends only the window's events, as
+  the journey does, sees the restart.
+- With no toast showing, nothing pauses, as on `main`, which listens only
+  while a toast shows: a toast shown after the window lost focus, or while F8
+  holds focus on the empty list, runs its time.
+- A move to another host resumes the toasts, as focus leaving the region
+  does, since the old host's nodes go and with them the focus they held. It
+  does so even while the window has no focus, which needs a script or a timer
+  to open or close a modal; `main`'s list never moves.
+- Time is measured with `performance.now()` (`platform::clock`), not `main`'s
+  wall clock (`Date`). In some browsers it stands still while the computer
+  sleeps, so a toast running then keeps that time.
 
 ## Pointer
 
@@ -89,26 +115,16 @@ behaves in Chromium.
 - The icon of a new toast turns and grows once, over 600 ms.
 - All of it is CSS, so the reduced-motion reset in `src/index.css` covers it.
 
-## Gaps
-
-These need browser calls `platform` does not have yet (#340):
-
-- **F8 does nothing,** though the region's name says it. It should move focus
-  to the list.
-- **The window losing focus does not pause** the timers.
-- **A pause starts the time again** instead of keeping what was left, because
-  there is no clock to measure it with.
-
 ## Differences from Radix
 
 - **Escape in a modal:** Radix closes the toast first. Here the modal closes
   (ADR-0034 §9, difference 1), unless the toast has focus.
 - **Escape on the page:** Radix removes the newest toast, wherever focus is.
   Here only a focused toast closes (ADR-0034 §4).
-- **Focus in a modal:** Radix's focus trap keeps focus out of the toasts, F8
-  included, and `main` hides the list from assistive technology while a dialog
-  is open. Here the toasts are in the dialog and read with it. As on `main`,
-  Tab does not reach them.
+- **Focus in a modal:** Radix's focus trap keeps focus out of the toasts, and
+  `main` hides the list from assistive technology while a dialog is open.
+  Here the toasts are in the dialog and read with it. As on `main`, neither
+  Tab nor F8 reaches them.
 - **The list's order:** newest first in the DOM, in a plain column, so Tab
   meets the newest first without Radix's focus proxies. `main` renders oldest
   first in a reversed column. The proxies are not built.
@@ -117,3 +133,9 @@ These need browser calls `platform` does not have yet (#340):
   built.
 - No `data-state` or `data-swipe-direction`: nothing reads them.
 - No `duration`: no call site on `main` passes one.
+- **Window focus with no toast showing:** `main` does not hear it, so a pause
+  from a blur during the last toast's exit outlives the toast, and the next
+  toast never goes until focus enters and leaves the region. Here the window
+  focus resumes the timers.
+- **No time left:** a toast paused just as its time ran out has none left.
+  Radix then never starts its timer, so it stays. Here it goes at once.

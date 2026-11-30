@@ -5,6 +5,8 @@ mod board;
 mod tests;
 mod view;
 
+use std::time::Duration;
+
 use dioxus::prelude::*;
 
 use self::board::{Board, Kind};
@@ -28,24 +30,30 @@ static BOARD: GlobalSignal<Board> = Signal::global(Board::default);
 /// }
 /// ```
 pub fn success(message: impl Into<String>) {
-    BOARD.write().push(Kind::Success, message.into());
+    BOARD.write().push(Kind::Success, message.into(), now());
 }
 
 /// Says an action failed, such as reading a file. Bad input is not an action:
 /// it shows in the Tool's status slot (`docs/ux/README.md`). Call it from an
 /// event handler or a task: outside Dioxus's runtime it panics.
 pub fn error(message: impl Into<String>) {
-    BOARD.write().push(Kind::Error, message.into());
+    BOARD.write().push(Kind::Error, message.into(), now());
 }
 
 /// A modal is on screen: until it goes, or one opens over it, it hosts the
 /// list.
 pub(crate) fn modal_shown(modal: ModalId) {
-    BOARD.write().modal_shown(modal);
+    BOARD.write().modal_shown(modal, now());
 }
 
 /// A modal has closed, or was unmounted. One that never hosted changes
 /// nothing.
 pub(crate) fn modal_gone(modal: ModalId) {
-    BOARD.write().modal_gone(modal);
+    BOARD.write().modal_gone(modal, now());
+}
+
+/// A reading of the page's clock, which the board keeps time with. The host has
+/// no clock, so there every reading is zero, and a pause takes no time off.
+fn now() -> Duration {
+    platform::clock::now().unwrap_or_default()
 }

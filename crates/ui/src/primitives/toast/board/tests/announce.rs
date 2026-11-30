@@ -13,7 +13,7 @@ fn announced(board: &Board) -> Vec<String> {
 #[test]
 fn a_toast_is_announced_by_a_node_that_starts_empty_and_goes_after_a_second() {
     let mut board = Board::default();
-    board.push(Kind::Success, "Copied to clipboard".into());
+    board.push(Kind::Success, "Copied to clipboard".into(), MS(0));
     assert_eq!(announced(&board), [""]);
     let lasts = |board: &Board, what| delay(board, "Copied to clipboard", what);
     assert_eq!(lasts(&board, WaitFor::Speak), Some(MS(100)));
@@ -32,8 +32,8 @@ fn a_toast_is_announced_by_a_node_that_starts_empty_and_goes_after_a_second() {
 #[test]
 fn focus_does_not_hold_an_announcement_back() {
     let mut board = Board::default();
-    board.focus_changed(true);
-    board.push(Kind::Success, "one".into());
+    board.focus_changed(true, MS(0));
+    board.push(Kind::Success, "one".into(), MS(0));
     elapse(&mut board, "one", WaitFor::Speak);
     elapse(&mut board, "one", WaitFor::Silence);
     assert_eq!(announced(&board), Vec::<String>::new());
@@ -43,11 +43,11 @@ fn focus_does_not_hold_an_announcement_back() {
 fn a_toast_that_moves_before_it_is_announced_is_announced_in_the_new_host() {
     let (_, _, modal, _) = hosts();
     let mut board = Board::default();
-    board.push(Kind::Success, "one".into());
+    board.push(Kind::Success, "one".into(), MS(0));
     let in_page = wait(&board, "one", WaitFor::Speak).expect("waiting");
     let page_silence = wait(&board, "one", WaitFor::Silence).expect("live");
 
-    board.modal_shown(modal);
+    board.modal_shown(modal, MS(0));
     assert_eq!(announced(&board), [""]);
     let in_modal = wait(&board, "one", WaitFor::Speak).expect("still waiting");
     assert_ne!(
@@ -76,11 +76,11 @@ fn a_toast_that_moves_before_it_is_announced_is_announced_in_the_new_host() {
 fn a_toast_that_keeps_moving_before_it_is_announced_is_announced_once_they_stop() {
     let (_, _, modal, _) = hosts();
     let mut board = Board::default();
-    board.push(Kind::Success, "one".into());
+    board.push(Kind::Success, "one".into(), MS(0));
     let first_silence = wait(&board, "one", WaitFor::Silence).expect("live");
     for _ in 0..12 {
-        board.modal_shown(modal);
-        board.modal_gone(modal);
+        board.modal_shown(modal, MS(0));
+        board.modal_gone(modal, MS(0));
     }
     board.elapsed(first_silence);
     assert_eq!(announced(&board), [""], "a timer from the first host");
@@ -93,13 +93,13 @@ fn a_toast_that_keeps_moving_before_it_is_announced_is_announced_once_they_stop(
 fn a_toast_that_moves_after_it_is_announced_is_not_announced_again() {
     let (_, _, modal, _) = hosts();
     let mut board = Board::default();
-    board.push(Kind::Success, "one".into());
+    board.push(Kind::Success, "one".into(), MS(0));
     elapse(&mut board, "one", WaitFor::Speak);
 
-    board.modal_shown(modal);
+    board.modal_shown(modal, MS(0));
     assert_eq!(announced(&board), Vec::<String>::new());
     assert_eq!(wait(&board, "one", WaitFor::Speak), None);
     assert_eq!(wait(&board, "one", WaitFor::Silence), None);
-    board.modal_gone(modal);
+    board.modal_gone(modal, MS(0));
     assert_eq!(announced(&board), Vec::<String>::new());
 }
