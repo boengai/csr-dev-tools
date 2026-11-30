@@ -1,0 +1,17 @@
+//! The Bridge facades (ADR-0033 §2, ADR-0035 §8): one module per Engine
+//! bridge in `js/`. Tool and `ui` code calls these and never sees a
+//! `wasm-bindgen` or `js-sys` type.
+//!
+//! A bridge is a file of its own, loaded on first use. `platform` owns its
+//! URL, and the caller hands that URL to the facade.
+//!
+//! On the host target no bridge can load, so `ui` and Tools build and run
+//! native tests. Browser behaviour is for the Playwright suites, which reach a
+//! bridge through the first Tool that uses it.
+
+pub mod codemirror;
+mod error;
+#[cfg(target_arch = "wasm32")]
+mod loader;
+
+pub use error::BridgeError;

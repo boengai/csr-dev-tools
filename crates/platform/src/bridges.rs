@@ -11,3 +11,10 @@ pub static PROBE: Asset = asset!(
     "/assets/bridges/bridge-probe.js",
     AssetOptions::js().with_minify(false)
 );
+
+/// The `CodeMirror` bridge: the editor of the code field, with no language
+/// (ADR-0033 §3). `bridges::codemirror` is its facade.
+pub static CODEMIRROR: Asset = asset!(
+    "/assets/bridges/bridge-codemirror.js",
+    AssetOptions::js().with_minify(false)
+);
