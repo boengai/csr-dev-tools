@@ -83,6 +83,18 @@ fn every_key_is_its_variant_in_kebab_case() {
 
 #[test]
 fn the_module_and_entry_are_spelled_from_the_key() {
+    // Same length as the right names, so only the spelling can fail them.
+    for (module, entry) in [
+        ("hash_generator", "HashGeneratorEntrY"),
+        ("hash_generator", "HashGenerat0rEntry"),
+        ("hash_gen", "HashGeneratorEntry"),
+        ("hash_generatoR", "HashGeneratorEntry"),
+    ] {
+        assert!(
+            !names_match("HashGenerator", module, entry),
+            "{module} {entry}"
+        );
+    }
     assert!(names_match(
         "HashGenerator",
         "hash_generator",
@@ -132,7 +144,14 @@ fn the_entry_is_in_its_own_tool_crate() {
     assert!(!package_matches("HashGenerator", "hash-generator"));
     assert!(!package_matches("HashGenerator", "tool-hash-generator-2"));
     assert!(!package_matches("HashGenerator", "app"));
+    assert!(!package_matches("HashGenerator", "tool_hash-generator"));
+    assert!(!package_matches("HashGenerator", "tool-hash-gen"));
     assert!(package_matches("HashGenerator", "ui"));
+    assert!(!package_matches("HashGenerator", "ux"));
+    assert!(!package_matches("HashGenerator", "ai"));
+    assert!(!package_matches("HashGenerator", "uix"));
+    assert!(!package_matches("HashGenerator", "u"));
+    assert!(!package_matches("HashGenerator", ""));
 }
 
 /// The `compile_fail` doctest proves the layout assertion only if nothing but
