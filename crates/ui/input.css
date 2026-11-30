@@ -6,3 +6,14 @@
 @source '../**/*.rs';
 /* The must-fail fixtures hold class names on purpose. */
 @source not '../gates';
+
+/* The reduced-motion reset in src/index.css, the only mechanism (ADR-0034 §8),
+ * names no ::backdrop, and the modal frame fades one. */
+@media (prefers-reduced-motion: reduce) {
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
