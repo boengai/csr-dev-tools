@@ -58,6 +58,7 @@ A gate file decides what CI accepts:
 - `crates/gates/**`, with its fixtures;
 - the byte-ceiling file that `docs/perf/budgets.md` describes (`docs/perf/byte-ceilings.json`), the a11y baseline (`e2e/parity/a11y-baseline.json`, [#41](https://github.com/boengai/csr-dev-tools/issues/41)), the post-migration CSP (`docs/quality/post-migration-csp.txt`), the CSP fixture (`e2e/parity/csp.ts`) with its must-fail check (`e2e/parity/csp.spec.ts`), the tsconfig that hands it to every Dioxus spec (`e2e/tsconfig.dioxus.json`), the Dioxus Playwright config that holds both (`playwright.dioxus.config.ts`; a `port` PR changes only the spec filter, in its own file), what combines the spec filter's lines for it (`e2e/parity/dioxus-journeys.ts`), the early-fetch script (`scripts/dioxus/wasm-early-fetch.js`), whose hash is the one inline script the CSP allows, and the download test (`e2e/parity/wasm-downloads.spec.ts`);
 - `.github/workflows/**`, and the PR templates in `docs/quality/pr/`.
+- a patched third-party crate under `wasm/vendor/`, which the root `[patch.crates-io]` points at: every crate that takes it builds against that copy, not the checksummed one from crates.io. Today that is syntect (ADR-0035 → "Amendment, 2026-11-30: a patched third-party crate").
 
 A `port` or `shell` PR may add rows for its own Tool to the ceiling file, and a `bridge(<name>)` PR may add its `bridge:<name>` row. Any other change to a gate file, raising a ceiling included, is a `gates` PR. A `gates` PR changes only gate files, `docs/quality/**` and the ADR that records it (see "PR kinds").
 
@@ -258,6 +259,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   - **Duplicates:** `bans.multiple-versions = "deny"` over `app`'s tree, run with `--manifest-path crates/app/Cargo.toml`, because there they cost bytes. In each worker's tree they only warn.
   - **Which trees:** `app`'s and each worker's, never the untouched `wasm/` crates.
   - **Sources:** crates.io only. `unknown-git` and `unknown-registry` are denied.
+  - **A patched crate** is a path source, which cargo-deny lets through (`allow-wildcard-paths`), with no checksum. It lives under `wasm/vendor/`, a gate directory, beside a `PATCHED.md` that says what differs from the published crate and when to remove it. The workspace excludes it, so no gate lints or tests it: the member that relies on the patch carries the tests that cover it.
   - **Licences:** allowed are MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, CC0-1.0 and Unicode-3.0. Anything else, MPL-2.0 included, needs a per-crate exception with a reason.
   - **Advisories:** a vulnerability or an unsound crate fails. An unmaintained crate warns. An ignore entry is a `gates` PR with a reason.
 - **Unused dependencies:** cargo's `unused_dependencies` lint, plus `cargo shear --deny-warnings` over the gated packages, which also catches what the lint misses.

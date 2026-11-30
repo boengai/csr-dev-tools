@@ -546,6 +546,31 @@ stamper, `scripts/dioxus/stamp.ts`. What it does is listed in
 - **`_headers`** holds the post-migration CSP and the script's hash, and no
   other header yet. Cutover decides the rest.
 
+## Amendment, 2026-11-30: a patched third-party crate
+
+[Issue 360](https://github.com/boengai/csr-dev-tools/issues/360) ports the
+fix for [#350](https://github.com/boengai/csr-dev-tools/issues/350) from
+`main`. syntect 5.3.0, which Typst uses to highlight `raw` blocks, loops
+forever on some JavaScript code blocks. The fix is upstream
+(trishume/syntect#706) but in no release, so `main` vendors syntect with it
+backported, in `wasm/vendor/syntect`
+([#361](https://github.com/boengai/csr-dev-tools/pull/361)).
+
+- **Section 1:** the root `Cargo.toml` has a `[patch.crates-io]` table,
+  which cargo reads only there. It points syntect at `wasm/vendor/syntect`,
+  and the workspace `exclude`s that directory, so it is not a member and no
+  gate lints, formats or tests it.
+- **Where it lives:** `wasm/vendor/`, the path `main` uses, so a sync from
+  `main` meets the same files. Not under `crates/`, where jscpd and
+  Tailwind read every `.rs` file.
+- **It is a gate file** (`docs/quality/gates.md` → "Gate files"). It
+  replaces registry code that `Cargo.lock`'s checksum would otherwise pin,
+  so it changes with the patch, in a `gates` PR.
+- **Its tests** run from `logic-pdf`, the member that relies on it, which
+  takes syntect as a dev-dependency through `[workspace.dependencies]`.
+- **Remove both** once a syntect release contains #706 and `Cargo.lock`
+  takes it (`wasm/vendor/syntect/PATCHED.md`).
+
 ## Revisit when
 
 - A `ui` edit or a one-Tool edit is too slow on real Tools.

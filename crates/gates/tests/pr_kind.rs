@@ -196,6 +196,16 @@ fn gate_files_change_only_in_a_gates_pr() {
 }
 
 #[test]
+fn a_vendored_crate_changes_only_in_a_gates_pr() {
+    // It changes with the `[patch.crates-io]` entry that points at it.
+    let vendored = &["wasm/vendor/syntect/src/parsing/parser.rs"];
+    assert_eq!(rules("gates: patch syntect", vendored).unwrap(), NONE);
+    let mixing = vec!["gate-file-mixing"];
+    assert_eq!(rules("split(pdf): x", vendored).unwrap(), mixing);
+    assert_eq!(rules("logic(pdf): x", vendored).unwrap(), mixing);
+}
+
+#[test]
 fn docs_never_touch_code_or_the_lockfile() {
     assert_eq!(
         rules(
