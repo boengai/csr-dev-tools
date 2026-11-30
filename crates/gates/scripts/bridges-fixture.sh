@@ -118,15 +118,21 @@ cp -R "$root/$fixture/licensed" "$licensed"
 mv "$licensed/packages" "$licensed/node_modules"
 notes="$scratch/notes/bridge-notes.js"
 if build_and_pass "$licensed" "$scratch/notes"; then
-  # `licensed-types` is never loaded: the build and the check both follow each
-  # package.json, so neither may leave it out.
-  for expected in 'licensed@1.2.3' 'licensed-dep@2.0.0' 'licensed-peer@3.0.0' 'licensed-types@0.1.0' \
+  # `licensed-optional` is an optional dependency that is loaded, so the build
+  # writes its notice; the check does not ask for it.
+  for expected in 'licensed@1.2.3' 'licensed-dep@2.0.0' 'licensed-peer@3.0.0' 'licensed-optional@4.0.0' \
     'Fixture NOTICE of `licensed`.' 'src/* / and * / again.' "@license licensed's own header"; do
     if ! grep -qF -- "$expected" "$notes"; then
       echo "::error::the bridge build did not write into bridge-notes.js: $expected" >&2
       missing=1
     fi
   done
+  # `licensed-types` is an optional dependency that nothing loads, with no licence
+  # file, as a package for another platform may be. Neither side may ask for it.
+  if grep -qF -- 'licensed-types' "$notes"; then
+    echo "::error::the bridge build gave a notice to an optional dependency it did not load" >&2
+    missing=1
+  fi
   if [[ "$(head -n 1 "$notes")" != '/*!' ]]; then
     echo "::error::bridge-notes.js does not start with its notices" >&2
     missing=1
@@ -143,9 +149,8 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed@1.2.3`' \
     '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-dep@2.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-types@0.1.0`'
-  for unwanted in 'bridge-plain' 'licensed-absent' '[bridge-shipped]'; do
+    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`'
+  for unwanted in 'bridge-plain' 'licensed-absent' 'licensed-optional' 'licensed-types' '[bridge-shipped]'; do
     if grep -qF -- "$unwanted" <<<"$output"; then
       echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
       missing=1

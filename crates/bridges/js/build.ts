@@ -68,7 +68,11 @@ const installed = (from: string, name: string): string | undefined => {
   return dirname(from) === from ? undefined : installed(dirname(from), name)
 }
 
-/** The packages in the module graph, and all that they ask for, loaded or not. */
+/**
+ * The packages in the module graph, and all that each must have beside it,
+ * loaded or not. An optional dependency or peer counts only when it is in the
+ * graph: one that is not may be for another platform, with no licence file.
+ */
 const packagesOf = (moduleIds: Array<string>) => {
   const queue = moduleIds.flatMap((id) => /^[^\0]*\/node_modules\/(@[^/]+\/)?[^/]+(?=\/)/.exec(id)?.[0] ?? [])
   const found = new Set<string>()
@@ -77,15 +81,11 @@ const packagesOf = (moduleIds: Array<string>) => {
     found.add(dir)
     const { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta } = manifestOf(dir)
     const peers = Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional)
-    for (const name of Object.keys({ ...dependencies, ...optionalDependencies })) {
+    // A name in both lists is optional, as npm reads it.
+    const needed = Object.keys(dependencies ?? {}).filter((name) => !Object.hasOwn(optionalDependencies ?? {}, name))
+    for (const name of [...needed, ...peers]) {
       const next = installed(dir, name)
-      if (next !== undefined) queue.push(next)
-      // An optional dependency of another platform is not installed.
-      else if (!Object.hasOwn(optionalDependencies ?? {}, name)) throw new Error(`${dir}: ${name} is not installed`)
-    }
-    for (const name of peers) {
-      const next = installed(dir, name)
-      if (next === undefined) throw new Error(`${dir}: its peer ${name} is not installed`)
+      if (next === undefined) throw new Error(`${dir}: ${name} is not installed`)
       queue.push(next)
     }
   }

@@ -236,20 +236,18 @@ const licenceTexts = (dir) =>
     .map((name) => readFileSync(join(dir, name), 'utf8'))
 
 /**
- * What a package asks to have installed beside it, each with whether it must be.
- * An optional peer is the consumer's choice, so only an import of it counts.
+ * What a package must have installed beside it: its dependencies and peers, but
+ * the optional ones. Those may be for another platform, with no licence file,
+ * and a name listed as an optional dependency too is optional, as npm reads it.
  */
-const requirements = ({ dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta }) => {
-  const peers = Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional)
-  return [
-    ...[...Object.keys(dependencies ?? {}), ...peers].map((name) => [name, true]),
-    ...Object.keys(optionalDependencies ?? {}).map((name) => [name, false]),
-  ]
-}
+const requirements = ({ dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta }) => [
+  ...Object.keys(dependencies ?? {}).filter((name) => !Object.hasOwn(optionalDependencies ?? {}, name)),
+  ...Object.keys(peerDependencies ?? {}).filter((name) => !peerDependenciesMeta?.[name]?.optional),
+]
 
 /**
  * Every package a bridge may bundle, by `<name>@<version>`, with its licence
- * files' text: what its sources import, and all that those ask for. That is
+ * files' text: what its sources import, and all that those must have. That is
  * more than a build takes when it shakes a package out, never less. What cannot
  * be found is listed with no text.
  */
@@ -258,20 +256,19 @@ const bundledBy = ({ entry }) => {
   const packages = Object.fromEntries(untraced.map((specifier) => [specifier, []]))
   const seen = new Set()
   const root = realpathSync(packageDir)
-  const queue = names.map((name) => [root, name, true])
+  const queue = names.map((name) => [root, name])
   while (queue.length > 0) {
-    const [from, name, required] = queue.pop()
+    const [from, name] = queue.pop()
     const dir = installed(from, name)
     if (dir === undefined) {
-      // An optional dependency of another platform is not installed, and ships nothing.
-      if (required) packages[name] = []
+      packages[name] = []
       continue
     }
     if (seen.has(dir)) continue
     seen.add(dir)
     const manifest = readJson(join(dir, 'package.json'))
     packages[`${manifest.name}@${manifest.version}`] = licenceTexts(dir)
-    queue.push(...requirements(manifest).map(([next, must]) => [dir, next, must]))
+    queue.push(...requirements(manifest).map((next) => [dir, next]))
   }
   return packages
 }

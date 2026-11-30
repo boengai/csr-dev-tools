@@ -52,7 +52,8 @@ fn in_a_comment(text: &str) -> String {
     text.replace("\r\n", "\n")
         .replace('\r', "\n")
         .replace("*/", "* /")
-        .trim()
+        // As JavaScript's `trim` does, which takes a byte order mark off too.
+        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
         .to_owned()
 }
 

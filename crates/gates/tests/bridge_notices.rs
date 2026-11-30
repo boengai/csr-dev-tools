@@ -85,7 +85,9 @@ fn each_bundled_package_needs_its_name_and_every_licence_file() {
 #[test]
 fn a_notice_is_compared_as_a_comment_can_hold_it() {
     let mut facts = bundling();
-    facts["notices"]["probe"] = json!({ "left@1.0.0": ["\r\nsrc/*.js, then */\r\nend\r\n"] });
+    // JavaScript's `trim` takes a byte order mark off; Rust's does not.
+    facts["notices"]["probe"] =
+        json!({ "left@1.0.0": ["\u{feff}\r\nsrc/*.js, then */\r\nend\r\n"] });
     facts["outputs"]["bridge-probe.js"]["legalComments"] =
         json!(["!\nleft@1.0.0\n\nsrc/*.js, then * /\nend\n"]);
     assert_eq!(lacking(&facts).unwrap(), Vec::<String>::new());
@@ -93,7 +95,7 @@ fn a_notice_is_compared_as_a_comment_can_hold_it() {
 
 #[test]
 fn a_package_with_no_licence_text_cannot_be_carried() {
-    for texts in [json!([]), json!(["  \n"])] {
+    for texts in [json!([]), json!(["  \n"]), json!(["\u{feff}"])] {
         let mut facts = bundling();
         facts["notices"]["probe"]["bare@1.0.0"] = texts;
         assert_eq!(lacking(&facts).unwrap(), vec!["bare@1.0.0"]);
