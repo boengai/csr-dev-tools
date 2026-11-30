@@ -13,7 +13,8 @@ behaves in Chromium.
   giving their computation no way to toast.
 - A `div` with role `region`, named "Notifications (F8)", with
   `tabindex="-1"`. In it, the list, an `ol` with `tabindex="-1"`. Each toast
-  is an `li` with `tabindex="0"`: an icon, then its text, capitalised by CSS.
+  is an `li` with `tabindex="0"` (`-1` on its way out, so Tab cannot land on
+  a toast about to be removed): an icon, then its text, capitalised by CSS.
   The text is in that one node only.
 - The list sits at the top centre of the viewport. The newest toast is on top.
 - A success toast stays 1.5 s, and an error toast 3 s. Toasts stack, and
