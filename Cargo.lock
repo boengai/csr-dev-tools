@@ -1025,7 +1025,7 @@ dependencies = [
 name = "diff"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "logic-diff",
  "serde-wasm-bindgen",
  "wasm-bindgen",
 ]
@@ -2927,6 +2927,13 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "logic-diff"
+version = "0.0.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
