@@ -24,7 +24,7 @@ fn tool(key: &str, line: usize) -> (String, String) {
         format!(
             r#"{{"tool":"{key}","testMatch":["a.spec.ts"],"grep":{{"source":"A","flags":""}}}}"#
         ),
-        format!(r#"{{"tool":"{key}","line":{line},"alone":true}}"#),
+        format!(r#"{{"tool":"{key}","line":{line},"alone":true,"writtenOut":true}}"#),
     )
 }
 
@@ -69,7 +69,8 @@ fn a_filter_the_reader_cannot_read_fails() {
         r#"{"rows":[{"tool":1,"testMatch":[],"grep":null}],"entries":[],"outside":[]}"#,
         r#"{"rows":[{"tool":"a","testMatch":[1],"grep":null}],"entries":[],"outside":[]}"#,
         r#"{"rows":[{"tool":"a","testMatch":[],"grep":{"flags":""}}],"entries":[],"outside":[]}"#,
-        r#"{"rows":[],"entries":[{"tool":"a","alone":true}],"outside":[]}"#,
+        r#"{"rows":[],"entries":[{"tool":"a","alone":true,"writtenOut":true}],"outside":[]}"#,
+        r#"{"rows":[],"entries":[{"tool":"a","line":1,"alone":true}],"outside":[]}"#,
         r#"{"rows":[],"entries":[]}"#,
         r#"{"rows":[],"entries":[],"outside":["1"]}"#,
     ] {
@@ -130,10 +131,23 @@ fn each_entry_is_a_line_of_its_own() {
     );
 }
 
+/// A getter or a ternary could give the run another pattern than the one judged.
+#[test]
+fn each_row_is_written_out() {
+    let (row, entry) = tool("alpha", 3);
+    let entry = entry.replace(r#""writtenOut":true"#, r#""writtenOut":false"#);
+    assert_eq!(
+        report(&["alpha"], &printed(&[row], &[entry])),
+        vec![
+            "[spec-filter] e2e/parity/dioxus-filter.ts:3: alpha's row must be written out, as `{ grep, testMatch }` holding literals: what is worked out could differ between this check and the run",
+        ]
+    );
+}
+
 /// A spread, say, could hide a Tool's line from the rules above.
 #[test]
 fn only_a_tool_entry_may_be_in_the_object() {
-    let spread = r#"{"tool":null,"line":4,"alone":true}"#.to_owned();
+    let spread = r#"{"tool":null,"line":4,"alone":true,"writtenOut":false}"#.to_owned();
     assert_eq!(
         report(&[], &printed(&[], &[spread])),
         vec![

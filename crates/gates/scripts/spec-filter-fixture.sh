@@ -75,6 +75,13 @@ other='only `import type` lines and the `export const JOURNEYS` object may be in
 expect_failure rewritten.ts 6 \
   "$at:3: $other" "$at:8: $other" "$at:9: $other" \
   "$at:10: $other" "$at:11: $other" "$at:12: $other"
+# Five rows that work their value out, and three of their Tools are not ported.
+computed='row must be written out'
+expect_failure computed.ts 8 \
+  "$at:5: text-case-converter's $computed" "$at:6: word-counter's $computed" \
+  "$at:7: x-spread's $computed" "$at:8: y-called's $computed" "$at:9: z-twice's $computed" \
+  'x-spread: has a line in the Dioxus spec filter' 'y-called: has a line in the Dioxus spec filter' \
+  'z-twice: has a line in the Dioxus spec filter'
 expect_failure bad-rows.ts 5 \
   'text-case-converter: persistence.spec.ts is not a spec file in e2e/' \
   'text-case-converter: tex-tools.spec.ts is not a spec file in e2e/' \

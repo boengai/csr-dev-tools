@@ -236,12 +236,13 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   - a Tool with two lines, and lines not sorted by key;
   - an entry that is not one line of its own, its comma and any comments after it aside;
   - anything else in the object, such as a spread or a computed key, and a `JOURNEYS` that is not an object literal or that holds other Tools than the object's lines;
+  - a row that is not written out: `{ grep, testMatch }`, neither twice, each a literal or an array of literals. What is worked out (a ternary, a getter, a spread) could be one thing under the check and another in the run;
   - any other code in the file: only `import type` lines and the `export const JOURNEYS` object may be in it, with no second declarator. So nothing can replace or change a row after its line, not even in some runs only;
   - a line with no `testMatch` file, or with one that is not a spec file the `journeys` project runs (a misspelt name, a glob, `persistence.spec.ts`, or a file under `parity/` or `perf/`);
   - a line whose `grep` is not a `RegExp`, or has flags, which combining would drop;
   - a `grep` with a backreference (`\1` to `\9`, or `\k`), which can point at another line's group once the lines are combined.
 - **Its must-fail fixtures** (`spec-filter-fixture.sh`, over `crates/gates/fixtures/spec-filter`) run the real reader. A clean filter must pass, and each other one must fail with exactly its findings. Then Playwright lists what the combined filter selects from a fixture suite (`combined/`), which must be each line's tests in its own files and no others, in `journeys` and `phone-journeys`. Last, the combined `grep` must match a nested file's title with each path separator, since a listing shows only the host's.
-- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or only and all of its Tool's tests, in its files. A pattern that matches no title passes. So does one that matches the file's own path, which then picks every test in that file. Nor is code inside a row judged, such as a getter.
+- **Not checked,** so the reviewer's to catch: that a line's `grep` picks any test, or only and all of its Tool's tests, in its files. A pattern that matches no title passes. So does one that matches the file's own path, which then picks every test in that file.
 
 ## Dependencies
 

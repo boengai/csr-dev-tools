@@ -45,6 +45,8 @@ pub struct Entry {
     pub line: usize,
     /// Whether its line holds this entry, whole, and no other code.
     pub alone: bool,
+    /// Whether its row is `{ grep, testMatch }` holding literals alone.
+    pub written_out: bool,
 }
 
 /// Reads the filter as `scripts/spec-filter.mjs` prints it.
@@ -111,8 +113,17 @@ fn entry(value: &Value) -> Result<Entry, String> {
         tool => Some(string(tool, "an entry's Tool")?),
     };
     let line = line_number(&value["line"])?;
-    let alone = value["alone"].as_bool().ok_or("an entry has no `alone`")?;
-    Ok(Entry { tool, line, alone })
+    let flag = |name: &str| {
+        value[name]
+            .as_bool()
+            .ok_or_else(|| format!("an entry has no `{name}`"))
+    };
+    Ok(Entry {
+        tool,
+        line,
+        alone: flag("alone")?,
+        written_out: flag("writtenOut")?,
+    })
 }
 
 /// The filter has a line for exactly the ported Tools, so none skips parity;
@@ -161,6 +172,12 @@ fn check_entries(entries: &[Entry]) -> Vec<Finding> {
         };
         if !entry.alone {
             let message = format!("{tool}'s entry must be one line, holding nothing else");
+            report(entry.line, message);
+        }
+        if !entry.written_out {
+            let message = format!(
+                "{tool}'s row must be written out, as `{{ grep, testMatch }}` holding literals: what is worked out could differ between this check and the run"
+            );
             report(entry.line, message);
         }
         if !seen.insert(tool) {

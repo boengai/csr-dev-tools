@@ -6,7 +6,7 @@
 //   expression means.
 // - `entries`: what the JOURNEYS object literal holds, from Vite's own parser,
 //   with each one's line. Evaluating the object loses a key written twice, and
-//   says nothing of lines.
+//   says nothing of lines. It also says whether each one's row is written out.
 // - `outside`: the line of each piece of other code in the file.
 // Usage: node crates/gates/scripts/spec-filter.mjs <filter.ts> > spec-filter.json
 import { readFileSync } from 'node:fs'
@@ -35,11 +35,26 @@ if (journeys?.type !== 'ObjectExpression') {
   throw new Error(`${filter}: JOURNEYS must be exported as an object literal, so that its lines can be read`)
 }
 
-/** The Tool a property names, or null for a spread, a computed key, a shorthand or a method. */
-const toolOf = (property) => {
+/** The key a property names, or null for a spread, a computed key, a shorthand, a getter or a method. */
+const keyOf = (property) => {
   if (property.type !== 'Property' || property.computed || property.shorthand || property.method) return null
   if (property.kind !== 'init') return null
   return property.key.type === 'Identifier' ? property.key.name : String(property.key.value)
+}
+
+const isData = (value) =>
+  value.type === 'ArrayExpression' ? value.elements.every((item) => item?.type === 'Literal') : value.type === 'Literal'
+
+/**
+ * Whether a row is data alone: an object of `grep` and `testMatch`, neither
+ * twice, each a literal or an array of literals. What is worked out could be one
+ * thing here and another in Playwright's run.
+ */
+const isWrittenOut = (row) => {
+  if (row.type !== 'ObjectExpression') return false
+  const keys = row.properties.map(keyOf)
+  if (new Set(keys).size !== keys.length) return false
+  return row.properties.every((field, index) => ['grep', 'testMatch'].includes(keys[index]) && isData(field.value))
 }
 
 const lineOf = (node) => code.slice(0, node.start).split('\n').length
@@ -66,7 +81,8 @@ const entries = journeys.properties.map((property) => {
   const text = lines[line - 1].trim()
   // Alone: the line is the entry, with at most its comma and comments after it.
   const alone = text.startsWith(written) && TRAILING.test(text.slice(written.length))
-  return { alone, line, tool: toolOf(property) }
+  const tool = keyOf(property)
+  return { alone, line, tool, writtenOut: tool !== null && isWrittenOut(property.value) }
 })
 
 const { JOURNEYS } = await import(pathToFileURL(path).href)
