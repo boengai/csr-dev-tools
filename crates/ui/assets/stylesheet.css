@@ -937,6 +937,11 @@
     transition-duration: .2s;
   }
 
+  .duration-300 {
+    --tw-duration: .3s;
+    transition-duration: .3s;
+  }
+
   .duration-\[150ms\,150ms\,150ms\,300ms\,150ms\,150ms\] {
     --tw-duration: .15s,.15s,.15s,.3s,.15s,.15s;
     transition-duration: .15s, .15s, .15s, .3s, .15s, .15s;
@@ -950,6 +955,11 @@
   .ease-\[cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.4\,0\,0\.2\,1\)\,cubic-bezier\(0\.25\,0\.1\,0\.35\,1\)\,ease-out\,ease-out\] {
     --tw-ease: cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1),cubic-bezier(.25,.1,.35,1),ease-out,ease-out;
     transition-timing-function: cubic-bezier(.4, 0, .2, 1), cubic-bezier(.4, 0, .2, 1), cubic-bezier(.4, 0, .2, 1), cubic-bezier(.25, .1, .35, 1), ease-out, ease-out;
+  }
+
+  .ease-\[cubic-bezier\(0\.4\,0\,0\.2\,1\)\] {
+    --tw-ease: cubic-bezier(.4,0,.2,1);
+    transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   }
 
   .ease-\[ease-in-out\] {
@@ -1114,6 +1124,10 @@
       color: var(--color-white);
     }
 
+    .hover\:opacity-80:hover {
+      opacity: .8;
+    }
+
     .hover\:shadow-\[0_10px_15px_-3px_rgb\(0_0_0\/0\.1\)\,0_4px_6px_-2px_rgb\(0_0_0\/0\.05\)\]:hover {
       --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, #0000001a), 0 4px 6px -2px var(--tw-shadow-color, #0000000d);
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -1230,6 +1244,18 @@
     .starting\:-translate-y-5 {
       --tw-translate-y: calc(var(--spacing) * -5);
       translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
+
+    .starting\:translate-y-\[10px\] {
+      --tw-translate-y: 10px;
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
+
+    .starting\:scale-95 {
+      --tw-scale-x: 95%;
+      --tw-scale-y: 95%;
+      --tw-scale-z: 95%;
+      scale: var(--tw-scale-x) var(--tw-scale-y);
     }
 
     .starting\:opacity-0 {
