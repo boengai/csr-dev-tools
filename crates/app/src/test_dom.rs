@@ -8,6 +8,9 @@ use dioxus::core::{
     AttributeValue, ElementId, Template, TemplateAttribute, TemplateNode, WriteMutations,
 };
 
+pub(crate) mod click;
+mod query;
+
 /// The node `ElementId(0)` names: the element the app mounts into.
 pub(crate) const ROOT: usize = 0;
 
@@ -40,52 +43,6 @@ impl Dom {
         let root = dom.add(Kind::Element("div"));
         dom.ids.insert(0, root);
         dom
-    }
-
-    /// The elements under `node`, in order, as `Element.children` lists
-    /// them: no text, and no placeholder, which dioxus-web draws as a comment.
-    pub(crate) fn elements(&self, node: usize) -> Vec<usize> {
-        self.nodes[node]
-            .children
-            .iter()
-            .copied()
-            .filter(|&child| matches!(self.nodes[child].kind, Kind::Element(_)))
-            .collect()
-    }
-
-    /// `tag#id`, or `tag[role=…]` for an element with a role and no id, or
-    /// `#text` and `#comment`.
-    pub(crate) fn describe(&self, node: usize) -> String {
-        match &self.nodes[node].kind {
-            Kind::Element(tag) => {
-                match (self.attribute(node, "id"), self.attribute(node, "role")) {
-                    (Some(id), _) => format!("{tag}#{id}"),
-                    (None, Some(role)) => format!("{tag}[role={role}]"),
-                    (None, None) => (*tag).to_owned(),
-                }
-            }
-            Kind::Text(_) => "#text".to_owned(),
-            Kind::Placeholder => "#comment".to_owned(),
-        }
-    }
-
-    pub(crate) fn attribute(&self, node: usize, name: &str) -> Option<&str> {
-        self.nodes[node]
-            .attributes
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| value.as_str())
-    }
-
-    /// How many text nodes under `node`, itself included, hold exactly
-    /// `text`.
-    pub(crate) fn count_text(&self, node: usize, text: &str) -> usize {
-        let own = usize::from(matches!(&self.nodes[node].kind, Kind::Text(value) if value == text));
-        own + self.nodes[node]
-            .children
-            .iter()
-            .map(|&child| self.count_text(child, text))
-            .sum::<usize>()
     }
 
     fn add(&mut self, kind: Kind) -> usize {
