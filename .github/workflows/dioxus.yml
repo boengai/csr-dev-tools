@@ -194,6 +194,15 @@ jobs:
       - name: Dioxus build script fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/build-dioxus-fixture.sh
+      # The CSP run's server takes the stamper's _headers only as the policy plus
+      # the committed script's hash, and the byte check counts the modules a
+      # stamped page fetches early.
+      - name: CSP server fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/serve-dioxus-fixture.sh
+      - name: Byte scanner fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/measure-bytes-fixture.sh
 
       # The registry is generated from tool-routes.ts (ADR-0035 §6), and the
       # checked-in file must be what the generator writes now.
@@ -296,7 +305,8 @@ jobs:
             GATES_BYTES_JUMP_ACCEPTED="$accepted" cargo test -p gates --test bytes -- --ignored --exact byte_check --nocapture
 
       # Every test the Dioxus project runs gets the CSP fixture
-      # (e2e/parity/csp.ts); its must-fail check runs here too.
+      # (e2e/parity/csp.ts); its must-fail check runs here too, and so does the
+      # two-engine download test (e2e/parity/wasm-downloads.spec.ts).
       - name: CSP run
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
