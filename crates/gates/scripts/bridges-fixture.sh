@@ -5,8 +5,9 @@
 # fail on an output that does not parse, and on one that is not there. It must
 # pass on what the real build (crates/bridges/js/build.ts) writes for two
 # bridges that each import a stylesheet. For bridges that bundle packages, it
-# must pass what the build writes, with each package's notice in it, and fail
-# the same files without it.
+# must pass what the build writes, a licences file beside each module that names
+# it, and fail it without the banner, without a package's section, or without
+# the file.
 # Usage: crates/gates/scripts/bridges-fixture.sh
 set -uo pipefail
 
@@ -49,6 +50,8 @@ expect_failure "$fixture/shipped" "$fixture/js" "$fixture/out" \
   '[bridge-files] undeclared-chunk.js: was emitted' \
   '[bridge-shipped] assets/bridge-clean-dxh03.js: does not hold the bytes' \
   '[bridge-licence] bridge-bad.js: bundles `declared`, which has no licence or notice text' \
+  '[bridge-licence] bridge-bad.js: has no banner naming its licences file' \
+  '[bridge-licence] bridge-bad.LICENSES.txt: was not emitted' \
   '[bridge-shipped] assets/bridge-by-hand-dxh04.js: is named as a bridge' \
   '[bridge-shipped] assets/bridge-linked-dxh05.js: is named as a bridge' \
   '[bridge-source] src/linked: is a symlink' \
@@ -80,14 +83,30 @@ expect_failure "$fixture/shipped" "$fixture/js" "$scratch/broken" "bridge-bad.js
 expect_failure "$fixture/shipped" "$fixture/js" "$scratch/no-such-directory" "no-such-directory"
 
 # ship <outputs> <dist>: dx's part, stood in for. It ships each output unchanged
-# under a hashed name.
+# under a hashed name, but a licences file under its own, as `platform`'s
+# asset!() has it.
 ship() {
   local file name
   rm -rf "$2"
   mkdir -p "$2/assets"
   for file in "$1"/*; do
     name=${file##*/}
-    cp "$file" "$2/assets/${name%.*}-dxh01.${name##*.}"
+    if [[ "$name" == *.LICENSES.txt ]]; then
+      cp "$file" "$2/assets/$name"
+    else
+      cp "$file" "$2/assets/${name%.*}-dxh01.${name##*.}"
+    fi
+  done
+}
+
+# expect_absent <line it must not print>...: over the last expected failure.
+expect_absent() {
+  local unwanted
+  for unwanted in "$@"; do
+    if grep -qF -- "$unwanted" <<<"$output"; then
+      echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
+      missing=1
+    fi
   done
 }
 
@@ -107,6 +126,18 @@ build_and_pass() {
   fi
 }
 
+# expect_build_failure <line it must print>: the real build over $licensed.
+expect_build_failure() {
+  if output=$(cd "$root" && node crates/bridges/js/build.ts "$licensed" "$scratch/unlicensed" 2>&1); then
+    echo "::error::the bridge build passed; it should fail with: $1" >&2
+    missing=1
+  elif ! grep -qF -- "$1" <<<"$output"; then
+    echo "$output"
+    echo "::error::the bridge build failed for some other reason than: $1" >&2
+    missing=1
+  fi
+}
+
 # Each bridge's stylesheet is named for its bridge.
 styled="$fixture/styled"
 build_and_pass "$styled" "$scratch/styled"
@@ -117,62 +148,96 @@ licensed="$scratch/licensed"
 cp -R "$root/$fixture/licensed" "$licensed"
 mv "$licensed/packages" "$licensed/node_modules"
 notes="$scratch/notes/bridge-notes.js"
+licences="$scratch/notes/bridge-notes.LICENSES.txt"
+# `licensed-dep@2.0.0` and so on: what the check asks for.
+asked_for=(licensed@1.2.3 licensed-dep@2.0.0 licensed-peer@3.0.0 licensed-unloaded@5.0.0 licensed-unloaded-peer@6.0.0)
+
+# expect_in <file> <line it must hold>...
+expect_in() {
+  local file="$1" expected
+  shift
+  for expected in "$@"; do
+    if ! grep -qF -- "$expected" "$file"; then
+      echo "::error::the bridge build did not write into ${file##*/}: $expected" >&2
+      missing=1
+    fi
+  done
+}
+
 if build_and_pass "$licensed" "$scratch/notes"; then
   # `licensed-optional` is an optional dependency that is loaded, so the build
-  # writes its notice; the check does not ask for it.
-  # No module loads `licensed-unloaded` or its peer, so only following each
-  # package.json finds them.
-  for expected in 'licensed@1.2.3' 'licensed-dep@2.0.0' 'licensed-peer@3.0.0' 'licensed-optional@4.0.0' \
-    'licensed-unloaded@5.0.0' 'licensed-unloaded-peer@6.0.0' \
-    'Fixture NOTICE of `licensed`.' 'src/* / and * / again.' "@license licensed's own header"; do
-    if ! grep -qF -- "$expected" "$notes"; then
-      echo "::error::the bridge build did not write into bridge-notes.js: $expected" >&2
-      missing=1
-    fi
-  done
+  # lists it; the check does not ask for it. No module loads `licensed-unloaded`
+  # or its peer, so only following each package.json finds them.
+  expect_in "$licences" "${asked_for[@]}" 'licensed-optional@4.0.0' \
+    'Licence: (MIT OR Apache-2.0)' 'Licence: ISC' 'Licence: 0BSD' 'Licence: BSD-3-Clause' \
+    'Fixture NOTICE of `licensed`.' 'src/*/ and */ again.'
+  expect_in "$notes" "@license licensed's own header"
+  # The module names the file and holds none of its texts.
+  if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
+    echo "::error::bridge-notes.js does not start with its banner" >&2
+    missing=1
+  fi
+  if grep -qF -- 'Fixture ' "$notes"; then
+    echo "::error::the bridge build wrote a licence text into bridge-notes.js" >&2
+    missing=1
+  fi
   # `licensed-types` is an optional dependency that nothing loads, with no licence
   # file, as a package for another platform may be. Neither side may ask for it.
-  if grep -qF -- 'licensed-types' "$notes"; then
-    echo "::error::the bridge build gave a notice to an optional dependency it did not load" >&2
+  if grep -qF -- 'licensed-types' "$notes" "$licences"; then
+    echo "::error::the bridge build listed an optional dependency it did not load" >&2
     missing=1
   fi
-  if [[ "$(head -n 1 "$notes")" != '/*!' ]]; then
-    echo "::error::bridge-notes.js does not start with its notices" >&2
+  if grep -qF -- '/*!' "$scratch/notes/bridge-plain.js" || [[ -e "$scratch/notes/bridge-plain.LICENSES.txt" ]]; then
+    echo "::error::bridge-plain.js bundles no package, and was given a banner or a licences file" >&2
     missing=1
   fi
-  if grep -qF -- '/*!' "$scratch/notes/bridge-plain.js"; then
-    echo "::error::bridge-plain.js bundles no package, and was given a notice" >&2
-    missing=1
-  fi
-  # The same module without the comment at its head, as the build wrote it
-  # before it carried notices. It ships as it is, so only the notices are wrong.
-  sed '1,/^\*\/$/d' "$notes" >"$scratch/stripped.js"
-  cp "$scratch/stripped.js" "$notes"
+  # A second build empties what the first wrote, the licences file included.
+  build_and_pass "$licensed" "$scratch/notes"
+  cp "$notes" "$scratch/notes.js"
+  cp "$licences" "$scratch/notes.LICENSES.txt"
+
+  # The module without its banner. It ships as it is, so only that is wrong.
+  sed '1d' "$scratch/notes.js" >"$notes"
   ship "$scratch/notes" "$scratch/dist"
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed@1.2.3`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-dep@2.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-peer@3.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-unloaded@5.0.0`' \
-    '[bridge-licence] bridge-notes.js: does not carry the notice of `licensed-unloaded-peer@6.0.0`'
-  for unwanted in 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-optional' 'licensed-types' '[bridge-shipped]'; do
-    if grep -qF -- "$unwanted" <<<"$output"; then
-      echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
-      missing=1
-    fi
+    '[bridge-licence] bridge-notes.js: has no banner naming its licences file'
+  expect_absent 'does not cover' 'bridge-plain' '[bridge-shipped]'
+  cp "$scratch/notes.js" "$notes"
+
+  # A licences file with no section: each package the check asks for is
+  # reported, and no other.
+  sed -n '1p' "$scratch/notes.LICENSES.txt" >"$licences"
+  ship "$scratch/notes" "$scratch/dist"
+  uncovered=()
+  for package in "${asked_for[@]}"; do
+    uncovered+=("[bridge-licence] bridge-notes.LICENSES.txt: does not cover \`$package\`")
   done
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" "${uncovered[@]}"
+  expect_absent 'bridge-plain' 'licensed-absent' 'licensed-decoy' 'licensed-optional' 'licensed-types' \
+    'has no banner' '[bridge-shipped]'
+  cp "$scratch/notes.LICENSES.txt" "$licences"
+
+  # Beside the module, but not in the Dioxus build.
+  ship "$scratch/notes" "$scratch/dist"
+  rm "$scratch/dist/assets/bridge-notes.LICENSES.txt"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-shipped] bridge-notes.LICENSES.txt: is not in the Dioxus build'
+  expect_absent '[bridge-licence]'
+
+  # A package that names no licence cannot be listed under one.
+  ship "$scratch/notes" "$scratch/dist"
+  cp "$licensed/node_modules/licensed-peer/package.json" "$scratch/peer.json"
+  sed 's/, "license": "ISC"//' "$scratch/peer.json" >"$licensed/node_modules/licensed-peer/package.json"
+  expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
+    '[bridge-licence] bridge-notes.js: bundles `licensed-peer@3.0.0`, whose package.json names no `license`'
+  expect_build_failure 'licensed-peer@3.0.0 names no license in its package.json'
+  cp "$scratch/peer.json" "$licensed/node_modules/licensed-peer/package.json"
+
   # A package with no licence file has no notice to carry.
   rm "$licensed/node_modules/licensed-dep/LICENSE.md"
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-licence] bridge-notes.js: bundles `licensed-dep@2.0.0`, which has no licence or notice text'
-  if output=$(cd "$root" && node crates/bridges/js/build.ts "$licensed" "$scratch/unlicensed" 2>&1); then
-    echo "::error::the bridge build bundled a package with no licence file" >&2
-    missing=1
-  elif ! grep -qF -- 'licensed-dep@2.0.0 holds no licence or notice file' <<<"$output"; then
-    echo "$output"
-    echo "::error::the bridge build failed on a package with no licence file for some other reason" >&2
-    missing=1
-  fi
+  expect_build_failure 'licensed-dep@2.0.0 holds no licence or notice file'
 fi
 
 # The build empties its output directory, so it must refuse one that holds

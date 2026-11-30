@@ -662,10 +662,13 @@ rule that judges what it writes cannot either of them land first.
   bridge PR, so the reader works out each bridge's packages itself. The two
   walks follow the same rule over `package.json`, and each is run by the
   must-fail fixtures.
-- **Two ceilings rose** for the notices: `bridge:codemirror` from 105,472
-  to 106,496, and `bridge:dompurify` from 10,240 to 17,408. The second is a
-  planned jump of about 72%, over the 2% rule, which only the maintainer's
-  `bytes-jump-accepted` label lets through.
+- **The rule reads the licences file, and no ceiling moved.** It wants the
+  module's banner to name the file, a section for every package the reader
+  finds, and the file in the Dioxus build under that name. An earlier
+  version of this PR wrote the texts into each module, which raised two
+  ceilings and needed the maintainer's `bytes-jump-accepted` label. The
+  maintainer chose the file beside the module instead. The byte check does
+  not count it.
 
 ## Revisit when
 

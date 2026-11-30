@@ -1,4 +1,4 @@
 {
-  "notes": { "entry": "src/notes.ts", "files": ["bridge-notes.js"] },
+  "notes": { "entry": "src/notes.ts", "files": ["bridge-notes.js", "bridge-notes.LICENSES.txt"] },
   "plain": { "entry": "src/plain.ts", "files": ["bridge-plain.js"] }
 }

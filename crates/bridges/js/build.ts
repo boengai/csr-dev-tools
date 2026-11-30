@@ -3,9 +3,11 @@
 // not committed. One Vite library build per bridge, so no two can share a
 // chunk. The build tooling comes from the repository's root package.json;
 // package.json here lists only what a bridge ships.
-// Each module starts with a comment that holds the licence and notice files of
-// the packages it bundles, since MIT and Apache-2.0 ask for them in every copy.
-// The legal comments in those packages' own code are kept too.
+// A module that bundles packages gets a licences file beside it,
+// bridge-<name>.LICENSES.txt, with each package's name, version, licence id and
+// licence and notice files, since MIT and Apache-2.0 ask for them with every
+// copy. The module starts with a comment that names that file, and keeps the
+// legal comments in the packages' own code.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
@@ -18,6 +20,7 @@ import { build, type Plugin } from 'vite'
 type Bridges = Record<string, { entry: string }>
 type Manifest = {
   dependencies?: Record<string, string>
+  license?: unknown
   name: string
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
@@ -51,7 +54,8 @@ const refusal = () => {
   const holdsOther =
     existsSync(out) &&
     readdirSync(out, { withFileTypes: true }).some(
-      (entry) => !entry.isFile() || !/^bridge-[a-z0-9.-]+\.(js|mjs|css|wasm)$/.test(entry.name),
+      (entry) =>
+        !entry.isFile() || !/^bridge-([a-z0-9.-]+\.(js|mjs|css|wasm)|[a-z0-9-]+\.LICENSES\.txt)$/.test(entry.name),
     )
   return holdsOther ? 'it holds more than bridge outputs' : undefined
 }
@@ -92,42 +96,50 @@ const packagesOf = (moduleIds: Array<string>) => {
   return [...found]
 }
 
-/** A package's licence and notice files, as a comment can hold them. */
-const noticeOf = (dir: string) => {
-  const { name, version } = manifestOf(dir)
+/** The line that opens and closes a section's heading in a licences file. */
+const DIVIDER = '='.repeat(80)
+
+/** A package's section of a licences file. */
+const sectionOf = (dir: string) => {
+  const { license, name, version } = manifestOf(dir)
+  const label = `${name}@${version}`
+  if (typeof license !== 'string' || license === '') {
+    throw new Error(`bridge notices: ${label} names no license in its package.json`)
+  }
   const texts = readdirSync(dir)
     .filter((file) => /^(licen[cs]e|copying|notice)([-.].*)?$/i.test(file) && !/\.([cm]?[jt]s|json)$/i.test(file))
     .filter((file) => statSync(join(dir, file)).isFile())
     .sort()
-    // `*/` would end the comment.
-    .map((file) => readFileSync(join(dir, file), 'utf8').replace(/\r\n?/g, '\n').replaceAll('*/', '* /').trim())
+    .map((file) => readFileSync(join(dir, file), 'utf8').replace(/\r\n?/g, '\n').trim())
   if (texts.length === 0 || texts.includes('')) {
-    throw new Error(`bridge notices: ${name}@${version} holds no licence or notice file with text in it`)
+    throw new Error(`bridge notices: ${label} holds no licence or notice file with text in it`)
   }
-  return { label: `${name}@${version}`, text: texts.join('\n\n') }
+  return { label, text: `${DIVIDER}\n${label}\nLicence: ${license}\n${DIVIDER}\n\n${texts.join('\n\n')}\n` }
 }
 
-/** The comment for `dirs`' packages: each text once, under all that share it. */
-const noticeComment = (dirs: Array<string>) => {
-  const labelsByText = new Map<string, Set<string>>()
-  for (const { label, text } of dirs.map(noticeOf).sort((a, b) => (a.label < b.label ? -1 : 1))) {
-    labelsByText.set(text, (labelsByText.get(text) ?? new Set()).add(label))
-  }
-  if (labelsByText.size === 0) return ''
-  const groups = [...labelsByText].map(([text, labels]) => `${[...labels].join(', ')}\n\n${text}`)
-  return `/*!\nThird-party notices: this file bundles these packages.\n\n${groups.join('\n\n----\n\n')}\n*/\n`
+/** The licences file of `module`: one section for each of `dirs`' packages, by name. */
+const licencesFile = (module: string, dirs: Array<string>) => {
+  // A package installed twice, for two sets of peers, is listed once.
+  const sections = new Map(dirs.map(sectionOf).map(({ label, text }) => [label, text]))
+  const sorted = [...sections].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, text]) => text)
+  return [`Licences of the packages that ${module} bundles.\n`, ...sorted].join('\n')
 }
 
 /**
- * Heads each module with its notices. It writes them into the finished chunk,
- * so no minifier or comment option can take them out.
+ * Writes the licences file of a bridge that bundles packages, and heads its
+ * module with a comment that names it. The comment goes into the finished
+ * chunk, so no minifier or comment option can take it out.
  */
-const notices = (): Plugin => ({
+const notices = (name: string): Plugin => ({
   generateBundle(_options, bundle) {
-    const comment = noticeComment(packagesOf([...this.getModuleIds()]))
+    const dirs = packagesOf([...this.getModuleIds()])
+    if (dirs.length === 0) return
+    const module = `bridge-${name}.js`
+    const fileName = `bridge-${name}.LICENSES.txt`
     for (const file of Object.values(bundle)) {
-      if (file.type === 'chunk') file.code = comment + file.code
+      if (file.type === 'chunk') file.code = `/*! Licences: ${fileName} */\n${file.code}`
     }
+    this.emitFile({ fileName, source: licencesFile(module, dirs), type: 'asset' })
   },
   name: 'bridge-notices',
 })
@@ -152,7 +164,7 @@ for (const [name, { entry }] of Object.entries(bridges)) {
     },
     configFile: false,
     logLevel: 'warn',
-    plugins: [notices()],
+    plugins: [notices(name)],
     publicDir: false,
     root,
   })

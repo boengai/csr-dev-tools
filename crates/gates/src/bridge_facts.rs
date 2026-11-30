@@ -41,12 +41,22 @@ pub struct Output {
     /// Each comment a minifier must keep (`/*! … */`), without its
     /// delimiters. Empty for a file that is not parsed.
     pub legal_comments: Vec<String>,
+    /// The content of a licences file. No other file's is read.
+    pub text: Option<String>,
 }
 
-/// The packages a bridge bundles, each by `<name>@<version>` with the text of
-/// every licence and notice file it holds. A package whose files could not be
-/// read has no text.
-pub type Packages = BTreeMap<String, Vec<String>>;
+/// A package a bridge bundles, as the reader found it.
+#[derive(Debug)]
+pub struct Bundled {
+    /// The licence id its `package.json` names.
+    pub licence: Option<String>,
+    /// The text of every licence and notice file it holds. A package whose
+    /// files could not be read has none.
+    pub texts: Vec<String>,
+}
+
+/// The packages a bridge bundles, each by `<name>@<version>`.
+pub type Packages = BTreeMap<String, Bundled>;
 
 #[derive(Debug)]
 pub struct Facts {
@@ -80,7 +90,7 @@ impl Facts {
             symlinks: strings(part("symlinks")?, "symlinks")?,
             outputs: map(part("outputs")?, "outputs", output)?,
             notices: map(part("notices")?, "notices", |at, value| {
-                map(value, at, |package, texts| strings(texts, package))
+                map(value, at, bundled)
             })?,
             shipped: map(part("shipped")?, "shipped", |at, value| string(value, at))?,
         })
@@ -132,6 +142,20 @@ fn declared(name: &str, value: &Value) -> Result<Declared, String> {
     })
 }
 
+fn bundled(package: &str, value: &Value) -> Result<Bundled, String> {
+    let mut licence = None;
+    let mut texts = None;
+    for (key, value) in object(value, package)? {
+        match key.as_str() {
+            "licence" => licence = Some(string(value, package)?),
+            "texts" => texts = Some(strings(value, package)?),
+            other => return Err(format!("{package} holds an unknown `{other}`")),
+        }
+    }
+    let texts = texts.ok_or_else(|| format!("{package} has no `texts`"))?;
+    Ok(Bundled { licence, texts })
+}
+
 /// `fields`' lists, each empty when absent. `others` are the keys the caller reads.
 fn loads(at: &str, fields: &Map<String, Value>, others: &[&str]) -> Result<Loads, String> {
     let mut loads = Loads::default();
@@ -160,9 +184,14 @@ fn output(name: &str, value: &Value) -> Result<Output, String> {
         .get("legalComments")
         .map(|comments| strings(comments, name))
         .transpose()?;
+    let text = fields
+        .get("text")
+        .map(|text| string(text, name))
+        .transpose()?;
     Ok(Output {
         sha256: string(sha256, name)?,
-        loads: loads(name, fields, &["sha256", "legalComments"])?,
+        loads: loads(name, fields, &["sha256", "legalComments", "text"])?,
         legal_comments: legal_comments.unwrap_or_default(),
+        text,
     })
 }

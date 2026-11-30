@@ -1,6 +1,6 @@
 {
   "name": "licensed",
-  "version": "1.2.3",
+  "version": "1.2.3", "license": "(MIT OR Apache-2.0)",
   "type": "module",
   "exports": "./index.js",
   "dependencies": { "licensed-dep": "2.0.0", "licensed-types": "0.1.0", "licensed-unloaded": "5.0.0" },

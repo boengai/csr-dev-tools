@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Reads the Engine bridges for the bridge output check (docs/quality/gates.md →
 // "Engine bridges"): the manifest and the package's dependencies, what each
-// source and output file loads, each output's legal comments, the licence files
-// of what each bridge bundles, and the hashes of the outputs and of what the
-// Dioxus build ships. It reads syntax trees, from Vite's own parser, because
+// source and output file loads, each output's legal comments, each licences
+// file's text, the licence id and licence files of what each bridge bundles, and
+// the hashes of the outputs and of what the Dioxus build ships. It reads syntax trees, from Vite's own parser, because
 // text such as `from` and `import(` is also in strings and grammar data. The
 // `gates` crate judges what it prints (tests/bridge_outputs.rs).
 // Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist>
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, posix, relative, sep } from 'node:path'
+
 import { parseSync, Visitor } from 'vite'
 
 const [packageDir, outputDir, dist] = process.argv.slice(2)
@@ -167,7 +168,11 @@ const sources = packageFiles.files.filter(
 )
 const outputs = built(outputDir).map((name) => [
   name,
-  { sha256: sha256(join(outputDir, name)), ...(/\.m?js$/.test(name) ? parsedOutput(name) : {}) },
+  {
+    sha256: sha256(join(outputDir, name)),
+    ...(/\.m?js$/.test(name) ? parsedOutput(name) : {}),
+    ...(name.endsWith('.LICENSES.txt') ? { text: read(outputDir, name) } : {}),
+  },
 ])
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const manifest = readJson(join(packageDir, 'bridges.json'))
@@ -177,7 +182,11 @@ const loadsBySource = Object.fromEntries(sources.map((name) => [name, parsedSour
 // package.json, and never asked of build.ts, which a bridge PR may change.
 
 /** The package a bare specifier names: `@scope/name` or `name`. */
-const packageOf = (specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+const packageOf = (specifier) =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/')
 
 /** Whether `path`, in the bridges package, is a file. */
 const isFile = (path) => existsSync(join(packageDir, path)) && statSync(join(packageDir, path)).isFile()
@@ -195,9 +204,11 @@ const fileAt = (path) => {
     ? [path.replace(/js(x?)$/, 'ts$1'), ...(path.endsWith('.js') ? [path.replace(/js$/, 'tsx')] : [])]
     : []
   const index = posix.join(path, 'index')
-  return [path, ...typescript, ...[path, index].flatMap((stem) => EXTENSIONS.map((extension) => stem + extension))].find(
-    isFile,
-  )
+  return [
+    path,
+    ...typescript,
+    ...[path, index].flatMap((stem) => EXTENSIONS.map((extension) => stem + extension)),
+  ].find(isFile)
 }
 
 /**
@@ -260,14 +271,14 @@ const requirements = ({ dependencies, optionalDependencies, peerDependencies, pe
 ]
 
 /**
- * Every package a bridge may bundle, by `<name>@<version>`, with its licence
- * files' text: what its sources import, and all that those must have. That is
- * more than a build takes when it shakes a package out, never less. What cannot
- * be found is listed with no text.
+ * Every package a bridge may bundle, by `<name>@<version>`, with the licence id
+ * its package.json names and its licence files' text: what its sources import,
+ * and all that those must have. That is more than a build takes when it shakes
+ * a package out, never less. What cannot be found is listed with no text.
  */
 const bundledBy = ({ entry }) => {
   const { names, untraced } = importsOf(entry)
-  const packages = Object.fromEntries(untraced.map((specifier) => [specifier, []]))
+  const packages = Object.fromEntries(untraced.map((specifier) => [specifier, { texts: [] }]))
   const seen = new Set()
   const root = realpathSync(packageDir)
   const queue = names.map((name) => [root, name])
@@ -275,13 +286,17 @@ const bundledBy = ({ entry }) => {
     const [from, name] = queue.pop()
     const dir = installed(from, name)
     if (dir === undefined) {
-      packages[name] = []
+      packages[name] = { texts: [] }
       continue
     }
     if (seen.has(dir)) continue
     seen.add(dir)
     const manifest = readJson(join(dir, 'package.json'))
-    packages[`${manifest.name}@${manifest.version}`] = licenceTexts(dir)
+    packages[`${manifest.name}@${manifest.version}`] = {
+      // Any other form, such as the old `licenses` list, names none.
+      ...(typeof manifest.license === 'string' ? { licence: manifest.license } : {}),
+      texts: licenceTexts(dir),
+    }
     queue.push(...requirements(manifest).map((next) => [dir, next]))
   }
   return packages

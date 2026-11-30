@@ -875,18 +875,29 @@ bridge build dropped every licence notice
 ([#338](https://github.com/boengai/csr-dev-tools/issues/338)). The
 CodeMirror bridge carried none either.
 
-- **Each bridge's module starts with a `/*! … */` comment** that names every
-  package it bundles and holds the text of each one's licence and notice
-  files. The build also keeps the legal comments in the packages' own code.
-  A package with no licence file fails the build.
+- **A bridge that bundles packages ships a licences file beside its
+  module,** `bridge-<name>.LICENSES.txt`. It has one section per package,
+  with the name, version, licence id and the text of each licence and
+  notice file. A package with no such file, or no licence id, fails the
+  build.
+- **The module starts with a comment that names that file,** and the build
+  keeps the legal comments in the packages' own code.
+- **It is a file the bridge declares and ships.** `bridges.json` lists it,
+  and `platform` gives it an `asset!()` with dx's hash suffix off, so it
+  ships under the name the module's comment gives. dx 0.7.10 hashes an
+  asset's name by default. The three calls add about 400 B of brotli to
+  `wasm:main`.
+- **No page fetches it,** so it is in no byte row.
 - **React is not the model here.** Its Vite build drops every legal comment
   and writes no licences file. That is a gap on `main`, left as it is.
 - **Rejected: legal comments alone.** The CodeMirror and Lezer packages ship
   none, so their MIT notices would still be missing.
-- **Rejected: a licences file beside each module.** dx ships only what
-  `asset!()` names, and hashes the name, so the module could not point to
-  it without a copy step after dx. The cost of that choice is bytes that
-  each user downloads.
+- **Rejected by the maintainer: the texts inside each module.** It grew
+  `bridge:dompurify` by about 72%, and every user would download the
+  texts.
+- **Rejected: a copy step after dx** in `build-dioxus.sh`. It adds nothing
+  to `wasm:main`, but any other way of building would have to repeat it,
+  and `asset!()` is already how every bridge file ships.
 - **The output check judges it,** from its own reading of the bridges
   package and each `package.json`, not from what the build says it bundled
   (`docs/quality/gates.md` → "Engine bridges" → "Notices", which also lists
