@@ -18,6 +18,9 @@ use crate::{ElementRef, Error};
 /// player, counts as one stop, as in React's focus trap: at an end of the
 /// root, Tab wraps from any part of it.
 ///
+/// A Tab pressed while focus is on `<body>`, as after the focused element is
+/// removed, never reaches `root`: it is the browser's own.
+///
 /// Not seen: stops inside a web component or an `<iframe>` (Tab can leave from
 /// inside a frame), SVG elements, and scroll areas that a browser lets Tab
 /// reach by itself, which Tab skips at an end. Safari, unless set to Tab to
@@ -159,21 +162,30 @@ mod page {
     }
 
     /// Whether the element is rendered and can be seen. A box alone is not
-    /// enough: one in a closed `<details>`, or with `visibility: hidden`,
-    /// still has one. `Element.checkVisibility` would say, but the locked
-    /// `web-sys` does not have it.
+    /// enough: one in a closed `<details>`, under `content-visibility:
+    /// hidden`, or with `visibility: hidden`, still has one.
+    /// `Element.checkVisibility` would say, but the locked `web-sys` does not
+    /// have it.
     fn is_shown(element: &HtmlElement) -> bool {
         element.get_client_rects().length() > 0
-            && computed_visibility(element).as_deref() == Some("visible")
+            && computed(element, "visibility").as_deref() == Some("visible")
+            && !is_in_skipped_contents(element)
             && !is_in_closed_details(element)
     }
 
-    fn computed_visibility(element: &HtmlElement) -> Option<String> {
+    fn computed(element: &Element, property: &str) -> Option<String> {
         let style = crate::globals::window()
             .ok()?
             .get_computed_style(element)
             .ok()??;
-        style.get_property_value("visibility").ok()
+        style.get_property_value(property).ok()
+    }
+
+    /// `content-visibility: hidden` skips what is in an element, not the
+    /// element itself, and the property is not inherited.
+    fn is_in_skipped_contents(element: &Element) -> bool {
+        std::iter::successors(element.parent_element(), |above| above.parent_element())
+            .any(|above| computed(&above, "content-visibility").as_deref() == Some("hidden"))
     }
 
     /// Only the first `<summary>` of a closed `<details>` is shown.
