@@ -19,3 +19,22 @@ syntax highlighting of `raw` blocks in the `pdf` crate.
   run syntect's own tests. They need the `testdata/` of the syntect git
   repository; run them from a checkout of the `v5.3.0` tag with this `src/`
   copied over.
+
+## Patch: break loops between non-consuming `set`s
+
+`src/parsing/parser.rs` carries upstream syntect commits `0330c2f` ("Break
+loops between non-consuming `set`s") and `087bd9b` ("Key the `set` loop guard
+on a hash of the stack, prototypes included"), merged as
+trishume/syntect#706 but not in any release yet. Their two unit tests come
+along. Master could not be used as it is: it also carries the `branch_point`
+rework, thousands of lines this fix does not need.
+
+Without it, two contexts that `set` each other without consuming input spin
+forever. The JavaScript grammar in `two-face` 0.4.5 (which Typst 0.14 and
+0.15 both require) does this on an expression followed by blanks and a `/*`
+comment to the end of the line, such as `x = 1 /* c */`, and so does every
+grammar that embeds JavaScript (HTML, Markdown, Vue, PHP, QML, …). A Markdown
+to PDF compile with such a code block never returned (#350).
+
+Remove this directory and the `[patch.crates-io]` entry once a syntect
+release contains #706 and the lock file takes it.
