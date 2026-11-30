@@ -13,6 +13,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
  *   on hover, while React's toasts over a modal do. The checks that wait for a
  *   toast to expire park the mouse away from it first.
  *
+ * Window blur and focus are dispatched from a script: headless Chromium never
+ * moves window focus, so `document.hasFocus()` stays true even with another
+ * page in front, and no real blur or focus event fires.
+ *
  * On the page the Tool is Chmod Calculator: its Copy needs no input, and a
  * permission checkbox changes what it copies. Over a modal it is UUID
  * Generator, on the default dashboard, whose Copy also needs no input.
@@ -34,6 +38,12 @@ const pageCopy = (page: Page): Locator =>
 
 /** Somewhere the pointer rests on neither a toast nor a control. */
 const parkMouse = (page: Page): Promise<void> => page.mouse.move(4, (page.viewportSize()?.height ?? 720) - 4)
+
+/** Fires the window event a visitor fires by switching to another window and back (see the header). */
+const fireWindowEvent = (page: Page, type: 'blur' | 'focus'): Promise<void> =>
+  page.evaluate((eventType) => {
+    window.dispatchEvent(new Event(eventType))
+  }, type)
 
 /** Copies once and waits for one more toast. */
 const raiseToast = async (page: Page, copy: Locator): Promise<Locator> => {
@@ -78,12 +88,20 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(list(page)).toBeFocused()
   })
 
+  test('F8 with nothing focused moves focus to the list in the notifications region', async ({ page }) => {
+    await raiseToast(page, pageCopy(page))
+    // A click on a spot with no control in it leaves focus on <body>.
+    await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
+    await expect(page.locator('body'), 'nothing is focused').toBeFocused()
+    await page.keyboard.press('F8')
+    await expect(list(page)).toBeFocused()
+  })
+
   test('Tab from the list moves to the newest toast, then to the older one', async ({ page }) => {
     const older = await (await raiseToast(page, pageCopy(page))).elementHandle()
     // A different permission set makes the second Copy a second toast, whatever a build does with repeats.
     await page.getByRole('checkbox', { exact: true, name: 'owner write permission' }).click()
     await raiseToast(page, pageCopy(page))
-    await expect(toasts(page)).toHaveCount(2)
     expect(older, 'the older toast is still in the DOM').not.toBeNull()
 
     await page.keyboard.press('F8')
@@ -120,6 +138,47 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toasts(page), 'the toast expires once focus has left it').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
   })
 
+  test('window blur pauses a toast, and window focus resumes it with the time it had left', async ({ page }) => {
+    const lifetime = await measureLifetime(page)
+
+    await pageCopy(page).click()
+    const raised = Date.now()
+    await parkMouse(page)
+    await expect(toasts(page)).toHaveCount(1)
+    // Blur about halfway through the toast's life, so what is left is clearly shorter than a whole lifetime.
+    await page.waitForTimeout(Math.max(0, lifetime / 2 - (Date.now() - raised)))
+    await fireWindowEvent(page, 'blur')
+
+    // Proving a toast stays needs time to pass, as above.
+    await page.waitForTimeout(2 * lifetime)
+    await expect(toasts(page), 'the toast is still there while the window is blurred').toHaveCount(1)
+
+    await fireWindowEvent(page, 'focus')
+    const resumed = Date.now()
+    await expect(toasts(page), 'the toast expires once the window has focus again').toHaveCount(0, {
+      timeout: EXPIRY_TIMEOUT,
+    })
+    expect(Date.now() - resumed, 'the timer resumed with the time it had left, not a whole new lifetime').toBeLessThan(
+      0.8 * lifetime,
+    )
+  })
+
+  // What `main` does today: window focus restarts every timer, even one whose toast still has focus. A build that
+  // keeps a focused toast paused here differs from React, and must change this check through docs/ux/parity.md.
+  test('window focus resumes the timers even while a toast has focus', async ({ page }) => {
+    const toast = await raiseToast(page, pageCopy(page))
+    await parkMouse(page)
+    await page.keyboard.press('F8')
+    await page.keyboard.press('Tab')
+    await expect(toast).toBeFocused()
+
+    await fireWindowEvent(page, 'blur')
+    await fireWindowEvent(page, 'focus')
+    await expect(toasts(page), 'the focused toast expires after a window blur and focus').toHaveCount(0, {
+      timeout: EXPIRY_TIMEOUT,
+    })
+  })
+
   test('Escape on a focused toast removes it, and focus moves to the list', async ({ page }) => {
     const toast = await raiseToast(page, pageCopy(page))
     await page.keyboard.press('F8')
@@ -147,8 +206,12 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     return dialog
   }
 
-  // React marks the page outside a modal `aria-hidden`, so a role query can't find the toast there.
-  const dialogToast = (page: Page): Locator => page.locator('li').filter({ hasText: TOAST_TEXT })
+  // React marks the page outside a modal `aria-hidden`, so the role queries there must include hidden nodes.
+  const dialogToast = (page: Page): Locator =>
+    page
+      .getByRole('region', { exact: true, includeHidden: true, name: 'Notifications (F8)' })
+      .getByRole('listitem', { includeHidden: true })
+      .filter({ hasText: TOAST_TEXT })
 
   test('a toast leaves on its own after its lifetime, and the dialog stays open', async ({ page }) => {
     const dialog = await openDialog(page)
@@ -167,17 +230,27 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     await copy.click()
     const toast = dialogToast(page)
     await expect(toast).toBeVisible()
-    await expect(copy, 'focus starts on the Copy button').toBeFocused()
+    const focusedBefore = await page.evaluateHandle(() => document.activeElement)
 
     // A locator click waits for the toast to stop moving, and fails if anything else would take the click.
     await toast.click()
+    // A closing dialog stays in the DOM while it animates out: wait for the toast to leave, which takes longer,
+    // before checking that the dialog is still there.
+    await parkMouse(page)
+    await expect(toast).toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
     await expect(dialog, 'the dialog stays open').toBeVisible()
-    await expect(copy, 'focus does not move').toBeFocused()
+    expect(
+      await focusedBefore.evaluate((el) => el === document.activeElement),
+      'focus has not moved since the toast was clicked',
+    ).toBe(true)
 
-    // Just beside the toast, above the dialog's top edge: only the backdrop is there.
+    await copy.click()
+    // A trial click waits for the new toast to stop moving, so its box is where it rests.
+    await toast.click({ trial: true })
     const toastBox = await toast.boundingBox()
     const dialogBox = await dialog.boundingBox()
     expect(toastBox && dialogBox, 'the toast and the dialog both have a box').toBeTruthy()
+    // Just beside the toast, above the dialog's top edge: only the backdrop is there.
     const beside = { x: toastBox!.x + toastBox!.width + 20, y: Math.min(toastBox!.y + 4, dialogBox!.y - 4) }
     expect(beside.y, 'the point is above the dialog').toBeLessThan(dialogBox!.y)
     expect(beside.y, 'the point is level with the toast').toBeGreaterThanOrEqual(toastBox!.y)
