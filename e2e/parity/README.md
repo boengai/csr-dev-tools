@@ -61,7 +61,9 @@ test('the copy button has a name', { tag: DIOXUS_ONLY }, async ({ page }) => { .
 
 ## Pointing it at another build
 
-`defineParityConfig` (`config.ts`) builds the whole run for one build. The Dioxus config calls it with its own server and its ported Tools, as the spike's `dioxus/playwright.config.ts` did. The stored-value contract's journeys (`persistence.spec.ts`) run in their own `persistence` project. `journeys.grep` does not filter them: each one skips unless its Tools are in `tools`, and the dashboard layout and settings journeys always run.
+`defineParityConfig` (`config.ts`) builds the whole run for one build. The Dioxus config calls it with its own server and its ported Tools, as the spike's `dioxus/playwright.config.ts` did. The stored-value contract's journeys (`persistence.spec.ts`) run in their own `persistence` project. `journeys.grep` does not filter them: each one skips unless its Tools are in `tools`, and the dashboard layout and settings journeys run whenever `home` is on.
+
+`home: false` says the build has no home page or dashboard yet. The Dioxus build has none until the app wave ([#222](https://github.com/boengai/csr-dev-tools/issues/222)), so the tests that open `/` skip, naming #222: axe on the home page and in the dashboard dialog, the layout contract on the dashboard tile and in the dashboard dialog, loading the home page, and the Dashboard layout and Settings journeys. It defaults to `true`.
 
 ```ts
 import { defineParityConfig } from '../e2e/parity/config'
@@ -69,6 +71,8 @@ import { defineParityConfig } from '../e2e/parity/config'
 export default defineParityConfig({
   baseURL: 'http://localhost:5174',
   build: 'dioxus',
+  // No home page yet: the tests that open `/` skip.
+  home: false,
   // The journeys for the ported Tools: React's spec files, filtered, never edited.
   journeys: { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   // The harness (contract, axe, screenshots) runs over these Tools only.

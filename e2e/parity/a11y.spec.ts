@@ -17,7 +17,7 @@ import {
 } from './layout-contract'
 import { LAYOUT_ERROR_FIXTURES } from './layout-fixtures'
 import { settle, TOOL_TIMEOUT, WIDGET_LOADING } from './page'
-import { isShellLayout, parityToolFilter, parityTools, SHELL_LAYOUTS } from './tools'
+import { isShellLayout, NO_HOME_REASON, parityHasHome, parityToolFilter, parityTools, SHELL_LAYOUTS } from './tools'
 
 /**
  * axe on every Tool route (on open, and in the bad-input state from the layout
@@ -43,7 +43,10 @@ const baseline: A11yBaseline = BASELINE
 /** Runs axe and holds the result to the baseline (or, when recording, writes it down). */
 const expectNoNewViolations = async (page: Page, key: string): Promise<void> => {
   await settle(page)
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze()
+  // No preload: axe would fetch the page's cross-origin stylesheets itself (the web font's CSS), a
+  // request the app never makes and the post-migration CSP's `connect-src` does not allow (#379).
+  // `options` replaces the run options whole, so it comes before `withTags`, which adds `runOnly`.
+  const { violations } = await new AxeBuilder({ page }).options({ preload: false }).withTags(TAGS).analyze()
   const failing = Object.fromEntries(violations.map((v) => [v.id, v.nodes.length]))
 
   if (RECORD) {
@@ -72,6 +75,7 @@ const expectNoNewViolations = async (page: Page, key: string): Promise<void> => 
 
 test.describe('axe', () => {
   test('home page', async ({ page }) => {
+    test.skip(!parityHasHome(), NO_HOME_REASON)
     await page.goto('/')
     await expect(page.getByTestId('dashboard-widget').locator('article').first()).toBeVisible({ timeout: TOOL_TIMEOUT })
     await expect(page.locator(WIDGET_LOADING), 'every widget has filled in').toHaveCount(0, { timeout: TOOL_TIMEOUT })
@@ -89,6 +93,7 @@ test.describe('axe', () => {
     if (!isShellLayout(dialogTool.layout)) continue
     const spec = LAYOUT_SPECS[dialogTool.layout]
     test(`dashboard dialog: ${dialogTool.key}`, async ({ page }) => {
+      test.skip(!parityHasHome(), NO_HOME_REASON)
       await seedDashboard(page, dialogTool)
       await page.goto('/')
       await waitForOpenOutput(await openInDialog(page, dialogTool), spec)
