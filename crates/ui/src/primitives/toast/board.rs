@@ -220,10 +220,6 @@ impl Board {
         self.change_modals(|modals| modals.push(modal));
     }
 
-    pub(super) fn has_modal(&self, modal: ModalId) -> bool {
-        self.modals.contains(&modal)
-    }
-
     pub(super) fn modal_gone(&mut self, modal: ModalId) {
         self.change_modals(|modals| modals.retain(|&open| open != modal));
     }

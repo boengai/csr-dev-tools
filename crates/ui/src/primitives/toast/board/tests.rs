@@ -256,3 +256,13 @@ fn a_toast_that_moves_after_it_is_announced_is_not_announced_again() {
     board.modal_gone(modal);
     assert_eq!(announced(&board), Vec::<String>::new());
 }
+
+/// As `main`'s spec has it: two in one tick are two toasts on screen.
+#[test]
+fn toasts_pushed_in_one_tick_have_keys_of_their_own() {
+    let mut board = Board::default();
+    board.push(Kind::Success, "one".into());
+    board.push(Kind::Success, "two".into());
+    let keys: Vec<_> = board.newest_first().map(|toast| toast.id.key()).collect();
+    assert_ne!(keys[0], keys[1]);
+}

@@ -45,9 +45,7 @@ pub(crate) fn modal_shown(modal: ModalId) {
 }
 
 /// A modal has closed, or was unmounted. One that never hosted changes
-/// nothing, and is not worth waking the list for.
+/// nothing.
 pub(crate) fn modal_gone(modal: ModalId) {
-    if BOARD.peek().has_modal(modal) {
-        BOARD.write().modal_gone(modal);
-    }
+    BOARD.write().modal_gone(modal);
 }

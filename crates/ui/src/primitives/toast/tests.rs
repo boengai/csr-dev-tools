@@ -80,3 +80,25 @@ fn a_modal_unmounted_while_open_hands_the_list_back() {
     rerender(&mut dom);
     assert!(!drawn_in_a_modal(&dom));
 }
+
+#[test]
+fn success_and_error_each_add_a_toast_of_their_kind() {
+    let mut dom = VirtualDom::new(VNode::empty);
+    dom.rebuild_in_place();
+    let toasts = dom.in_scope(ScopeId::APP, || {
+        success("Copied to clipboard");
+        error(String::from("Failed to read file"));
+        BOARD
+            .read()
+            .newest_first()
+            .map(|toast| (toast.kind, toast.message.clone()))
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(
+        toasts,
+        [
+            (Kind::Error, "Failed to read file".to_owned()),
+            (Kind::Success, "Copied to clipboard".to_owned()),
+        ]
+    );
+}
