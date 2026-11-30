@@ -572,6 +572,76 @@ mod tests {
         assert!(out.contains("#[*API*]s"), "got: {out}");
     }
 
+    // ---- Syntax highlighting must terminate (#350) ----
+    // syntect 5.3.0 loops forever when two contexts `set` each other without
+    // consuming input. The JavaScript grammar does this on an expression
+    // followed by blanks and a `/*` comment to the end of the line, and every
+    // grammar that embeds JavaScript inherits it. A hang must fail the test,
+    // not stall the suite, so each document compiles on its own thread
+    // against one shared deadline.
+
+    const HIGHLIGHT_DEADLINE: std::time::Duration = std::time::Duration::from_secs(60);
+
+    fn assert_all_compile_in_time(cases: &[(&str, &str)]) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        for (i, (lang, body)) in cases.iter().enumerate() {
+            let md = format!("````{lang}\n{body}\n````");
+            let tx = tx.clone();
+            // A thread stuck in a loop is left running; the test process
+            // exits when the harness finishes.
+            std::thread::spawn(move || {
+                let _ = tx.send((i, compiles(&md)));
+            });
+        }
+        drop(tx);
+
+        let deadline = std::time::Instant::now() + HIGHLIGHT_DEADLINE;
+        let mut done = vec![false; cases.len()];
+        while done.iter().any(|d| !d) {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            match rx.recv_timeout(left) {
+                Ok((i, result)) => {
+                    done[i] = true;
+                    if let Err(e) = result {
+                        panic!("{:?} failed to compile: {e}", cases[i]);
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+        let hung: Vec<_> = cases
+            .iter()
+            .zip(&done)
+            .filter(|(_, d)| !**d)
+            .map(|(c, _)| c)
+            .collect();
+        assert!(hung.is_empty(), "still compiling after {HIGHLIGHT_DEADLINE:?}: {hung:?}");
+    }
+
+    #[test]
+    fn javascript_block_comment_after_expression_terminates() {
+        assert_all_compile_in_time(&[
+            ("js", "x = 1 /* c */"),
+            ("js", "a /* b */"),
+            ("js", "I /*"),
+            ("javascript", "x = 1 /*"),
+            ("js", "a /*\n*/"),
+            ("js", "  | { type: \"a\" }\n  /** x */"),
+        ]);
+    }
+
+    #[test]
+    fn javascript_embedded_in_other_languages_terminates() {
+        assert_all_compile_in_time(&[
+            ("html", "<script>\nx = 1 /* c */\n</script>"),
+            ("vue", "<script>\nx = 1 /* c */\n</script>"),
+            ("php", "<script>\nx = 1 /* c */\n</script>"),
+            ("markdown", "```js\nx = 1 /* c */\n```"),
+            ("js.erb", "x = 1 /* c */"),
+            ("qml", "x = 1 /* c */"),
+        ]);
+    }
+
     #[test]
     fn email_autolink_address_is_percent_encoded() {
         let out = md_to_typst("<help#desk?x@example.com>");
