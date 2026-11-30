@@ -62,6 +62,7 @@
     --font-mono: "Space Mono", monospace;
     --spacing: .25rem;
     --font-weight-medium: 500;
+    --font-weight-bold: 700;
     --tracking-normal: 0em;
     --radius-sm: 4px;
     --radius-md: .375rem;
@@ -514,6 +515,10 @@
     height: 100%;
   }
 
+  .h-1 {
+    height: var(--spacing);
+  }
+
   .h-dvh {
     height: 100dvh;
   }
@@ -524,6 +529,10 @@
 
   .max-h-none {
     max-height: none;
+  }
+
+  .min-h-0 {
+    min-height: 0;
   }
 
   .min-h-8 {
@@ -562,6 +571,10 @@
     max-width: 90dvw;
   }
 
+  .max-w-full {
+    max-width: 100%;
+  }
+
   .max-w-none {
     max-width: none;
   }
@@ -595,6 +608,10 @@
 
   .resize {
     resize: both;
+  }
+
+  .appearance-none {
+    appearance: none;
   }
 
   .flex-col {
@@ -631,6 +648,10 @@
     overflow: hidden;
   }
 
+  .overflow-auto {
+    overflow: auto;
+  }
+
   .overflow-hidden {
     overflow: hidden;
   }
@@ -641,6 +662,10 @@
 
   .overflow-y-auto {
     overflow-y: auto;
+  }
+
+  .rounded-\[0\.25rem\] {
+    border-radius: .25rem;
   }
 
   .rounded-\[inherit\] {
@@ -680,6 +705,10 @@
   .border-none {
     --tw-border-style: none;
     border-style: none;
+  }
+
+  .border-\[red\] {
+    border-color: red;
   }
 
   .border-error {
@@ -746,6 +775,10 @@
     padding: calc(var(--spacing) * 4);
   }
 
+  .p-\[0\.3rem\] {
+    padding: .3rem;
+  }
+
   .px-3 {
     padding-inline: calc(var(--spacing) * 3);
   }
@@ -756,6 +789,10 @@
 
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
+  }
+
+  .px-\[0\.2rem\] {
+    padding-inline: .2rem;
   }
 
   .py-1 {
@@ -770,8 +807,16 @@
     padding-block: calc(var(--spacing) * 3);
   }
 
+  .py-\[0\.1rem\] {
+    padding-block: .1rem;
+  }
+
   .pt-\[calc\(var\(--safe-area-inset-top\)\+0\.5rem\)\] {
     padding-top: calc(var(--safe-area-inset-top) + .5rem);
+  }
+
+  .pb-\[calc\(0\.5rem\+var\(--safe-area-inset-bottom\)\)\] {
+    padding-bottom: calc(.5rem + var(--safe-area-inset-bottom));
   }
 
   .pb-\[calc\(var\(--safe-area-inset-bottom\)\+1rem\)\] {
@@ -799,6 +844,18 @@
     font-weight: var(--tw-font-weight, var(--text-body-xs--font-weight));
   }
 
+  .text-\[0\.6em\] {
+    font-size: .6em;
+  }
+
+  .text-\[0\.7em\] {
+    font-size: .7em;
+  }
+
+  .text-\[1rem\] {
+    font-size: 1rem;
+  }
+
   .text-\[14px\] {
     font-size: 14px;
   }
@@ -806,6 +863,11 @@
   .leading-\[1\.6\] {
     --tw-leading: 1.6;
     line-height: 1.6;
+  }
+
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
   }
 
   .font-medium {
@@ -816,6 +878,10 @@
   .tracking-normal {
     --tw-tracking: var(--tracking-normal);
     letter-spacing: var(--tracking-normal);
+  }
+
+  .text-\[red\] {
+    color: red;
   }
 
   .text-black {
@@ -1238,6 +1304,10 @@
     .tablet\:rounded-card {
       border-radius: var(--radius-card);
     }
+
+    .tablet\:p-4 {
+      padding: calc(var(--spacing) * 4);
+    }
   }
 
   @starting-style {
@@ -1277,6 +1347,10 @@
     .starting\:open\:opacity-0:is([open], :popover-open, :open), .starting\:open\:backdrop\:opacity-0:is([open], :popover-open, :open)::backdrop {
       opacity: 0;
     }
+  }
+
+  .\[\&\>\*\:not\(\:first-child\)\]\:relative > :not(:first-child) {
+    position: relative;
   }
 
   .\[\&\>svg\]\:shrink-0 > svg {

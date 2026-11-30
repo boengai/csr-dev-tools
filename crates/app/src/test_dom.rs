@@ -88,6 +88,17 @@ impl Dom {
             .sum::<usize>()
     }
 
+    /// The first `tag` element under `node`, itself included, in document order.
+    pub(crate) fn find(&self, node: usize, tag: &str) -> Option<usize> {
+        if matches!(self.nodes[node].kind, Kind::Element(name) if name == tag) {
+            return Some(node);
+        }
+        self.nodes[node]
+            .children
+            .iter()
+            .find_map(|&child| self.find(child, tag))
+    }
+
     fn add(&mut self, kind: Kind) -> usize {
         self.nodes.push(Node {
             kind,
