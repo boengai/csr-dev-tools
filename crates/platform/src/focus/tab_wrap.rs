@@ -81,7 +81,7 @@ mod page {
         match tab_press(&candidates, focus_in(root, &elements), key.shift_key()) {
             Press::Browser => {}
             Press::Block => event.prevent_default(),
-            Press::Wrap(to) => {
+            Press::Wrap(to) | Press::Step(to) => {
                 event.prevent_default();
                 if let Some(element) = elements.get(to) {
                     move_to(element);
