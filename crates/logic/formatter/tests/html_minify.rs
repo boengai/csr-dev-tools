@@ -169,6 +169,17 @@ fn minify_keeps_a_block_that_follows_a_stray_closing_tag() {
     assert_eq!(minify("</code>  <code>  x"), "</code><code> x");
 }
 
+// A stray `</pre>` that ends where `<pre>` starts leaves an empty block's
+// placeholder between them. A later `script` block swallows it, and
+// placeholders are put back oldest first, so it stays in the output.
+#[test]
+fn minify_leaves_a_placeholder_when_a_block_swallows_an_empty_one() {
+    assert_eq!(
+        minify("<script></pre><pre></script>"),
+        "<script></pre>\0PRESERVE_0\0<pre></script>"
+    );
+}
+
 #[test]
 fn minify_leaves_a_block_unkept_when_its_shifted_offsets_miss_the_text() {
     // Past the end.
