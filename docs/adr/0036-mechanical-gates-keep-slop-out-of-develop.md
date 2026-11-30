@@ -618,7 +618,10 @@ them, so this was the maintainer's call and not the table's rule.
   into the policy file. That would judge the policy file while the static
   host sent `_headers`. So `serve-dioxus.mjs` computes the hash from the
   committed script, and starts only when `_headers` names the CSP once, for
-  every path, as the policy plus that hash.
+  every path, as the policy plus that hash. It reads the file as the repo's
+  model of the static host does (`e2e/perf/pages-server.ts`), with its own
+  copy of that parser: a CSP line that is not indented is a path there, so
+  it fails.
 - **The download test landed here, not with the first port.** A `port` PR
   adds no spec and cannot change the Dioxus config, so a test that waited
   for a Tool would have needed another hand-reviewed PR just when the

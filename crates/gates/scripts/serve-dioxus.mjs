@@ -21,14 +21,10 @@ if (!dist || !port || !cspFile) {
   process.exit(2)
 }
 
-/** A file's lines but for the blank ones and the `#` comments. */
-const lines = (path) =>
-  readFileSync(path, 'utf8')
-    .split('\n')
-    .filter((line) => line.trim() && !line.trim().startsWith('#'))
-
-const policy = lines(cspFile)
+const policy = readFileSync(cspFile, 'utf8')
+  .split('\n')
   .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith('#'))
   .join(' ')
 
 // This checkout's script. The stamper inlines it trimmed, with LF line endings,
@@ -40,26 +36,48 @@ const script = readFileSync(new URL('../../../scripts/dioxus/wasm-early-fetch.js
 const scriptHash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`
 const csp = policy.replace(/(^|; )(script-src [^;]*)/, `$1$2 ${scriptHash}`)
 
+/**
+ * `_headers` as the static host reads it, mirroring `readHeaderRules` in
+ * e2e/perf/pages-server.ts: a line that is not indented names a path, and each
+ * indented `Name: value` line below it is a header of that path. Blank lines and
+ * lines that start with `#` are skipped.
+ */
+const headerRules = (text) => {
+  const rules = []
+  for (const line of text.split('\n')) {
+    if (line.trim() === '' || line.startsWith('#')) continue
+    if (!/^\s/.test(line)) {
+      rules.push({ headers: [], path: line.trim() })
+      continue
+    }
+    const colon = line.indexOf(':')
+    rules.at(-1)?.headers.push([line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim()])
+  }
+  return rules
+}
+
 /** Why `_headers` does not send `csp`, and only it, on every path; undefined when it does. */
 const headersProblem = (path) => {
   if (csp === policy) return `${cspFile} has no script-src to add the early-fetch hash to`
   if (!existsSync(path)) return 'the build has no _headers: build it with build-dioxus.sh, which stamps it'
-  const held = lines(path)
-  // Any mention: another path's CSP counts too, and a `! Content-Security-Policy` that detaches it.
-  const mentions = held.flatMap((line, index) => (/content-security-policy/i.test(line) ? [index] : []))
-  if (mentions.length !== 1) return `_headers names the CSP ${mentions.length} times, not once`
-  const [at] = mentions
-  // A header's path is the nearest line above it that is not indented.
-  if (
-    held
-      .slice(0, at)
-      .findLast((line) => !/^\s/.test(line))
-      ?.trim() !== '/*'
-  ) {
-    return '_headers does not set the CSP for every path (/*)'
+  const text = readFileSync(path, 'utf8')
+  // Any mention outside a comment: another path's CSP counts too, and a
+  // `! Content-Security-Policy` that detaches it.
+  const mentions = text
+    .split('\n')
+    .filter((line) => !line.startsWith('#') && /content-security-policy/i.test(line)).length
+  if (mentions !== 1) return `_headers names the CSP ${mentions} times, not once`
+  const [held, ...others] = headerRules(text).flatMap((rule) =>
+    rule.headers
+      .filter(([name]) => name === 'content-security-policy')
+      .map(([, value]) => ({ path: rule.path, value })),
+  )
+  if (!held || others.length > 0) {
+    return '_headers sends no CSP: write it as an indented "Content-Security-Policy: …" line under its path'
   }
-  if (held[at].trim() !== `Content-Security-Policy: ${csp}`) {
-    return `_headers holds another CSP than ${cspFile} plus the early-fetch hash\n  wanted: ${csp}\n  holds:  ${held[at].trim()}`
+  if (held.path !== '/*') return '_headers does not set the CSP for every path (/*)'
+  if (held.value !== csp) {
+    return `_headers holds another CSP than ${cspFile} plus the early-fetch hash\n  wanted: ${csp}\n  holds:  ${held.value}`
   }
   return undefined
 }

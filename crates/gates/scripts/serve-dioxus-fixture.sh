@@ -94,6 +94,8 @@ refuses "'unsafe-inline' in script-src" "${good/"script-src 'self'"/"script-src 
 refuses "a second CSP for another path" "$good"$'\n/tools/*\n  Content-Security-Policy: default-src *'
 refuses "the CSP detached from a path" "$good"$'\n/tools/*\n  ! content-security-policy'
 refuses "the CSP under one path only" "$(sed 's|^/\*$|/tools/*|' <<<"$good")"
+# The static host reads a line that is not indented as a path, so it would send no CSP.
+refuses "the CSP line not indented" "$(sed 's/^  Content-Security-Policy:/Content-Security-Policy:/' <<<"$good")"
 
 # A checkout whose script has CRLF line endings, stood in by a copy of the
 # server and the script. A browser reads them as LF before it hashes the inline
