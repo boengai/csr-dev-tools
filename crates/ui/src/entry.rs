@@ -79,8 +79,10 @@ mod sealed {
     pub trait Sealed {}
 }
 
-/// A Tool's lazy loader, as [`tool_entry!`](crate::tool_entry) declares it.
-pub type ToolEntry<L> = wasm_splitter::LazyLoader<(), ToolView<L>>;
+mod loader;
+mod names;
+
+pub use loader::ToolEntry;
 
 /// What [`tool_entry!`](crate::tool_entry) expands to. Not for Tools to name.
 #[doc(hidden)]
@@ -91,6 +93,7 @@ pub mod __private {
     pub use wasm_splitter as wasm_split;
 
     use super::LayoutMarker;
+    pub use super::names::{names_match, package_matches};
 
     /// `TOOLS` is generated in `ToolKey` order, so the key is its row.
     pub const fn registry_layout(key: ToolKey) -> Layout {
@@ -103,11 +106,17 @@ pub mod __private {
     }
 }
 
-/// Declares a Tool's entry: its `lazy_loader!`, and a `const` assertion that
-/// the entry returns the view its registry layout names. A Tool crate holds
+/// Declares a Tool's entry: its [`ToolEntry`] (a `lazy_loader!` on wasm32, the
+/// entry itself on the host), and a `const` assertion that the entry returns
+/// the view its registry layout names. A Tool crate holds
 /// exactly one. The key is the `ToolKey` variant, the module is the key in
 /// snake case, and the entry is the key in Pascal case plus `Entry`. The entry
-/// takes `()`, since a Tool takes no props.
+/// takes `()`, since a Tool takes no props. The key, module and entry must
+/// agree, and the crate must be the key's Tool crate, `tool-<key>` (`ui`'s own
+/// tests and doctests excepted).
+///
+/// `aspect-ratio-calculator` is a `custom` Tool, so its entry returns
+/// `ToolFrame`'s view:
 ///
 /// ```
 /// use dioxus::prelude::*;
@@ -122,7 +131,7 @@ pub mod __private {
 /// #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 /// fn AspectRatioCalculatorEntry((): ()) -> ToolView<Custom> {
 ///     ToolView::frame(ToolFrameProps {
-///         title: "Aspect Ratio Calculator".to_owned(),
+///         title: "A Tool".to_owned(),
 ///         description: None,
 ///         size: DialogSize::Screen,
 ///         triggers: vec![],
@@ -135,7 +144,7 @@ pub mod __private {
 /// ```
 ///
 /// `hash-generator` is a `transformer` Tool, so the same entry for it fails
-/// the assertion (E0080, a `const` that does not evaluate):
+/// the layout assertion:
 ///
 /// ```compile_fail,E0080
 /// use dioxus::prelude::*;
@@ -150,7 +159,7 @@ pub mod __private {
 /// #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 /// fn HashGeneratorEntry((): ()) -> ToolView<Custom> {
 ///     ToolView::frame(ToolFrameProps {
-///         title: "Hash Generator".to_owned(),
+///         title: "A Tool".to_owned(),
 ///         description: None,
 ///         size: DialogSize::Screen,
 ///         triggers: vec![],
@@ -161,6 +170,14 @@ pub mod __private {
 /// }
 /// # let _ = &ENTRY;
 /// ```
+///
+/// The two differ only in the key, spelled in its three places, so the second
+/// fails on its key's layout alone; a unit test holds them to that. Stable
+/// rustdoc ignores the `E0080` (it checks error codes only on nightly), so it
+/// documents the expected error rather than pinning it. Unmarked, the second
+/// fails with: ``error[E0080]: evaluation panicked: `HashGenerator` is a
+/// `transformer` Tool in tool-routes.ts, so its entry must return
+/// `TransformerShell`'s view``.
 #[macro_export]
 macro_rules! tool_entry {
     ($key:ident, extern $module:literal fn $entry:ident() -> ToolView<$layout:ty>) => {{
@@ -185,8 +202,38 @@ macro_rules! tool_entry {
                 }
             }
         };
-        use $crate::entry::__private::wasm_split;
-        wasm_split::lazy_loader!(extern $module fn $entry(props: ()) -> $crate::entry::ToolView<$layout>)
+        const _: () = {
+            use $crate::entry::__private::{names_match, package_matches};
+            assert!(
+                names_match(stringify!($key), $module, stringify!($entry)),
+                concat!(
+                    "`",
+                    stringify!($key),
+                    "`'s entry must be `extern \"<the key in snake case>\" fn ",
+                    stringify!($key),
+                    "Entry()` (ADR-0035 §7)"
+                )
+            );
+            assert!(
+                package_matches(stringify!($key), env!("CARGO_PKG_NAME")),
+                concat!(
+                    "`",
+                    stringify!($key),
+                    "`'s entry must be in its own Tool crate, `tool-<the key>` (ADR-0035 §4)"
+                )
+            );
+        };
+        #[cfg(target_arch = "wasm32")]
+        {
+            use $crate::entry::__private::wasm_split;
+            $crate::entry::ToolEntry::__split(wasm_split::lazy_loader!(
+                extern $module fn $entry(props: ()) -> $crate::entry::ToolView<$layout>
+            ))
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            $crate::entry::ToolEntry::<$layout>::__host($entry)
+        }
     }};
 }
 

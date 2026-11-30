@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
-use registry::{Layout, ToolKey};
+use registry::{Layout, TOOLS, ToolKey};
 
-use super::__private::{layout_matches, registry_layout};
+use super::__private::{layout_matches, names_match, package_matches, registry_layout};
+use super::names::is_kebab_key;
 use super::{Custom, ToolEntry, ToolView};
 use crate::frame::tool_frame::{DialogSize, ToolFrameProps};
 
@@ -43,5 +44,114 @@ fn only_a_custom_tool_matches_tool_frames_view() {
 #[test]
 fn the_entry_returns_tool_frames_view() {
     assert!(AspectRatioCalculatorEntry(()).into_element().is_ok());
-    let _ = &ENTRY;
+}
+
+/// Polls `future` to completion on this thread. A host entry's `load` is ready
+/// on its first poll.
+fn block_on<F: std::future::Future>(future: F) -> F::Output {
+    let mut future = std::pin::pin!(future);
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    loop {
+        if let std::task::Poll::Ready(output) = future.as_mut().poll(&mut context) {
+            return output;
+        }
+    }
+}
+
+/// Through `LazyLoader::preloaded`, this call was undefined behaviour, which
+/// `cargo miri test -p ui --lib entry::` reports.
+#[test]
+fn a_loaded_entry_is_called_through_its_loader() {
+    assert!(block_on(ENTRY.load()));
+    let view = ENTRY.call(()).map(ToolView::into_element);
+    assert!(view.is_ok_and(|element| element.is_ok()));
+}
+
+/// The name checks read the key from its `ToolKey` variant, so every
+/// registry key must be its variant in kebab case.
+#[test]
+fn every_key_is_its_variant_in_kebab_case() {
+    for tool in &TOOLS {
+        let variant = format!("{:?}", tool.key);
+        assert!(
+            is_kebab_key(&variant, tool.key.as_str()),
+            "{variant} is not {}",
+            tool.key.as_str()
+        );
+    }
+}
+
+#[test]
+fn the_module_and_entry_are_spelled_from_the_key() {
+    assert!(names_match(
+        "HashGenerator",
+        "hash_generator",
+        "HashGeneratorEntry"
+    ));
+    assert!(names_match(
+        "Base64Codec",
+        "base64_codec",
+        "Base64CodecEntry"
+    ));
+    assert!(!names_match(
+        "HashGenerator",
+        "aspect_ratio_calculator",
+        "HashGeneratorEntry"
+    ));
+    assert!(!names_match(
+        "HashGenerator",
+        "hash_generator",
+        "HashGenerator"
+    ));
+    assert!(!names_match(
+        "HashGenerator",
+        "hash_generator",
+        "AspectRatioCalculatorEntry"
+    ));
+    assert!(!names_match(
+        "HashGenerator",
+        "hash-generator",
+        "HashGeneratorEntry"
+    ));
+    assert!(!names_match(
+        "HashGenerator",
+        "hash_generators",
+        "HashGeneratorEntry"
+    ));
+}
+
+/// Hash Generator's crate cannot declare Aspect Ratio Calculator's entry, and
+/// so cannot be checked against its layout.
+#[test]
+fn the_entry_is_in_its_own_tool_crate() {
+    assert!(package_matches("HashGenerator", "tool-hash-generator"));
+    assert!(!package_matches(
+        "AspectRatioCalculator",
+        "tool-hash-generator"
+    ));
+    assert!(!package_matches("HashGenerator", "hash-generator"));
+    assert!(!package_matches("HashGenerator", "tool-hash-generator-2"));
+    assert!(!package_matches("HashGenerator", "app"));
+    assert!(package_matches("HashGenerator", "ui"));
+}
+
+/// The `compile_fail` doctest proves the layout assertion only if nothing but
+/// the key separates it from the doctest that compiles.
+#[test]
+fn the_failing_doctest_is_its_twin_with_another_key() {
+    let source = include_str!("../entry.rs");
+    let block = |fence: &str| -> String {
+        let (_, after) = source.split_once(fence).unwrap_or_default();
+        let (block, _) = after.split_once("/// ```\n").unwrap_or_default();
+        block.to_owned()
+    };
+    let passing = block("/// ```\n");
+    let failing = block("/// ```compile_fail,E0080\n");
+    assert!(passing.contains("AspectRatioCalculator,"));
+    assert_eq!(
+        failing
+            .replace("HashGenerator", "AspectRatioCalculator")
+            .replace("hash_generator", "aspect_ratio_calculator"),
+        passing
+    );
 }
