@@ -36,7 +36,7 @@ impl Log for Listener {
 
 /// Runs a lopdf load, and says whether all it decrypted came out. `false` too
 /// when another logger holds the process, since then there is no telling.
-pub fn watch<T>(load: impl FnOnce() -> T) -> (T, bool) {
+pub(crate) fn watch<T>(load: impl FnOnce() -> T) -> (T, bool) {
     static LISTENING: OnceLock<bool> = OnceLock::new();
     let listening = *LISTENING.get_or_init(|| {
         let ours = log::set_logger(&LISTENER).is_ok();

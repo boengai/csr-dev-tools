@@ -1,11 +1,11 @@
 mod failures;
 
 use std::collections::BTreeSet;
+use std::fmt;
 
 use lopdf::encryption::EncryptionState;
 use lopdf::xref::{XrefEntry, XrefRecovery};
 use lopdf::{Dictionary, Document, Object, ObjectStream, Stream};
-use wasm_bindgen::prelude::*;
 
 /// Why a PDF could not be turned into an unencrypted one.
 #[derive(Debug, PartialEq, Eq)]
@@ -21,16 +21,16 @@ pub enum DecryptError {
     DecryptionFailed,
 }
 
-impl DecryptError {
-    fn message(&self) -> &'static str {
-        match self {
+impl fmt::Display for DecryptError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
             DecryptError::Unreadable => "not a readable PDF",
             DecryptError::PasswordRequired => "the PDF needs a password",
             DecryptError::UnsupportedCryptFilter => {
                 "the PDF uses encryption this tool can't remove"
             }
             DecryptError::DecryptionFailed => "part of the PDF could not be decrypted",
-        }
+        })
     }
 }
 
@@ -433,14 +433,6 @@ fn decrypted_with_wrong_filter(
         Some(IDENTITY)
     };
     own.is_none() || own != applied
-}
-
-/// Rewrite a PDF without its encryption. Throws when the file is unreadable,
-/// needs a password, has a stream lopdf would decrypt with the wrong filter (an
-/// embedded file under `/EFF` included), or has content it could not decrypt.
-#[wasm_bindgen]
-pub fn decrypt_pdf(bytes: &[u8]) -> Result<Vec<u8>, JsError> {
-    decrypt(bytes).map_err(|e| JsError::new(e.message()))
 }
 
 #[cfg(test)]
