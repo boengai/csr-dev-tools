@@ -7,6 +7,7 @@
 //! the Playwright suites.
 
 pub mod bridges;
+pub mod clock;
 pub mod dialog;
 mod element;
 mod error;
