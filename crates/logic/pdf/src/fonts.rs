@@ -1,5 +1,5 @@
-use typst::text::{Font, FontBook};
 use typst::foundations::Bytes;
+use typst::text::{Font, FontBook};
 
 /// Bundled font bytes, baked into the crate via `include_bytes!`.
 ///
@@ -8,7 +8,7 @@ use typst::foundations::Bytes;
 ///
 /// Only the families named in `preamble.rs` are bundled. Every font here
 /// adds its full size to `pdf_bg.wasm`, which must stay under Cloudflare
-/// Pages' 25 MiB per-file limit. Inter and NewCMMath were dropped: nothing
+/// Pages' 25 MiB per-file limit. Inter and `NewCMMath` were dropped: nothing
 /// selects Inter, and math mode is unreachable (`md_to_typst` escapes `$`
 /// and never enables pulldown-cmark math; the HTML path goes through
 /// Markdown first).
@@ -23,13 +23,13 @@ const FONT_DATA: &[&[u8]] = &[
     include_bytes!("../assets/fonts/JetBrainsMono-Italic.ttf"),
 ];
 
-pub struct Fonts {
-    pub book: FontBook,
-    pub fonts: Vec<Font>,
+pub(crate) struct Fonts {
+    pub(crate) book: FontBook,
+    pub(crate) fonts: Vec<Font>,
 }
 
 impl Fonts {
-    pub fn load() -> Self {
+    pub(crate) fn load() -> Self {
         let mut book = FontBook::new();
         let mut fonts = Vec::with_capacity(FONT_DATA.len());
 
@@ -53,8 +53,18 @@ mod tests {
     fn every_bundled_font_parses() {
         let fonts = Fonts::load();
         assert_eq!(fonts.fonts.len(), FONT_DATA.len());
-        let families: Vec<_> = fonts.book.families().map(|(name, _)| name.to_string()).collect();
-        assert!(families.iter().any(|f| f == "New Computer Modern"), "{families:?}");
-        assert!(families.iter().any(|f| f == "JetBrains Mono"), "{families:?}");
+        let families: Vec<_> = fonts
+            .book
+            .families()
+            .map(|(name, _)| name.to_string())
+            .collect();
+        assert!(
+            families.iter().any(|f| f == "New Computer Modern"),
+            "{families:?}"
+        );
+        assert!(
+            families.iter().any(|f| f == "JetBrains Mono"),
+            "{families:?}"
+        );
     }
 }

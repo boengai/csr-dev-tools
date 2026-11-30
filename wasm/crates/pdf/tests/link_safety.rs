@@ -6,20 +6,22 @@
 //! `markdown::html_to_markdown` first, as `compileHtmlToPdf` does — and check
 //! every page of the SVG.
 
-use pdf::compile_markdown;
+use pdf::{CompileResult, compile_markdown};
 
-fn svg_pages(md: &str) -> Vec<String> {
-    let result = compile_markdown(md).expect("compile should succeed");
+// `compile_markdown` returns here only on success: off wasm32, the `JsError`
+// of a refusal panics.
+fn svg_pages(result: &CompileResult) -> Vec<String> {
     assert!(result.page_count() >= 1, "expected at least 1 page");
-    (0..result.page_count())
-        .map(|i| result.page_svg(i).expect("page should exist"))
-        .collect()
+    let pages: Vec<String> = (0..result.page_count())
+        .filter_map(|i| result.page_svg(i))
+        .collect();
+    assert_eq!(pages.len(), result.page_count(), "every page should exist");
+    pages
 }
 
 /// The PDF's link annotations are written as readable `/URI (..)` strings,
 /// so a byte search finds every target (the guard below proves it does).
-fn assert_pdf_links_safe(md: &str) {
-    let result = compile_markdown(md).expect("compile should succeed");
+fn assert_pdf_links_safe(result: &CompileResult) {
     let bytes = result.pdf();
     let text = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
     assert!(
@@ -32,17 +34,11 @@ fn assert_pdf_links_safe(md: &str) {
 }
 
 fn hrefs(svgs: &[String]) -> Vec<String> {
-    let mut out = vec![];
-    for svg in svgs {
-        let mut rest = svg.as_str();
-        while let Some(start) = rest.find("href=\"") {
-            rest = &rest[start + 6..];
-            let end = rest.find('"').unwrap_or(rest.len());
-            out.push(rest[..end].to_string());
-            rest = &rest[end..];
-        }
-    }
-    out
+    svgs.iter()
+        .flat_map(|svg| svg.split("href=\"").skip(1))
+        .filter_map(|rest| rest.split('"').next())
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Link targets the preview may carry: the allowed schemes, plus Typst's own
@@ -67,13 +63,14 @@ const UNSAFE_LINKS_MD: &str = "\
 
 #[test]
 fn markdown_path_drops_unsafe_link_targets() {
-    let svgs = svg_pages(UNSAFE_LINKS_MD);
+    let result = compile_markdown(UNSAFE_LINKS_MD).unwrap();
+    let svgs = svg_pages(&result);
     assert_only_safe_hrefs(&svgs);
     assert!(
         hrefs(&svgs).iter().any(|h| h == "https://example.com/ok"),
         "the https link should survive"
     );
-    assert_pdf_links_safe(UNSAFE_LINKS_MD);
+    assert_pdf_links_safe(&result);
 }
 
 #[test]
@@ -85,13 +82,14 @@ fn html_path_drops_unsafe_link_targets() {
 <a href="https://example.com/ok">ok</a>
 </p>"#;
     let md = markdown::html_to_markdown(html);
-    let svgs = svg_pages(&md);
+    let result = compile_markdown(&md).unwrap();
+    let svgs = svg_pages(&result);
     assert_only_safe_hrefs(&svgs);
     assert!(
         hrefs(&svgs).iter().any(|h| h == "https://example.com/ok"),
         "the https link should survive, md was: {md}"
     );
-    assert_pdf_links_safe(&md);
+    assert_pdf_links_safe(&result);
 }
 
 /// Every construct `md_to_typst` emits. A Typst bump that starts writing
@@ -128,7 +126,7 @@ fn main() { println!("hi"); }
 
 #[test]
 fn kitchen_sink_svg_has_no_style_script_or_event_handlers() {
-    let svgs = svg_pages(KITCHEN_SINK_MD);
+    let svgs = svg_pages(&compile_markdown(KITCHEN_SINK_MD).unwrap());
     for (i, svg) in svgs.iter().enumerate() {
         let lower = svg.to_ascii_lowercase();
         for needle in ["<style", "style=", "<script", "<foreignobject"] {
@@ -141,7 +139,9 @@ fn kitchen_sink_svg_has_no_style_script_or_event_handlers() {
     // the safe-href check above would pass vacuously.
     let found = hrefs(&svgs);
     assert!(
-        found.iter().any(|h| h.starts_with("https://example.com/?on=1")),
+        found
+            .iter()
+            .any(|h| h.starts_with("https://example.com/?on=1")),
         "kitchen-sink https link not found in hrefs: {found:?}"
     );
 }
@@ -149,18 +149,15 @@ fn kitchen_sink_svg_has_no_style_script_or_event_handlers() {
 /// No attribute-shaped `on*=`: a match must follow whitespace, so a URL query
 /// like `?on=1&onload=x` inside an href value cannot trip it.
 fn assert_no_event_handler_attrs(page: usize, lower_svg: &str) {
-    let bytes = lower_svg.as_bytes();
-    for (at, _) in lower_svg.match_indices("on") {
-        if at == 0 || !bytes[at - 1].is_ascii_whitespace() {
+    for word in lower_svg.split(|c: char| c.is_ascii_whitespace()).skip(1) {
+        if !word.starts_with("on") {
             continue;
         }
-        let name_end = lower_svg[at..]
-            .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
-            .map_or(lower_svg.len(), |n| at + n);
+        let after_name =
+            word.trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_');
         assert!(
-            !lower_svg[name_end..].starts_with('='),
-            "page {page} has an event-handler attribute: {:?}",
-            &lower_svg[at..name_end]
+            !after_name.starts_with('='),
+            "page {page} has an event-handler attribute: {word:?}"
         );
     }
 }
