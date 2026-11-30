@@ -8,6 +8,8 @@ use dioxus::core::{
     AttributeValue, ElementId, Template, TemplateAttribute, TemplateNode, WriteMutations,
 };
 
+pub(crate) mod click;
+
 /// The node `ElementId(0)` names: the element the app mounts into.
 pub(crate) const ROOT: usize = 0;
 
@@ -97,6 +99,29 @@ impl Dom {
             .children
             .iter()
             .find_map(|&child| self.find(child, tag))
+    }
+
+    /// The first `<button>` under `node` named by its text, `name`, as
+    /// `getByRole('button', { name })` finds it.
+    pub(crate) fn button(&self, node: usize, name: &str) -> Option<usize> {
+        if matches!(self.nodes[node].kind, Kind::Element("button"))
+            && self.count_text(node, name) > 0
+        {
+            return Some(node);
+        }
+        self.nodes[node]
+            .children
+            .iter()
+            .find_map(|&child| self.button(child, name))
+    }
+
+    /// The `ElementId` the `VirtualDom` last gave `node`, if any.
+    pub(crate) fn id(&self, node: usize) -> Option<usize> {
+        self.ids
+            .iter()
+            .filter(|&(_, &named)| named == node)
+            .map(|(&id, _)| id)
+            .max()
     }
 
     fn add(&mut self, kind: Kind) -> usize {
