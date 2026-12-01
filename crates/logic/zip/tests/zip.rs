@@ -11,5 +11,8 @@ mod jszip;
 #[path = "zip/reader.rs"]
 mod reader;
 #[cfg(test)]
+#[path = "zip/refusals.rs"]
+mod refusals;
+#[cfg(test)]
 #[path = "zip/time.rs"]
 mod time;
