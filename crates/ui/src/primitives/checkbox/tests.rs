@@ -96,7 +96,10 @@ fn a_change_calls_the_owner_with_the_state_the_input_now_has() {
     let mut vdom = VirtualDom::new(|| {
         let log = use_context::<Log>();
         rsx! {
-            Checkbox { checked: false, on_change: move |on| log.borrow_mut().push(on) }
+            Checkbox {
+                checked: false,
+                on_change: move |on| log.borrow_mut().push(on),
+            }
         }
     })
     .with_root_context(log.clone());
