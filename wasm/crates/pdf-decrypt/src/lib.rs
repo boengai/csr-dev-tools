@@ -46,7 +46,8 @@ impl DecryptError {
 /// clear `/Identity` one, say). Such a file is reported, not written out.
 /// So is one with an embedded file lopdf would decrypt against its `/EFF`
 /// filter, and one with a stream or string lopdf could not decrypt, which it
-/// keeps as it was.
+/// keeps as it was. And one cut to an AES initialization vector with no data,
+/// which lopdf decrypts to empty content without a warning.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
     let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
@@ -64,6 +65,9 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
         || has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary.as_ref(), &none_filters)
     {
         return Err(DecryptError::UnsupportedCryptFilter);
+    }
+    if has_stream_cut_to_its_iv(bytes, &doc) {
+        return Err(DecryptError::DecryptionFailed);
     }
     write_decrypted(doc)
 }
@@ -185,7 +189,8 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 /// Whether lopdf ran a default filter (`/StmF` or `/StrF`) it has no entry
 /// for over any stream or string. It runs such a filter as RC4. A `/CFM /None`
 /// one is such a filter, so it scrambles what was clear. pdf.js reads that, or
-/// an undeclared one, as clear. A default nothing takes does no harm.
+/// an undeclared one, as clear. A default nothing takes does no harm: that
+/// includes a string default when every string is inside an object stream.
 fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
     let Some(state) = doc.encryption_state.as_ref() else {
         return false;
@@ -195,6 +200,7 @@ fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
         return false;
     }
     let lacks_entry = |name: &[u8]| !name.is_empty() && filter_method(state, name).is_none();
+    let rebuilt = doc.xref_recovery == Some(XrefRecovery::Reconstructed);
     // Object streams count: lopdf unpacks their objects from what comes out.
     (lacks_entry(state.default_stream_filter())
         && doc
@@ -205,13 +211,79 @@ fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
         || (lacks_entry(state.default_string_filter())
             && doc
                 .objects
-                .values()
+                .iter()
+                // lopdf decrypts an object stream's content with `/StmF` and
+                // unpacks its objects from that: it runs no string filter
+                // over them. With a table lopdf rebuilt, which can miss
+                // compressed entries, any object may have been unpacked, so
+                // every one counts.
+                .filter(|(id, _)| rebuilt || !is_compressed(doc, id.0))
+                .map(|(_, object)| object)
                 .filter(|object| {
                     object
                         .as_stream()
                         .map_or(true, |stream| lopdf_decrypts(stream, state))
                 })
                 .any(has_string))
+}
+
+/// Whether the cross-reference table puts this object in an object stream.
+fn is_compressed(doc: &Document, number: u32) -> bool {
+    matches!(
+        doc.reference_table.entries.get(&number),
+        Some(XrefEntry::Compressed { .. })
+    )
+}
+
+/// Whether a stream was written as just an AES initialization vector. lopdf
+/// decrypts that to empty content and says nothing, so the page would merge
+/// blank as a success. No encryptor writes it: an empty stream is the IV and a
+/// block of padding, 32 bytes. Decryption leaves no trace of the length, so
+/// this reads it from the file, for each stream that came out empty.
+fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
+    if doc.encryption_state.is_none() {
+        return false;
+    }
+    // As in lopdf, offsets count from the header.
+    let header = find(bytes, b"%PDF-").unwrap_or(0);
+    doc.objects.iter().any(|((number, _), object)| {
+        let Ok(stream) = object.as_stream() else {
+            return false;
+        };
+        if !stream.content.is_empty() {
+            return false;
+        }
+        let Some(XrefEntry::Normal { offset, .. }) = doc.reference_table.entries.get(number)
+        else {
+            return false;
+        };
+        let Some(raw) = bytes.get(header + *offset as usize..) else {
+            return false;
+        };
+        // The bytes between `stream` and `endstream`: the data and the line
+        // ending before the keyword, which is at most two bytes.
+        let Some(data) = raw_stream_data(raw) else {
+            return false;
+        };
+        (IV_LENGTH..=IV_LENGTH + 2).contains(&data)
+    })
+}
+
+const IV_LENGTH: usize = 16;
+
+/// How many bytes lie between an object's `stream` keyword and its
+/// `endstream`, counting the line ending that precedes the latter.
+fn raw_stream_data(object: &[u8]) -> Option<usize> {
+    let end = find(object, b"endobj").unwrap_or(object.len());
+    let object = &object[..end];
+    let keyword = find(object, b"stream")?;
+    let after = &object[keyword + b"stream".len()..];
+    let start = match after {
+        [b'\r', b'\n', ..] => 2,
+        [b'\n', ..] | [b'\r', ..] => 1,
+        _ => return None,
+    };
+    Some(find(&after[start..], b"endstream")?)
 }
 
 /// Whether lopdf decrypted an embedded file with another method than `/EFF`
@@ -922,6 +994,39 @@ mod tests {
         assert!(!ran_a_default_filter_as_rc4(&doc));
     }
 
+    /// `aes-256-objstm.pdf` with a `/StrF` default `/CF` does not declare. Every
+    /// string it has (the document information's) lives in an object stream.
+    fn undeclared_string_default_in_object_stream() -> Vec<u8> {
+        let mut bytes = AES_256.to_vec();
+        overwrite(&mut bytes, b"/StrF /StdCF", b"/StrF /OffCF");
+        bytes
+    }
+
+    #[test]
+    fn passes_a_string_default_when_every_string_is_in_an_object_stream() {
+        // lopdf decrypts an object stream with `/StmF` and never runs the
+        // string default over the objects inside it.
+        let bytes = undeclared_string_default_in_object_stream();
+        let out = decrypt(&bytes).unwrap();
+        assert!(!has_encrypt(&out));
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+    }
+
+    #[test]
+    fn reports_a_string_default_over_a_string_outside_an_object_stream() {
+        // The same file with a string in an object of its own: lopdf runs the
+        // default over that one.
+        let bytes = undeclared_string_default_in_object_stream();
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        assert!(!ran_a_default_filter_as_rc4(&doc));
+        doc.add_object(Object::string_literal("outside"));
+        assert!(ran_a_default_filter_as_rc4(&doc));
+        // So does one the table can't place, since lopdf rebuilt it.
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        doc.xref_recovery = Some(XrefRecovery::Reconstructed);
+        assert!(ran_a_default_filter_as_rc4(&doc));
+    }
+
     /// `/EFF /Identity` leaves embedded files clear, and page 1 holds one of 16
     /// bytes. pdf.js reads it intact. lopdf ignores `/EFF`: RC4 scrambles it.
     const RC4_CLEAR_ATTACHMENT: &[u8] =
@@ -1009,6 +1114,42 @@ mod tests {
             decrypt(AES_128_BAD_LENGTH),
             Err(DecryptError::DecryptionFailed)
         );
+    }
+
+    /// `aes-128.pdf` with page 1's ciphertext cut to its 16-byte IV.
+    const AES_128_IV_ONLY: &[u8] =
+        include_bytes!("../../../../src/test/fixtures/pdf/aes-128-iv-only.pdf");
+
+    #[test]
+    fn reports_a_stream_cut_to_its_iv() {
+        // lopdf decrypts an IV and nothing else to empty content, unwarned.
+        let doc = Document::load_mem(AES_128_IV_ONLY).unwrap();
+        assert!(page_one_content(AES_128_IV_ONLY).trim().is_empty());
+        assert!(has_stream_cut_to_its_iv(AES_128_IV_ONLY, &doc));
+        assert_eq!(
+            decrypt(AES_128_IV_ONLY),
+            Err(DecryptError::DecryptionFailed)
+        );
+    }
+
+    #[test]
+    fn passes_streams_that_have_data() {
+        for bytes in [PLAIN, AES_128, AES_256, RC4_128] {
+            let doc = Document::load_mem(bytes).unwrap();
+            assert!(!has_stream_cut_to_its_iv(bytes, &doc));
+        }
+    }
+
+    #[test]
+    fn measures_a_streams_data_with_its_line_ending() {
+        let sixteen = b"1 0 obj\n<< /Length 16 >>\nstream\n0123456789abcdef\nendstream\nendobj";
+        assert_eq!(raw_stream_data(sixteen), Some(17));
+        let crlf = b"1 0 obj << >> stream\r\n0123456789abcdef\r\nendstream endobj";
+        assert_eq!(raw_stream_data(crlf), Some(18));
+        // An empty stream written as an IV and a padding block is two blocks.
+        let empty_stream = format!("1 0 obj << >> stream\n{}\nendstream endobj", "x".repeat(32));
+        assert_eq!(raw_stream_data(empty_stream.as_bytes()), Some(33));
+        assert_eq!(raw_stream_data(b"1 0 obj << >> endobj"), None);
     }
 
     /// Where `needle` first ends in `haystack`, from `from` on.

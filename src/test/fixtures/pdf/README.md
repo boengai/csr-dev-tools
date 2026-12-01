@@ -73,3 +73,12 @@ encrypted and loads the file anyway. qpdf warns, and pdf.js draws page 1 blank.
 ```sh
 node crypt-updates.mjs bad-length aes-128.pdf aes-128-bad-length.pdf
 ```
+
+`aes-128-iv-only.pdf` is `aes-128.pdf` with page 1's ciphertext cut to its first
+16 bytes, the initialization vector and no data. No encryptor writes that (an
+empty stream is the IV and one padding block, 32 bytes), but lopdf decrypts it
+to empty content without a warning, so the page would merge blank as a success.
+
+```sh
+node crypt-updates.mjs iv-only aes-128.pdf aes-128-iv-only.pdf
+```
