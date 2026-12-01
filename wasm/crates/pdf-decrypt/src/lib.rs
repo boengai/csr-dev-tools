@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use lopdf::encryption::EncryptionState;
 use lopdf::xref::{XrefEntry, XrefRecovery};
-use lopdf::{Dictionary, Document, Object, ObjectStream, Stream};
+use lopdf::{Dictionary, Document, Object, ObjectId, ObjectStream, Stream};
 use wasm_bindgen::prelude::*;
 
 /// Why a PDF could not be turned into an unencrypted one.
@@ -235,228 +235,85 @@ fn is_compressed(doc: &Document, number: u32) -> bool {
     )
 }
 
+const IV_LENGTH: usize = 16;
+
 /// Whether a stream was written as just an AES initialization vector. lopdf
 /// decrypts that to empty content and says nothing, so the page would merge
 /// blank as a success. No encryptor writes it: an empty stream is the IV and a
 /// block of padding, 32 bytes. Decryption leaves no trace of the length, so
-/// this reads it from the file, for each stream that came out empty.
+/// this measures it in the file, for each stream that came out empty.
 ///
-/// When the data can't be found in the file, the stream counts as cut: it came
-/// out empty and its length is unknown, and refusing a file is the safe side of
-/// merging a blank page.
+/// A stream whose data the parser could not read counts as cut too: it came out
+/// empty and its length is unknown, and refusing a file is the safe side of
+/// merging a blank page. The parser reads a stream's data only by a `/Length` it
+/// can resolve (or recovers it when that is wrong), so a stream with none has no
+/// content, whatever its bytes are. That is told from an empty stream by the
+/// `/Length 0` the latter says.
 fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
     if doc.encryption_state.is_none() {
         return false;
     }
-    // As in lopdf, offsets count from the header.
-    let header = find(bytes, b"%PDF-").unwrap_or(0);
-    // An object ends where the next one in the file starts. Each is searched
-    // within that and no further, so the searches never overlap and the whole
-    // check reads the file once. A stream with no `endstream` before then has
-    // no data to measure, and counts as cut.
-    //
-    // Only an offset at which the file does start that object counts as where
-    // one starts. A stale entry, one lopdf found nothing at and ignored, may
-    // point anywhere, even into the middle of an intact stream's `endstream`.
-    let starts: BTreeSet<usize> = doc
-        .reference_table
-        .entries
+    let emptied: Vec<ObjectId> = doc
+        .objects
         .iter()
-        .filter_map(|(number, entry)| match entry {
-            XrefEntry::Normal { offset, generation } => {
-                let at = file_position(header, *offset)?;
-                starts_object(bytes.get(at..)?, *number, *generation).then_some(at)
-            }
-            _ => None,
+        .filter(|(_, object)| {
+            object
+                .as_stream()
+                .is_ok_and(|stream| stream.content.is_empty())
         })
+        .map(|(id, _)| *id)
         .collect();
-    doc.objects.iter().any(|((number, _), object)| {
-        let Ok(stream) = object.as_stream() else {
-            return false;
-        };
-        if !stream.content.is_empty() {
-            return false;
-        }
-        let Some(XrefEntry::Normal { offset, .. }) = doc.reference_table.entries.get(number)
-        else {
-            return false;
-        };
-        let Some(start) = file_position(header, *offset) else {
-            return true;
-        };
-        let end = start
-            .checked_add(1)
-            .and_then(|after| starts.range(after..).next().copied())
-            .map_or(bytes.len(), |next| next.min(bytes.len()));
-        let Some(raw) = bytes.get(start..end) else {
-            return true;
-        };
-        raw_stream_data(raw, declared_length(doc, stream)).map_or(true, |data| data == IV_LENGTH)
+    if emptied.is_empty() {
+        return false;
+    }
+    let Some(raw) = load_as_ciphertext(bytes) else {
+        return true;
+    };
+    emptied.iter().any(|id| {
+        raw.objects
+            .get(id)
+            .and_then(|object| object.as_stream().ok())
+            .map_or(true, |stream| {
+                stream.content.len() == IV_LENGTH
+                    || (stream.content.is_empty() && !declares_no_data(&raw, stream))
+            })
     })
 }
 
-/// Where an offset from the cross-reference table falls in the file, which
-/// counts it from the header. `None` when that is not a position a `usize` can
-/// hold: the sum is taken in `u64`, as a `usize` is 32 bits on wasm32 and a
-/// wild offset would wrap round to a place inside the file.
-fn file_position(header: usize, offset: u32) -> Option<usize> {
-    usize::try_from(u64::try_from(header).ok()?.checked_add(u64::from(offset))?).ok()
+/// Whether the stream's `/Length`, direct or through a reference, is 0.
+fn declares_no_data(doc: &Document, stream: &Stream) -> bool {
+    stream
+        .dict
+        .get(b"Length")
+        .and_then(|length| doc.dereference(length))
+        .and_then(|(_, length)| length.as_i64())
+        .is_ok_and(|length| length == 0)
 }
 
-/// Whether `bytes` start with the header of object `number` `generation`,
-/// `<number> <generation> obj`, as lopdf reads one: white space may come first
-/// and between the three.
-fn starts_object(bytes: &[u8], number: u32, generation: u16) -> bool {
-    fn skip_space(bytes: &[u8]) -> &[u8] {
-        let spaces = bytes.iter().take_while(|&&byte| is_pdf_space(byte)).count();
-        &bytes[spaces..]
+/// Loads the file as lopdf does, but with every stream's content left as it is
+/// in the file. The parser then reads each stream's data exactly as it did for
+/// the decrypting load: comments, generations, a `/Length` that is a reference,
+/// its own recovery from a wrong or missing one.
+///
+/// Each `/Encrypt` name, in the trailer or in a cross-reference stream's
+/// dictionary, is overwritten with another of the same length, so lopdf finds
+/// no encryption to apply. A copy changed anywhere else (inside a stream, a
+/// string) is no matter: only the lengths of the streams are read from it, and
+/// they don't change.
+///
+/// This runs outside [`failures::watch`], which is for the load that decrypts.
+/// `None` when the copy still loads as an encrypted file, or doesn't load.
+fn load_as_ciphertext(bytes: &[u8]) -> Option<Document> {
+    const ENCRYPT: &[u8] = b"/Encrypt";
+    let mut copy = bytes.to_vec();
+    let mut from = 0;
+    while let Some(at) = find(&copy[from..], ENCRYPT) {
+        let last = from + at + ENCRYPT.len() - 1;
+        copy[last] = b'_';
+        from = last + 1;
     }
-    fn integer(bytes: &[u8]) -> Option<(u64, &[u8])> {
-        let digits = bytes.iter().take_while(|byte| byte.is_ascii_digit()).count();
-        let value = std::str::from_utf8(&bytes[..digits]).ok()?.parse().ok()?;
-        Some((value, &bytes[digits..]))
-    }
-    let Some((found, rest)) = integer(skip_space(bytes)) else {
-        return false;
-    };
-    let rest = skip_space(rest);
-    let Some((found_generation, rest)) = integer(rest) else {
-        return false;
-    };
-    found == u64::from(number)
-        && found_generation == u64::from(generation)
-        && skip_space(rest).starts_with(b"obj")
-}
-
-const IV_LENGTH: usize = 16;
-
-/// The stream's `/Length`, direct or through a reference. lopdf keeps the
-/// dictionary as written when it decrypts the content.
-fn declared_length(doc: &Document, stream: &Stream) -> Option<usize> {
-    let length = stream.dict.get(b"Length").ok()?;
-    let (_, length) = doc.dereference(length).ok()?;
-    usize::try_from(length.as_i64().ok()?).ok()
-}
-
-/// How many bytes of data an object holds between its `stream` keyword and its
-/// `endstream`, not counting the line ending that may precede the latter.
-/// `object` is the file's bytes from the object's start to the next object's,
-/// so nothing here reads past the object. `declared` is the dictionary's
-/// `/Length`. lopdf takes that many bytes when `endstream` follows them, and
-/// otherwise searches for it, as this does.
-/// `None` when the object has no `stream` keyword followed by a line ending,
-/// or no `endstream` of its own.
-fn raw_stream_data(object: &[u8], declared: Option<usize>) -> Option<usize> {
-    let start = stream_data_start(object)?;
-    let data = &object[start..];
-    if let Some(length) = declared
-        && let Some(after) = data.get(length..)
-        && after.strip_prefix(eol(after)).is_some_and(|rest| rest.starts_with(b"endstream"))
-    {
-        return Some(length);
-    }
-    let end = find(data, b"endstream")?;
-    // The line ending belongs to the keyword and not to the data, but a data
-    // length of exactly an IV is taken as it stands: a ciphertext may end in one.
-    Some(if end == IV_LENGTH {
-        end
-    } else {
-        end - eol_before(&data[..end])
-    })
-}
-
-/// The line ending (`\r\n`, `\n` or `\r`) that starts `bytes`, as a prefix.
-fn eol(bytes: &[u8]) -> &[u8] {
-    if bytes.starts_with(b"\r\n") {
-        b"\r\n"
-    } else if bytes.starts_with(b"\n") || bytes.starts_with(b"\r") {
-        &bytes[..1]
-    } else {
-        b""
-    }
-}
-
-/// How many bytes of line ending end `bytes`.
-fn eol_before(bytes: &[u8]) -> usize {
-    if bytes.ends_with(b"\r\n") {
-        2
-    } else if bytes.ends_with(b"\n") || bytes.ends_with(b"\r") {
-        1
-    } else {
-        0
-    }
-}
-
-fn is_pdf_space(byte: u8) -> bool {
-    b" \t\r\n\0\x0C".contains(&byte)
-}
-
-fn is_pdf_delimiter(byte: u8) -> bool {
-    b"()<>[]{}/%".contains(&byte)
-}
-
-/// Where the data of the stream an indirect object holds starts: after the
-/// `stream` keyword, its trailing spaces and its line ending, as lopdf reads
-/// them. The keyword is found as a token, so a `stream` in a comment, a name or
-/// a string does not count. `None` when `endobj` comes first, or no line ending
-/// follows the keyword.
-fn stream_data_start(object: &[u8]) -> Option<usize> {
-    let mut at = 0;
-    loop {
-        match *object.get(at)? {
-            byte if is_pdf_space(byte) => at += 1,
-            b'%' => {
-                at += object[at..]
-                    .iter()
-                    .take_while(|byte| !b"\r\n".contains(byte))
-                    .count();
-            }
-            b'(' => {
-                let mut depth = 0;
-                loop {
-                    match *object.get(at)? {
-                        b'\\' => at += 1,
-                        b'(' => depth += 1,
-                        b')' => depth -= 1,
-                        _ => {}
-                    }
-                    at += 1;
-                    if depth == 0 {
-                        break;
-                    }
-                }
-            }
-            // A name, which `/stream` is one of: its characters go with it.
-            b'/' => {
-                at += 1;
-                at += object[at..]
-                    .iter()
-                    .take_while(|&&byte| !is_pdf_space(byte) && !is_pdf_delimiter(byte))
-                    .count();
-            }
-            byte if is_pdf_delimiter(byte) || byte == b'}' => at += 1,
-            _ => {
-                let token = object[at..]
-                    .iter()
-                    .take_while(|&&byte| !is_pdf_space(byte) && !is_pdf_delimiter(byte))
-                    .count();
-                let word = &object[at..at + token];
-                at += token;
-                if word == b"endobj" {
-                    return None;
-                }
-                if word == b"stream" {
-                    let rest = &object[at..];
-                    let spaces = rest
-                        .iter()
-                        .take_while(|&&byte| byte == b' ' || byte == b'\t')
-                        .count();
-                    let line_ending = eol(&rest[spaces..]).len();
-                    return (line_ending > 0).then_some(at + spaces + line_ending);
-                }
-            }
-        }
-    }
+    let doc = Document::load_mem(&copy).ok()?;
+    (doc.encryption_state.is_none() && !doc.trailer.has(b"Encrypt")).then_some(doc)
 }
 
 /// Whether lopdf decrypted an embedded file with another method than `/EFF`
@@ -1306,6 +1163,38 @@ mod tests {
     }
 
     #[test]
+    fn reads_every_stream_of_an_encrypted_file_as_ciphertext() {
+        // Each fixture loads with its encryption switched off, object streams
+        // included, which lopdf can't unpack there. The page's stream is read
+        // whole: a whole number of blocks, an IV and some data.
+        for (name, bytes) in [("aes-128", AES_128), ("aes-256", AES_256), ("rc4-128", RC4_128)] {
+            let raw = load_as_ciphertext(bytes).unwrap_or_else(|| panic!("{name} did not load"));
+            assert!(raw.encryption_state.is_none(), "{name}");
+            let encrypted = Document::load_mem(bytes).unwrap();
+            for (id, object) in &encrypted.objects {
+                let Ok(stream) = object.as_stream() else {
+                    continue;
+                };
+                if stream.dict.has_type(b"ObjStm") {
+                    continue;
+                }
+                let raw = raw.objects.get(id).and_then(|object| object.as_stream().ok());
+                assert!(
+                    raw.is_some_and(|raw| raw.content.len() >= stream.content.len()),
+                    "{name} {id:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn leaves_a_file_with_no_encryption_unreadable_as_ciphertext() {
+        // A copy that still names an encryption dictionary can't be measured.
+        assert!(load_as_ciphertext(PLAIN).is_some());
+        assert!(load_as_ciphertext(b"not a pdf").is_none());
+    }
+
+    #[test]
     fn passes_streams_that_have_data() {
         for bytes in [PLAIN, AES_128, AES_256, RC4_128] {
             let doc = Document::load_mem(bytes).unwrap();
@@ -1468,8 +1357,8 @@ mod tests {
             .count();
         assert!(empty > 1_000, "lopdf read only {empty} of them as empty streams");
         // The data of each is unknown: its object ends before any `endstream`.
-        // Looking for one in the objects after it makes this quadratic, and
-        // measures another object's stream as its own.
+        // The check must stay linear in the file, and not read another
+        // object's `endstream` as its own.
         let started = std::time::Instant::now();
         assert!(has_stream_cut_to_its_iv(&bytes, &doc));
         assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
@@ -1530,38 +1419,81 @@ mod tests {
         assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
     }
 
-    #[test]
-    fn reads_an_object_header_as_lopdf_does() {
-        assert!(starts_object(b"7 2 obj\n<<", 7, 2));
-        assert!(starts_object(b"\r\n 007\t02\nobj<<", 7, 2));
-        assert!(!starts_object(b"7 2 obj", 7, 0));
-        assert!(!starts_object(b"7 2 obj", 8, 2));
-        assert!(!starts_object(b"endstream\n", 7, 2));
-        assert!(!starts_object(b"7 2", 7, 2));
-        assert!(!starts_object(b"99999999999999999999999 2 obj", 7, 2));
-        assert_eq!(file_position(10, 5), Some(15));
-        // On a target with 32-bit `usize` the sum is `None`, not a wrap.
-        assert_eq!(file_position(usize::MAX, 1), None);
+    /// `aes-128-iv-only.pdf` with an update that writes each of `objects`, a
+    /// number, the generation its cross-reference entry gives, and the whole
+    /// object text from `N G obj` to `endobj`, in order.
+    fn with_update(objects: &[(u32, u16, &[u8])]) -> Vec<u8> {
+        let first_revision = end_of(AES_128_IV_ONLY, 0, b"%%EOF\n");
+        let mut out = AES_128_IV_ONLY[..first_revision].to_vec();
+        out.push(b'\n');
+        let mut table = String::from("xref\n");
+        let mut size = 10;
+        for (number, generation, object) in objects {
+            table.push_str(&format!("{number} 1\n{:010} {generation:05} n \n", out.len()));
+            out.extend_from_slice(object);
+            size = size.max(number + 1);
+        }
+        let xref = out.len();
+        out.extend_from_slice(
+            format!(
+                "{table}trailer << /Info 2 0 R /Root 1 0 R \
+                 /ID [<58f8f2455fbf4c022b21af517c82837f><58f8f2455fbf4c022b21af517c82837f>] \
+                 /Encrypt 9 0 R /Size {size} /Prev 2072 >>\nstartxref\n{xref}\n%%EOF\n"
+            )
+            .as_bytes(),
+        );
+        out
     }
 
     #[test]
-    fn measures_a_streams_data_from_its_keyword() {
-        let sixteen = b"1 0 obj\n<< /Length 16 >>\nstream\n0123456789abcdef\nendstream\nendobj";
-        assert_eq!(raw_stream_data(sixteen, Some(16)), Some(16));
-        // Without a usable `/Length`, the line ending before `endstream` goes.
-        assert_eq!(raw_stream_data(sixteen, None), Some(16));
-        assert_eq!(raw_stream_data(sixteen, Some(5)), Some(16));
-        let crlf = b"1 0 obj << >> stream\r\n0123456789abcdef\r\nendstream endobj";
-        assert_eq!(raw_stream_data(crlf, None), Some(16));
-        // An empty stream written as an IV and a padding block is two blocks.
-        let empty_stream = format!("1 0 obj << >> stream\n{}\nendstream endobj", "x".repeat(32));
-        assert_eq!(raw_stream_data(empty_stream.as_bytes(), None), Some(32));
-        assert_eq!(raw_stream_data(b"1 0 obj << >> endobj", None), None);
-        // The keyword is a token: not in a comment, a name or a string.
-        let tricky = b"1 0 obj << /A /stream /B (stream\\) stream) % stream\n>>\nstream\n\nendstream endobj";
-        assert_eq!(raw_stream_data(tricky, Some(0)), Some(0));
-        // No end of line after the keyword: lopdf reads no stream.
-        assert_eq!(raw_stream_data(b"1 0 obj << >> stream 0123 endstream endobj", None), None);
+    fn reports_an_unterminated_stream_beside_an_entry_with_another_generation() {
+        // Object 10's entry says generation 1 and its header 0. lopdf loads it
+        // all the same. Page 1's stream has no `endstream` or `/Length`, so it
+        // reads as empty, and it must not borrow the `endstream` of 10's.
+        let page = [
+            b"6 0 obj\n<< /Filter /FlateDecode >>\nstream\n".as_slice(),
+            IV,
+            b"endobj\n",
+        ]
+        .concat();
+        let neighbour = [b"10 0 obj\n".as_slice(), EMPTY_CLEAR_STREAM, b"endobj\n"].concat();
+        let bytes = with_update(&[(6, 0, &page), (10, 1, &neighbour)]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert_eq!(decrypt(&bytes).err(), Some(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_an_iv_that_holds_the_bytes_of_endstream() {
+        // The IV is ciphertext, so any bytes will do. lopdf replaces `/Length`
+        // with the decrypted size, 0, so it can't be read back from the loaded
+        // document, and the IV's `endstream` is not the end of the stream.
+        let iv = b"abcendstream1234";
+        assert_eq!(iv.len(), IV_LENGTH);
+        let object = |iv: &[u8]| {
+            [
+                b"6 0 obj\n<< /Length 16 /Filter /FlateDecode >>\nstream\n".as_slice(),
+                iv,
+                b"\nendstream\nendobj\n",
+            ]
+            .concat()
+        };
+        let bytes = with_update(&[(6, 0, &object(iv))]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert_eq!(decrypt(&bytes).err(), Some(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_an_iv_that_ends_in_a_carriage_return() {
+        // The IV's last byte and the line ending after it make a CR LF.
+        let object = [
+            b"6 0 obj\n<< /Length 16 /Filter /FlateDecode >>\nstream\n".as_slice(),
+            b"0123456789abcde\r",
+            b"\nendstream\nendobj\n",
+        ]
+        .concat();
+        let bytes = with_update(&[(6, 0, &object)]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert_eq!(decrypt(&bytes).err(), Some(DecryptError::DecryptionFailed));
     }
 
     #[test]
@@ -1572,7 +1504,7 @@ mod tests {
         let object = end_of(&bytes, 0, b"\n6 0 obj\n");
         let data = end_of(&bytes, object, b"stream\n");
         bytes[data + 143] ^= 0xFF;
-        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+        assert_eq!(decrypt(&bytes).err(), Some(DecryptError::DecryptionFailed));
     }
 
     #[test]
