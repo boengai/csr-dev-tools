@@ -66,6 +66,12 @@ skip = [
   { crate = "thiserror@1.0.69", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
   { crate = "thiserror-impl@1.0.69", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
   { crate = "winnow@0.7.15", reason = "build time only: manganis-core's macros" },
+  # zip 9.9.0 (logic-zip, ADR-0033 §1) takes getrandom 0.4 and, through it,
+  # r-efi 6. Dioxus's devtools take the older pair, through tungstenite and rand.
+  # Neither older crate is built for wasm32: devtools is a development tool, and
+  # r-efi is for UEFI. Skipping the older version only, so a third still fails.
+  { crate = "getrandom@0.3.4", reason = "dioxus-devtools, under tungstenite and rand; never built for wasm32" },
+  { crate = "r-efi@5.3.0", reason = "UEFI only: getrandom 0.3's target dependency" },
   { crate = "windows-sys@0.45.0", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
 ]
 
