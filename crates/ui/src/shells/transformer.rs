@@ -204,7 +204,11 @@ impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
         Self::new(rsx! {
-            TransformerShell { tool: Tool::from(tool), source: text_source as Source, storage: None }
+            TransformerShell {
+                tool: Tool::from(tool),
+                source: text_source as Source,
+                storage: None,
+            }
         })
     }
 
