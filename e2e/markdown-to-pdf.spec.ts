@@ -56,6 +56,11 @@ test.describe('Markdown to PDF', () => {
     const dialog = toolSurface(page)
     const alert = dialog.locator('[data-slot="tool-status"] [role="alert"]')
 
+    // A PDF first, so the error has a stale preview and Download to hide.
+    await fillSource(page, '# Before the limit')
+    await expect(dialog.getByLabel('Page 1')).toBeVisible({ timeout: 30000 })
+    await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
+
     await fillSource(page, 'x'.repeat(262145))
     await expect(alert).toHaveText('Input too large (262145 bytes). Maximum is 262144 bytes.', { timeout: 10000 })
     // Stale output is suppressed on error: no preview, no Download.
