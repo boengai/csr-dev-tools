@@ -139,6 +139,7 @@ impl<F: Convertible> Codec<F> {
         self.saving.peek().write_source(*self.mode.peek(), &source);
         let blank = trim_js(&source).is_empty();
         self.source.set(source);
+        self.failed.set(false);
         self.pending.set(None);
         if blank {
             self.output.set(Ok(Rc::from("")));
@@ -161,6 +162,8 @@ impl<F: Convertible> Codec<F> {
         }
         let saving = self.saving.peek().clone();
         saving.write_mode(place);
+        // The mode has an editor of its own, which may mount.
+        self.failed.set(false);
         self.pending.set(None);
         self.mode.set(place);
         let source = saving.read_source(place);

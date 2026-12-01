@@ -38,7 +38,8 @@ pub struct CodecSelect {
     pub initial: &'static str,
     /// The key of the one mode the select shows in, as `main` shows HTML
     /// entity's only while it encodes. `None` shows it in every mode. The
-    /// choice is held in a mode that does not show it, and not used.
+    /// choice is held in a mode that does not show it, and its conversion is
+    /// still handed it: it ignores it.
     pub only_in: Option<&'static str>,
 }
 

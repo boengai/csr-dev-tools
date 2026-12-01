@@ -229,3 +229,21 @@ fn a_choice_keeps_the_status_of_a_source_that_cannot_be_edited() {
         assert_eq!(codec.output(), Err("no editor".to_owned()));
     });
 }
+
+#[test]
+fn a_choice_runs_again_once_the_editor_works_again() {
+    saved(&[(SOURCE_KEYS[1], r#""Down!""#)]);
+    let (vdom, mut codec) = mount_chosen();
+    vdom.in_runtime(|| {
+        // A mode has an editor of its own: a switch mounts a new one.
+        codec.fail("no editor".to_owned());
+        codec.switch(1);
+        codec.choose("strict".to_owned());
+        assert_eq!(codec.output(), Err("no bangs when strict".to_owned()));
+        // So does a source typed in one that works.
+        codec.fail("no editor".to_owned());
+        codec.input("Hi".to_owned());
+        codec.choose("loose".to_owned());
+        assert_eq!(codec.output(), Ok(Rc::from("hi")));
+    });
+}
