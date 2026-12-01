@@ -2,11 +2,24 @@
 
 use dioxus::prelude::*;
 
-/// The one fixed spot, owned by the shell, that says why there is no output.
-/// It stays in the page while empty, so where it sits is part of the layout
-/// (the contract suite finds it there); `empty:hidden` takes its gap away.
+/// The one fixed spot that says why there is no output: a shell owns it, and a
+/// `custom` Tool places it itself, since opting out of a shell does not opt out
+/// of the error rule (ADR-0027). It stays in the page while empty, so where it
+/// sits is part of the layout (the contract suite finds it there);
+/// `empty:hidden` takes its gap away.
+///
+/// ```no_run
+/// # use dioxus::prelude::*;
+/// # use ui::components::tool_status::ToolStatus;
+/// fn status(octal: String) -> Element {
+///     let error = (octal.len() != 3).then(|| "Enter a 3-digit octal number".to_owned());
+///     rsx! {
+///         ToolStatus { error }
+///     }
+/// }
+/// ```
 #[component]
-pub(crate) fn ToolStatus(error: Option<String>) -> Element {
+pub fn ToolStatus(error: Option<String>) -> Element {
     rsx! {
         div {
             class: "flex flex-col gap-1 empty:hidden",
