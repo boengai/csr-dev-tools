@@ -1,0 +1,17 @@
+[package]
+name = "logic-zip"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Store-mode ZIP archives for Download ZIP, as jszip writes them (ADR-0033 §1, ADR-0035 §5)."
+
+[dependencies]
+zip = { workspace = true }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
