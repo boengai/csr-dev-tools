@@ -153,7 +153,11 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await tab(page, CIDR).focus()
       await pressTo(page, 'ArrowRight', MASK)
       await page.keyboard.press('Shift+Tab')
-      await expect(tablist(page).getByRole('tab').and(page.locator(':focus')), 'focus left the tabs').toHaveCount(0)
+      await expect
+        .poll(() => tablist(page).evaluate((el) => !el.contains(document.activeElement)), {
+          message: 'focus left the tablist, and is not on the tablist itself',
+        })
+        .toBe(true)
       await page.keyboard.press('Tab')
       await expect(tab(page, MASK), 'Tab arrives on the selected tab').toBeFocused()
       await expectSelected(page, MASK)
@@ -201,10 +205,11 @@ test.describe('Tabs over an open dialog (IP Subnet Calculator)', () => {
   })
 
   test('Escape on a tab closes the dialog', async ({ page }) => {
-    const dialog = await openDialog(page)
+    await openDialog(page)
     await tab(page, CIDR).focus()
     await pressTo(page, 'ArrowRight', MASK)
     await page.keyboard.press('Escape')
-    await expect(dialog, "Escape is the dialog's: the tabs do not take it").toHaveCount(0)
+    // A CSS selector also matches a hidden node, so a dialog that is only hidden still counts.
+    await expect(page.locator('[role="dialog"]'), "Escape is the dialog's: the tabs do not take it").toHaveCount(0)
   })
 })
