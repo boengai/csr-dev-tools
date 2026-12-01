@@ -25,8 +25,13 @@ impl Handles {
     }
 
     /// A tab has gone: drop its handle.
+    ///
+    /// A tab is dropped with the list that holds this, so it may find the list
+    /// already gone.
     pub(super) fn forget(mut self, value: &str) {
-        self.0.write().retain(|(kept, _)| kept != value);
+        if let Ok(mut handles) = self.0.try_write() {
+            handles.retain(|(kept, _)| kept != value);
+        }
     }
 
     /// Puts focus on a tab, as the browser's `focus()` does.

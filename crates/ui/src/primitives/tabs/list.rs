@@ -84,12 +84,22 @@ fn Tab(
 ) -> Element {
     let handles = use_context::<Handles>();
     let mut focused = focused;
-    let (mounted, focus, gone) = (
+    let (mounted, focus, gone, clicked) = (
+        label.value.clone(),
         label.value.clone(),
         label.value.clone(),
         label.value.clone(),
     );
-    use_drop(move || handles.forget(&gone));
+    // A tab that goes without a blur must not leave itself the one that has focus.
+    use_drop(move || {
+        handles.forget(&gone);
+        // The list may be going too, and its signal with it.
+        if let Ok(mut at_focus) = focused.try_write()
+            && at_focus.as_deref() == Some(gone.as_str())
+        {
+            *at_focus = None;
+        }
+    });
     rsx! {
         button {
             id: label.id,
@@ -103,7 +113,11 @@ fn Tab(
             onmounted: move |event: MountedEvent| handles.remember(&mounted, event.data()),
             onfocus: move |_| focused.set(Some(focus.clone())),
             onblur: move |_| focused.set(None),
-            onclick: move |_| on_pick.call(index),
+            // Safari does not focus a button it is clicked on, and the arrow keys need focus here.
+            onclick: move |_| {
+                on_pick.call(index);
+                handles.focus(&clicked);
+            },
             "{label.text}"
         }
     }
