@@ -24,6 +24,11 @@ impl Handles {
         }
     }
 
+    /// A tab has gone: drop its handle.
+    pub(super) fn forget(mut self, value: &str) {
+        self.0.write().retain(|(kept, _)| kept != value);
+    }
+
     /// Puts focus on a tab, as the browser's `focus()` does.
     pub(super) fn focus(self, value: &str) {
         let Some(target) = (self.0.peek().iter())

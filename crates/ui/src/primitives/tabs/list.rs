@@ -26,11 +26,15 @@ pub(super) fn TabList(
 ) -> Element {
     let handles = use_handles();
     use_context_provider(|| handles);
-    // The tab that has focus, by value: the arrow keys start from it.
+    // The tab that has focus, by value: the arrow keys start from it, and it is the tab stop.
     let focused = use_signal(|| None::<String>);
     let enabled: Vec<bool> = labels.iter().map(|label| !label.disabled).collect();
     let values: Vec<String> = labels.iter().map(|label| label.value.clone()).collect();
-    let stop = keys::tab_stop(&enabled, selected);
+    let at_focus = focused
+        .read()
+        .as_deref()
+        .and_then(|value| values.iter().position(|v| v == value));
+    let stop = keys::tab_stop(&enabled, selected, at_focus);
     rsx! {
         div {
             role: "tablist",
@@ -41,11 +45,7 @@ pub(super) fn TabList(
                 let Some(key) = key_of(&event) else {
                     return;
                 };
-                let at = focused
-                    .peek()
-                    .as_deref()
-                    .and_then(|value| values.iter().position(|v| v == value));
-                let Some(from) = at.or(stop) else {
+                let Some(from) = stop else {
                     return;
                 };
                 if let Some(to) = keys::target(key, &enabled, from) {
@@ -84,7 +84,12 @@ fn Tab(
 ) -> Element {
     let handles = use_context::<Handles>();
     let mut focused = focused;
-    let (mounted, focus) = (label.value.clone(), label.value.clone());
+    let (mounted, focus, gone) = (
+        label.value.clone(),
+        label.value.clone(),
+        label.value.clone(),
+    );
+    use_drop(move || handles.forget(&gone));
     rsx! {
         button {
             id: label.id,
@@ -97,6 +102,7 @@ fn Tab(
             disabled: label.disabled,
             onmounted: move |event: MountedEvent| handles.remember(&mounted, event.data()),
             onfocus: move |_| focused.set(Some(focus.clone())),
+            onblur: move |_| focused.set(None),
             onclick: move |_| on_pick.call(index),
             "{label.text}"
         }

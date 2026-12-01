@@ -10,12 +10,19 @@ pub(super) enum Key {
     Home,
 }
 
-/// The tab that takes the tablist's place in the tab order: the selected one,
-/// or the first that is not disabled when the selection is disabled or there is
-/// none. `None` when every tab is disabled.
-pub(super) fn tab_stop(enabled: &[bool], selected: Option<usize>) -> Option<usize> {
-    selected
-        .filter(|&index| enabled.get(index).copied().unwrap_or(false))
+/// The tab that takes the tablist's place in the tab order: the one that has
+/// focus, since an arrow the owner refused leaves focus off the selected tab; or
+/// the selected one; or the first that is not disabled when the selection is
+/// disabled or there is none. `None` when every tab is disabled.
+pub(super) fn tab_stop(
+    enabled: &[bool],
+    selected: Option<usize>,
+    focused: Option<usize>,
+) -> Option<usize> {
+    let usable = |index: &usize| enabled.get(*index).copied().unwrap_or(false);
+    focused
+        .filter(usable)
+        .or_else(|| selected.filter(usable))
         .or_else(|| enabled.iter().position(|&on| on))
 }
 
@@ -95,16 +102,16 @@ mod tests {
 
     #[test]
     fn the_selected_tab_is_the_tab_stop() {
-        assert_eq!(tab_stop(&ALL, Some(1)), Some(1));
+        assert_eq!(tab_stop(&ALL, Some(1), None), Some(1));
     }
 
     #[test]
     fn with_no_usable_selection_the_first_enabled_tab_is_the_tab_stop() {
-        assert_eq!(tab_stop(&ALL, None), Some(0));
-        assert_eq!(tab_stop(&[false, true, true], None), Some(1));
-        assert_eq!(tab_stop(&MIDDLE_OFF, Some(1)), Some(0));
-        assert_eq!(tab_stop(&ALL, Some(7)), Some(0));
-        assert_eq!(tab_stop(&[false, false], Some(0)), None);
+        assert_eq!(tab_stop(&ALL, None, None), Some(0));
+        assert_eq!(tab_stop(&[false, true, true], None, None), Some(1));
+        assert_eq!(tab_stop(&MIDDLE_OFF, Some(1), None), Some(0));
+        assert_eq!(tab_stop(&ALL, Some(7), None), Some(0));
+        assert_eq!(tab_stop(&[false, false], Some(0), None), None);
     }
 
     #[test]
@@ -114,5 +121,11 @@ mod tests {
         assert_eq!(picked(&values, None, 0), Some("a"));
         assert_eq!(picked(&values, Some(1), 1), None);
         assert_eq!(picked(&values, Some(0), 2), None);
+    }
+
+    #[test]
+    fn the_tab_with_focus_is_the_tab_stop_even_when_another_is_selected() {
+        assert_eq!(tab_stop(&ALL, Some(0), Some(2)), Some(2));
+        assert_eq!(tab_stop(&MIDDLE_OFF, Some(0), Some(1)), Some(0));
     }
 }
