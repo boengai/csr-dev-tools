@@ -1,0 +1,153 @@
+//! What a Transformer Tool hands its shell, and what the shell takes of it.
+
+use super::choice::{Choice, DrawControls, choice_controls};
+use super::kind::{Compute, Draw, Fields, Kind, Text};
+
+/// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
+/// `fields` output, [`TransformerTextShellProps`] for a `text` one. `K` is the
+/// output kind, and only `compute` depends on it.
+pub struct TransformerProps<K: Kind> {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    /// Names the output, and its Copy and Download buttons.
+    pub result_label: String,
+    /// The empty state, phrased as an instruction ("Paste JSON to format it").
+    pub result_placeholder: String,
+    /// The output for a source that is not blank, or why there is none. The
+    /// reason shows in the status slot, never in a toast. `fn(&str) ->
+    /// Result<Vec<Field>, String>` for a `fields` output, and `fn(&str) ->
+    /// Result<String, String>` for a `text` one.
+    pub compute: K::Compute,
+}
+
+/// The props of a `fields` output: rows of a label and a value, each with a
+/// Copy. Its `compute` returns the rows.
+pub type TransformerShellProps = TransformerProps<Fields>;
+
+/// The props of a `text` output, `main`'s default `outputKind`: a block of
+/// text, with a Copy in its label that takes all of it. Its `compute` returns
+/// the text, which is shown and copied exactly as it is.
+pub type TransformerTextShellProps = TransformerProps<Text>;
+
+/// The props of a `text` output with a [`Choice`]: a row of buttons above the
+/// status slot, `main`'s `renderControls`. Its `compute` takes the source and
+/// the option chosen, and the output is named for the option
+/// ([`Choice::result_label`]), so there is no `result_label` of its own.
+pub struct TransformerChoiceShellProps {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    pub result_placeholder: String,
+    pub choice: Choice,
+    /// The text for a source that is not blank and the option chosen, or why
+    /// there is none.
+    pub compute: fn(&str, &str) -> Result<String, String>,
+}
+
+// Not derived: a derive would ask `K` itself to be `Clone`.
+impl<K: Kind> Clone for TransformerProps<K> {
+    fn clone(&self) -> Self {
+        Self {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            trigger_label: self.trigger_label,
+            source_label: self.source_label.clone(),
+            source_placeholder: self.source_placeholder.clone(),
+            result_label: self.result_label.clone(),
+            result_placeholder: self.result_placeholder.clone(),
+            compute: self.compute,
+        }
+    }
+}
+
+/// What the shell takes of a Tool's props, whatever the output kind: the
+/// `compute` of its kind, and how its output is drawn.
+#[derive(Clone)]
+pub(super) struct Tool {
+    pub(super) title: String,
+    pub(super) description: Option<String>,
+    pub(super) trigger_label: &'static str,
+    pub(super) source_label: String,
+    pub(super) source_placeholder: String,
+    pub(super) result_label: String,
+    pub(super) result_placeholder: String,
+    pub(super) compute: Compute,
+    pub(super) draw: Draw,
+    /// The choice, and how it is drawn. Only a Tool with one holds the
+    /// drawing.
+    pub(super) controls: Option<Controls>,
+}
+
+/// A [`Choice`] and the function that draws it.
+#[derive(Clone)]
+pub(super) struct Controls {
+    pub(super) choice: Choice,
+    pub(super) draw: DrawControls,
+}
+
+impl PartialEq for Controls {
+    fn eq(&self, other: &Self) -> bool {
+        self.choice == other.choice && std::ptr::fn_addr_eq(self.draw, other.draw)
+    }
+}
+
+impl From<TransformerChoiceShellProps> for Tool {
+    fn from(props: TransformerChoiceShellProps) -> Self {
+        Self {
+            title: props.title,
+            description: props.description,
+            trigger_label: props.trigger_label,
+            source_label: props.source_label,
+            source_placeholder: props.source_placeholder,
+            result_label: String::new(),
+            result_placeholder: props.result_placeholder,
+            compute: Compute::Chosen(props.compute),
+            draw: Text::DRAW,
+            controls: Some(Controls {
+                choice: props.choice,
+                draw: choice_controls,
+            }),
+        }
+    }
+}
+
+impl<K: Kind> From<TransformerProps<K>> for Tool {
+    fn from(props: TransformerProps<K>) -> Self {
+        Self {
+            title: props.title,
+            description: props.description,
+            trigger_label: props.trigger_label,
+            source_label: props.source_label,
+            source_placeholder: props.source_placeholder,
+            result_label: props.result_label,
+            result_placeholder: props.result_placeholder,
+            compute: K::compute(props.compute),
+            draw: K::DRAW,
+            controls: None,
+        }
+    }
+}
+
+/// Two Tools never share a `compute`, so its address tells them apart.
+impl PartialEq for Tool {
+    fn eq(&self, other: &Self) -> bool {
+        self.compute == other.compute
+            && std::ptr::fn_addr_eq(self.draw, other.draw)
+            && self.controls == other.controls
+            && (&self.title, &self.description, self.trigger_label)
+                == (&other.title, &other.description, other.trigger_label)
+            && (&self.source_label, &self.source_placeholder)
+                == (&other.source_label, &other.source_placeholder)
+            && (&self.result_label, &self.result_placeholder)
+                == (&other.result_label, &other.result_placeholder)
+    }
+}
