@@ -2,7 +2,7 @@
 
 use dioxus::core::{AttributeValue, Mutation};
 
-use super::super::action::is_mod_enter;
+use super::super::action::{is_apple, is_mod_enter, key_hint};
 use super::super::list::list_output;
 use super::*;
 
@@ -110,4 +110,19 @@ fn enter_with_ctrl_or_meta_is_the_shortcut() {
     assert!(is_mod_enter(&KeyDown::chord("Enter", true, true)));
     assert!(!is_mod_enter(&KeyDown::new("Enter")));
     assert!(!is_mod_enter(&KeyDown::chord("KeyA", true, false)));
+}
+
+/// `MOD_KEY_LABEL`: `/Mac|iPhone|iPad/i` on the user agent.
+#[test]
+fn the_key_hint_is_the_command_key_on_apple_platforms_and_ctrl_elsewhere() {
+    assert!(is_apple("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"));
+    assert!(is_apple(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"
+    ));
+    assert!(is_apple("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)"));
+    assert!(is_apple("mozilla/5.0 (MACINTOSH)"));
+    assert!(!is_apple("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
+    assert!(!is_apple("Mozilla/5.0 (X11; Linux x86_64)"));
+    // There is no user agent on the host.
+    assert_eq!(key_hint(), "Ctrl+↵");
 }

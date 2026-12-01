@@ -8,15 +8,19 @@ use platform::events::on_document_key_down;
 
 use crate::components::button::{Button, ButtonVariant};
 
+/// Whether the user agent is an Apple platform's, as `main`'s `MOD_KEY_LABEL`
+/// tests it.
+pub(super) fn is_apple(agent: &str) -> bool {
+    let agent = agent.to_lowercase();
+    ["mac", "iphone", "ipad"]
+        .iter()
+        .any(|name| agent.contains(name))
+}
+
 /// The hint beside the button: `⌘↵` on an Apple platform and `Ctrl+↵`
 /// elsewhere, as `main`'s `MOD_KEY_LABEL` has it.
-fn key_hint() -> &'static str {
-    let apple = platform::navigator::user_agent().is_ok_and(|agent| {
-        let agent = agent.to_lowercase();
-        ["mac", "iphone", "ipad"]
-            .iter()
-            .any(|name| agent.contains(name))
-    });
+pub(super) fn key_hint() -> &'static str {
+    let apple = platform::navigator::user_agent().is_ok_and(|agent| is_apple(&agent));
     if apple { "⌘↵" } else { "Ctrl+↵" }
 }
 
