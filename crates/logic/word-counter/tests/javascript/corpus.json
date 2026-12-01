@@ -1,0 +1,556 @@
+{"texts":[
+{"input":"","characters":0,"charactersNoSpaces":0,"lines":0,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":" ","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"   ","characters":3,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"hello world","characters":11,"charactersNoSpaces":10,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"hello world test","characters":16,"charactersNoSpaces":14,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"Hello world. This is a test. Great!","characters":35,"charactersNoSpaces":29,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"First paragraph.\n\nSecond paragraph.\n\nThird paragraph.","characters":53,"charactersNoSpaces":46,"lines":5,"paragraphs":3,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"line 1\nline 2\nline 3","characters":20,"charactersNoSpaces":15,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":6},
+{"input":"word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word","characters":1999,"charactersNoSpaces":1600,"lines":1,"paragraphs":1,"readingTime":"2 min","sentences":1,"speakingTime":"4 min","words":400},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":397,"charactersNoSpaces":199,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"2 min","words":199},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":399,"charactersNoSpaces":200,"lines":1,"paragraphs":1,"readingTime":"1 min","sentences":1,"speakingTime":"2 min","words":200},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":401,"charactersNoSpaces":201,"lines":1,"paragraphs":1,"readingTime":"2 min","sentences":1,"speakingTime":"2 min","words":201},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":257,"charactersNoSpaces":129,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":129},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":259,"charactersNoSpaces":130,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"1 min","words":130},
+{"input":"w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w","characters":261,"charactersNoSpaces":131,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"2 min","words":131},
+{"input":"w\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw\nw","characters":2601,"charactersNoSpaces":1301,"lines":1301,"paragraphs":1,"readingTime":"7 min","sentences":1,"speakingTime":"11 min","words":1301},
+{"input":"Wait... What?! Yes.","characters":19,"charactersNoSpaces":17,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"...","characters":3,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":". . . ?","characters":7,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":4},
+{"input":"no end","characters":6,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":".a","characters":2,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a.","characters":2,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a!?b","characters":4,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"a\n  \nb","characters":6,"charactersNoSpaces":2,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\n\n\n\nb","characters":6,"charactersNoSpaces":2,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\r\n\r\nb","characters":6,"charactersNoSpaces":2,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\nb","characters":3,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a \n b","characters":5,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n\na\n\n","characters":5,"charactersNoSpaces":1,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n\n\n","characters":3,"charactersNoSpaces":0,"lines":4,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"\n","characters":1,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"a\n","characters":2,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a\r\nb","characters":4,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\n \nb","characters":5,"charactersNoSpaces":2,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\n \nb","characters":5,"charactersNoSpaces":2,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a  b","characters":4,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a\n\nb","characters":5,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"a\n﻿\nb","characters":5,"charactersNoSpaces":2,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a﻿b","characters":3,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"ab","characters":3,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a b c　d e f g h i","characters":17,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":9},
+{"input":"a​b᠎c","characters":5,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a\u000bb\fc","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"\t\t","characters":2,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"😀 smile 😀","characters":11,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"𐐨𐐨 𐐀𐐀","characters":9,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"日本語 テスト。これは文です。","characters":15,"charactersNoSpaces":14,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"straße ǆungla İstanbul","characters":22,"charactersNoSpaces":20,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"it's a dog's life, isn't it?","characters":28,"charactersNoSpaces":23,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":6},
+{"input":"one. two! three? four... five","characters":29,"charactersNoSpaces":25,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":5},
+{"input":"a\n\n\n\n\nb\n\nc","characters":10,"charactersNoSpaces":3,"lines":8,"paragraphs":3,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"  leading and trailing  ","characters":24,"charactersNoSpaces":18,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"﻿.　😀? 😀﻿Z​.!a","characters":15,"charactersNoSpaces":11,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"a7𐐨.Z?\n\r\néé\n　\n\n𐐨!𐐨\r..\n\u000b𐐨","characters":28,"charactersNoSpaces":18,"lines":7,"paragraphs":3,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":5},
+{"input":"aé 　\t bZb ?﻿","characters":12,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\n\n 　!\n\n\u000b\n\tb\t","characters":12,"charactersNoSpaces":2,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"​\n\r!..\n..　7?Z日​😀b","characters":19,"charactersNoSpaces":15,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":" é\u000b\t.日😀 Z  \t日","characters":14,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"b\n ​\r\n.?\n\n","characters":11,"charactersNoSpaces":5,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\n ​﻿ ​ \t  \u000b 7b\u000b\n﻿\ra","characters":20,"charactersNoSpaces":6,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"\r 7b b?日a   \r\n　 Z","characters":17,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":" .7﻿\n\n Z\n!\r\n..","characters":17,"charactersNoSpaces":9,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"\n","characters":1,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"日𐐨日 !.\r.　　.Z?\n\n​\t?𐐨 ","characters":24,"charactersNoSpaces":16,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":" ?​b 7 😀 \nZ","characters":13,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"a\n\n\u000b?\u000b?Z​.Z.\ra𐐨﻿","characters":20,"charactersNoSpaces":14,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":".     . \né.  ","characters":14,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\téé😀\n!\n.𐐨😀. 7\u000b😀Z 　Z 　.","characters":27,"charactersNoSpaces":18,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"\r日7é aZ77b \r　7é😀b　𐐨","characters":22,"charactersNoSpaces":16,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"?é😀.\r﻿😀𐐨 ","characters":12,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\r​ \u000b Za\n7𐐨\n. ?　b","characters":17,"charactersNoSpaces":9,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"　?\rb﻿　  \r\r?","characters":11,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"7\né𐐨\r\u000b𐐨日.!\t\n　","characters":16,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"𐐨\n.\n\ta\n﻿\u000b😀日é😀　​","characters":19,"charactersNoSpaces":12,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\u000b😀aZé日\n! ﻿😀é　 \u000b\u000b?\n ﻿","characters":23,"charactersNoSpaces":12,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\n 日\r  .7 a.\n𐐨.a7.!a","characters":20,"charactersNoSpaces":13,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":4},
+{"input":"\r😀..  日 ","characters":9,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"ébZb　 ","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a日?​\tbZé7\r  　aba!béb  \n","characters":23,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"​!　7​?.　​b !","characters":13,"charactersNoSpaces":10,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"b　    \t\r  ﻿","characters":12,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"😀 \n\r﻿\t​﻿​!7​\r😀​7 ﻿?𐐨\r7Z7","characters":27,"charactersNoSpaces":17,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\n7!\t!😀.7 日\n\u000b日😀 𐐨​𐐨","characters":22,"charactersNoSpaces":16,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"a7\rZé\n7.\n 𐐨😀\n　\u000b .","characters":20,"charactersNoSpaces":12,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\u000bZ!.!​\n b??\n..\n .日 ","characters":20,"charactersNoSpaces":13,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"\t\t\r. \na. \n  ","characters":12,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"日","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"?.日​","characters":5,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":" ﻿\n..　​ !ZZ\r﻿\n\r\u000b\t​\r7","characters":22,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"\n𐐨?!\t \n\n.b\u000b?","characters":13,"charactersNoSpaces":7,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"é\t.\n\n \r?.﻿Z\r!b?","characters":15,"charactersNoSpaces":8,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"b . é　﻿","characters":8,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"7  𐐨\r\n?  \u000bZ\n.Z\rbé日","characters":20,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"a!\u000b\n","characters":5,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"Z　.𐐨é﻿\u000ba\r 日 ?\u000b.b​.​\n\t ","characters":23,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":"𐐨\t​𐐨　a😀\n\n\na","characters":14,"charactersNoSpaces":9,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"b\t\n! \rabb\n\r \r!\n.?","characters":17,"charactersNoSpaces":8,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"    \r ?","characters":9,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"b !é.\n\r\t!\u000b\n","characters":11,"charactersNoSpaces":5,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"b 　\r\néb\u000b\tb\u000b","characters":11,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\u000b ?!\n😀\n \u000b \nZ​7é?\u000b\t","characters":19,"charactersNoSpaces":9,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"!é﻿\t?😀","characters":7,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"a?.éZ b","characters":7,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":" . 7  ﻿\u000b　Z ","characters":12,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"　﻿\ré　\r 　 ​ \n\r","characters":13,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" ?a\u000bé𐐨.Z \n😀éZba𐐨日!Z","characters":25,"charactersNoSpaces":21,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"　!7Z\n\n? ?7\n.7𐐨\n　　","characters":23,"charactersNoSpaces":15,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":"日b?😀 .éZ\u000b.﻿é..\n","characters":16,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":" \n a?","characters":5,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿​﻿","characters":3,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"7!  Z　𐐨","characters":8,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":" 𐐨.?b\n??","characters":10,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":" \na  😀　\n﻿77","characters":12,"charactersNoSpaces":5,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":" 😀 　","characters":5,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" \u000b\né\u000b..\n","characters":8,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"!​.𐐨?​. .﻿\n!éZa　\nb \t","characters":21,"charactersNoSpaces":14,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"\t𐐨  !𐐨b😀\n​ 😀😀..\r . ","characters":25,"charactersNoSpaces":17,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"  \t　\r😀\u000b b𐐨 \t\t​\u000bZ","characters":18,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"b\r? 日","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"!? \tZ​.7😀","characters":10,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\t\nébéa😀.Z7..","characters":13,"charactersNoSpaces":11,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"7𐐨\u000bZ.éa.\r﻿","characters":11,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"Z﻿","characters":2,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"é  😀​","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n　\tZ😀Z?﻿\r \t﻿ 𐐨!​\t 　b","characters":22,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"　7","characters":2,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":". 　7?\t\ta😀 é﻿é\u000b\n?\u000bb\n","characters":23,"charactersNoSpaces":13,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":8},
+{"input":"7b ​?\n\r﻿ 日﻿\r\n","characters":13,"charactersNoSpaces":5,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"é﻿b \na　7é😀日7b\u000b\t\u000b𐐨\n","characters":21,"charactersNoSpaces":13,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":" ","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":" .!","characters":3,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"😀b​日日𐐨\n?","characters":10,"charactersNoSpaces":9,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"?.\r\n​7\n​ !日\t\t 𐐨é!\n　\r\u000b. ","characters":25,"charactersNoSpaces":13,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"\n  𐐨\n\u000b ","characters":8,"charactersNoSpaces":2,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":". 😀﻿a","characters":7,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"ZZ\nZ?!　é​﻿😀","characters":12,"charactersNoSpaces":9,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"?\u000b7\n日𐐨7 b\r\u000bé﻿﻿ ﻿\u000b ","characters":19,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"\n!é\t\t\u000b𐐨\r﻿","characters":10,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\r.7　.\u000b日\n.\r﻿　?\t日\u000b​ 𐐨\t𐐨?.","characters":25,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":9},
+{"input":" 7 　𐐨","characters":6,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"?\u000b \r!.a𐐨aZ \u000b\u000b\r😀","characters":17,"charactersNoSpaces":10,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\n \t﻿é😀Z","characters":8,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n\né\r b日.Z​𐐨日𐐨 7.b\r é\n﻿","characters":26,"charactersNoSpaces":17,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":".Z!\r7\t𐐨.b.\r\t \né日?","characters":19,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"\n ​\n ","characters":5,"charactersNoSpaces":1,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"Z　\né\n\n\r! 7?   !\r","characters":16,"charactersNoSpaces":6,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"😀 .𐐨é\n 日\n​.","characters":13,"charactersNoSpaces":9,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":" 𐐨é.Z日  é　","characters":11,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\n😀 !.\n​\n!\u000b　​ ","characters":14,"charactersNoSpaces":7,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"?𐐨𐐨Z\r7b日7a\n7.Z﻿ a﻿","characters":21,"charactersNoSpaces":16,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"😀b\n\u000b \r..\n\r.\u000b\n\n?!\n","characters":19,"charactersNoSpaces":9,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"😀\n?é\n","characters":6,"charactersNoSpaces":4,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"!  \n","characters":4,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":" ​?. ​?\t日..\n\t 7","characters":16,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"\n7!😀 ﻿é😀\n!\t a日.?b 77a","characters":23,"charactersNoSpaces":16,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":"日\n\n​ Za !😀a 😀.日??\n7","characters":22,"charactersNoSpaces":16,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":" \n  ","characters":8,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" ..Z​Z　\u000b","characters":9,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":" 𐐨","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"? \n\n\r​","characters":7,"charactersNoSpaces":3,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" ​﻿\r　日éa\na\nb\n\n\n日b","characters":17,"charactersNoSpaces":8,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":" \t😀\r  a","characters":8,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n\rZ \u000b𐐨7Z.","characters":10,"charactersNoSpaces":6,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"﻿é😀 \r\t\n𐐨é日\r​\u000b𐐨","characters":17,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"​?𐐨 \u000b𐐨.\r\u000b.﻿Z﻿\u000bZ","characters":19,"charactersNoSpaces":12,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\r?bb\t","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"​\r.日éZ é?Z7\u000b7é𐐨\n","characters":17,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"?é​ 7","characters":6,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"日😀. b?","characters":7,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":".\té \rb\u000b  b\n\n\n.Z\n﻿?\n","characters":20,"charactersNoSpaces":8,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"Z😀　7  \n \n\ré﻿𐐨😀日","characters":19,"charactersNoSpaces":11,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":" . \né\nbb\tZ ﻿\n7.é​ \r日b　","characters":22,"charactersNoSpaces":11,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"\n　é\r!7 ​\n﻿\t?\n.bé","characters":16,"charactersNoSpaces":8,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"?𐐨\nZ!!\t\n","characters":9,"charactersNoSpaces":6,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n.é?﻿.\n﻿  !7\n\n\t","characters":16,"charactersNoSpaces":7,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"\n \r ...\n　\r\r!\r𐐨😀😀日日a日\t","characters":25,"charactersNoSpaces":15,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\r. .\n𐐨","characters":8,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\t\n 日\n😀 \n7日日 𐐨.. ﻿7𐐨Z!﻿.\n","characters":27,"charactersNoSpaces":16,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"é\u000b\n!𐐨﻿ ﻿éa😀\r","characters":14,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"日​","characters":2,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" 7 日\n𐐨\nZ𐐨 ","characters":12,"charactersNoSpaces":7,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"a 😀.😀7𐐨é\n　\né\t\n　Z﻿ !","characters":22,"charactersNoSpaces":13,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"😀𐐨\n　.  Z\n😀  \r​​Z.\n\r.\t😀 ","characters":28,"charactersNoSpaces":16,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"ZZ\n!日\u000b𐐨\u000b\r? !Z　 .aa　\u000b﻿.\n","characters":24,"charactersNoSpaces":13,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":7},
+{"input":"\tZb!a \u000b.  7​ ","characters":13,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"\ta𐐨? b\n\r﻿\n \n\n　​Z﻿\n\ra\r ","characters":25,"charactersNoSpaces":10,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"!é﻿😀b\r​ \néé\u000b　a.a日","characters":19,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"!.","characters":3,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿﻿​﻿\t?.　日 ﻿b\u000b日!﻿","characters":16,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"　Z  ﻿b𐐨😀 𐐨Z𐐨​𐐨Z","characters":20,"charactersNoSpaces":15,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":".a a.　日?b😀 ","characters":12,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"​\r7\t?b﻿😀​?﻿﻿日","characters":14,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\r𐐨\u000b7!﻿ \nb​\nZ.\r 日é","characters":19,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"​é😀\r\u000b\n7\n","characters":10,"charactersNoSpaces":6,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"日a\t\n\n  ​é","characters":9,"charactersNoSpaces":4,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" ​\n\n ​.","characters":7,"charactersNoSpaces":3,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":".   !b\t bab\t \u000b!?.a","characters":19,"charactersNoSpaces":11,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"a \u000b ","characters":6,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"😀 日😀日　a　!😀a\u000b","characters":15,"charactersNoSpaces":11,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":".\u000b\u000b ? \u000b \t日!\t","characters":12,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":" abb.\n","characters":7,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" 日日\n\n\u000b\tZ\r\u000bZb?a.","characters":16,"charactersNoSpaces":9,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\u000b\n😀\n ​bé.\n7　","characters":14,"charactersNoSpaces":8,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\r日​ ​\n \r日Zb\n ?日𐐨\n","characters":19,"charactersNoSpaces":11,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"a?éa??!!\rbé. 　!","characters":16,"charactersNoSpaces":13,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":3},
+{"input":"\n 7﻿ab\n","characters":7,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" .é?\n𐐨7​?日b😀\t","characters":15,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":2},
+{"input":"a!　 \n!\r7　a \r\n!.\n😀7a7","characters":21,"charactersNoSpaces":12,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"日\u000b Zé ​​.日!!!","characters":14,"charactersNoSpaces":11,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"日\t\n!é﻿  ﻿a\n? 😀Z a","characters":20,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":".　.b","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b  \n \u000b𐐨​a\n","characters":11,"charactersNoSpaces":4,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\r\r?𐐨! \r!\tZ7!","characters":13,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"​​\u000ba​é \n?\n7\r 𐐨.\t?\na日","characters":22,"charactersNoSpaces":14,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"\u000b𐐨Z.\n　😀b!b　!  ","characters":16,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"𐐨b\t\n𐐨é .\t7 .\n\n !!é?\n　\n﻿","characters":26,"charactersNoSpaces":14,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":7},
+{"input":"\n..\u000bZ","characters":5,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"  ​ é​\t 7\u000b!","characters":11,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"　\n😀 7\t7é.\r\t　a7","characters":16,"charactersNoSpaces":9,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\r  ","characters":3,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"\r日\n","characters":4,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"​😀.!😀𐐨Z 日 a\n","characters":15,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\u000b \t😀","characters":6,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"!aa7\n\u000b","characters":6,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"  .\u000b\u000b .\n\t𐐨!","characters":12,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"  7𐐨a​\n​﻿Z  a","characters":16,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"😀\n😀  Z﻿é\u000b!?bZ\r . 𐐨 　😀","characters":25,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":8},
+{"input":"日?😀","characters":4,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"\t\n𐐨　\n\n!","characters":9,"charactersNoSpaces":4,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"日..\t\r​","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"7\t.?  \r. .\u000b𐐨b﻿","characters":15,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"​😀? \t\n😀Z !\r?b.\r\u000b 𐐨\r","characters":23,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":"　!\t𐐨7a\n\n\n　bb.𐐨  é","characters":20,"charactersNoSpaces":12,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"𐐨 日\t𐐨\n.\n \t😀.Z\n日 日 !\u000b日","characters":24,"charactersNoSpaces":14,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":9},
+{"input":".Z.\u000bééé\n 😀😀 7","characters":15,"charactersNoSpaces":11,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"..𐐨日","characters":5,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\ra \ré","characters":5,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"!","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":".﻿. 7😀?𐐨é﻿!日\r77\t日b \n  ","characters":24,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"?.😀日Z.𐐨é","characters":10,"charactersNoSpaces":10,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"é. \n7​日 Zéb!Z?\n","characters":16,"charactersNoSpaces":12,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"  \r","characters":3,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"!","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":".​\n𐐨","characters":5,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" Z \r﻿\tZ\r?","characters":10,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"😀é😀  \n.\n\nb ﻿ \n!","characters":18,"charactersNoSpaces":9,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"𐐨😀  ? ﻿. 日\t\tZ\n","characters":16,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"日 \n!﻿.b﻿é\r7\n\n \n　\n?\u000b𐐨Z\na𐐨","characters":26,"charactersNoSpaces":13,"lines":7,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":8},
+{"input":"\t日!​\r\u000b　\r𐐨aZ😀\u000b","characters":15,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"　é😀aé　b! 7 　\r  \na\nba7","characters":23,"charactersNoSpaces":13,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"日𐐨é\u000b日\né​😀𐐨\u000b!?𐐨  ﻿﻿\n","characters":24,"charactersNoSpaces":16,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"é日 .😀\n  \t\r　\n　\n\t!..𐐨日 b","characters":24,"charactersNoSpaces":12,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"\n\na77\nZ7\n","characters":10,"charactersNoSpaces":6,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\r \n!a?日a\n　?​\tZ\na","characters":18,"charactersNoSpaces":11,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":" 7\n7 b\n​.a ?é𐐨","characters":15,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"bé\rZ","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\r b\u000bb","characters":5,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n??﻿﻿ ? 日b​aaa\u000b​\u000b .\u000b","characters":23,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":" \t .","characters":4,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"😀𐐨?Z\t\u000b.\n\u000b \r​7\r.b　𐐨Z\r","characters":24,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":"7\u000b​ZZb​😀\n\n\t\n?bé𐐨 😀​😀.\t","characters":28,"charactersNoSpaces":21,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":".\n","characters":2,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"7😀\n","characters":4,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a7　𐐨","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n \r \t !\u000b​ a","characters":11,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":".\n \r.\tb? 日é日\n.","characters":14,"charactersNoSpaces":8,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"日𐐨😀\n Z日b!𐐨","characters":14,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":".　 😀 \n Z\n ","characters":11,"charactersNoSpaces":4,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\n日    7Z​? ﻿Z　7.","characters":16,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\u000b7","characters":2,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"𐐨😀","characters":4,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" 日?   ﻿𐐨﻿!\n7\r7\t.b","characters":18,"charactersNoSpaces":9,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":" éa\nb!.\n\n\r.\na.Z\t𐐨! .b","characters":23,"charactersNoSpaces":15,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":"a𐐨\u000b\n.a﻿é 日b😀","characters":15,"charactersNoSpaces":11,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\t﻿\r.\ta ","characters":7,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"é 　😀　","characters":6,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":".​7 ","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a.日\n\t\u000b﻿Z\u000b​\t?﻿7","characters":14,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\t\n😀\r \n𐐨\té﻿b日é! \t日\n﻿\n \u000b.\t","characters":26,"charactersNoSpaces":11,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"?é.a.a\n﻿é　​\r\t7??\r😀a\r日\ré\r","characters":25,"charactersNoSpaces":16,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":7},
+{"input":"b \n\n","characters":4,"charactersNoSpaces":1,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"😀Za.\t","characters":6,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\u000b!b","characters":3,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n\n\u000b\n\né𐐨.Z","characters":10,"charactersNoSpaces":5,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"Z  𐐨","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a Z7a​!\t﻿?　\n?𐐨","characters":15,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"😀\nZ","characters":4,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"a","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"?7!\u000bé​𐐨\rb \t! ﻿\r.\u000b😀\n.! ","characters":25,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"!\r\n\n?日. 😀7 b😀?​Z  ","characters":22,"charactersNoSpaces":15,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":" ?\u000b​b 　\n\t .ab..\r\r. é\n\n","characters":23,"charactersNoSpaces":11,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\n\r\n\r𐐨　 a aZ 😀　 \u000b7a?","characters":22,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"﻿​!　\n　!Z𐐨 a a .\t \n\u000b","characters":21,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"﻿\n..\u000bb\né﻿! ","characters":12,"charactersNoSpaces":6,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":" ","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"𐐨7\t","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\t7.  \u000b\u000b​日\u000bé\u000b.7ZZb. \t","characters":21,"charactersNoSpaces":12,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":"a😀.a﻿\r.","characters":9,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"​\nZ　　\n\n𐐨ééZé\n 😀\t!","characters":19,"charactersNoSpaces":11,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":".b  Z\t\r𐐨\r​​é😀\n....","characters":20,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":" b﻿7 \n　​.","characters":9,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"😀\n..　\n😀é.\t!","characters":14,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"  b\n!","characters":5,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"😀é!\n　​　﻿ ﻿ 7","characters":13,"charactersNoSpaces":6,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"?ba\n","characters":4,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\tZ  \u000bZ7𐐨\t日7\t!\r　","characters":16,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"﻿\t😀","characters":4,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"  a\n!\r! 7\t7Z\nZ\t  \u000b\n?\t ","characters":23,"charactersNoSpaces":9,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"!﻿7\t​𐐨𐐨\u000baé","characters":12,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"7","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"b\n﻿\u000b?𐐨","characters":7,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":" 7","characters":2,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n7éZ.é​ 😀b\n\u000b","characters":13,"charactersNoSpaces":9,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":" Z\n\t　\n \r","characters":8,"charactersNoSpaces":1,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿\n　?7","characters":5,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"Z.é﻿aé.éé​𐐨.\n!日 .","characters":18,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"日.\tZ​​ !😀\t.﻿\t\n\n","characters":17,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"!!Z\n\tZ　!\nZ! ﻿　\r  　日\n","characters":21,"charactersNoSpaces":9,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":".﻿日.日\n﻿7\u000b","characters":10,"charactersNoSpaces":6,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"ZZ日 😀.","characters":7,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n.\tZ\u000b b　\n?.\n .\n​😀!😀😀","characters":23,"charactersNoSpaces":14,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\t.𐐨﻿.\n","characters":8,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b.\n\n​\n\n\r　","characters":9,"charactersNoSpaces":2,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"!﻿ .\t​\u000b﻿𐐨\t.\n\t7日\n\n. 7 日","characters":23,"charactersNoSpaces":11,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":9},
+{"input":"é﻿﻿a","characters":4,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b 日!　\n\n　\u000b\tb","characters":12,"charactersNoSpaces":4,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\n\u000bé  😀\n.​\n","characters":11,"charactersNoSpaces":5,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\t.　𐐨 éa ​  　Z𐐨 ","characters":17,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"日\u000b\n\r \u000b","characters":6,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n\t﻿ b日😀a​\u000bbZ!😀.　","characters":18,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"Za","characters":2,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"?\r7é\n 　Z ","characters":9,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"?Z﻿ 7\n\t﻿","characters":8,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"﻿  ​\n .a😀\r ","characters":12,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"﻿!𐐨﻿ ","characters":6,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"!\u000b日\n ﻿b  \n ​\r \n!\r\n😀","characters":21,"charactersNoSpaces":8,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"!b𐐨\n 7b😀\n 日日\n","characters":15,"charactersNoSpaces":10,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"7!\n😀 \n a𐐨\n.?.\n\n​.","characters":21,"charactersNoSpaces":14,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"Z 𐐨é﻿Zbé ​\u000b日7Z﻿﻿7\ré ","characters":21,"charactersNoSpaces":13,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":7},
+{"input":"𐐨b?\n﻿\tb\u000b𐐨","characters":12,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"𐐨日​a\n\n日𐐨𐐨 日　　","characters":16,"charactersNoSpaces":11,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"a.日😀éa","characters":7,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":" ﻿😀\n.𐐨😀\n?𐐨日7!","characters":19,"charactersNoSpaces":15,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"𐐨😀😀﻿ 😀​ \n\u000b﻿!? \u000b\ra??　 ","characters":27,"charactersNoSpaces":16,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"日日 𐐨\u000b .","characters":9,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"?Z😀","characters":4,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿ b","characters":3,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n \ta日​𐐨\n7.é😀\tZ\u000b 7é﻿b\r \t","characters":25,"charactersNoSpaces":14,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\u000b \tZ!\n  \r.𐐨    ﻿é𐐨a\n","characters":24,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"​ .","characters":3,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"  \t\n日\t ","characters":7,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"𐐨7\t​\r\n😀😀\n  \u000b.\né7😀!\t.?\n ","characters":28,"charactersNoSpaces":17,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\n \n𐐨日\t\t \n\ra​\u000b","characters":14,"charactersNoSpaces":5,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" 7 é","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\na.𐐨𐐨7\n\r\n\u000ba\t\r𐐨  ","characters":21,"charactersNoSpaces":12,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"​😀ZZ.Z!\ra𐐨.!?\n","characters":16,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":2},
+{"input":"b!﻿ Za\rb","characters":8,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"😀é","characters":3,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"7日 \n!!7\n\u000b ​.!\n\té!Z﻿?日éb\n","characters":24,"charactersNoSpaces":15,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":5},
+{"input":"\n 7日b 日a","characters":10,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":" a\rb7.Z  ​..!\r","characters":14,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"é𐐨Z\n!​𐐨𐐨  .\n !﻿ 𐐨7 .","characters":25,"charactersNoSpaces":17,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":" !𐐨 é𐐨a\nZ aa","characters":14,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"?\r7?a aéa\u000b","characters":10,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"　é😀　　\té?​é\n　.!b\r ","characters":18,"charactersNoSpaces":10,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"?b?..\t.? éa 7𐐨𐐨\téZ𐐨 \n𐐨","characters":27,"charactersNoSpaces":21,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":" ​b?\n\n7😀\r!﻿　.😀Z\t😀\t7\t\u000b","characters":26,"charactersNoSpaces":16,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"日\n日a\n\t!​\r","characters":11,"charactersNoSpaces":7,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"　","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"Z𐐨𐐨日","characters":7,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"ééé𐐨\u000b​éé bZ\n!\u000béb!﻿ 　","characters":22,"charactersNoSpaces":15,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"😀　7 \n\r﻿?\r?ab日 \r7 ","characters":21,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":" .7!","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"  \u000b.. ?b","characters":10,"charactersNoSpaces":6,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":" \rb7ab.bé! 😀!\n 7!Z","characters":19,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":3},
+{"input":"Z7 😀日!b​😀!日 \r ..日é𐐨é?日","characters":25,"charactersNoSpaces":21,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":3},
+{"input":"é \n𐐨.é\n7😀\t7b ﻿日𐐨　　!?!　﻿","characters":26,"charactersNoSpaces":16,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"  !é.","characters":5,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\u000b.日..","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"!\n  \n \n\n\n😀　　日𐐨 \u000b　é","characters":23,"charactersNoSpaces":10,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":6},
+{"input":" \u000b  ﻿\u000b 𐐨  ?  \n b\u000b　7b\n","characters":24,"charactersNoSpaces":8,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":". Z Z7\n.　 b​éé​\r ? .","characters":21,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"﻿﻿é 😀\n\n \r.​7 ","characters":14,"charactersNoSpaces":6,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\n 😀é ","characters":6,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" 　𐐨  \n.  𐐨Zé.","characters":15,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"Z\n.7 !😀é\nb𐐨\naZ. \u000bZ\u000b日\u000b﻿","characters":25,"charactersNoSpaces":16,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":7},
+{"input":"日﻿a.\nZ\n　﻿ Z.Z\n.?\n\na𐐨日. ","characters":24,"charactersNoSpaces":14,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":6},
+{"input":"﻿​Z a  ﻿\t a日日日 7","characters":19,"charactersNoSpaces":11,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"a\n\r\r日7b﻿​ \u000b﻿.😀","characters":15,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"b𐐨﻿ \n\n!!. b\u000b ﻿a.\n \tZa\n\n","characters":25,"charactersNoSpaces":12,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"b\n\n\taéé\t日?Z\n\n ? Z𐐨Z","characters":22,"charactersNoSpaces":14,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\u000b \t\nb　é","characters":7,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"日\u000b\né😀!\n𐐨\r日​bb","characters":15,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"﻿﻿ \t\u000b!\n a﻿\n7","characters":12,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"Z","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"a日b\t","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\u000b .!\nb7　7𐐨Zb\n​　﻿\u000ba\n　Z𐐨","characters":25,"charactersNoSpaces":15,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"​.日日\t\t\t𐐨😀 ","characters":13,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"bbb Z𐐨?\n😀﻿　日? Z\n \r\n\rZ","characters":23,"charactersNoSpaces":13,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\n? \n  é?Z﻿\n　\t??\r日日\n","characters":21,"charactersNoSpaces":10,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"7𐐨\r","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"　日日.\n7𐐨7\n !b\n𐐨é　 Zé\u000b﻿ .","characters":26,"charactersNoSpaces":16,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":"\r\u000b \n Z\u000b \u000b😀\r​7","characters":14,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"\n.\n Z","characters":5,"charactersNoSpaces":2,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n\t​​\r　\u000b","characters":7,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"😀\t　 ..𐐨.\t\ta😀😀Z7..日𐐨  a?","characters":29,"charactersNoSpaces":22,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":4},
+{"input":"  aZZ日bb\nb𐐨\n﻿　!\r\n \t\n日","characters":24,"charactersNoSpaces":13,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\u000b?","characters":2,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"?\n𐐨\r7é b7..\t😀é \u000b","characters":19,"charactersNoSpaces":13,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":" \n﻿Z\n \u000b 日\n𐐨b\n﻿","characters":16,"charactersNoSpaces":6,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":" 𐐨é\r\u000b\n\n　日 ﻿​7.é𐐨﻿日","characters":20,"charactersNoSpaces":11,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"Z\n日\n!7 \u000b\t","characters":9,"charactersNoSpaces":4,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"b.\t \r7 b\n\n. aé","characters":14,"charactersNoSpaces":7,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\t\n\t\u000b .​Z.\u000b 𐐨\r\r日","characters":16,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"Z.𐐨 \r \r  \rb​Z","characters":15,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\n　.　.","characters":5,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":2},
+{"input":"\n 😀\ra ​\t\n\néa","characters":14,"charactersNoSpaces":7,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"﻿\n\tZ😀\t𐐨.​  ﻿  b","characters":17,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"!\n﻿","characters":4,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\n𐐨😀aé\n日..𐐨7\n","characters":16,"charactersNoSpaces":13,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b\n.!日﻿　　é\tb😀﻿ éa\t\né日\n　?\n","characters":25,"charactersNoSpaces":12,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":6},
+{"input":"7!Zé7𐐨b日﻿\ré. ﻿﻿ .😀","characters":22,"charactersNoSpaces":16,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":" ​​﻿😀7  ","characters":9,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"b Z\t.﻿.　​ !Z😀 \r","characters":16,"charactersNoSpaces":9,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":".\n ﻿\n","characters":5,"charactersNoSpaces":1,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"?\n7  ? 日!　😀﻿","characters":14,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"7? 日.","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"b!.7\n\n?𐐨..​\n\u000b\u000b.😀  日\n","characters":23,"charactersNoSpaces":15,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":6,"speakingTime":"< 1 min","words":4},
+{"input":"日 \r　 　Z﻿!","characters":11,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":".\n!​","characters":4,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"aéa.😀　﻿Z.　　? ?.é7​\n","characters":20,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"　ba!é","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":1},
+{"input":"a𐐨　\t　\n","characters":7,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":".\n\u000b.","characters":4,"charactersNoSpaces":2,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":2},
+{"input":"𐐨𐐨77\r 7\n😀!日7b𐐨  b","characters":21,"charactersNoSpaces":16,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"!é　\n　\r?😀Z\n\r Za","characters":16,"charactersNoSpaces":9,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"😀.","characters":3,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" 𐐨.\né","characters":7,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"\t﻿\n","characters":3,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"​.　\t. \n\r a.","characters":11,"charactersNoSpaces":5,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\r　\t​!\rZ\t ","characters":9,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"𐐨 ?\n?\n𐐨Z.","characters":11,"charactersNoSpaces":8,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":".b.\n\n! ​　7\t　\n\n \r​","characters":18,"charactersNoSpaces":8,"lines":5,"paragraphs":3,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"😀😀","characters":5,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"﻿\rZ﻿日","characters":5,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"𐐨é \t​Z","characters":7,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"　é\n𐐨\nabé\n.b!\né\u000b\n .\n!\n","characters":24,"charactersNoSpaces":14,"lines":8,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":8},
+{"input":" !​","characters":3,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"? \t ﻿😀\t","characters":8,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b　 𐐨 ​ ​\r\tb𐐨","characters":14,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"\n\t​Z?\n","characters":7,"charactersNoSpaces":4,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"é😀!b.日Zéé😀?𐐨b7  \r??","characters":23,"charactersNoSpaces":20,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":2},
+{"input":"​\nb \n\n\n \u000bé . 7 \t!!!","characters":19,"charactersNoSpaces":8,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"​　\nb \u000b😀﻿\n7bé日　","characters":15,"charactersNoSpaces":8,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"\n.𐐨é ZZ.\u000b! \r\n\t","characters":16,"charactersNoSpaces":9,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"﻿  ​Z.!\n 日\né 日\nZ﻿ \t𐐨aé?","characters":24,"charactersNoSpaces":13,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":" \t\n","characters":3,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"\nZ. \n\n日7?.\n ","characters":13,"charactersNoSpaces":7,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":2},
+{"input":"\r﻿𐐨","characters":4,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"​\r7.\n 7\r","characters":8,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"　\n\tb　﻿!?Z😀日𐐨\n! ","characters":18,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\r","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"b　 \t\u000b","characters":5,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\tZ\u000b　😀　  😀7b​😀　bb​ ","characters":23,"charactersNoSpaces":15,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"7aZ\n","characters":4,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" ?a　 ? ? \t ?","characters":12,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":" \r\r﻿ 日\n\t\n\néa 7","characters":15,"charactersNoSpaces":5,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"Z\n日.😀\n\n.\t﻿\u000ba𐐨","characters":17,"charactersNoSpaces":11,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"𐐨 日a\t﻿  ​\n​\n\n\n7​é.\n","characters":21,"charactersNoSpaces":11,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":"\n\n\r\ra?\n?日Z b","characters":12,"charactersNoSpaces":6,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":" \rb\n　\n日\nZ​ ","characters":12,"charactersNoSpaces":5,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":". 𐐨.","characters":5,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"é . 😀\r𐐨7b.  \u000b日b　é?  ..7\r","characters":26,"charactersNoSpaces":16,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":7},
+{"input":"\r\u000b7 \t\n𐐨?​aé\t 😀.\u000b😀\u000b","characters":21,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":". ﻿Z Z\n.\t.Z\nZ𐐨 !a Z\n\n﻿?\n","characters":25,"charactersNoSpaces":13,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":9},
+{"input":"\raa日\ra","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"​\r.\r\t \n\nZ　7","characters":12,"charactersNoSpaces":5,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"\r??b \n😀7?​\n  a\u000b?.\u000b\n ","characters":22,"charactersNoSpaces":12,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\t.\n𐐨é\t..𐐨\r.𐐨　\n﻿é日!.","characters":24,"charactersNoSpaces":17,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":"\n?Z .b","characters":6,"charactersNoSpaces":4,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"﻿\n\nZ ﻿7!7é. é bb　a","characters":18,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\téé. 77","characters":7,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":". \n  ​ \n\n","characters":9,"charactersNoSpaces":2,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\u000b!!\n\n ﻿ ZZ　!😀 . ﻿\t","characters":20,"charactersNoSpaces":9,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"\n\n?﻿日 aa​7?𐐨​b \n.??\r\n　　","characters":24,"charactersNoSpaces":14,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"é\n　? 　\rZa\t.Z  ?\t","characters":16,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"é ?𐐨\né\u000bZ  ​　﻿?!7?\u000b?\n　","characters":25,"charactersNoSpaces":15,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":5,"speakingTime":"< 1 min","words":8},
+{"input":"﻿\n𐐨é😀\n..\n?\n\n\r.é  😀","characters":21,"charactersNoSpaces":12,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\n","characters":1,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"? 𐐨​.bZ ​ 日   \n ﻿\n7","characters":21,"charactersNoSpaces":11,"lines":3,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":" 𐐨 日7","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"𐐨","characters":2,"charactersNoSpaces":2,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"日 \n","characters":3,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" ​.﻿.　日\n　7日 \u000b 𐐨　Z ﻿ Z7a","characters":24,"charactersNoSpaces":12,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":" ","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":" \t\r　\n","characters":6,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"\u000b!\na.\n  𐐨\r.\t\n\n 😀😀 ","characters":21,"charactersNoSpaces":10,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":"\té?\n😀Z😀\u000b?!.7 ﻿\n","characters":17,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":" \u000b?.!\n!.\t7bb. ?😀 \n","characters":19,"charactersNoSpaces":12,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":" \n\n 7\né\r 😀　　\n​","characters":15,"charactersNoSpaces":5,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":4},
+{"input":"!aZ　a\r","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"7 \u000b\n","characters":4,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"😀\u000b? \n\ta 😀77😀\n\r\n.","characters":19,"charactersNoSpaces":11,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"𐐨. \n𐐨Z \r Z","characters":13,"charactersNoSpaces":8,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"7　\n  b ?b?Z","characters":14,"charactersNoSpaces":9,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":". b\u000bab\t﻿ 日\t  .","characters":15,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":5},
+{"input":" .​　 a😀","characters":8,"charactersNoSpaces":5,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\na?Z.　　日\t\n​?é7\rZ","characters":16,"charactersNoSpaces":10,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"\n\n𐐨.é​7!𐐨　","characters":14,"charactersNoSpaces":11,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":1},
+{"input":"日\n​\t𐐨7a\n\r\n!7 \u000b　é😀bb  \r\n","characters":26,"charactersNoSpaces":14,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":".𐐨𐐨.!﻿😀é? .","characters":16,"charactersNoSpaces":14,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"\r﻿.\u000b !\n日\n","characters":9,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"  𐐨ZbZ","characters":10,"charactersNoSpaces":8,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":".\né​?　 !﻿​ !\n","characters":13,"charactersNoSpaces":7,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"aZ?b 𐐨.é!é日日 \nZZ﻿Z .!","characters":22,"charactersNoSpaces":17,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":5},
+{"input":"Z!﻿Z\n😀😀 Zb ? é\n日","characters":18,"charactersNoSpaces":12,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"aa\tZ \r 日!    7","characters":15,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\r.😀 ?","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"b\u000b 😀 bb𐐨?éb a　\t　​. é😀","characters":25,"charactersNoSpaces":17,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":6},
+{"input":" \n　.\n.​😀​\u000b\n\u000b","characters":13,"charactersNoSpaces":6,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"é﻿7　 .﻿​\n日﻿　.﻿!","characters":15,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"\n​\n﻿ 7..Z\r\n𐐨　\nb\n\r!","characters":19,"charactersNoSpaces":9,"lines":6,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"a​ \n😀 ﻿Z?😀\néa日 \n ","characters":19,"charactersNoSpaces":11,"lines":4,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"7.😀﻿﻿ 7!　𐐨 a7ba　","characters":20,"charactersNoSpaces":14,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":".é﻿.　.","characters":6,"charactersNoSpaces":4,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":"​𐐨éb.\u000b​é​.?😀é \té.﻿ \n?","characters":24,"charactersNoSpaces":18,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":"​\u000b﻿aa\n\na..\n日\n\n　","characters":16,"charactersNoSpaces":8,"lines":6,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"!  \t　!!Z\r \u000b\r.\nZ","characters":15,"charactersNoSpaces":6,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":4},
+{"input":"?\u000b. é \n ","characters":8,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":3},
+{"input":" ! \n𐐨😀日a","characters":10,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\n日?\nZ7　\r\nb\n\r ","characters":13,"charactersNoSpaces":5,"lines":5,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"\r \u000b\n","characters":4,"charactersNoSpaces":0,"lines":2,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":"\t日é?😀 ​　?.😀?\r \u000b","characters":18,"charactersNoSpaces":12,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":3},
+{"input":"\t\nb日日\t😀\u000b7\n\nZ  𐐨..Z\n b \u000b​","characters":26,"charactersNoSpaces":14,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"日﻿ \n\u000b","characters":5,"charactersNoSpaces":1,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":" . 𐐨😀​a😀. 𐐨","characters":15,"charactersNoSpaces":12,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"b😀\n.a  !","characters":10,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":3},
+{"input":"!\r.  7b Z​?日\n日日 ​\n\u000bZ.","characters":22,"charactersNoSpaces":14,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":7},
+{"input":"? \nb😀 𐐨﻿ aa日??﻿a　","characters":21,"charactersNoSpaces":14,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":5},
+{"input":"\n?\u000ba7aZ","characters":8,"charactersNoSpaces":6,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"7?\u000b​　ZZ日 ​ \n7\r𐐨a.b .","characters":23,"charactersNoSpaces":16,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":7},
+{"input":"!Z.\n\n​? ​\n日\n\r𐐨!","characters":16,"charactersNoSpaces":10,"lines":5,"paragraphs":2,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5},
+{"input":" ","characters":1,"charactersNoSpaces":0,"lines":1,"paragraphs":0,"readingTime":"0 min","sentences":0,"speakingTime":"0 min","words":0},
+{"input":".","characters":1,"charactersNoSpaces":1,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":0,"speakingTime":"< 1 min","words":1},
+{"input":"\n \n?𐐨日.Z 𐐨😀 7日.Z7𐐨​日","characters":26,"charactersNoSpaces":21,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":4,"speakingTime":"< 1 min","words":4},
+{"input":"﻿ Z ?\rZ\u000b?​","characters":12,"charactersNoSpaces":7,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":4},
+{"input":".??日𐐨　 Za​ ​​ .\n\t  ?​😀　a","characters":26,"charactersNoSpaces":17,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":6},
+{"input":"　\n\u000b\t ​​","characters":8,"charactersNoSpaces":3,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":1},
+{"input":"7日\u000ba","characters":4,"charactersNoSpaces":3,"lines":1,"paragraphs":1,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":2},
+{"input":"\r\r.😀\n 日　 é\n\n é​ 　  !","characters":22,"charactersNoSpaces":9,"lines":4,"paragraphs":2,"readingTime":"< 1 min","sentences":1,"speakingTime":"< 1 min","words":6},
+{"input":"\n \n\u000b ?Z","characters":8,"charactersNoSpaces":3,"lines":3,"paragraphs":1,"readingTime":"< 1 min","sentences":2,"speakingTime":"< 1 min","words":2},
+{"input":"é\r\n.　 \r !𐐨\t\u000b\t​","characters":16,"charactersNoSpaces":7,"lines":2,"paragraphs":1,"readingTime":"< 1 min","sentences":3,"speakingTime":"< 1 min","words":5}
+]}

@@ -33,9 +33,14 @@ macro_rules! entry_view {
             LazyTool { entry: tool_url_parser::ENTRY.later() }
         }
     };
+    ("word-counter") => {
+        rsx! {
+            LazyTool { entry: tool_word_counter::ENTRY.later() }
+        }
+    };
 }
 
-ported_tools!["url-parser"];
+ported_tools!["url-parser", "word-counter"];
 
 #[cfg(test)]
 mod tests {
