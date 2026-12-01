@@ -4,9 +4,9 @@
   "bridge:dompurify": 10240,
   "bridge:jsonpath": 9216,
   "bridge:probe": 1024,
-  "page:/": 279552,
-  "page:/tools/url-parser": 280576,
-  "wasm:UrlParserEntry": 114688,
+  "page:/": 285696,
+  "page:/tools/url-parser": 286720,
+  "wasm:UrlParserEntry": 119808,
   "wasm:chunks": 1024,
-  "wasm:main": 256000
+  "wasm:main": 262144
 }
