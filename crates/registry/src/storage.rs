@@ -21,13 +21,16 @@ impl StorageKey {
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
+    /// User Agent Parser's source (`{"source": …}`).
+    pub const USER_AGENT_PARSER: Self = Self("csr-dev-tools-user-agent-parser");
     /// Word Counter's source (`{"source": …}`).
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 3] = [
+pub const STORAGE_KEYS: [StorageKey; 4] = [
     StorageKey::JSON_FORMATTER,
     StorageKey::TEXT_CASE_CONVERTER,
+    StorageKey::USER_AGENT_PARSER,
     StorageKey::WORD_COUNTER,
 ];

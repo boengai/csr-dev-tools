@@ -19,5 +19,6 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
+  'user-agent-parser': { grep: /User Agent Parser/, testMatch: ['data-tools.spec.ts'] },
   'word-counter': { grep: /Word Counter/, testMatch: ['text-tools.spec.ts'] },
 }
