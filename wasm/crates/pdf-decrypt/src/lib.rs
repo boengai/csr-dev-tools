@@ -67,7 +67,7 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
-    if has_stream_cut_to_its_iv(bytes, &doc)
+    if has_unproven_empty_stream(bytes, &doc)
         || (doc.encryption_state.is_some() && has_page_content_missing(&doc))
     {
         return Err(DecryptError::DecryptionFailed);
@@ -238,35 +238,50 @@ fn is_compressed(doc: &Document, number: u32) -> bool {
     )
 }
 
-const IV_LENGTH: usize = 16;
+const BLOCK: usize = 16;
 
-/// Whether a stream was written as just an AES initialization vector. lopdf
-/// decrypts that to empty content and says nothing, so the page would merge
-/// blank as a success. No encryptor writes it: an empty stream is the IV and a
-/// block of padding, 32 bytes. Decryption leaves no trace of the length, so
-/// this measures it in the file, for each stream that came out empty.
+/// Whether a stream that decrypted to empty is not shown empty in the file.
+/// lopdf decrypts an AES stream cut to its initialization vector (or to
+/// nothing) to empty content and says nothing, so the page would merge blank
+/// as a success. It is as quiet when it leaves a stream empty because it never
+/// read the data. Decryption keeps no record of what was read, so this
+/// measures it, for each stream that came out empty, in the ciphertext copy.
 ///
-/// The parser reads a stream's data in one of two ways. When `/Length` is an
-/// integer it can resolve, it takes that many bytes and checks that `endstream`
-/// follows: an empty stream so read is empty in the file. Otherwise (a real
-/// number, a reference it can't resolve, no `/Length`) it reads the data in a
-/// second pass that takes whatever length it is given, and writes that length
-/// back as an integer. An empty result from that pass says nothing about the
-/// file, so it counts as cut, unless the length the decrypting load read was
-/// more than an IV: refusing a file is the safe side of merging a blank page.
-fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
-    if doc.encryption_state.is_none() {
+/// An empty result is accepted only when the copy's parser read that same
+/// object in its first pass, and the bytes it read look like what an encryptor
+/// writes for no data:
+///
+/// - The first pass takes an integer `/Length` (direct, or a reference to an
+///   integer it can resolve), checks that `endstream` follows (or recovers the
+///   data from the object's boundary), and leaves `start_position` unset. That
+///   reads the same bytes whether or not the file is being decrypted, as long
+///   as the length doesn't depend on decrypting: a direct integer doesn't, nor
+///   does a reference to an integer object outside an object stream. Any other
+///   stream is read in a second pass, over a length the file may not hold, and
+///   the decrypting load leaves it empty without a warning whatever it holds
+///   (a real `/Length`, no `/Length`). So is one whose `/Length` reference
+///   points into an encrypted object stream: the decrypting load unpacked it
+///   (and may have recovered from a stale length), the copy can't. The two
+///   disagree on where the data ends, so the copy's length proves nothing.
+/// - For AES the data is an IV and a block of padding at least: a whole number
+///   of blocks, 32 bytes or more. 16 bytes is an IV and no data, and nothing is
+///   no IV at all. Another method (RC4, Identity) leaves a stream as long as it
+///   was, so an empty result is a stream that has no data.
+///
+/// Anything else is refused: a copy that doesn't load, an object missing from
+/// it, a second-pass read. Refusing a file is the safe side of merging a blank
+/// page.
+fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
+    let Some(state) = doc.encryption_state.as_ref() else {
         return false;
-    }
-    let emptied: Vec<ObjectId> = doc
+    };
+    let none_filters = none_filters(encryption_dictionary(bytes, doc).as_ref());
+    let emptied: Vec<(ObjectId, bool)> = doc
         .objects
         .iter()
-        .filter(|(_, object)| {
-            object
-                .as_stream()
-                .is_ok_and(|stream| stream.content.is_empty())
-        })
-        .map(|(id, _)| *id)
+        .filter_map(|(id, object)| Some((*id, object.as_stream().ok()?)))
+        .filter(|(_, stream)| stream.content.is_empty())
+        .map(|(id, stream)| (id, is_aes_or_unknown(stream, state, &none_filters)))
         .collect();
     if emptied.is_empty() {
         return false;
@@ -274,27 +289,41 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
     let Some(raw) = load_as_ciphertext(bytes) else {
         return true;
     };
-    emptied.iter().any(|id| {
+    emptied.iter().any(|(id, aes)| {
         raw.objects
             .get(id)
             .and_then(|object| object.as_stream().ok())
-            .map_or(true, |stream| match stream.content.len() {
-                IV_LENGTH => true,
-                0 => {
-                    stream.start_position.is_some()
-                        && !declared_length(doc, stream).is_some_and(|n| n > IV_LENGTH as i64)
-                }
-                _ => false,
+            .is_none_or(|stream| {
+                let read_in_first_pass = stream.start_position.is_none();
+                let length = stream.content.len();
+                let whole_blocks = length >= 2 * BLOCK && length % BLOCK == 0;
+                !(read_in_first_pass && (whole_blocks || (!aes && length == 0)))
             })
     })
 }
 
-/// The `/Length` of a stream read from the ciphertext copy, resolved in the
-/// decrypted document. A reference into an encrypted object stream is one the
-/// copy can't follow, but the decrypting load did: it read that many bytes.
-fn declared_length(doc: &Document, stream: &Stream) -> Option<i64> {
-    let length = stream.dict.get(b"Length").ok()?;
-    doc.dereference(length).ok()?.1.as_i64().ok()
+/// Whether the method lopdf applied to this stream is AES, or one this can't
+/// tell (which gets the stricter rule): a `/Crypt` name that doesn't resolve.
+/// A default lopdf has no entry for runs as RC4.
+fn is_aes_or_unknown(
+    stream: &Stream,
+    state: &EncryptionState,
+    none_filters: &BTreeSet<Vec<u8>>,
+) -> bool {
+    const RC4: &[u8] = b"V2";
+    let method = if !lopdf_decrypts(stream, state) {
+        Some(IDENTITY)
+    } else if takes_default_stream_filter(stream, state) {
+        Some(default_stream_method(state).unwrap_or(RC4))
+    } else {
+        stream
+            .dict
+            .get(b"DecodeParms")
+            .ok()
+            .and_then(|params| params.as_dict().ok())
+            .and_then(|params| named_method(state, none_filters, params))
+    };
+    !matches!(method, Some(IDENTITY | RC4))
 }
 
 /// Whether a page's `/Contents` names a stream the document no longer has,
@@ -1231,7 +1260,7 @@ mod tests {
         // lopdf decrypts an IV and nothing else to empty content, unwarned.
         let doc = Document::load_mem(AES_128_IV_ONLY).unwrap();
         assert!(page_one_content(AES_128_IV_ONLY).trim().is_empty());
-        assert!(has_stream_cut_to_its_iv(AES_128_IV_ONLY, &doc));
+        assert!(has_unproven_empty_stream(AES_128_IV_ONLY, &doc));
         assert_eq!(
             decrypt(AES_128_IV_ONLY),
             Err(DecryptError::DecryptionFailed)
@@ -1281,7 +1310,7 @@ mod tests {
     fn passes_streams_that_have_data() {
         for bytes in [PLAIN, AES_128, AES_256, RC4_128] {
             let doc = Document::load_mem(bytes).unwrap();
-            assert!(!has_stream_cut_to_its_iv(bytes, &doc));
+            assert!(!has_unproven_empty_stream(bytes, &doc));
         }
     }
 
@@ -1357,7 +1386,7 @@ mod tests {
                 "{dictionary_and_keyword:?} is not read as empty"
             );
             assert!(
-                has_stream_cut_to_its_iv(&bytes, &doc),
+                has_unproven_empty_stream(&bytes, &doc),
                 "{dictionary_and_keyword:?} is not reported"
             );
             assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
@@ -1449,7 +1478,7 @@ mod tests {
         // The check must stay linear in the file, and not read another
         // object's `endstream` as its own.
         let started = std::time::Instant::now();
-        assert!(has_stream_cut_to_its_iv(&bytes, &doc));
+        assert!(has_unproven_empty_stream(&bytes, &doc));
         assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
         assert!(
             started.elapsed() < std::time::Duration::from_secs(2),
@@ -1467,7 +1496,7 @@ mod tests {
                        /P /Q >>\nstream\nendstream\n";
         let bytes = with_page_one_written_as(object);
         let doc = Document::load_mem(&bytes).unwrap();
-        assert!(!has_stream_cut_to_its_iv(&bytes, &doc));
+        assert!(!has_unproven_empty_stream(&bytes, &doc));
         assert!(decrypt(&bytes).is_ok());
     }
 
@@ -1488,7 +1517,7 @@ mod tests {
             }),
         );
         let doc = Document::load_mem(&bytes).unwrap();
-        assert!(!has_stream_cut_to_its_iv(&bytes, &doc));
+        assert!(!has_unproven_empty_stream(&bytes, &doc));
         assert!(decrypt(&bytes).is_ok());
     }
 
@@ -1499,7 +1528,7 @@ mod tests {
         for stale in [1_000_000u64, 4_000_000_000, u64::from(u32::MAX)] {
             let bytes = with_page_one_and_stale_entry(EMPTY_CLEAR_STREAM, Some(&|_| stale));
             let doc = Document::load_mem(&bytes).unwrap();
-            assert!(!has_stream_cut_to_its_iv(&bytes, &doc), "{stale}");
+            assert!(!has_unproven_empty_stream(&bytes, &doc), "{stale}");
             assert!(decrypt(&bytes).is_ok(), "{stale}");
         }
     }
@@ -1565,7 +1594,7 @@ mod tests {
         // with the decrypted size, 0, so it can't be read back from the loaded
         // document, and the IV's `endstream` is not the end of the stream.
         let iv = b"abcendstream1234";
-        assert_eq!(iv.len(), IV_LENGTH);
+        assert_eq!(iv.len(), 16);
         let object = |iv: &[u8]| {
             [
                 b"6 0 obj\n<< /Length 16 /Filter /FlateDecode >>\nstream\n".as_slice(),
@@ -1688,24 +1717,145 @@ mod tests {
         );
     }
 
+    /// `aes-128.pdf`'s page 1 object: its dictionary text (from `<<`) and the
+    /// ciphertext qpdf wrote for the content.
+    fn page_one_as_qpdf_wrote_it() -> (String, Vec<u8>) {
+        let object = end_of(AES_128, 0, b"\n6 0 obj\n");
+        let data = end_of(AES_128, object, b"stream\n");
+        let mut end = data + find(&AES_128[data..], b"endstream").unwrap();
+        // The line ending before `endstream` is not part of the data.
+        end -= (end - data) % 16;
+        let dictionary = String::from_utf8(AES_128[object..data - b"stream\n".len()].to_vec());
+        (dictionary.unwrap(), AES_128[data..end].to_vec())
+    }
+
+    /// `aes-128-iv-only.pdf`'s object 6 holding page 1's real ciphertext, with
+    /// `/Length` written as `length` (the dictionary's own text is the
+    /// integer that is right).
+    fn page_one_with_length(length: &str) -> Vec<u8> {
+        let (dictionary, data) = page_one_as_qpdf_wrote_it();
+        let start = dictionary.find("/Length ").unwrap() + "/Length ".len();
+        let stop = start
+            + dictionary[start..]
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap();
+        let dictionary = format!("{}{length}{}", &dictionary[..start], &dictionary[stop..]);
+        with_page_one_written_as(
+            &[dictionary.as_bytes(), b"stream\n", &data, b"\nendstream\n"].concat(),
+        )
+    }
+
     #[test]
-    fn reads_an_encrypted_length_from_the_decrypted_file() {
-        // The raw copy can't unpack the object stream that holds a stream's
-        // `/Length`, so it reads that stream as empty and keeps the reference.
-        let mut doc = Document::with_version("1.5");
+    fn decrypts_a_page_read_from_a_direct_integer_length() {
+        let (_, data) = page_one_as_qpdf_wrote_it();
+        let bytes = page_one_with_length(&data.len().to_string());
+        let out = decrypt(&bytes).unwrap();
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+    }
+
+    #[test]
+    fn reports_a_page_with_data_that_lopdf_left_unread_behind_a_real_length() {
+        // An integral real `/Length` that is right. lopdf reads the data in its
+        // second pass, after it decrypted the stream (empty), and says nothing.
+        // The copy reads the data in that second pass too, and finds all of it,
+        // but that is not what the decrypting load saw.
+        let (_, data) = page_one_as_qpdf_wrote_it();
+        let bytes = page_one_with_length(&format!("{}.0", data.len()));
+        assert!(data.len() > 32);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_a_cut_stream_whose_length_the_decrypting_load_resolved_to_a_stale_value() {
+        // `/Length` is a reference to an integer that is in an encrypted object
+        // stream in the file this stands for. The decrypting load unpacked it
+        // and found 32, which is wrong for the 16 bytes there, recovered the
+        // real 16 from `endstream`, and decrypted them to nothing. The copy
+        // can't unpack the object stream, and reads the page in its second
+        // pass. Nothing lets that length stand in for what was read.
+        let bytes = with_page_one_written_as(&iv_only_object(
+            "<< /Length 7 0 R /Filter /FlateDecode >>\nstream\n",
+            "\n",
+        ));
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        assert!(page_one_content(&bytes).trim().is_empty());
         doc.objects.insert((7, 0), Object::Integer(32));
-        let by_reference = Stream::with_position(
-            lopdf::dictionary! { "Length" => Object::Reference((7, 0)) },
+        assert!(has_unproven_empty_stream(&bytes, &doc));
+    }
+
+    /// What lopdf writes for an AES stream with no data, as object 6's
+    /// ciphertext: the IV and a block of padding.
+    fn empty_aes_data() -> Vec<u8> {
+        let state = Document::load_mem(AES_128)
+            .unwrap()
+            .encryption_state
+            .unwrap();
+        let mut stream = Object::Stream(Stream::new(Dictionary::new(), Vec::new()));
+        lopdf::encryption::encrypt_object(&state, (6, 0), &mut stream).unwrap();
+        let data = stream.as_stream().unwrap().content.clone();
+        assert_eq!(data.len(), 32);
+        data
+    }
+
+    /// `with_update` object 6: the empty stream above, `length` the text of its
+    /// `/Length`.
+    fn empty_aes_page(length: &str) -> Vec<u8> {
+        [
+            format!("6 0 obj\n<< /Length {length} /Filter /FlateDecode >>\nstream\n").as_bytes(),
+            &empty_aes_data(),
+            b"\nendstream\nendobj\n",
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn passes_an_empty_aes_stream_with_a_direct_integer_length() {
+        let bytes = with_update(&[(6, 0, &empty_aes_page("32"))]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        let doc = Document::load_mem(&bytes).unwrap();
+        assert!(!has_unproven_empty_stream(&bytes, &doc));
+        assert!(decrypt(&bytes).is_ok());
+    }
+
+    #[test]
+    fn passes_an_empty_aes_stream_whose_length_is_an_integer_object_in_the_file_body() {
+        // lopdf reads the stream in its first pass, resolving the reference.
+        // The copy resolves the same object, so both read the same 32 bytes.
+        let bytes = with_update(&[
+            (6, 0, &empty_aes_page("10 0 R")),
+            (10, 0, b"10 0 obj\n32\nendobj\n"),
+        ]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert!(decrypt(&bytes).is_ok());
+    }
+
+    #[test]
+    fn reports_an_empty_aes_stream_lopdf_reads_in_its_second_pass() {
+        // Fail closed: a real `/Length`, or a reference that names nothing,
+        // is read over a length that nothing checked, so a legitimate empty
+        // stream can't be told from one the decrypting load never read.
+        let real = with_update(&[(6, 0, &empty_aes_page("32.0"))]);
+        let missing = with_update(&[(6, 0, &empty_aes_page("11 0 R"))]);
+        for (name, bytes) in [("real", real), ("unresolved", missing)] {
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::DecryptionFailed),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_an_aes_stream_with_no_data_at_all() {
+        // No encryptor writes an AES stream without its IV.
+        let bytes = with_update(&[(
+            6,
             0,
-        );
-        assert_eq!(declared_length(&doc, &by_reference), Some(32));
-        doc.objects.insert((7, 0), Object::Integer(16));
-        assert_eq!(declared_length(&doc, &by_reference), Some(16));
-        let missing = Stream::with_position(
-            lopdf::dictionary! { "Length" => Object::Reference((8, 0)) },
-            0,
-        );
-        assert_eq!(declared_length(&doc, &missing), None);
+            b"6 0 obj\n<< /Length 0 /Filter /FlateDecode >>\nstream\n\nendstream\nendobj\n",
+        )]);
+        assert!(page_one_content(&bytes).trim().is_empty());
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
     }
 
     #[test]
