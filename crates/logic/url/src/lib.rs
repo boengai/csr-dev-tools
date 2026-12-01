@@ -112,9 +112,8 @@ fn marked_pathname(input: &str, url: &Url) -> Option<String> {
 
 /// The input with each path segment that is a double dot (`..`, or with
 /// either dot written `%2e`) replaced by [`UP`]. Tabs and newlines in the
-/// path are dropped and ASCII whitespace trimmed, as the parser does, so they
-/// hide no dot (the parser also trims other C0 controls; a `..` they end is
-/// left to the crate). The query and the fragment hold no segments, and are
+/// path are dropped and trailing C0 controls and spaces trimmed, as the parser
+/// does, so they hide no dot (leading ones sit in the scheme's text). The query and the fragment hold no segments, and are
 /// copied as they are. The text before the first separator holds the scheme
 /// and its colon, so is never a double dot. The first `kept` double dots
 /// stay. Plain loops, not `str` patterns: each pattern closure is its own
@@ -134,7 +133,13 @@ fn mark_double_dots(input: &str, special: bool, kept: usize) -> String {
             }
         }
     };
-    for c in input.trim_ascii().chars() {
+    // A byte past a C0 control or space ends a character: UTF-8's other bytes
+    // are all above it.
+    let end = input
+        .bytes()
+        .rposition(|byte| byte > b' ')
+        .map_or(0, |last| last + 1);
+    for c in input.get(..end).unwrap_or_default().chars() {
         if !in_path {
             marked.push(c);
             continue;

@@ -113,6 +113,8 @@
   {"hash":"","hostname":"example.com","input":"https://example.com/a//b","params":[],"pathname":"/a/%EE%80%80/b","port":"","protocol":"https:","search":""},
   {"hash":"","hostname":"example.com","input":"https://example.com/a/C:/..?q","params":[["q",""]],"pathname":"/a/","port":"","protocol":"https:","search":"?q"},
   {"hash":"","hostname":"example.com","input":"https://example.com/a/C:/.\t./b","params":[],"pathname":"/a/b","port":"","protocol":"https:","search":""},
+  {"hash":"","hostname":"example.com","input":"https://example.com/a/../..\u0000","params":[],"pathname":"/","port":"","protocol":"https:","search":""},
+  {"hash":"","hostname":"example.com","input":"https://example.com/a/C:/..\u001f ","params":[],"pathname":"/a/","port":"","protocol":"https:","search":""},
   {"hash":"#f","hostname":"example.com","input":"https://example.com/a/C:/..#f","params":[],"pathname":"/a/","port":"","protocol":"https:","search":""},
   {"hash":"","hostname":"","input":"sc:/a/C:\\..\\b","params":[],"pathname":"/a/C:\\..\\b","port":"","protocol":"sc:","search":""},
   {"hash":"","hostname":"..","input":"https://../a/C:/../b","params":[],"pathname":"/a/b","port":"","protocol":"https:","search":""},

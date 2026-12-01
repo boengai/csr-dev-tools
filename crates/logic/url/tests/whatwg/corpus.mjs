@@ -128,6 +128,8 @@ export const INPUTS = [
   'https://example.com/a/\uE000/b',
   'https://example.com/a/C:/..?q',
   'https://example.com/a/C:/.\t./b',
+  'https://example.com/a/../..\u0000',
+  'https://example.com/a/C:/..\u001f ',
   'https://example.com/a/C:/..#f',
   'sc:/a/C:\\..\\b',
   'https://../a/C:/../b',
