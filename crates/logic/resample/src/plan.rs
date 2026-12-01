@@ -3,7 +3,7 @@
 //! (`drawImage`, `getImageData`, `putImageData`) stay with `platform::image`.
 
 use crate::num::round;
-use crate::pixels::{Rect, Size};
+use crate::pixels::{Rect, Size, byte_len};
 
 /// Sources above this (~67 MP, a ~270 MB pixel buffer) reductions leave to `drawImage`.
 const MAX_SOURCE_PIXELS: u64 = 1 << 26;
@@ -53,7 +53,8 @@ fn pixels(length: f64) -> Option<u32> {
 /// Any reduction (on either axis) is resampled; enlargements, 1:1 copies,
 /// degenerate rects and sources too big to buffer stay with `drawImage`.
 ///
-/// A target size past `u32` also stays with `drawImage`: React would try to
+/// A target whose size is past `u32`, or whose RGBA bytes cannot be allocated
+/// (2 GiB on `wasm32`), also stays with `drawImage`: React would try to
 /// allocate it and throw.
 pub fn plan_scaled_draw(source: Rect, target: Rect, natural: Size) -> ScaledDrawPlan {
     if !is_usable(source) || !is_usable(target) {
@@ -73,10 +74,12 @@ pub fn plan_scaled_draw(source: Rect, target: Rect, natural: Size) -> ScaledDraw
     }
 
     match (pixels(width), pixels(height)) {
-        (Some(width), Some(height)) => ScaledDrawPlan::Resample {
-            position: Point { x: left, y: top },
-            size: Size { width, height },
-        },
+        (Some(width), Some(height)) if byte_len(width, height).is_some() => {
+            ScaledDrawPlan::Resample {
+                position: Point { x: left, y: top },
+                size: Size { width, height },
+            }
+        }
         _ => ScaledDrawPlan::DrawImage,
     }
 }

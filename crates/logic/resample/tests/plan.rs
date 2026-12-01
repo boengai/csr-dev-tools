@@ -180,6 +180,18 @@ mod spec {
         }
 
         #[test]
+        fn leaves_a_target_whose_pixels_cannot_exist_to_draw_image() {
+            // Both sides fit a `u32`; 4 bytes a pixel overflows a `u64`.
+            let plan = plan_scaled_draw(
+                rect(0.0, 0.0, 1e10, 10.0),
+                rect(0.0, 0.0, 4_294_967_295.0, 1_073_741_824.0),
+                size(100, 100),
+            );
+
+            assert_eq!(plan, ScaledDrawPlan::DrawImage);
+        }
+
+        #[test]
         fn rounds_halves_toward_positive_infinity_as_math_round_does() {
             // Math.round(-2.5) is -2, where f64::round gives -3.
             let plan = plan_scaled_draw(
