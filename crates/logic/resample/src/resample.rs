@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::alpha::{is_opaque, premultiply, unpremultiply};
-use crate::num::{ceil, float, signed, trunc, unsigned};
+use crate::num::{TooLarge, ceil, float, signed, trunc, unsigned};
 use crate::passes::{Region, Source, lanczos};
 use crate::pixels::{PreparedPixels, Rect, RgbaPixels, byte_len};
 use crate::reduce::{Bounds, ReduceCache, ReduceKey, factor, reduce_blocks};
@@ -44,6 +44,12 @@ impl fmt::Display for ResampleError {
 }
 
 impl std::error::Error for ResampleError {}
+
+impl From<TooLarge> for ResampleError {
+    fn from(_: TooLarge) -> Self {
+        Self::TooLarge
+    }
+}
 
 /// React's `ResampleOptions`.
 #[derive(Debug, Default)]
@@ -152,15 +158,6 @@ fn check_size(width: u32, height: u32) -> Result<(), ResampleError> {
     }
 }
 
-/// Whether the result and the buffers of the passes can exist: the result,
-/// and the pass-one buffer of either order, which holds at most the other
-/// axis of the source.
-fn buffers_fit(width: u32, height: u32, source_width: u32, source_height: u32) -> bool {
-    byte_len(width, height).is_some()
-        && byte_len(width, source_height).is_some()
-        && byte_len(source_width, height).is_some()
-}
-
 /// `source` is prepared: premultiplied unless it is opaque.
 fn resample_pixels(
     source: &RgbaPixels,
@@ -188,9 +185,8 @@ fn resample_pixels(
         return Err(ResampleError::InvalidBox);
     }
 
-    if !buffers_fit(width, height, source.width(), source.height()) {
-        return Err(ResampleError::TooLarge);
-    }
+    // The result must be addressable; the passes allocate fallibly after this.
+    byte_len(width, height).ok_or(ResampleError::TooLarge)?;
 
     let plan = plan_reduction(source, region, (width, height), options.reducing_gap);
     let own;
@@ -207,9 +203,9 @@ fn resample_pixels(
                 )
             };
             let reduced = if let Some(cache) = cache {
-                cache.get_or_reduce(key, reduce)
+                cache.get_or_reduce(key, reduce)?
             } else {
-                own = reduce();
+                own = reduce()?;
                 &own
             };
             (reduced, reduced_region)
@@ -222,7 +218,7 @@ fn resample_pixels(
         width: pixels.columns(),
         height: pixels.rows(),
     };
-    let mut out = lanczos(source_view, view, out_width, out_height);
+    let mut out = lanczos(source_view, view, out_width, out_height)?;
     // Even for opaque sources: Pillow's reduce() can lower alpha to 254 (and then un-premultiplies).
     unpremultiply(&mut out);
     Ok(RgbaPixels::from_grid(out_width, out_height, out))
@@ -250,25 +246,17 @@ pub fn resample_rgba(
         && region.height == f64::from(height);
     // Pillow returns a plain copy here, skipping the lossy premultiply round trip.
     if is_identity {
-        return Ok(source.clone());
+        return Ok(source.try_clone()?);
     }
     // An opaque source is already prepared: no copy to premultiply.
     if is_opaque(source.rgba()) {
         return resample_pixels(source, region, width, height, options);
     }
-    resample_prepared(&prepare(source.clone()), region, width, height, options)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_result_and_each_pass_buffer_must_be_able_to_exist() {
-        assert!(buffers_fit(100, 100, 5000, 5000));
-        // Each of the three buffers alone, with sizes that overflow `u64` only for it.
-        assert!(!buffers_fit(u32::MAX, u32::MAX, 1, 1));
-        assert!(!buffers_fit(u32::MAX, 1, 1, u32::MAX));
-        assert!(!buffers_fit(1, u32::MAX, u32::MAX, 1));
-    }
+    resample_prepared(
+        &prepare(source.try_clone()?),
+        region,
+        width,
+        height,
+        options,
+    )
 }

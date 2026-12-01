@@ -2,8 +2,9 @@
 //! `src/utils/resample.ts` (libImaging/Reduce.c).
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
-use crate::num::{float, fround, signed, trunc, unsigned};
+use crate::num::{TooLarge, filled, float, fround, product, signed, trunc, unsigned};
 use crate::pixels::RgbaPixels;
 
 /// A box of whole pixels, `[x0, x1) × [y0, y1)`.
@@ -34,10 +35,10 @@ pub(crate) fn reduce_blocks(
     bounds: Bounds,
     x_scale: usize,
     y_scale: usize,
-) -> RgbaPixels {
+) -> Result<RgbaPixels, TooLarge> {
     let width = blocks(bounds.x0, bounds.x1, x_scale);
     let height = blocks(bounds.y0, bounds.y1, y_scale);
-    let mut out = vec![0_u8; width * height * 4];
+    let mut out = filled(product(&[width, height, 4])?, 0_u8)?;
     let full_multiplier = multiplier(x_scale * y_scale);
 
     for y in 0..height {
@@ -69,7 +70,7 @@ pub(crate) fn reduce_blocks(
         }
     }
 
-    RgbaPixels::from_grid(width, height, out)
+    Ok(RgbaPixels::from_grid(width, height, out))
 }
 
 /// Which reduction: the factors and the box they cover. A caller-owned memo
@@ -106,9 +107,12 @@ impl ReduceCache {
     pub(crate) fn get_or_reduce(
         &mut self,
         key: ReduceKey,
-        reduce: impl FnOnce() -> RgbaPixels,
-    ) -> &RgbaPixels {
-        self.entries.entry(key).or_insert_with(reduce)
+        reduce: impl FnOnce() -> Result<RgbaPixels, TooLarge>,
+    ) -> Result<&RgbaPixels, TooLarge> {
+        match self.entries.entry(key) {
+            Entry::Occupied(held) => Ok(held.into_mut()),
+            Entry::Vacant(room) => Ok(room.insert(reduce()?)),
+        }
     }
 }
 

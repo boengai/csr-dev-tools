@@ -336,6 +336,19 @@ mod spec {
     }
 
     #[test]
+    fn allocates_only_the_buffers_the_chosen_pass_order_needs() {
+        // 1 x 40,000 to 40,000 x 1 runs the vertical pass first, so no 40,000 x 40,000 buffer.
+        let tall = fill(1, 40_000, |_, y| [byte(y), 7, 7, 255]);
+        let wide = fill(40_000, 1, |x, _| [byte(x), 7, 7, 255]);
+
+        let squeezed = resample(&tall, full_box(&tall), 40_000, 1);
+        let back = resample(&wide, full_box(&wide), 1, 40_000);
+
+        assert_eq!((squeezed.width(), squeezed.height()), (40_000, 1));
+        assert_eq!((back.width(), back.height()), (1, 40_000));
+    }
+
+    #[test]
     fn refuses_an_empty_identity_resize() {
         let empty = RgbaPixels::new(0, 5, Vec::new()).unwrap();
         let whole = rect(0.0, 0.0, 0.0, 5.0);

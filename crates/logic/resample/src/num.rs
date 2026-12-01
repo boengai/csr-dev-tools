@@ -62,3 +62,54 @@ pub(crate) fn unsigned(n: i64) -> usize {
 pub(crate) fn clamp_u8(n: i64) -> u8 {
     u8::try_from(n.clamp(0, 255)).unwrap_or(u8::MAX)
 }
+
+/// A buffer that cannot exist: its length overflows, or its allocation fails
+/// (Rust caps one at `isize::MAX` bytes, 2 GiB on `wasm32`). React throws a `RangeError`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TooLarge;
+
+/// An empty vector with room for `len` items.
+pub(crate) fn reserved<T>(len: usize) -> Result<Vec<T>, TooLarge> {
+    let mut vec = Vec::new();
+    vec.try_reserve_exact(len).map_err(|_| TooLarge)?;
+    Ok(vec)
+}
+
+/// `len` copies of `value`.
+pub(crate) fn filled<T: Clone>(len: usize, value: T) -> Result<Vec<T>, TooLarge> {
+    let mut vec = reserved(len)?;
+    vec.resize(len, value);
+    Ok(vec)
+}
+
+/// A copy of `bytes`.
+pub(crate) fn copied(bytes: &[u8]) -> Result<Vec<u8>, TooLarge> {
+    let mut vec = reserved(bytes.len())?;
+    vec.extend_from_slice(bytes);
+    Ok(vec)
+}
+
+/// The product of `factors`, or `TooLarge` where it overflows.
+pub(crate) fn product(factors: &[usize]) -> Result<usize, TooLarge> {
+    factors
+        .iter()
+        .try_fold(1_usize, |all, &factor| all.checked_mul(factor))
+        .ok_or(TooLarge)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_length_that_overflows_or_cannot_be_allocated_is_too_large() {
+        assert_eq!(product(&[usize::MAX, 2]), Err(TooLarge));
+        assert_eq!(product(&[3, 4, 5]), Ok(60));
+        assert_eq!(product(&[]), Ok(1));
+        assert_eq!(reserved::<u8>(usize::MAX).unwrap_err(), TooLarge);
+        assert_eq!(filled(isize::MAX.unsigned_abs(), 0_u8), Err(TooLarge));
+        assert_eq!(copied(&[1, 2, 3]), Ok(vec![1, 2, 3]));
+        assert_eq!(filled(3, 7_u8), Ok(vec![7, 7, 7]));
+        assert_eq!(reserved::<u8>(5).unwrap().capacity(), 5);
+    }
+}

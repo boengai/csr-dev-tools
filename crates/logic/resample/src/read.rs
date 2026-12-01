@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use crate::num::{TooLarge, filled};
 use crate::pixels::{PreparedPixels, RgbaPixels, Size, byte_len};
 use crate::plan::{Tile, plan_read_tiles};
 use crate::resample::prepare;
@@ -68,7 +69,7 @@ pub fn read_image_pixels<E>(
     let rgba = if let [only] = tiles.as_slice() {
         read(*only)?
     } else {
-        let mut rgba = vec![0_u8; len];
+        let mut rgba = filled(len, 0_u8).map_err(|TooLarge| ReadError::TooLarge)?;
         for tile in tiles {
             let pixels = read(tile)?;
             let row_bytes = tile.width as usize * 4;

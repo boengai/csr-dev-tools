@@ -3,7 +3,9 @@
 
 use std::f64::consts::PI;
 
-use crate::num::{ceil, float, fround, signed, trunc, unsigned};
+use crate::num::{
+    TooLarge, ceil, filled, float, fround, product, reserved, signed, trunc, unsigned,
+};
 
 const SUPPORT: f64 = 3.0;
 pub(crate) const PRECISION_BITS: u32 = 22;
@@ -51,16 +53,21 @@ pub(crate) struct Coefficients {
     clippy::cast_possible_truncation,
     reason = "a weight is a few million at most, far inside i32"
 )]
-pub(crate) fn coefficients(in_size: usize, in0: f64, in1: f64, out_size: usize) -> Coefficients {
+pub(crate) fn coefficients(
+    in_size: usize,
+    in0: f64,
+    in1: f64,
+    out_size: usize,
+) -> Result<Coefficients, TooLarge> {
     // Float32 subtraction, double division: Pillow's `(double)(in1 - in0) / outSize`.
     let scale = fround(in1 - in0) / float(out_size);
     let filter_scale = scale.max(1.0);
     let support = SUPPORT * filter_scale;
     let k_size = unsigned(ceil(support)) * 2 + 1;
     let inverse_filter_scale = 1.0 / filter_scale;
-    let mut spans = Vec::with_capacity(out_size);
-    let mut weights = vec![0_i32; out_size * k_size];
-    let mut raw = vec![0.0_f64; k_size];
+    let mut spans = reserved(out_size)?;
+    let mut weights = filled(product(&[out_size, k_size])?, 0_i32)?;
+    let mut raw = filled(k_size, 0.0_f64)?;
 
     for xx in 0..out_size {
         let center = in0 + (float(xx) + 0.5) * scale;
@@ -86,11 +93,11 @@ pub(crate) fn coefficients(in_size: usize, in0: f64, in1: f64, out_size: usize) 
         spans.push(Span { first, count });
     }
 
-    Coefficients {
+    Ok(Coefficients {
         spans,
         k_size,
         weights,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -207,7 +214,7 @@ mod tests {
     #[test]
     fn gives_the_taps_and_weights_react_gives() {
         for ((in_size, in0, in1, out_size), k_size, spans, weights) in REACT {
-            let taps = coefficients(*in_size, *in0, *in1, *out_size);
+            let taps = coefficients(*in_size, *in0, *in1, *out_size).unwrap();
 
             let got: Vec<_> = taps.spans.iter().map(|s| (s.first, s.count)).collect();
             assert_eq!(got, *spans, "{in_size} {in0} {in1} {out_size}");

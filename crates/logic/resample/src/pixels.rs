@@ -2,6 +2,8 @@
 //! them with `RgbaPixels::new(p.width(), p.height(), p.into_rgba())`, and the
 //! rectangle, which has the same fields as `platform::image::Rect`.
 
+use crate::num::{TooLarge, copied};
+
 /// RGBA pixels, four bytes each, row by row from the top left, with straight
 /// (non-premultiplied) alpha: what `getImageData` returns. React's `RgbaPixels`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -49,6 +51,15 @@ impl RgbaPixels {
             height: size(height),
             rgba,
         }
+    }
+
+    /// A copy, or `TooLarge` where memory for it cannot be had.
+    pub(crate) fn try_clone(&self) -> Result<Self, TooLarge> {
+        Ok(Self {
+            width: self.width,
+            height: self.height,
+            rgba: copied(&self.rgba)?,
+        })
     }
 
     pub(crate) fn columns(&self) -> usize {

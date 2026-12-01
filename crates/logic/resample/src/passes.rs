@@ -3,7 +3,7 @@
 //! `ImagingResampleInner`).
 
 use crate::kernel::{Coefficients, HALF, OVERFLOW, PRECISION_BITS, coefficients};
-use crate::num::{clamp_u8, fround, signed, unsigned};
+use crate::num::{TooLarge, clamp_u8, copied, filled, fround, product, signed, unsigned};
 
 /// A fixed-point accumulator, seeded with `HALF`, as a rounded, clamped byte.
 fn clip8(sum: i64) -> u8 {
@@ -25,8 +25,8 @@ fn horizontal(
     row_count: usize,
     out_width: usize,
     taps: &Coefficients,
-) -> Vec<u8> {
-    let mut out = vec![0_u8; out_width * row_count * 4];
+) -> Result<Vec<u8>, TooLarge> {
+    let mut out = filled(product(&[out_width, row_count, 4])?, 0_u8)?;
     for y in 0..row_count {
         let row = (first_row + y) * pixels_width * 4;
         for (xx, span) in taps.spans.iter().enumerate() {
@@ -44,15 +44,20 @@ fn horizontal(
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// Resamples to as many rows as `taps` has spans; `row_offset` is the source
 /// row `pixels` starts at.
-fn vertical(pixels: &[u8], pixels_width: usize, row_offset: usize, taps: &Coefficients) -> Vec<u8> {
+fn vertical(
+    pixels: &[u8],
+    pixels_width: usize,
+    row_offset: usize,
+    taps: &Coefficients,
+) -> Result<Vec<u8>, TooLarge> {
     let stride = pixels_width * 4;
-    let mut out = vec![0_u8; stride * taps.spans.len()];
-    let mut sums = vec![0_i64; stride];
+    let mut out = filled(product(&[stride, taps.spans.len()])?, 0_u8)?;
+    let mut sums = filled(stride, 0_i64)?;
     for (yy, span) in taps.spans.iter().enumerate() {
         let first = span.first - row_offset;
         let weights = &taps.weights[yy * taps.k_size..][..span.count];
@@ -68,7 +73,7 @@ fn vertical(pixels: &[u8], pixels_width: usize, row_offset: usize, taps: &Coeffi
             *slot = clip8(sum);
         }
     }
-    out
+    Ok(out)
 }
 
 /// The source region `[x0, x1) × [y0, y1)`, fractional.
@@ -94,7 +99,12 @@ pub(crate) struct Source<'a> {
     clippy::float_cmp,
     reason = "the edges are float32 values, compared with whole numbers as Pillow does"
 )]
-pub(crate) fn lanczos(source: Source<'_>, region: Region, width: usize, height: usize) -> Vec<u8> {
+pub(crate) fn lanczos(
+    source: Source<'_>,
+    region: Region,
+    width: usize,
+    height: usize,
+) -> Result<Vec<u8>, TooLarge> {
     let x0 = fround(region.x0);
     let y0 = fround(region.y0);
     let x1 = fround(region.x1);
@@ -102,11 +112,11 @@ pub(crate) fn lanczos(source: Source<'_>, region: Region, width: usize, height: 
     let need_horizontal = width != source.width || x0 != 0.0 || x1 != crate::num::float(width);
     let need_vertical = height != source.height || y0 != 0.0 || y1 != crate::num::float(height);
     if !need_horizontal && !need_vertical {
-        return source.data.to_vec();
+        return copied(source.data);
     }
 
-    let across = coefficients(source.width, x0, x1, width);
-    let down = coefficients(source.height, y0, y1, height);
+    let across = coefficients(source.width, x0, x1, width)?;
+    let down = coefficients(source.height, y0, y1, height)?;
 
     // Pillow's pass order (it changes the bytes, via the 8-bit intermediate): the
     // vertical pass goes first only when it removes over twice as many rows as
@@ -114,11 +124,11 @@ pub(crate) fn lanczos(source: Source<'_>, region: Region, width: usize, height: 
     let rows_removed = signed(source.height) - signed(height);
     let columns_removed = signed(source.width) - signed(width);
     if rows_removed > 0 && rows_removed > columns_removed * 2 {
-        let columns = vertical(source.data, source.width, 0, &down);
+        let columns = vertical(source.data, source.width, 0, &down)?;
         return if need_horizontal {
             horizontal(&columns, source.width, 0, height, width, &across)
         } else {
-            columns
+            Ok(columns)
         };
     }
     if !need_horizontal {
@@ -126,7 +136,7 @@ pub(crate) fn lanczos(source: Source<'_>, region: Region, width: usize, height: 
     }
     // Only the rows the vertical pass will read.
     let (Some(first), Some(last)) = (down.spans.first(), down.spans.last()) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let first_row = first.first;
     let row_count = unsigned(signed(last.first + last.count) - signed(first_row));
@@ -137,10 +147,10 @@ pub(crate) fn lanczos(source: Source<'_>, region: Region, width: usize, height: 
         row_count,
         width,
         &across,
-    );
+    )?;
     if need_vertical {
         vertical(&rows, width, first_row, &down)
     } else {
-        rows
+        Ok(rows)
     }
 }
