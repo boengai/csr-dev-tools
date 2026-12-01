@@ -530,6 +530,10 @@
     height: var(--spacing);
   }
 
+  .h-auto {
+    height: auto;
+  }
+
   .h-dvh {
     height: 100dvh;
   }
@@ -646,6 +650,10 @@
 
   .resize {
     resize: both;
+  }
+
+  .resize-none {
+    resize: none;
   }
 
   .appearance-none {

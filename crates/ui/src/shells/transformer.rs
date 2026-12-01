@@ -1,7 +1,7 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Built so far: the `text` source and the `fields` output. Each other
-//! kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//! type. Built so far: the `text` and `textarea` sources, and the `fields`
+//! output. Each other kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
 
 mod output;
 mod run;
@@ -14,7 +14,7 @@ use self::output::FieldsOutput;
 use self::run::use_transform;
 use crate::components::field_list::Field;
 use crate::components::split_panel::SplitPanel;
-use crate::components::text_field::TextField;
+use crate::components::text_field::{FieldKind, TextField};
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};
 use crate::frame::tool_frame::ToolFrame;
@@ -52,16 +52,28 @@ impl PartialEq for TransformerShellProps {
 }
 
 impl ToolView<Transformer> {
-    /// A Transformer Tool's view.
+    /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer(props: TransformerShellProps) -> Self {
+        Self::with_source(FieldKind::Text, props)
+    }
+
+    /// A Transformer Tool's view whose source is a `textarea`, `main`'s
+    /// `sourceKind: 'textarea'`: a field that grows with its text.
+    pub fn transformer_textarea(props: TransformerShellProps) -> Self {
+        Self::with_source(FieldKind::Textarea, props)
+    }
+
+    fn with_source(source: FieldKind, props: TransformerShellProps) -> Self {
         Self::new(rsx! {
-            TransformerShell { ..props }
+            Shell { tool: props, source }
         })
     }
 }
 
-#[expect(non_snake_case, reason = "a component, named as one")]
-fn TransformerShell(props: TransformerShellProps) -> Element {
+/// `TransformerShell`, named apart from its props: `#[component]` would
+/// derive a second `TransformerShellProps` from the name.
+#[component]
+fn Shell(tool: TransformerShellProps, source: FieldKind) -> Element {
     let TransformerShellProps {
         title,
         description,
@@ -71,7 +83,7 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
         result_label,
         result_placeholder,
         compute,
-    } = props;
+    } = tool;
     let mut transform = use_transform(compute);
     let (fields, error) = match transform.output() {
         Ok(fields) => (fields, None),
@@ -94,7 +106,8 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
                             name: "dialog-source",
                             placeholder: source_placeholder,
                             value: transform.source(),
-                            on_input: move |source| transform.input(source),
+                            on_input: move |value| transform.input(value),
+                            kind: source,
                         }
                     },
                     output: rsx! {
