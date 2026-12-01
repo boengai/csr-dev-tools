@@ -103,6 +103,8 @@ test.describe('Image to PDF', () => {
     await dialog.getByRole('checkbox', { name: '1 image per page' }).click()
     // Grid mode: two images share one page, so the second preview page goes away.
     await expect(dialog.getByRole('img', { name: 'Page 2' })).toHaveCount(0, { timeout: 15000 })
+    // ...and the grid page itself still renders.
+    await expect(dialog.getByRole('img', { name: 'Page 1' })).toBeVisible()
 
     const downloadButton = dialog.getByRole('button', { name: 'Download' })
     const [download] = await Promise.all([page.waitForEvent('download'), downloadButton.click()])

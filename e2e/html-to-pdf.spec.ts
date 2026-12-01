@@ -50,6 +50,9 @@ test.describe('HTML to PDF', () => {
     const text = await pageOneText(await download.path())
     expect(text).toContain('Quarterly')
     expect(text).toContain('Report')
+    // The paragraph too, not just the heading.
+    expect(text).toContain('Hello')
+    expect(text).toContain('world')
   })
 
   test('rejects input over the size limit in the status slot, then recovers', async ({ page }) => {
