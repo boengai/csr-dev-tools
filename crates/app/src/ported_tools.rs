@@ -43,6 +43,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_hash_generator::ENTRY.later() }
         }
     };
+    ("hmac-generator") => {
+        rsx! {
+            LazyTool { entry: tool_hmac_generator::ENTRY.later() }
+        }
+    };
     ("json-formatter") => {
         rsx! {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
@@ -79,6 +84,7 @@ ported_tools![
     "base64-codec",
     "chmod-calculator",
     "hash-generator",
+    "hmac-generator",
     "json-formatter",
     "text-case-converter",
     "url-encoder-decoder",
