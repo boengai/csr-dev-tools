@@ -64,15 +64,22 @@ impl SavedSource for Saving {
     }
 
     /// A write that fails changes nothing: the source in use stays the one in
-    /// memory, and the Tool keeps working (ADR-0032 §7).
+    /// memory, and the Tool keeps working (ADR-0032 §7). The source stays held
+    /// too, so the next flush, on unmount or `pagehide`, tries it again: a
+    /// full or briefly unavailable store may have recovered by then.
     fn flush(&self) {
         let Some(source) = self.unwritten.take() else {
             return;
         };
-        self.saved
+        let fields = Fields { source };
+        if self
+            .saved
             .borrow_mut()
-            .write(&*self.store, &Fields { source })
-            .ok();
+            .write(&*self.store, &fields)
+            .is_err()
+        {
+            *self.unwritten.borrow_mut() = Some(fields.source);
+        }
     }
 }
 
@@ -129,6 +136,44 @@ mod tests {
         assert_eq!(restored, "", "unreadable storage reads as the default");
         saving.hold("kept in memory".to_owned());
         saving.flush();
+    }
+
+    /// A write that fails leaves the source held, so the flush on unmount or
+    /// `pagehide` writes it once the store works again.
+    #[test]
+    fn a_failed_write_is_tried_again_by_the_next_flush() {
+        use std::cell::Cell;
+
+        struct Flaky {
+            inner: MemoryStore,
+            failing: Cell<bool>,
+        }
+        impl Store for Flaky {
+            fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
+                self.inner.get(key)
+            }
+            fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
+                if self.failing.get() {
+                    Err(WriteFailed)
+                } else {
+                    self.inner.set(key, text)
+                }
+            }
+            fn remove(&self, key: &str) {
+                self.inner.remove(key);
+            }
+        }
+        let store = Rc::new(Flaky {
+            inner: MemoryStore::default(),
+            failing: Cell::new(true),
+        });
+        let (saving, _) = Saving::open(store.clone(), KEY);
+        saving.hold("typed".to_owned());
+        saving.flush();
+        assert!(store.inner.snapshot().is_empty(), "the write failed");
+        store.failing.set(false);
+        saving.flush();
+        assert_eq!(store.inner.snapshot()[KEY], r#"{"source":"typed"}"#);
     }
 
     /// Storage is the host's `Unsupported` here, so a Tool opened off the
