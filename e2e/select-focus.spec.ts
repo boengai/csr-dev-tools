@@ -37,6 +37,10 @@ const expectFocusOnOption = (page: Page, name: string, message: string): Promise
   expect(option(page, name), message).toBeFocused()
 
 const expectClosed = async (page: Page): Promise<void> => {
+  await expect(
+    page.getByRole('combobox', { exact: true, name: 'Escape format' }),
+    'the trigger is exposed to assistive technology again',
+  ).toBeVisible()
   await expect(listbox(page), 'the list is gone from the DOM').toHaveCount(0)
   await expect(trigger(page), 'the trigger says it is collapsed').toHaveAttribute('aria-expanded', 'false')
 }
@@ -85,6 +89,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expectFocusOnOption(page, 'JavaScript', 'ArrowUp moves back')
       await page.keyboard.press('End')
       await expectFocusOnOption(page, 'XML', 'End moves to the last option')
+      await expect(trigger(page), 'moving focus does not pick').toHaveText('HTML')
       await page.keyboard.press('ArrowDown')
       await expectFocusOnOption(page, 'XML', 'ArrowDown stops at the last option')
       await page.keyboard.press('Home')
@@ -113,6 +118,13 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expectFocusOnOption(page, 'JavaScript', 'j jumps to the first option that starts with j')
       await page.keyboard.press('Escape')
       await expectClosed(page)
+
+      // Letters typed together are one search: js is JSON.
+      await openWith(page, 'Enter', 'HTML')
+      await page.keyboard.type('js')
+      await expectFocusOnOption(page, 'JSON', 'js jumps to JSON')
+      await page.keyboard.press('Escape')
+      await expectClosed(page)
     })
 
     test('typing on the closed trigger picks the matching option without opening the list', async ({ page }) => {
@@ -129,6 +141,22 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await page.keyboard.press('j')
       await expect(trigger(page), 'j picks the first option that starts with j').toHaveText('JavaScript')
       await expectClosed(page)
+    })
+
+    test('letters typed together on the closed trigger are one search', async ({ page }) => {
+      await trigger(page).focus()
+      await page.keyboard.type('js')
+      await expect(trigger(page), 'js picks JSON').toHaveText('JSON')
+      await expectClosed(page)
+    })
+
+    test('Tab reaches the trigger, which takes focus as a Tab stop', async ({ page }) => {
+      // The Tool's header and toolbar come first: count Tab presses, not controls.
+      for (let presses = 0; presses < 40; presses++) {
+        await page.keyboard.press('Tab')
+        if (await trigger(page).evaluate((el) => el === document.activeElement)) return
+      }
+      expect(false, 'Tab reached the trigger within 40 presses').toBe(true)
     })
 
     test('Enter on an option picks it, closes the list and returns focus to the trigger', async ({ page }) => {
@@ -193,6 +221,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
     test('a click outside closes the list without picking', async ({ page }) => {
       await trigger(page).click()
       await expect(listbox(page)).toBeVisible()
+      await expectFocusOnOption(page, 'HTML', 'focus is on the selected option')
       // Focus is on another option than the selected one, so a dismissal that picks it would show.
       await page.keyboard.press('ArrowDown')
       await expectFocusOnOption(page, 'JavaScript', 'focus is on JavaScript')
