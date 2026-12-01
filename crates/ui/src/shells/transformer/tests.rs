@@ -122,16 +122,16 @@ struct Drawn {
 
 impl Drawn {
     fn text_output(text: &'static str) -> Self {
+        Self::rows(Rc::from([Field::new("", text)]))
+    }
+
+    /// What the shell draws for `rows`: none of them, for a blank source or
+    /// an error.
+    fn rows(rows: Rc<[Field]>) -> Self {
         use dioxus::core::{AttributeValue, Mutation};
         let edits = VirtualDom::new_with_props(
-            |text: &'static str| {
-                (Text::DRAW)(
-                    "Result",
-                    "Paste to begin",
-                    &Rc::from([Field::new("", text)]),
-                )
-            },
-            text,
+            |rows: Rc<[Field]>| (Text::DRAW)("Result", "Paste to begin", &rows),
+            rows,
         )
         .rebuild_to_vec()
         .edits;
@@ -171,6 +171,16 @@ fn the_text_output_is_a_block_under_a_label_with_a_copy() {
     // The Copy is a component, so its tags come after the output's own.
     assert_eq!(tags[..5], ["section", "fieldset", "div", "span", "pre"]);
     assert!(tags.contains(&"button"), "{tags:?}");
+}
+
+/// The shell hands the output no rows for a blank source and for an error, so
+/// neither can leave the last text on the page or leave Copy enabled.
+#[test]
+fn no_rows_draw_the_empty_text_output() {
+    let drawn = Drawn::rows(Rc::from([]));
+    assert_eq!(drawn.texts, ["Paste to begin", "Result"]);
+    assert_eq!(drawn.count("disabled", "true"), 1);
+    assert_eq!(drawn.count("data-has-value", ""), 0);
 }
 
 #[test]
