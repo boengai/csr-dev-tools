@@ -25,16 +25,25 @@ struct Latest {
 /// with, or last reported, or was last given. A `value` equal to it is not sent
 /// again, which a keystroke's round trip would otherwise do.
 #[derive(Default)]
-struct Shown(String);
+struct Shown(Option<String>);
 
 impl Shown {
     fn hold(&mut self, doc: &str) {
-        doc.clone_into(&mut self.0);
+        match &mut self.0 {
+            Some(held) => doc.clone_into(held),
+            None => self.0 = Some(doc.to_owned()),
+        }
+    }
+
+    /// The editor refused a document: what it holds is not known, so the next
+    /// `value` is sent whatever it is.
+    fn forget(&mut self) {
+        self.0 = None;
     }
 
     /// Whether the editor must be given `value`, which it then holds.
     fn needs(&mut self, value: &str) -> bool {
-        let differs = self.0 != value;
+        let differs = self.0.as_deref() != Some(value);
         if differs {
             self.hold(value);
         }
@@ -125,7 +134,11 @@ pub(super) fn use_code_editor(
             && latest.borrow_mut().shown.needs(&value)
             && let Err(error) = editor.set_value(&value)
         {
-            let on_fault = latest.borrow().on_fault;
+            let on_fault = {
+                let mut latest = latest.borrow_mut();
+                latest.shown.forget();
+                latest.on_fault
+            };
             on_fault.call(error.to_string());
         }
     }));
@@ -154,5 +167,16 @@ mod tests {
         assert!(shown.needs("[1]"));
         assert!(!shown.needs("[1]"));
         assert!(shown.needs("{}"));
+    }
+
+    /// A document the editor refused is not one it holds: asking for it again
+    /// sends it again.
+    #[test]
+    fn a_value_the_editor_refused_is_sent_again() {
+        let mut shown = shown();
+        assert!(shown.needs("[1]"));
+        shown.forget();
+        assert!(shown.needs("[1]"));
+        assert!(!shown.needs("[1]"));
     }
 }
