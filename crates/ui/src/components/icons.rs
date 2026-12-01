@@ -1,5 +1,5 @@
 //! The icons the components draw, `main`'s `src/components/common/icon/`, at
-//! 16 px.
+//! 16 px unless a caller gives a size.
 
 use dioxus::prelude::*;
 
@@ -30,19 +30,37 @@ pub(crate) fn CopyIcon() -> Element {
 }
 
 #[component]
-pub(crate) fn CheckIcon() -> Element {
+pub(crate) fn CheckIcon(#[props(default = 16)] size: u32) -> Element {
     rsx! {
         svg {
             fill: "none",
-            height: "16",
+            height: "{size}",
             stroke: "currentColor",
             stroke_linecap: "round",
             stroke_linejoin: "round",
             stroke_width: "2",
             view_box: "0 0 24 24",
-            width: "16",
+            width: "{size}",
             xmlns: "http://www.w3.org/2000/svg",
             path { d: "M20 6 9 17l-5-5" }
+        }
+    }
+}
+
+#[component]
+pub(crate) fn ChevronIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            path { d: "m6 9 6 6 6-6" }
         }
     }
 }
