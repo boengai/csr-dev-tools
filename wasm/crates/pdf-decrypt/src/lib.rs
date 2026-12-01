@@ -250,6 +250,19 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
     }
     // As in lopdf, offsets count from the header.
     let header = find(bytes, b"%PDF-").unwrap_or(0);
+    // An object ends where the next one in the file starts. Each is searched
+    // within that and no further, so the searches never overlap and the whole
+    // check reads the file once. A stream with no `endstream` before then has
+    // no data to measure, and counts as cut.
+    let starts: BTreeSet<usize> = doc
+        .reference_table
+        .entries
+        .values()
+        .filter_map(|entry| match entry {
+            XrefEntry::Normal { offset, .. } => usize::try_from(*offset).ok(),
+            _ => None,
+        })
+        .collect();
     doc.objects.iter().any(|((number, _), object)| {
         let Ok(stream) = object.as_stream() else {
             return false;
@@ -261,7 +274,12 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
         else {
             return false;
         };
-        let Some(raw) = bytes.get(header + *offset as usize..) else {
+        let start = header + *offset as usize;
+        let end = starts
+            .range(*offset as usize + 1..)
+            .next()
+            .map_or(bytes.len(), |next| (header + next).min(bytes.len()));
+        let Some(raw) = bytes.get(start..end) else {
             return true;
         };
         raw_stream_data(raw, declared_length(doc, stream)).map_or(true, |data| data == IV_LENGTH)
@@ -280,9 +298,12 @@ fn declared_length(doc: &Document, stream: &Stream) -> Option<usize> {
 
 /// How many bytes of data an object holds between its `stream` keyword and its
 /// `endstream`, not counting the line ending that may precede the latter.
-/// `declared` is the dictionary's `/Length`. lopdf takes that many bytes when
-/// `endstream` follows them, and otherwise searches for it, as this does.
-/// `None` when the object has no `stream` keyword followed by a line ending.
+/// `object` is the file's bytes from the object's start to the next object's,
+/// so nothing here reads past the object. `declared` is the dictionary's
+/// `/Length`. lopdf takes that many bytes when `endstream` follows them, and
+/// otherwise searches for it, as this does.
+/// `None` when the object has no `stream` keyword followed by a line ending,
+/// or no `endstream` of its own.
 fn raw_stream_data(object: &[u8], declared: Option<usize>) -> Option<usize> {
     let start = stream_data_start(object)?;
     let data = &object[start..];
@@ -1338,6 +1359,63 @@ mod tests {
             "\n",
         ));
         assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    /// `aes-128-iv-only.pdf` with an update that adds `count` objects (numbers
+    /// 10 and up), each a stream with no `/Length` and no `endstream`, then one
+    /// more that does end. lopdf reads the unterminated ones as empty.
+    fn with_unterminated_streams(count: usize) -> Vec<u8> {
+        let first_revision = end_of(AES_128_IV_ONLY, 0, b"%%EOF\n");
+        let mut out = AES_128_IV_ONLY[..first_revision].to_vec();
+        out.push(b'\n');
+        let mut offsets = Vec::new();
+        for number in 10..10 + count {
+            offsets.push(out.len());
+            out.extend_from_slice(
+                format!("{number} 0 obj\n<< /Filter /FlateDecode >>\nstream\nendobj\n").as_bytes(),
+            );
+        }
+        offsets.push(out.len());
+        out.extend_from_slice(
+            format!("{} 0 obj\n<< /Length 0 >>\nstream\nendstream\nendobj\n", 10 + count)
+                .as_bytes(),
+        );
+        let xref = out.len();
+        let mut table = format!("xref\n10 {}\n", offsets.len());
+        for offset in &offsets {
+            table.push_str(&format!("{offset:010} 00000 n \n"));
+        }
+        out.extend_from_slice(
+            format!(
+                "{table}trailer << /Info 2 0 R /Root 1 0 R \
+                 /ID [<58f8f2455fbf4c022b21af517c82837f><58f8f2455fbf4c022b21af517c82837f>] \
+                 /Encrypt 9 0 R /Size {} /Prev 2072 >>\nstartxref\n{xref}\n%%EOF\n",
+                11 + count
+            )
+            .as_bytes(),
+        );
+        out
+    }
+
+    #[test]
+    fn reports_an_unterminated_stream_without_scanning_past_its_object() {
+        let bytes = with_unterminated_streams(20_000);
+        let doc = Document::load_mem(&bytes).unwrap();
+        let empty = doc
+            .objects
+            .iter()
+            .filter(|((number, _), object)| {
+                *number >= 10 && object.as_stream().is_ok_and(|stream| stream.content.is_empty())
+            })
+            .count();
+        assert!(empty > 1_000, "lopdf read only {empty} of them as empty streams");
+        // The data of each is unknown: its object ends before any `endstream`.
+        // Looking for one in the objects after it makes this quadratic, and
+        // measures another object's stream as its own.
+        let started = std::time::Instant::now();
+        assert!(has_stream_cut_to_its_iv(&bytes, &doc));
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
     }
 
     #[test]
