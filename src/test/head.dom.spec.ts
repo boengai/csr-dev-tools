@@ -12,7 +12,9 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const SITE_ORIGIN = 'https://csr-dev-tools.pages.dev'
-const head = new DOMParser().parseFromString(readFileSync(resolve(ROOT, 'index.html'), 'utf-8'), 'text/html')
+const page = new DOMParser().parseFromString(readFileSync(resolve(ROOT, 'index.html'), 'utf-8'), 'text/html')
+/** Only `<head>`: a tag that strays into `<body>` is not head metadata. */
+const head = page.head
 const browserConfig = new DOMParser().parseFromString(
   readFileSync(resolve(ROOT, 'public', 'browserconfig.xml'), 'utf-8'),
   'application/xml',
@@ -92,6 +94,9 @@ describe('the head and the files it names', () => {
   it("declares the social image's real size, and a card its shape and size fit", () => {
     const url = meta('property', 'og:image') ?? ''
     const twitterImage = meta('name', 'twitter:image') ?? ''
+    // Crawlers need absolute URLs; a root-relative one would still find the file below.
+    expect(url, 'og:image is absolute').toMatch(new RegExp(`^${SITE_ORIGIN.replaceAll('.', '\\.')}/`))
+    expect(twitterImage, 'twitter:image is absolute').toMatch(new RegExp(`^${SITE_ORIGIN.replaceAll('.', '\\.')}/`))
     expect(existsSync(publicFile(url)), `${url} is in public/`).toBe(true)
     expect(existsSync(publicFile(twitterImage)), `${twitterImage} is in public/`).toBe(true)
 
@@ -113,6 +118,8 @@ describe('the head and the files it names', () => {
   })
 
   it("names a Windows tile logo that browserconfig's tile can show", () => {
+    // Windows only reads browserconfig.xml when the head points it there.
+    expect(meta('name', 'msapplication-config'), 'msapplication-config').toBe('/browserconfig.xml')
     expect(browserConfig.getElementsByTagName('parsererror'), 'browserconfig.xml is well-formed XML').toHaveLength(0)
     const logo = browserConfig.querySelector('browserconfig > msapplication > tile > square150x150logo')
     expect(logo, 'browserconfig.xml has a square150x150logo in its tile').not.toBeNull()
@@ -123,7 +130,7 @@ describe('the head and the files it names', () => {
   })
 
   it('names only public files that exist, in the head and browserconfig', () => {
-    const attributes = [...head.querySelectorAll('*'), ...browserConfig.querySelectorAll('*')].flatMap((element) =>
+    const attributes = [...page.querySelectorAll('*'), ...browserConfig.querySelectorAll('*')].flatMap((element) =>
       [...element.attributes].map((attr) => attr.value),
     )
     const named = [...attributes, ...jsonLdBlocks().flatMap((json) => jsonStrings(JSON.parse(json)))]
