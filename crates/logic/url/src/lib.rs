@@ -87,8 +87,9 @@ fn pathname(input: &str, url: &Url) -> String {
 }
 
 fn marked_pathname(input: &str, url: &Url) -> Option<String> {
-    // The input's own mark would read as a double dot.
-    if input.contains(UP) || input.to_ascii_uppercase().contains(UP_WRITTEN) {
+    // The input's own mark would read as a double dot. The crate keeps an
+    // escape's case as written, so only `%EE%80%80` itself can pass for one.
+    if input.contains(UP) || input.contains(UP_WRITTEN) {
         return None;
     }
     let special = matches!(
@@ -100,7 +101,7 @@ fn marked_pathname(input: &str, url: &Url) -> Option<String> {
     let (marked, marked_url) = (0..2).find_map(|kept| {
         let marked = mark_double_dots(input, special, kept);
         let marked_url = Url::parse(&marked).ok()?;
-        (marked_url.host() == url.host()).then_some((marked, marked_url))
+        (marked_url.host_str() == url.host_str()).then_some((marked, marked_url))
     })?;
     // An opaque path keeps its dots, and the crate's reading stands.
     let path = crate_pathname(&marked, &marked_url);
@@ -109,40 +110,59 @@ fn marked_pathname(input: &str, url: &Url) -> Option<String> {
 }
 
 /// The input with each path segment that is a double dot (`..`, or with
-/// either dot written `%2e`) replaced by [`UP`]. The input is first trimmed
-/// and stripped of tabs and newlines, as the parser does, so they hide no
-/// dot. The query and the fragment hold no segments. The text before the
-/// first separator holds the scheme and its colon, so is never a double dot.
-/// The first `kept` double dots stay.
+/// either dot written `%2e`) replaced by [`UP`]. Tabs and newlines in the
+/// path are dropped and ASCII whitespace trimmed, as the parser does, so they
+/// hide no dot (the parser also trims other C0 controls; a `..` they end is
+/// left to the crate). The query and the fragment hold no segments, and are
+/// copied as they are. The text before the first separator holds the scheme
+/// and its colon, so is never a double dot. The first `kept` double dots
+/// stay. Plain loops, not `str` patterns: each pattern closure is its own
+/// code in the Tool's module.
 fn mark_double_dots(input: &str, special: bool, kept: usize) -> String {
-    let cleaned: String = input
-        .trim_matches(|c: char| c <= ' ')
-        .chars()
-        .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
-        .collect();
-    let (path, rest) = cleaned.split_at(cleaned.find(['?', '#']).unwrap_or(cleaned.len()));
-    let is_separator = |c: char| c == '/' || (special && c == '\\');
-    let mut marked = String::with_capacity(cleaned.len());
+    let mut marked = String::with_capacity(input.len());
+    // Where the segment being read starts in `marked`.
+    let mut segment = 0;
     let mut double_dots = 0;
-    for piece in path.split_inclusive(is_separator) {
-        let segment = piece.trim_end_matches(is_separator);
-        let double_dot = matches!(
-            segment.to_ascii_lowercase().as_str(),
-            ".." | ".%2e" | "%2e." | "%2e%2e"
-        );
-        if double_dot {
+    let mut in_path = true;
+    let mut end_segment = |marked: &mut String, segment: usize| {
+        if marked.get(segment..).is_some_and(is_double_dot) {
             double_dots += 1;
-        }
-        match piece.strip_prefix(segment) {
-            Some(separator) if double_dot && double_dots > kept => {
+            if double_dots > kept {
+                marked.truncate(segment);
                 marked.push(UP);
-                marked.push_str(separator);
             }
-            _ => marked.push_str(piece),
+        }
+    };
+    for c in input.trim_ascii().chars() {
+        if !in_path {
+            marked.push(c);
+            continue;
+        }
+        match c {
+            '\t' | '\n' | '\r' => {}
+            '?' | '#' => {
+                end_segment(&mut marked, segment);
+                in_path = false;
+                marked.push(c);
+            }
+            '/' | '\\' if c == '/' || special => {
+                end_segment(&mut marked, segment);
+                marked.push(c);
+                segment = marked.len();
+            }
+            _ => marked.push(c),
         }
     }
-    marked.push_str(rest);
+    if in_path {
+        end_segment(&mut marked, segment);
+    }
     marked
+}
+
+fn is_double_dot(segment: &str) -> bool {
+    ["..", ".%2e", "%2e.", "%2e%2e"]
+        .iter()
+        .any(|dots| segment.eq_ignore_ascii_case(dots))
 }
 
 /// `segments` (a path after its first `/`) with each [`UP_WRITTEN`] applied
@@ -150,26 +170,33 @@ fn mark_double_dots(input: &str, special: bool, kept: usize) -> String {
 /// but a `file:` path's lone drive letter, and adds an empty one when it ends
 /// the path. A `file:` drive letter pushed onto an empty path is written `C:`.
 fn resolve_double_dots(segments: &str, file: bool) -> String {
-    let segments: Vec<&str> = segments.split('/').collect();
-    let last = segments.len() - 1;
-    let mut path: Vec<String> = Vec::with_capacity(segments.len());
-    for (index, segment) in segments.into_iter().enumerate() {
+    let mut path = String::with_capacity(segments.len() + 1);
+    // Where each segment's slash is in `path`.
+    let mut starts: Vec<usize> = Vec::new();
+    let mut pieces = segments.split('/').peekable();
+    while let Some(segment) = pieces.next() {
         if segment == UP_WRITTEN {
-            let lone_drive = file && path.len() == 1 && is_normalized_drive_letter(&path[0]);
-            if !lone_drive {
-                path.pop();
+            let lone_drive =
+                file && starts.len() == 1 && path.get(1..).is_some_and(is_normalized_drive_letter);
+            if !lone_drive && let Some(start) = starts.pop() {
+                path.truncate(start);
             }
-            if index == last {
-                path.push(String::new());
+            if pieces.peek().is_some() {
+                continue;
             }
-        } else if file && path.is_empty() && is_drive_letter(segment) {
-            // Its letter and a bar, or a colon already.
-            path.push(segment.replace('|', ":"));
-        } else {
-            path.push(segment.to_owned());
+        }
+        let drive = file && starts.is_empty() && is_drive_letter(segment);
+        starts.push(path.len());
+        path.push('/');
+        if drive {
+            // Its letter and a colon, whichever it was written with.
+            path.push_str(segment.get(..1).unwrap_or_default());
+            path.push(':');
+        } else if segment != UP_WRITTEN {
+            path.push_str(segment);
         }
     }
-    format!("/{}", path.join("/"))
+    path
 }
 
 /// `C:` or `C|`: an ASCII letter, then a colon or a vertical bar.
