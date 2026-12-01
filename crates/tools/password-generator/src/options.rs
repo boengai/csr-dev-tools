@@ -120,7 +120,10 @@ pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
             value: options.length.to_string(),
             on_change: move |text: String| {
                 if let Some(length) = number(&text) {
-                    set.call(Password { length, ..for_length.clone() });
+                    set.call(Password {
+                        length,
+                        ..for_length.clone()
+                    });
                 }
             },
         }
@@ -131,7 +134,10 @@ pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
             value: options.count.to_string(),
             on_change: move |text: String| {
                 if let Some(count) = number(&text) {
-                    set.call(Password { count, ..for_count.clone() });
+                    set.call(Password {
+                        count,
+                        ..for_count.clone()
+                    });
                 }
             },
         }

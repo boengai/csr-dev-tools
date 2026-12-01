@@ -60,7 +60,16 @@ fn say(bag: &Bag) -> Result<Vec<String>, String> {
 fn draw(bag: &Bag, set: Callback<Bag>) -> Element {
     let bag = bag.clone();
     rsx! {
-        button { onclick: move |_| set.call(Bag { shout: !bag.shout, ..bag.clone() }), "Shout" }
+        button {
+            onclick: move |_| {
+                set
+                    .call(Bag {
+                    shout: !bag.shout,
+                    ..bag.clone()
+                })
+            },
+            "Shout"
+        }
     }
 }
 

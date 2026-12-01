@@ -33,12 +33,15 @@ pub(super) fn list_output(output: ListOutput, values: &[String]) -> Element {
                             "{label}"
                         }
                     }
-                    CopyButton { label: format!("all {label}"), value: values.join("\n") }
+                    CopyButton {
+                        label: format!("all {label}"),
+                        value: values.join("\n"),
+                    }
                 }
                 div { class: "max-h-[90dvh] min-h-0 grow overflow-auto rounded-sm border border-gray-800 bg-gray-950 p-4 font-mono text-body-sm break-all whitespace-pre-wrap text-gray-200",
                     if count > 0 {
                         ol { class: "flex flex-col gap-1",
-                            for (place , value) in values.iter().enumerate() {
+                            for (place, value) in values.iter().enumerate() {
                                 // A list can repeat a value, so the place is in the key.
                                 li {
                                     key: "{place}-{value}",

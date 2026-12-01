@@ -87,9 +87,7 @@ fn GeneratorShell<O: Options>(props: ShellProps<O>) -> Element {
                 SplitPanel {
                     input: rsx! {
                         div { class: "flex flex-col gap-4",
-                            div { class: "flex flex-col gap-4",
-                                {(tool.options)(&generator.options(), set_options)}
-                            }
+                            div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
                             GenerateAction { label: tool.generate_label, on_generate: generate }
                         }
                     },

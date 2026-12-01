@@ -93,6 +93,27 @@ fn an_option_set_is_saved_at_once_and_generates_again() {
     );
 }
 
+/// A slider's number box sets the value it holds when it loses focus: the
+/// passwords on show stay the ones the person was looking at.
+#[test]
+fn options_set_to_what_they_already_are_change_nothing() {
+    let store = saved("{}");
+    let (vdom, mut generator) = mount();
+    vdom.in_runtime(|| {
+        generator.generate();
+        let runs = RUNS.with(Cell::get);
+        let written = store.snapshot();
+        generator.set_options(Bag::default());
+        assert_eq!(RUNS.with(Cell::get), runs, "the Tool ran again");
+        assert_eq!(store.snapshot(), written, "something was written");
+        generator.set_options(Bag {
+            shout: true,
+            ..Bag::default()
+        });
+        assert_eq!(RUNS.with(Cell::get), runs + 1);
+    });
+}
+
 #[test]
 fn options_the_tool_rejects_are_its_error_and_are_still_saved() {
     let store = saved("{}");

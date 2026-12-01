@@ -69,8 +69,13 @@ impl<O: Options> Generator<O> {
     }
 
     /// Replaces the options, `main`'s `setFieldsImmediate`: they are saved at
-    /// once, and the Tool generates again.
+    /// once, and the Tool generates again. Options that are the ones in use
+    /// change nothing: a slider's number box sets the value it already holds
+    /// when it loses focus, and that must not replace what was generated.
     pub(super) fn set_options(&mut self, options: O) {
+        if *self.options.peek() == options {
+            return;
+        }
         self.saving.peek().write(&options);
         self.options.set(options);
         self.generate();
