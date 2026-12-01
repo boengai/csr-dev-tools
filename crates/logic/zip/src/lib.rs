@@ -50,7 +50,9 @@ pub enum ZipError {
     /// A path that is empty, has an empty, `.` or `..` part, as in `/a`,
     /// `a//b`, `a/` or `a/../b`, or has a backslash. A ZIP path has none: its
     /// separator is `/`, and the `zip` crate and readers take a name that ends in
-    /// `\` for a folder. A folder is not given: it comes from the files inside it.
+    /// `\` for a folder. A NUL byte is refused too: readers that stop a name at
+    /// it would read two paths as one. A folder is not given: it comes from the
+    /// files inside it.
     InvalidPath(String),
     /// Two entries have this path.
     DuplicatePath(String),
@@ -77,9 +79,9 @@ impl std::error::Error for ZipError {}
 pub struct ZipTime(DateTime);
 
 impl ZipTime {
-    /// A calendar date and a time, in UTC. The year is 1980 to 2107, and an odd
-    /// second is rounded down to the even one below it, which is all a DOS time
-    /// holds.
+    /// A calendar date and a time, in UTC. The year is 1980 to 2107, the second is
+    /// 0 to 59 as `Date`'s is, and an odd second is rounded down to the even one
+    /// below it, which is all a DOS time holds.
     pub fn new(
         year: u16,
         month: u8,
@@ -88,6 +90,10 @@ impl ZipTime {
         minute: u8,
         second: u8,
     ) -> Result<Self, ZipError> {
+        if !(0..60).contains(&second) {
+            // The `zip` crate takes a leap second, 60, and rounds it to 58.
+            return Err(ZipError::InvalidTime);
+        }
         DateTime::from_date_and_time(year, month, day, hour, minute, second)
             .map(Self)
             .map_err(|_| ZipError::InvalidTime)
@@ -199,7 +205,7 @@ fn write_error(error: impl fmt::Display) -> ZipError {
 }
 
 fn valid_path(path: &str) -> bool {
-    !path.contains('\\')
+    !path.contains(['\\', '\0'])
         && path
             .split('/')
             .all(|part| !part.is_empty() && part != "." && part != "..")

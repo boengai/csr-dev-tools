@@ -30,6 +30,9 @@ fn a_path_that_cannot_be_a_zip_path_is_refused() {
         "a\\b.txt",
         "a/b\\",
         "\\",
+        "a\0b.txt",
+        "a\0",
+        "\0",
     ] {
         assert_eq!(
             zip_store(&[("ok.txt", b"".as_slice()), (path, b"")], noon()),

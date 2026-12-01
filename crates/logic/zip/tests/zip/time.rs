@@ -117,5 +117,6 @@ fn new_refuses_what_it_cannot_hold() {
     assert_eq!(ZipTime::new(2026, 4, 31, 0, 0, 0), invalid);
     assert_eq!(ZipTime::new(2026, 12, 2, 24, 0, 0), invalid);
     assert_eq!(ZipTime::new(2026, 12, 2, 0, 60, 0), invalid);
+    assert_eq!(ZipTime::new(2026, 12, 2, 0, 0, 60), invalid);
     assert_eq!(ZipTime::new(2026, 12, 2, 0, 0, 61), invalid);
 }
