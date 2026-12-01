@@ -30,6 +30,34 @@ fn a_number_inside_the_range_is_kept_with_its_fraction() {
 }
 
 #[test]
+fn the_thumb_is_at_the_nearest_step_from_the_minimum() {
+    assert_eq!(snapped(17.0, 8.0, 128.0, 5.0), 18.0);
+    assert_eq!(snapped(16.0, 8.0, 128.0, 5.0), 18.0);
+    assert_eq!(snapped(15.0, 8.0, 128.0, 5.0), 13.0);
+    assert_eq!(snapped(13.0, 8.0, 128.0, 5.0), 13.0);
+    assert_eq!(snapped(8.0, 8.0, 128.0, 1.0), 8.0);
+}
+
+#[test]
+fn the_thumb_stops_at_the_last_step_below_the_maximum() {
+    assert_eq!(snapped(10.0, 0.0, 10.0, 3.0), 9.0);
+    assert_eq!(snapped(128.0, 8.0, 128.0, 7.0), 127.0);
+    assert_eq!(snapped(11.0, 1.0, 11.0, 4.0), 9.0);
+}
+
+#[test]
+fn a_fractional_step_does_not_leave_float_noise() {
+    assert_eq!(snapped(0.3, 0.0, 1.0, 0.1), 0.3);
+    assert_eq!(snapped(0.26, 0.0, 1.0, 0.1), 0.3);
+}
+
+#[test]
+fn a_step_that_is_not_positive_leaves_the_value_as_it_is() {
+    assert_eq!(snapped(17.0, 8.0, 128.0, 0.0), 17.0);
+    assert_eq!(snapped(17.0, 8.0, 128.0, -1.0), 17.0);
+}
+
+#[test]
 fn an_empty_box_and_a_lone_minus_pass_as_typed() {
     assert_eq!(typed(""), Some(String::new()));
     assert_eq!(typed("-"), Some("-".to_owned()));
@@ -171,4 +199,49 @@ fn two_sliders_have_ids_that_differ() {
         .collect();
     assert_eq!(ids.len(), 2);
     assert_ne!(ids[0], ids[1]);
+}
+
+mod events;
+
+use events::{Log, listeners, send};
+
+fn reports() -> Element {
+    let log = use_context::<Log>();
+    rsx! {
+        Slider {
+            label: "Length",
+            min: 8.0,
+            max: 128.0,
+            value: "999",
+            on_change: move |text: String| log.borrow_mut().push(text),
+        }
+    }
+}
+
+/// Renders a slider whose owner holds "999", and sends `payload` as `name` to
+/// the `nth` element that listens for it. Returns what the owner was called with.
+fn heard(name: &str, nth: usize, payload: Option<&str>) -> Vec<String> {
+    let log = Log::default();
+    let mut dom = VirtualDom::new(reports).with_root_context(log.clone());
+    let ids = listeners(&mut dom, name);
+    send(&dom, name, ids[nth], payload);
+    log.take()
+}
+
+#[test]
+fn the_range_gives_the_owner_the_text_the_browser_sends() {
+    assert_eq!(heard("input", 0, Some("17")), ["17"]);
+    assert_eq!(heard("input", 0, Some("0.5")), ["0.5"]);
+}
+
+#[test]
+fn the_number_box_gives_the_owner_what_was_typed_by_the_rule() {
+    assert_eq!(heard("input", 1, Some("2.9")), ["2"]);
+    assert_eq!(heard("input", 1, Some("")), [""]);
+    assert_eq!(heard("input", 1, Some("abc")), Vec::<String>::new());
+}
+
+#[test]
+fn the_number_box_losing_focus_gives_the_owner_the_held_value() {
+    assert_eq!(heard("blur", 0, None), ["128"]);
 }

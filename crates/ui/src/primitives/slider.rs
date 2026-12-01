@@ -34,6 +34,20 @@ fn typed(raw: &str) -> Option<String> {
     Some(format!("{}", number.floor() + 0.0))
 }
 
+/// Where the range puts its thumb for `value`: the step nearest to it, counted
+/// from `min` and no higher than the last one below `max`, as the browser
+/// does. A value between two steps is what an owner may hold, so the fill is
+/// drawn at the thumb, not at the value.
+fn snapped(value: f64, min: f64, max: f64, step: f64) -> f64 {
+    if step <= 0.0 {
+        return value;
+    }
+    let last = ((max - min) / step).floor();
+    let steps = ((value - min) / step).round().min(last);
+    // Rounded to nine places, so a step of 0.1 does not print as 0.30000000000000004.
+    ((min + steps * step) * 1e9).round() / 1e9
+}
+
 /// How far along the track `value` is, in percent: 0 when the range is empty.
 fn fill_percent(value: f64, min: f64, max: f64) -> f64 {
     if max > min {
@@ -83,8 +97,9 @@ pub fn Slider(
     on_change: EventHandler<String>,
 ) -> Element {
     let id = use_hook(|| format!("slider-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
-    let shown = held(&value, min, max);
-    let percent = fill_percent(shown, min, max);
+    let within = held(&value, min, max);
+    let thumb = snapped(within, min, max, step);
+    let percent = fill_percent(thumb, min, max);
     rsx! {
         fieldset { class: "flex w-full flex-col gap-1",
             label {
@@ -108,7 +123,7 @@ pub fn Slider(
                         min: "{min}",
                         max: "{max}",
                         step: "{step}",
-                        value: "{shown}",
+                        value: "{thumb}",
                         oninput: move |event| on_change.call(event.value()),
                     }
                 }
@@ -124,7 +139,7 @@ pub fn Slider(
                             on_change.call(text);
                         }
                     },
-                    onblur: move |_| on_change.call(format!("{shown}")),
+                    onblur: move |_| on_change.call(format!("{within}")),
                 }
             }
         }

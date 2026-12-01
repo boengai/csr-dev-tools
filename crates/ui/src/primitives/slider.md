@@ -19,8 +19,11 @@ are the browser's.
   between `min` and `max`, and text that is not a number as `min`. The number
   box shows the owner's text as it is, so an owner that keeps an empty box
   shows it empty.
-- The range's filled part is drawn behind it, from the start of the track to
-  the share of the range the value is at, as Radix's `Range` does.
+- The range's thumb is on the step nearest to the value, counted from `min`,
+  as any range does. Radix draws it at the value itself. The filled part is
+  drawn behind the range, from the start of the track to the thumb, as
+  Radix's `Range` is. A value off the step is one an owner may hold, such as a
+  saved one.
 - The owner passes `min`, `max` and `step`. `step` is 1 by default, and it is
   only the range's: the number box takes none, as on `main`.
 - Each slider's ids are its own, so two on a page do not name each other.
@@ -62,6 +65,8 @@ As on `main`:
 - any other text must be a number, and its fraction is dropped downwards:
   `2.9` passes `2`, and `-0.5` passes `-1`. Text that is not a number passes
   nothing;
+- an unfinished number, such as `1e`, reads as an empty box to the browser, so
+  it passes as one, and the owner's text replaces what was typed;
 - so a Tool with a fractional `step` cannot take a fraction in the box, as on
   `main`. The range itself does. That is a defect kept for parity, to be
   filed as a `ux-improvement` after cutover (`docs/ux/parity.md`).
