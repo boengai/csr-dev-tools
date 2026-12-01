@@ -1,5 +1,5 @@
 //! [`TextField`], `main`'s `FieldForm` with a `text` input: a one-line field
-//! under its label.
+//! under its label, with what `main`'s `label` node and `suffix` hold.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -12,6 +12,10 @@ pub(super) static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 /// A labelled one-line field. A shell draws its source with it, and a `custom`
 /// Tool, which has no shell, draws each of its inputs with it. It takes no
 /// class (ADR-0034 §5): a width or a font is set on the element around it.
+///
+/// `label_extra` is drawn in the label after its text, and `suffix` in the
+/// field's box after the input: `main`'s `label` as a node, and its `suffix`.
+/// A field with neither draws what it drew before.
 ///
 /// ```no_run
 /// # use dioxus::prelude::*;
@@ -37,6 +41,8 @@ pub fn TextField(
     placeholder: String,
     value: String,
     on_input: EventHandler<String>,
+    label_extra: Option<Element>,
+    suffix: Option<Element>,
 ) -> Element {
     let id = use_hook(|| format!("field-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
     rsx! {
@@ -46,6 +52,7 @@ pub fn TextField(
                 r#for: "{id}",
                 id: "{id}-label",
                 "{label}"
+                {label_extra}
             }
             div { class: "flex w-full grow cursor-pointer items-center justify-between gap-2 rounded-sm border border-gray-700 bg-gray-950 px-4 py-2 text-gray-200 transition-colors focus-within:border-primary focus-within:shadow-[0_0_0_2px_oklch(0.55_0.22_310/0.15)]",
                 input {
@@ -60,7 +67,11 @@ pub fn TextField(
                     value,
                     oninput: move |event| on_input.call(event.value()),
                 }
+                {suffix}
             }
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
