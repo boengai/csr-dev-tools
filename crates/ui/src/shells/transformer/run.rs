@@ -49,6 +49,9 @@ pub(super) struct Transform {
     /// The option chosen, `""` for a Tool with no choice. Closing the Tool
     /// keeps it, as `main` keeps a control.
     choice: Signal<String>,
+    /// The key typed, `""` for a Tool with none. Kept nowhere, and cleared when
+    /// the Tool closes.
+    key: Signal<String>,
     run: Callback<()>,
     /// The Tool's saved source, if it saves one.
     saving: Signal<Option<Rc<dyn SavedSource>>>,
@@ -62,7 +65,7 @@ pub(super) struct Transform {
 /// `""` for one with none.
 pub(super) fn use_transform(
     compute: Compute,
-    choice: &'static str,
+    choice: &str,
     saving: Option<(Open, &'static str)>,
 ) -> Transform {
     // Held behind an `Rc`: the hook's value is cloned on every render. The
@@ -93,23 +96,20 @@ pub(super) fn use_transform(
             }
         }
     });
-    let output_of = |source: &str| {
-        if trim_js(source).is_empty() {
-            Ok(Rc::from([]))
-        } else {
-            compute.run(source, choice)
-        }
-    };
-    let mut output = use_signal(|| output_of(&opened.1.borrow()));
+    let mut output = use_signal(|| compute.run(&opened.1.borrow(), choice, ""));
     let source = use_signal(|| opened.1.take());
     let pending = use_signal(|| None);
     let choice = use_signal(|| choice.to_owned());
-    let run = use_callback(move |()| output.set(compute.run(&source.peek(), &choice.peek())));
+    let key = use_signal(String::new);
+    let run = use_callback(move |()| {
+        output.set(compute.run(&source.peek(), &choice.peek(), &key.peek()));
+    });
     Transform {
         source,
         output,
         pending,
         choice,
+        key,
         run,
         saving: use_signal(|| saving),
         writing: use_signal(|| None),
@@ -127,6 +127,10 @@ impl Transform {
 
     pub(super) fn choice(&self) -> String {
         self.choice.cloned()
+    }
+
+    pub(super) fn key(&self) -> String {
+        self.key.cloned()
     }
 
     /// A choice runs at once, not after the pause a keystroke waits for, and
@@ -147,6 +151,25 @@ impl Transform {
         if self.hold(source) {
             return;
         }
+        self.run_later();
+    }
+
+    /// A key typed. It runs once the user pauses, as a source does; an empty
+    /// one shows the empty state at once, as a blank source does.
+    pub(super) fn key_input(&mut self, key: String) {
+        let blank = key.is_empty();
+        self.key.set(key);
+        self.pending.set(None);
+        if blank {
+            self.run.call(());
+        } else {
+            self.run_later();
+        }
+    }
+
+    /// Runs once the user pauses, and only the last of a burst of keystrokes
+    /// runs.
+    fn run_later(&mut self) {
         let run = self.run;
         match Timeout::start(DEBOUNCE, move || run.call(())) {
             Ok(timeout) => self.pending.set(Some(timeout)),
@@ -176,9 +199,10 @@ impl Transform {
         blank
     }
 
-    /// The reset the frame runs: the source cleared, and the empty state. The
-    /// cleared source is saved at once.
+    /// The reset the frame runs: the source and the key cleared, and the empty
+    /// state. The cleared source is saved at once.
     pub(super) fn reset(&mut self) {
+        self.key.set(String::new());
         self.input(String::new());
         self.save_now();
     }
@@ -646,5 +670,107 @@ mod tests {
             true,
         );
         vdom.in_runtime(|| assert_eq!(transform.output().unwrap()[0].value, "x:b"));
+    }
+
+    /// A Tool with a key, which names what it was run with.
+    fn keyed() -> (VirtualDom, Transform) {
+        mount_on(
+            Compute::Keyed(|source, key, [first, second]| {
+                Ok(format!("{source}|{key}|{first}|{second}"))
+            }),
+            "a\u{1f}b",
+            false,
+        )
+    }
+
+    /// The key is a second required input: until it is typed the output is
+    /// the empty state, not an error, whatever the source holds.
+    #[test]
+    fn a_tool_with_a_key_waits_for_the_key() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.input("message".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            transform.key_input("secret".to_owned());
+            assert_eq!(transform.key(), "secret");
+            assert_eq!(transform.output().unwrap()[0].value, "message|secret|a|b");
+        });
+    }
+
+    #[test]
+    fn a_key_with_a_blank_source_is_the_empty_state() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.key_input("secret".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            transform.input("  ".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    /// `main` runs the Tool for any key that is not empty: a space is one.
+    #[test]
+    fn a_key_of_a_space_is_a_key() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.input("m".to_owned());
+            transform.key_input(" ".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "m| |a|b");
+        });
+    }
+
+    #[test]
+    fn emptying_the_key_clears_the_output_at_once() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.input("m".to_owned());
+            transform.key_input("k".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "m|k|a|b");
+            transform.key_input(String::new());
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    #[test]
+    fn a_choice_runs_with_the_key_and_waits_for_one() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.input("m".to_owned());
+            transform.choose("c\u{1f}d".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            transform.key_input("k".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "m|k|c|d");
+            transform.choose("e\u{1f}f".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "m|k|e|f");
+        });
+    }
+
+    /// Closing the Tool clears the key with the source, and keeps the choice.
+    #[test]
+    fn reset_clears_the_key_with_the_source_and_keeps_the_choice() {
+        let (vdom, mut transform) = keyed();
+        vdom.in_runtime(|| {
+            transform.input("m".to_owned());
+            transform.key_input("k".to_owned());
+            transform.choose("c\u{1f}d".to_owned());
+            transform.reset();
+            assert_eq!(transform.key(), "");
+            assert_eq!(transform.source(), "");
+            assert!(transform.output().unwrap().is_empty());
+            assert_eq!(transform.choice(), "c\u{1f}d");
+            transform.input("m".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    /// A Tool with no key ignores the one it is never given.
+    #[test]
+    fn a_tool_with_no_key_runs_without_one() {
+        let (vdom, mut transform) = echo();
+        vdom.in_runtime(|| {
+            transform.input("x".to_owned());
+            assert_eq!(transform.key(), "");
+            assert!(!transform.output().unwrap().is_empty());
+        });
     }
 }

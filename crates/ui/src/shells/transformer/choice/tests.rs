@@ -11,18 +11,11 @@ const ALGORITHMS: Choice = Choice {
     result_label: |algorithm| format!("{algorithm} Hash"),
 };
 
-/// What drawing the control with `chosen` pressed sets: each attribute, and
-/// the text nodes, in order.
-fn control_edits(chosen: &'static str) -> (Vec<(&'static str, String)>, Vec<String>) {
-    let edits = VirtualDom::new_with_props(
-        |chosen: &'static str| {
-            let on_choose = use_callback(|_: String| {});
-            choice_controls(&ALGORITHMS, chosen, on_choose)
-        },
-        chosen,
-    )
-    .rebuild_to_vec()
-    .edits;
+/// What a drawing sets: each attribute, and the text nodes, in order.
+pub(in crate::shells::transformer) type Drawn = (Vec<(&'static str, String)>, Vec<String>);
+
+/// What `edits` set.
+pub(in crate::shells::transformer) fn drawn(edits: Vec<Mutation>) -> Drawn {
     let (mut attributes, mut texts) = (vec![], vec![]);
     for edit in edits {
         match edit {
@@ -36,6 +29,18 @@ fn control_edits(chosen: &'static str) -> (Vec<(&'static str, String)>, Vec<Stri
         }
     }
     (attributes, texts)
+}
+
+/// What drawing the control with `chosen` pressed sets.
+fn control_edits(chosen: &'static str) -> Drawn {
+    drawn(
+        VirtualDom::new_with_props(
+            |chosen: &'static str| choice_controls(&ALGORITHMS, chosen, |_| {}),
+            chosen,
+        )
+        .rebuild_to_vec()
+        .edits,
+    )
 }
 
 #[test]
