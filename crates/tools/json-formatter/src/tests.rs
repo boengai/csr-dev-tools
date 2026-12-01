@@ -57,46 +57,6 @@ fn a_text_after_the_value_is_not_json() {
     );
 }
 
-/// `json.spec.ts` › "should handle primitive values".
-#[test]
-fn a_scalar_formats_to_itself() {
-    for scalar in [r#""hello""#, "42", "true", "null"] {
-        assert_eq!(format(scalar).unwrap(), scalar);
-    }
-}
-
-/// `json.spec.ts` › "should handle special characters in strings": the
-/// escapes stay escapes, and a character that needs none stays itself.
-#[test]
-fn escapes_and_unicode_inside_strings_are_kept() {
-    let formatted = format(r#"{"msg":"hello\nworld","quote":"\"hi\""}"#).unwrap();
-    assert!(formatted.contains(r#""hello\nworld""#), "{formatted}");
-    assert!(formatted.contains(r#""\"hi\"""#), "{formatted}");
-    let formatted = format(r#"{"emoji":"🎉","cjk":"日本語"}"#).unwrap();
-    assert!(
-        formatted.contains('🎉') && formatted.contains("日本語"),
-        "{formatted}"
-    );
-}
-
-#[test]
-fn nested_objects_indent_each_level() {
-    assert!(
-        format(r#"{"a":{"b":{"c":1}}}"#)
-            .unwrap()
-            .contains("      \"c\": 1")
-    );
-}
-
-/// `json.spec.ts` › "should handle large JSON objects": a hundred keys are
-/// a hundred lines between the braces.
-#[test]
-fn a_large_object_has_a_line_a_key() {
-    let keys: Vec<String> = (0..100).map(|i| format!("\"key{i}\":{i}")).collect();
-    let formatted = format(&format!("{{{}}}", keys.join(","))).unwrap();
-    assert_eq!(formatted.lines().count(), 102);
-}
-
 /// The shell never runs `compute` on a blank source; if it did, the reason
 /// would be the parse error's.
 #[test]

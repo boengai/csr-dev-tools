@@ -93,6 +93,38 @@ mod tests {
     }
 
     #[test]
+    fn format_is_idempotent_on_formatted_json() {
+        let formatted = "{\n  \"name\": \"John\"\n}";
+        assert_eq!(format_json(formatted, 2).unwrap(), formatted);
+    }
+
+    #[test]
+    fn format_passes_each_scalar_through() {
+        for scalar in [r#""hello""#, "42", "true", "null"] {
+            assert_eq!(format_json(scalar, 2).unwrap(), scalar);
+        }
+    }
+
+    #[test]
+    fn format_keeps_escapes_and_unicode_content() {
+        let escaped = format_json(r#"{"msg":"hello\nworld","quote":"\"hi\""}"#, 2).unwrap();
+        assert!(escaped.contains(r#""hello\nworld""#), "{escaped}");
+        assert!(escaped.contains(r#""\"hi\"""#), "{escaped}");
+        let unicode = format_json(r#"{"emoji":"🎉","cjk":"日本語"}"#, 2).unwrap();
+        assert!(
+            unicode.contains("🎉") && unicode.contains("日本語"),
+            "{unicode}"
+        );
+    }
+
+    #[test]
+    fn format_a_large_object_a_line_a_key() {
+        let keys: Vec<String> = (0..100).map(|i| format!("\"key{i}\":{i}")).collect();
+        let formatted = format_json(&format!("{{{}}}", keys.join(",")), 2).unwrap();
+        assert_eq!(formatted.lines().count(), 102);
+    }
+
+    #[test]
     fn empty_input() {
         assert_eq!(format_json("", 2).unwrap_err(), "Empty input");
         assert_eq!(format_json(" \n ", 2).unwrap_err(), "Empty input");
