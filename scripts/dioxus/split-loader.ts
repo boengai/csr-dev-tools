@@ -73,14 +73,24 @@ export const reportFailedLoads = (script: string): string => {
 }
 
 /**
- * Patches the script in `dist/assets` that holds the split loader. A build that
- * emits a Tool's module must hold exactly one such script.
+ * Patches the script in `dist/assets` that holds the split loader. Only the
+ * scripts `dist/index.html` runs count, named by a `<script src>` (not a
+ * preload, which only fetches), so a stale bundle an older build left behind
+ * can neither take the patch nor fail the build. A build that emits a Tool's
+ * module must run exactly one such script.
  */
 export const patchSplitLoader = (dist: string): void => {
   const assets = join(dist, 'assets')
+  const page = readFileSync(join(dist, 'index.html'), 'utf8')
+  // Each `<script src>` value, absolute or relative, names its file after `assets/`.
+  const run = new Set(
+    [...page.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']?([^"'\s>]+)/gi)].map(
+      ([, src]) => /(?:^|\/)assets\/([^/?#]+\.js)(?:[?#]|$)/.exec(src ?? '')?.[1],
+    ),
+  )
   const files = readdirSync(assets)
   const scripts = files
-    .filter((file) => file.endsWith('.js'))
+    .filter((file) => run.has(file))
     .filter((file) => readFileSync(join(assets, file), 'utf8').includes(MESSAGE))
   const modules = files.filter((file) => /^module_\d+_.+\.wasm$/.test(file))
   if (scripts.length > 1 || (modules.length > 0 && scripts.length === 0)) {

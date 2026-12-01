@@ -30,6 +30,47 @@ describe('reportFailedLoads', () => {
     expect(await loadFailing(reportFailedLoads(MAKE_LOAD))).toEqual([{ data: 'data', index: 7, loaded: false }])
   })
 
+  it("finds the callback through the main module's global initSync, as a release build calls the loader", async () => {
+    // dx passes no initIt in a release build: the patch must read the global itself.
+    const calls: Array<Call> = []
+    const exports = {
+      __indirect_function_table: {
+        get: (index: number) => (data: unknown, loaded: boolean) => calls.push({ data, index, loaded }),
+      },
+    }
+    const global = globalThis as { __wasm_split_main_initSync?: () => typeof exports }
+    global.__wasm_split_main_initSync = () => exports
+    try {
+      const makeLoad = new Function('fetch', 'console', `${reportFailedLoads(MAKE_LOAD)};return J`)(
+        () => Promise.reject(new TypeError('Failed to fetch')),
+        { error: () => {} },
+      )
+      await makeLoad('/assets/module_0_UrlParserEntry.wasm', [], {})(7, 'data')
+    } finally {
+      delete global.__wasm_split_main_initSync
+    }
+    expect(calls).toEqual([{ data: 'data', index: 7, loaded: false }])
+  })
+
+  it('calls back with false for a module the server answers with an error, which fails to instantiate', async () => {
+    // A 404 resolves fetch: the failure comes from instantiateStreaming, which refuses the response.
+    // The body is a valid empty module served as wasm, so only the status can fail it.
+    const calls: Array<Call> = []
+    const exports = {
+      __indirect_function_table: {
+        get: (index: number) => (data: unknown, loaded: boolean) => calls.push({ data, index, loaded }),
+      },
+    }
+    const emptyModule = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    const notFound = new Response(emptyModule, { headers: { 'content-type': 'application/wasm' }, status: 404 })
+    const makeLoad = new Function('fetch', 'console', `${reportFailedLoads(MAKE_LOAD)};return J`)(
+      async () => notFound,
+      { error: () => {} },
+    )
+    await makeLoad('/assets/module_0_UrlParserEntry.wasm', [], {}, () => exports)(7, 'data')
+    expect(calls).toEqual([{ data: 'data', index: 7, loaded: false }])
+  })
+
   it('does not call back again for a module that loaded, whose callback then threw', async () => {
     const calls: Array<boolean> = []
     const exports = {
@@ -99,7 +140,13 @@ describe('reportFailedLoads', () => {
 
 describe('patchSplitLoader', () => {
   let dist: string
-  const script = (): string => readFileSync(join(dist, 'assets', 'app-dxh1.js'), 'utf8')
+  const script = (name = 'app-dxh1.js'): string => readFileSync(join(dist, 'assets', name), 'utf8')
+  /** dx's page, loading `scripts` as dx loads its app script. */
+  const loads = (...scripts: Array<string>): void =>
+    writeFileSync(
+      join(dist, 'index.html'),
+      scripts.map((name) => `<script type="module" async src="/./assets/${name}"></script>`).join(''),
+    )
 
   beforeEach(() => {
     dist = mkdtempSync(join(tmpdir(), 'split-loader-'))
@@ -109,6 +156,7 @@ describe('patchSplitLoader', () => {
   afterEach(() => rmSync(dist, { force: true, recursive: true }))
 
   it('patches the script that holds the loader, in place', () => {
+    loads('app-dxh1.js')
     writeFileSync(join(dist, 'assets', 'app-dxh1.js'), `x;${MAKE_LOAD};y`)
     writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
     patchSplitLoader(dist)
@@ -116,14 +164,58 @@ describe('patchSplitLoader', () => {
   })
 
   it("fails a build that emits a Tool's module but holds no loader", () => {
+    loads('app-dxh1.js')
     writeFileSync(join(dist, 'assets', 'app-dxh1.js'), 'x')
     writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
     expect(() => patchSplitLoader(dist)).toThrow('1 split modules and 0 split loaders')
   })
 
   it('fails a build with two scripts that hold a loader', () => {
+    loads('app-dxh1.js', 'other-dxh3.js')
     writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
     writeFileSync(join(dist, 'assets', 'other-dxh3.js'), MAKE_LOAD)
     expect(() => patchSplitLoader(dist)).toThrow('0 split modules and 2 split loaders')
+  })
+
+  it('patches the script the page loads and leaves a stale bundle alone', () => {
+    // An older build's bundle, which dx left behind and the page no longer loads.
+    writeFileSync(join(dist, 'assets', 'app-dxh0.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+    loads('app-dxh1.js')
+    patchSplitLoader(dist)
+    expect(script()).toBe(reportFailedLoads(MAKE_LOAD))
+    expect(script('app-dxh0.js')).toBe(MAKE_LOAD)
+  })
+
+  it('leaves a bundle the page only preloads alone', () => {
+    writeFileSync(join(dist, 'assets', 'app-dxh0.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<link rel="modulepreload" href="/./assets/app-dxh0.js"><script type="module" async src="/./assets/app-dxh1.js"></script>',
+    )
+    patchSplitLoader(dist)
+    expect(script()).toBe(reportFailedLoads(MAKE_LOAD))
+    expect(script('app-dxh0.js')).toBe(MAKE_LOAD)
+  })
+
+  it('finds the loader by a relative src, with or without a query', () => {
+    for (const src of ['assets/app-dxh1.js', './assets/app-dxh1.js?v=1']) {
+      writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
+      writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+      writeFileSync(join(dist, 'index.html'), `<base href="/"><script type="module" src="${src}"></script>`)
+      patchSplitLoader(dist)
+      expect(script(), src).toBe(reportFailedLoads(MAKE_LOAD))
+    }
+  })
+
+  it('fails a build whose loaded script has no loader, though a stale bundle has one', () => {
+    writeFileSync(join(dist, 'assets', 'app-dxh0.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'app-dxh1.js'), 'x')
+    writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+    loads('app-dxh1.js')
+    expect(() => patchSplitLoader(dist)).toThrow('1 split modules and 0 split loaders')
   })
 })
