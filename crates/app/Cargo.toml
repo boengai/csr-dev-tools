@@ -10,6 +10,7 @@ description = "The Dioxus app: the shell, the router and the ported-Tool list (A
 dioxus = { workspace = true, features = ["router", "web"] }
 platform = { path = "../platform" }
 registry = { path = "../registry" }
+tool-aspect-ratio-calculator = { path = "../tools/aspect-ratio-calculator" }
 tool-base64-codec = { path = "../tools/base64-codec" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-hash-generator = { path = "../tools/hash-generator" }

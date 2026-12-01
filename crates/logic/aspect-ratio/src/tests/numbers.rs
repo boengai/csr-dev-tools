@@ -1,0 +1,60 @@
+use super::*;
+
+#[test]
+fn a_blank_text_is_zero_and_a_sign_is_read() {
+    assert_eq!(to_number(""), 0.0);
+    assert_eq!(to_number(" \u{a0}\n"), 0.0);
+    assert_eq!(to_number("+5"), 5.0);
+    assert_eq!(to_number("-5.5e1"), -55.0);
+    assert_eq!(to_number("-Infinity"), f64::NEG_INFINITY);
+}
+
+#[test]
+fn what_is_not_a_decimal_literal_is_nan() {
+    for text in [
+        ".", "1e", "e1", "1e+", "1_0", "inf", "infinity", "NaN", "Infinit", "1 0", "--1", "+-1",
+        "1.2.3", "0x", "0xg", "-0x10", "0b2", "0o8", "١٢",
+    ] {
+        assert!(to_number(text).is_nan(), "{text:?}");
+    }
+}
+
+#[test]
+fn prefixed_integers_are_read_in_their_radix() {
+    assert_eq!(to_number("0xff"), 255.0);
+    assert_eq!(to_number("0XFF"), 255.0);
+    assert_eq!(to_number("0o17"), 15.0);
+    assert_eq!(to_number("0b101"), 5.0);
+}
+
+#[test]
+fn rounding_takes_a_half_up() {
+    assert_eq!(round(2.5), 3.0);
+    assert_eq!(round(-2.5), -2.0);
+    assert_eq!(round(2.4), 2.0);
+    assert_eq!(round(0.499_999_999_999_999_94), 0.0);
+}
+
+#[test]
+fn a_number_is_written_as_to_string_writes_it() {
+    assert_eq!(to_js_string(0.0), "0");
+    assert_eq!(to_js_string(-0.0), "0");
+    assert_eq!(to_js_string(1080.0), "1080");
+    assert_eq!(to_js_string(-3.0), "-3");
+    assert_eq!(to_js_string(0.5), "0.5");
+    assert_eq!(to_js_string(1e20), "100000000000000000000");
+    assert_eq!(to_js_string(1e21), "1e+21");
+    assert_eq!(to_js_string(1.5e300), "1.5e+300");
+    assert_eq!(to_js_string(1e-7), "1e-7");
+    assert_eq!(to_js_string(f64::NAN), "NaN");
+    assert_eq!(to_js_string(f64::INFINITY), "Infinity");
+    assert_eq!(to_js_string(f64::NEG_INFINITY), "-Infinity");
+}
+
+#[test]
+fn blank_is_what_trim_leaves_empty() {
+    assert!(is_blank(""));
+    assert!(is_blank(" \t\u{feff}\u{2028}"));
+    assert!(!is_blank("\u{85}"));
+    assert!(!is_blank(" 0 "));
+}

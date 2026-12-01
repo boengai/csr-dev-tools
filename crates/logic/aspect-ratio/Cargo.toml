@@ -1,0 +1,14 @@
+[package]
+name = "logic-aspect-ratio"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Aspect Ratio Calculator's arithmetic (`main`'s `src/utils/aspect-ratio.ts`)."
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

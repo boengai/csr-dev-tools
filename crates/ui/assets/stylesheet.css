@@ -511,6 +511,10 @@
     margin-bottom: calc(var(--spacing) * 2);
   }
 
+  .ml-2 {
+    margin-left: calc(var(--spacing) * 2);
+  }
+
   .block {
     display: block;
   }
@@ -870,6 +874,10 @@
     border-color: var(--color-error);
   }
 
+  .border-gray-600 {
+    border-color: var(--color-gray-600);
+  }
+
   .border-gray-700 {
     border-color: var(--color-gray-700);
   }
@@ -984,6 +992,10 @@
 
   .py-1 {
     padding-block: var(--spacing);
+  }
+
+  .py-1\.5 {
+    padding-block: calc(var(--spacing) * 1.5);
   }
 
   .py-2 {
@@ -1330,6 +1342,14 @@
     transition: opacity .2s ease-out,scale .45s var(--ease-select-open),translate .45s var(--ease-select-open);
   }
 
+  :is(.\*\:min-w-0 > *) {
+    min-width: 0;
+  }
+
+  :is(.\*\:flex-1 > *) {
+    flex: 1;
+  }
+
   @media (hover: hover) {
     .group-hover\:opacity-100:is(:where(.group):hover *) {
       opacity: 1;
@@ -1418,6 +1438,11 @@
   .before\:absolute:before {
     content: var(--tw-content);
     position: absolute;
+  }
+
+  .before\:inset-\[-10px\]:before {
+    content: var(--tw-content);
+    inset: -10px;
   }
 
   .before\:inset-\[-12px\]:before {
@@ -1577,6 +1602,10 @@
       --tw-scale-y: 115%;
       --tw-scale-z: 115%;
       scale: var(--tw-scale-x) var(--tw-scale-y);
+    }
+
+    .hover\:border-gray-400:hover {
+      border-color: var(--color-gray-400);
     }
 
     .hover\:bg-error\/90:hover {
