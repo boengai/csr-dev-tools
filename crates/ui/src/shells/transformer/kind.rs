@@ -1,0 +1,97 @@
+//! The output kinds, `main`'s `outputKind`: what a Tool's `compute` returns
+//! and how the output is drawn.
+//!
+//! A Tool names one kind, through the props it builds, and its module holds
+//! that kind's output and no other (each Tool's module has a byte ceiling).
+//! The shell reaches an output only through a function pointer, and the one
+//! kind a Tool never names is not reachable from it. Anything that matched on
+//! all the kinds would put every one of them in every module.
+//!
+//! The shell keeps every kind's output as rows. A `text` output is one row:
+//! its text, with no label.
+
+use std::rc::Rc;
+
+use dioxus::prelude::Element;
+
+use super::output::{fields_output, text_output};
+use crate::components::field_list::Field;
+
+/// A Tool's `compute`, of the kind its props name.
+#[derive(Clone, Copy)]
+pub enum Compute {
+    Fields(fn(&str) -> Result<Vec<Field>, String>),
+    Text(fn(&str) -> Result<String, String>),
+}
+
+impl Compute {
+    /// What `compute` makes of a source that is not blank, or why there is
+    /// none. The output is shared, so reading it, as the shell does on every
+    /// keystroke, copies none of it.
+    pub(super) fn run(self, source: &str) -> Result<Rc<[Field]>, String> {
+        match self {
+            Self::Fields(compute) => compute(source).map(Rc::from),
+            Self::Text(compute) => compute(source).map(|text| Rc::from([Field::new("", text)])),
+        }
+    }
+}
+
+/// Two Tools never share a `compute`, so its address tells them apart.
+impl PartialEq for Compute {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Fields(a), Self::Fields(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::Text(a), Self::Text(b)) => std::ptr::fn_addr_eq(*a, *b),
+            _ => false,
+        }
+    }
+}
+
+/// Draws the output region: its label, its placeholder, and the rows.
+pub type Draw = fn(&str, &str, &Rc<[Field]>) -> Element;
+
+/// An output kind of the transformer shell. Each is a marker that
+/// [`TransformerProps`](super::TransformerProps) is generic over.
+pub trait Kind: sealed::Sealed + 'static {
+    /// A Tool's `compute`.
+    type Compute: Copy + 'static;
+
+    #[doc(hidden)]
+    const DRAW: Draw;
+
+    #[doc(hidden)]
+    fn compute(compute: Self::Compute) -> Compute;
+}
+
+/// `main`'s `outputKind: 'fields'`: label/value rows, each with a Copy.
+pub struct Fields;
+
+/// `main`'s `outputKind: 'text'`, its default: a block of text with a Copy in
+/// its label.
+pub struct Text;
+
+impl Kind for Fields {
+    type Compute = fn(&str) -> Result<Vec<Field>, String>;
+
+    const DRAW: Draw = fields_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Fields(compute)
+    }
+}
+
+impl Kind for Text {
+    type Compute = fn(&str) -> Result<String, String>;
+
+    const DRAW: Draw = text_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Text(compute)
+    }
+}
+
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::Fields {}
+    impl Sealed for super::Text {}
+}

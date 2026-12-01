@@ -1,8 +1,11 @@
 //! What the shell draws for each source kind.
 
+use std::rc::Rc;
+
 use dioxus::core::{ElementId, Template, TemplateNode, WriteMutations};
 
 use super::*;
+use crate::components::field_list::Field;
 
 /// The element tags `app` renders, as its template holds them. The edits
 /// alone name no tag: an element is cloned out of its template.
@@ -108,4 +111,85 @@ fn a_text_and_a_textarea_source_have_their_own_ids() {
         sorted.sort();
         sorted
     });
+}
+
+/// What drawing the `text` output of `text` writes: the attributes it sets,
+/// and the text nodes it creates.
+struct Drawn {
+    attributes: Vec<(&'static str, String)>,
+    texts: Vec<String>,
+}
+
+impl Drawn {
+    fn text_output(text: &'static str) -> Self {
+        use dioxus::core::{AttributeValue, Mutation};
+        let edits = VirtualDom::new_with_props(
+            |text: &'static str| {
+                (Text::DRAW)(
+                    "Result",
+                    "Paste to begin",
+                    &Rc::from([Field::new("", text)]),
+                )
+            },
+            text,
+        )
+        .rebuild_to_vec()
+        .edits;
+        let mut drawn = Self {
+            attributes: vec![],
+            texts: vec![],
+        };
+        for edit in edits {
+            match edit {
+                Mutation::SetAttribute { name, value, .. } => drawn.attributes.push((
+                    name,
+                    match value {
+                        AttributeValue::Text(text) => text,
+                        AttributeValue::Bool(on) => on.to_string(),
+                        _ => "none".to_owned(),
+                    },
+                )),
+                Mutation::CreateTextNode { value, .. } => drawn.texts.push(value),
+                _ => {}
+            }
+        }
+        drawn
+    }
+
+    /// How many elements set `name` to `value`.
+    fn count(&self, name: &str, value: &str) -> usize {
+        self.attributes
+            .iter()
+            .filter(|(set, to)| *set == name && to == value)
+            .count()
+    }
+}
+
+#[test]
+fn the_text_output_is_a_block_under_a_label_with_a_copy() {
+    let tags = tags(|| (Text::DRAW)("Result", "", &Rc::from([Field::new("", "x")])));
+    // The Copy is a component, so its tags come after the output's own.
+    assert_eq!(tags[..5], ["section", "fieldset", "div", "span", "pre"]);
+    assert!(tags.contains(&"button"), "{tags:?}");
+}
+
+#[test]
+fn an_empty_text_output_shows_its_placeholder_and_cannot_copy() {
+    let drawn = Drawn::text_output("");
+    assert_eq!(drawn.texts, ["Paste to begin", "Result"]);
+    assert_eq!(drawn.count("disabled", "true"), 1);
+    // `data-has-value` is there only with a value.
+    assert_eq!(drawn.count("data-has-value", ""), 0);
+}
+
+#[test]
+fn a_text_output_shows_its_text_as_it_is_and_copies() {
+    let drawn = Drawn::text_output("  a\nb\n");
+    assert!(drawn.texts.contains(&"  a\nb\n".to_owned()));
+    assert!(!drawn.texts.contains(&"Paste to begin".to_owned()));
+    assert_eq!(drawn.count("disabled", "false"), 1);
+    // The region and its block both say they hold a value.
+    assert_eq!(drawn.count("data-has-value", ""), 2);
+    assert_eq!(drawn.count("aria-label", "Copy Result to clipboard"), 1);
+    assert_eq!(drawn.count("aria-label", "Result"), 1);
 }
