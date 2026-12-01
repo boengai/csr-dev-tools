@@ -2,6 +2,7 @@
 
 pub mod dialog;
 mod modal_frame;
+pub mod slider;
 pub mod toast;
 #[cfg(test)]
 pub(crate) use modal_frame::stand_in;
