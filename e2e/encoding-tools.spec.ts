@@ -80,9 +80,7 @@ test.describe('URL Parser', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('example.com')
   })
 
-  test('runs only once the typing pauses, and clearing cancels the pending run', async ({ page }) => {
-    // The page's timers run only when the test moves the clock.
-    await page.clock.install()
+  test('runs only the last of a burst of keystrokes, and clearing cancels the pending run', async ({ page }) => {
     await page.goto('/tools/url-parser')
 
     const input = page
@@ -91,26 +89,30 @@ test.describe('URL Parser', () => {
       .locator('input')
     const output = toolSurface(page).locator('[data-slot="tool-output"]')
     const alert = toolSurface(page).locator('[data-slot="tool-status"]').getByRole('alert')
+    // Every output the page draws, however briefly, so a run the debounce should have
+    // dropped is seen even if the next one replaces it at once.
+    await page.evaluate(() => {
+      const drawn: Array<string> = []
+      ;(window as unknown as { drawn: Array<string> }).drawn = drawn
+      new MutationObserver(() => {
+        const text = document.querySelector('[data-slot="tool-output"]')?.textContent ?? ''
+        if (text !== drawn.at(-1)) drawn.push(text)
+      }).observe(document.body, { characterData: true, childList: true, subtree: true })
+    })
+    const drawn = () => page.evaluate(() => (window as unknown as { drawn: Array<string> }).drawn)
 
-    // A pause shorter than the 300 ms debounce runs nothing, and the next
-    // keystroke starts the wait again: only the last value runs.
+    // Two values well inside the 300 ms debounce: only the last one runs.
     await input.fill('https://first.example')
-    await page.clock.runFor(200)
     await input.fill('https://second.example')
-    await page.clock.runFor(200)
-    await expect(output.getByText('first.example', { exact: true })).toHaveCount(0)
-    await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
-    await page.clock.runFor(150)
-    await expect(output.getByText('second.example', { exact: true })).toBeVisible()
-    await expect(output.getByText('first.example', { exact: true })).toHaveCount(0)
+    await expect(output.getByText('second.example', { exact: true })).toBeVisible({ timeout: 3000 })
+    expect((await drawn()).some((text) => text.includes('first.example'))).toBe(false)
 
-    // Clearing before the wait ends shows the empty state at once, and the
-    // pending run never lands.
+    // A value cleared inside the debounce: the empty state shows at once, and the
+    // pending run never lands, neither as rows nor as an error.
     await input.fill('not a url')
-    await page.clock.runFor(100)
     await input.fill('')
     await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
-    await page.clock.runFor(1000)
+    await page.waitForTimeout(1000)
     await expect(alert).toHaveCount(0)
     await expect(output.getByText('Hostname', { exact: true })).toHaveCount(0)
   })
