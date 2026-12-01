@@ -41,6 +41,11 @@ fn a_saved_mode_the_tool_does_not_have_opens_the_first_with_its_source() {
             assert_eq!(codec.mode(), 0, "{damaged}");
             assert_eq!(codec.source(), "kept", "{damaged}");
         });
+        assert_eq!(
+            store.snapshot()[MODE_KEY],
+            damaged,
+            "the stored mode is left alone"
+        );
         store.remove(MODE_KEY);
     }
 }
