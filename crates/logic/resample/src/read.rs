@@ -65,20 +65,19 @@ pub fn read_image_pixels<E>(
         }
     };
 
-    let rgba = match tiles.as_slice() {
-        [only] => read(*only)?,
-        _ => {
-            let mut rgba = vec![0_u8; len];
-            for tile in tiles {
-                let pixels = read(tile)?;
-                let row_bytes = tile.width as usize * 4;
-                for (row, source) in pixels.chunks_exact(row_bytes).enumerate() {
-                    let start = ((tile.y as usize + row) * width + tile.x as usize) * 4;
-                    rgba[start..start + row_bytes].copy_from_slice(source);
-                }
+    let rgba = if let [only] = tiles.as_slice() {
+        read(*only)?
+    } else {
+        let mut rgba = vec![0_u8; len];
+        for tile in tiles {
+            let pixels = read(tile)?;
+            let row_bytes = tile.width as usize * 4;
+            for (row, source) in pixels.chunks_exact(row_bytes).enumerate() {
+                let start = ((tile.y as usize + row) * width + tile.x as usize) * 4;
+                rgba[start..start + row_bytes].copy_from_slice(source);
             }
-            rgba
         }
+        rgba
     };
     Ok(prepare(RgbaPixels::from_grid(
         width,
