@@ -30,7 +30,7 @@ fn horizontal(
     for y in 0..row_count {
         let row = (first_row + y) * pixels_width * 4;
         for (xx, span) in taps.spans.iter().enumerate() {
-            let weights = &taps.weights[xx * taps.k_size..][..span.count];
+            let weights = &taps.weights[span.start..][..span.count];
             let mut sums = [HALF; 4];
             for (x, &w) in weights.iter().enumerate() {
                 let i = row + (span.first + x) * 4;
@@ -60,7 +60,7 @@ fn vertical(
     let mut sums = filled(stride, 0_i64)?;
     for (yy, span) in taps.spans.iter().enumerate() {
         let first = span.first - row_offset;
-        let weights = &taps.weights[yy * taps.k_size..][..span.count];
+        let weights = &taps.weights[span.start..][..span.count];
         sums.fill(HALF);
         // Row-at-a-time accumulation keeps the reads sequential.
         for (y, &w) in weights.iter().enumerate() {

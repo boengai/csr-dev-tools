@@ -75,6 +75,11 @@ pub(crate) fn reserved<T>(len: usize) -> Result<Vec<T>, TooLarge> {
     Ok(vec)
 }
 
+/// Room for `extra` more items in `vec`.
+pub(crate) fn grow<T>(vec: &mut Vec<T>, extra: usize) -> Result<(), TooLarge> {
+    vec.try_reserve(extra).map_err(|_| TooLarge)
+}
+
 /// `len` copies of `value`.
 pub(crate) fn filled<T: Clone>(len: usize, value: T) -> Result<Vec<T>, TooLarge> {
     let mut vec = reserved(len)?;
