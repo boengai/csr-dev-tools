@@ -110,11 +110,11 @@ test.describe('URL Parser', () => {
     // Types each value in turn, 50 ms apart: a pause a run with no debounce would take,
     // but well inside the 300 ms one. The page times the gaps, so a slow test runner does
     // not stretch them. The native setter is what typing goes through, so React sees it.
-    // Resolves to how long after the last value the output stopped showing `gone`, timed
-    // by the page too (at most 2 s).
-    const typeBurst = (values: Array<string>, gone = '') =>
+    // Resolves to how long after the last value the output came to show `text` (or, with
+    // `shown` false, stopped showing it), timed by the page too (at most 2 s).
+    const typeBurst = (values: Array<string>, text: string, shown: boolean) =>
       input.evaluate(
-        async (field: HTMLInputElement, [burst, text]) => {
+        async (field: HTMLInputElement, [burst, text, shown]) => {
           const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
           for (const [index, value] of burst.entries()) {
             if (index > 0) await new Promise((resolve) => setTimeout(resolve, 50))
@@ -122,24 +122,25 @@ test.describe('URL Parser', () => {
             field.dispatchEvent(new Event('input', { bubbles: true }))
           }
           const typed = performance.now()
-          const shows = () =>
-            text !== '' && (document.querySelector('[data-slot="tool-output"]')?.textContent ?? '').includes(text)
-          while (shows() && performance.now() - typed < 2000) {
+          const shows = () => (document.querySelector('[data-slot="tool-output"]')?.textContent ?? '').includes(text)
+          while (shows() !== shown && performance.now() - typed < 2000) {
             await new Promise((resolve) => requestAnimationFrame(resolve))
           }
           return performance.now() - typed
         },
-        [values, gone] as const,
+        [values, text, shown] as const,
       )
 
-    // Two values inside the 300 ms debounce: only the last one runs.
-    await typeBurst(['https://first.example', 'https://second.example'])
+    // Two values inside the 300 ms debounce: only the last one runs, once the typing
+    // has paused for the debounce (less a frame for the timers' slack).
+    const shownAfter = await typeBurst(['https://first.example', 'https://second.example'], 'second.example', true)
+    expect(shownAfter).toBeGreaterThanOrEqual(280)
     await expect(output.getByText('second.example', { exact: true })).toBeVisible({ timeout: 3000 })
     expect((await drawn()).some((text) => text.includes('first.example'))).toBe(false)
 
     // A value cleared inside the debounce: the empty state shows at once, well before a
     // debounced run would, and the pending run never lands, neither as rows nor as an error.
-    const clearedAfter = await typeBurst(['not a url', ''], 'second.example')
+    const clearedAfter = await typeBurst(['not a url', ''], 'second.example', false)
     expect(clearedAfter).toBeLessThan(150)
     await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
     await page.waitForTimeout(1000)
