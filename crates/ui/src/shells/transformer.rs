@@ -144,6 +144,9 @@ fn TransformerShell(props: ShellProps) -> Element {
         compute,
     } = tool;
     let mut transform = use_transform(compute);
+    // One handler for the shell's life: a fresh one on every keystroke would
+    // stay allocated until the Tool closes.
+    let on_input = use_callback(move |value: String| transform.input(value));
     let (fields, error) = match transform.output() {
         Ok(fields) => (fields, None),
         // A stale result beside an error would read as valid output.
@@ -160,14 +163,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {
-                        {
-                            source(
-                                source_label,
-                                source_placeholder,
-                                transform.source(),
-                                EventHandler::new(move |value| transform.input(value)),
-                            )
-                        }
+                        {source(source_label, source_placeholder, transform.source(), on_input)}
                     },
                     output: rsx! {
                         FieldsOutput { label: result_label, placeholder: result_placeholder, fields }

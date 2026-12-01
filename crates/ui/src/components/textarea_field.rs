@@ -1,12 +1,11 @@
 //! [`TextareaField`], `main`'s `FieldForm` with a `textarea` input: a field
 //! under its label that takes the height of the pane it sits in.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::Ordering;
 
 use dioxus::prelude::*;
 
-/// What tells the fields' ids apart, as React's `useId` does.
-static NEXT_ID: AtomicU32 = AtomicU32::new(0);
+use super::text_field::NEXT_ID;
 
 /// A [`TextField`](super::text_field::TextField) of several lines. `main`'s
 /// `TextAreaInput` takes the pane's height, from four rows up to `90dvh`, and

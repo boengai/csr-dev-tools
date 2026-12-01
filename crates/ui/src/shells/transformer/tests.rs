@@ -77,3 +77,30 @@ fn the_textarea_source_is_a_textarea() {
         ["fieldset", "label", "div", "textarea"]
     );
 }
+
+/// A label finds its field by id: two kinds in one page must not share one.
+#[test]
+fn a_text_and_a_textarea_source_have_their_own_ids() {
+    let ids: Vec<String> = VirtualDom::new(|| rsx! { {draw(text_source)} {draw(textarea_source)} })
+        .rebuild_to_vec()
+        .edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            dioxus::core::Mutation::SetAttribute {
+                name: "id",
+                value: dioxus::core::AttributeValue::Text(id),
+                ..
+            } => Some(id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids.len(), 4, "a field and its label, twice: {ids:?}");
+    let mut distinct = ids.clone();
+    distinct.sort();
+    distinct.dedup();
+    assert_eq!(distinct, {
+        let mut sorted = ids;
+        sorted.sort();
+        sorted
+    });
+}
