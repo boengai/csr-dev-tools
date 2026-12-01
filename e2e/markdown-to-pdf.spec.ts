@@ -39,7 +39,7 @@ test.describe('Markdown to PDF', () => {
     await fillSource(page, '# Quarterly Report\n\nHello **world**.')
 
     // The dev WASM is large; give the first compile room.
-    await expect(dialog.getByLabel('Page 1')).toBeVisible({ timeout: 30000 })
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
     await expect(dialog.getByLabel('Empty preview')).toHaveCount(0)
 
     const downloadButton = dialog.getByRole('button', { name: 'Download' })
@@ -64,7 +64,7 @@ test.describe('Markdown to PDF', () => {
 
     // A PDF first, so the error has a stale preview and Download to hide.
     await fillSource(page, '# Before the limit')
-    await expect(dialog.getByLabel('Page 1')).toBeVisible({ timeout: 30000 })
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
     await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
 
     await fillSource(page, 'x'.repeat(262145))
@@ -75,7 +75,7 @@ test.describe('Markdown to PDF', () => {
     await expect(dialog.getByLabel('Empty preview')).toHaveCount(0)
 
     await fillSource(page, '# Back under the limit')
-    await expect(dialog.getByLabel('Page 1')).toBeVisible({ timeout: 30000 })
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
     await expect(alert).toHaveCount(0)
     // The download is the recovered source's PDF, not the one from before the error.
     const downloadButton = dialog.getByRole('button', { name: 'Download' })
