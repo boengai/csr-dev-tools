@@ -12,8 +12,23 @@ use dioxus::prelude::*;
 /// after it.
 struct Latest {
     value: String,
+    /// The document the editor holds, as far as Rust knows: the one it opened
+    /// with, or last reported, or was last given. A `value` equal to it is
+    /// not sent again, which a keystroke's round trip would otherwise do.
+    shown: String,
     on_input: EventHandler<String>,
     on_fault: EventHandler<String>,
+}
+
+impl Latest {
+    /// Whether the editor must be given `value`, which it then holds.
+    fn needs(&mut self, value: &str) -> bool {
+        let differs = self.shown != value;
+        if differs {
+            value.clone_into(&mut self.shown);
+        }
+        differs
+    }
 }
 
 /// The id of the element `CodeMirror` draws in, for the field `id`.
@@ -44,15 +59,16 @@ pub(super) fn use_code_editor(
     let latest = use_hook(|| {
         Rc::new(RefCell::new(Latest {
             value: String::new(),
+            shown: String::new(),
             on_input,
             on_fault,
         }))
     });
-    *latest.borrow_mut() = Latest {
-        value: value.to_owned(),
-        on_input,
-        on_fault,
-    };
+    {
+        let mut latest = latest.borrow_mut();
+        value.clone_into(&mut latest.value);
+        (latest.on_input, latest.on_fault) = (on_input, on_fault);
+    }
     let mut editor = use_signal(|| None::<Editor>);
     let value = value.to_owned();
     let (id, placeholder) = (id.to_owned(), placeholder.to_owned());
@@ -61,10 +77,16 @@ pub(super) fn use_code_editor(
     use_effect(move || {
         let (id, placeholder, latest) = (id.clone(), placeholder.clone(), Rc::clone(&opening));
         spawn(async move {
-            let options = options(&id, &placeholder, latest.borrow().value.clone());
+            let doc = latest.borrow().value.clone();
+            latest.borrow_mut().shown.clone_from(&doc);
+            let options = options(&id, &placeholder, doc);
             let heard = Rc::clone(&latest);
-            let on_change = move |doc| {
-                let on_input = heard.borrow().on_input;
+            let on_change = move |doc: String| {
+                let on_input = {
+                    let mut heard = heard.borrow_mut();
+                    heard.shown.clone_from(&doc);
+                    heard.on_input
+                };
                 on_input.call(doc);
             };
             let url = platform::bridges::CODEMIRROR.to_string();
@@ -80,10 +102,41 @@ pub(super) fn use_code_editor(
     // Runs again when the editor opens, for a value that changed while it loaded.
     use_effect(use_reactive!(|value| {
         if let Some(editor) = editor.read().as_ref()
+            && latest.borrow_mut().needs(&value)
             && let Err(error) = editor.set_value(&value)
         {
             let on_fault = latest.borrow().on_fault;
             on_fault.call(error.to_string());
         }
     }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn latest() -> Latest {
+        Latest {
+            value: String::new(),
+            shown: "{}".to_owned(),
+            on_input: EventHandler::new(|_| {}),
+            on_fault: EventHandler::new(|_| {}),
+        }
+    }
+
+    /// What the user typed comes back as `value`: the editor has it.
+    #[test]
+    fn a_value_the_editor_already_holds_is_not_sent_again() {
+        let mut latest = latest();
+        assert!(!latest.needs("{}"));
+    }
+
+    /// Back to a document the editor held before is a change like any other.
+    #[test]
+    fn a_value_that_differs_is_sent_once_and_then_held() {
+        let mut latest = latest();
+        assert!(latest.needs("[1]"));
+        assert!(!latest.needs("[1]"));
+        assert!(latest.needs("{}"));
+    }
 }
