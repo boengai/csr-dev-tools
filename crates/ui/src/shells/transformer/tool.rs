@@ -1,6 +1,8 @@
 //! What a Transformer Tool hands its shell, and what the shell takes of it.
 
-use super::choice::{Choice, DrawControls, choice_controls};
+use super::choice::{Choice, Single};
+use super::controls::ControlSet;
+use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
@@ -54,6 +56,29 @@ pub struct TransformerChoiceShellProps {
     pub compute: fn(&str, &str) -> Result<String, String>,
 }
 
+/// The props of a `text` output with a key field and a pair of [`Choice`]s,
+/// `main`'s `renderControls` for HMAC Generator: the key, then a row of buttons
+/// for each choice, above the status slot. The key is a second required input:
+/// while it is empty the output is its placeholder, not an error. Reset and
+/// closing clear it with the source, and nothing is saved.
+pub struct TransformerKeyedShellProps {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    pub result_placeholder: String,
+    pub key: KeyField,
+    /// The output is named for the two options chosen, each choice naming its
+    /// part ([`Choice::result_label`]): "HMAC-SHA-256 (hex)".
+    pub choices: [Choice; 2],
+    /// The text for a source that is not blank, a key that is not empty and
+    /// the two options chosen, or why there is none.
+    pub compute: fn(&str, &str, [&str; 2]) -> Result<String, String>,
+}
+
 // Not derived: a derive would ask `K` itself to be `Clone`.
 impl<K: Kind> Clone for TransformerProps<K> {
     fn clone(&self) -> Self {
@@ -83,9 +108,9 @@ pub(super) struct Tool {
     pub(super) result_placeholder: String,
     pub(super) compute: Compute,
     pub(super) draw: Draw,
-    /// The choice, and how it is drawn. Only a Tool with one holds the
-    /// drawing.
-    pub(super) controls: Option<Controls>,
+    /// The controls row, built by the Tool's constructor so that only a Tool
+    /// with one holds the drawing.
+    pub(super) controls: Option<ControlSet>,
     /// The source button, and how it is drawn. Only a Tool with one holds the
     /// drawing.
     pub(super) source_button: Option<SourceControl>,
@@ -117,19 +142,6 @@ impl Tool {
     }
 }
 
-/// A [`Choice`] and the function that draws it.
-#[derive(Clone)]
-pub(super) struct Controls {
-    pub(super) choice: Choice,
-    pub(super) draw: DrawControls,
-}
-
-impl PartialEq for Controls {
-    fn eq(&self, other: &Self) -> bool {
-        self.choice == other.choice && std::ptr::fn_addr_eq(self.draw, other.draw)
-    }
-}
-
 impl From<TransformerChoiceShellProps> for Tool {
     fn from(props: TransformerChoiceShellProps) -> Self {
         Self {
@@ -142,10 +154,28 @@ impl From<TransformerChoiceShellProps> for Tool {
             result_placeholder: props.result_placeholder,
             compute: Compute::Chosen(props.compute),
             draw: Text::DRAW,
-            controls: Some(Controls {
-                choice: props.choice,
-                draw: choice_controls,
-            }),
+            controls: Some(ControlSet::new(Single(props.choice))),
+            source_button: None,
+        }
+    }
+}
+
+impl From<TransformerKeyedShellProps> for Tool {
+    fn from(props: TransformerKeyedShellProps) -> Self {
+        Self {
+            title: props.title,
+            description: props.description,
+            trigger_label: props.trigger_label,
+            source_label: props.source_label,
+            source_placeholder: props.source_placeholder,
+            result_label: String::new(),
+            result_placeholder: props.result_placeholder,
+            compute: Compute::Keyed(props.compute),
+            draw: Text::DRAW,
+            controls: Some(ControlSet::new(Keyed {
+                key: props.key,
+                choices: props.choices,
+            })),
             source_button: None,
         }
     }

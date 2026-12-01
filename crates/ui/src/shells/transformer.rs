@@ -12,6 +12,8 @@
 //! `compute` says which output kind it is, and no other is drawn.
 
 mod choice;
+mod controls;
+mod keyed;
 mod kind;
 mod output;
 mod run;
@@ -26,6 +28,7 @@ use dioxus::prelude::*;
 use registry::StorageKey;
 
 pub use self::choice::Choice;
+pub use self::keyed::KeyField;
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
 use self::run::{Open, use_transform};
 use self::saved::open_local;
@@ -33,7 +36,8 @@ use self::source::{Source, code_source, text_source, textarea_source};
 pub use self::source_button::SourceButton;
 use self::tool::Tool;
 pub use self::tool::{
-    TransformerChoiceShellProps, TransformerProps, TransformerShellProps, TransformerTextShellProps,
+    TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerProps,
+    TransformerShellProps, TransformerTextShellProps,
 };
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
@@ -145,6 +149,12 @@ impl ToolView<Transformer> {
         Self::shell(Tool::from(tool), textarea_source, None)
     }
 
+    /// A Transformer Tool's view whose source is a `textarea` and whose `text`
+    /// output follows a key and a pair of [`Choice`]s. It saves nothing.
+    pub fn transformer_textarea_keyed(tool: TransformerKeyedShellProps) -> Self {
+        Self::shell(Tool::from(tool), textarea_source, None)
+    }
+
     /// A Tool that does not save its source passes `None`: only a saved
     /// Tool's constructor names [`saved`], so a Tool without one does not
     /// carry the code that reads and writes the saved source.
@@ -183,24 +193,24 @@ fn TransformerShell(props: ShellProps) -> Element {
         controls,
         source_button,
     } = tool;
+    let initial = controls
+        .as_ref()
+        .map_or_else(String::new, |controls| controls.get().initial());
     let mut transform = use_transform(
         compute,
-        controls
-            .as_ref()
-            .map_or("", |controls| controls.choice.initial),
+        &initial,
         storage.map(|Storage { key, open }| (open, key.as_str())),
     );
     // One handler for the shell's life: a fresh one on every keystroke would
     // stay allocated until the Tool closes.
     let on_input = use_callback(move |value: String| transform.input(value));
-    let on_choose = use_callback(move |choice: String| transform.choose(choice));
     let on_source_button = use_callback(move |()| {
         if let Some(source) = source_button.and_then(|control| (control.button.source)()) {
             transform.replace(source);
         }
     });
     let result_label = match &controls {
-        Some(controls) => (controls.choice.result_label)(&transform.choice()),
+        Some(controls) => controls.get().label(&transform.choice()),
         None => result_label,
     };
     let (rows, error) = match transform.output() {
@@ -217,7 +227,7 @@ fn TransformerShell(props: ShellProps) -> Element {
             on_reset: move |()| transform.reset(),
             div { class: "flex w-full grow flex-col gap-4",
                 if let Some(controls) = &controls {
-                    {(controls.draw)(&controls.choice, &transform.choice(), on_choose)}
+                    {controls.get().draw(transform)}
                 }
                 if let Some(control) = &source_button {
                     {(control.draw)(&control.button, on_source_button)}
