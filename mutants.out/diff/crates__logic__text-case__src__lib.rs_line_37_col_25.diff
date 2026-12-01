@@ -1,0 +1,21 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace && with || in is_js_whitespace
+@@ -29,17 +29,17 @@
+         .filter(|word| !word.is_empty())
+         .map(str::to_owned)
+         .collect()
+ }
+ 
+ /// `\s` in JavaScript: Unicode's `White_Space` without U+0085, which
+ /// `char::is_whitespace` has, and with U+FEFF, which it lacks.
+ fn is_js_whitespace(ch: char) -> bool {
+-    (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}'
++    (ch.is_whitespace() || /* ~ changed by cargo-mutants ~ */ ch != '\u{85}') || ch == '\u{feff}'
+ }
+ 
+ /// `word` with its first character upper-cased and the rest lower-cased, as
+ /// `w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()` does. `charAt(0)` is
+ /// one UTF-16 unit, half of a character outside the BMP, and half a character
+ /// has no case: such a first character stays as it is.
+ fn capitalized(word: &str) -> String {
+     let mut chars = word.chars();

@@ -1,0 +1,21 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace pascal_case -> String with String::new()
+@@ -73,17 +73,17 @@
+                 capitalized(word)
+             }
+         })
+         .collect::<String>()
+ }
+ 
+ /// `hello world test` → `HelloWorldTest`
+ pub fn pascal_case(input: &str) -> String {
+-    joined(input, "", capitalized)
++    String::new() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `hello world test` → `hello_world_test`
+ pub fn snake_case(input: &str) -> String {
+     joined(input, "_", str::to_lowercase)
+ }
+ 
+ /// `hello world test` → `hello-world-test`

@@ -1,0 +1,17 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace path_case -> String with String::new()
+@@ -131,13 +131,13 @@
+ 
+ /// `hello world test` → `hello.world.test`
+ pub fn dot_case(input: &str) -> String {
+     joined(input, ".", str::to_lowercase)
+ }
+ 
+ /// `hello world test` → `hello/world/test`
+ pub fn path_case(input: &str) -> String {
+-    joined(input, "/", str::to_lowercase)
++    String::new() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ #[cfg(test)]
+ mod tests;

@@ -57,13 +57,20 @@ pub(super) struct Transform {
 /// source that is not blank runs on the first render, so there is no flash of
 /// the empty state.
 pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str)>) -> Transform {
-    let (saving, restored) = use_hook(|| match saving {
-        Some((open, key)) => {
-            let (saving, restored) = open(key);
-            (Some(saving), restored)
-        }
-        None => (None, String::new()),
-    });
+    // Held behind an `Rc`: the hook's value is cloned on every render, and the
+    // restored text is read only to start the signals below.
+    let opened = use_hook(|| Rc::new(saving.map(|(open, key)| open(key))));
+    let saving = opened
+        .as_ref()
+        .as_ref()
+        .map(|(saving, _)| Rc::clone(saving));
+    let restored = || {
+        opened
+            .as_ref()
+            .as_ref()
+            .map_or("", |(_, restored)| restored.as_str())
+            .to_owned()
+    };
     // The page being left runs no timer, so it flushes the write the timer
     // would have made. The listener goes with the Tool.
     use_hook(|| {
@@ -88,8 +95,8 @@ pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str
             compute(source).map(Rc::from)
         }
     };
-    let source = use_signal(|| restored.clone());
-    let mut output = use_signal(|| output_of(&restored));
+    let source = use_signal(restored);
+    let mut output = use_signal(|| output_of(&restored()));
     let pending = use_signal(|| None);
     let run = use_callback(move |()| output.set(compute(&source.peek()).map(Rc::from)));
     Transform {
@@ -297,6 +304,24 @@ mod tests {
             assert!(transform.output().unwrap().is_empty());
         });
         assert_eq!(store.snapshot()[KEY], r#"{"source":""}"#);
+    }
+
+    /// A write the timer has not made yet is made when the Tool closes: the
+    /// host has no timers, so the source is held by hand.
+    #[test]
+    fn closing_the_tool_writes_the_source_the_timer_had_not() {
+        let store = saved_in(&[]);
+        let (vdom, transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            let saving = transform.saving.peek().clone().unwrap();
+            saving.hold("typed just before closing".to_owned());
+        });
+        assert!(store.snapshot().is_empty(), "held, not written");
+        drop(vdom);
+        assert_eq!(
+            store.snapshot()[KEY],
+            r#"{"source":"typed just before closing"}"#
+        );
     }
 
     #[test]

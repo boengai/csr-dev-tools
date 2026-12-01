@@ -1,0 +1,32 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace sentence_case -> String with "xyzzy".into()
+@@ -110,28 +110,17 @@
+ /// `HELLO WORLD` → `hello world`, the input itself lowercased.
+ pub fn lower_case(input: &str) -> String {
+     input.to_lowercase()
+ }
+ 
+ /// `hello world test` → `Hello world test`: the first word capitalized, the
+ /// rest lowercased.
+ pub fn sentence_case(input: &str) -> String {
+-    split_words(input)
+-        .iter()
+-        .enumerate()
+-        .map(|(index, word)| {
+-            if index == 0 {
+-                capitalized(word)
+-            } else {
+-                word.to_lowercase()
+-            }
+-        })
+-        .collect::<Vec<String>>()
+-        .join(" ")
++    "xyzzy".into() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `hello world test` → `hello.world.test`
+ pub fn dot_case(input: &str) -> String {
+     joined(input, ".", str::to_lowercase)
+ }
+ 
+ /// `hello world test` → `hello/world/test`

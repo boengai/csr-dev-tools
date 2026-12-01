@@ -1,0 +1,21 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace == with != in sentence_case
+@@ -114,17 +114,17 @@
+ 
+ /// `hello world test` → `Hello world test`: the first word capitalized, the
+ /// rest lowercased.
+ pub fn sentence_case(input: &str) -> String {
+     split_words(input)
+         .iter()
+         .enumerate()
+         .map(|(index, word)| {
+-            if index == 0 {
++            if index != /* ~ changed by cargo-mutants ~ */ 0 {
+                 capitalized(word)
+             } else {
+                 word.to_lowercase()
+             }
+         })
+         .collect::<Vec<String>>()
+         .join(" ")
+ }

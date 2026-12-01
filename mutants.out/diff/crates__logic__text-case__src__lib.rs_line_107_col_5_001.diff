@@ -1,0 +1,21 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace upper_case -> String with "xyzzy".into()
+@@ -99,17 +99,17 @@
+ /// `hello world test` → `Hello World Test`
+ pub fn title_case(input: &str) -> String {
+     joined(input, " ", capitalized)
+ }
+ 
+ /// `hello world test` → `HELLO WORLD TEST`, the input itself uppercased: no
+ /// split, as `main` uppercases the whole string.
+ pub fn upper_case(input: &str) -> String {
+-    input.to_uppercase()
++    "xyzzy".into() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `HELLO WORLD` → `hello world`, the input itself lowercased.
+ pub fn lower_case(input: &str) -> String {
+     input.to_lowercase()
+ }
+ 
+ /// `hello world test` → `Hello world test`: the first word capitalized, the

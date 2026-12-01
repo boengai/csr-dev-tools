@@ -1,0 +1,21 @@
+--- crates/logic/text-case/src/lib.rs
++++ replace > with >= in split_words
+@@ -4,17 +4,17 @@
+ //! (`HTMLParser`), at each letter-digit change (`v2release`), and on runs of
+ //! whitespace, `_`, `-`, `.` and `/`.
+ 
+ /// Splits `input` into words the way `main`'s `splitWords` does.
+ fn split_words(input: &str) -> Vec<String> {
+     let chars: Vec<char> = input.chars().collect();
+     let mut spaced = String::with_capacity(input.len());
+     for (index, &ch) in chars.iter().enumerate() {
+-        if index > 0 {
++        if index >= /* ~ changed by cargo-mutants ~ */ 0 {
+             let previous = chars[index - 1];
+             let next = chars.get(index + 1).copied();
+             let boundary = (previous.is_ascii_lowercase() && ch.is_ascii_uppercase())
+                 || (previous.is_ascii_uppercase()
+                     && ch.is_ascii_uppercase()
+                     && next.is_some_and(|next| next.is_ascii_lowercase()))
+                 || (previous.is_ascii_alphabetic() && ch.is_ascii_digit())
+                 || (previous.is_ascii_digit() && ch.is_ascii_alphabetic());
