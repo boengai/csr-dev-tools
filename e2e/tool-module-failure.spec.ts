@@ -54,12 +54,13 @@ test.describe('URL Parser', () => {
     }
 
     // Straight from the crash to another Tool: the crash does not follow it.
-    // A build that has not ported it sends its page home.
+    // The Dioxus build sends a Tool it has not ported home. React has every
+    // Tool, whatever `PARITY_TOOLS` narrows the run to.
     await navigateInApp(page, '/tools/url-parser')
     await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
     await navigateInApp(page, '/tools/hash-generator')
     const ported = parityToolFilter()
-    if (!ported || ported.has('hash-generator')) {
+    if (process.env.PARITY_BUILD !== 'dioxus' || !ported || ported.has('hash-generator')) {
       await expect(page.getByRole('heading', { level: 1, name: 'Hash Generator' })).toBeVisible()
     } else {
       await expect(page).toHaveURL(/\/$/)
