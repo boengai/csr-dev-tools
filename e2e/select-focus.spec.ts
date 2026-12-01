@@ -30,8 +30,7 @@ const LISTBOX = '[role="listbox"]'
 const trigger = (page: Page): Locator =>
   page.getByRole('combobox', { exact: true, includeHidden: true, name: 'Escape format' })
 const listbox = (page: Page): Locator => page.locator(LISTBOX)
-const option = (page: Page, name: string): Locator =>
-  page.getByRole('option', { exact: true, includeHidden: true, name })
+const option = (page: Page, name: string): Locator => page.getByRole('option', { exact: true, name })
 
 /** Whether the element has focus. Waits for it, because a list moves focus a moment after it opens. */
 const expectFocusOnOption = (page: Page, name: string, message: string): Promise<void> =>
@@ -70,7 +69,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         await openWith(page, key, 'HTML')
         await expect(option(page, 'HTML'), 'the selected option says so').toHaveAttribute('aria-selected', 'true')
         await expect(option(page, 'JSON')).toHaveAttribute('aria-selected', 'false')
-        await expect(page.getByRole('option', { includeHidden: true }), 'every option is listed').toHaveCount(5)
+        await expect(page.getByRole('option'), 'every option is listed').toHaveCount(5)
       })
     }
 
@@ -107,6 +106,13 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expectFocusOnOption(page, 'XML', 'x jumps to XML')
       await page.keyboard.press('Escape')
       await expectClosed(page)
+
+      // JavaScript and JSON both start with j: the first one wins.
+      await openWith(page, 'Enter', 'HTML')
+      await page.keyboard.press('j')
+      await expectFocusOnOption(page, 'JavaScript', 'j jumps to the first option that starts with j')
+      await page.keyboard.press('Escape')
+      await expectClosed(page)
     })
 
     test('typing on the closed trigger picks the matching option without opening the list', async ({ page }) => {
@@ -115,6 +121,14 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expect(trigger(page), 'u picks URL').toHaveText('URL')
       await expectClosed(page)
       await expect(trigger(page), 'focus stays on the trigger').toBeFocused()
+    })
+
+    test('typing on the closed trigger picks the first of several matches', async ({ page }) => {
+      // JavaScript and JSON both start with j.
+      await trigger(page).focus()
+      await page.keyboard.press('j')
+      await expect(trigger(page), 'j picks the first option that starts with j').toHaveText('JavaScript')
+      await expectClosed(page)
     })
 
     test('Enter on an option picks it, closes the list and returns focus to the trigger', async ({ page }) => {
@@ -179,6 +193,9 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
     test('a click outside closes the list without picking', async ({ page }) => {
       await trigger(page).click()
       await expect(listbox(page)).toBeVisible()
+      // Focus is on another option than the selected one, so a dismissal that picks it would show.
+      await page.keyboard.press('ArrowDown')
+      await expectFocusOnOption(page, 'JavaScript', 'focus is on JavaScript')
       // Bottom-left corner: nothing there but the page.
       await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
       await expectClosed(page)
