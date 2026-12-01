@@ -22,13 +22,28 @@ const meta = (attr: 'name' | 'property', key: string): string | undefined => {
   return tag && attribute(tag, 'content')
 }
 
-/** The public file a URL on the site's own origin names. */
-const publicFile = (url: string): string =>
-  resolve(ROOT, 'public', (url.startsWith(SITE_ORIGIN) ? url.slice(SITE_ORIGIN.length) : url).replace(/^\//, ''))
+/**
+ * The public file a URL on the site's own origin names. An empty or relative
+ * URL fails here, so a missing tag can't resolve to `public/` itself.
+ */
+const publicFile = (url: string): string => {
+  const path = url.startsWith(SITE_ORIGIN) ? url.slice(SITE_ORIGIN.length) : url
+  expect(path, `${JSON.stringify(url)} names a file on the site`).toMatch(/^\/[^/]/)
+  return resolve(ROOT, 'public', path.slice(1))
+}
+
+/** The format a file's bytes have, whatever its name says. */
+const fileFormat = (file: string): 'ico' | 'png' | 'svg' | 'unknown' => {
+  const bytes = readFileSync(file)
+  if (bytes.subarray(0, 4).equals(Buffer.from([0x00, 0x00, 0x01, 0x00]))) return 'ico'
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png'
+  if (/<svg\b/.test(bytes.toString('utf-8'))) return 'svg'
+  return 'unknown'
+}
 
 const pngSize = (file: string): { height: number; width: number } => {
+  expect(fileFormat(file), `${file} is a PNG`).toBe('png')
   const bytes = readFileSync(file)
-  expect(bytes.subarray(1, 4).toString('ascii'), `${file} is a PNG`).toBe('PNG')
   return { height: bytes.readUInt32BE(20), width: bytes.readUInt32BE(16) }
 }
 
@@ -56,26 +71,38 @@ describe('the head and the files it names', () => {
       const file = publicFile(href)
       expect(existsSync(file), `${href} is in public/`).toBe(true)
       const extension = href.split('.').pop() ?? ''
-      expect(types[extension], `${href} has a known extension`).toBeDefined()
-      expect(types[extension], `${href}'s declared type`).toContain(attribute(icon, 'type'))
+      const format = fileFormat(file)
+      expect(format, `${href}'s bytes match its extension`).toBe(extension)
+      expect(types[format], `${href} has a known format`).toBeDefined()
+      expect(types[format], `${href}'s declared type`).toContain(attribute(icon, 'type'))
     }
   })
 
   it("declares the social image's real size, and a card its shape fits", () => {
     const url = meta('property', 'og:image') ?? ''
     const twitterImage = meta('name', 'twitter:image') ?? ''
-    expect(url, 'og:image').not.toBe('')
     expect(existsSync(publicFile(url)), `${url} is in public/`).toBe(true)
     expect(existsSync(publicFile(twitterImage)), `${twitterImage} is in public/`).toBe(true)
 
     const size = pngSize(publicFile(url))
     expect(Number(meta('property', 'og:image:width'))).toBe(size.width)
     expect(Number(meta('property', 'og:image:height'))).toBe(size.height)
-    // A large card crops to about 2:1; a square needs the summary card.
-    const ratio = size.width / size.height
-    expect(meta('name', 'twitter:card'), `${url} is ${size.width}x${size.height}`).toBe(
+    // The card shows twitter:image, so its own shape picks the card. A large
+    // card crops to about 2:1; a square needs the summary card.
+    const card = pngSize(publicFile(twitterImage))
+    const ratio = card.width / card.height
+    expect(meta('name', 'twitter:card'), `${twitterImage} is ${card.width}x${card.height}`).toBe(
       ratio >= 1.9 && ratio <= 2.1 ? 'summary_large_image' : 'summary',
     )
+  })
+
+  it("names a Windows tile logo that browserconfig's tile can show", () => {
+    const logo = browserConfig.match(/<square150x150logo\b[^>]*>/)?.[0]
+    expect(logo, 'browserconfig.xml has a square150x150logo').toBeDefined()
+    const src = attribute(logo ?? '', 'src') ?? ''
+    const size = pngSize(publicFile(src))
+    expect(size.width, `${src} is at least 150 wide`).toBeGreaterThanOrEqual(150)
+    expect(size.height, `${src} is square`).toBe(size.width)
   })
 
   it('names only public files that exist, in the head and browserconfig', () => {
