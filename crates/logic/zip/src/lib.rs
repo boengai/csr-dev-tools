@@ -1,0 +1,208 @@
+//! A store-mode ZIP archive of a list of files: what React's `buildZipBlob`
+//! (`src/utils/zip.ts` on `main`) hands to jszip, replaced by the `zip` crate
+//! (ADR-0033 §1).
+//!
+//! What "the same archive" means, entry by entry, against jszip's
+//! `generateAsync({ type: 'blob' })` with its defaults:
+//!
+//! - **Names and order.** The entries are in the order given, with the names as
+//!   given. Like jszip's `createFolders`, a folder entry (`icons/`) comes
+//!   before the first file inside it, shallowest first, and only once.
+//! - **Store mode.** Every entry, folders too, is method 0: no compression.
+//!   The sizes and the CRC-32 are in the local header, never in a data
+//!   descriptor, and there is no ZIP64 record.
+//! - **Time.** jszip stamps each entry with `new Date()` and writes its UTC
+//!   fields (not local time) as a DOS date and time: 2-second steps, with an odd
+//!   second rounded down. Nothing here reads a clock, because
+//!   `SystemTime::now` traps on `wasm32-unknown-unknown`. The caller says when,
+//!   once, and every entry gets that time. [`ZipTime::from_unix_millis`] turns
+//!   `Date.now()` into the same UTC fields jszip writes. The few seconds jszip's
+//!   per-entry clock could differ by within one archive are not kept.
+//! - **Host.** The "made by" host is DOS, as in jszip, so the bytes do not
+//!   depend on the machine that writes them, and no Unix permissions are set.
+//!
+//! What differs, all of it invisible to a ZIP reader: the "version made by"
+//! number, and the extra field jszip adds to a non-ASCII name (both write the
+//! UTF-8 name flag). Two entries with one path are an error here, where a
+//! jszip `files` object silently keeps the later one.
+
+use std::fmt;
+use std::io::{Cursor, Write};
+
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, DateTime, System, ZipWriter};
+
+/// The first and last years a DOS date can hold.
+const FIRST_YEAR: i64 = 1980;
+const LAST_YEAR: i64 = 2107;
+const MILLIS_PER_DAY: i64 = 86_400_000;
+
+/// Why a list of files could not be zipped.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ZipError {
+    /// The date or time is not one a ZIP archive can hold: before 1980,
+    /// after 2107, or not on the calendar.
+    InvalidTime,
+    /// A path that is empty, or has an empty, `.` or `..` part, as in `/a`,
+    /// `a//b`, `a/` or `a/../b`. A folder is not given: it comes from the
+    /// files inside it.
+    InvalidPath(String),
+    /// Two entries have this path.
+    DuplicatePath(String),
+    /// The archive could not be written, for the reason the `zip` crate gives,
+    /// such as an entry too large for a ZIP without ZIP64.
+    Write(String),
+}
+
+impl fmt::Display for ZipError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidTime => f.write_str("The time is outside what a ZIP archive can hold"),
+            Self::InvalidPath(path) => write!(f, "{path:?} is not a path a ZIP archive can hold"),
+            Self::DuplicatePath(path) => write!(f, "{path:?} is in the archive twice"),
+            Self::Write(reason) => write!(f, "Could not write the ZIP archive: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for ZipError {}
+
+/// The modification time every entry gets, in UTC.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ZipTime(DateTime);
+
+impl ZipTime {
+    /// A calendar date and a time, in UTC. The year is 1980 to 2107, and an odd
+    /// second is rounded down to the even one below it, which is all a DOS time
+    /// holds.
+    pub fn new(
+        year: u16,
+        month: u8,
+        day: u8,
+        hour: u8,
+        minute: u8,
+        second: u8,
+    ) -> Result<Self, ZipError> {
+        DateTime::from_date_and_time(year, month, day, hour, minute, second)
+            .map(Self)
+            .map_err(|_| ZipError::InvalidTime)
+    }
+
+    /// The UTC time of `millis` since the Unix epoch, as `Date.now()` counts
+    /// them, with the UTC getters jszip reads. A time before 1980 or after 2107
+    /// is held to the nearest one a ZIP can hold, so a wrong clock never
+    /// fails a download.
+    pub fn from_unix_millis(millis: i64) -> Self {
+        let (year, month, day) = civil_from_days(millis.div_euclid(MILLIS_PER_DAY));
+        if year < FIRST_YEAR {
+            return Self(DateTime::default());
+        }
+        if year > LAST_YEAR {
+            // 2107-12-31 23:58:58, the last even second.
+            return Self(
+                DateTime::from_date_and_time(2107, 12, 31, 23, 58, 58).unwrap_or_default(),
+            );
+        }
+        let seconds = millis.rem_euclid(MILLIS_PER_DAY) / 1000;
+        let (hour, minute, second) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+        Self(
+            DateTime::from_date_and_time(
+                narrow(year),
+                narrow(month),
+                narrow(day),
+                narrow(hour),
+                narrow(minute),
+                narrow(second),
+            )
+            .unwrap_or_default(),
+        )
+    }
+
+    /// The date part as `(year, month, day)`.
+    pub fn date(self) -> (u16, u8, u8) {
+        (self.0.year(), self.0.month(), self.0.day())
+    }
+
+    /// The time part as `(hour, minute, second)`; the second is even.
+    pub fn time(self) -> (u8, u8, u8) {
+        (self.0.hour(), self.0.minute(), self.0.second())
+    }
+}
+
+/// A number the calendar maths has already put in range, in a smaller type.
+/// Out of range it is 0, which the date check then refuses.
+fn narrow<T: TryFrom<i64> + Default>(value: i64) -> T {
+    T::try_from(value).unwrap_or_default()
+}
+
+/// The proleptic Gregorian `(year, month, day)` of a day count since 1970-01-01
+/// (Howard Hinnant's `civil_from_days`).
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let day_of_era = z.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_from_march = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_from_march + 2) / 5 + 1;
+    let month = if month_from_march < 10 {
+        month_from_march + 3
+    } else {
+        month_from_march - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    (year, month, day)
+}
+
+/// Zips `entries` into a store-mode archive: each is a path inside the
+/// archive, with `/` between folders, and the file's bytes. See the crate docs
+/// for how it matches jszip's.
+pub fn zip_store<P, B>(entries: &[(P, B)], modified: ZipTime) -> Result<Vec<u8>, ZipError>
+where
+    P: AsRef<str>,
+    B: AsRef<[u8]>,
+{
+    let options = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Stored)
+        .system(System::Dos)
+        .last_modified_time(modified.0);
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    let mut seen: Vec<&str> = Vec::with_capacity(entries.len());
+    let mut folders: Vec<&str> = Vec::new();
+    for (path, bytes) in entries {
+        let path = path.as_ref();
+        if !valid_path(path) {
+            return Err(ZipError::InvalidPath(path.to_owned()));
+        }
+        if seen.contains(&path) {
+            return Err(ZipError::DuplicatePath(path.to_owned()));
+        }
+        seen.push(path);
+        for folder in parent_folders(path) {
+            if !folders.contains(&folder) {
+                folders.push(folder);
+                writer.add_directory(folder, options).map_err(write_error)?;
+            }
+        }
+        writer.start_file(path, options).map_err(write_error)?;
+        writer.write_all(bytes.as_ref()).map_err(write_error)?;
+    }
+    writer.finish().map(Cursor::into_inner).map_err(write_error)
+}
+
+fn write_error(error: impl fmt::Display) -> ZipError {
+    ZipError::Write(error.to_string())
+}
+
+fn valid_path(path: &str) -> bool {
+    path.split('/')
+        .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+/// The folders above a file, shallowest first, each with its trailing slash:
+/// `a/b/c.txt` has `a/` and `a/b/`.
+fn parent_folders(path: &str) -> impl Iterator<Item = &str> {
+    path.match_indices('/')
+        .map(|(slash, _)| path.get(..=slash).unwrap_or_default())
+}
