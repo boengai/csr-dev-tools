@@ -165,6 +165,70 @@ pub fn hmac_sha512_base64(key: &str, message: &str) -> String {
     bytes_to_base64(&digest)
 }
 
+/// The names the HMAC Generator offers its hash, in the order of its buttons.
+pub const ALGORITHM_NAMES: [&str; 3] = ["SHA-256", "SHA-384", "SHA-512"];
+
+/// The hash it starts on.
+pub const DEFAULT_ALGORITHM: &str = "SHA-256";
+
+/// The names the HMAC Generator offers its encoding, in the order of its
+/// buttons.
+pub const ENCODING_NAMES: [&str; 2] = ["hex", "base64"];
+
+/// The encoding it starts on.
+pub const DEFAULT_ENCODING: &str = "hex";
+
+/// A hash the HMAC Generator offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Algorithm {
+    Sha256,
+    Sha384,
+    Sha512,
+}
+
+impl Algorithm {
+    /// The algorithm of one of [`ALGORITHM_NAMES`].
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "SHA-256" => Some(Self::Sha256),
+            "SHA-384" => Some(Self::Sha384),
+            "SHA-512" => Some(Self::Sha512),
+            _ => None,
+        }
+    }
+}
+
+/// How the HMAC Generator writes the digest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoding {
+    Hex,
+    Base64,
+}
+
+impl Encoding {
+    /// The encoding of one of [`ENCODING_NAMES`].
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "hex" => Some(Self::Hex),
+            "base64" => Some(Self::Base64),
+            _ => None,
+        }
+    }
+}
+
+/// The HMAC of the UTF-8 bytes of `message` under the UTF-8 bytes of `key`,
+/// `main`'s `generateHmac`: lowercase hex, or base64 with padding.
+pub fn generate(message: &str, key: &str, algorithm: Algorithm, encoding: Encoding) -> String {
+    match (algorithm, encoding) {
+        (Algorithm::Sha256, Encoding::Hex) => hmac_sha256(key, message),
+        (Algorithm::Sha384, Encoding::Hex) => hmac_sha384(key, message),
+        (Algorithm::Sha512, Encoding::Hex) => hmac_sha512(key, message),
+        (Algorithm::Sha256, Encoding::Base64) => hmac_sha256_base64(key, message),
+        (Algorithm::Sha384, Encoding::Base64) => hmac_sha384_base64(key, message),
+        (Algorithm::Sha512, Encoding::Base64) => hmac_sha512_base64(key, message),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -331,5 +395,111 @@ mod tests {
         assert_eq!(bytes_to_base64(&[0xff, 0xff]), "//8=");
         assert_eq!(bytes_to_base64(&[0xfb, 0xff, 0xbf]), "+/+/");
         assert_eq!(bytes_to_base64(&[0, 0, 0, 0xff]), "AAAA/w==");
+    }
+
+    // --- The Tool's choices (`src/utils/hmac.spec.ts`) ---
+
+    #[test]
+    fn it_offers_three_hashes_and_two_encodings_starting_on_sha_256_and_hex() {
+        assert_eq!(ALGORITHM_NAMES, ["SHA-256", "SHA-384", "SHA-512"]);
+        assert_eq!(DEFAULT_ALGORITHM, "SHA-256");
+        assert_eq!(ENCODING_NAMES, ["hex", "base64"]);
+        assert_eq!(DEFAULT_ENCODING, "hex");
+    }
+
+    #[test]
+    fn every_name_it_offers_is_one_it_knows_and_no_other_is() {
+        let algorithms = [Algorithm::Sha256, Algorithm::Sha384, Algorithm::Sha512];
+        for (name, algorithm) in ALGORITHM_NAMES.into_iter().zip(algorithms) {
+            assert_eq!(Algorithm::from_name(name), Some(algorithm));
+        }
+        for (name, encoding) in ENCODING_NAMES
+            .into_iter()
+            .zip([Encoding::Hex, Encoding::Base64])
+        {
+            assert_eq!(Encoding::from_name(name), Some(encoding));
+        }
+        assert_eq!(Algorithm::from_name("SHA-1"), None);
+        assert_eq!(Algorithm::from_name("sha-256"), None);
+        assert_eq!(Encoding::from_name("HEX"), None);
+        assert_eq!(Encoding::from_name(""), None);
+    }
+
+    /// `generateHmac('hello', 'secret', 'SHA-256', 'hex')`.
+    #[test]
+    fn generate_sha_256_hex() {
+        assert_eq!(
+            generate("hello", "secret", Algorithm::Sha256, Encoding::Hex),
+            "88aab3ede8d3adf94d26ab90d3bafd4a2083070c3bcce9c014ee04a443847c0b"
+        );
+    }
+
+    /// SHA-384 is 48 bytes, 96 hex characters, and SHA-512 is 64 bytes, 128.
+    #[test]
+    fn generate_sha_384_and_512_hex_have_the_length_of_their_digest() {
+        assert_eq!(
+            generate("hello", "secret", Algorithm::Sha384, Encoding::Hex).len(),
+            96
+        );
+        assert_eq!(
+            generate("hello", "secret", Algorithm::Sha512, Encoding::Hex).len(),
+            128
+        );
+    }
+
+    /// `generateHmac('hello', 'secret', 'SHA-256', 'base64')`.
+    #[test]
+    fn generate_sha_256_base64() {
+        assert_eq!(
+            generate("hello", "secret", Algorithm::Sha256, Encoding::Base64),
+            "iKqz7ejTrflNJquQ07r9SiCDBww7zOnAFO4EpEOEfAs="
+        );
+    }
+
+    #[test]
+    fn generate_gives_different_results_for_different_keys() {
+        let (a, b) = (
+            generate("hello", "key1", Algorithm::Sha256, Encoding::Hex),
+            generate("hello", "key2", Algorithm::Sha256, Encoding::Hex),
+        );
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn generate_gives_different_results_for_different_algorithms() {
+        let (a, b) = (
+            generate("hello", "secret", Algorithm::Sha256, Encoding::Hex),
+            generate("hello", "secret", Algorithm::Sha512, Encoding::Hex),
+        );
+        assert_ne!(a, b);
+    }
+
+    /// Each of the six pairs picks its own function, whatever the others do.
+    #[test]
+    fn generate_picks_the_function_of_each_algorithm_and_encoding() {
+        let (m, k) = ("hello", "secret");
+        let want = [
+            (Algorithm::Sha256, Encoding::Hex, hmac_sha256(k, m)),
+            (Algorithm::Sha384, Encoding::Hex, hmac_sha384(k, m)),
+            (Algorithm::Sha512, Encoding::Hex, hmac_sha512(k, m)),
+            (
+                Algorithm::Sha256,
+                Encoding::Base64,
+                hmac_sha256_base64(k, m),
+            ),
+            (
+                Algorithm::Sha384,
+                Encoding::Base64,
+                hmac_sha384_base64(k, m),
+            ),
+            (
+                Algorithm::Sha512,
+                Encoding::Base64,
+                hmac_sha512_base64(k, m),
+            ),
+        ];
+        for (algorithm, encoding, expected) in want {
+            assert_eq!(generate(m, k, algorithm, encoding), expected);
+        }
     }
 }

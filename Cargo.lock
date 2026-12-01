@@ -59,6 +59,7 @@ dependencies = [
  "tool-base64-codec",
  "tool-chmod-calculator",
  "tool-hash-generator",
+ "tool-hmac-generator",
  "tool-json-formatter",
  "tool-text-case-converter",
  "tool-url-encoder-decoder",
@@ -5166,6 +5167,15 @@ name = "tool-hash-generator"
 version = "0.0.0"
 dependencies = [
  "logic-hash",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-hmac-generator"
+version = "0.0.0"
+dependencies = [
+ "logic-hmac",
  "registry",
  "ui",
 ]
