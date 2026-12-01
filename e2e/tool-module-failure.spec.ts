@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
-import { parityToolFilter } from './parity/tools'
+import { parityHasHome, parityToolFilter } from './parity/tools'
 
 /**
  * The URL Parser's module, as each build requests it: React's `lazy()` import
@@ -9,32 +9,65 @@ import { parityToolFilter } from './parity/tools'
  */
 const URL_PARSER_MODULE = /UrlParser/
 
+const CRASH = 'Something went wrong!'
+
+/**
+ * Goes to `path` inside the running app, as a link would, without loading a
+ * new document: both routers follow the history entry on `popstate`. A
+ * document load would start a fresh app, which shows no crash whatever the
+ * router does with one.
+ */
+const navigateInApp = async (page: Page, path: string): Promise<void> => {
+  await page.evaluate((to) => {
+    window.history.pushState(window.history.state, '', to)
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+  }, path)
+}
+
+/** The screen has settled: no crash, and no flying saucer still loading a page. */
+const expectSettled = async (page: Page): Promise<void> => {
+  await expect(page.getByRole('main')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'flying-saucer' })).toHaveCount(0)
+  await expect(page.getByText(CRASH)).toHaveCount(0)
+}
+
 test.describe('URL Parser', () => {
   test('a Tool whose module fails to download shows the failure screen, and leaving it recovers', async ({ page }) => {
     await page.route(URL_PARSER_MODULE, (route) => route.abort())
     await page.goto('/')
+    const firstDocument = await page.evaluate(() => performance.timeOrigin)
 
-    await page.goto('/tools/url-parser')
+    await navigateInApp(page, '/tools/url-parser')
 
-    await expect(page.getByText('Something went wrong!')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
     // Whether the message starts shown differs between the builds; the button toggles either way.
     const shown = await page.getByRole('button', { name: 'Hide Error' }).count()
     await page.getByRole('button', { name: shown > 0 ? 'Hide Error' : 'Show Error' }).click()
     await expect(page.getByRole('button', { name: shown > 0 ? 'Show Error' : 'Hide Error' })).toBeVisible()
 
-    // Back, to the page it was opened from: the app renders again, with no crash on screen.
+    // Back, to the page it was opened from, in the same app: the crash goes.
     await page.goBack()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole('main')).toBeVisible()
-    await expect(page.getByText('Something went wrong!')).toHaveCount(0)
-
-    // Straight to another Tool: the crash does not follow it. A build with no
-    // other Tool ported goes home instead, so only check its screen for a crash.
-    const ported = parityToolFilter()
-    if (!ported || ported.has('hash-generator')) {
-      await page.goto('/tools/hash-generator')
-      await expect(page.getByRole('heading', { level: 1, name: 'Hash Generator' })).toBeVisible()
+    await expectSettled(page)
+    if (parityHasHome()) {
+      await expect(page.getByTestId('dashboard-widget').first()).toBeVisible()
     }
-    await expect(page.getByText('Something went wrong!')).toHaveCount(0)
+
+    // Straight from the crash to another Tool: the crash does not follow it.
+    // The Dioxus build sends a Tool it has not ported home. React has every
+    // Tool, whatever `PARITY_TOOLS` narrows the run to.
+    await navigateInApp(page, '/tools/url-parser')
+    await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
+    await navigateInApp(page, '/tools/hash-generator')
+    const ported = parityToolFilter()
+    if (process.env.PARITY_BUILD !== 'dioxus' || !ported || ported.has('hash-generator')) {
+      await expect(page.getByRole('heading', { level: 1, name: 'Hash Generator' })).toBeVisible()
+    } else {
+      await expect(page).toHaveURL(/\/$/)
+    }
+    await expectSettled(page)
+
+    // All of it happened in the document loaded first.
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(firstDocument)
   })
 })
