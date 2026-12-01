@@ -5,7 +5,7 @@
  * a real parser (jsdom's DOMParser), so a commented-out tag, a look-alike
  * attribute such as `data-href`, or XML a browser would reject can't pass.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -46,6 +46,9 @@ const publicFile = (url: string): string => {
   expect(path, `${JSON.stringify(url)} names a file on the site`).toMatch(/^\/[^/]/)
   return resolve(ROOT, 'public', decodeURIComponent(new URL(path, SITE_ORIGIN).pathname).slice(1))
 }
+
+/** Whether a path is a regular file; a directory such as `/favicon` is not. */
+const isFile = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false
 
 /** The format a file's bytes have, whatever its name says. */
 const fileFormat = (file: string): 'ico' | 'png' | 'svg' | 'unknown' => {
@@ -89,7 +92,7 @@ describe('the head and the files it names', () => {
     for (const icon of icons) {
       const href = icon.getAttribute('href') ?? ''
       const file = publicFile(href)
-      expect(existsSync(file), `${href} is in public/`).toBe(true)
+      expect(isFile(file), `${href} is in public/`).toBe(true)
       const extension = file.split('.').pop() ?? ''
       const format = fileFormat(file)
       expect(format, `${href}'s bytes match its extension`).toBe(extension)
@@ -104,8 +107,8 @@ describe('the head and the files it names', () => {
     // Crawlers need absolute URLs; a root-relative one would still find the file below.
     expect(url, 'og:image is absolute').toMatch(new RegExp(`^${SITE_ORIGIN.replaceAll('.', '\\.')}/`))
     expect(twitterImage, 'twitter:image is absolute').toMatch(new RegExp(`^${SITE_ORIGIN.replaceAll('.', '\\.')}/`))
-    expect(existsSync(publicFile(url)), `${url} is in public/`).toBe(true)
-    expect(existsSync(publicFile(twitterImage)), `${twitterImage} is in public/`).toBe(true)
+    expect(isFile(publicFile(url)), `${url} is in public/`).toBe(true)
+    expect(isFile(publicFile(twitterImage)), `${twitterImage} is in public/`).toBe(true)
 
     const size = pngSize(publicFile(url))
     expect(Number(meta('property', 'og:image:width'))).toBe(size.width)
@@ -147,7 +150,7 @@ describe('the head and the files it names', () => {
       .filter((path) => path.startsWith('/') && path !== '/' && !path.startsWith('/src/'))
     expect(named).toContain('/browserconfig.xml')
     for (const path of new Set(named)) {
-      expect(existsSync(publicFile(path)), `${path} is in public/`).toBe(true)
+      expect(isFile(publicFile(path)), `${path} is in public/`).toBe(true)
     }
   })
 })
