@@ -5,6 +5,8 @@
   "bridge:jsonpath": 9216,
   "bridge:probe": 1024,
   "page:/": 279552,
+  "page:/tools/url-parser": 280576,
+  "wasm:UrlParserEntry": 114688,
   "wasm:chunks": 1024,
   "wasm:main": 256000
 }

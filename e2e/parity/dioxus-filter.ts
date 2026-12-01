@@ -15,4 +15,5 @@ import type { ToolJourneys } from './dioxus-journeys'
  */
 export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   // One line per ported Tool, sorted by key.
+  'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
 }

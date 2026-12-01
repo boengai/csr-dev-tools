@@ -75,13 +75,24 @@ impl LayoutMarker for Custom {
     const LAYOUT: Layout = Layout::Custom;
 }
 
+/// The marker of [`TransformerShell`](crate::shells::transformer)'s view.
+pub struct Transformer;
+
+impl sealed::Sealed for Transformer {}
+
+impl LayoutMarker for Transformer {
+    const LAYOUT: Layout = Layout::Transformer;
+}
+
 mod sealed {
     pub trait Sealed {}
 }
 
+mod lazy;
 mod loader;
 mod names;
 
+pub use lazy::{LazyTool, LoadedLater};
 pub use loader::ToolEntry;
 
 /// What [`tool_entry!`](crate::tool_entry) expands to. Not for Tools to name.

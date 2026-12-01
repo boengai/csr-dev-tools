@@ -6,11 +6,11 @@
 //! an arm in a macro beside it, `entry_view`, which takes the key and gives
 //! the view that loads the Tool's lazy entry: a key is a string, so no macro
 //! can build the Tool crate's path from it. A listed key with no arm does not
-//! compile. The first port adds `entry_view`, since a macro cannot have no
-//! arms.
+//! compile.
 
-use dioxus::prelude::Element;
+use dioxus::prelude::*;
 use registry::ToolKey;
+use ui::entry::LazyTool;
 
 /// Takes the ported Tools' keys, and emits `tool_view`: a ported Tool's view,
 /// or `None` for a Tool still on React alone.
@@ -25,7 +25,17 @@ macro_rules! ported_tools {
     };
 }
 
-ported_tools![];
+/// A ported Tool's view: its Tool entry, loaded when it first renders. One
+/// arm per ported Tool, sorted by key.
+macro_rules! entry_view {
+    ("url-parser") => {
+        rsx! {
+            LazyTool { entry: tool_url_parser::ENTRY.later() }
+        }
+    };
+}
+
+ported_tools!["url-parser"];
 
 #[cfg(test)]
 mod tests {
