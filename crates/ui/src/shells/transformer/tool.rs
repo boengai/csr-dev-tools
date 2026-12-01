@@ -2,6 +2,7 @@
 
 use super::choice::{Choice, DrawControls, choice_controls};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
+use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
 /// `fields` output, [`TransformerTextShellProps`] for a `text` one. `K` is the
@@ -85,6 +86,35 @@ pub(super) struct Tool {
     /// The choice, and how it is drawn. Only a Tool with one holds the
     /// drawing.
     pub(super) controls: Option<Controls>,
+    /// The source button, and how it is drawn. Only a Tool with one holds the
+    /// drawing.
+    pub(super) source_button: Option<SourceControl>,
+}
+
+/// A [`SourceButton`] and the function that draws it.
+#[derive(Clone, Copy)]
+pub(super) struct SourceControl {
+    pub(super) button: SourceButton,
+    pub(super) draw: DrawSourceButton,
+}
+
+impl PartialEq for SourceControl {
+    fn eq(&self, other: &Self) -> bool {
+        self.button == other.button && std::ptr::fn_addr_eq(self.draw, other.draw)
+    }
+}
+
+impl Tool {
+    /// This Tool with a [`SourceButton`] above its status slot.
+    pub(super) fn with_source_button(self, button: SourceButton) -> Self {
+        Self {
+            source_button: Some(SourceControl {
+                button,
+                draw: source_button_control,
+            }),
+            ..self
+        }
+    }
 }
 
 /// A [`Choice`] and the function that draws it.
@@ -116,6 +146,7 @@ impl From<TransformerChoiceShellProps> for Tool {
                 choice: props.choice,
                 draw: choice_controls,
             }),
+            source_button: None,
         }
     }
 }
@@ -133,6 +164,7 @@ impl<K: Kind> From<TransformerProps<K>> for Tool {
             compute: K::compute(props.compute),
             draw: K::DRAW,
             controls: None,
+            source_button: None,
         }
     }
 }
@@ -143,6 +175,7 @@ impl PartialEq for Tool {
         self.compute == other.compute
             && std::ptr::fn_addr_eq(self.draw, other.draw)
             && self.controls == other.controls
+            && self.source_button == other.source_button
             && (&self.title, &self.description, self.trigger_label)
                 == (&other.title, &other.description, other.trigger_label)
             && (&self.source_label, &self.source_placeholder)
