@@ -335,7 +335,7 @@ fn a_tool_with_a_source_button_differs_from_one_without() {
 mod pressing {
     use std::any::Any;
     use std::cell::Cell;
-    use std::sync::{Mutex, PoisonError};
+    use std::sync::PoisonError;
 
     use dioxus::core::{Event, Mutation};
     use dioxus::html::geometry::{ClientPoint, ElementPoint, PagePoint, ScreenPoint};
@@ -348,6 +348,7 @@ mod pressing {
 
     use super::*;
     use crate::frame::presentation::ToolPresentation;
+    use crate::test_support::EVENT_CONVERTER;
 
     thread_local! {
         static GIVEN: Cell<u32> = const { Cell::new(0) };
@@ -446,9 +447,6 @@ mod pressing {
         }
     }
 
-    /// The converter is the process's, and tests run on several threads.
-    static SENDING: Mutex<()> = Mutex::new(());
-
     fn app() -> Element {
         let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
         use_context_provider(|| ToolPresentation::Page { register_reset });
@@ -491,7 +489,9 @@ mod pressing {
         // The shell's buttons are the Tool's own, the trigger's and the
         // frame's. The one the Tool gave is the one that calls `given`; the
         // others only clear or run what is there.
-        let _sending = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
+        let _sending = EVENT_CONVERTER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         set_event_converter(Box::new(Converter));
         let mut texts = Vec::new();
         for id in listeners {

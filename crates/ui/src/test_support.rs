@@ -1,6 +1,7 @@
 //! What the native tests of a component read from a render.
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use dioxus::core::{AttributeValue, Mutation};
 use dioxus::prelude::*;
@@ -25,3 +26,9 @@ pub(crate) fn attributes_of(edits: Vec<Mutation>) -> HashMap<&'static str, Attri
 pub(crate) fn text(value: &str) -> AttributeValue {
     AttributeValue::Text(value.to_owned())
 }
+
+/// Held while a test installs an event converter and sends its event. The
+/// converter is the process's, and tests run on several threads: one test's
+/// converter must not be replaced before its event is handled, and a converter
+/// knows only the events its test sends.
+pub(crate) static EVENT_CONVERTER: Mutex<()> = Mutex::new(());
