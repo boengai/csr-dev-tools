@@ -3,7 +3,9 @@
 //   node crates/logic/url/tests/whatwg/corpus.mjs > crates/logic/url/tests/whatwg/corpus.json
 // `answers` is self-contained, so the same function can be run in a browser to check
 // that Node and the browser agree on every input. On 2026-12-01 Playwright's WebKit agreed on
-// all of them. Chromium differed on 17, where Chrome departs from the standard:
+// all but two: `file:///a/../C|/x` and `file://host/C|/x`, where it keeps `C|` as written once
+// the path is emptied or a host given. Chromium differed on 25, where Chrome departs from the
+// standard:
 // - it accepts `https://exa mple.com` (host `exa%20mple.com`) and escapes `|` in a path;
 // - as the url crate does, it drops a `file:` path's leading empty segments and keeps an opaque
 //   path's last space before `?` or `#` (logic-url corrects both);
@@ -102,6 +104,37 @@ export const INPUTS = [
   'file:',
   'file://C:/x',
   'file:////server/share?a#b',
+  // `..` removes a drive-letter segment except a file: path's lone first one, which the url crate
+  // keeps from `..` in every scheme and place; and file:///C| is written C:.
+  'https://example.com/a/C:/../b',
+  'https://example.com/a/C|/../b',
+  'https://example.com/a/C:/..',
+  'https://example.com/a/C:/.%2E/b',
+  'http://example.com/a\\C:\\..\\b',
+  'sc:/a/C:/../b',
+  'sc:a/C:/../b',
+  'file:///a/C:/../b',
+  'file:////a/C:/../b',
+  'file:///C|/Users',
+  'file:///C|/../..//x',
+  'file:///C:/../x',
+  'file:///C:/..',
+  'file:///a/../C|/x',
+  'file://host/C|/x',
+  'https://example.com/%EE%80%80/../b',
+  'https://example.com/a/%EE%80%80/b',
+  'https://example.com/a/%ee%80%80/../b',
+  'https://example.com/a/%EE%8\t0%80/b',
+  'https://example.com/a/\uE000/b',
+  'https://example.com/a/C:/..?q',
+  'https://example.com/a/C:/.\t./b',
+  'https://example.com/a/../..\u0000',
+  'https://example.com/a/C:/..\u001f ',
+  'https://example.com/a/C:/..#f',
+  'sc:/a/C:\\..\\b',
+  'https://../a/C:/../b',
+  'file:///a|b/x',
+  'file:///ab:/../x',
   // An opaque path's last space before a query or fragment is written %20.
   'sc:abc ?x',
   'sc:abc #x',

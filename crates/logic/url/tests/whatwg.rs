@@ -69,11 +69,3 @@ fn every_url_parses_as_the_browser_parses_it() {
         assert_eq!(parse_url(&input), expected, "{input:?}");
     }
 }
-
-/// Where the `url` crate still departs from the standard and `logic-url`
-/// leaves it: `URL` gives `/C://x`, the drive letter written `C:` though no
-/// `..` pops it. Pinned, so that a crate release that fixes it shows here.
-#[test]
-fn the_crates_one_known_departure_stands() {
-    assert_eq!(parse_url("file:///C|/../..//x").unwrap().pathname, "/C|//x");
-}
