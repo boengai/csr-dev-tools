@@ -40,12 +40,15 @@ pub(super) type Output = Result<Rc<[Field]>, String>;
 
 /// The source the user typed and what it ran to. `Ok` and no rows is the
 /// empty state.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(super) struct Transform {
     source: Signal<String>,
     output: Signal<Output>,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
+    /// The option chosen, `""` for a Tool with no choice. Closing the Tool
+    /// keeps it, as `main` keeps a control.
+    choice: Signal<String>,
     run: Callback<()>,
     /// The Tool's saved source, if it saves one.
     saving: Signal<Option<Rc<dyn SavedSource>>>,
@@ -55,8 +58,13 @@ pub(super) struct Transform {
 
 /// A Tool's pipeline. With `saving`, the source starts as the one saved, and a
 /// source that is not blank runs on the first render, so there is no flash of
-/// the empty state.
-pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str)>) -> Transform {
+/// the empty state. `choice` is the option a Tool with a choice starts on,
+/// `""` for one with none.
+pub(super) fn use_transform(
+    compute: Compute,
+    choice: &'static str,
+    saving: Option<(Open, &'static str)>,
+) -> Transform {
     // Held behind an `Rc`: the hook's value is cloned on every render. The
     // restored text is taken once, to start the signals below, so the Tool
     // does not keep a second copy of the source for as long as it is open.
@@ -89,17 +97,19 @@ pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str
         if trim_js(source).is_empty() {
             Ok(Rc::from([]))
         } else {
-            compute.run(source)
+            compute.run(source, choice)
         }
     };
     let mut output = use_signal(|| output_of(&opened.1.borrow()));
     let source = use_signal(|| opened.1.take());
     let pending = use_signal(|| None);
-    let run = use_callback(move |()| output.set(compute.run(&source.peek())));
+    let choice = use_signal(|| choice.to_owned());
+    let run = use_callback(move |()| output.set(compute.run(&source.peek(), &choice.peek())));
     Transform {
         source,
         output,
         pending,
+        choice,
         run,
         saving: use_signal(|| saving),
         writing: use_signal(|| None),
@@ -113,6 +123,22 @@ impl Transform {
 
     pub(super) fn output(&self) -> Output {
         self.output.cloned()
+    }
+
+    pub(super) fn choice(&self) -> String {
+        self.choice.cloned()
+    }
+
+    /// A choice runs at once, not after the pause a keystroke waits for, and
+    /// takes any run still pending with it. A blank source stays the empty
+    /// state.
+    pub(super) fn choose(&mut self, choice: String) {
+        self.choice.set(choice);
+        if trim_js(&self.source.peek()).is_empty() {
+            return;
+        }
+        self.pending.set(None);
+        self.run.call(());
     }
 
     /// A blank source shows the empty state at once. Any other runs once the
@@ -132,6 +158,13 @@ impl Transform {
             // The host has no timers, so it runs at once.
             Err(_) => run.call(()),
         }
+    }
+
+    /// The source cannot be edited, which is no input error but is why there
+    /// is no output: the status slot says so, whatever the source holds.
+    pub(super) fn fail(&mut self, message: String) {
+        self.pending.set(None);
+        self.output.set(Err(message));
     }
 
     /// The reset the frame runs: the source cleared, and the empty state. The
@@ -186,18 +219,29 @@ mod tests {
         (saving, source)
     }
 
+    /// The option a test's Tool starts on.
+    #[derive(Clone, Copy)]
+    struct StartsOn(&'static str);
+
     /// A `Transform` of `compute`, in a mounted component. With `saves`, it
     /// saves its source in [`STORE`] under [`KEY`].
     fn mount_of(compute: Compute, saves: bool) -> (VirtualDom, Transform) {
+        mount_on(compute, "", saves)
+    }
+
+    /// [`mount_of`] for a Tool that starts on `choice`.
+    fn mount_on(compute: Compute, choice: &'static str, saves: bool) -> (VirtualDom, Transform) {
         let kept = Kept::default();
         let mut vdom = VirtualDom::new(|| {
             let saving = use_context::<bool>().then_some((open_test as Open, KEY));
-            let transform = use_transform(use_context::<Compute>(), saving);
+            let StartsOn(choice) = use_context();
+            let transform = use_transform(use_context::<Compute>(), choice, saving);
             use_context::<Kept>().0.set(Some(transform));
             rsx! {}
         })
         .with_root_context(kept.clone())
         .with_root_context(compute)
+        .with_root_context(StartsOn(choice))
         .with_root_context(saves);
         vdom.rebuild_in_place();
         let transform = kept.0.get().unwrap();
@@ -319,6 +363,25 @@ mod tests {
             assert_eq!(transform.source(), "");
         });
     }
+
+    /// A source that cannot be edited leaves no output, and the next edit that
+    /// can be made runs as it always does.
+    #[test]
+    fn a_failure_stands_in_for_the_output_until_the_next_run() {
+        let (vdom, mut transform) = echo();
+        vdom.in_runtime(|| {
+            transform.input("https://example.com".to_owned());
+            transform.fail("no editor".to_owned());
+            assert_eq!(transform.output().unwrap_err(), "no editor");
+            assert_eq!(transform.source(), "https://example.com");
+            transform.input("https://example.org".to_owned());
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "https://example.org")]
+            );
+        });
+    }
+
     /// A saved source of a `text` Tool is restored and runs as the one row.
     #[test]
     fn a_saved_source_of_a_text_tool_runs_to_its_one_row() {
@@ -409,5 +472,91 @@ mod tests {
         let (vdom, mut transform) = echo();
         vdom.in_runtime(|| transform.input("hello".to_owned()));
         assert!(store.snapshot().is_empty());
+    }
+
+    /// A Tool that names the option it was run with, after its source.
+    fn tagged() -> (VirtualDom, Transform) {
+        mount_on(
+            Compute::Chosen(|source, choice| Ok(format!("{source}:{choice}"))),
+            "b",
+            false,
+        )
+    }
+
+    #[test]
+    fn a_tool_starts_on_its_initial_choice() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            assert_eq!(transform.choice(), "b");
+            transform.input("x".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "x:b");
+        });
+    }
+
+    /// The shell shows the choice's label even with nothing to run.
+    #[test]
+    fn a_choice_with_a_blank_source_changes_only_the_choice() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            transform.choose("c".to_owned());
+            assert_eq!(transform.choice(), "c");
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    #[test]
+    fn a_choice_reruns_the_source_at_once() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            transform.input("x".to_owned());
+            transform.choose("c".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "x:c");
+        });
+    }
+
+    #[test]
+    fn reset_clears_the_source_and_keeps_the_choice() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            transform.input("x".to_owned());
+            transform.choose("c".to_owned());
+            transform.reset();
+            assert_eq!(transform.source(), "");
+            assert!(transform.output().unwrap().is_empty());
+            assert_eq!(transform.choice(), "c");
+        });
+    }
+
+    #[test]
+    fn an_error_for_one_choice_is_not_kept_for_the_next() {
+        let (vdom, mut transform) = mount_on(
+            Compute::Chosen(|_, choice| {
+                if choice == "bad" {
+                    Err("no".to_owned())
+                } else {
+                    Ok(choice.to_owned())
+                }
+            }),
+            "bad",
+            false,
+        );
+        vdom.in_runtime(|| {
+            transform.input("x".to_owned());
+            assert_eq!(transform.output().unwrap_err(), "no");
+            transform.choose("good".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "good");
+        });
+    }
+
+    /// A saved source runs under the option the Tool starts on.
+    #[test]
+    fn a_saved_source_runs_under_the_initial_choice() {
+        saved_in(&[(KEY, r#"{"source":"x"}"#)]);
+        let (vdom, transform) = mount_on(
+            Compute::Chosen(|source, choice| Ok(format!("{source}:{choice}"))),
+            "b",
+            true,
+        );
+        vdom.in_runtime(|| assert_eq!(transform.output().unwrap()[0].value, "x:b"));
     }
 }

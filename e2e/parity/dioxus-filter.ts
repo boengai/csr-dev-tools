@@ -15,6 +15,7 @@ import type { ToolJourneys } from './dioxus-journeys'
  */
 export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   // One line per ported Tool, sorted by key.
+  'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
   'word-counter': { grep: /Word Counter/, testMatch: ['text-tools.spec.ts'] },
 }
