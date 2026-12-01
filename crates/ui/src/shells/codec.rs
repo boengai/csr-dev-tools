@@ -72,7 +72,11 @@ fn CodecShell(props: ShellProps) -> Element {
             on_reset: move |()| codec.reset(),
             div { class: "flex w-full grow flex-col gap-4",
                 if tool.modes.len() > 1 {
-                    ModeButtons { modes: tool.modes, active: codec.mode(), on_switch }
+                    ModeButtons {
+                        modes: tool.modes,
+                        active: codec.mode(),
+                        on_switch,
+                    }
                 }
                 ToolStatus { error }
                 SplitPanel {
@@ -103,7 +107,7 @@ fn ModeButtons(modes: &'static [CodecMode], active: usize, on_switch: Callback<u
     rsx! {
         div { class: "flex items-center gap-2",
             span { class: "text-body-xs text-gray-400", "Mode" }
-            for (place , mode) in modes.iter().enumerate() {
+            for (place, mode) in modes.iter().enumerate() {
                 ToggleButton {
                     key: "{mode.key}",
                     aria_label: format!("{} mode", mode.label),
