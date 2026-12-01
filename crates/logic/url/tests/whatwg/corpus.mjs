@@ -124,6 +124,7 @@ export const INPUTS = [
   'https://example.com/%EE%80%80/../b',
   'https://example.com/a/%EE%80%80/b',
   'https://example.com/a/%ee%80%80/../b',
+  'https://example.com/a/%EE%8\t0%80/b',
   'https://example.com/a/\uE000/b',
   'https://example.com/a/C:/..?q',
   'https://example.com/a/C:/.\t./b',

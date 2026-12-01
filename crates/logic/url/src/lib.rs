@@ -87,9 +87,10 @@ fn pathname(input: &str, url: &Url) -> String {
 }
 
 fn marked_pathname(input: &str, url: &Url) -> Option<String> {
-    // The input's own mark would read as a double dot. The crate keeps an
-    // escape's case as written, so only `%EE%80%80` itself can pass for one.
-    if input.contains(UP) || input.contains(UP_WRITTEN) {
+    // A path that already reads as the mark, however the input wrote it (the
+    // character itself, `%EE%80%80`, or that split by a tab), would read as a
+    // double dot. The crate keeps an escape's case, so `%ee%80%80` cannot.
+    if quirks::pathname(url).contains(UP_WRITTEN) {
         return None;
     }
     let special = matches!(
