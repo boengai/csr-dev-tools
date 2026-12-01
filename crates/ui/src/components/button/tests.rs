@@ -1,26 +1,7 @@
-use std::collections::HashMap;
-
-use dioxus::core::{AttributeValue, Mutation};
+use dioxus::core::AttributeValue;
 
 use super::*;
-
-/// The attributes set on the one button `app` renders. Ones that never vary,
-/// such as its `type`, live in the template and are not listed here.
-fn attributes(app: fn() -> Element) -> HashMap<&'static str, AttributeValue> {
-    VirtualDom::new(app)
-        .rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
-            _ => None,
-        })
-        .collect()
-}
-
-fn text(value: &str) -> AttributeValue {
-    AttributeValue::Text(value.to_owned())
-}
+use crate::test_support::{attributes, text};
 
 #[test]
 fn its_name_its_test_id_and_its_disabled_state_reach_the_button() {

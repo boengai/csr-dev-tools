@@ -7,6 +7,8 @@ pub mod entry;
 pub mod frame;
 pub mod primitives;
 pub mod shells;
+#[cfg(test)]
+mod test_support;
 pub mod text;
 
 use dioxus::prelude::*;

@@ -9,8 +9,10 @@ description = "The UI foundation: primitives, kits, shells and the stylesheet (A
 [dependencies]
 bridges = { path = "../bridges" }
 dioxus = { workspace = true }
+persist = { path = "../persist" }
 platform = { path = "../platform" }
 registry = { path = "../registry" }
+serde = { workspace = true }
 wasm-splitter = { workspace = true }
 
 [lints]

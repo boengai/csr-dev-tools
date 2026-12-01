@@ -12,4 +12,5 @@ pub mod noto_emoji;
 pub(crate) mod split_panel;
 pub(crate) mod text_field;
 pub(crate) mod textarea_field;
+pub mod toggle_button;
 pub(crate) mod tool_status;

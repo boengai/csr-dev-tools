@@ -5535,8 +5535,10 @@ version = "0.0.0"
 dependencies = [
  "bridges",
  "dioxus",
+ "persist",
  "platform",
  "registry",
+ "serde",
  "wasm-splitter",
 ]
 

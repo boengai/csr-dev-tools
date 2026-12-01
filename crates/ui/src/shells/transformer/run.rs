@@ -1,11 +1,14 @@
 //! The Tool computation pipeline as the shell uses it: the source, and the
 //! output it runs to 300 ms after the last keystroke (`docs/ux/README.md` →
-//! "Run timing").
+//! "Run timing"). A Tool that saves its source has it restored on mount and
+//! written 300 ms after the last keystroke.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use platform::events::on_page_hide;
 use platform::timers::Timeout;
 
 use super::kind::Compute;
@@ -13,6 +16,23 @@ use crate::components::field_list::Field;
 use crate::text::trim_js;
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
+
+/// A Tool's saved source, as the pipeline sees it. The shell reaches it only
+/// through a function pointer to its opener, so a Tool that saves nothing
+/// keeps `persist` and `serde_json` out of its module (each Tool's module has
+/// a byte ceiling).
+pub(super) trait SavedSource {
+    /// Takes `source` to be written by the next [`flush`](Self::flush).
+    fn hold(&self, source: String);
+    /// Writes what was held.
+    fn flush(&self);
+}
+
+/// A saved source, and the text it holds.
+pub(super) type Opened = (Rc<dyn SavedSource>, String);
+
+/// Opens the source saved under a key.
+pub(super) type Open = fn(&'static str) -> Opened;
 
 /// What the source ran to. The rows are shared, so reading them, as the shell
 /// does on every keystroke, copies none of them.
@@ -27,11 +47,53 @@ pub(super) struct Transform {
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
     run: Callback<()>,
+    /// The Tool's saved source, if it saves one.
+    saving: Signal<Option<Rc<dyn SavedSource>>>,
+    /// The pending write. Replacing or clearing it cancels it.
+    writing: Signal<Option<Timeout>>,
 }
 
-pub(super) fn use_transform(compute: Compute) -> Transform {
-    let source = use_signal(String::new);
-    let mut output = use_signal(|| Ok(Rc::from([])));
+/// A Tool's pipeline. With `saving`, the source starts as the one saved, and a
+/// source that is not blank runs on the first render, so there is no flash of
+/// the empty state.
+pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str)>) -> Transform {
+    // Held behind an `Rc`: the hook's value is cloned on every render. The
+    // restored text is taken once, to start the signals below, so the Tool
+    // does not keep a second copy of the source for as long as it is open.
+    let opened = use_hook(|| {
+        let (saving, restored) = match saving.map(|(open, key)| open(key)) {
+            Some((saving, restored)) => (Some(saving), restored),
+            None => (None, String::new()),
+        };
+        Rc::new((saving, RefCell::new(restored)))
+    });
+    let saving = opened.0.clone();
+    // The page being left runs no timer, so it flushes the write the timer
+    // would have made. The listener goes with the Tool.
+    use_hook(|| {
+        Rc::new(
+            saving
+                .clone()
+                .and_then(|saving| on_page_hide(move || saving.flush()).ok()),
+        )
+    });
+    use_drop({
+        let saving = saving.clone();
+        move || {
+            if let Some(saving) = saving {
+                saving.flush();
+            }
+        }
+    });
+    let output_of = |source: &str| {
+        if trim_js(source).is_empty() {
+            Ok(Rc::from([]))
+        } else {
+            compute.run(source)
+        }
+    };
+    let mut output = use_signal(|| output_of(&opened.1.borrow()));
+    let source = use_signal(|| opened.1.take());
     let pending = use_signal(|| None);
     let run = use_callback(move |()| output.set(compute.run(&source.peek())));
     Transform {
@@ -39,6 +101,8 @@ pub(super) fn use_transform(compute: Compute) -> Transform {
         output,
         pending,
         run,
+        saving: use_signal(|| saving),
+        writing: use_signal(|| None),
     }
 }
 
@@ -57,6 +121,7 @@ impl Transform {
         let blank = trim_js(&source).is_empty();
         self.source.set(source);
         self.pending.set(None);
+        self.save_later();
         if blank {
             self.output.set(Ok(Rc::from([])));
             return;
@@ -76,9 +141,29 @@ impl Transform {
         self.output.set(Err(message));
     }
 
-    /// The reset the frame runs: the source cleared, and the empty state.
+    /// The reset the frame runs: the source cleared, and the empty state. The
+    /// cleared source is saved at once.
     pub(super) fn reset(&mut self) {
         self.input(String::new());
+        self.writing.set(None);
+        if let Some(saving) = self.saving.peek().as_ref() {
+            saving.flush();
+        }
+    }
+
+    /// Writes the source 300 ms after the last keystroke.
+    fn save_later(&mut self) {
+        let Some(saving) = self.saving.peek().clone() else {
+            return;
+        };
+        self.writing.set(None);
+        saving.hold(self.source.peek().clone());
+        let write = saving.clone();
+        match Timeout::start(DEBOUNCE, move || write.flush()) {
+            Ok(timeout) => self.writing.set(Some(timeout)),
+            // The host has no timers, so it writes at once.
+            Err(_) => saving.flush(),
+        }
     }
 }
 
@@ -87,34 +172,70 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
+    use persist::{MemoryStore, Store};
+
+    use super::super::saved::Saving;
     use super::*;
 
     /// Where the test component leaves its `Transform`.
     #[derive(Clone, Default)]
     struct Kept(Rc<Cell<Option<Transform>>>);
 
-    /// A `Transform` of `compute`, in a mounted component.
-    fn mount(compute: Compute) -> (VirtualDom, Transform) {
+    const KEY: &str = "csr-dev-tools-test";
+
+    thread_local! {
+        /// The store the test's Tool saves in: each test runs on its own thread.
+        static STORE: Rc<MemoryStore> = Rc::default();
+    }
+
+    fn open_test(key: &'static str) -> Opened {
+        let (saving, source) = Saving::open(STORE.with(Rc::clone), key);
+        (saving, source)
+    }
+
+    /// A `Transform` of `compute`, in a mounted component. With `saves`, it
+    /// saves its source in [`STORE`] under [`KEY`].
+    fn mount_of(compute: Compute, saves: bool) -> (VirtualDom, Transform) {
         let kept = Kept::default();
-        let mut vdom = VirtualDom::new_with_props(
-            |compute: Compute| {
-                let transform = use_transform(compute);
-                use_context::<Kept>().0.set(Some(transform));
-                rsx! {}
-            },
-            compute,
-        )
-        .with_root_context(kept.clone());
+        let mut vdom = VirtualDom::new(|| {
+            let saving = use_context::<bool>().then_some((open_test as Open, KEY));
+            let transform = use_transform(use_context::<Compute>(), saving);
+            use_context::<Kept>().0.set(Some(transform));
+            rsx! {}
+        })
+        .with_root_context(kept.clone())
+        .with_root_context(compute)
+        .with_root_context(saves);
         vdom.rebuild_in_place();
         let transform = kept.0.get().unwrap();
         (vdom, transform)
     }
 
     /// A `fields` Tool that echoes its source.
+    fn echo_compute() -> Compute {
+        Compute::Fields(|source| Ok(vec![Field::new("Source", source)]))
+    }
+
+    fn mount_with(saves: bool) -> (VirtualDom, Transform) {
+        mount_of(echo_compute(), saves)
+    }
+
     fn echo() -> (VirtualDom, Transform) {
-        mount(Compute::Fields(|source| {
-            Ok(vec![Field::new("Source", source)])
-        }))
+        mount_with(false)
+    }
+
+    /// A `Transform` of `compute`, in a mounted component.
+    fn mount(compute: Compute) -> (VirtualDom, Transform) {
+        mount_of(compute, false)
+    }
+
+    /// What the test's store holds, before the Tool mounts.
+    fn saved_in(entries: &[(&str, &str)]) -> Rc<MemoryStore> {
+        let store = STORE.with(Rc::clone);
+        for (key, text) in entries {
+            store.set(key, text).unwrap();
+        }
+        store
     }
 
     /// The shell renders on every keystroke, before the run: reading the
@@ -222,5 +343,97 @@ mod tests {
                 [Field::new("Source", "https://example.org")]
             );
         });
+    }
+
+    /// A saved source of a `text` Tool is restored and runs as the one row.
+    #[test]
+    fn a_saved_source_of_a_text_tool_runs_to_its_one_row() {
+        saved_in(&[(KEY, r#"{"source":"abc"}"#)]);
+        let (vdom, transform) = mount_of(Compute::Text(|source| Ok(source.to_uppercase())), true);
+        vdom.in_runtime(|| {
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("", "ABC")]
+            );
+        });
+    }
+
+    /// `useToolFields` seeds from storage once, and a restored source that is
+    /// not blank runs on mount.
+    #[test]
+    fn a_saved_source_is_restored_and_runs_on_the_first_render() {
+        let store = saved_in(&[(KEY, r#"{"source":"hello world"}"#)]);
+        let (vdom, transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            assert_eq!(transform.source(), "hello world");
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "hello world")]
+            );
+        });
+        // Reading never writes.
+        assert_eq!(store.snapshot()[KEY], r#"{"source":"hello world"}"#);
+    }
+
+    #[test]
+    fn nothing_saved_starts_empty_and_a_blank_saved_source_shows_the_empty_state() {
+        for entries in [&[][..], &[(KEY, r#"{"source":"  "}"#)], &[(KEY, "[1,")]] {
+            saved_in(entries);
+            let (vdom, transform) = mount_with(true);
+            vdom.in_runtime(|| {
+                assert!(transform.output().unwrap().is_empty(), "{entries:?}");
+            });
+        }
+    }
+
+    /// The host has no timers, so each keystroke writes at once; the field
+    /// the shell does not name stays, as ADR-0032 §1 asks.
+    #[test]
+    fn typing_saves_the_source_and_keeps_fields_the_shell_does_not_name() {
+        let store = saved_in(&[(KEY, r#"{"source":"a","other":[1]}"#)]);
+        let (vdom, mut transform) = mount_with(true);
+        vdom.in_runtime(|| transform.input("hello\nworld".to_owned()));
+        assert_eq!(
+            store.snapshot()[KEY],
+            r#"{"source":"hello\nworld","other":[1]}"#
+        );
+    }
+
+    #[test]
+    fn reset_saves_the_cleared_source() {
+        let store = saved_in(&[(KEY, r#"{"source":"a"}"#)]);
+        let (vdom, mut transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            transform.reset();
+            assert_eq!(transform.source(), "");
+            assert!(transform.output().unwrap().is_empty());
+        });
+        assert_eq!(store.snapshot()[KEY], r#"{"source":""}"#);
+    }
+
+    /// A write the timer has not made yet is made when the Tool closes: the
+    /// host has no timers, so the source is held by hand.
+    #[test]
+    fn closing_the_tool_writes_the_source_the_timer_had_not() {
+        let store = saved_in(&[]);
+        let (vdom, transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            let saving = transform.saving.peek().clone().unwrap();
+            saving.hold("typed just before closing".to_owned());
+        });
+        assert!(store.snapshot().is_empty(), "held, not written");
+        drop(vdom);
+        assert_eq!(
+            store.snapshot()[KEY],
+            r#"{"source":"typed just before closing"}"#
+        );
+    }
+
+    #[test]
+    fn a_tool_with_no_key_saves_nothing() {
+        let store = saved_in(&[]);
+        let (vdom, mut transform) = echo();
+        vdom.in_runtime(|| transform.input("hello".to_owned()));
+        assert!(store.snapshot().is_empty());
     }
 }
