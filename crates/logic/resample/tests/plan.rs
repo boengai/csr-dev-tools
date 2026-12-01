@@ -516,6 +516,29 @@ mod spec {
         }
 
         #[test]
+        fn reads_4096_pixels_in_one_tile_and_4097_in_two() {
+            for (width, tiles) in [(4096, 1), (4097, 2)] {
+                let mut asked = 0;
+
+                let read = read_image_pixels(size(width, 1), |t| {
+                    asked += 1;
+                    Ok::<_, &str>(read_tile(t, false))
+                })
+                .unwrap();
+
+                assert_eq!(asked, tiles, "{width}");
+                assert_eq!(read.rgba().len(), width as usize * 4, "{width}");
+            }
+            let mut asked = 0;
+            read_image_pixels(size(1, 4097), |t| {
+                asked += 1;
+                Ok::<_, &str>(read_tile(t, false))
+            })
+            .unwrap();
+            assert_eq!(asked, 2);
+        }
+
+        #[test]
         fn cannot_read_an_empty_image() {
             let error = read_image_pixels(size(0, 4), |_| Ok::<_, &str>(Vec::new())).unwrap_err();
 

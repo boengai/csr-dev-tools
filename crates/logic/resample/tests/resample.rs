@@ -365,6 +365,18 @@ mod spec {
     }
 
     #[test]
+    fn refuses_a_source_with_no_pixels_whatever_the_box() {
+        let flat = RgbaPixels::new(0, 8, Vec::new()).unwrap();
+        let thin = RgbaPixels::new(8, 0, Vec::new()).unwrap();
+        let sliver = rect(0.0, 0.0, 1e-7, 1e-7);
+
+        for source in [flat, thin] {
+            let result = resample_rgba(&source, sliver, 1, 1, ResampleOptions::default());
+            assert_eq!(result, Err(ResampleError::InvalidBox));
+        }
+    }
+
+    #[test]
     fn refuses_an_empty_identity_resize() {
         let empty = RgbaPixels::new(0, 5, Vec::new()).unwrap();
         let whole = rect(0.0, 0.0, 0.0, 5.0);

@@ -135,18 +135,20 @@ pub struct Tile {
     pub height: u32,
 }
 
+/// The tiles of [`plan_read_tiles`], one at a time, so that reading a huge image holds none.
+pub(crate) fn tiles(natural: Size) -> impl Iterator<Item = Tile> {
+    let step = TILE_SIDE as usize;
+    (0..natural.height).step_by(step).flat_map(move |y| {
+        (0..natural.width).step_by(step).map(move |x| Tile {
+            x,
+            y,
+            width: TILE_SIDE.min(natural.width - x),
+            height: TILE_SIDE.min(natural.height - y),
+        })
+    })
+}
+
 /// Tiles (row-major, at most 4096 square) that cover an image of size `natural` exactly once.
 pub fn plan_read_tiles(natural: Size) -> Vec<Tile> {
-    let mut tiles = Vec::new();
-    for y in (0..natural.height).step_by(TILE_SIDE as usize) {
-        for x in (0..natural.width).step_by(TILE_SIDE as usize) {
-            tiles.push(Tile {
-                x,
-                y,
-                width: TILE_SIDE.min(natural.width - x),
-                height: TILE_SIDE.min(natural.height - y),
-            });
-        }
-    }
-    tiles
+    tiles(natural).collect()
 }

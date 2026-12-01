@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::num::{TooLarge, filled};
 use crate::pixels::{PreparedPixels, RgbaPixels, Size, byte_len};
-use crate::plan::{Tile, plan_read_tiles};
+use crate::plan::{TILE_SIDE, Tile, tiles};
 use crate::resample::prepare;
 
 /// Why an image could not be read.
@@ -54,7 +54,6 @@ pub fn read_image_pixels<E>(
     }
     // Before any tile is read or copied.
     let len = byte_len(natural.width, natural.height).ok_or(ReadError::TooLarge)?;
-    let tiles = plan_read_tiles(natural);
     let width = natural.width as usize;
     let mut read = |tile: Tile| {
         let rgba = read_tile(tile).map_err(ReadError::Tile)?;
@@ -66,11 +65,16 @@ pub fn read_image_pixels<E>(
         }
     };
 
-    let rgba = if let [only] = tiles.as_slice() {
-        read(*only)?
+    let rgba = if natural.width <= TILE_SIDE && natural.height <= TILE_SIDE {
+        read(Tile {
+            x: 0,
+            y: 0,
+            width: natural.width,
+            height: natural.height,
+        })?
     } else {
         let mut rgba = filled(len, 0_u8).map_err(|TooLarge| ReadError::TooLarge)?;
-        for tile in tiles {
+        for tile in tiles(natural) {
             let pixels = read(tile)?;
             let row_bytes = tile.width as usize * 4;
             for (row, source) in pixels.chunks_exact(row_bytes).enumerate() {

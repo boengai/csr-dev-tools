@@ -167,6 +167,10 @@ fn validate(
     reducing_gap: Option<f64>,
 ) -> Result<(), ResampleError> {
     check_size(width, height)?;
+    // A source with no pixels has no box to lie within.
+    if source.width() == 0 || source.height() == 0 {
+        return Err(ResampleError::InvalidBox);
+    }
     if let Some(gap) = reducing_gap
         && !matches!(
             gap.partial_cmp(&1.0),
