@@ -240,6 +240,10 @@ fn is_compressed(doc: &Document, number: u32) -> bool {
 /// blank as a success. No encryptor writes it: an empty stream is the IV and a
 /// block of padding, 32 bytes. Decryption leaves no trace of the length, so
 /// this reads it from the file, for each stream that came out empty.
+///
+/// When the data can't be found in the file, the stream counts as cut: it came
+/// out empty and its length is unknown, and refusing a file is the safe side of
+/// merging a blank page.
 fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
     if doc.encryption_state.is_none() {
         return false;
@@ -258,32 +262,138 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
             return false;
         };
         let Some(raw) = bytes.get(header + *offset as usize..) else {
-            return false;
+            return true;
         };
-        // The bytes between `stream` and `endstream`: the data and the line
-        // ending before the keyword, which is at most two bytes.
-        let Some(data) = raw_stream_data(raw) else {
-            return false;
-        };
-        (IV_LENGTH..=IV_LENGTH + 2).contains(&data)
+        raw_stream_data(raw, declared_length(doc, stream)).map_or(true, |data| data == IV_LENGTH)
     })
 }
 
 const IV_LENGTH: usize = 16;
 
-/// How many bytes lie between an object's `stream` keyword and its
-/// `endstream`, counting the line ending that precedes the latter.
-fn raw_stream_data(object: &[u8]) -> Option<usize> {
-    let end = find(object, b"endobj").unwrap_or(object.len());
-    let object = &object[..end];
-    let keyword = find(object, b"stream")?;
-    let after = &object[keyword + b"stream".len()..];
-    let start = match after {
-        [b'\r', b'\n', ..] => 2,
-        [b'\n', ..] | [b'\r', ..] => 1,
-        _ => return None,
-    };
-    Some(find(&after[start..], b"endstream")?)
+/// The stream's `/Length`, direct or through a reference. lopdf keeps the
+/// dictionary as written when it decrypts the content.
+fn declared_length(doc: &Document, stream: &Stream) -> Option<usize> {
+    let length = stream.dict.get(b"Length").ok()?;
+    let (_, length) = doc.dereference(length).ok()?;
+    usize::try_from(length.as_i64().ok()?).ok()
+}
+
+/// How many bytes of data an object holds between its `stream` keyword and its
+/// `endstream`, not counting the line ending that may precede the latter.
+/// `declared` is the dictionary's `/Length`. lopdf takes that many bytes when
+/// `endstream` follows them, and otherwise searches for it, as this does.
+/// `None` when the object has no `stream` keyword followed by a line ending.
+fn raw_stream_data(object: &[u8], declared: Option<usize>) -> Option<usize> {
+    let start = stream_data_start(object)?;
+    let data = &object[start..];
+    if let Some(length) = declared
+        && let Some(after) = data.get(length..)
+        && after.strip_prefix(eol(after)).is_some_and(|rest| rest.starts_with(b"endstream"))
+    {
+        return Some(length);
+    }
+    let end = find(data, b"endstream")?;
+    // The line ending belongs to the keyword and not to the data, but a data
+    // length of exactly an IV is taken as it stands: a ciphertext may end in one.
+    Some(if end == IV_LENGTH {
+        end
+    } else {
+        end - eol_before(&data[..end])
+    })
+}
+
+/// The line ending (`\r\n`, `\n` or `\r`) that starts `bytes`, as a prefix.
+fn eol(bytes: &[u8]) -> &[u8] {
+    if bytes.starts_with(b"\r\n") {
+        b"\r\n"
+    } else if bytes.starts_with(b"\n") || bytes.starts_with(b"\r") {
+        &bytes[..1]
+    } else {
+        b""
+    }
+}
+
+/// How many bytes of line ending end `bytes`.
+fn eol_before(bytes: &[u8]) -> usize {
+    if bytes.ends_with(b"\r\n") {
+        2
+    } else if bytes.ends_with(b"\n") || bytes.ends_with(b"\r") {
+        1
+    } else {
+        0
+    }
+}
+
+fn is_pdf_space(byte: u8) -> bool {
+    b" \t\r\n\0\x0C".contains(&byte)
+}
+
+fn is_pdf_delimiter(byte: u8) -> bool {
+    b"()<>[]{}/%".contains(&byte)
+}
+
+/// Where the data of the stream an indirect object holds starts: after the
+/// `stream` keyword, its trailing spaces and its line ending, as lopdf reads
+/// them. The keyword is found as a token, so a `stream` in a comment, a name or
+/// a string does not count. `None` when `endobj` comes first, or no line ending
+/// follows the keyword.
+fn stream_data_start(object: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        match *object.get(at)? {
+            byte if is_pdf_space(byte) => at += 1,
+            b'%' => {
+                at += object[at..]
+                    .iter()
+                    .take_while(|byte| !b"\r\n".contains(byte))
+                    .count();
+            }
+            b'(' => {
+                let mut depth = 0;
+                loop {
+                    match *object.get(at)? {
+                        b'\\' => at += 1,
+                        b'(' => depth += 1,
+                        b')' => depth -= 1,
+                        _ => {}
+                    }
+                    at += 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+            }
+            // A name, which `/stream` is one of: its characters go with it.
+            b'/' => {
+                at += 1;
+                at += object[at..]
+                    .iter()
+                    .take_while(|&&byte| !is_pdf_space(byte) && !is_pdf_delimiter(byte))
+                    .count();
+            }
+            byte if is_pdf_delimiter(byte) || byte == b'}' => at += 1,
+            _ => {
+                let token = object[at..]
+                    .iter()
+                    .take_while(|&&byte| !is_pdf_space(byte) && !is_pdf_delimiter(byte))
+                    .count();
+                let word = &object[at..at + token];
+                at += token;
+                if word == b"endobj" {
+                    return None;
+                }
+                if word == b"stream" {
+                    let rest = &object[at..];
+                    let spaces = rest
+                        .iter()
+                        .take_while(|&&byte| byte == b' ' || byte == b'\t')
+                        .count();
+                    let line_ending = eol(&rest[spaces..]).len();
+                    return (line_ending > 0).then_some(at + spaces + line_ending);
+                }
+            }
+        }
+    }
 }
 
 /// Whether lopdf decrypted an embedded file with another method than `/EFF`
@@ -1140,21 +1250,127 @@ mod tests {
         }
     }
 
-    #[test]
-    fn measures_a_streams_data_with_its_line_ending() {
-        let sixteen = b"1 0 obj\n<< /Length 16 >>\nstream\n0123456789abcdef\nendstream\nendobj";
-        assert_eq!(raw_stream_data(sixteen), Some(17));
-        let crlf = b"1 0 obj << >> stream\r\n0123456789abcdef\r\nendstream endobj";
-        assert_eq!(raw_stream_data(crlf), Some(18));
-        // An empty stream written as an IV and a padding block is two blocks.
-        let empty_stream = format!("1 0 obj << >> stream\n{}\nendstream endobj", "x".repeat(32));
-        assert_eq!(raw_stream_data(empty_stream.as_bytes()), Some(33));
-        assert_eq!(raw_stream_data(b"1 0 obj << >> endobj"), None);
-    }
-
     /// Where `needle` first ends in `haystack`, from `from` on.
     fn end_of(haystack: &[u8], from: usize, needle: &[u8]) -> usize {
         from + find(&haystack[from..], needle).unwrap() + needle.len()
+    }
+
+    /// `aes-128-iv-only.pdf` with its update's object 6 (page 1's content)
+    /// written as `object`: the text between `6 0 obj` and `endobj`. The update
+    /// is rebuilt after the file's first revision, so its offsets stay right.
+    fn with_page_one_written_as(object: &[u8]) -> Vec<u8> {
+        let first_revision = end_of(AES_128_IV_ONLY, 0, b"%%EOF\n");
+        let mut out = AES_128_IV_ONLY[..first_revision].to_vec();
+        out.push(b'\n');
+        let offset = out.len();
+        out.extend_from_slice(b"6 0 obj\n");
+        out.extend_from_slice(object);
+        out.extend_from_slice(b"endobj\n");
+        let xref = out.len();
+        out.extend_from_slice(
+            format!(
+                "xref\n6 1\n{offset:010} 00000 n \ntrailer << /Info 2 0 R /Root 1 0 R \
+                 /ID [<58f8f2455fbf4c022b21af517c82837f><58f8f2455fbf4c022b21af517c82837f>] \
+                 /Encrypt 9 0 R /Size 10 /Prev 2072 >>\nstartxref\n{xref}\n%%EOF\n"
+            )
+            .as_bytes(),
+        );
+        out
+    }
+
+    /// Sixteen bytes standing in for an IV: lopdf reads that and no data.
+    const IV: &[u8; 16] = b"0123456789abcdef";
+
+    fn iv_only_object(dictionary_and_keyword: &str, line_ending: &str) -> Vec<u8> {
+        [
+            dictionary_and_keyword.as_bytes(),
+            IV,
+            line_ending.as_bytes(),
+            b"endstream\n",
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn reports_an_iv_only_stream_whatever_the_dictionary_says() {
+        // The first `stream` in the object is not the keyword in these: a
+        // comment, a name, a string. And lopdf allows spaces after the keyword.
+        for dictionary_and_keyword in [
+            "<< /Length 16 % the stream\n/Filter /FlateDecode >>\nstream\n",
+            "<< /Length 16 /Note /mystream /Filter /FlateDecode >>\nstream\n",
+            "<< /Length 16 /Note (a\nstream\n) /Filter /FlateDecode >>\nstream\n",
+            "<< /Length 16 /Filter /FlateDecode >>\nstream  \n",
+            "<< /Length 16 /Filter /FlateDecode >>\r\nstream \t\r\n",
+        ] {
+            let bytes = with_page_one_written_as(&iv_only_object(dictionary_and_keyword, "\n"));
+            let doc = Document::load_mem(&bytes).unwrap();
+            assert!(
+                page_one_content(&bytes).trim().is_empty(),
+                "{dictionary_and_keyword:?} is not read as empty"
+            );
+            assert!(
+                has_stream_cut_to_its_iv(&bytes, &doc),
+                "{dictionary_and_keyword:?} is not reported"
+            );
+            assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+        }
+    }
+
+    #[test]
+    fn reports_an_iv_only_stream_with_any_line_ending_or_none() {
+        for line_ending in ["", "\n", "\r", "\r\n"] {
+            let bytes = with_page_one_written_as(&iv_only_object(
+                "<< /Length 16 /Filter /FlateDecode >>\nstream\n",
+                line_ending,
+            ));
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::DecryptionFailed),
+                "{line_ending:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_an_iv_only_stream_with_no_length() {
+        let bytes = with_page_one_written_as(&iv_only_object(
+            "<< /Filter /FlateDecode >>\nstream\n",
+            "\n",
+        ));
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn passes_a_clear_empty_stream_whose_dictionary_has_a_comment() {
+        // An empty `/Crypt /Identity` stream, which lopdf leaves as written.
+        // The comment holds a `stream`, and the dictionary bytes after it come
+        // to 16 with the keyword: not an IV, and no data at all.
+        let object = b"<< /Filter /Crypt /DecodeParms << /Name /Identity >> /Length 0 % stream\n\
+                       /P /Q >>\nstream\nendstream\n";
+        let bytes = with_page_one_written_as(object);
+        let doc = Document::load_mem(&bytes).unwrap();
+        assert!(!has_stream_cut_to_its_iv(&bytes, &doc));
+        assert!(decrypt(&bytes).is_ok());
+    }
+
+    #[test]
+    fn measures_a_streams_data_from_its_keyword() {
+        let sixteen = b"1 0 obj\n<< /Length 16 >>\nstream\n0123456789abcdef\nendstream\nendobj";
+        assert_eq!(raw_stream_data(sixteen, Some(16)), Some(16));
+        // Without a usable `/Length`, the line ending before `endstream` goes.
+        assert_eq!(raw_stream_data(sixteen, None), Some(16));
+        assert_eq!(raw_stream_data(sixteen, Some(5)), Some(16));
+        let crlf = b"1 0 obj << >> stream\r\n0123456789abcdef\r\nendstream endobj";
+        assert_eq!(raw_stream_data(crlf, None), Some(16));
+        // An empty stream written as an IV and a padding block is two blocks.
+        let empty_stream = format!("1 0 obj << >> stream\n{}\nendstream endobj", "x".repeat(32));
+        assert_eq!(raw_stream_data(empty_stream.as_bytes(), None), Some(32));
+        assert_eq!(raw_stream_data(b"1 0 obj << >> endobj", None), None);
+        // The keyword is a token: not in a comment, a name or a string.
+        let tricky = b"1 0 obj << /A /stream /B (stream\\) stream) % stream\n>>\nstream\n\nendstream endobj";
+        assert_eq!(raw_stream_data(tricky, Some(0)), Some(0));
+        // No end of line after the keyword: lopdf reads no stream.
+        assert_eq!(raw_stream_data(b"1 0 obj << >> stream 0123 endstream endobj", None), None);
     }
 
     #[test]
