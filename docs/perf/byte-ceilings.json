@@ -14,7 +14,7 @@
   "page:/tools/word-counter": 286720,
   "wasm:HashGeneratorEntry": 61440,
   "wasm:JsonFormatterEntry": 93184,
-  "wasm:TextCaseConverterEntry": 90112,
+  "wasm:TextCaseConverterEntry": 92160,
   "wasm:UrlEncoderDecoderEntry": 91136,
   "wasm:UrlParserEntry": 119808,
   "wasm:UserAgentParserEntry": 84480,
