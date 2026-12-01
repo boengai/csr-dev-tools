@@ -7,8 +7,9 @@ use logic_zip::{ZipError, ZipTime};
 /// `(millis, (year, month, day), (hour, minute, second))`; the second is even.
 type Instant = (i64, (u16, u8, u8), (u8, u8, u8));
 
-const INSTANTS: [Instant; 10] = [
+const INSTANTS: [Instant; 11] = [
     (315_532_800_000, (1980, 1, 1), (0, 0, 0)),
+    (320_673_600_000, (1980, 2, 29), (12, 0, 0)),
     (946_684_799_000, (1999, 12, 31), (23, 59, 58)),
     (951_868_798_000, (2000, 2, 29), (23, 59, 58)),
     (1_709_193_600_000, (2024, 2, 29), (8, 0, 0)),
