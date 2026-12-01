@@ -49,10 +49,13 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 11] = [
+pub const STORAGE_KEYS: [StorageKey; 14] = [
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
+    StorageKey::HTML_ENTITY_MODE,
+    StorageKey::HTML_ENTITY_ENCODE_SOURCE,
+    StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::JSON_FORMATTER,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::TEXT_CASE_CONVERTER,

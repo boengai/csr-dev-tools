@@ -98,7 +98,13 @@ pub fn decode(input: &str) -> Result<String, EmptyInput> {
     let named = NAMED
         .iter()
         .fold(input.to_owned(), |text, &(char, entity)| {
-            text.replace(entity, char.encode_utf8(&mut [0; 4]))
+            // Most texts hold few of the names: a copy for each would cost
+            // the whole text 21 times.
+            if text.contains(entity) {
+                text.replace(entity, char.encode_utf8(&mut [0; 4]))
+            } else {
+                text
+            }
         });
     let units: Vec<u16> = named.encode_utf16().collect();
     let decimal = replace_numbers(&units, DECIMAL, u8::is_ascii_digit, decimal_unit);
@@ -177,23 +183,23 @@ fn hex_unit(digits: &str) -> u16 {
     let mut mantissa = top
         .iter()
         .fold(0_u64, |number, &bit| number * 2 + u64::from(bit));
-    // What is left is the bits the double cannot hold: the first of them
-    // says whether the mantissa is rounded up, unless it is a tie.
-    let rest: Vec<bool> = bits.collect();
+    // What is left is the bits the double cannot hold. From 16 of them up the
+    // number has no low bits, and from 2^1024 up it is infinity, which is 0
+    // as well, so no more than 16 are looked at.
+    let rest: Vec<bool> = bits.take(16).collect();
+    if rest.len() == 16 {
+        return 0;
+    }
+    // The first of them says whether the mantissa is rounded up, unless it is
+    // a tie, which goes to the even one.
     if rest.first() == Some(&true) && (rest[1..].contains(&true) || mantissa % 2 == 1) {
         mantissa += 1;
-    }
-    // The number is `mantissa * 2^shift`: from 2^16 up, a double has no low
-    // bits, and from 2^1024 up it is infinity, which is 0 as well.
-    let shift = rest.len();
-    if shift >= 16 {
-        return 0;
     }
     #[expect(
         clippy::cast_possible_truncation,
         reason = "the low 16 bits are what is wanted"
     )]
-    let unit = (mantissa << shift) as u16;
+    let unit = (mantissa << rest.len()) as u16;
     unit
 }
 
