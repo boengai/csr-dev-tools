@@ -70,10 +70,18 @@ test.describe('Checkbox keyboard and focus journey: Chmod Calculator', () => {
       await page.keyboard.press('Tab')
       await expect(box(page, name), `Tab: ${name}`).toBeFocused()
     }
+    // The grid is no trap: Tab leaves the last box, and Shift+Tab comes back to it.
+    const last = GRID[GRID.length - 1] ?? ''
+    await page.keyboard.press('Tab')
+    await expect(box(page, last), 'Tab leaves the last box').not.toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(box(page, last), 'Shift+Tab comes back to the last box').toBeFocused()
     for (const name of GRID.slice(0, -1).reverse()) {
       await page.keyboard.press('Shift+Tab')
       await expect(box(page, name), `Shift+Tab: ${name}`).toBeFocused()
     }
+    await page.keyboard.press('Shift+Tab')
+    await expect(symbolic(page), 'Shift+Tab leaves the first box for the symbolic box').toBeFocused()
   })
 
   test('Space checks and unchecks it, focus stays, and what follows the grid follows it', async ({ page }) => {
@@ -162,6 +170,11 @@ test.describe('Checkbox keyboard and focus journey: YAML Formatter', () => {
     await expect(sortKeys(page)).toBeChecked()
     await press(page, 'Sort Keys', 'Space')
     await expect(sortKeys(page)).not.toBeChecked()
+    // It is no trap: Shift+Tab leaves it for Indent, and Tab comes back to it.
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('combobox', { name: 'Indent' }), 'Shift+Tab leaves it for Indent').toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(sortKeys(page), 'Tab comes back to it').toBeFocused()
   })
 
   test('clicking the label text checks it too', async ({ page }) => {
