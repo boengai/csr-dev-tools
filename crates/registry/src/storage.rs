@@ -15,6 +15,12 @@ impl StorageKey {
     pub const BASE64_ENCODE_SOURCE: Self = Self("csr-dev-tools-base64-encode-source");
     /// Base64 Codec's source in Decode mode (a string).
     pub const BASE64_DECODE_SOURCE: Self = Self("csr-dev-tools-base64-decode-source");
+    /// HTML Entity Converter's open mode (`"encode"` or `"decode"`).
+    pub const HTML_ENTITY_MODE: Self = Self("csr-dev-tools-html-entity-mode");
+    /// HTML Entity Converter's source in Encode mode (a string).
+    pub const HTML_ENTITY_ENCODE_SOURCE: Self = Self("csr-dev-tools-html-entity-encode-source");
+    /// HTML Entity Converter's source in Decode mode (a string).
+    pub const HTML_ENTITY_DECODE_SOURCE: Self = Self("csr-dev-tools-html-entity-decode-source");
     pub fn as_str(self) -> &'static str {
         self.0
     }
