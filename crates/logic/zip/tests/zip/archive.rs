@@ -222,6 +222,10 @@ fn a_path_that_cannot_be_a_zip_path_is_refused() {
         "../a.txt",
         "a/../b.txt",
         "a/..",
+        "a\\",
+        "a\\b.txt",
+        "a/b\\",
+        "\\",
     ] {
         assert_eq!(
             zip_store(&[("ok.txt", b"".as_slice()), (path, b"")], noon()),
@@ -289,4 +293,17 @@ fn errors_say_what_is_wrong() {
         ZipError::Write("disk full".to_owned()).to_string(),
         "Could not write the ZIP archive: disk full"
     );
+}
+
+#[test]
+fn past_65535_entries_the_archive_is_zip64_and_the_crates_reader_opens_all_of_them() {
+    let entries: Vec<(String, [u8; 0])> = (0..65_536).map(|i| (format!("f{i}"), [])).collect();
+    let zip = zip_store(&entries, noon()).unwrap();
+    assert!(
+        reader::read(&zip).is_err(),
+        "the plain layout cannot count 65,536 entries"
+    );
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
+    assert_eq!(archive.len(), 65_536);
+    assert_eq!(archive.by_index(65_535).unwrap().name().unwrap(), "f65535");
 }

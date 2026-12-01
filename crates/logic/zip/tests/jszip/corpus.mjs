@@ -54,7 +54,7 @@ export const CASES = [
   },
   { name: 'names with spaces and dots', millis: NOON, entries: [['my photo.final.png', text('p')], ['.hidden', text('h')]] },
   { name: 'the first moment of 1980', millis: Date.UTC(1980, 0, 1, 0, 0, 0), entries: [['a.txt', text('a')]] },
-  { name: 'the last even second of 2107', millis: Date.UTC(2107, 11, 31, 23, 58, 58), entries: [['a.txt', text('a')]] },
+  { name: 'the last second a DOS time holds, in 2107', millis: Date.UTC(2107, 11, 31, 23, 59, 58), entries: [['a.txt', text('a')]] },
   { name: 'an odd second', millis: Date.UTC(2026, 11, 2, 12, 34, 57), entries: [['a.txt', text('a')]] },
   { name: 'the last second of a day', millis: Date.UTC(2026, 5, 30, 23, 59, 59, 999), entries: [['a.txt', text('a')]] },
   { name: 'a leap day', millis: Date.UTC(2024, 1, 29, 8, 0, 0), entries: [['a.txt', text('a')]] },

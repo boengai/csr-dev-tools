@@ -7,7 +7,7 @@ use logic_zip::{ZipError, ZipTime};
 /// `(millis, (year, month, day), (hour, minute, second))`; the second is even.
 type Instant = (i64, (u16, u8, u8), (u8, u8, u8));
 
-const INSTANTS: [Instant; 11] = [
+const INSTANTS: [Instant; 12] = [
     (315_532_800_000, (1980, 1, 1), (0, 0, 0)),
     (320_673_600_000, (1980, 2, 29), (12, 0, 0)),
     (946_684_799_000, (1999, 12, 31), (23, 59, 58)),
@@ -18,6 +18,7 @@ const INSTANTS: [Instant; 11] = [
     (2_147_483_648_000, (2038, 1, 19), (3, 14, 8)),
     (4_107_542_400_000, (2100, 3, 1), (0, 0, 0)),
     (4_354_819_138_000, (2107, 12, 31), (23, 58, 58)),
+    (4_354_819_198_000, (2107, 12, 31), (23, 59, 58)),
     (4_354_819_199_999, (2107, 12, 31), (23, 59, 58)),
 ];
 
@@ -76,7 +77,7 @@ fn the_time_of_day_rolls_at_each_unit() {
 #[test]
 fn a_time_outside_1980_to_2107_is_held_to_the_nearest_end() {
     let first = ZipTime::new(1980, 1, 1, 0, 0, 0).unwrap();
-    let last = ZipTime::new(2107, 12, 31, 23, 58, 58).unwrap();
+    let last = ZipTime::new(2107, 12, 31, 23, 59, 58).unwrap();
     assert_eq!(
         ZipTime::from_unix_millis(315_532_799_999),
         first,

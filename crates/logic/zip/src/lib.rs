@@ -10,7 +10,10 @@
 //!   before the first file inside it, shallowest first, and only once.
 //! - **Store mode.** Every entry, folders too, is method 0: no compression.
 //!   The sizes and the CRC-32 are in the local header, never in a data
-//!   descriptor, and there is no ZIP64 record.
+//!   descriptor. The `zip` crate writes ZIP64 records when the archive needs
+//!   them, which is past 65,535 entries (folders count) or 4 GiB. A reader that
+//!   knows ZIP64 opens it, which jszip's output at that size is not: it wraps
+//!   the entry count. wasm32 cannot hold 4 GiB, so only the count can be reached.
 //! - **Time.** jszip stamps each entry with `new Date()` and writes its UTC
 //!   fields (not local time) as a DOS date and time: 2-second steps, with an odd
 //!   second rounded down. Nothing here reads a clock, because
@@ -44,9 +47,10 @@ pub enum ZipError {
     /// The date or time is not one a ZIP archive can hold: before 1980,
     /// after 2107, or not on the calendar.
     InvalidTime,
-    /// A path that is empty, or has an empty, `.` or `..` part, as in `/a`,
-    /// `a//b`, `a/` or `a/../b`. A folder is not given: it comes from the
-    /// files inside it.
+    /// A path that is empty, has an empty, `.` or `..` part, as in `/a`,
+    /// `a//b`, `a/` or `a/../b`, or has a backslash. A ZIP path has none: its
+    /// separator is `/`, and the `zip` crate and readers take a name that ends in
+    /// `\` for a folder. A folder is not given: it comes from the files inside it.
     InvalidPath(String),
     /// Two entries have this path.
     DuplicatePath(String),
@@ -99,9 +103,9 @@ impl ZipTime {
             return Self(DateTime::default());
         }
         if year > LAST_YEAR {
-            // 2107-12-31 23:58:58, the last even second.
+            // 2107-12-31 23:59:58, the last time a DOS date and time holds.
             return Self(
-                DateTime::from_date_and_time(2107, 12, 31, 23, 58, 58).unwrap_or_default(),
+                DateTime::from_date_and_time(2107, 12, 31, 23, 59, 58).unwrap_or_default(),
             );
         }
         let seconds = millis.rem_euclid(MILLIS_PER_DAY) / 1000;
@@ -195,8 +199,10 @@ fn write_error(error: impl fmt::Display) -> ZipError {
 }
 
 fn valid_path(path: &str) -> bool {
-    path.split('/')
-        .all(|part| !part.is_empty() && part != "." && part != "..")
+    !path.contains('\\')
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
 /// The folders above a file, shallowest first, each with its trailing slash:
