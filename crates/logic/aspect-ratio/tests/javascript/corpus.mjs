@@ -73,6 +73,21 @@ for (let i = 0; i < 1500; i += 1) {
   const length = 1 + next(8)
   numberTexts.push(Array.from({ length }, () => pick(FUZZ)).join(''))
 }
+// Prefixed integers of any length: where the 53 bits a float keeps end, the half above them and what is below it decide the rounding.
+for (const [prefix, radix, size] of [['0x', 16, 4], ['0o', 8, 3], ['0b', 2, 1]]) {
+  for (let i = 0; i < 150; i += 1) {
+    const length = 1 + next(Math.ceil(700 / size))
+    const digits = Array.from({ length }, () => (next(3) === 0 ? '0' : (radix - 1 - next(radix)).toString(radix))).join('')
+    numberTexts.push(`${prefix}${digits}`)
+  }
+  // A 1, then zeros, then a 1 at each place past the float's 53 bits: a tie, and a tie broken by a digit far below it.
+  for (let place = 50; place < 62; place += 1) {
+    const bits = `1${'0'.repeat(place)}1${'0'.repeat(next(80))}${next(2)}`
+    const padded = bits.padStart(Math.ceil(bits.length / size) * size, '0')
+    const digits = padded.match(new RegExp(`.{${size}}`, 'g')).map((chunk) => parseInt(chunk, 2).toString(radix)).join('')
+    numberTexts.push(`${prefix}${digits}`)
+  }
+}
 const numbers = numberTexts.map((input) => ({ input, value: show(Number(input)), negativeZero: Object.is(Number(input), -0) }))
 
 // `Math.round(x).toString()`, over numbers, halves, the floating-point edge and the exponent form.

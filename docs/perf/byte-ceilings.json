@@ -15,7 +15,7 @@
   "page:/tools/url-parser": 292864,
   "page:/tools/user-agent-parser": 292864,
   "page:/tools/word-counter": 292864,
-  "wasm:AspectRatioCalculatorEntry": 58368,
+  "wasm:AspectRatioCalculatorEntry": 73728,
   "wasm:Base64CodecEntry": 93184,
   "wasm:ChmodCalculatorEntry": 58368,
   "wasm:HashGeneratorEntry": 61440,

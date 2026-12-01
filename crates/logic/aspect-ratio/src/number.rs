@@ -48,25 +48,46 @@ pub fn to_number(text: &str) -> f64 {
     decimal(text)
 }
 
+/// A `0x`, `0o` or `0b` integer's digits, of any length, as the float nearest
+/// to it, as V8 reads it: the bits are collected, the first 53 from the first
+/// set one kept, and a half above them rounds to even.
 fn radix_integer(digits: &str, radix: u32) -> f64 {
     if digits.is_empty() {
         return f64::NAN;
     }
-    let mut exact = Some(0_u128);
-    let mut approximate = 0.0_f64;
+    let width = radix.trailing_zeros();
+    let mut bits = Vec::with_capacity(digits.len() * 4);
     for c in digits.chars() {
         let Some(digit) = c.to_digit(radix) else {
             return f64::NAN;
         };
-        exact = exact
-            .and_then(|so_far| so_far.checked_mul(u128::from(radix)))
-            .and_then(|so_far| so_far.checked_add(u128::from(digit)));
-        approximate = approximate * f64::from(radix) + f64::from(digit);
+        bits.extend((0..width).rev().map(|at| (digit >> at) & 1 == 1));
     }
-    // The decimal text of an integer reads as the float nearest to it.
-    exact.map_or(approximate, |exact| {
-        exact.to_string().parse().unwrap_or(f64::NAN)
-    })
+    let first = bits.iter().position(|bit| *bit).unwrap_or(bits.len());
+    nearest_float(&bits[first..])
+}
+
+/// How many bits a float's significand holds.
+const SIGNIFICAND_BITS: usize = 53;
+
+/// The float nearest the integer whose bits are `bits`, most significant
+/// first and the first one set: ties go to the even one, and a number past
+/// the largest float is infinite.
+fn nearest_float(bits: &[bool]) -> f64 {
+    let kept = bits.len().min(SIGNIFICAND_BITS);
+    let mut significand = bits[..kept]
+        .iter()
+        .fold(0_u64, |so_far, bit| so_far * 2 + u64::from(*bit));
+    if let Some((half, below)) = bits[kept..].split_first()
+        && *half
+        && (significand & 1 == 1 || below.contains(&true))
+    {
+        significand += 1;
+    }
+    let scale = 2.0_f64.powi(i32::try_from(bits.len() - kept).unwrap_or(i32::MAX));
+    let (high, low) = (significand >> 32, significand & 0xFFFF_FFFF);
+    let value = |part: u64| f64::from(u32::try_from(part).unwrap_or(u32::MAX));
+    (value(high) * 4_294_967_296.0 + value(low)) * scale
 }
 
 /// A `StrDecimalLiteral`: a sign, then `Infinity` or digits with an optional

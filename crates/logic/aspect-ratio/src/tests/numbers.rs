@@ -27,6 +27,37 @@ fn prefixed_integers_are_read_in_their_radix() {
     assert_eq!(to_number("0b101"), 5.0);
 }
 
+/// What `Number` gave, in Node 24, for integers past what a float keeps.
+#[test]
+fn a_long_prefixed_integer_is_the_float_nearest_it() {
+    let one_then_zeros = format!("0x1{}", "0".repeat(40));
+    assert_eq!(
+        to_js_string(to_number(&one_then_zeros)),
+        "1.461501637330903e+48"
+    );
+    // 2^53 + 1 is halfway between two floats and goes to the even one; 2^53 + 3 does too.
+    assert_eq!(
+        to_js_string(to_number("0x20000000000001")),
+        "9007199254740992"
+    );
+    assert_eq!(
+        to_js_string(to_number("0x20000000000003")),
+        "9007199254740996"
+    );
+    // A one far below the half breaks the tie upward.
+    let above_half = format!("0x20000000000001{}1", "0".repeat(30));
+    assert_eq!(
+        to_js_string(to_number(&above_half)),
+        "1.9156194260823615e+53"
+    );
+    assert_eq!(to_number(&format!("0x{}", "f".repeat(256))), f64::INFINITY);
+    assert_eq!(to_number("0x0000"), 0.0);
+    assert_eq!(
+        to_number(&format!("0b{}", "1".repeat(54))),
+        18_014_398_509_481_984.0
+    );
+}
+
 #[test]
 fn rounding_takes_a_half_up() {
     assert_eq!(round(2.5), 3.0);

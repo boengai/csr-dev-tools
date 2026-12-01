@@ -22,9 +22,7 @@ pub(crate) fn Screen(
     rsx! {
         div { class: "flex w-full grow flex-col items-center justify-center gap-4",
             ToolStatus { error: form.error().map(str::to_owned) }
-            div {
-                class: "flex w-full flex-col gap-4",
-                "aria-live": "polite",
+            div { class: "flex w-full flex-col gap-4", "aria-live": "polite",
                 div { class: "flex w-full items-center gap-2 *:min-w-0 *:flex-1",
                     TextField {
                         label: "Width",
@@ -93,7 +91,7 @@ fn preset_class(ratio: &str, label: &str) -> &'static str {
 fn Presets(ratio: String, on_pick: EventHandler<&'static str>) -> Element {
     rsx! {
         div { class: "flex flex-wrap gap-2",
-            for (label , _ , _) in PRESETS {
+            for (label, _, _) in PRESETS {
                 button {
                     key: "{label}",
                     class: preset_class(&ratio, label),
