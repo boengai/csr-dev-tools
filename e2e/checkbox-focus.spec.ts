@@ -62,8 +62,10 @@ test.describe('Checkbox keyboard and focus journey: Chmod Calculator', () => {
   })
 
   test('Tab goes from one checkbox to the next in reading order, and Shift+Tab goes back', async ({ page }) => {
-    await box(page, 'owner read permission').focus()
-    await expect(box(page, 'owner read permission')).toBeFocused()
+    // The first box is entered with Tab, from the symbolic box before it, not focused by a call.
+    await symbolic(page).focus()
+    await page.keyboard.press('Tab')
+    await expect(box(page, 'owner read permission'), 'Tab: from the symbolic box into the grid').toBeFocused()
     for (const name of GRID.slice(1)) {
       await page.keyboard.press('Tab')
       await expect(box(page, name), `Tab: ${name}`).toBeFocused()
@@ -90,6 +92,7 @@ test.describe('Checkbox keyboard and focus journey: Chmod Calculator', () => {
     await expect(box(page, 'owner execute permission')).toBeChecked()
     await expectGrid(page, STARTING, 'it is back to 755')
     await expect(octal(page)).toHaveValue('755')
+    await expect(symbolic(page)).toHaveValue('rwxr-xr-x')
   })
 
   test('Enter changes nothing, and focus stays', async ({ page }) => {
@@ -129,11 +132,12 @@ test.describe('Checkbox keyboard and focus journey: Chmod Calculator', () => {
       GRID.map(() => true),
       'the 777 preset',
     )
-    // A box set from outside still takes the next key.
-    await box(page, 'owner read permission').focus()
-    await press(page, 'owner read permission', 'Space')
-    await expect(box(page, 'owner read permission')).not.toBeChecked()
-    await expect(octal(page)).toHaveValue('377')
+    // A box the preset changed (644 had it off) still takes the next key.
+    await box(page, 'other execute permission').focus()
+    await press(page, 'other execute permission', 'Space')
+    await expect(box(page, 'other execute permission')).not.toBeChecked()
+    await expect(octal(page)).toHaveValue('776')
+    await expect(symbolic(page)).toHaveValue('rwxrwxrw-')
   })
 })
 
@@ -150,8 +154,10 @@ test.describe('Checkbox keyboard and focus journey: YAML Formatter', () => {
     await expect(page.getByRole('checkbox')).toHaveCount(1)
   })
 
-  test('Space checks and unchecks it, and focus stays', async ({ page }) => {
-    await sortKeys(page).focus()
+  test('Tab enters it from the Indent select, and Space checks and unchecks it, focus staying', async ({ page }) => {
+    await page.getByRole('combobox', { name: 'Indent' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(sortKeys(page), 'Tab: from Indent into the checkbox').toBeFocused()
     await press(page, 'Sort Keys', 'Space')
     await expect(sortKeys(page)).toBeChecked()
     await press(page, 'Sort Keys', 'Space')
