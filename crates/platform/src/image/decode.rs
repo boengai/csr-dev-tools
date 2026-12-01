@@ -59,22 +59,12 @@ pub fn decode(bytes: &[u8], mime_type: &str) -> impl Future<Output = Result<Imag
 #[cfg(target_arch = "wasm32")]
 mod web {
     use js_sys::{Array, Promise, Uint8Array};
+    use wasm_bindgen::closure::Closure;
     use wasm_bindgen::{JsCast, JsValue};
     use web_sys::{Blob, BlobPropertyBag, HtmlImageElement, Url};
 
     use super::Image;
     use crate::Error;
-
-    /// An object URL, revoked when it is dropped: after the image has loaded,
-    /// or failed to, or when nobody waits for it any more.
-    struct ObjectUrl(String);
-
-    impl Drop for ObjectUrl {
-        fn drop(&mut self) {
-            // There is nothing to do about a URL that will not revoke.
-            drop(Url::revoke_object_url(&self.0));
-        }
-    }
 
     pub(super) fn load(
         bytes: &[u8],
@@ -86,11 +76,6 @@ mod web {
         options.set_type(mime_type);
         let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)
             .map_err(Error::thrown("Blob"))?;
-        let url = ObjectUrl(
-            Url::create_object_url_with_blob(&blob)
-                .map_err(Error::thrown("URL.createObjectURL"))?,
-        );
-
         let element: HtmlImageElement = document
             .create_element("img")
             .map_err(Error::thrown("Document.createElement"))?
@@ -99,17 +84,32 @@ mod web {
                 expected: "an <img>",
             })?;
         element.set_cross_origin(Some("anonymous"));
-        // `load` resolves and `error` rejects, so the promise holds no closure to leak.
+        let url = Url::create_object_url_with_blob(&blob)
+            .map_err(Error::thrown("URL.createObjectURL"))?;
+        // The URL is revoked when the image has loaded or failed, whether or
+        // not anyone still waits for it: the handler does it, not the future.
+        // `load` resolves the promise and `error` rejects it. Only one of
+        // them fires, and it frees the handler.
         let loaded = Promise::new(&mut |resolve, reject| {
-            element.set_onload(Some(&resolve));
-            element.set_onerror(Some(&reject));
+            let url = url.clone();
+            let handler = Closure::once_into_js(move |event: web_sys::Event| {
+                // There is nothing to do about a URL that will not revoke.
+                drop(Url::revoke_object_url(&url));
+                let settle = if event.type_() == "load" {
+                    resolve
+                } else {
+                    reject
+                };
+                drop(settle.call1(&JsValue::NULL, &event));
+            });
+            element.set_onload(Some(handler.unchecked_ref()));
+            element.set_onerror(Some(handler.unchecked_ref()));
         });
         let settling = crate::promise::settle(&loaded);
-        element.set_src(&url.0);
+        element.set_src(&url);
 
         Ok(async move {
             let settled = settling.await;
-            drop(url);
             settled.map_err(|_: JsValue| Error::Browser {
                 call: "HTMLImageElement.onerror",
                 message: "the image could not be decoded".into(),

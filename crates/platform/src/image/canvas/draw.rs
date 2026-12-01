@@ -74,6 +74,10 @@ impl Canvas {
     /// `drawImage` with a source rectangle: the part of the image in `from`,
     /// scaled into `to`. A `from` that overhangs the image is clipped by the
     /// browser, with `to` clipped in proportion.
+    ///
+    /// Firefox draws nothing for an SVG that has a `viewBox` and no size of
+    /// its own, and reports no error. `main` has the same limit in its
+    /// crops and no screen reaches it, as `canvas.ts` records.
     pub fn draw_image_region(&self, image: &Image, from: Rect, to: Rect) -> Result<(), Error> {
         #[cfg(target_arch = "wasm32")]
         {
