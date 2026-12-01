@@ -95,6 +95,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         await expectSelected(page, name)
         const controls = await tab(page, name).getAttribute('aria-controls')
         expect(controls, `${name} has aria-controls`).toBeTruthy()
+        expect(controls, `${name} controls a panel, not itself`).not.toBe(await tab(page, name).getAttribute('id'))
         await expect(panel(page, name), `${name} controls the panel showing`).toHaveAttribute('id', controls ?? '')
       }
     })
@@ -147,6 +148,17 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       const onTab = () => tab(page, CIDR).evaluate((el) => el === document.activeElement)
       for (let press = 0; press < 2 && !(await onTab()); press++) await page.keyboard.press('Shift+Tab')
       await expect.poll(onTab, { message: 'Shift+Tab goes back to the tab, and no further' }).toBe(true)
+    })
+
+    test('Tab from the IP + Mask tab reaches its fields, in order', async ({ page }) => {
+      await tab(page, CIDR).focus()
+      await pressTo(page, 'ArrowRight', MASK)
+      await page.keyboard.press('Tab')
+      // The panel is a stop of its own, as in Radix, or its first field is.
+      if (!(await ipField(page).evaluate((el) => el === document.activeElement))) await page.keyboard.press('Tab')
+      await expect(ipField(page), 'the first field is the next stop').toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(maskField(page), 'then the second').toBeFocused()
     })
 
     test('Tab out of the tablist and back lands on the selected tab, not the first', async ({ page }) => {
