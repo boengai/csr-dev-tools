@@ -17,6 +17,7 @@ pub mod focus;
 #[cfg(target_arch = "wasm32")]
 mod globals;
 pub mod head;
+pub mod navigator;
 pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
