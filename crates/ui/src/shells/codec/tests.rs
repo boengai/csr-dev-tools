@@ -1,5 +1,6 @@
 //! The pipeline a Codec Tool runs, and what the shell draws for its modes.
 
+mod controls;
 mod drawing;
 mod pipeline;
 mod switching;
@@ -99,7 +100,7 @@ fn mount_in(modes: &'static [CodecMode], open: Open) -> (VirtualDom, Codec) {
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
         let modes = use_context::<&'static [CodecMode]>();
-        let codec = use_codec(props(modes), use_context::<Open>());
+        let codec = use_codec(props(modes), use_context::<Open>(), "");
         use_context::<Kept>().0.set(Some(codec));
         rsx! {}
     })
