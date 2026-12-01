@@ -16,6 +16,9 @@ const END_LEN: usize = 22;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Entry {
     pub(crate) name: String,
+    /// The "made by" host, the high byte of "version made by": 0 is DOS. The
+    /// version in the low byte is not read, since it differs from jszip's.
+    pub(crate) host: u8,
     /// The general-purpose flags: only bit 11, a UTF-8 name, is allowed, and it
     /// is set exactly when the name is not ASCII.
     pub(crate) flags: u16,
@@ -128,6 +131,7 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     if u32_at(bytes, central)? != CENTRAL {
         return Err("not a central directory header".into());
     }
+    let host = bytes.get(central + 5).copied().ok_or("read past the end")?;
     let flags = u16_at(bytes, central + 8)?;
     let method = u16_at(bytes, central + 10)?;
     let time = u16_at(bytes, central + 12)?;
@@ -191,6 +195,7 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     Ok((
         Entry {
             name,
+            host,
             flags,
             method,
             date,
