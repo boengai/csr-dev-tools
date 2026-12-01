@@ -81,6 +81,9 @@ test.describe('URL Parser', () => {
   })
 
   test('runs only the last of a burst of keystrokes, and clearing cancels the pending run', async ({ page }) => {
+    // A cancelled run that fires anyway may throw rather than draw: any page error fails the test.
+    const errors: Array<Error> = []
+    page.on('pageerror', (error) => errors.push(error))
     await page.goto('/tools/url-parser')
 
     const input = page
@@ -89,31 +92,47 @@ test.describe('URL Parser', () => {
       .locator('input')
     const output = toolSurface(page).locator('[data-slot="tool-output"]')
     const alert = toolSurface(page).locator('[data-slot="tool-status"]').getByRole('alert')
-    // Every output the page draws, however briefly, so a run the debounce should have
-    // dropped is seen even if the next one replaces it at once.
+    // Every text the page draws, however briefly: the records keep the nodes added and
+    // the text replaced, so a run the debounce should have dropped is seen even when the
+    // next one replaces it before the observer is called.
     await page.evaluate(() => {
       const drawn: Array<string> = []
       ;(window as unknown as { drawn: Array<string> }).drawn = drawn
-      new MutationObserver(() => {
-        const text = document.querySelector('[data-slot="tool-output"]')?.textContent ?? ''
-        if (text !== drawn.at(-1)) drawn.push(text)
-      }).observe(document.body, { characterData: true, childList: true, subtree: true })
+      new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.oldValue) drawn.push(record.oldValue)
+          if (record.target.textContent) drawn.push(record.target.textContent)
+          for (const node of record.addedNodes) drawn.push(node.textContent ?? '')
+        }
+      }).observe(document.body, { characterData: true, characterDataOldValue: true, childList: true, subtree: true })
     })
     const drawn = () => page.evaluate(() => (window as unknown as { drawn: Array<string> }).drawn)
+    // Types each value in turn, 50 ms apart: a pause a run with no debounce would take,
+    // but well inside the 300 ms one. The page times the gaps, so a slow test runner does
+    // not stretch them. The native setter is what typing goes through, so React sees it.
+    const typeBurst = (values: Array<string>) =>
+      input.evaluate(async (field: HTMLInputElement, burst) => {
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+        for (const [index, value] of burst.entries()) {
+          if (index > 0) await new Promise((resolve) => setTimeout(resolve, 50))
+          setValue?.call(field, value)
+          field.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+      }, values)
 
-    // Two values well inside the 300 ms debounce: only the last one runs.
-    await input.fill('https://first.example')
-    await input.fill('https://second.example')
+    // Two values inside the 300 ms debounce: only the last one runs.
+    await typeBurst(['https://first.example', 'https://second.example'])
     await expect(output.getByText('second.example', { exact: true })).toBeVisible({ timeout: 3000 })
     expect((await drawn()).some((text) => text.includes('first.example'))).toBe(false)
 
     // A value cleared inside the debounce: the empty state shows at once, and the
     // pending run never lands, neither as rows nor as an error.
-    await input.fill('not a url')
-    await input.fill('')
+    await typeBurst(['not a url', ''])
     await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
     await page.waitForTimeout(1000)
     await expect(alert).toHaveCount(0)
     await expect(output.getByText('Hostname', { exact: true })).toHaveCount(0)
+    expect((await drawn()).some((text) => text.includes('Invalid URL'))).toBe(false)
+    expect(errors).toEqual([])
   })
 })
