@@ -158,11 +158,15 @@ fn detect_os(ua: &str) -> Named {
 }
 
 /// Whether `Android` is followed, on its line, by `Mobile`: `Android.*Mobile`.
-/// Every `Android` in the text counts, as the pattern tries each in turn.
+/// Every `Android` in the text counts, as the pattern tries each in turn. A
+/// later `Android` on a line has less after it than an earlier one, so only
+/// the first of a line can find a `Mobile` the others cannot, and only the
+/// last can lack one the others have: each line is scanned once.
 fn android_with(ua: &str, mobile: bool) -> bool {
-    positions(ua, "Android").any(|after| {
-        let line = after.split(is_line_terminator).next().unwrap_or_default();
-        has(line, "Mobile") == mobile
+    ua.split(is_line_terminator).any(|line| {
+        let mut tails = positions(line, "Android");
+        let tail = if mobile { tails.next() } else { tails.last() };
+        tail.is_some_and(|after| has(after, "Mobile") == mobile)
     })
 }
 

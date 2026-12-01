@@ -191,3 +191,12 @@ fn each_part_is_found_on_its_own() {
     assert_eq!(result.device, "Desktop");
     assert_eq!(result.engine, named("Unknown", ""));
 }
+
+/// Each line is scanned once, not once per `Android` on it: a long line of
+/// them, with no `Mobile`, is still read at once.
+#[test]
+fn a_long_line_of_androids_is_read_in_one_pass() {
+    let line = "Android ".repeat(50_000);
+    assert_eq!(parse_user_agent(&line).device, "Tablet");
+    assert_eq!(parse_user_agent(&format!("{line}Mobile")).device, "Mobile");
+}
