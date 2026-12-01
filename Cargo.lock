@@ -56,6 +56,7 @@ dependencies = [
  "dioxus",
  "platform",
  "registry",
+ "tool-chmod-calculator",
  "tool-hash-generator",
  "tool-json-formatter",
  "tool-text-case-converter",
@@ -2945,6 +2946,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-chmod-calculator"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-color"
 version = "0.0.0"
 
@@ -5085,6 +5094,16 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "tool-chmod-calculator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-chmod-calculator",
+ "registry",
+ "ui",
+]
 
 [[package]]
 name = "tool-hash-generator"

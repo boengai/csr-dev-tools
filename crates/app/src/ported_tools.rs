@@ -28,6 +28,11 @@ macro_rules! ported_tools {
 /// A ported Tool's view: its Tool entry, loaded when it first renders. One
 /// arm per ported Tool, sorted by key.
 macro_rules! entry_view {
+    ("chmod-calculator") => {
+        rsx! {
+            LazyTool { entry: tool_chmod_calculator::ENTRY.later() }
+        }
+    };
     ("hash-generator") => {
         rsx! {
             LazyTool { entry: tool_hash_generator::ENTRY.later() }
@@ -66,6 +71,7 @@ macro_rules! entry_view {
 }
 
 ported_tools![
+    "chmod-calculator",
     "hash-generator",
     "json-formatter",
     "text-case-converter",
