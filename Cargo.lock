@@ -57,6 +57,7 @@ dependencies = [
  "platform",
  "registry",
  "tool-url-parser",
+ "tool-word-counter",
  "ui",
 ]
 
@@ -3044,6 +3045,14 @@ name = "logic-uuid"
 version = "0.0.0"
 
 [[package]]
+name = "logic-word-counter"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "longest-increasing-subsequence"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5057,6 +5066,15 @@ name = "tool-url-parser"
 version = "0.0.0"
 dependencies = [
  "logic-url",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-word-counter"
+version = "0.0.0"
+dependencies = [
+ "logic-word-counter",
  "registry",
  "ui",
 ]

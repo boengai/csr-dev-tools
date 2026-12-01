@@ -2,6 +2,7 @@
 
 pub mod dialog;
 mod modal_frame;
+pub mod select;
 pub mod slider;
 pub mod toast;
 #[cfg(test)]
