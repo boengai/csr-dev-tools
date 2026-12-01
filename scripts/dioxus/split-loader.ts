@@ -82,8 +82,11 @@ export const reportFailedLoads = (script: string): string => {
 export const patchSplitLoader = (dist: string): void => {
   const assets = join(dist, 'assets')
   const page = readFileSync(join(dist, 'index.html'), 'utf8')
+  // Each `<script src>` value, absolute or relative, names its file after `assets/`.
   const run = new Set(
-    [...page.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']?[^"'\s>]*\/assets\/([^"'\s>/]+\.js)/gi)].map(([, file]) => file),
+    [...page.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']?([^"'\s>]+)/gi)].map(
+      ([, src]) => /(?:^|\/)assets\/([^/?#]+\.js)(?:[?#]|$)/.exec(src ?? '')?.[1],
+    ),
   )
   const files = readdirSync(assets)
   const scripts = files

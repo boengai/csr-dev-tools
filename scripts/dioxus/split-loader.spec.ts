@@ -201,6 +201,16 @@ describe('patchSplitLoader', () => {
     expect(script('app-dxh0.js')).toBe(MAKE_LOAD)
   })
 
+  it('finds the loader by a relative src, with or without a query', () => {
+    for (const src of ['assets/app-dxh1.js', './assets/app-dxh1.js?v=1']) {
+      writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
+      writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+      writeFileSync(join(dist, 'index.html'), `<base href="/"><script type="module" src="${src}"></script>`)
+      patchSplitLoader(dist)
+      expect(script(), src).toBe(reportFailedLoads(MAKE_LOAD))
+    }
+  })
+
   it('fails a build whose loaded script has no loader, though a stale bundle has one', () => {
     writeFileSync(join(dist, 'assets', 'app-dxh0.js'), MAKE_LOAD)
     writeFileSync(join(dist, 'assets', 'app-dxh1.js'), 'x')
