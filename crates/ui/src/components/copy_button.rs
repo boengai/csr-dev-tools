@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use dioxus::core::spawn_forever;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
@@ -27,7 +28,10 @@ pub fn CopyButton(label: String, value: String) -> Element {
     let empty = value.is_empty();
     let copy = move |_| {
         let write = platform::clipboard::write_text(&value);
-        spawn(async move {
+        // The browser writes whether or not the button is still there, so the
+        // toast must say how it went even after its Tool has closed, as the
+        // awaited promise does on `main`: the task outlives the button.
+        spawn_forever(async move {
             match write.await {
                 Ok(()) => toast::success("Copied to clipboard"),
                 Err(error) => {
