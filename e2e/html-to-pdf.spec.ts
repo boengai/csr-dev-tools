@@ -53,6 +53,8 @@ test.describe('HTML to PDF', () => {
     // The paragraph too, not just the heading.
     expect(text).toContain('Hello')
     expect(text).toContain('world')
+    // Typeset, not the markup printed verbatim.
+    expect(text).not.toMatch(/<\/?(h1|p|strong)>/)
   })
 
   test('rejects input over the size limit in the status slot, then recovers', async ({ page }) => {
