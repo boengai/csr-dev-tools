@@ -1,2 +1,0 @@
-crates/tools/json-formatter/src/lib.rs:38:5: replace format -> Result<String, String> with Ok(String::new())
-crates/tools/json-formatter/src/lib.rs:38:5: replace format -> Result<String, String> with Ok("xyzzy".into())
