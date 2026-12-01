@@ -3,7 +3,9 @@
 //   node crates/logic/url/tests/whatwg/corpus.mjs > crates/logic/url/tests/whatwg/corpus.json
 // `answers` is self-contained, so the same function can be run in a browser to check
 // that Node and the browser agree on every input. On 2026-12-01 Playwright's WebKit agreed on
-// all of them. Chromium differed on 17, where Chrome departs from the standard:
+// all but two: `file:///a/../C|/x` and `file://host/C|/x`, where it keeps `C|` as written once
+// the path is emptied or a host given. Chromium differed on 25, where Chrome departs from the
+// standard:
 // - it accepts `https://exa mple.com` (host `exa%20mple.com`) and escapes `|` in a path;
 // - as the url crate does, it drops a `file:` path's leading empty segments and keeps an opaque
 //   path's last space before `?` or `#` (logic-url corrects both);
