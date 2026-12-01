@@ -15,8 +15,10 @@ use crate::text::trim_js;
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
 
-/// What the source ran to. `Ok` and no text is the empty state.
-pub(super) type Output = Result<String, String>;
+/// What the source ran to. `Ok` and no text is the empty state. The text is
+/// shared, so reading it, as the shell does on every keystroke, copies none of
+/// it.
+pub(super) type Output = Result<Rc<str>, String>;
 
 /// The mode that is open, its source, and what the source ran to.
 #[derive(Clone, Copy, PartialEq)]
@@ -35,9 +37,9 @@ pub(super) struct Codec {
 /// What a source runs to in `mode`. A blank one is the empty state.
 fn output_of(mode: &CodecMode, source: &str) -> Output {
     if trim_js(source).is_empty() {
-        Ok(String::new())
+        Ok(Rc::from(""))
     } else {
-        (mode.convert)(source)
+        (mode.convert)(source).map(Rc::from)
     }
 }
 
@@ -92,7 +94,7 @@ impl Codec {
         self.source.set(source);
         self.pending.set(None);
         if blank {
-            self.output.set(Ok(String::new()));
+            self.output.set(Ok(Rc::from("")));
             return;
         }
         let run = self.run;
@@ -125,7 +127,7 @@ impl Codec {
     pub(super) fn reset(&mut self) {
         self.pending.set(None);
         self.source.set(String::new());
-        self.output.set(Ok(String::new()));
+        self.output.set(Ok(Rc::from("")));
     }
 
     /// The source cannot be edited, which is no input error but is why there

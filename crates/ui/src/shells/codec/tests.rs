@@ -2,6 +2,7 @@
 
 mod drawing;
 mod pipeline;
+mod switching;
 
 use std::cell::Cell;
 use std::rc::Rc;

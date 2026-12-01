@@ -12,6 +12,8 @@ mod mode;
 mod run;
 mod saved;
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 pub use self::mode::{CodecMode, CodecProps, Convert};
@@ -61,7 +63,7 @@ fn CodecShell(props: ShellProps) -> Element {
     let (text, error) = match codec.output() {
         Ok(text) => (text, None),
         // A stale result beside an error would read as valid output.
-        Err(error) => (String::new(), Some(error)),
+        Err(error) => (Rc::from(""), Some(error)),
     };
     rsx! {
         ToolFrame {
@@ -83,15 +85,18 @@ fn CodecShell(props: ShellProps) -> Element {
                     input: rsx! {
                         // One editor for each mode: its undo history, which
                         // would bring back another mode's text, and its
-                        // placeholder are the mode's own.
-                        CodeField {
-                            key: "{active.key}",
-                            label: active.source_label.to_owned(),
-                            name: "dialog-source",
-                            placeholder: active.source_placeholder.to_owned(),
-                            value: codec.source(),
-                            on_input,
-                            on_fault,
+                        // placeholder are the mode's own. A key counts among
+                        // siblings only, so the field is a list of one.
+                        for key in [active.key] {
+                            CodeField {
+                                key: "{key}",
+                                label: active.source_label.to_owned(),
+                                name: "dialog-source",
+                                placeholder: active.source_placeholder.to_owned(),
+                                value: codec.source(),
+                                on_input,
+                                on_fault,
+                            }
                         }
                     },
                     output: text_block(active.result_label, "result", active.result_placeholder, &text),

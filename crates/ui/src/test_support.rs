@@ -32,3 +32,6 @@ pub(crate) fn text(value: &str) -> AttributeValue {
 /// converter must not be replaced before its event is handled, and a converter
 /// knows only the events its test sends.
 pub(crate) static EVENT_CONVERTER: Mutex<()> = Mutex::new(());
+
+#[path = "test_support/tests/click.rs"]
+pub(crate) mod click;

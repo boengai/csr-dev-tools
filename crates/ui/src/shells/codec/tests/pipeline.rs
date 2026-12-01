@@ -8,7 +8,7 @@ fn it_opens_in_the_first_mode_with_nothing_saved_and_writes_nothing() {
     let (vdom, codec) = mount(SAVING);
     vdom.in_runtime(|| {
         assert_eq!((codec.mode(), codec.source()), (0, String::new()));
-        assert_eq!(codec.output(), Ok(String::new()));
+        assert_eq!(codec.output(), Ok(Rc::from("")));
     });
     assert!(store.snapshot().is_empty(), "opening wrote something");
 }
@@ -26,7 +26,7 @@ fn it_opens_in_the_saved_mode_and_runs_its_saved_source() {
     vdom.in_runtime(|| {
         assert_eq!(codec.mode(), 1);
         assert_eq!(codec.source(), "Saved TEXT");
-        assert_eq!(codec.output(), Ok("saved text".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("saved text")));
     });
     assert_eq!(store.snapshot(), before, "opening wrote something");
 }
@@ -64,7 +64,7 @@ fn a_source_typed_is_saved_at_once_and_run() {
     vdom.in_runtime(|| {
         // The host has no timers, so the run is at once too.
         codec.input("hello \"world\"".to_owned());
-        assert_eq!(codec.output(), Ok("HELLO \"WORLD\"".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("HELLO \"WORLD\"")));
     });
     assert_eq!(
         store.snapshot()[SOURCE_KEYS[0]],
@@ -80,7 +80,7 @@ fn a_blank_source_is_the_empty_state_and_saved_blank() {
     let (vdom, mut codec) = mount(SAVING);
     vdom.in_runtime(|| {
         codec.input(" \n\t".to_owned());
-        assert_eq!(codec.output(), Ok(String::new()));
+        assert_eq!(codec.output(), Ok(Rc::from("")));
         assert_eq!(codec.source(), " \n\t");
     });
     assert_eq!(store.snapshot()[SOURCE_KEYS[0]], r#"" \n\t""#);
@@ -95,7 +95,7 @@ fn a_source_the_mode_rejects_says_why() {
         codec.input("hey!".to_owned());
         assert_eq!(codec.output(), Err("no bangs".to_owned()));
         codec.input("hey".to_owned());
-        assert_eq!(codec.output(), Ok("hey".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("hey")));
     });
 }
 
@@ -109,10 +109,10 @@ fn a_switch_saves_the_mode_and_brings_back_that_modes_source() {
         codec.switch(1);
         assert_eq!(codec.mode(), 1);
         assert_eq!(codec.source(), "Other SIDE");
-        assert_eq!(codec.output(), Ok("other side".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("other side")));
         codec.switch(0);
         assert_eq!((codec.mode(), codec.source()), (0, "mine".to_owned()));
-        assert_eq!(codec.output(), Ok("MINE".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("MINE")));
     });
     let after = store.snapshot();
     assert_eq!(after[MODE_KEY], r#""up""#);
@@ -158,7 +158,7 @@ fn a_reset_clears_the_source_and_keeps_the_mode_and_what_is_saved() {
         let before = store.snapshot();
         codec.reset();
         assert_eq!((codec.mode(), codec.source()), (1, String::new()));
-        assert_eq!(codec.output(), Ok(String::new()));
+        assert_eq!(codec.output(), Ok(Rc::from("")));
         assert_eq!(store.snapshot(), before);
     });
 }
@@ -171,7 +171,7 @@ fn a_mode_with_no_source_key_never_writes_its_source() {
     vdom.in_runtime(|| {
         assert_eq!(codec.source(), "", "no saved source is restored");
         codec.input("secret".to_owned());
-        assert_eq!(codec.output(), Ok("SECRET".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("SECRET")));
         codec.switch(1);
         assert_eq!(codec.source(), "", "each mode starts empty");
         codec.input("more".to_owned());
@@ -202,11 +202,25 @@ fn a_store_that_cannot_be_read_or_written_leaves_the_tool_working() {
     vdom.in_runtime(|| {
         assert_eq!((codec.mode(), codec.source()), (0, String::new()));
         codec.input("abc".to_owned());
-        assert_eq!(codec.output(), Ok("ABC".to_owned()));
+        assert_eq!(codec.output(), Ok(Rc::from("ABC")));
         codec.switch(1);
         assert_eq!((codec.mode(), codec.source()), (1, String::new()));
         codec.switch(0);
         // The store took nothing, so the source typed is the one that comes back.
         assert_eq!((codec.mode(), codec.source()), (0, "abc".to_owned()));
+    });
+}
+
+/// The shell renders on every keystroke, before the run: reading the output
+/// then must not copy it.
+#[test]
+fn reading_the_output_shares_its_text_rather_than_copying_it() {
+    saved(&[]);
+    let (vdom, mut codec) = mount(SAVING);
+    vdom.in_runtime(|| {
+        codec.input("shared".to_owned());
+        let (first, second) = (codec.output().unwrap(), codec.output().unwrap());
+        assert_eq!(&*first, "SHARED");
+        assert!(Rc::ptr_eq(&first, &second));
     });
 }
