@@ -33,6 +33,7 @@ const tab = (page: Page, name: string): Locator => tablist(page).getByRole('tab'
 const panel = (page: Page, name: string): Locator => page.getByRole('tabpanel', { exact: true, name })
 const cidrField = (page: Page): Locator => page.locator('input[name="cidr-input"]')
 const ipField = (page: Page): Locator => page.locator('input[name="ip-input"]')
+const maskField = (page: Page): Locator => page.locator('input[name="mask-input"]')
 
 /** Exactly one tab is selected, and the panel it names is the only one showing, with only its own fields showing. */
 const expectSelected = async (page: Page, name: string): Promise<void> => {
@@ -40,15 +41,26 @@ const expectSelected = async (page: Page, name: string): Promise<void> => {
   await expect(tab(page, name), `${name} is selected`).toHaveAttribute('aria-selected', 'true')
   await expect(tab(page, other), `${other} is not selected`).toHaveAttribute('aria-selected', 'false')
   await expect(page.getByRole('tabpanel'), 'one panel shows').toHaveCount(1)
-  await expect(panel(page, name), `the panel is named by ${name}`).toBeVisible()
-  await expect(name === CIDR ? cidrField(page) : ipField(page), `${name}'s fields show`).toBeVisible()
-  // `toBeHidden` holds for a field that is not in the DOM (Radix) and for one in a hidden panel.
-  await expect(name === CIDR ? ipField(page) : cidrField(page), `${other}'s fields do not show`).toBeHidden()
+  const shown = panel(page, name)
+  await expect(shown, `the panel is named by ${name}`).toBeVisible()
+  // The name comes from the tab by reference, not from a label of the panel's own.
+  await expect(shown, `${name} labels its panel`).toHaveAttribute(
+    'aria-labelledby',
+    (await tab(page, name).getAttribute('id')) ?? '',
+  )
+  // The fields are in the panel, and the other tab's do not show. `toBeHidden` holds for a field that is not in the
+  // DOM (Radix) and for one in a hidden panel.
+  const own = name === CIDR ? [cidrField(page)] : [ipField(page), maskField(page)]
+  const others = name === CIDR ? [ipField(page), maskField(page)] : [cidrField(page)]
+  for (const field of own) await expect(shown.locator(field), `${name}'s fields are in its panel`).toBeVisible()
+  for (const field of others) await expect(field, `${other}'s fields do not show`).toBeHidden()
 }
 
-/** Whether focus is on the panel or on something inside it. */
-const focusInPanel = (page: Page, name: string): Promise<boolean> =>
-  panel(page, name).evaluate((el) => el === document.activeElement || el.contains(document.activeElement))
+/** Whether the panel itself, or its first field, has focus: the two stops a panel may offer first. */
+const onPanelStop = (page: Page): Promise<boolean> =>
+  panel(page, CIDR).evaluate(
+    (el) => el === document.activeElement || el.querySelector('input') === document.activeElement,
+  )
 
 /** Presses `key` with focus on a tab, and checks that focus and selection both landed on `expected`. */
 const pressTo = async (page: Page, key: string, expected: string): Promise<void> => {
@@ -112,7 +124,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         await expectSelected(page, CIDR)
       }
       await pressTo(page, 'ArrowRight', MASK)
-      for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Space']) {
+      for (const key of ['ArrowDown', 'ArrowUp', 'Escape', 'Enter', 'Space']) {
         await page.keyboard.press(key)
         await expect(tab(page, MASK), `${key} leaves focus on the tab`).toBeFocused()
         await expectSelected(page, MASK)
@@ -122,7 +134,9 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
     test('Tab goes from the tab into its panel, and Shift+Tab comes back to the tab', async ({ page }) => {
       await tab(page, CIDR).focus()
       await page.keyboard.press('Tab')
-      await expect.poll(() => focusInPanel(page, CIDR), { message: 'Tab enters the panel' }).toBe(true)
+      await expect
+        .poll(() => onPanelStop(page), { message: 'Tab lands on the panel, or on its first field' })
+        .toBe(true)
       await expect(tab(page, CIDR), 'focus left the tab').not.toBeFocused()
       // The panel is a tab stop of its own, as in Radix, or its first field is. Either way a second Tab ends in the field.
       if (!(await cidrField(page).evaluate((el) => el === document.activeElement))) await page.keyboard.press('Tab')
