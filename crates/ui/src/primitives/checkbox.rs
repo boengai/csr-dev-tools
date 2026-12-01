@@ -6,7 +6,9 @@ use dioxus::prelude::*;
 
 /// A box that is checked or not. The owner holds the state: `checked` is what
 /// the box shows, and `on_change` gets the state the visitor's click or Space
-/// asks for.
+/// asks for. The owner is to take every change: Dioxus writes `checked` only
+/// when it changes, so a refused change leaves the box as the visitor set it.
+/// No Tool refuses one.
 ///
 /// It is named by an `aria_label`, or by the text of a `label` around it, as
 /// `main`'s is. It takes no class (ADR-0034 §5), and no `disabled`, `name` or

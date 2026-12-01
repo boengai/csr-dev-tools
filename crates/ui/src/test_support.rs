@@ -1,9 +1,15 @@
 //! What the native tests of a component read from a render.
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use dioxus::core::{AttributeValue, Mutation};
 use dioxus::prelude::*;
+
+/// Held while a test installs the event converter and sends one event. The
+/// converter is the process's and tests run on several threads, so every test
+/// that installs one takes this lock, whichever primitive it tests.
+pub(crate) static SENDING: Mutex<()> = Mutex::new(());
 
 /// The attributes set on the one element `app` renders. Ones that never vary,
 /// such as a button's `type`, live in the template and are not listed here.

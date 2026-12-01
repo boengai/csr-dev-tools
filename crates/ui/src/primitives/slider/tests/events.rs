@@ -6,10 +6,12 @@
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{Mutex, PoisonError};
+use std::sync::PoisonError;
 
 use dioxus::core::{ElementId, Event, Mutation, VirtualDom};
 use dioxus::html::*;
+
+use crate::test_support::SENDING;
 
 /// What the owner was called with, in order.
 pub(super) type Log = Rc<RefCell<Vec<String>>>;
@@ -41,10 +43,6 @@ impl Listeners {
             .collect()
     }
 }
-
-/// The converter is the process's, and tests run on several threads: one that
-/// installs its text must send before another installs its own.
-static SENDING: Mutex<()> = Mutex::new(());
 
 /// Sends `name` to `id`: an input with `text`, or a blur with none. The text
 /// is held by the converter, since `PlatformEventData::downcast` is not for

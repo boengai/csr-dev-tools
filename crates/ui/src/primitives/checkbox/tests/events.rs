@@ -5,10 +5,12 @@
 
 use std::any::Any;
 use std::rc::Rc;
-use std::sync::{Mutex, PoisonError};
+use std::sync::PoisonError;
 
 use dioxus::core::{ElementId, Event, Mutation, VirtualDom};
 use dioxus::html::*;
+
+use crate::test_support::SENDING;
 
 /// The elements of the rendered tree that listen for `name`, in document order.
 pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
@@ -21,10 +23,6 @@ pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
         })
         .collect()
 }
-
-/// The converter is the process's, and tests run on several threads: one that
-/// installs its state must send before another installs its own.
-static SENDING: Mutex<()> = Mutex::new(());
 
 /// Sends a change to `id`, as the browser does after a click or Space: its
 /// form value is `"true"` or `"false"`, the state the input now has.

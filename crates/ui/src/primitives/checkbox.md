@@ -43,3 +43,8 @@ behaves in Chromium. Its journey is `e2e/checkbox-focus.spec.ts`.
 - **No `disabled`, `name` or `on_blur`.** No Tool passes `disabled` or
   `onBlur`. `name` reaches no element on `main` outside a form, and no Tool
   has a form. Each comes with the first Tool that needs it.
+- **The owner is to take every change.** React's controlled checkbox goes
+  back to `checked` when the owner refuses a change. Dioxus writes `checked`
+  only when its value changes, so a refused change leaves the box as the
+  visitor set it. Every call site on `main` takes the change (toggles, or sets
+  the state to the one it is given), so nothing needs the other behaviour.
