@@ -64,7 +64,6 @@ impl Controls for Keyed {
         let [first, second] = &self.choices;
         let chosen = transform.choice();
         let [chosen_first, chosen_second] = pair(&chosen);
-        let (kept_first, kept_second) = (chosen_first.to_owned(), chosen_second.to_owned());
         rsx! {
             div { class: "flex flex-wrap items-end gap-4",
                 div { class: "w-full sm:w-64",
@@ -83,25 +82,42 @@ impl Controls for Keyed {
                     choice_row(
                         first,
                         chosen_first,
-                        move |option| {
-                            let mut transform = transform;
-                            transform.choose(join(&option, &kept_second));
-                        },
+                        move |option| choose(transform, Row::First, &option),
                     )
                 }
                 {
                     choice_row(
                         second,
                         chosen_second,
-                        move |option| {
-                            let mut transform = transform;
-                            transform.choose(join(&kept_first, &option));
-                        },
+                        move |option| choose(transform, Row::Second, &option),
                     )
                 }
             }
         }
     }
+}
+
+/// One of the two rows of buttons.
+#[derive(Clone, Copy)]
+enum Row {
+    First,
+    Second,
+}
+
+/// The pair with one option replaced.
+fn with_option(chosen: &str, row: Row, option: &str) -> String {
+    let [first, second] = pair(chosen);
+    match row {
+        Row::First => join(option, second),
+        Row::Second => join(first, option),
+    }
+}
+
+/// A press: it takes the other row's option as it is now, not as it was when
+/// the row was drawn, so two presses before a redraw both stand.
+fn choose(mut transform: Transform, row: Row, option: &str) {
+    let chosen = transform.choice();
+    transform.choose(with_option(&chosen, row, option));
 }
 
 #[cfg(test)]

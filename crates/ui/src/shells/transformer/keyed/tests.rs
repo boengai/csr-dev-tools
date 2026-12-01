@@ -126,3 +126,35 @@ fn one_option_of_each_choice_is_pressed() {
         .collect();
     assert_eq!(pressed, ["Select SHA-512 algorithm", "Select hex encoding"]);
 }
+
+/// A press replaces one option and keeps the other.
+#[test]
+fn a_press_replaces_its_own_option_and_keeps_the_other() {
+    let chosen = join("SHA-256", "hex");
+    assert_eq!(
+        with_option(&chosen, Row::First, "SHA-512"),
+        join("SHA-512", "hex")
+    );
+    assert_eq!(
+        with_option(&chosen, Row::Second, "base64"),
+        join("SHA-256", "base64")
+    );
+}
+
+/// Two presses between redraws: the second starts from what the first chose.
+#[test]
+fn two_presses_before_a_redraw_both_stand() {
+    let compute =
+        Compute::Keyed(|_, _, [algorithm, encoding]| Ok(format!("{algorithm} {encoding}")));
+    let mut vdom = VirtualDom::new_with_props(
+        move |compute: Compute| {
+            let transform = use_transform(compute, &join("SHA-256", "hex"), None);
+            choose(transform, Row::First, "SHA-512");
+            choose(transform, Row::Second, "base64");
+            assert_eq!(transform.choice(), join("SHA-512", "base64"));
+            rsx! {}
+        },
+        compute,
+    );
+    vdom.rebuild_in_place();
+}
