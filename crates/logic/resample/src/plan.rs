@@ -31,12 +31,14 @@ pub struct ClippedDraw {
     pub target: Rect,
 }
 
-fn is_usable(rect: Rect) -> bool {
+fn is_finite(rect: Rect) -> bool {
     [rect.x, rect.y, rect.width, rect.height]
         .iter()
         .all(|n| n.is_finite())
-        && rect.width > 0.0
-        && rect.height > 0.0
+}
+
+fn is_usable(rect: Rect) -> bool {
+    is_finite(rect) && rect.width > 0.0 && rect.height > 0.0
 }
 
 /// A rounded, positive length as a pixel count; `None` when it does not fit a `u32`.
@@ -85,12 +87,17 @@ pub fn plan_scaled_draw(source: Rect, target: Rect, natural: Size) -> ScaledDraw
 }
 
 /// Clips `source` to the image and `target` in the same proportion, as
-/// `drawImage` does with an overhanging source rect. `None` if nothing is left.
+/// `drawImage` does with an overhanging source rect. `None` if nothing is left, or if a rect has a NaN or infinite field.
 #[expect(
     clippy::float_cmp,
     reason = "an exact match means the source was already inside the image"
 )]
 pub fn clip_to_image(source: Rect, target: Rect, natural: Size) -> Option<ClippedDraw> {
+    // React carries a NaN through to its geometry (`Math.max` keeps it); a rect with
+    // no number to draw from has nothing to clip.
+    if !is_finite(source) || !is_finite(target) {
+        return None;
+    }
     let x0 = source.x.max(0.0);
     let y0 = source.y.max(0.0);
     let x1 = f64::from(natural.width).min(source.x + source.width);

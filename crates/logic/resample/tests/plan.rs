@@ -392,6 +392,28 @@ mod spec {
         }
 
         #[test]
+        fn returns_none_for_a_rect_with_a_nan_or_infinite_field() {
+            let inside = rect(10.0, 10.0, 50.0, 50.0);
+            let natural = size(100, 100);
+            let nan = f64::NAN;
+            let inf = f64::INFINITY;
+            let bad = [
+                rect(nan, 10.0, 50.0, 50.0),
+                rect(10.0, nan, 50.0, 50.0),
+                rect(10.0, 10.0, nan, 50.0),
+                rect(10.0, 10.0, 50.0, nan),
+                rect(10.0, 10.0, inf, 50.0),
+                rect(10.0, 10.0, 50.0, -inf),
+            ];
+
+            for rect in bad {
+                assert_eq!(clip_to_image(rect, inside, natural), None, "{rect:?}");
+                assert_eq!(clip_to_image(inside, rect, natural), None, "{rect:?}");
+            }
+            assert!(clip_to_image(inside, inside, natural).is_some());
+        }
+
+        #[test]
         fn returns_none_when_the_source_misses_the_image() {
             let clipped = clip_to_image(
                 rect(1000.0, 0.0, 50.0, 50.0),
