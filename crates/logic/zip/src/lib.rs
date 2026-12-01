@@ -21,8 +21,10 @@
 //!   once, and every entry gets that time. [`ZipTime::from_unix_millis`] turns
 //!   `Date.now()` into the same UTC fields jszip writes. The few seconds jszip's
 //!   per-entry clock could differ by within one archive are not kept.
-//! - **Host.** The "made by" host is DOS, as in jszip, so the bytes do not
-//!   depend on the machine that writes them, and no Unix permissions are set.
+//! - **Host and attributes.** The "made by" host is DOS, as in jszip, so the
+//!   bytes do not depend on the machine that writes them. The external
+//!   attributes are jszip's too: 0 for a file, and the DOS directory bit for a
+//!   folder. No Unix mode is set, so an extractor applies none.
 //!
 //! What differs, all of it invisible to a ZIP reader: the "version made by"
 //! number, and the extra field jszip adds to a non-ASCII name (both write the
@@ -45,6 +47,8 @@ const MILLIS_PER_DAY: i64 = 86_400_000;
 /// path, so without a limit a deep path costs memory in proportion to its
 /// depth squared.
 const MAX_PATH_BYTES: usize = 4096;
+/// The DOS directory attribute, which is all a folder's external attributes hold.
+const DOS_DIRECTORY: u32 = 0x10;
 
 /// Why a list of files could not be zipped.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -182,10 +186,15 @@ where
     P: AsRef<str>,
     B: AsRef<[u8]>,
 {
+    // The external attributes are jszip's DOS ones: none for a file, and the
+    // directory bit for a folder. Left to the `zip` crate they would hold a Unix
+    // mode (0o100644 for a file), which an extractor applies.
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Stored)
         .system(System::Dos)
         .last_modified_time(modified.0);
+    let file_options = options.external_attributes(0);
+    let folder_options = options.external_attributes(DOS_DIRECTORY);
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     let mut seen: HashSet<&str> = HashSet::with_capacity(entries.len());
     let mut folders: HashSet<&str> = HashSet::new();
@@ -208,10 +217,10 @@ where
         for folder in &parents[first_new..] {
             folders.insert(folder);
             writer
-                .add_directory(*folder, options)
+                .add_directory(*folder, folder_options)
                 .map_err(write_error)?;
         }
-        writer.start_file(path, options).map_err(write_error)?;
+        writer.start_file(path, file_options).map_err(write_error)?;
         writer.write_all(bytes.as_ref()).map_err(write_error)?;
     }
     writer.finish().map(Cursor::into_inner).map_err(write_error)

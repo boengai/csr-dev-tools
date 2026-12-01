@@ -24,6 +24,9 @@ pub(crate) struct Entry {
     pub(crate) date: u16,
     pub(crate) time: u16,
     pub(crate) crc: u32,
+    /// The external attributes: 0 for a file, and for a folder the DOS directory
+    /// bit alone. A Unix mode in the high half would be applied by an extractor.
+    pub(crate) external: u32,
     pub(crate) data: Vec<u8>,
 }
 
@@ -135,6 +138,7 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     let name_len = usize::from(u16_at(bytes, central + 28)?);
     let extra_len = usize::from(u16_at(bytes, central + 30)?);
     let comment_len = usize::from(u16_at(bytes, central + 32)?);
+    let external = u32_at(bytes, central + 38)?;
     let local_at = u32_at(bytes, central + 42)? as usize;
     let name = bytes
         .get(central + CENTRAL_LEN..central + CENTRAL_LEN + name_len)
@@ -159,15 +163,10 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     if u32_at(bytes, local)? != LOCAL {
         return Err(format!("{name}: not a local header"));
     }
-    if u16_at(bytes, local + 6)? != flags
-        || u16_at(bytes, local + 8)? != method
-        || u16_at(bytes, local + 10)? != time
-        || u16_at(bytes, local + 12)? != date
-        || u32_at(bytes, local + 14)? != crc
-        || u32_at(bytes, local + 18)? as usize != compressed
-        || u32_at(bytes, local + 22)? as usize != size
-        || usize::from(u16_at(bytes, local + 26)?) != name_len
-    {
+    // The local header's flags through its name length (bytes 6 to 28) are the
+    // central one's (bytes 8 to 30): flags, method, time, date, CRC-32, both sizes.
+    let shared = bytes.get(local + 6..local + 28);
+    if shared.is_none() || shared != bytes.get(central + 8..central + 30) {
         return Err(format!(
             "{name}: the local header and the central one disagree"
         ));
@@ -197,6 +196,7 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
             date,
             time,
             crc,
+            external,
             data,
         },
         after_central,

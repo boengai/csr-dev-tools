@@ -235,3 +235,12 @@ fn files_in_a_deep_folder_share_its_folder_entries() {
         ]
     );
 }
+
+#[test]
+fn no_unix_mode_is_written_a_file_has_no_attributes_and_a_folder_the_dos_directory_bit() {
+    let zip = zip_store(&[("a/b.txt", b"b".as_slice()), ("c.txt", b"c")], noon()).unwrap();
+    for entry in read(&zip) {
+        let expected = if entry.is_folder() { 0x10 } else { 0 };
+        assert_eq!(entry.external, expected, "{}", entry.name);
+    }
+}
