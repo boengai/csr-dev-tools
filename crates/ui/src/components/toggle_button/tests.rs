@@ -1,4 +1,6 @@
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use dioxus::core::{AttributeValue, Mutation};
 
@@ -71,4 +73,37 @@ fn its_name_reaches_the_button_and_is_left_off_when_not_given() {
         attributes(unnamed).get("aria-label"),
         None | Some(AttributeValue::None)
     ));
+}
+
+/// Where the test component leaves the signal that presses its button.
+#[derive(Clone, Default)]
+struct Kept(Rc<Cell<Option<Signal<bool>>>>);
+
+/// Once the button is mounted, a change of `pressed` reaches the page: it was
+/// built unpressed, and `aria-pressed` and `data-state` follow the prop.
+#[test]
+fn a_mounted_button_follows_its_pressed_prop() {
+    let kept = Kept::default();
+    let mut vdom = VirtualDom::new(|| {
+        let pressed = use_signal(|| false);
+        use_context::<Kept>().0.set(Some(pressed));
+        rsx! {
+            ToggleButton { pressed: pressed(), on_click: move |()| {}, "MD5" }
+        }
+    })
+    .with_root_context(kept.clone());
+    vdom.rebuild_in_place();
+    let mut pressed = kept.0.get().unwrap();
+    vdom.in_runtime(|| pressed.set(true));
+    let set: HashMap<_, _> = vdom
+        .render_immediate_to_vec()
+        .edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(set.get("aria-pressed"), Some(&text("true")));
+    assert_eq!(set.get("data-state"), Some(&text("active")));
 }
