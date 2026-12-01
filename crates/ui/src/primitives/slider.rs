@@ -34,18 +34,30 @@ fn typed(raw: &str) -> Option<String> {
     Some(format!("{}", number.floor() + 0.0))
 }
 
+/// The step the browser uses for `step`: one that is not above zero is the
+/// default, 1.
+fn usable(step: f64) -> f64 {
+    if step > 0.0 && step.is_finite() {
+        step
+    } else {
+        1.0
+    }
+}
+
 /// Where the range puts its thumb for `value`: the step nearest to it, counted
 /// from `min` and no higher than the last one below `max`, as the browser
 /// does. A value between two steps is what an owner may hold, so the fill is
 /// drawn at the thumb, not at the value.
+///
+/// The steps are counted with a little slack, since `(3.0 - 0.1) / 0.1` is
+/// 28.999999999999996 in binary and the browser's decimal arithmetic makes it
+/// 29. The result keeps its binary noise: the browser reads it as the same
+/// number.
 fn snapped(value: f64, min: f64, max: f64, step: f64) -> f64 {
-    if step <= 0.0 {
-        return value;
-    }
-    let last = ((max - min) / step).floor();
-    let steps = ((value - min) / step).round().min(last);
-    // Rounded to nine places, so a step of 0.1 does not print as 0.30000000000000004.
-    ((min + steps * step) * 1e9).round() / 1e9
+    const SLACK: f64 = 1e-9;
+    let last = ((max - min) / step + SLACK).floor();
+    let steps = ((value - min) / step + SLACK).round().min(last);
+    min + steps * step
 }
 
 /// How far along the track `value` is, in percent: 0 when the range is empty.
@@ -98,6 +110,7 @@ pub fn Slider(
 ) -> Element {
     let id = use_hook(|| format!("slider-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
     let within = held(&value, min, max);
+    let step = usable(step);
     let thumb = snapped(within, min, max, step);
     let percent = fill_percent(thumb, min, max);
     rsx! {

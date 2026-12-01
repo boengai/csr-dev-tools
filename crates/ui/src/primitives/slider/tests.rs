@@ -29,6 +29,11 @@ fn a_number_inside_the_range_is_kept_with_its_fraction() {
     assert_eq!(held("0.25", 0.0, 1.0), 0.25);
 }
 
+/// Whether `a` is `b` but for the noise of binary arithmetic.
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-12
+}
+
 #[test]
 fn the_thumb_is_at_the_nearest_step_from_the_minimum() {
     assert_eq!(snapped(17.0, 8.0, 128.0, 5.0), 18.0);
@@ -46,15 +51,22 @@ fn the_thumb_stops_at_the_last_step_below_the_maximum() {
 }
 
 #[test]
-fn a_fractional_step_does_not_leave_float_noise() {
-    assert_eq!(snapped(0.3, 0.0, 1.0, 0.1), 0.3);
-    assert_eq!(snapped(0.26, 0.0, 1.0, 0.1), 0.3);
+fn a_fractional_step_counts_as_the_browser_does() {
+    assert!(near(snapped(0.3, 0.0, 1.0, 0.1), 0.3));
+    assert!(near(snapped(0.26, 0.0, 1.0, 0.1), 0.3));
+    // Halfway between two steps goes up, and a maximum on a step is reached.
+    assert!(near(snapped(0.15, 0.0, 1.0, 0.1), 0.2));
+    assert!(near(snapped(3.0, 0.1, 3.0, 0.1), 3.0));
+    assert!(near(snapped(4e-10, 0.0, 1.0, 1e-10), 4e-10));
 }
 
 #[test]
-fn a_step_that_is_not_positive_leaves_the_value_as_it_is() {
-    assert_eq!(snapped(17.0, 8.0, 128.0, 0.0), 17.0);
-    assert_eq!(snapped(17.0, 8.0, 128.0, -1.0), 17.0);
+fn a_step_that_is_not_above_zero_is_the_default() {
+    assert_eq!(usable(0.1), 0.1);
+    assert_eq!(usable(0.0), 1.0);
+    assert_eq!(usable(-1.0), 1.0);
+    assert_eq!(usable(f64::NAN), 1.0);
+    assert_eq!(usable(f64::INFINITY), 1.0);
 }
 
 #[test]
@@ -244,4 +256,27 @@ fn the_number_box_gives_the_owner_what_was_typed_by_the_rule() {
 #[test]
 fn the_number_box_losing_focus_gives_the_owner_the_held_value() {
     assert_eq!(heard("blur", 0, None), ["128"]);
+}
+
+#[test]
+fn a_step_that_is_not_above_zero_reaches_the_range_as_the_default() {
+    fn flat() -> Element {
+        rsx! {
+            Slider {
+                label: "Length",
+                min: 0.0,
+                max: 0.8,
+                step: 0.0,
+                value: "0.75",
+                on_change: move |_| {},
+            }
+        }
+    }
+    let sets = attributes(flat);
+    let range = sets
+        .iter()
+        .find(|set| set.contains_key("aria-labelledby"))
+        .expect("the range has a label");
+    assert_eq!(range.get("step"), Some(&text("1")));
+    assert_eq!(range.get("value"), Some(&text("0")));
 }
