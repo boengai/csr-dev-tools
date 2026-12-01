@@ -71,6 +71,12 @@ test.describe('HTML to PDF', () => {
     await fillSource(page, '<h1>Back under the limit</h1>')
     await expect(dialog.getByLabel('Page 1')).toBeVisible({ timeout: 30000 })
     await expect(alert).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
+    // The download is the recovered source's PDF, not the one from before the error.
+    const downloadButton = dialog.getByRole('button', { name: 'Download' })
+    await expect(downloadButton).toBeEnabled()
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadButton.click()])
+    const text = await pageOneText(await download.path())
+    expect(text).toContain('Back')
+    expect(text).not.toContain('Before')
   })
 })

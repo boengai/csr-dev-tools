@@ -155,6 +155,7 @@ test.describe('Image to PDF', () => {
     await dialog.getByRole('img', { name: 'photo.png' }).hover()
     await dialog.getByRole('button', { name: 'Remove photo.png' }).click()
 
+    await expect(dialog.getByRole('img', { name: 'photo.png' })).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Select PNG or JPEG images' })).toBeVisible()
   })
