@@ -17,6 +17,8 @@ impl StorageKey {
 /// A Tool's key is a row here: an associated constant, so that a port adds its
 /// row to this file and to nothing else.
 impl StorageKey {
+    /// JSON Formatter's source (`{"source": …}`).
+    pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
     /// Word Counter's source (`{"source": …}`).
@@ -24,5 +26,8 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 2] =
-    [StorageKey::TEXT_CASE_CONVERTER, StorageKey::WORD_COUNTER];
+pub const STORAGE_KEYS: [StorageKey; 3] = [
+    StorageKey::JSON_FORMATTER,
+    StorageKey::TEXT_CASE_CONVERTER,
+    StorageKey::WORD_COUNTER,
+];
