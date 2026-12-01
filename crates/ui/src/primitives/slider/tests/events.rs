@@ -6,6 +6,7 @@
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::{Mutex, PoisonError};
 
 use dioxus::core::{ElementId, Event, Mutation, VirtualDom};
 use dioxus::html::*;
@@ -26,10 +27,15 @@ pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
         .collect()
 }
 
+/// The converter is the process's, and tests run on several threads: one that
+/// installs its text must send before another installs its own.
+static SENDING: Mutex<()> = Mutex::new(());
+
 /// Sends `name` to `id`: an input with `text`, or a blur with none. The text
 /// is held by the converter, since `PlatformEventData::downcast` is not for
 /// `ui` (ADR-0035).
 pub(super) fn send(dom: &VirtualDom, name: &str, id: ElementId, text: Option<&str>) {
+    let _sending = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
     set_event_converter(Box::new(Converter(text.unwrap_or_default().to_owned())));
     let data: Rc<dyn Any> = Rc::new(PlatformEventData::new(Box::new(())));
     dom.runtime().handle_event(name, Event::new(data, true), id);
