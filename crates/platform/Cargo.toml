@@ -19,6 +19,7 @@ web-sys = { workspace = true, features = [
   "CssStyleDeclaration",
   "Document",
   "DomException",
+  "DomRect",
   "DomRectList",
   "Element",
   "Event",

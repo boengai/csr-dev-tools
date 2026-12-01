@@ -1,12 +1,16 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Built so far: the `text` and `textarea` sources, and the `fields`
-//! output. Each other kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//! type. Built so far: the `text` and `textarea` sources, and the `fields` and
+//! `text` outputs. Each other kind lands in its own `ui(transformer)` PR
+//! (ADR-0038 §3).
 //!
-//! A Tool's module holds only the source it uses: the shell draws it through
-//! a function pointer, so the one a Tool never names is left out of the
-//! module (each Tool's module has a byte ceiling).
+//! A Tool's module holds only the source and the output it uses (each Tool's
+//! module has a byte ceiling). The shell draws the source through a function
+//! pointer, so the one a Tool never names is left out. The output is the
+//! shell's type parameter, chosen by the props a Tool builds: the type of
+//! `compute` says which output kind it is, and no other is drawn.
 
+mod kind;
 mod output;
 mod run;
 
@@ -14,9 +18,8 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use self::output::FieldsOutput;
+pub use self::kind::{Compute, Draw, Fields, Kind, Text};
 use self::run::use_transform;
-use crate::components::field_list::Field;
 use crate::components::split_panel::SplitPanel;
 use crate::components::text_field::TextField;
 use crate::components::textarea_field::TextareaField;
@@ -24,9 +27,10 @@ use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};
 use crate::frame::tool_frame::ToolFrame;
 
-/// What a Transformer Tool hands its shell.
-#[derive(Props, Clone)]
-pub struct TransformerShellProps {
+/// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
+/// `fields` output, [`TransformerTextShellProps`] for a `text` one. `K` is the
+/// output kind, and only `compute` depends on it.
+pub struct TransformerProps<K: Kind> {
     pub title: String,
     pub description: Option<String>,
     /// The tile's button that opens the Tool.
@@ -39,14 +43,73 @@ pub struct TransformerShellProps {
     /// The empty state, phrased as an instruction ("Paste JSON to format it").
     pub result_placeholder: String,
     /// The output for a source that is not blank, or why there is none. The
-    /// reason shows in the status slot, never in a toast.
-    pub compute: fn(&str) -> Result<Vec<Field>, String>,
+    /// reason shows in the status slot, never in a toast. `fn(&str) ->
+    /// Result<Vec<Field>, String>` for a `fields` output, and `fn(&str) ->
+    /// Result<String, String>` for a `text` one.
+    pub compute: K::Compute,
+}
+
+/// The props of a `fields` output: rows of a label and a value, each with a
+/// Copy. Its `compute` returns the rows.
+pub type TransformerShellProps = TransformerProps<Fields>;
+
+/// The props of a `text` output, `main`'s default `outputKind`: a block of
+/// text, with a Copy in its label that takes all of it. Its `compute` returns
+/// the text, which is shown and copied exactly as it is.
+pub type TransformerTextShellProps = TransformerProps<Text>;
+
+// Not derived: a derive would ask `K` itself to be `Clone`.
+impl<K: Kind> Clone for TransformerProps<K> {
+    fn clone(&self) -> Self {
+        Self {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            trigger_label: self.trigger_label,
+            source_label: self.source_label.clone(),
+            source_placeholder: self.source_placeholder.clone(),
+            result_label: self.result_label.clone(),
+            result_placeholder: self.result_placeholder.clone(),
+            compute: self.compute,
+        }
+    }
+}
+
+/// What the shell takes of a Tool's props, whatever the output kind: the
+/// `compute` of its kind, and how its output is drawn.
+#[derive(Clone)]
+struct Tool {
+    title: String,
+    description: Option<String>,
+    trigger_label: &'static str,
+    source_label: String,
+    source_placeholder: String,
+    result_label: String,
+    result_placeholder: String,
+    compute: Compute,
+    draw: Draw,
+}
+
+impl<K: Kind> From<TransformerProps<K>> for Tool {
+    fn from(props: TransformerProps<K>) -> Self {
+        Self {
+            title: props.title,
+            description: props.description,
+            trigger_label: props.trigger_label,
+            source_label: props.source_label,
+            source_placeholder: props.source_placeholder,
+            result_label: props.result_label,
+            result_placeholder: props.result_placeholder,
+            compute: K::compute(props.compute),
+            draw: K::DRAW,
+        }
+    }
 }
 
 /// Two Tools never share a `compute`, so its address tells them apart.
-impl PartialEq for TransformerShellProps {
+impl PartialEq for Tool {
     fn eq(&self, other: &Self) -> bool {
-        std::ptr::fn_addr_eq(self.compute, other.compute)
+        self.compute == other.compute
+            && std::ptr::fn_addr_eq(self.draw, other.draw)
             && (&self.title, &self.description, self.trigger_label)
                 == (&other.title, &other.description, other.trigger_label)
             && (&self.source_label, &self.source_placeholder)
@@ -63,7 +126,7 @@ type Source = fn(String, String, String, EventHandler<String>) -> Element;
 /// What the shell draws: a Tool's props, and the source field they take.
 #[derive(Props, Clone)]
 struct ShellProps {
-    tool: TransformerShellProps,
+    tool: Tool,
     source: Source,
 }
 
@@ -112,20 +175,23 @@ fn textarea_source(
 /// The source field's `name`, which the specs find it by.
 const SOURCE_NAME: &str = "dialog-source";
 
+/// A Transformer Tool's view takes its source from the constructor and its
+/// output from the props: [`TransformerShellProps`] for `fields`,
+/// [`TransformerTextShellProps`] for `text`.
 impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
-    pub fn transformer(tool: TransformerShellProps) -> Self {
+    pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
         Self::new(rsx! {
-            TransformerShell { tool, source: text_source as Source }
+            TransformerShell { tool: Tool::from(tool), source: text_source as Source }
         })
     }
 
     /// A Transformer Tool's view whose source is a `textarea`, `main`'s
     /// `sourceKind: 'textarea'`: a field that fills the source pane and
     /// scrolls its text.
-    pub fn transformer_textarea(tool: TransformerShellProps) -> Self {
+    pub fn transformer_textarea<K: Kind>(tool: TransformerProps<K>) -> Self {
         Self::new(rsx! {
-            TransformerShell { tool, source: textarea_source as Source }
+            TransformerShell { tool: Tool::from(tool), source: textarea_source as Source }
         })
     }
 }
@@ -133,7 +199,7 @@ impl ToolView<Transformer> {
 #[expect(non_snake_case, reason = "a component, named as one")]
 fn TransformerShell(props: ShellProps) -> Element {
     let ShellProps { tool, source } = props;
-    let TransformerShellProps {
+    let Tool {
         title,
         description,
         trigger_label,
@@ -142,13 +208,14 @@ fn TransformerShell(props: ShellProps) -> Element {
         result_label,
         result_placeholder,
         compute,
+        draw,
     } = tool;
     let mut transform = use_transform(compute);
     // One handler for the shell's life: a fresh one on every keystroke would
     // stay allocated until the Tool closes.
     let on_input = use_callback(move |value: String| transform.input(value));
-    let (fields, error) = match transform.output() {
-        Ok(fields) => (fields, None),
+    let (rows, error) = match transform.output() {
+        Ok(rows) => (rows, None),
         // A stale result beside an error would read as valid output.
         Err(error) => (Rc::from([]), Some(error)),
     };
@@ -166,7 +233,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                         {source(source_label, source_placeholder, transform.source(), on_input)}
                     },
                     output: rsx! {
-                        FieldsOutput { label: result_label, placeholder: result_placeholder, fields }
+                        {draw(&result_label, &result_placeholder, &rows)}
                     },
                 }
             }
