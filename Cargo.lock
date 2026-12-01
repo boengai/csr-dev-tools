@@ -57,6 +57,7 @@ dependencies = [
  "platform",
  "registry",
  "tool-hash-generator",
+ "tool-json-formatter",
  "tool-text-case-converter",
  "tool-url-parser",
  "tool-word-counter",
@@ -5076,6 +5077,15 @@ name = "tool-hash-generator"
 version = "0.0.0"
 dependencies = [
  "logic-hash",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-json-formatter"
+version = "0.0.0"
+dependencies = [
+ "logic-json-tools",
  "registry",
  "ui",
 ]
