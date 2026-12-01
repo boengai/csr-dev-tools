@@ -9,8 +9,28 @@ use dioxus::prelude::*;
 /// field draws from it too: two kinds on a page must not both be `field-0`.
 pub(super) static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 
+/// A labelled one-line field. A shell draws its source with it, and a `custom`
+/// Tool, which has no shell, draws each of its inputs with it. It takes no
+/// class (ADR-0034 §5): a width or a font is set on the element around it.
+///
+/// ```no_run
+/// # use dioxus::prelude::*;
+/// # use ui::components::text_field::TextField;
+/// fn octal() -> Element {
+///     let mut octal = use_signal(|| "755".to_owned());
+///     rsx! {
+///         TextField {
+///             label: "Octal",
+///             name: "octal-input",
+///             placeholder: "755",
+///             value: octal(),
+///             on_input: move |text| octal.set(text),
+///         }
+///     }
+/// }
+/// ```
 #[component]
-pub(crate) fn TextField(
+pub fn TextField(
     label: String,
     /// The input's `name`, which the specs find it by.
     name: &'static str,
