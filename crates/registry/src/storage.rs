@@ -21,13 +21,22 @@ impl StorageKey {
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
+    /// URL Encoder/Decoder's open mode (`"encode"` or `"decode"`).
+    pub const URL_ENCODER_MODE: Self = Self("csr-dev-tools-url-encoder-mode");
+    /// URL Encoder/Decoder's source in Encode mode (a string).
+    pub const URL_ENCODER_ENCODE_SOURCE: Self = Self("csr-dev-tools-url-encoder-encode-source");
+    /// URL Encoder/Decoder's source in Decode mode (a string).
+    pub const URL_ENCODER_DECODE_SOURCE: Self = Self("csr-dev-tools-url-encoder-decode-source");
     /// Word Counter's source (`{"source": …}`).
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 3] = [
+pub const STORAGE_KEYS: [StorageKey; 6] = [
     StorageKey::JSON_FORMATTER,
     StorageKey::TEXT_CASE_CONVERTER,
+    StorageKey::URL_ENCODER_MODE,
+    StorageKey::URL_ENCODER_ENCODE_SOURCE,
+    StorageKey::URL_ENCODER_DECODE_SOURCE,
     StorageKey::WORD_COUNTER,
 ];

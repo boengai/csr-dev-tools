@@ -43,6 +43,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
         }
     };
+    ("url-encoder-decoder") => {
+        rsx! {
+            LazyTool { entry: tool_url_encoder_decoder::ENTRY.later() }
+        }
+    };
     ("url-parser") => {
         rsx! {
             LazyTool { entry: tool_url_parser::ENTRY.later() }
@@ -59,6 +64,7 @@ ported_tools![
     "hash-generator",
     "json-formatter",
     "text-case-converter",
+    "url-encoder-decoder",
     "url-parser",
     "word-counter"
 ];

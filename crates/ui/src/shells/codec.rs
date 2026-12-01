@@ -1,0 +1,116 @@
+//! `CodecShell`, `main`'s `src/components/common/codec/` (the spec,
+//! `docs/ux/codec.md`): input converted in one of several directions, output
+//! as you type. Built so far: the `code` source, the `text` output, and a
+//! Tool that saves its mode and each mode's source, or only its mode. Each
+//! other kind lands in its own `ui(codec)` PR (ADR-0038 §3).
+//!
+//! The shell is the one thing every Codec Tool shares, and a Tool is its
+//! [`CodecMode`]s: each has its own labels, its own saved source and its own
+//! conversion, so no Tool matches on a mode.
+
+mod mode;
+mod run;
+mod saved;
+
+use dioxus::prelude::*;
+
+pub use self::mode::{CodecMode, CodecProps, Convert};
+use self::run::use_codec;
+use self::saved::{Open, open_local};
+use crate::components::code_field::CodeField;
+use crate::components::split_panel::SplitPanel;
+use crate::components::toggle_button::ToggleButton;
+use crate::components::tool_status::ToolStatus;
+use crate::entry::{Codec as CodecLayout, ToolView};
+use crate::frame::tool_frame::ToolFrame;
+use crate::shells::text_output::text_block;
+
+/// What the shell draws: a Tool's props, and where it saves.
+#[derive(Props, Clone, Copy)]
+struct ShellProps {
+    tool: CodecProps,
+    open: Open,
+}
+
+impl PartialEq for ShellProps {
+    fn eq(&self, other: &Self) -> bool {
+        self.tool == other.tool && std::ptr::fn_addr_eq(self.open, other.open)
+    }
+}
+
+impl ToolView<CodecLayout> {
+    /// A Codec Tool's view. It saves the open mode under
+    /// [`CodecProps::mode_key`], and each mode's source under the mode's
+    /// `source_key`, at once as it changes. Opening it reads them, and writes
+    /// nothing.
+    pub fn codec(tool: CodecProps) -> Self {
+        Self::new(rsx! {
+            CodecShell { tool, open: open_local as Open }
+        })
+    }
+}
+
+#[expect(non_snake_case, reason = "a component, named as one")]
+fn CodecShell(props: ShellProps) -> Element {
+    let ShellProps { tool, open } = props;
+    let mut codec = use_codec(tool, open);
+    let on_input = use_callback(move |source: String| codec.input(source));
+    let on_switch = use_callback(move |place: usize| codec.switch(place));
+    let on_fault = use_callback(move |message: String| codec.fail(message));
+    let active = tool.modes[codec.mode()];
+    let (text, error) = match codec.output() {
+        Ok(text) => (text, None),
+        // A stale result beside an error would read as valid output.
+        Err(error) => (String::new(), Some(error)),
+    };
+    rsx! {
+        ToolFrame {
+            title: active.label.to_owned(),
+            description: tool.description.map(str::to_owned),
+            triggers: vec![active.label],
+            // Clears the source and keeps the mode.
+            on_reset: move |()| codec.reset(),
+            div { class: "flex w-full grow flex-col gap-4",
+                if tool.modes.len() > 1 {
+                    ModeButtons { modes: tool.modes, active: codec.mode(), on_switch }
+                }
+                ToolStatus { error }
+                SplitPanel {
+                    input: rsx! {
+                        CodeField {
+                            label: active.source_label.to_owned(),
+                            name: "dialog-source",
+                            placeholder: active.source_placeholder.to_owned(),
+                            value: codec.source(),
+                            on_input,
+                            on_fault,
+                        }
+                    },
+                    output: text_block(active.result_label, "result", active.result_placeholder, &text),
+                }
+            }
+        }
+    }
+}
+
+/// The row of a button for each mode, the open one pressed.
+#[component]
+fn ModeButtons(modes: &'static [CodecMode], active: usize, on_switch: Callback<usize>) -> Element {
+    rsx! {
+        div { class: "flex items-center gap-2",
+            span { class: "text-body-xs text-gray-400", "Mode" }
+            for (place , mode) in modes.iter().enumerate() {
+                ToggleButton {
+                    key: "{mode.key}",
+                    aria_label: format!("{} mode", mode.label),
+                    pressed: place == active,
+                    on_click: move |()| on_switch.call(place),
+                    "{mode.label}"
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -6,9 +6,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use persist::{ReadFailed, Saved, Store, WriteFailed};
+use persist::{Saved, Store};
 
 use super::run::{Opened, SavedSource};
+use crate::shells::local_store::LocalStore;
 use serde::{Deserialize, Serialize};
 
 /// What the shell saves under a Tool's key: `{"source": "…"}`. A field the
@@ -16,24 +17,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Default, Deserialize, Serialize)]
 struct Fields {
     source: String,
-}
-
-/// `localStorage`, through `platform`.
-pub(super) struct LocalStore;
-
-impl Store for LocalStore {
-    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
-        platform::storage::get(key).map_err(|_| ReadFailed)
-    }
-
-    fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
-        platform::storage::set(key, text).map_err(|_| WriteFailed)
-    }
-
-    fn remove(&self, key: &str) {
-        // A key that cannot be removed stays, as a failed write does.
-        drop(platform::storage::remove(key));
-    }
 }
 
 /// The saved value under one key, and the source typed since it was written.
@@ -91,7 +74,7 @@ pub(super) fn open_local(key: &'static str) -> Opened {
 
 #[cfg(test)]
 mod tests {
-    use persist::MemoryStore;
+    use persist::{MemoryStore, ReadFailed, WriteFailed};
 
     use super::*;
 
@@ -174,14 +157,5 @@ mod tests {
         store.failing.set(false);
         saving.flush();
         assert_eq!(store.inner.snapshot()[KEY], r#"{"source":"typed"}"#);
-    }
-
-    /// Storage is the host's `Unsupported` here, so a Tool opened off the
-    /// browser reads and writes nothing.
-    #[test]
-    fn the_local_store_is_unsupported_on_the_host() {
-        assert_eq!(LocalStore.get(KEY), Err(ReadFailed));
-        assert_eq!(LocalStore.set(KEY, "{}"), Err(WriteFailed));
-        LocalStore.remove(KEY);
     }
 }
