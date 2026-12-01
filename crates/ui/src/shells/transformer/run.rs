@@ -144,12 +144,7 @@ impl Transform {
     /// A blank source shows the empty state at once. Any other runs once the
     /// user pauses, and only the last of a burst of keystrokes runs.
     pub(super) fn input(&mut self, source: String) {
-        let blank = trim_js(&source).is_empty();
-        self.source.set(source);
-        self.pending.set(None);
-        self.save_later();
-        if blank {
-            self.output.set(Ok(Rc::from([])));
+        if self.hold(source) {
             return;
         }
         let run = self.run;
@@ -167,10 +162,39 @@ impl Transform {
         self.output.set(Err(message));
     }
 
+    /// Takes a new source, cancels the run a keystroke waits for and has the
+    /// source saved after the pause. A blank one is the empty state. Says
+    /// whether it was blank.
+    fn hold(&mut self, source: String) -> bool {
+        let blank = trim_js(&source).is_empty();
+        self.source.set(source);
+        self.pending.set(None);
+        self.save_later();
+        if blank {
+            self.output.set(Ok(Rc::from([])));
+        }
+        blank
+    }
+
     /// The reset the frame runs: the source cleared, and the empty state. The
     /// cleared source is saved at once.
     pub(super) fn reset(&mut self) {
         self.input(String::new());
+        self.save_now();
+    }
+
+    /// A source set by the Tool, not typed, as `main`'s `setFieldsImmediate`
+    /// sets one: it runs and is saved at once, with no pause for more
+    /// keystrokes. A blank one is the empty state.
+    pub(super) fn replace(&mut self, source: String) {
+        if !self.hold(source) {
+            self.run.call(());
+        }
+        self.save_now();
+    }
+
+    /// Writes what is held, without waiting for the pause.
+    fn save_now(&mut self) {
         self.writing.set(None);
         if let Some(saving) = self.saving.peek().as_ref() {
             saving.flush();
@@ -464,6 +488,70 @@ mod tests {
             store.snapshot()[KEY],
             r#"{"source":"typed just before closing"}"#
         );
+    }
+
+    /// A source the Tool sets runs and is saved at once, and its previous text
+    /// is replaced.
+    #[test]
+    fn a_source_the_tool_sets_runs_and_is_saved() {
+        let store = saved_in(&[(KEY, r#"{"source":"typed","other":[1]}"#)]);
+        let (vdom, mut transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            transform.replace("from the tool".to_owned());
+            assert_eq!(transform.source(), "from the tool");
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "from the tool")]
+            );
+        });
+        assert_eq!(
+            store.snapshot()[KEY],
+            r#"{"source":"from the tool","other":[1]}"#
+        );
+    }
+
+    /// A source the Tool sets is computed once, though a host with no timers
+    /// would run a typed one at once, as it would run this.
+    #[test]
+    fn a_source_the_tool_sets_is_computed_once() {
+        thread_local! {
+            static RUNS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+        }
+        let (vdom, mut transform) = mount_of(
+            Compute::Fields(|source| {
+                RUNS.with(|runs| runs.set(runs.get() + 1));
+                Ok(vec![Field::new("Source", source)])
+            }),
+            false,
+        );
+        vdom.in_runtime(|| transform.replace("from the tool".to_owned()));
+        assert_eq!(RUNS.with(std::cell::Cell::get), 1);
+    }
+
+    /// A blank source set by the Tool is the empty state, saved as blank.
+    #[test]
+    fn a_blank_source_the_tool_sets_is_the_empty_state() {
+        let store = saved_in(&[]);
+        let (vdom, mut transform) = mount_with(true);
+        vdom.in_runtime(|| {
+            transform.input("typed".to_owned());
+            transform.replace("  ".to_owned());
+            assert_eq!(transform.source(), "  ");
+            assert!(transform.output().unwrap().is_empty());
+        });
+        assert_eq!(store.snapshot()[KEY], r#"{"source":"  "}"#);
+    }
+
+    /// An error the Tool's source gives shows, as a typed one does.
+    #[test]
+    fn a_source_the_tool_sets_can_be_an_error() {
+        let (vdom, mut transform) = shout();
+        vdom.in_runtime(|| {
+            transform.replace("abc!".to_owned());
+            assert_eq!(transform.output().unwrap_err(), "no shouting");
+            transform.replace("abc".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "ABC");
+        });
     }
 
     #[test]
