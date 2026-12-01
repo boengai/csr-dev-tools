@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const SITE_ORIGIN = 'https://csr-dev-tools.pages.dev'
-const html = readFileSync(resolve(ROOT, 'index.html'), 'utf-8')
-const browserConfig = readFileSync(resolve(ROOT, 'public', 'browserconfig.xml'), 'utf-8')
+/** Markup with its comments removed, so a commented-out tag can't satisfy a check. */
+const uncommented = (text: string): string => text.replace(/<!--[\s\S]*?-->/g, '')
+const html = uncommented(readFileSync(resolve(ROOT, 'index.html'), 'utf-8'))
+const browserConfig = uncommented(readFileSync(resolve(ROOT, 'public', 'browserconfig.xml'), 'utf-8'))
 
 const tags = (name: string): Array<string> => html.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? []
 
@@ -78,7 +80,7 @@ describe('the head and the files it names', () => {
     }
   })
 
-  it("declares the social image's real size, and a card its shape fits", () => {
+  it("declares the social image's real size, and a card its shape and size fit", () => {
     const url = meta('property', 'og:image') ?? ''
     const twitterImage = meta('name', 'twitter:image') ?? ''
     expect(existsSync(publicFile(url)), `${url} is in public/`).toBe(true)
@@ -87,13 +89,18 @@ describe('the head and the files it names', () => {
     const size = pngSize(publicFile(url))
     expect(Number(meta('property', 'og:image:width'))).toBe(size.width)
     expect(Number(meta('property', 'og:image:height'))).toBe(size.height)
+    // Facebook drops an og:image under 200x200.
+    expect(Math.min(size.width, size.height), `${url} is ${size.width}x${size.height}`).toBeGreaterThanOrEqual(200)
     // The card shows twitter:image, so its own shape picks the card. A large
     // card crops to about 2:1; a square needs the summary card.
     const card = pngSize(publicFile(twitterImage))
     const ratio = card.width / card.height
-    expect(meta('name', 'twitter:card'), `${twitterImage} is ${card.width}x${card.height}`).toBe(
-      ratio >= 1.9 && ratio <= 2.1 ? 'summary_large_image' : 'summary',
-    )
+    const kind = ratio >= 1.9 && ratio <= 2.1 ? 'summary_large_image' : 'summary'
+    expect(meta('name', 'twitter:card'), `${twitterImage} is ${card.width}x${card.height}`).toBe(kind)
+    // X's minimums: 144x144 for a summary card, 300x157 for a large one.
+    const [minWidth, minHeight] = kind === 'summary' ? [144, 144] : [300, 157]
+    expect(card.width, `${twitterImage}'s width`).toBeGreaterThanOrEqual(minWidth)
+    expect(card.height, `${twitterImage}'s height`).toBeGreaterThanOrEqual(minHeight)
   })
 
   it("names a Windows tile logo that browserconfig's tile can show", () => {
