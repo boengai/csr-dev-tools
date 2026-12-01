@@ -116,5 +116,9 @@ mod tests {
         assert_eq!(copied(&[1, 2, 3]), Ok(vec![1, 2, 3]));
         assert_eq!(filled(3, 7_u8), Ok(vec![7, 7, 7]));
         assert_eq!(reserved::<u8>(5).unwrap().capacity(), 5);
+        let mut vec = vec![1_u8];
+        assert_eq!(grow(&mut vec, 7), Ok(()));
+        assert!(vec.capacity() >= 8);
+        assert_eq!(grow(&mut vec, usize::MAX), Err(TooLarge));
     }
 }
