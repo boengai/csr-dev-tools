@@ -1,7 +1,9 @@
 /**
  * The head and the public files it names (issue #324). Each check reads the
  * real files, so a declared type, size or path that drifts from the file it
- * names fails here rather than on a crawler's preview.
+ * names fails here rather than on a crawler's preview. Both files go through
+ * a real parser (jsdom's DOMParser), so a commented-out tag, a look-alike
+ * attribute such as `data-href`, or XML a browser would reject can't pass.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,19 +12,27 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const SITE_ORIGIN = 'https://csr-dev-tools.pages.dev'
-/** Markup with its comments removed, so a commented-out tag can't satisfy a check. */
-const uncommented = (text: string): string => text.replace(/<!--[\s\S]*?-->/g, '')
-const html = uncommented(readFileSync(resolve(ROOT, 'index.html'), 'utf-8'))
-const browserConfig = uncommented(readFileSync(resolve(ROOT, 'public', 'browserconfig.xml'), 'utf-8'))
+const head = new DOMParser().parseFromString(readFileSync(resolve(ROOT, 'index.html'), 'utf-8'), 'text/html')
+const browserConfig = new DOMParser().parseFromString(
+  readFileSync(resolve(ROOT, 'public', 'browserconfig.xml'), 'utf-8'),
+  'application/xml',
+)
 
-const tags = (name: string): Array<string> => html.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? []
+const meta = (attr: 'name' | 'property', key: string): string | undefined =>
+  [...head.querySelectorAll('meta')].find((tag) => tag.getAttribute(attr) === key)?.getAttribute('content') ?? undefined
 
-const attribute = (tag: string, name: string): string | undefined => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1]
+const jsonLdBlocks = (): Array<string> =>
+  [...head.querySelectorAll('script')]
+    .filter((script) => script.getAttribute('type') === 'application/ld+json')
+    .map((script) => script.textContent ?? '')
 
-const meta = (attr: 'name' | 'property', key: string): string | undefined => {
-  const tag = tags('meta').find((candidate) => attribute(candidate, attr) === key)
-  return tag && attribute(tag, 'content')
-}
+/** Every string inside a parsed JSON value. */
+const jsonStrings = (value: unknown): Array<string> =>
+  typeof value === 'string'
+    ? [value]
+    : value && typeof value === 'object'
+      ? Object.values(value).flatMap(jsonStrings)
+      : []
 
 /**
  * The public file a URL on the site's own origin names. An empty or relative
@@ -51,10 +61,9 @@ const pngSize = (file: string): { height: number; width: number } => {
 
 describe('the head and the files it names', () => {
   it('parses every JSON-LD block', () => {
-    const blocks = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g) ?? []
+    const blocks = jsonLdBlocks()
     expect(blocks.length).toBeGreaterThan(0)
-    for (const block of blocks) {
-      const json = block.replace(/^<script[^>]*>|<\/script>$/g, '')
+    for (const json of blocks) {
       expect(() => JSON.parse(json)).not.toThrow()
       expect(JSON.parse(json)).toMatchObject({ '@context': 'https://schema.org' })
     }
@@ -66,17 +75,17 @@ describe('the head and the files it names', () => {
       png: ['image/png'],
       svg: ['image/svg+xml'],
     }
-    const icons = tags('link').filter((tag) => attribute(tag, 'rel') === 'icon')
+    const icons = [...head.querySelectorAll('link')].filter((tag) => tag.getAttribute('rel') === 'icon')
     expect(icons.length).toBeGreaterThan(0)
     for (const icon of icons) {
-      const href = attribute(icon, 'href') ?? ''
+      const href = icon.getAttribute('href') ?? ''
       const file = publicFile(href)
       expect(existsSync(file), `${href} is in public/`).toBe(true)
       const extension = href.split('.').pop() ?? ''
       const format = fileFormat(file)
       expect(format, `${href}'s bytes match its extension`).toBe(extension)
       expect(types[format], `${href} has a known format`).toBeDefined()
-      expect(types[format], `${href}'s declared type`).toContain(attribute(icon, 'type'))
+      expect(types[format], `${href}'s declared type`).toContain(icon.getAttribute('type'))
     }
   })
 
@@ -104,19 +113,20 @@ describe('the head and the files it names', () => {
   })
 
   it("names a Windows tile logo that browserconfig's tile can show", () => {
-    const logo = browserConfig.match(/<square150x150logo\b[^>]*>/)?.[0]
-    expect(logo, 'browserconfig.xml has a square150x150logo').toBeDefined()
-    const src = attribute(logo ?? '', 'src') ?? ''
+    expect(browserConfig.getElementsByTagName('parsererror'), 'browserconfig.xml is well-formed XML').toHaveLength(0)
+    const logo = browserConfig.querySelector('browserconfig > msapplication > tile > square150x150logo')
+    expect(logo, 'browserconfig.xml has a square150x150logo in its tile').not.toBeNull()
+    const src = logo?.getAttribute('src') ?? ''
     const size = pngSize(publicFile(src))
     expect(size.width, `${src} is at least 150 wide`).toBeGreaterThanOrEqual(150)
     expect(size.height, `${src} is square`).toBe(size.width)
   })
 
   it('names only public files that exist, in the head and browserconfig', () => {
-    const quoted = [...html.matchAll(/"([^"]*)"/g), ...browserConfig.matchAll(/"([^"]*)"/g)].map(
-      (match) => match[1] ?? '',
+    const attributes = [...head.querySelectorAll('*'), ...browserConfig.querySelectorAll('*')].flatMap((element) =>
+      [...element.attributes].map((attr) => attr.value),
     )
-    const named = quoted
+    const named = [...attributes, ...jsonLdBlocks().flatMap((json) => jsonStrings(JSON.parse(json)))]
       .map((value) => (value.startsWith(SITE_ORIGIN) ? value.slice(SITE_ORIGIN.length) : value))
       .filter((path) => path.startsWith('/') && path !== '/' && !path.startsWith('/src/'))
     expect(named).toContain('/browserconfig.xml')
