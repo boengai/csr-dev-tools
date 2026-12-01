@@ -28,6 +28,11 @@ macro_rules! ported_tools {
 /// A ported Tool's view: its Tool entry, loaded when it first renders. One
 /// arm per ported Tool, sorted by key.
 macro_rules! entry_view {
+    ("hash-generator") => {
+        rsx! {
+            LazyTool { entry: tool_hash_generator::ENTRY.later() }
+        }
+    };
     ("text-case-converter") => {
         rsx! {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
@@ -45,7 +50,12 @@ macro_rules! entry_view {
     };
 }
 
-ported_tools!["text-case-converter", "url-parser", "word-counter"];
+ported_tools![
+    "hash-generator",
+    "text-case-converter",
+    "url-parser",
+    "word-counter"
+];
 
 #[cfg(test)]
 mod tests {

@@ -6,11 +6,6 @@ use std::sync::Mutex;
 use dioxus::core::{AttributeValue, Mutation};
 use dioxus::prelude::*;
 
-/// Held while a test installs the event converter and sends one event. The
-/// converter is the process's and tests run on several threads, so every test
-/// that installs one takes this lock, whichever primitive it tests.
-pub(crate) static SENDING: Mutex<()> = Mutex::new(());
-
 /// The attributes set on the one element `app` renders. Ones that never vary,
 /// such as a button's `type`, live in the template and are not listed here.
 pub(crate) fn attributes(app: fn() -> Element) -> HashMap<&'static str, AttributeValue> {
@@ -31,3 +26,9 @@ pub(crate) fn attributes_of(edits: Vec<Mutation>) -> HashMap<&'static str, Attri
 pub(crate) fn text(value: &str) -> AttributeValue {
     AttributeValue::Text(value.to_owned())
 }
+
+/// Held while a test installs an event converter and sends its event. The
+/// converter is the process's, and tests run on several threads: one test's
+/// converter must not be replaced before its event is handled, and a converter
+/// knows only the events its test sends.
+pub(crate) static EVENT_CONVERTER: Mutex<()> = Mutex::new(());
