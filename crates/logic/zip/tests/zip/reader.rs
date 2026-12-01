@@ -7,6 +7,8 @@
 const LOCAL: u32 = 0x0403_4b50;
 const CENTRAL: u32 = 0x0201_4b50;
 const END: u32 = 0x0605_4b50;
+/// General-purpose flag bit 11: the name is UTF-8.
+const UTF8_NAME: u16 = 0x0800;
 const LOCAL_LEN: usize = 30;
 const CENTRAL_LEN: usize = 46;
 const END_LEN: usize = 22;
@@ -14,6 +16,9 @@ const END_LEN: usize = 22;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Entry {
     pub(crate) name: String,
+    /// The general-purpose flags: only bit 11, a UTF-8 name, is allowed, and it
+    /// is set exactly when the name is not ASCII.
+    pub(crate) flags: u16,
     pub(crate) method: u16,
     /// The DOS date and the DOS time, as the 16-bit words they are written as.
     pub(crate) date: u16,
@@ -140,6 +145,11 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     if flags & 0x8 != 0 {
         return Err(format!("{name}: sizes in a data descriptor"));
     }
+    if flags != if name.is_ascii() { 0 } else { UTF8_NAME } {
+        return Err(format!(
+            "{name}: flags {flags:#06x}, not the UTF-8 name flag exactly when the name needs it"
+        ));
+    }
     if compressed == 0xffff_ffff || size == 0xffff_ffff || local_at == 0xffff_ffff {
         return Err(format!("{name}: a ZIP64 marker"));
     }
@@ -182,6 +192,7 @@ fn entry_at(bytes: &[u8], central: usize, local: usize) -> Result<(Entry, usize,
     Ok((
         Entry {
             name,
+            flags,
             method,
             date,
             time,
