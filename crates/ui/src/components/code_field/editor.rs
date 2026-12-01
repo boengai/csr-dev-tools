@@ -71,12 +71,15 @@ pub(super) fn use_code_editor(
             on_fault,
         }))
     });
+    let mut editor = use_signal(|| None::<Editor>);
     {
         let mut latest = latest.borrow_mut();
-        value.clone_into(&mut latest.value);
+        // Only the opening reads it: after that, `value` is told to the editor.
+        if editor.peek().is_none() {
+            value.clone_into(&mut latest.value);
+        }
         (latest.on_input, latest.on_fault) = (on_input, on_fault);
     }
-    let mut editor = use_signal(|| None::<Editor>);
     let value = value.to_owned();
     let (id, placeholder) = (id.to_owned(), placeholder.to_owned());
     let opening = Rc::clone(&latest);

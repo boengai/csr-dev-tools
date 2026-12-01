@@ -8,18 +8,16 @@ use dioxus::core::{AttributeValue, Mutation};
 
 use super::*;
 
-/// The attributes `app` sets, as `(name, value)`. Ones that never vary
-/// live in the template and are not listed.
+/// The attributes `app` sets, as `(name, value)`. Ones that never vary live in
+/// the template and are not listed.
 fn attributes(app: fn() -> Element) -> Vec<(&'static str, AttributeValue)> {
-    VirtualDom::new(app)
-        .rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
-            _ => None,
-        })
-        .collect()
+    let mut set = Vec::new();
+    for edit in VirtualDom::new(app).rebuild_to_vec().edits {
+        if let Mutation::SetAttribute { name, value, .. } = edit {
+            set.push((name, value));
+        }
+    }
+    set
 }
 
 fn text(value: &str) -> AttributeValue {
