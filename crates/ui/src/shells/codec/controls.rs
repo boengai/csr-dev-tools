@@ -18,6 +18,8 @@ use crate::primitives::select::{Select, SelectOption};
 /// what the user reads.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct SelectChoice {
+    /// Not empty: the select shows its placeholder, and not the label, for an
+    /// empty value.
     pub value: &'static str,
     pub label: &'static str,
 }

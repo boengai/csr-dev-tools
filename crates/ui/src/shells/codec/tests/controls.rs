@@ -221,3 +221,15 @@ fn the_row_is_not_drawn_in_a_mode_it_is_not_for() {
     let edits = shell(r#""up""#);
     assert!(!names(&edits, "aria-label").contains(&"Case".to_owned()));
 }
+
+#[test]
+fn a_choice_keeps_the_status_of_a_source_that_cannot_be_edited() {
+    saved(&[(SOURCE_KEYS[0], r#""Hi""#)]);
+    let (vdom, mut codec) = mount_chosen();
+    vdom.in_runtime(|| {
+        codec.fail("no editor".to_owned());
+        codec.choose("strict".to_owned());
+        assert_eq!(codec.control(), "strict");
+        assert_eq!(codec.output(), Err("no editor".to_owned()));
+    });
+}

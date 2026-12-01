@@ -33,6 +33,9 @@ pub(super) struct Codec<F: Convertible = Convert> {
     output: Signal<Output>,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
+    /// The source cannot be edited: what the status slot says is the only
+    /// output there is, and a choice does not replace it.
+    failed: Signal<bool>,
     run: Callback<()>,
     saving: Signal<Rc<Saving>>,
 }
@@ -41,7 +44,8 @@ impl<F: Convertible> PartialEq for Codec<F> {
     fn eq(&self, other: &Self) -> bool {
         (self.mode, self.source, self.control, self.output)
             == (other.mode, other.source, other.control, other.output)
-            && (self.pending, self.run, self.saving) == (other.pending, other.run, other.saving)
+            && (self.pending, self.failed, self.run, self.saving)
+                == (other.pending, other.failed, other.run, other.saving)
             && std::ptr::eq(self.modes, other.modes)
     }
 }
@@ -92,6 +96,7 @@ pub(super) fn use_codec<F: Convertible>(
         control,
         output,
         pending: use_signal(|| None),
+        failed: use_signal(|| false),
         run,
         saving: use_signal(|| saving),
     }
@@ -116,9 +121,13 @@ impl<F: Convertible> Codec<F> {
 
     /// The control's value is `value`: the source runs under it at once, and
     /// any run still pending is dropped, `main`'s `recompute`. A blank source
-    /// stays the empty state.
+    /// stays the empty state, and a source that cannot be edited keeps the
+    /// status that says so.
     pub(super) fn choose(&mut self, value: String) {
         self.control.set(value);
+        if *self.failed.peek() {
+            return;
+        }
         self.pending.set(None);
         self.run.call(());
     }
@@ -172,6 +181,7 @@ impl<F: Convertible> Codec<F> {
     /// The source cannot be edited, which is no input error but is why there
     /// is no output: the status slot says so, whatever the source holds.
     pub(super) fn fail(&mut self, message: String) {
+        self.failed.set(true);
         self.pending.set(None);
         self.output.set(Err(message));
     }
