@@ -37,7 +37,7 @@ pub(super) struct Codec<F: Convertible = Convert> {
     /// output there is, and a choice does not replace it.
     failed: Signal<bool>,
     run: Callback<()>,
-    saving: Signal<Rc<Saving>>,
+    saving: Signal<Rc<Saving<F>>>,
 }
 
 impl<F: Convertible> PartialEq for Codec<F> {

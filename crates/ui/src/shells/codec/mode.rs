@@ -104,9 +104,13 @@ pub struct CodecProps<F: 'static = Convert> {
     pub modes: &'static [Mode<F>],
 }
 
-impl<F: Convertible> PartialEq for CodecProps<F> {
+/// Two props are the same when they point at the same modes: a Tool's are
+/// constants, and comparing each label of each mode would cost every Tool's
+/// module the code to do it.
+impl<F: 'static> PartialEq for CodecProps<F> {
     fn eq(&self, other: &Self) -> bool {
-        (self.description, self.mode_key, self.modes)
-            == (other.description, other.mode_key, other.modes)
+        std::ptr::eq(self.modes, other.modes)
+            && self.mode_key == other.mode_key
+            && self.description == other.description
     }
 }

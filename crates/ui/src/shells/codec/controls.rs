@@ -11,7 +11,8 @@
 
 use dioxus::prelude::*;
 
-use super::mode::{ChosenMode, CodecProps};
+use super::mode::{ChosenMode, CodecProps, Convert, ConvertWith, Convertible};
+use super::run::Codec;
 use crate::primitives::select::{Select, SelectOption};
 
 /// One option of a select: `value` is what the conversion is handed, `label`
@@ -48,7 +49,7 @@ pub struct CodecSelectProps {
     pub description: Option<&'static str>,
     pub mode_key: registry::StorageKey,
     pub modes: &'static [ChosenMode],
-    pub select: CodecSelect,
+    pub select: &'static CodecSelect,
 }
 
 impl CodecSelectProps {
@@ -64,13 +65,13 @@ impl CodecSelectProps {
 /// The controls row of a Tool: what it holds, and the function that draws it.
 #[derive(Clone, Copy)]
 pub(super) struct Controls {
-    pub(super) select: CodecSelect,
+    pub(super) select: &'static CodecSelect,
     pub(super) draw: Draw,
 }
 
 impl PartialEq for Controls {
     fn eq(&self, other: &Self) -> bool {
-        self.select == other.select && std::ptr::fn_addr_eq(self.draw, other.draw)
+        std::ptr::eq(self.select, other.select) && std::ptr::fn_addr_eq(self.draw, other.draw)
     }
 }
 
@@ -108,6 +109,30 @@ pub(super) fn select_controls(
                 value: Some(chosen.to_owned()),
                 on_change: move |value| on_choose.call(value),
             }
+        }
+    }
+}
+
+/// Draws the controls row, if the Tool has one for the open mode. A Tool with
+/// no control has a [`Convert`] and nothing to draw, so the code that draws one
+/// is in the module of a Tool with a [`ConvertWith`] only.
+pub(super) trait Row: Convertible {
+    fn row(codec: &Codec<Self>, controls: Option<Controls>, mode: &str) -> Element;
+}
+
+impl Row for Convert {
+    fn row(_codec: &Codec<Self>, _controls: Option<Controls>, _mode: &str) -> Element {
+        VNode::empty()
+    }
+}
+
+impl Row for ConvertWith {
+    fn row(codec: &Codec<Self>, controls: Option<Controls>, mode: &str) -> Element {
+        let mut codec = *codec;
+        let on_choose = use_callback(move |value: String| codec.choose(value));
+        match controls.filter(|row| row.shows_in(mode)) {
+            Some(row) => (row.draw)(row.select, &codec.control(), on_choose),
+            None => VNode::empty(),
         }
     }
 }

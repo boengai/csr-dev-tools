@@ -20,7 +20,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 pub use self::controls::{CodecSelect, CodecSelectProps, SelectChoice};
-use self::controls::{Controls, select_controls};
+use self::controls::{Controls, Row, select_controls};
 pub use self::mode::{ChosenMode, CodecMode, CodecProps, Convert, ConvertWith, Convertible, Mode};
 use self::run::use_codec;
 use self::saved::{Open, open_local};
@@ -34,13 +34,13 @@ use crate::shells::text_output::text_block;
 
 /// What the shell draws: a Tool's props, where it saves, and its controls row.
 #[derive(Props, Clone, Copy)]
-struct ShellProps<F: Convertible> {
+struct ShellProps<F: Convertible + Row> {
     tool: CodecProps<F>,
     open: Open,
     controls: Option<Controls>,
 }
 
-impl<F: Convertible> PartialEq for ShellProps<F> {
+impl<F: Convertible + Row> PartialEq for ShellProps<F> {
     fn eq(&self, other: &Self) -> bool {
         self.tool == other.tool
             && std::ptr::fn_addr_eq(self.open, other.open)
@@ -75,7 +75,7 @@ impl ToolView<CodecLayout> {
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
-fn CodecShell<F: Convertible>(props: ShellProps<F>) -> Element {
+fn CodecShell<F: Convertible + Row>(props: ShellProps<F>) -> Element {
     let ShellProps {
         tool,
         open,
@@ -84,7 +84,6 @@ fn CodecShell<F: Convertible>(props: ShellProps<F>) -> Element {
     let mut codec = use_codec(tool, open, controls.map_or("", |row| row.initial()));
     let on_input = use_callback(move |source: String| codec.input(source));
     let on_switch = use_callback(move |place: usize| codec.switch(place));
-    let on_choose = use_callback(move |value: String| codec.choose(value));
     let on_fault = use_callback(move |message: String| codec.fail(message));
     let active = tool.modes[codec.mode()];
     let (text, error) = match codec.output() {
@@ -107,9 +106,7 @@ fn CodecShell<F: Convertible>(props: ShellProps<F>) -> Element {
                         on_switch,
                     }
                 }
-                if let Some(row) = controls.filter(|row| row.shows_in(active.key)) {
-                    {(row.draw)(&row.select, &codec.control(), on_choose)}
-                }
+                {F::row(&codec, controls, active.key)}
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {

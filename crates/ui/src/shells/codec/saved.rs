@@ -23,10 +23,9 @@ pub(super) fn open_local() -> Rc<dyn Store> {
 }
 
 /// Where a Tool saves, and what it last read or wrote under each key.
-pub(super) struct Saving {
+pub(super) struct Saving<F: 'static> {
     store: Rc<dyn Store>,
-    /// Each mode's key and where its source is saved.
-    modes: Vec<(&'static str, Option<StorageKey>)>,
+    modes: &'static [Mode<F>],
     mode: RefCell<Saved<String>>,
     /// Each mode's saved source, in the order of `modes`.
     sources: RefCell<Vec<Option<Saved<String>>>>,
@@ -36,22 +35,19 @@ pub(super) struct Saving {
     refused: RefCell<Vec<Option<String>>>,
 }
 
-impl Saving {
+impl<F> Saving<F> {
     /// The saving of a Tool, the place of the mode saved in `modes` and the
     /// source saved for it. A mode that is absent, damaged or not one of the
     /// Tool's opens the first. Reading never writes.
-    pub(super) fn open<F>(
+    pub(super) fn open(
         store: Rc<dyn Store>,
         mode_key: StorageKey,
-        modes: &[Mode<F>],
+        modes: &'static [Mode<F>],
     ) -> (Rc<Self>, usize, String) {
         let (saved, key) = Saved::<String>::read(&*store, mode_key.as_str());
         let saving = Self {
             store,
-            modes: modes
-                .iter()
-                .map(|mode| (mode.key, mode.source_key))
-                .collect(),
+            modes,
             mode: RefCell::new(saved),
             sources: RefCell::new(modes.iter().map(|_| None).collect()),
             refused: RefCell::new(modes.iter().map(|_| None).collect()),
@@ -68,11 +64,7 @@ impl Saving {
         if let Some(Some(refused)) = self.refused.borrow().get(place) {
             return refused.clone();
         }
-        let Some(key) = self
-            .modes
-            .get(place)
-            .and_then(|&(_, source_key)| source_key)
-        else {
+        let Some(key) = self.modes.get(place).and_then(|mode| mode.source_key) else {
             return String::new();
         };
         let (saved, source) = Saved::<String>::read(&*self.store, key.as_str());
@@ -85,10 +77,13 @@ impl Saving {
     /// Saves the mode at `place` as the open one. A write that fails changes
     /// nothing: the Tool keeps working (ADR-0032 §7).
     pub(super) fn write_mode(&self, place: usize) {
-        let Some(&(key, _)) = self.modes.get(place) else {
+        let Some(mode) = self.modes.get(place) else {
             return;
         };
-        let written = self.mode.borrow_mut().write(&*self.store, &key.to_owned());
+        let written = self
+            .mode
+            .borrow_mut()
+            .write(&*self.store, &mode.key.to_owned());
         written.unwrap_or(());
     }
 

@@ -41,7 +41,7 @@ const fn chosen(key: &'static str, source_key: StorageKey, convert: ConvertWith)
 
 const CHOSEN: &[ChosenMode] = &[chosen("up", KEYS[0], tag), chosen("down", KEYS[1], strict)];
 
-const SELECT: CodecSelect = CodecSelect {
+static SELECT: CodecSelect = CodecSelect {
     name: "Case",
     options: &[
         SelectChoice {
@@ -62,7 +62,7 @@ fn tool() -> CodecSelectProps {
         description: None,
         mode_key: StorageKey::URL_ENCODER_MODE,
         modes: CHOSEN,
-        select: SELECT,
+        select: &SELECT,
     }
 }
 
@@ -150,7 +150,7 @@ fn the_choice_is_kept_over_a_switch_and_a_reset() {
 #[test]
 fn the_select_shows_in_the_mode_it_is_for_and_in_every_mode_without_one() {
     let row = |only_in| Controls {
-        select: CodecSelect { only_in, ..SELECT },
+        select: Box::leak(Box::new(CodecSelect { only_in, ..SELECT })),
         draw: select_controls,
     };
     assert!(row(Some("down")).shows_in("down"));
@@ -187,7 +187,7 @@ fn app() -> Element {
     let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
     use_context_provider(|| ToolPresentation::Page { register_reset });
     let controls = Controls {
-        select: SELECT,
+        select: &SELECT,
         draw: select_controls,
     };
     rsx! {
