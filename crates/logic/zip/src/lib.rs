@@ -26,6 +26,7 @@
 //! UTF-8 name flag). Two entries with one path are an error here, where a
 //! jszip `files` object silently keeps the later one.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::io::{Cursor, Write};
 
@@ -168,20 +169,18 @@ where
         .system(System::Dos)
         .last_modified_time(modified.0);
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
-    let mut seen: Vec<&str> = Vec::with_capacity(entries.len());
-    let mut folders: Vec<&str> = Vec::new();
+    let mut seen: HashSet<&str> = HashSet::with_capacity(entries.len());
+    let mut folders: HashSet<&str> = HashSet::new();
     for (path, bytes) in entries {
         let path = path.as_ref();
         if !valid_path(path) {
             return Err(ZipError::InvalidPath(path.to_owned()));
         }
-        if seen.contains(&path) {
+        if !seen.insert(path) {
             return Err(ZipError::DuplicatePath(path.to_owned()));
         }
-        seen.push(path);
         for folder in parent_folders(path) {
-            if !folders.contains(&folder) {
-                folders.push(folder);
+            if folders.insert(folder) {
                 writer.add_directory(folder, options).map_err(write_error)?;
             }
         }
