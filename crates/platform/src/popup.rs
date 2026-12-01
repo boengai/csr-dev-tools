@@ -25,10 +25,21 @@ pub enum Side {
     Top,
 }
 
+/// Where [`show`] left the popup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// In the top layer: [`place_under`] places it from the viewport.
+    TopLayer,
+    /// In the page where it was drawn, because the browser has no `popover`
+    /// (ADR-0034 §7). Its ancestors may clip or move it, so it is not
+    /// placed: the caller leaves it where its own CSS puts it.
+    InPlace,
+}
+
 /// Shows the `popover="manual"` element in the top layer. In a browser with
-/// no `popover`, it does nothing and returns `Ok`: the element is then in the
-/// page like any other, as ADR-0034 §7 allows.
-pub fn show(popover: &ElementRef) -> Result<(), Error> {
+/// no `popover` it does nothing and returns [`Shown::InPlace`]: the element
+/// is then in the page like any other, as ADR-0034 §7 allows.
+pub fn show(popover: &ElementRef) -> Result<Shown, Error> {
     #[cfg(target_arch = "wasm32")]
     {
         use wasm_bindgen::JsCast;
@@ -38,13 +49,14 @@ pub fn show(popover: &ElementRef) -> Result<(), Error> {
             })?;
         let supported = js_sys::Reflect::has(element, &"showPopover".into()).unwrap_or(false);
         if !supported {
-            return Ok(());
+            return Ok(Shown::InPlace);
         }
         // Showing an element that is already showing throws, and so does one
         // without the `popover` attribute: say which it was.
         element
             .show_popover()
-            .map_err(Error::thrown("HTMLElement.showPopover"))
+            .map_err(Error::thrown("HTMLElement.showPopover"))?;
+        Ok(Shown::TopLayer)
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -55,8 +67,10 @@ pub fn show(popover: &ElementRef) -> Result<(), Error> {
 
 /// Puts `popup` under `anchor` (see [`Side`] for when it goes above), on the
 /// anchor's left edge, as wide as the anchor if its CSS says
-/// `width: var(--trigger-width)`. The popup has to be showing: a hidden element
-/// has no size to place.
+/// `width: var(--trigger-width)`. The popup has to be showing in the top layer
+/// ([`Shown::TopLayer`]): a hidden element has no size to place, and one in the
+/// page may sit inside a transformed ancestor, which would read the viewport
+/// pixels as offsets of its own.
 pub fn place_under(popup: &ElementRef, anchor: &ElementRef) -> Result<Side, Error> {
     #[cfg(target_arch = "wasm32")]
     {
