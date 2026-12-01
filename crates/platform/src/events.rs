@@ -91,21 +91,79 @@ pub fn on_transition_end(
 }
 
 /// A key pressed anywhere on the page, as the document's `keydown` sees it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct KeyDown {
     code: String,
+    key: String,
+    ctrl: bool,
+    meta: bool,
+    #[cfg(target_arch = "wasm32")]
+    /// `None` for a press built for a test.
+    event: Option<web_sys::KeyboardEvent>,
 }
 
+/// Two presses are the same when they name the same key with the same
+/// modifiers. The event behind one is not part of that.
+impl PartialEq for KeyDown {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.code, &self.key, self.ctrl, self.meta)
+            == (&other.code, &other.key, other.ctrl, other.meta)
+    }
+}
+
+impl Eq for KeyDown {}
+
 impl KeyDown {
-    /// A key with this code, for tests of what a handler does with it.
+    /// A key with this code and no modifier, for tests of what a handler
+    /// does with it. Its `key` is the code.
     pub fn new(code: impl Into<String>) -> Self {
-        Self { code: code.into() }
+        Self::chord(code, false, false)
+    }
+
+    /// A key with this code, with Ctrl and Meta held or not, for tests. Its
+    /// `key` is the code.
+    pub fn chord(code: impl Into<String>, ctrl: bool, meta: bool) -> Self {
+        let code = code.into();
+        Self {
+            key: code.clone(),
+            code,
+            ctrl,
+            meta,
+            #[cfg(target_arch = "wasm32")]
+            event: None,
+        }
     }
 
     /// The physical key, as `KeyboardEvent.code` names it (`"F8"`,
     /// `"KeyA"`), whatever the layout and the modifiers held.
     pub fn code(&self) -> &str {
         &self.code
+    }
+
+    /// What the key means in the layout in use, as `KeyboardEvent.key` has it
+    /// (`"Enter"`, `"a"`).
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    /// Whether Ctrl was held.
+    pub fn ctrl(&self) -> bool {
+        self.ctrl
+    }
+
+    /// Whether Meta (⌘ on an Apple keyboard) was held.
+    pub fn meta(&self) -> bool {
+        self.meta
+    }
+
+    /// Stops what the key does by default, as `preventDefault` does, for a
+    /// shortcut that handles the key itself. A press built for a test has
+    /// nothing to stop.
+    pub fn prevent_default(&self) {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(event) = &self.event {
+            event.prevent_default();
+        }
     }
 }
 
@@ -115,7 +173,8 @@ impl KeyDown {
 /// A key that a native listener below stopped with `stopPropagation` never
 /// gets here. A Dioxus `stop_propagation` does not stop it: Dioxus stops
 /// only its own dispatch.
-/// Nothing is prevented: what the key does by default still happens.
+/// Nothing is prevented unless the handler calls
+/// [`KeyDown::prevent_default`]: what the key does by default still happens.
 pub fn on_document_key_down(
     mut handler: impl FnMut(&KeyDown) + 'static,
 ) -> Result<Listener, Error> {
@@ -124,8 +183,14 @@ pub fn on_document_key_down(
         let document = crate::globals::document()?;
         Listener::add_to(document.into(), "keydown", move |event| {
             use wasm_bindgen::JsCast;
-            if let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() {
-                handler(&KeyDown::new(key.code()));
+            if let Ok(event) = event.dyn_into::<web_sys::KeyboardEvent>() {
+                handler(&KeyDown {
+                    code: event.code(),
+                    key: event.key(),
+                    ctrl: event.ctrl_key(),
+                    meta: event.meta_key(),
+                    event: Some(event),
+                });
             }
         })
     }
@@ -192,5 +257,28 @@ mod tests {
     #[test]
     fn a_key_down_gives_its_code() {
         assert_eq!(KeyDown::new("F8").code(), "F8");
+    }
+
+    #[test]
+    fn a_key_down_carries_its_key_and_the_modifiers_held() {
+        let plain = KeyDown::new("Enter");
+        assert_eq!(plain.key(), "Enter");
+        assert!(!plain.ctrl() && !plain.meta());
+        let ctrl = KeyDown::chord("Enter", true, false);
+        assert!(ctrl.ctrl() && !ctrl.meta());
+        let meta = KeyDown::chord("Enter", false, true);
+        assert!(!meta.ctrl() && meta.meta());
+    }
+
+    #[test]
+    fn presses_are_equal_when_key_and_modifiers_are() {
+        assert_eq!(KeyDown::new("F8"), KeyDown::new("F8"));
+        assert_ne!(KeyDown::new("F8"), KeyDown::chord("F8", true, false));
+        assert_ne!(KeyDown::new("F8"), KeyDown::new("F7"));
+    }
+
+    #[test]
+    fn preventing_a_press_built_for_a_test_does_nothing() {
+        KeyDown::chord("Enter", true, false).prevent_default();
     }
 }
