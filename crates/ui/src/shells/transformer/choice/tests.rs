@@ -1,0 +1,71 @@
+//! What the choice control draws.
+
+use dioxus::core::{AttributeValue, Mutation};
+
+use super::*;
+
+const ALGORITHMS: Choice = Choice {
+    name: "algorithm",
+    options: &["MD5", "SHA-256"],
+    initial: "SHA-256",
+    result_label: |algorithm| format!("{algorithm} Hash"),
+};
+
+/// What drawing the control with `chosen` pressed sets: each attribute, and
+/// the text nodes, in order.
+fn control_edits(chosen: &'static str) -> (Vec<(&'static str, String)>, Vec<String>) {
+    let edits = VirtualDom::new_with_props(
+        |chosen: &'static str| {
+            let on_choose = use_callback(|_: String| {});
+            choice_controls(&ALGORITHMS, chosen, on_choose)
+        },
+        chosen,
+    )
+    .rebuild_to_vec()
+    .edits;
+    let (mut attributes, mut texts) = (vec![], vec![]);
+    for edit in edits {
+        match edit {
+            Mutation::SetAttribute {
+                name,
+                value: AttributeValue::Text(value),
+                ..
+            } => attributes.push((name, value)),
+            Mutation::CreateTextNode { value, .. } => texts.push(value),
+            _ => {}
+        }
+    }
+    (attributes, texts)
+}
+
+#[test]
+fn the_control_has_a_button_for_each_option() {
+    let (attributes, texts) = control_edits("MD5");
+    assert_eq!(texts, ["MD5", "SHA-256"]);
+    let pressed = attributes
+        .iter()
+        .filter(|(name, _)| *name == "aria-pressed");
+    assert_eq!(pressed.count(), 2);
+}
+
+#[test]
+fn each_button_is_named_for_its_option_and_only_the_chosen_one_is_pressed() {
+    let (attributes, _) = control_edits("SHA-256");
+    let of = |name: &str| -> Vec<&str> {
+        attributes
+            .iter()
+            .filter(|(set, _)| *set == name)
+            .map(|(_, value)| value.as_str())
+            .collect()
+    };
+    assert_eq!(
+        of("aria-label"),
+        ["Select MD5 algorithm", "Select SHA-256 algorithm"]
+    );
+    assert_eq!(of("aria-pressed"), ["false", "true"]);
+}
+
+#[test]
+fn the_output_is_named_for_the_option() {
+    assert_eq!((ALGORITHMS.result_label)("MD5"), "MD5 Hash");
+}

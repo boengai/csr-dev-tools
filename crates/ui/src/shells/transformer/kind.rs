@@ -22,16 +22,23 @@ use crate::components::field_list::Field;
 pub enum Compute {
     Fields(fn(&str) -> Result<Vec<Field>, String>),
     Text(fn(&str) -> Result<String, String>),
+    /// A `text` output of a Tool with a choice: `compute` takes the source
+    /// and the option chosen.
+    Chosen(fn(&str, &str) -> Result<String, String>),
 }
 
 impl Compute {
     /// What `compute` makes of a source that is not blank, or why there is
-    /// none. The output is shared, so reading it, as the shell does on every
-    /// keystroke, copies none of it.
-    pub(super) fn run(self, source: &str) -> Result<Rc<[Field]>, String> {
+    /// none. `choice` is the option chosen, and `""` for a Tool with no
+    /// choice. The output is shared, so reading it, as the shell does on
+    /// every keystroke, copies none of it.
+    pub(super) fn run(self, source: &str, choice: &str) -> Result<Rc<[Field]>, String> {
         match self {
             Self::Fields(compute) => compute(source).map(Rc::from),
             Self::Text(compute) => compute(source).map(|text| Rc::from([Field::new("", text)])),
+            Self::Chosen(compute) => {
+                compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
+            }
         }
     }
 }
@@ -42,6 +49,7 @@ impl PartialEq for Compute {
         match (self, other) {
             (Self::Fields(a), Self::Fields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Text(a), Self::Text(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::Chosen(a), Self::Chosen(b)) => std::ptr::fn_addr_eq(*a, *b),
             _ => false,
         }
     }
