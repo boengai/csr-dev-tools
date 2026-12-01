@@ -56,6 +56,7 @@ dependencies = [
  "dioxus",
  "platform",
  "registry",
+ "tool-text-case-converter",
  "tool-url-parser",
  "tool-word-counter",
  "ui",
@@ -3032,6 +3033,14 @@ name = "logic-shared"
 version = "0.0.0"
 
 [[package]]
+name = "logic-text-case"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-url"
 version = "0.0.0"
 dependencies = [
@@ -5060,6 +5069,15 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "tool-text-case-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-text-case",
+ "registry",
+ "ui",
+]
 
 [[package]]
 name = "tool-url-parser"

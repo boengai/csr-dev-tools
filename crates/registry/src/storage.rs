@@ -17,9 +17,12 @@ impl StorageKey {
 /// A Tool's key is a row here: an associated constant, so that a port adds its
 /// row to this file and to nothing else.
 impl StorageKey {
+    /// Text Case Converter's source (`{"source": …}`).
+    pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
     /// Word Counter's source (`{"source": …}`).
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 1] = [StorageKey::WORD_COUNTER];
+pub const STORAGE_KEYS: [StorageKey; 2] =
+    [StorageKey::TEXT_CASE_CONVERTER, StorageKey::WORD_COUNTER];

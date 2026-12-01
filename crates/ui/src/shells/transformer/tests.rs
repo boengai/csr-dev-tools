@@ -60,7 +60,7 @@ fn tags(app: fn() -> Element) -> Vec<&'static str> {
 
 /// Drawn inside a component, as the shell draws it: it holds a `Transform`.
 fn draw(source: Source) -> Element {
-    let transform = use_transform(Compute::Fields(|_| Ok(Vec::new())), None);
+    let transform = use_transform(Compute::Fields(|_| Ok(Vec::new())), "", None);
     source(
         "Source".to_owned(),
         "Type here...".to_owned(),
