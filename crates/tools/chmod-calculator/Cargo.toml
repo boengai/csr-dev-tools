@@ -1,0 +1,16 @@
+[package]
+name = "tool-chmod-calculator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Chmod Calculator: octal, symbolic and a grid of permissions, kept in step (`main`'s `ChmodCalculator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-chmod-calculator = { path = "../../logic/chmod-calculator" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true
