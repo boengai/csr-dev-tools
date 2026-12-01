@@ -14,17 +14,16 @@
 mod kind;
 mod output;
 mod run;
+mod source;
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
 
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
-use self::run::{Transform, use_transform};
-use crate::components::code_field::CodeField;
+use self::run::use_transform;
+use self::source::{Source, code_source, text_source, textarea_source};
 use crate::components::split_panel::SplitPanel;
-use crate::components::text_field::TextField;
-use crate::components::textarea_field::TextareaField;
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};
 use crate::frame::tool_frame::ToolFrame;
@@ -121,11 +120,6 @@ impl PartialEq for Tool {
     }
 }
 
-/// Draws the source field: its label, a sample input, its text, what it does
-/// with an edit, and the run it can fail, for a field that cannot work (a
-/// bridge that did not load).
-type Source = fn(String, String, String, EventHandler<String>, &Transform) -> Element;
-
 /// What the shell draws: a Tool's props, and the source field they take.
 #[derive(Props, Clone)]
 struct ShellProps {
@@ -138,91 +132,6 @@ impl PartialEq for ShellProps {
         self.tool == other.tool && std::ptr::fn_addr_eq(self.source, other.source)
     }
 }
-
-/// `main`'s `sourceKind: 'text'`: one line.
-fn text_source(
-    label: String,
-    placeholder: String,
-    value: String,
-    on_input: EventHandler<String>,
-    _: &Transform,
-) -> Element {
-    rsx! {
-        TextField {
-            label,
-            name: SOURCE_NAME,
-            placeholder,
-            value,
-            on_input,
-        }
-    }
-}
-
-/// `main`'s `sourceKind: 'textarea'`: several lines.
-fn textarea_source(
-    label: String,
-    placeholder: String,
-    value: String,
-    on_input: EventHandler<String>,
-    _: &Transform,
-) -> Element {
-    rsx! {
-        TextareaField {
-            label,
-            name: SOURCE_NAME,
-            placeholder,
-            value,
-            on_input,
-        }
-    }
-}
-
-/// `main`'s `sourceKind: 'code'`, its default: several lines in `CodeMirror`.
-fn code_source(
-    label: String,
-    placeholder: String,
-    value: String,
-    on_input: EventHandler<String>,
-    transform: &Transform,
-) -> Element {
-    rsx! {
-        CodeSource {
-            label,
-            placeholder,
-            value,
-            on_input,
-            transform: *transform,
-        }
-    }
-}
-
-/// The code field, which has the run fail when its bridge does not load, so the
-/// status slot says why. A component of its own for the handler that takes: no
-/// other kind needs one, so the shell holds none.
-#[component]
-fn CodeSource(
-    label: String,
-    placeholder: String,
-    value: String,
-    on_input: EventHandler<String>,
-    transform: Transform,
-) -> Element {
-    let mut transform = transform;
-    let on_fault = use_callback(move |message: String| transform.fail(message));
-    rsx! {
-        CodeField {
-            label,
-            name: SOURCE_NAME,
-            placeholder,
-            value,
-            on_input,
-            on_fault,
-        }
-    }
-}
-
-/// The source field's `name`, which the specs find it by.
-const SOURCE_NAME: &str = "dialog-source";
 
 /// A Transformer Tool's view takes its source from the constructor and its
 /// output from the props: [`TransformerShellProps`] for `fields`,
