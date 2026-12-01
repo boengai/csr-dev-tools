@@ -110,6 +110,8 @@ describe('the head and the files it names', () => {
     const card = pngSize(publicFile(twitterImage))
     const ratio = card.width / card.height
     const kind = ratio >= 1.9 && ratio <= 2.1 ? 'summary_large_image' : 'summary'
+    // The summary card shows a square; any other shape gets cropped.
+    if (kind === 'summary') expect(card.width, `${twitterImage} is square for the summary card`).toBe(card.height)
     expect(meta('name', 'twitter:card'), `${twitterImage} is ${card.width}x${card.height}`).toBe(kind)
     // X's minimums: 144x144 for a summary card, 300x157 for a large one.
     const [minWidth, minHeight] = kind === 'summary' ? [144, 144] : [300, 157]
