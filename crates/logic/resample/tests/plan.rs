@@ -492,7 +492,7 @@ mod spec {
         #[test]
         fn keeps_the_buffer_of_a_single_tile_rather_than_copying_it() {
             let mut rgba = Some(vec![7_u8; 100 * 50 * 4]);
-            let address = rgba.as_ref().map(|bytes| bytes.as_ptr());
+            let address = rgba.as_ref().map(Vec::as_ptr);
 
             let read =
                 read_image_pixels(size(100, 50), |_| Ok::<_, &str>(rgba.take().unwrap())).unwrap();
