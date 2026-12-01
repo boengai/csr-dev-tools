@@ -70,6 +70,12 @@ describe('the head and the files it names', () => {
       expect(() => JSON.parse(json)).not.toThrow()
       expect(JSON.parse(json)).toMatchObject({ '@context': 'https://schema.org' })
     }
+    // The site's own entry: a WebApplication with its name, URL and description.
+    const app = blocks.map((json) => JSON.parse(json)).find((data) => data['@type'] === 'WebApplication')
+    expect(app, 'a WebApplication block').toBeDefined()
+    expect(app).toMatchObject({ name: expect.any(String), url: `${SITE_ORIGIN}/` })
+    expect(app.name.trim(), 'WebApplication name').not.toBe('')
+    expect(app.description?.trim() ?? '', 'WebApplication description').not.toBe('')
   })
 
   it('declares each icon link with the type its file has', () => {
