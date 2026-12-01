@@ -2,58 +2,46 @@
 
 use super::*;
 
-fn rows(source: &str) -> Vec<(String, String, bool)> {
-    parsed(source)
-        .into_iter()
-        .map(|field| (field.label, field.value, field.copy))
-        .collect()
-}
-
-fn row(label: &str, value: &str, copy: bool) -> (String, String, bool) {
-    (label.to_owned(), value.to_owned(), copy)
-}
-
 #[test]
 fn a_row_per_part_in_the_order_main_lists_them() {
     assert_eq!(
-        rows(
+        parsed(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         ),
         [
-            row("Browser", "Chrome 120.0.0.0", true),
-            row("OS", "Windows 10/11", true),
-            row("Device", "Desktop", true),
-            row("Engine", "Blink 537.36", true),
+            Field::new("Browser", "Chrome 120.0.0.0"),
+            Field::new("OS", "Windows 10/11"),
+            Field::new("Device", "Desktop"),
+            Field::new("Engine", "Blink 537.36"),
         ]
     );
 }
 
-/// A part with no version is its name alone, and one with neither name nor
-/// version is `Unknown`, which is a name.
+/// A part with no version is its name alone.
 #[test]
 fn a_part_without_a_version_is_its_name_alone() {
     assert_eq!(
-        rows("Mozilla/5.0 (X11; Linux x86_64)"),
+        parsed("Mozilla/5.0 (X11; Linux x86_64)"),
         [
-            row("Browser", "Unknown", true),
-            row("OS", "Linux", true),
-            row("Device", "Desktop", true),
-            row("Engine", "Unknown", true),
+            Field::new("Browser", "Unknown"),
+            Field::new("OS", "Linux"),
+            Field::new("Device", "Desktop"),
+            Field::new("Engine", "Unknown"),
         ]
     );
 }
 
-/// Every part of a text the parser knows nothing of is `Unknown`, and still has
-/// something to copy, so no row reads as `—`.
+/// The parser names every part, `Unknown` at the least, so every row has text
+/// to show and to copy: none reads as `—`.
 #[test]
 fn a_text_the_parser_knows_nothing_of_is_unknown_throughout() {
     assert_eq!(
-        rows("nothing"),
+        parsed("nothing"),
         [
-            row("Browser", "Unknown", true),
-            row("OS", "Unknown", true),
-            row("Device", "Desktop", true),
-            row("Engine", "Unknown", true),
+            Field::new("Browser", "Unknown"),
+            Field::new("OS", "Unknown"),
+            Field::new("Device", "Desktop"),
+            Field::new("Engine", "Unknown"),
         ]
     );
 }
