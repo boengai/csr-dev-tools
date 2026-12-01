@@ -1,0 +1,84 @@
+//! The Generator pipeline as the shell uses it: the options, and the output
+//! they last generated. A `random` run happens when the dialog opens, when an
+//! option changes and when Generate is pressed (`docs/ux/generator.md`).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use dioxus::prelude::*;
+
+use super::props::{Generate, GeneratorProps, Options};
+use super::saved::{Open, Saving};
+
+/// What the options last generated, or why they generated nothing. `None`
+/// before the first run and after the dialog closes: there is no output to
+/// show. The rows are shared, so reading them, as the shell does on every
+/// change, copies none of them.
+pub(super) type Output = Option<Result<Rc<[String]>, String>>;
+
+/// The options, and what they last generated.
+pub(super) struct Generator<O> {
+    options: Signal<O>,
+    output: Signal<Output>,
+    generate: Generate<O>,
+    saving: Signal<Rc<Saving<O>>>,
+}
+
+// Not derived: a derive would ask `O` itself to be `Copy`, and a `Signal` is.
+impl<O: 'static> Clone for Generator<O> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<O: 'static> Copy for Generator<O> {}
+
+/// A Tool's pipeline. It starts on the options saved, and generates nothing
+/// until the dialog opens.
+pub(super) fn use_generator<O: Options>(tool: &GeneratorProps<O>, open: Open) -> Generator<O> {
+    // The restored options are taken once, to start the signal below, so the
+    // Tool does not keep a second copy for as long as it is open.
+    let opened = use_hook(|| {
+        let (saving, options) = Saving::<O>::open(open(), tool.storage_key);
+        Rc::new((saving, RefCell::new(options)))
+    });
+    let saving = opened.0.clone();
+    Generator {
+        options: use_signal(|| opened.1.take()),
+        output: use_signal(|| None),
+        generate: tool.generate,
+        saving: use_signal(|| saving),
+    }
+}
+
+impl<O: Options> Generator<O> {
+    pub(super) fn options(&self) -> O {
+        self.options.cloned()
+    }
+
+    pub(super) fn output(&self) -> Output {
+        self.output.cloned()
+    }
+
+    /// Generates from the options now, whatever came before: the dialog
+    /// opening and Generate. `peek`: running must not come to subscribe to the
+    /// options.
+    pub(super) fn generate(&mut self) {
+        let made = (self.generate)(&self.options.peek()).map(Rc::from);
+        self.output.set(Some(made));
+    }
+
+    /// Replaces the options, `main`'s `setFieldsImmediate`: they are saved at
+    /// once, and the Tool generates again.
+    pub(super) fn set_options(&mut self, options: O) {
+        self.saving.peek().write(&options);
+        self.options.set(options);
+        self.generate();
+    }
+
+    /// The dialog closing: the output goes, so reopening never shows it, and
+    /// the options stay.
+    pub(super) fn clear(&mut self) {
+        self.output.set(None);
+    }
+}

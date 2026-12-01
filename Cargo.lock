@@ -60,6 +60,7 @@ dependencies = [
  "tool-chmod-calculator",
  "tool-hash-generator",
  "tool-json-formatter",
+ "tool-password-generator",
  "tool-text-case-converter",
  "tool-url-encoder-decoder",
  "tool-url-parser",
@@ -3033,6 +3034,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-password"
+version = "0.0.0"
+
+[[package]]
 name = "logic-pdf"
 version = "0.0.0"
 dependencies = [
@@ -5176,6 +5181,19 @@ version = "0.0.0"
 dependencies = [
  "logic-json-tools",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-password-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-password",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

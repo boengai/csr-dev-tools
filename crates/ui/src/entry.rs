@@ -84,6 +84,15 @@ impl LayoutMarker for Codec {
     const LAYOUT: Layout = Layout::Codec;
 }
 
+/// The marker of [`GeneratorShell`](crate::shells::generator)'s view.
+pub struct Generator;
+
+impl sealed::Sealed for Generator {}
+
+impl LayoutMarker for Generator {
+    const LAYOUT: Layout = Layout::Generator;
+}
+
 /// The marker of [`TransformerShell`](crate::shells::transformer)'s view.
 pub struct Transformer;
 
