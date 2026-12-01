@@ -283,14 +283,16 @@ mod page_card_tests {
 
 #[cfg(test)]
 mod page_boundary_tests {
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
+    use std::future::poll_fn;
     use std::rc::Rc;
+    use std::task::{Poll, Waker};
 
     use dioxus::core::CapturedError;
     use dioxus::prelude::*;
     use registry::ToolKey;
 
-    use super::PageBoundary;
+    use super::{PageBoundary, PageCard};
     use crate::test_dom::{Dom, ROOT};
 
     /// The Tool the page shows; the test changes it between renders.
@@ -337,5 +339,75 @@ mod page_boundary_tests {
         }
         assert_eq!(dom.count_text(ROOT, "Something went wrong!"), 0);
         assert_eq!(dom.count_text(ROOT, "the tool"), 1);
+    }
+
+    /// A module download the test fails once the page has started loading it.
+    #[derive(Clone, Default)]
+    struct Download(Rc<(Cell<bool>, RefCell<Option<Waker>>)>);
+
+    impl Download {
+        fn fail(&self) {
+            self.0.0.set(true);
+            if let Some(waker) = self.0.1.borrow_mut().take() {
+                waker.wake();
+            }
+        }
+
+        /// Whether the module loaded: pending until [`Download::fail`].
+        async fn loaded(self) -> bool {
+            poll_fn(|context| {
+                if self.0.0.get() {
+                    Poll::Ready(false)
+                } else {
+                    *self.0.1.borrow_mut() = Some(context.waker().clone());
+                    Poll::Pending
+                }
+            })
+            .await
+        }
+    }
+
+    /// `ui`'s `LazyTool`, over a download the test controls: it suspends
+    /// until the download answers, and a failed one is an error.
+    #[component]
+    fn LazyPart() -> Element {
+        let download = use_context::<Download>();
+        let loaded = use_resource(move || download.clone().loaded());
+        if !loaded.suspend()?() {
+            Err(CapturedError::from_display(
+                "Failed to load wasm-split module",
+            ))?;
+        }
+        rsx! { "the tool" }
+    }
+
+    /// A download that fails after the page has shown the flying saucer
+    /// replaces the saucer with the crash, as the rejected `lazy()` import
+    /// does under React's `Suspense` on `main`.
+    #[test]
+    fn a_download_that_fails_while_loading_shows_the_crash_not_the_saucer() {
+        let download = Download::default();
+        let mut vdom = VirtualDom::new(|| {
+            rsx! {
+                PageBoundary { tool: ToolKey::UrlParser,
+                    PageCard { title: "URL Parser", on_close: move |()| {}, LazyPart {} }
+                }
+            }
+        })
+        .with_root_context(download.clone());
+        let mut dom = Dom::new();
+        vdom.rebuild(&mut dom);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+        assert!(dom.find(ROOT, "img").is_some());
+        assert_eq!(dom.count_text(ROOT, "Something went wrong!"), 0);
+
+        download.fail();
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+        assert_eq!(dom.find(ROOT, "img"), None);
+        assert_eq!(dom.count_text(ROOT, "Something went wrong!"), 1);
     }
 }

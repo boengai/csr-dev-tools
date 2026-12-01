@@ -104,3 +104,62 @@ mod tests {
         assert_eq!(dom.count_text(region, "Copied to clipboard"), 1);
     }
 }
+
+/// `ui`'s `CopyButton` across an unmount, here because only the app has a
+/// test DOM to click in.
+#[cfg(test)]
+mod copy_button_tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use dioxus::prelude::*;
+    use ui::components::copy_button::CopyButton;
+    use ui::primitives::toast::Toaster;
+
+    use crate::test_dom::click::click;
+    use crate::test_dom::{Dom, ROOT};
+
+    /// Whether the Tool, and its Copy button, is still open.
+    #[derive(Clone)]
+    struct Open(Rc<Cell<bool>>);
+
+    /// The Tool closes in the same turn as the copy, before the clipboard
+    /// answers: the toast still says how the copy went, as on `main`, where
+    /// the awaited write toasts whatever became of its button. The host has no
+    /// clipboard, so the answer is the failure toast.
+    #[test]
+    fn closing_the_tool_mid_copy_still_toasts_the_answer() {
+        let open = Open(Rc::new(Cell::new(true)));
+        let mut vdom = VirtualDom::new(|| {
+            let open = use_context::<Open>().0.get();
+            rsx! {
+                if open {
+                    CopyButton { label: "Hostname", value: "example.com" }
+                }
+                Toaster {}
+            }
+        })
+        .with_root_context(open.clone());
+        let mut dom = Dom::new();
+        vdom.rebuild(&mut dom);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+
+        let copy = dom
+            .labelled_button(ROOT, "Copy Hostname to clipboard")
+            .unwrap();
+        click(&vdom, &dom, copy);
+        open.0.set(false);
+        vdom.mark_dirty(ScopeId::APP);
+        for _ in 0..3 {
+            vdom.render_immediate(&mut dom);
+        }
+
+        assert_eq!(
+            dom.labelled_button(ROOT, "Copy Hostname to clipboard"),
+            None
+        );
+        assert_eq!(dom.count_text(ROOT, "Failed to copy to clipboard"), 1);
+    }
+}
