@@ -66,7 +66,7 @@ impl Controls for Keyed {
         let [chosen_first, chosen_second] = pair(&chosen);
         rsx! {
             div { class: "flex flex-wrap items-end gap-4",
-                div { class: "w-full sm:w-64",
+                div { class: "w-full",
                     TextField {
                         label: self.key.label,
                         name: self.key.name,
