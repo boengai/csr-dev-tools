@@ -3,6 +3,7 @@
 //! "Run timing"). A Tool that saves its source has it restored on mount and
 //! written 300 ms after the last keystroke.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -56,20 +57,17 @@ pub(super) struct Transform {
 /// source that is not blank runs on the first render, so there is no flash of
 /// the empty state.
 pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str)>) -> Transform {
-    // Held behind an `Rc`: the hook's value is cloned on every render, and the
-    // restored text is read only to start the signals below.
-    let opened = use_hook(|| Rc::new(saving.map(|(open, key)| open(key))));
-    let saving = opened
-        .as_ref()
-        .as_ref()
-        .map(|(saving, _)| Rc::clone(saving));
-    let restored = || {
-        opened
-            .as_ref()
-            .as_ref()
-            .map_or("", |(_, restored)| restored.as_str())
-            .to_owned()
-    };
+    // Held behind an `Rc`: the hook's value is cloned on every render. The
+    // restored text is taken once, to start the signals below, so the Tool
+    // does not keep a second copy of the source for as long as it is open.
+    let opened = use_hook(|| {
+        let (saving, restored) = match saving.map(|(open, key)| open(key)) {
+            Some((saving, restored)) => (Some(saving), restored),
+            None => (None, String::new()),
+        };
+        Rc::new((saving, RefCell::new(restored)))
+    });
+    let saving = opened.0.clone();
     // The page being left runs no timer, so it flushes the write the timer
     // would have made. The listener goes with the Tool.
     use_hook(|| {
@@ -94,8 +92,8 @@ pub(super) fn use_transform(compute: Compute, saving: Option<(Open, &'static str
             compute.run(source)
         }
     };
-    let source = use_signal(restored);
-    let mut output = use_signal(|| output_of(&restored()));
+    let mut output = use_signal(|| output_of(&opened.1.borrow()));
+    let source = use_signal(|| opened.1.take());
     let pending = use_signal(|| None);
     let run = use_callback(move |()| output.set(compute.run(&source.peek())));
     Transform {
