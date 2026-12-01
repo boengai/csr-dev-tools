@@ -94,6 +94,7 @@ pub fn Tabs(
     let instance = use_hook(|| INSTANCES.fetch_add(1, Ordering::Relaxed));
     let mut own =
         use_signal(|| default_value.or_else(|| items.first().map(|item| item.value.clone())));
+    let controlled = value.is_some();
     let current = value.or_else(|| own.read().clone());
     let selected = current
         .as_deref()
@@ -102,6 +103,7 @@ pub fn Tabs(
 
     let labels: Vec<TabLabel> = (items.iter().enumerate())
         .map(|(index, item)| TabLabel {
+            value: item.value.clone(),
             id: ids("tab", index),
             controls: ids("panel", index),
             text: item.label.clone(),
@@ -117,13 +119,15 @@ pub fn Tabs(
                 selected,
                 aria_label,
                 on_pick: move |index: usize| {
-                    if selected == Some(index) {
-                        return;
-                    }
-                    let Some(picked) = values.get(index).cloned() else {
+                    let Some(picked) = keys::picked(&values, selected, index).map(str::to_owned)
+                    else {
                         return;
                     };
-                    own.set(Some(picked.clone()));
+                    // An owner that holds the value may refuse the pick, and the tabs must not
+                    // remember it for when it lets go.
+                    if !controlled {
+                        own.set(Some(picked.clone()));
+                    }
                     if let Some(report) = on_change {
                         report.call(picked);
                     }

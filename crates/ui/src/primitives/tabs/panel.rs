@@ -14,7 +14,7 @@ pub(super) fn Panel(id: String, labelled_by: String, active: bool, content: Elem
             tabindex: "0",
             "aria-labelledby": labelled_by,
             hidden: !active,
-            class: "flex size-full grow flex-col overflow-y-auto transition-[opacity,translate] duration-300 ease-in-out starting:translate-y-2.5 starting:opacity-0",
+            class: "flex size-full grow flex-col overflow-y-auto focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset transition-[opacity,translate] duration-300 ease-in-out starting:translate-y-2.5 starting:opacity-0",
             if active {
                 {content}
             }

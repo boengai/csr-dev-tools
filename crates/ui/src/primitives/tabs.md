@@ -39,6 +39,11 @@ Chromium. The journey is `e2e/tabs-focus.spec.ts`.
   Meta or Shift held is the browser's.
 - **A click** on a tab selects it and, as the browser does for a button,
   gives it focus. A click on the selected tab does nothing.
+- **A focus ring.** A tab shows a ring while it has keyboard focus
+  (`focus-visible`), and so does a panel that is a stop. `main` shows none,
+  since `src/index.css` removes the outline from everything.
+- **A tab keeps its identity** when `items` change order: tabs are keyed by
+  their value, and the arrow keys start from the tab that has focus.
 - **A disabled tab** is a `disabled` button: no click, no focus, and the
   arrow keys skip it. It is shown at half strength.
 
@@ -70,6 +75,8 @@ Chromium. The journey is `e2e/tabs-focus.spec.ts`.
   indicator appears in place (ADR-0034 §6 allows it on first paint; this is
   every selection). A slide needs a measuring call in `platform`, and a
   `platform` PR is separate.
+- **A keyboard focus ring** on a tab and on a panel, which `main` does not
+  draw (see "The tabs").
 - **No `aria-orientation` choice, no right-to-left, no manual activation.**
   Radix offers them. Every call site on `main` uses the defaults, so none is
   built.

@@ -39,6 +39,15 @@ pub(super) fn target(key: Key, enabled: &[bool], from: usize) -> Option<usize> {
     }
 }
 
+/// The value that picking the tab at `index` selects: `None` when that tab is
+/// already the selected one, or there is none at `index`.
+pub(super) fn picked(values: &[String], selected: Option<usize>, index: usize) -> Option<&str> {
+    if selected == Some(index) {
+        return None;
+    }
+    values.get(index).map(String::as_str)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,5 +105,14 @@ mod tests {
         assert_eq!(tab_stop(&MIDDLE_OFF, Some(1)), Some(0));
         assert_eq!(tab_stop(&ALL, Some(7)), Some(0));
         assert_eq!(tab_stop(&[false, false], Some(0)), None);
+    }
+
+    #[test]
+    fn a_pick_selects_another_tab_and_nothing_else() {
+        let values = ["a".to_owned(), "b".to_owned()];
+        assert_eq!(picked(&values, Some(0), 1), Some("b"));
+        assert_eq!(picked(&values, None, 0), Some("a"));
+        assert_eq!(picked(&values, Some(1), 1), None);
+        assert_eq!(picked(&values, Some(0), 2), None);
     }
 }
