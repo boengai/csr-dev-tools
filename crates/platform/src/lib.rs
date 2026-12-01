@@ -22,6 +22,7 @@ pub mod navigator;
 pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
+pub mod random;
 pub mod scroll_lock;
 pub mod storage;
 pub mod timers;
