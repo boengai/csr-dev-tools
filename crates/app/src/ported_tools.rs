@@ -53,6 +53,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_url_parser::ENTRY.later() }
         }
     };
+    ("user-agent-parser") => {
+        rsx! {
+            LazyTool { entry: tool_user_agent_parser::ENTRY.later() }
+        }
+    };
     ("word-counter") => {
         rsx! {
             LazyTool { entry: tool_word_counter::ENTRY.later() }
@@ -66,6 +71,7 @@ ported_tools![
     "text-case-converter",
     "url-encoder-decoder",
     "url-parser",
+    "user-agent-parser",
     "word-counter"
 ];
 

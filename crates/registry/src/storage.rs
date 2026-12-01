@@ -27,16 +27,19 @@ impl StorageKey {
     pub const URL_ENCODER_ENCODE_SOURCE: Self = Self("csr-dev-tools-url-encoder-encode-source");
     /// URL Encoder/Decoder's source in Decode mode (a string).
     pub const URL_ENCODER_DECODE_SOURCE: Self = Self("csr-dev-tools-url-encoder-decode-source");
+    /// User Agent Parser's source (`{"source": …}`).
+    pub const USER_AGENT_PARSER: Self = Self("csr-dev-tools-user-agent-parser");
     /// Word Counter's source (`{"source": …}`).
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 6] = [
+pub const STORAGE_KEYS: [StorageKey; 7] = [
     StorageKey::JSON_FORMATTER,
     StorageKey::TEXT_CASE_CONVERTER,
     StorageKey::URL_ENCODER_MODE,
     StorageKey::URL_ENCODER_ENCODE_SOURCE,
     StorageKey::URL_ENCODER_DECODE_SOURCE,
+    StorageKey::USER_AGENT_PARSER,
     StorageKey::WORD_COUNTER,
 ];
