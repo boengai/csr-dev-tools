@@ -1,0 +1,20 @@
+--- crates/tools/json-formatter/src/lib.rs
++++ replace format -> Result<String, String> with Ok(String::new())
+@@ -30,16 +30,13 @@
+         },
+         StorageKey::JSON_FORMATTER,
+     )
+ }
+ 
+ /// The source formatted, or why it is not JSON: `main` reads the parse error
+ /// first, and only a text that parses reaches the formatter.
+ fn format(source: &str) -> Result<String, String> {
+-    if let Some(reason) = get_json_parse_error(source) {
+-        return Err(format!("Invalid JSON: {reason}"));
+-    }
+-    format_json(source, INDENT).map_err(|_| "Unable to format JSON".to_owned())
++    Ok(String::new()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ #[cfg(test)]
+ mod tests;

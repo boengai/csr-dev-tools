@@ -1,0 +1,4 @@
+crates/tools/json-formatter/src/lib.rs:20:5: replace JsonFormatterEntry -> ToolView<Transformer> with ToolView::new()
+crates/tools/json-formatter/src/lib.rs:20:5: replace JsonFormatterEntry -> ToolView<Transformer> with ToolView::from_iter([Default::default()])
+crates/tools/json-formatter/src/lib.rs:20:5: replace JsonFormatterEntry -> ToolView<Transformer> with ToolView::new(Default::default())
+crates/tools/json-formatter/src/lib.rs:20:5: replace JsonFormatterEntry -> ToolView<Transformer> with ToolView::from(Default::default())

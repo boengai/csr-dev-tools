@@ -1,8 +1,8 @@
 //! JSON Formatter, `main`'s `src/components/feature/data/JsonFormatter.tsx`: a
-//! JSON text, indented two spaces, in the status slot's company when it does
-//! not parse. It saves its source, as `main` does.
+//! JSON text, indented two spaces, or the reason it does not parse. It saves
+//! its source, as `main` does.
 
-use logic_json_tools::{format_json, get_json_parse_error};
+use logic_json_tools::format_json;
 use registry::{StorageKey, ToolKey};
 use ui::entry::{ToolEntry, ToolView, Transformer};
 use ui::shells::transformer::TransformerTextShellProps;
@@ -32,13 +32,12 @@ fn JsonFormatterEntry((): ()) -> ToolView<Transformer> {
     )
 }
 
-/// The source formatted, or why it is not JSON: `main` reads the parse error
-/// first, and only a text that parses reaches the formatter.
+/// The source formatted, or why it is not JSON. `main` reads the parse error
+/// first and then formats, which parses twice. The formatter's only failure is
+/// that same error, so one call gives the same text, and `main`'s own
+/// fallback ("Unable to format JSON") is for a failure that cannot happen.
 fn format(source: &str) -> Result<String, String> {
-    if let Some(reason) = get_json_parse_error(source) {
-        return Err(format!("Invalid JSON: {reason}"));
-    }
-    format_json(source, INDENT).map_err(|_| "Unable to format JSON".to_owned())
+    format_json(source, INDENT).map_err(|reason| format!("Invalid JSON: {reason}"))
 }
 
 #[cfg(test)]
