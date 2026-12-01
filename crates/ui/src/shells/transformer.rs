@@ -1,7 +1,11 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Built so far: the `text` source and the `fields` output. Each other
-//! kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//! type. Built so far: the `text` and `textarea` sources, and the `fields`
+//! output. Each other kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//!
+//! A Tool's module holds only the source it uses: the shell draws it through
+//! a function pointer, so the one a Tool never names is left out of the
+//! module (each Tool's module has a byte ceiling).
 
 mod output;
 mod run;
@@ -15,6 +19,7 @@ use self::run::use_transform;
 use crate::components::field_list::Field;
 use crate::components::split_panel::SplitPanel;
 use crate::components::text_field::TextField;
+use crate::components::textarea_field::TextareaField;
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};
 use crate::frame::tool_frame::ToolFrame;
@@ -51,17 +56,83 @@ impl PartialEq for TransformerShellProps {
     }
 }
 
+/// Draws the source field: its label, a sample input, its text, and what it
+/// does with an edit.
+type Source = fn(String, String, String, EventHandler<String>) -> Element;
+
+/// What the shell draws: a Tool's props, and the source field they take.
+#[derive(Props, Clone)]
+struct ShellProps {
+    tool: TransformerShellProps,
+    source: Source,
+}
+
+impl PartialEq for ShellProps {
+    fn eq(&self, other: &Self) -> bool {
+        self.tool == other.tool && std::ptr::fn_addr_eq(self.source, other.source)
+    }
+}
+
+/// `main`'s `sourceKind: 'text'`: one line.
+fn text_source(
+    label: String,
+    placeholder: String,
+    value: String,
+    on_input: EventHandler<String>,
+) -> Element {
+    rsx! {
+        TextField {
+            label,
+            name: SOURCE_NAME,
+            placeholder,
+            value,
+            on_input,
+        }
+    }
+}
+
+/// `main`'s `sourceKind: 'textarea'`: several lines.
+fn textarea_source(
+    label: String,
+    placeholder: String,
+    value: String,
+    on_input: EventHandler<String>,
+) -> Element {
+    rsx! {
+        TextareaField {
+            label,
+            name: SOURCE_NAME,
+            placeholder,
+            value,
+            on_input,
+        }
+    }
+}
+
+/// The source field's `name`, which the specs find it by.
+const SOURCE_NAME: &str = "dialog-source";
+
 impl ToolView<Transformer> {
-    /// A Transformer Tool's view.
-    pub fn transformer(props: TransformerShellProps) -> Self {
+    /// A Transformer Tool's view, its source a one-line `text` field.
+    pub fn transformer(tool: TransformerShellProps) -> Self {
         Self::new(rsx! {
-            TransformerShell { ..props }
+            TransformerShell { tool, source: text_source as Source }
+        })
+    }
+
+    /// A Transformer Tool's view whose source is a `textarea`, `main`'s
+    /// `sourceKind: 'textarea'`: a field that fills the source pane and
+    /// scrolls its text.
+    pub fn transformer_textarea(tool: TransformerShellProps) -> Self {
+        Self::new(rsx! {
+            TransformerShell { tool, source: textarea_source as Source }
         })
     }
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
-fn TransformerShell(props: TransformerShellProps) -> Element {
+fn TransformerShell(props: ShellProps) -> Element {
+    let ShellProps { tool, source } = props;
     let TransformerShellProps {
         title,
         description,
@@ -71,8 +142,11 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
         result_label,
         result_placeholder,
         compute,
-    } = props;
+    } = tool;
     let mut transform = use_transform(compute);
+    // One handler for the shell's life: a fresh one on every keystroke would
+    // stay allocated until the Tool closes.
+    let on_input = use_callback(move |value: String| transform.input(value));
     let (fields, error) = match transform.output() {
         Ok(fields) => (fields, None),
         // A stale result beside an error would read as valid output.
@@ -89,13 +163,7 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {
-                        TextField {
-                            label: source_label,
-                            name: "dialog-source",
-                            placeholder: source_placeholder,
-                            value: transform.source(),
-                            on_input: move |source| transform.input(source),
-                        }
+                        {source(source_label, source_placeholder, transform.source(), on_input)}
                     },
                     output: rsx! {
                         FieldsOutput { label: result_label, placeholder: result_placeholder, fields }
@@ -105,3 +173,6 @@ fn TransformerShell(props: TransformerShellProps) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

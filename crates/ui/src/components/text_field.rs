@@ -5,8 +5,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
 
-/// What tells the fields' ids apart, as React's `useId` does.
-static NEXT_ID: AtomicU32 = AtomicU32::new(0);
+/// What tells the fields' ids apart, as React's `useId` does. The textarea
+/// field draws from it too: two kinds on a page must not both be `field-0`.
+pub(super) static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 
 #[component]
 pub(crate) fn TextField(

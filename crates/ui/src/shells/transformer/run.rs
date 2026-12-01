@@ -87,10 +87,8 @@ mod tests {
     #[derive(Clone, Default)]
     struct Kept(Rc<Cell<Option<Transform>>>);
 
-    /// The shell renders on every keystroke, before the run: reading the
-    /// output then must not copy every row.
-    #[test]
-    fn reading_the_output_shares_its_rows_rather_than_copying_them() {
+    /// A `Transform` that echoes its source, in a mounted component.
+    fn mount() -> (VirtualDom, Transform) {
         let kept = Kept::default();
         let mut vdom = VirtualDom::new(|| {
             let transform = use_transform(|source| Ok(vec![Field::new("Source", source)]));
@@ -99,7 +97,15 @@ mod tests {
         })
         .with_root_context(kept.clone());
         vdom.rebuild_in_place();
-        let mut transform = kept.0.get().unwrap();
+        let transform = kept.0.get().unwrap();
+        (vdom, transform)
+    }
+
+    /// The shell renders on every keystroke, before the run: reading the
+    /// output then must not copy every row.
+    #[test]
+    fn reading_the_output_shares_its_rows_rather_than_copying_them() {
+        let (vdom, mut transform) = mount();
         vdom.in_runtime(|| {
             // The host has no timers, so this runs at once.
             transform.input("https://example.com".to_owned());
@@ -109,6 +115,23 @@ mod tests {
                 [Field::new("Source", "https://example.com")]
             );
             assert!(Rc::ptr_eq(&first.unwrap(), &second.unwrap()));
+        });
+    }
+
+    /// A `textarea` source holds lines: they reach `compute` as typed, and
+    /// only a source of nothing but whitespace is blank.
+    #[test]
+    fn a_multiline_source_reaches_compute_as_typed() {
+        let (vdom, mut transform) = mount();
+        vdom.in_runtime(|| {
+            transform.input("one\r\n two\n\nthree".to_owned());
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "one\r\n two\n\nthree")]
+            );
+            transform.input(" \n\t\n ".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            assert_eq!(transform.source(), " \n\t\n ");
         });
     }
 }
