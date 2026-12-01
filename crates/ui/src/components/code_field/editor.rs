@@ -11,7 +11,11 @@ use dioxus::prelude::*;
 /// started it: the bridge loads after that, and `CodeMirror` calls back long
 /// after it.
 struct Latest {
+    /// The text the editor opens with, kept until the effect that opens it
+    /// takes it. From then on the editor holds the document, and `shown` says
+    /// which.
     value: String,
+    opening: bool,
     shown: Shown,
     on_input: EventHandler<String>,
     on_fault: EventHandler<String>,
@@ -66,6 +70,7 @@ pub(super) fn use_code_editor(
     let latest = use_hook(|| {
         Rc::new(RefCell::new(Latest {
             value: String::new(),
+            opening: false,
             shown: Shown::default(),
             on_input,
             on_fault,
@@ -75,7 +80,7 @@ pub(super) fn use_code_editor(
     {
         let mut latest = latest.borrow_mut();
         // Only the opening reads it: after that, `value` is told to the editor.
-        if editor.peek().is_none() {
+        if !latest.opening {
             value.clone_into(&mut latest.value);
         }
         (latest.on_input, latest.on_fault) = (on_input, on_fault);
@@ -87,8 +92,13 @@ pub(super) fn use_code_editor(
     use_effect(move || {
         let (id, placeholder, latest) = (id.clone(), placeholder.clone(), Rc::clone(&opening));
         spawn(async move {
-            let doc = latest.borrow().value.clone();
-            latest.borrow_mut().shown.hold(&doc);
+            let doc = {
+                let mut latest = latest.borrow_mut();
+                latest.opening = true;
+                let doc = std::mem::take(&mut latest.value);
+                latest.shown.hold(&doc);
+                doc
+            };
             let options = options(&id, &placeholder, doc);
             let heard = Rc::clone(&latest);
             let on_change = move |doc: String| {
