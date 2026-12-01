@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use crate::pixels::{PreparedPixels, RgbaPixels, Size};
+use crate::pixels::{PreparedPixels, RgbaPixels, Size, byte_len};
 use crate::plan::{Tile, plan_read_tiles};
 use crate::resample::prepare;
 
@@ -48,8 +48,13 @@ pub fn read_image_pixels<E>(
     natural: Size,
     mut read_tile: impl FnMut(Tile) -> Result<Vec<u8>, E>,
 ) -> Result<PreparedPixels, ReadError<E>> {
+    if natural.width == 0 || natural.height == 0 {
+        return Err(ReadError::Empty);
+    }
+    // Before any tile is read or copied.
+    let len = byte_len(natural.width, natural.height).ok_or(ReadError::TooLarge)?;
     let tiles = plan_read_tiles(natural);
-    let (width, height) = (natural.width as usize, natural.height as usize);
+    let width = natural.width as usize;
     let mut read = |tile: Tile| {
         let rgba = read_tile(tile).map_err(ReadError::Tile)?;
         let expected = tile.width as usize * tile.height as usize * 4;
@@ -61,10 +66,9 @@ pub fn read_image_pixels<E>(
     };
 
     let rgba = match tiles.as_slice() {
-        [] => return Err(ReadError::Empty),
         [only] => read(*only)?,
         _ => {
-            let mut rgba = vec![0_u8; width * height * 4];
+            let mut rgba = vec![0_u8; len];
             for tile in tiles {
                 let pixels = read(tile)?;
                 let row_bytes = tile.width as usize * 4;
@@ -76,6 +80,9 @@ pub fn read_image_pixels<E>(
             rgba
         }
     };
-    let pixels = RgbaPixels::new(natural.width, natural.height, rgba).ok_or(ReadError::TooLarge)?;
-    Ok(prepare(pixels))
+    Ok(prepare(RgbaPixels::from_grid(
+        width,
+        natural.height as usize,
+        rgba,
+    )))
 }

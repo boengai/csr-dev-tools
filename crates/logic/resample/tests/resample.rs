@@ -321,6 +321,49 @@ mod spec {
     }
 
     #[test]
+    fn refuses_a_result_too_large_to_exist() {
+        let source = fill(4, 4, |_, _| [1, 2, 3, 255]);
+
+        let result = resample_rgba(
+            &source,
+            full_box(&source),
+            u32::MAX,
+            u32::MAX,
+            ResampleOptions::default(),
+        );
+
+        assert_eq!(result, Err(ResampleError::TooLarge));
+    }
+
+    #[test]
+    fn refuses_an_empty_identity_resize() {
+        let empty = RgbaPixels::new(0, 5, Vec::new()).unwrap();
+        let whole = rect(0.0, 0.0, 0.0, 5.0);
+
+        let result = resample_rgba(&empty, whole, 0, 5, ResampleOptions::default());
+
+        assert_eq!(result, Err(ResampleError::InvalidSize));
+    }
+
+    #[test]
+    fn resamples_an_opaque_source_as_its_prepared_self() {
+        let source = fill(30, 20, |x, y| [byte(x * 8), byte(y * 12), 9, 255]);
+        let whole = full_box(&source);
+
+        let direct = resample(&source, whole, 7, 5);
+        let prepared = resample_prepared(
+            &prepare(source.clone()),
+            whole,
+            7,
+            5,
+            ResampleOptions::default(),
+        )
+        .unwrap();
+
+        assert_eq!(direct, prepared);
+    }
+
+    #[test]
     fn error_messages_are_reacts() {
         assert_eq!(
             ResampleError::InvalidSize.to_string(),

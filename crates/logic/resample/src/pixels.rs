@@ -60,6 +60,17 @@ impl RgbaPixels {
     }
 }
 
+/// `width * height * 4`, if a buffer that long can exist: Rust caps one at
+/// `isize::MAX` bytes, which is 2 GiB on `wasm32`.
+pub(crate) fn byte_len(width: u32, height: u32) -> Option<usize> {
+    let bytes = u64::from(width)
+        .checked_mul(u64::from(height))?
+        .checked_mul(4)?;
+    usize::try_from(bytes)
+        .ok()
+        .filter(|&len| isize::try_from(len).is_ok())
+}
+
 /// Pixels read once and prepared for any number of resamples: alpha is
 /// premultiplied (Pillow's `RGBa`) unless every pixel is opaque. React's
 /// `PreparedRgbaPixels`. Made by [`prepare`](crate::prepare).

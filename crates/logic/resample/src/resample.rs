@@ -7,7 +7,7 @@ use std::fmt;
 use crate::alpha::{is_opaque, premultiply, unpremultiply};
 use crate::num::{ceil, float, signed, trunc, unsigned};
 use crate::passes::{Region, Source, lanczos};
-use crate::pixels::{PreparedPixels, Rect, RgbaPixels};
+use crate::pixels::{PreparedPixels, Rect, RgbaPixels, byte_len};
 use crate::reduce::{Bounds, ReduceCache, ReduceKey, factor, reduce_blocks};
 
 const LANCZOS_SUPPORT: f64 = 3.0;
@@ -23,6 +23,9 @@ pub enum ResampleError {
     InvalidReducingGap,
     /// The box has no size, starts outside the source or ends beyond it.
     InvalidBox,
+    /// The result, or a pass's buffer, is longer than a buffer can be. React
+    /// throws a `RangeError` for it.
+    TooLarge,
 }
 
 impl fmt::Display for ResampleError {
@@ -35,6 +38,7 @@ impl fmt::Display for ResampleError {
             Self::InvalidBox => {
                 "Invalid resample box: it must have a positive size and lie within the source"
             }
+            Self::TooLarge => "The resampled image is too large",
         })
     }
 }
@@ -75,12 +79,7 @@ struct Plan {
 }
 
 /// Whether to reduce first, and if so by how much and where the box then lies.
-fn plan_reduction(
-    source: &PreparedPixels,
-    region: Rect,
-    size: (u32, u32),
-    gap: Option<f64>,
-) -> Plan {
+fn plan_reduction(source: &RgbaPixels, region: Rect, size: (u32, u32), gap: Option<f64>) -> Plan {
     let x0 = region.x;
     let y0 = region.y;
     let x1 = (region.x + region.width).min(f64::from(source.width()));
@@ -105,8 +104,8 @@ fn plan_reduction(
     // Pillow's `_get_safe_box`: the box plus the pixels Lanczos may read around it.
     let support_x = (LANCZOS_SUPPORT - 0.5) * ((x1 - x0) / f64::from(size.0));
     let support_y = (LANCZOS_SUPPORT - 0.5) * ((y1 - y0) / f64::from(size.1));
-    let columns = signed(source.pixels.columns());
-    let rows = signed(source.pixels.rows());
+    let columns = signed(source.columns());
+    let rows = signed(source.rows());
     let safe = Bounds {
         x0: unsigned(trunc(x0 - support_x)),
         x1: unsigned(ceil(x1 + support_x).min(columns)),
@@ -142,9 +141,35 @@ pub fn resample_prepared(
     height: u32,
     options: ResampleOptions<'_>,
 ) -> Result<RgbaPixels, ResampleError> {
+    resample_pixels(&source.pixels, region, width, height, options)
+}
+
+fn check_size(width: u32, height: u32) -> Result<(), ResampleError> {
     if width == 0 || height == 0 {
-        return Err(ResampleError::InvalidSize);
+        Err(ResampleError::InvalidSize)
+    } else {
+        Ok(())
     }
+}
+
+/// Whether the result and the buffers of the passes can exist: the result,
+/// and the pass-one buffer of either order, which holds at most the other
+/// axis of the source.
+fn buffers_fit(width: u32, height: u32, source_width: u32, source_height: u32) -> bool {
+    byte_len(width, height).is_some()
+        && byte_len(width, source_height).is_some()
+        && byte_len(source_width, height).is_some()
+}
+
+/// `source` is prepared: premultiplied unless it is opaque.
+fn resample_pixels(
+    source: &RgbaPixels,
+    region: Rect,
+    width: u32,
+    height: u32,
+    options: ResampleOptions<'_>,
+) -> Result<RgbaPixels, ResampleError> {
+    check_size(width, height)?;
     if let Some(gap) = options.reducing_gap
         && !matches!(
             gap.partial_cmp(&1.0),
@@ -163,15 +188,19 @@ pub fn resample_prepared(
         return Err(ResampleError::InvalidBox);
     }
 
+    if !buffers_fit(width, height, source.width(), source.height()) {
+        return Err(ResampleError::TooLarge);
+    }
+
     let plan = plan_reduction(source, region, (width, height), options.reducing_gap);
     let own;
     let (pixels, view) = match (plan.reduction, options.reduce_cache) {
-        (None, _) => (&source.pixels, plan.region),
+        (None, _) => (source, plan.region),
         (Some((key, reduced_region)), cache) => {
             let reduce = || {
                 reduce_blocks(
-                    source.pixels.rgba(),
-                    source.pixels.columns(),
+                    source.rgba(),
+                    source.columns(),
                     key.bounds,
                     key.x_scale,
                     key.y_scale,
@@ -212,6 +241,7 @@ pub fn resample_rgba(
     height: u32,
     options: ResampleOptions<'_>,
 ) -> Result<RgbaPixels, ResampleError> {
+    check_size(width, height)?;
     let is_identity = width == source.width()
         && height == source.height()
         && region.x == 0.0
@@ -222,5 +252,23 @@ pub fn resample_rgba(
     if is_identity {
         return Ok(source.clone());
     }
+    // An opaque source is already prepared: no copy to premultiply.
+    if is_opaque(source.rgba()) {
+        return resample_pixels(source, region, width, height, options);
+    }
     resample_prepared(&prepare(source.clone()), region, width, height, options)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_result_and_each_pass_buffer_must_be_able_to_exist() {
+        assert!(buffers_fit(100, 100, 5000, 5000));
+        // Each of the three buffers alone, with sizes that overflow `u64` only for it.
+        assert!(!buffers_fit(u32::MAX, u32::MAX, 1, 1));
+        assert!(!buffers_fit(u32::MAX, 1, 1, u32::MAX));
+        assert!(!buffers_fit(1, u32::MAX, u32::MAX, 1));
+    }
 }

@@ -501,6 +501,21 @@ mod spec {
         }
 
         #[test]
+        fn refuses_an_image_too_large_to_exist_before_reading_a_tile() {
+            let mut asked = false;
+
+            let error = read_image_pixels(size(u32::MAX, u32::MAX), |_| {
+                asked = true;
+                Ok::<_, &str>(Vec::new())
+            })
+            .unwrap_err();
+
+            assert_eq!(error, ReadError::TooLarge);
+            assert_eq!(error.to_string(), "The image is too large to read");
+            assert!(!asked);
+        }
+
+        #[test]
         fn cannot_read_an_empty_image() {
             let error = read_image_pixels(size(0, 4), |_| Ok::<_, &str>(Vec::new())).unwrap_err();
 
