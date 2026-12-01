@@ -15,6 +15,9 @@ dioxus = { workspace = true }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = [
+  "Blob",
+  "BlobPropertyBag",
+  "CanvasRenderingContext2d",
   "Clipboard",
   "CssStyleDeclaration",
   "Document",
@@ -25,17 +28,22 @@ web-sys = { workspace = true, features = [
   "Event",
   "EventTarget",
   "FocusOptions",
+  "HtmlCanvasElement",
   "HtmlDialogElement",
   "HtmlElement",
   "HtmlFormElement",
+  "HtmlImageElement",
   "HtmlInputElement",
+  "ImageData",
   "KeyboardEvent",
   "Navigator",
   "Node",
   "NodeList",
   "Performance",
   "Storage",
+  "TextMetrics",
   "TransitionEvent",
+  "Url",
   "Window",
 ] }
 
