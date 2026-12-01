@@ -264,24 +264,25 @@ const BLOCK: usize = 16;
 ///   (and may have recovered from a stale length), the copy can't. The two
 ///   disagree on where the data ends, so the copy's length proves nothing.
 /// - For AES the data is an IV and a block of padding at least: a whole number
-///   of blocks, 32 bytes or more. 16 bytes is an IV and no data, and nothing is
-///   no IV at all. Another method (RC4, Identity) leaves a stream as long as it
-///   was, so an empty result is a stream that has no data.
+///   of blocks, 32 bytes or more. 16 bytes is an IV and no data. Nothing at all
+///   is accepted for any method: PDFBox writes a new empty stream as `/Length 0`
+///   with no IV and no padding, unencrypted, even in an AES file. Another method
+///   (RC4, Identity) leaves a stream as long as it was, so an empty result is a
+///   stream that has no data.
 ///
 /// Anything else is refused: a copy that doesn't load, an object missing from
 /// it, a second-pass read. Refusing a file is the safe side of merging a blank
 /// page.
 fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
-    let Some(state) = doc.encryption_state.as_ref() else {
+    if doc.encryption_state.is_none() {
         return false;
-    };
-    let none_filters = none_filters(encryption_dictionary(bytes, doc).as_ref());
-    let emptied: Vec<(ObjectId, bool)> = doc
+    }
+    let emptied: Vec<ObjectId> = doc
         .objects
         .iter()
         .filter_map(|(id, object)| Some((*id, object.as_stream().ok()?)))
         .filter(|(_, stream)| stream.content.is_empty())
-        .map(|(id, stream)| (id, is_aes_or_unknown(stream, state, &none_filters)))
+        .map(|(id, _)| id)
         .collect();
     if emptied.is_empty() {
         return false;
@@ -289,7 +290,7 @@ fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
     let Some(raw) = load_as_ciphertext(bytes) else {
         return true;
     };
-    emptied.iter().any(|(id, aes)| {
+    emptied.iter().any(|id| {
         raw.objects
             .get(id)
             .and_then(|object| object.as_stream().ok())
@@ -297,45 +298,25 @@ fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
                 let read_in_first_pass = stream.start_position.is_none();
                 let length = stream.content.len();
                 let whole_blocks = length >= 2 * BLOCK && length % BLOCK == 0;
-                !(read_in_first_pass && (whole_blocks || (!aes && length == 0)))
+                !(read_in_first_pass && (whole_blocks || length == 0))
             })
     })
 }
 
-/// Whether the method lopdf applied to this stream is AES, or one this can't
-/// tell (which gets the stricter rule): a `/Crypt` name that doesn't resolve.
-/// A default lopdf has no entry for runs as RC4.
-fn is_aes_or_unknown(
-    stream: &Stream,
-    state: &EncryptionState,
-    none_filters: &BTreeSet<Vec<u8>>,
-) -> bool {
-    const RC4: &[u8] = b"V2";
-    let method = if !lopdf_decrypts(stream, state) {
-        Some(IDENTITY)
-    } else if takes_default_stream_filter(stream, state) {
-        Some(default_stream_method(state).unwrap_or(RC4))
-    } else {
-        stream
-            .dict
-            .get(b"DecodeParms")
-            .ok()
-            .and_then(|params| params.as_dict().ok())
-            .and_then(|params| named_method(state, none_filters, params))
-    };
-    !matches!(method, Some(IDENTITY | RC4))
-}
-
-/// Whether a page's `/Contents` names a stream the document no longer has,
-/// directly or in an array. lopdf drops a stream it can't read as one (an IV
-/// holding `endobj`, say, ends the object there), and the page would merge
-/// blank, with nothing to measure. A page with no `/Contents` is just empty.
-/// Only an encrypted file is checked: a plain one is written as it was read.
+/// Whether a page's `/Contents` is not made of streams the document holds: a
+/// reference to a stream, or an array of them (directly, or as a reference to
+/// the array). lopdf drops a stream it can't read as one (an IV holding
+/// `endobj` ends the object there), and may keep only its dictionary (an
+/// `endobj` in a comment before `stream` does that). The page would merge
+/// blank, with nothing to measure. Anything else in `/Contents` is not a
+/// stream either, and is refused. A page with no `/Contents` (or a null one) is
+/// just empty. Only an encrypted file is checked: a plain one is written as it
+/// was read.
 fn has_page_content_missing(doc: &Document) -> bool {
-    let missing = |object: &Object| {
-        object
+    let is_not_a_stream = |object: &Object| {
+        !object
             .as_reference()
-            .is_ok_and(|id| !doc.objects.contains_key(&id))
+            .is_ok_and(|id| matches!(doc.objects.get(&id), Some(Object::Stream(_))))
     };
     doc.get_pages().values().any(|page| {
         let Some(contents) = doc
@@ -346,12 +327,14 @@ fn has_page_content_missing(doc: &Document) -> bool {
             return false;
         };
         match contents {
-            Object::Array(items) => items.iter().any(missing),
+            Object::Null => false,
+            Object::Array(items) => items.iter().any(is_not_a_stream),
             Object::Reference(id) => match doc.objects.get(id) {
-                Some(Object::Array(items)) => items.iter().any(missing),
-                other => other.is_none(),
+                Some(Object::Stream(_)) => false,
+                Some(Object::Array(items)) => items.iter().any(is_not_a_stream),
+                _ => true,
             },
-            _ => false,
+            _ => true,
         }
     })
 }
@@ -1847,14 +1830,49 @@ mod tests {
     }
 
     #[test]
-    fn reports_an_aes_stream_with_no_data_at_all() {
-        // No encryptor writes an AES stream without its IV.
-        let bytes = with_update(&[(
-            6,
-            0,
-            b"6 0 obj\n<< /Length 0 /Filter /FlateDecode >>\nstream\n\nendstream\nendobj\n",
-        )]);
-        assert!(page_one_content(&bytes).trim().is_empty());
+    fn passes_an_aes_stream_a_producer_wrote_with_no_data_at_all() {
+        // PDFBox writes a new empty stream as `/Length 0`, with no IV and no
+        // padding, even in an AES-encrypted file. lopdf reads it in its first
+        // pass and the result is empty, which is what the file holds.
+        for ending in ["\n", "\r\n"] {
+            let object = format!(
+                "6 0 obj\n<< /Length 0 /Filter /FlateDecode >>\nstream{ending}endstream\nendobj\n"
+            );
+            let bytes = with_update(&[(6, 0, object.as_bytes())]);
+            assert!(page_one_content(&bytes).trim().is_empty());
+            assert!(decrypt(&bytes).is_ok(), "{ending:?}");
+        }
+    }
+
+    #[test]
+    fn reports_an_aes_stream_that_is_not_whole_blocks() {
+        // 20 bytes: not a ciphertext any encryptor writes.
+        let object = [
+            b"6 0 obj\n<< /Length 20 /Filter /FlateDecode >>\nstream\n".as_slice(),
+            b"0123456789abcdef0123",
+            b"\nendstream\nendobj\n",
+        ]
+        .concat();
+        let bytes = with_update(&[(6, 0, &object)]);
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_a_page_stream_lopdf_kept_only_the_dictionary_of() {
+        // An `endobj` in a comment before `stream` ends the object there, so
+        // lopdf keeps a dictionary for object 6, which `/Contents` still names.
+        let (dictionary, data) = page_one_as_qpdf_wrote_it();
+        let bytes = with_page_one_written_as(
+            &[
+                dictionary.as_bytes(),
+                b"\n% endobj\nstream\n",
+                &data,
+                b"\nendstream\n",
+            ]
+            .concat(),
+        );
+        let doc = Document::load_mem(&bytes).unwrap();
+        assert!(doc.get_object((6, 0)).unwrap().as_dict().is_ok());
         assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
     }
 
