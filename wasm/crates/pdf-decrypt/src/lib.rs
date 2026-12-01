@@ -254,12 +254,19 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
     // within that and no further, so the searches never overlap and the whole
     // check reads the file once. A stream with no `endstream` before then has
     // no data to measure, and counts as cut.
+    //
+    // Only an offset at which the file does start that object counts as where
+    // one starts. A stale entry, one lopdf found nothing at and ignored, may
+    // point anywhere, even into the middle of an intact stream's `endstream`.
     let starts: BTreeSet<usize> = doc
         .reference_table
         .entries
-        .values()
-        .filter_map(|entry| match entry {
-            XrefEntry::Normal { offset, .. } => usize::try_from(*offset).ok(),
+        .iter()
+        .filter_map(|(number, entry)| match entry {
+            XrefEntry::Normal { offset, generation } => {
+                let at = file_position(header, *offset)?;
+                starts_object(bytes.get(at..)?, *number, *generation).then_some(at)
+            }
             _ => None,
         })
         .collect();
@@ -274,16 +281,51 @@ fn has_stream_cut_to_its_iv(bytes: &[u8], doc: &Document) -> bool {
         else {
             return false;
         };
-        let start = header + *offset as usize;
-        let end = starts
-            .range(*offset as usize + 1..)
-            .next()
-            .map_or(bytes.len(), |next| (header + next).min(bytes.len()));
+        let Some(start) = file_position(header, *offset) else {
+            return true;
+        };
+        let end = start
+            .checked_add(1)
+            .and_then(|after| starts.range(after..).next().copied())
+            .map_or(bytes.len(), |next| next.min(bytes.len()));
         let Some(raw) = bytes.get(start..end) else {
             return true;
         };
         raw_stream_data(raw, declared_length(doc, stream)).map_or(true, |data| data == IV_LENGTH)
     })
+}
+
+/// Where an offset from the cross-reference table falls in the file, which
+/// counts it from the header. `None` when that is not a position a `usize` can
+/// hold: the sum is taken in `u64`, as a `usize` is 32 bits on wasm32 and a
+/// wild offset would wrap round to a place inside the file.
+fn file_position(header: usize, offset: u32) -> Option<usize> {
+    usize::try_from(u64::try_from(header).ok()?.checked_add(u64::from(offset))?).ok()
+}
+
+/// Whether `bytes` start with the header of object `number` `generation`,
+/// `<number> <generation> obj`, as lopdf reads one: white space may come first
+/// and between the three.
+fn starts_object(bytes: &[u8], number: u32, generation: u16) -> bool {
+    fn skip_space(bytes: &[u8]) -> &[u8] {
+        let spaces = bytes.iter().take_while(|&&byte| is_pdf_space(byte)).count();
+        &bytes[spaces..]
+    }
+    fn integer(bytes: &[u8]) -> Option<(u64, &[u8])> {
+        let digits = bytes.iter().take_while(|byte| byte.is_ascii_digit()).count();
+        let value = std::str::from_utf8(&bytes[..digits]).ok()?.parse().ok()?;
+        Some((value, &bytes[digits..]))
+    }
+    let Some((found, rest)) = integer(skip_space(bytes)) else {
+        return false;
+    };
+    let rest = skip_space(rest);
+    let Some((found_generation, rest)) = integer(rest) else {
+        return false;
+    };
+    found == u64::from(number)
+        && found_generation == u64::from(generation)
+        && skip_space(rest).starts_with(b"obj")
 }
 
 const IV_LENGTH: usize = 16;
@@ -1280,6 +1322,16 @@ mod tests {
     /// written as `object`: the text between `6 0 obj` and `endobj`. The update
     /// is rebuilt after the file's first revision, so its offsets stay right.
     fn with_page_one_written_as(object: &[u8]) -> Vec<u8> {
+        with_page_one_and_stale_entry(object, None)
+    }
+
+    /// `with_page_one_written_as`, plus an object 10 that nothing refers to,
+    /// whose entry in the update's cross-reference table says `stale(offset)`,
+    /// `offset` being where object 6 starts in the file.
+    fn with_page_one_and_stale_entry(
+        object: &[u8],
+        stale: Option<&dyn Fn(u64) -> u64>,
+    ) -> Vec<u8> {
         let first_revision = end_of(AES_128_IV_ONLY, 0, b"%%EOF\n");
         let mut out = AES_128_IV_ONLY[..first_revision].to_vec();
         out.push(b'\n');
@@ -1288,11 +1340,17 @@ mod tests {
         out.extend_from_slice(object);
         out.extend_from_slice(b"endobj\n");
         let xref = out.len();
+        let mut table = format!("xref\n6 1\n{offset:010} 00000 n \n");
+        let mut size = 10;
+        if let Some(stale) = stale {
+            table.push_str(&format!("10 1\n{:010} 00000 n \n", stale(offset as u64)));
+            size = 11;
+        }
         out.extend_from_slice(
             format!(
-                "xref\n6 1\n{offset:010} 00000 n \ntrailer << /Info 2 0 R /Root 1 0 R \
+                "{table}trailer << /Info 2 0 R /Root 1 0 R \
                  /ID [<58f8f2455fbf4c022b21af517c82837f><58f8f2455fbf4c022b21af517c82837f>] \
-                 /Encrypt 9 0 R /Size 10 /Prev 2072 >>\nstartxref\n{xref}\n%%EOF\n"
+                 /Encrypt 9 0 R /Size {size} /Prev 2072 >>\nstartxref\n{xref}\n%%EOF\n"
             )
             .as_bytes(),
         );
@@ -1429,6 +1487,61 @@ mod tests {
         let doc = Document::load_mem(&bytes).unwrap();
         assert!(!has_stream_cut_to_its_iv(&bytes, &doc));
         assert!(decrypt(&bytes).is_ok());
+    }
+
+    /// An empty clear stream, intact, which lopdf leaves as written.
+    const EMPTY_CLEAR_STREAM: &[u8] = b"<< /Filter /Crypt /DecodeParms << /Name /Identity >> \
+                                         /Length 0 >>\nstream\nendstream\n";
+
+    #[test]
+    fn passes_an_intact_empty_stream_with_a_stale_entry_pointing_into_it() {
+        // Object 10's entry points at the middle of `endstream`. lopdf can't
+        // read an object there and skips it, and the file reads fine.
+        let bytes = with_page_one_and_stale_entry(
+            EMPTY_CLEAR_STREAM,
+            Some(&|offset| {
+                offset + (find(EMPTY_CLEAR_STREAM, b"endstream").unwrap() + 3) as u64
+                    + b"6 0 obj\n".len() as u64
+            }),
+        );
+        let doc = Document::load_mem(&bytes).unwrap();
+        assert!(!has_stream_cut_to_its_iv(&bytes, &doc));
+        assert!(decrypt(&bytes).is_ok());
+    }
+
+    #[test]
+    fn passes_an_intact_empty_stream_with_an_out_of_range_stale_entry() {
+        // Offsets past the file, up to the largest a table can hold. Added to
+        // the header's position on a 32-bit target, those wrap.
+        for stale in [1_000_000u64, 4_000_000_000, u64::from(u32::MAX)] {
+            let bytes = with_page_one_and_stale_entry(EMPTY_CLEAR_STREAM, Some(&|_| stale));
+            let doc = Document::load_mem(&bytes).unwrap();
+            assert!(!has_stream_cut_to_its_iv(&bytes, &doc), "{stale}");
+            assert!(decrypt(&bytes).is_ok(), "{stale}");
+        }
+    }
+
+    #[test]
+    fn still_reports_an_iv_only_stream_with_a_stale_entry_in_the_file() {
+        let bytes = with_page_one_and_stale_entry(
+            &iv_only_object("<< /Length 16 /Filter /FlateDecode >>\nstream\n", "\n"),
+            Some(&|offset| offset + 3),
+        );
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reads_an_object_header_as_lopdf_does() {
+        assert!(starts_object(b"7 2 obj\n<<", 7, 2));
+        assert!(starts_object(b"\r\n 007\t02\nobj<<", 7, 2));
+        assert!(!starts_object(b"7 2 obj", 7, 0));
+        assert!(!starts_object(b"7 2 obj", 8, 2));
+        assert!(!starts_object(b"endstream\n", 7, 2));
+        assert!(!starts_object(b"7 2", 7, 2));
+        assert!(!starts_object(b"99999999999999999999999 2 obj", 7, 2));
+        assert_eq!(file_position(10, 5), Some(15));
+        // On a target with 32-bit `usize` the sum is `None`, not a wrap.
+        assert_eq!(file_position(usize::MAX, 1), None);
     }
 
     #[test]
