@@ -17,6 +17,7 @@ mod output;
 mod run;
 mod saved;
 mod source;
+mod source_button;
 mod tool;
 
 use std::rc::Rc;
@@ -29,6 +30,7 @@ pub use self::kind::{Compute, Draw, Fields, Kind, Text};
 use self::run::{Open, use_transform};
 use self::saved::open_local;
 use self::source::{Source, code_source, text_source, textarea_source};
+pub use self::source_button::SourceButton;
 use self::tool::Tool;
 pub use self::tool::{
     TransformerChoiceShellProps, TransformerProps, TransformerShellProps, TransformerTextShellProps,
@@ -76,59 +78,54 @@ impl PartialEq for ShellProps {
 impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
-        Self::new(rsx! {
-            TransformerShell {
-                tool: Tool::from(tool),
-                source: text_source as Source,
-                storage: None,
-            }
-        })
+        Self::shell(Tool::from(tool), text_source, None)
+    }
+
+    /// [`transformer`](Self::transformer) for a Tool that saves its source
+    /// under `storage_key`, `main`'s `storageKey`: read on mount, written
+    /// 300 ms after typing stops, and flushed when the Tool closes or the
+    /// page is left. It takes either output kind.
+    pub fn transformer_saved<K: Kind>(tool: TransformerProps<K>, storage_key: StorageKey) -> Self {
+        Self::shell(Tool::from(tool), text_source, Some(storage_key))
+    }
+
+    /// [`transformer_saved`](Self::transformer_saved) with a [`SourceButton`]
+    /// above the status slot, `main`'s "Use my UA". A press sets the source,
+    /// runs the Tool and saves the source at once.
+    pub fn transformer_saved_source_button<K: Kind>(
+        tool: TransformerProps<K>,
+        storage_key: StorageKey,
+        button: SourceButton,
+    ) -> Self {
+        Self::shell(
+            Tool::from(tool).with_source_button(button),
+            text_source,
+            Some(storage_key),
+        )
     }
 
     /// A Transformer Tool's view whose source is a `textarea`, `main`'s
     /// `sourceKind: 'textarea'`: a field that fills the source pane and
     /// scrolls its text.
     pub fn transformer_textarea<K: Kind>(tool: TransformerProps<K>) -> Self {
-        Self::new(rsx! {
-            TransformerShell {
-                tool: Tool::from(tool),
-                source: textarea_source as Source,
-                storage: None,
-            }
-        })
+        Self::shell(Tool::from(tool), textarea_source, None)
     }
 
     /// [`transformer_textarea`](Self::transformer_textarea) for a Tool that
-    /// saves its source under `storage_key`, `main`'s `storageKey`: read on
-    /// mount, written 300 ms after typing stops, and flushed when the Tool
-    /// closes or the page is left. It takes either output kind.
+    /// saves its source under `storage_key`, as
+    /// [`transformer_saved`](Self::transformer_saved) does.
     pub fn transformer_textarea_saved<K: Kind>(
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::new(rsx! {
-            TransformerShell {
-                tool: Tool::from(tool),
-                source: textarea_source as Source,
-                storage: Some(Storage {
-                    key: storage_key,
-                    open: open_local,
-                }),
-            }
-        })
+        Self::shell(Tool::from(tool), textarea_source, Some(storage_key))
     }
 
     /// A Transformer Tool's view whose source is code, `main`'s default
     /// `sourceKind`: a field that fills the source pane in `CodeMirror`, with
     /// line numbers, bracket matching and search.
     pub fn transformer_code<K: Kind>(tool: TransformerProps<K>) -> Self {
-        Self::new(rsx! {
-            TransformerShell {
-                tool: Tool::from(tool),
-                source: code_source as Source,
-                storage: None,
-            }
-        })
+        Self::shell(Tool::from(tool), code_source, None)
     }
 
     /// [`transformer_code`](Self::transformer_code) for a Tool that saves its
@@ -139,26 +136,21 @@ impl ToolView<Transformer> {
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::new(rsx! {
-            TransformerShell {
-                tool: Tool::from(tool),
-                source: code_source as Source,
-                storage: Some(Storage {
-                    key: storage_key,
-                    open: open_local,
-                }),
-            }
-        })
+        Self::shell(Tool::from(tool), code_source, Some(storage_key))
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose
     /// `text` output follows a [`Choice`].
     pub fn transformer_textarea_choice(tool: TransformerChoiceShellProps) -> Self {
+        Self::shell(Tool::from(tool), textarea_source, None)
+    }
+
+    fn shell(tool: Tool, source: Source, storage_key: Option<StorageKey>) -> Self {
         Self::new(rsx! {
             TransformerShell {
-                tool: Tool::from(tool),
-                source: textarea_source as Source,
-                storage: None,
+                tool,
+                source,
+                storage: storage_key.map(|key| Storage { key, open: open_local }),
             }
         })
     }
@@ -182,6 +174,7 @@ fn TransformerShell(props: ShellProps) -> Element {
         compute,
         draw,
         controls,
+        source_button,
     } = tool;
     let mut transform = use_transform(
         compute,
@@ -194,6 +187,11 @@ fn TransformerShell(props: ShellProps) -> Element {
     // stay allocated until the Tool closes.
     let on_input = use_callback(move |value: String| transform.input(value));
     let on_choose = use_callback(move |choice: String| transform.choose(choice));
+    let on_source_button = use_callback(move |()| {
+        if let Some(source) = source_button.and_then(|control| (control.button.source)()) {
+            transform.replace(source);
+        }
+    });
     let result_label = match &controls {
         Some(controls) => (controls.choice.result_label)(&transform.choice()),
         None => result_label,
@@ -213,6 +211,9 @@ fn TransformerShell(props: ShellProps) -> Element {
             div { class: "flex w-full grow flex-col gap-4",
                 if let Some(controls) = &controls {
                     {(controls.draw)(&controls.choice, &transform.choice(), on_choose)}
+                }
+                if let Some(control) = &source_button {
+                    {(control.draw)(&control.button, on_source_button)}
                 }
                 ToolStatus { error }
                 SplitPanel {
