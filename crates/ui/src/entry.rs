@@ -75,6 +75,15 @@ impl LayoutMarker for Custom {
     const LAYOUT: Layout = Layout::Custom;
 }
 
+/// The marker of [`CodecShell`](crate::shells::codec)'s view.
+pub struct Codec;
+
+impl sealed::Sealed for Codec {}
+
+impl LayoutMarker for Codec {
+    const LAYOUT: Layout = Layout::Codec;
+}
+
 /// The marker of [`TransformerShell`](crate::shells::transformer)'s view.
 pub struct Transformer;
 

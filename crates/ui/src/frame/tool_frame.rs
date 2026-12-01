@@ -11,6 +11,11 @@ use crate::primitives::dialog::Dialog;
 /// in a Tool crate, since a Tool builds no dialog of its own.
 pub use crate::primitives::dialog::DialogSize;
 
+/// A trigger's key: its place, written out. Formatting a number for it would
+/// add code to the module of every Tool, and each has a byte ceiling. No Tool
+/// has more triggers than this.
+const PLACES: [&str; 4] = ["0", "1", "2", "3"];
+
 #[component]
 pub fn ToolFrame(
     title: String,
@@ -97,8 +102,11 @@ fn Tile(
             Description { text: description }
             div { class: "flex grow flex-col items-center justify-center gap-2",
                 for (index, label) in triggers.into_iter().enumerate() {
+                    // By place, not label: a Tool that renames its trigger (the
+                    // Codec's open mode) keeps the button the dialog returns
+                    // focus to.
                     Button {
-                        key: "{label}",
+                        key: "{PLACES.get(index).copied().unwrap_or_default()}",
                         block: true,
                         on_click: move |()| press.call(index),
                         "{label}"

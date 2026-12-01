@@ -59,6 +59,7 @@ dependencies = [
  "tool-hash-generator",
  "tool-json-formatter",
  "tool-text-case-converter",
+ "tool-url-encoder-decoder",
  "tool-url-parser",
  "tool-user-agent-parser",
  "tool-word-counter",
@@ -3053,6 +3054,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-url-codec"
+version = "0.0.0"
+
+[[package]]
 name = "logic-user-agent-parser"
 version = "0.0.0"
 dependencies = [
@@ -5104,6 +5109,15 @@ name = "tool-text-case-converter"
 version = "0.0.0"
 dependencies = [
  "logic-text-case",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-url-encoder-decoder"
+version = "0.0.0"
+dependencies = [
+ "logic-url-codec",
  "registry",
  "ui",
 ]
