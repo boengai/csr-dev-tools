@@ -13,7 +13,7 @@
   "page:/tools/url-parser": 286720,
   "page:/tools/user-agent-parser": 286720,
   "page:/tools/word-counter": 286720,
-  "wasm:ChmodCalculatorEntry": 57344,
+  "wasm:ChmodCalculatorEntry": 58368,
   "wasm:HashGeneratorEntry": 61440,
   "wasm:JsonFormatterEntry": 93184,
   "wasm:TextCaseConverterEntry": 90112,
