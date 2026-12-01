@@ -13,13 +13,16 @@
 mod kind;
 mod output;
 mod run;
+mod saved;
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+use registry::StorageKey;
 
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
-use self::run::use_transform;
+use self::run::{Open, use_transform};
+use self::saved::open_local;
 use crate::components::split_panel::SplitPanel;
 use crate::components::text_field::TextField;
 use crate::components::textarea_field::TextareaField;
@@ -128,11 +131,30 @@ type Source = fn(String, String, String, EventHandler<String>) -> Element;
 struct ShellProps {
     tool: Tool,
     source: Source,
+    /// Where the source is saved, for a Tool that saves it.
+    storage: Option<Storage>,
+}
+
+/// A Tool's key, and the opener of what is saved under it. The opener is a
+/// function pointer so that `persist` stays out of the module of a Tool that
+/// does not name it.
+#[derive(Clone, Copy)]
+struct Storage {
+    key: StorageKey,
+    open: Open,
+}
+
+impl PartialEq for Storage {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key && std::ptr::fn_addr_eq(self.open, other.open)
+    }
 }
 
 impl PartialEq for ShellProps {
     fn eq(&self, other: &Self) -> bool {
-        self.tool == other.tool && std::ptr::fn_addr_eq(self.source, other.source)
+        self.tool == other.tool
+            && std::ptr::fn_addr_eq(self.source, other.source)
+            && self.storage == other.storage
     }
 }
 
@@ -182,7 +204,11 @@ impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
         Self::new(rsx! {
-            TransformerShell { tool: Tool::from(tool), source: text_source as Source }
+            TransformerShell {
+                tool: Tool::from(tool),
+                source: text_source as Source,
+                storage: None,
+            }
         })
     }
 
@@ -191,14 +217,42 @@ impl ToolView<Transformer> {
     /// scrolls its text.
     pub fn transformer_textarea<K: Kind>(tool: TransformerProps<K>) -> Self {
         Self::new(rsx! {
-            TransformerShell { tool: Tool::from(tool), source: textarea_source as Source }
+            TransformerShell {
+                tool: Tool::from(tool),
+                source: textarea_source as Source,
+                storage: None,
+            }
+        })
+    }
+
+    /// [`transformer_textarea`](Self::transformer_textarea) for a Tool that
+    /// saves its source under `storage_key`, `main`'s `storageKey`: read on
+    /// mount, written 300 ms after typing stops, and flushed when the Tool
+    /// closes or the page is left. It takes either output kind.
+    pub fn transformer_textarea_saved<K: Kind>(
+        tool: TransformerProps<K>,
+        storage_key: StorageKey,
+    ) -> Self {
+        Self::new(rsx! {
+            TransformerShell {
+                tool: Tool::from(tool),
+                source: textarea_source as Source,
+                storage: Some(Storage {
+                    key: storage_key,
+                    open: open_local,
+                }),
+            }
         })
     }
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
 fn TransformerShell(props: ShellProps) -> Element {
-    let ShellProps { tool, source } = props;
+    let ShellProps {
+        tool,
+        source,
+        storage,
+    } = props;
     let Tool {
         title,
         description,
@@ -210,7 +264,10 @@ fn TransformerShell(props: ShellProps) -> Element {
         compute,
         draw,
     } = tool;
-    let mut transform = use_transform(compute);
+    let mut transform = use_transform(
+        compute,
+        storage.map(|Storage { key, open }| (open, key.as_str())),
+    );
     // One handler for the shell's life: a fresh one on every keystroke would
     // stay allocated until the Tool closes.
     let on_input = use_callback(move |value: String| transform.input(value));
