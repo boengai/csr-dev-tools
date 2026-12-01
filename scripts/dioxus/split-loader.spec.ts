@@ -54,13 +54,15 @@ describe('reportFailedLoads', () => {
 
   it('calls back with false for a module the server answers with an error, which fails to instantiate', async () => {
     // A 404 resolves fetch: the failure comes from instantiateStreaming, which refuses the response.
+    // The body is a valid empty module served as wasm, so only the status can fail it.
     const calls: Array<Call> = []
     const exports = {
       __indirect_function_table: {
         get: (index: number) => (data: unknown, loaded: boolean) => calls.push({ data, index, loaded }),
       },
     }
-    const notFound = new Response('Not Found', { status: 404 })
+    const emptyModule = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    const notFound = new Response(emptyModule, { headers: { 'content-type': 'application/wasm' }, status: 404 })
     const makeLoad = new Function('fetch', 'console', `${reportFailedLoads(MAKE_LOAD)};return J`)(
       async () => notFound,
       { error: () => {} },
@@ -181,6 +183,19 @@ describe('patchSplitLoader', () => {
     writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
     writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
     loads('app-dxh1.js')
+    patchSplitLoader(dist)
+    expect(script()).toBe(reportFailedLoads(MAKE_LOAD))
+    expect(script('app-dxh0.js')).toBe(MAKE_LOAD)
+  })
+
+  it('leaves a bundle the page only preloads alone', () => {
+    writeFileSync(join(dist, 'assets', 'app-dxh0.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'app-dxh1.js'), MAKE_LOAD)
+    writeFileSync(join(dist, 'assets', 'module_0_UrlParserEntry-dxh2.wasm'), '')
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<link rel="modulepreload" href="/./assets/app-dxh0.js"><script type="module" async src="/./assets/app-dxh1.js"></script>',
+    )
     patchSplitLoader(dist)
     expect(script()).toBe(reportFailedLoads(MAKE_LOAD))
     expect(script('app-dxh0.js')).toBe(MAKE_LOAD)
