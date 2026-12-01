@@ -73,6 +73,20 @@ impl Dom {
             .find_map(|&child| self.button(child, name))
     }
 
+    /// The first `<button>` under `node` named by its `aria-label`, as
+    /// `getByRole(button, { name })` finds an icon-only button.
+    pub(crate) fn labelled_button(&self, node: usize, label: &str) -> Option<usize> {
+        if matches!(self.nodes[node].kind, Kind::Element("button"))
+            && self.attribute(node, "aria-label") == Some(label)
+        {
+            return Some(node);
+        }
+        self.nodes[node]
+            .children
+            .iter()
+            .find_map(|&child| self.labelled_button(child, label))
+    }
+
     /// The `ElementId` the `VirtualDom` last gave `node`, if any.
     pub(super) fn id(&self, node: usize) -> Option<usize> {
         self.ids

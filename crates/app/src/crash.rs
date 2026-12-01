@@ -45,6 +45,7 @@ mod tests {
     use dioxus::prelude::*;
 
     use super::Crash;
+    use crate::test_dom::click::click;
     use crate::test_dom::{Dom, ROOT};
 
     #[component]
@@ -77,5 +78,17 @@ mod tests {
         assert_eq!(dom.count_text(ROOT, "the app"), 0);
         // Shown only once the button asks for it.
         assert_eq!(dom.count_text(ROOT, "Failed to load wasm-split module"), 0);
+
+        let show = dom.button(ROOT, "Show Error").unwrap();
+        click(&vdom, &dom, show);
+        vdom.render_immediate(&mut dom);
+        assert_eq!(dom.count_text(ROOT, "Failed to load wasm-split module"), 1);
+        assert_eq!(dom.count_text(ROOT, "Show Error"), 0);
+
+        let hide = dom.button(ROOT, "Hide Error").unwrap();
+        click(&vdom, &dom, hide);
+        vdom.render_immediate(&mut dom);
+        assert_eq!(dom.count_text(ROOT, "Failed to load wasm-split module"), 0);
+        assert_eq!(dom.count_text(ROOT, "Show Error"), 1);
     }
 }
