@@ -7,7 +7,7 @@ pub(crate) mod close_dot;
 pub(crate) mod code_field;
 pub mod copy_button;
 pub mod field_list;
-mod icons;
+pub(crate) mod icons;
 pub mod noto_emoji;
 pub(crate) mod split_panel;
 pub(crate) mod text_field;
