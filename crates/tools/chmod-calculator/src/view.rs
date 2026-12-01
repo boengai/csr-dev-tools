@@ -5,9 +5,36 @@ use logic_chmod_calculator::{Bit, ChmodState, Group};
 use ui::components::button::{Button, ButtonSize, ButtonVariant};
 use ui::components::copy_button::CopyButton;
 use ui::components::text_field::TextField;
+use ui::components::tool_status::ToolStatus;
 use ui::primitives::checkbox::Checkbox;
 
-use crate::form::PRESETS;
+use crate::form::{Form, PRESETS};
+
+/// The whole Tool for a form, in `main`'s order. What the visitor does is told
+/// to the handlers, and the owner gives back a new form.
+#[component]
+pub(crate) fn Screen(
+    form: Form,
+    on_preset: EventHandler<&'static str>,
+    on_octal: EventHandler<String>,
+    on_symbolic: EventHandler<String>,
+    on_toggle: EventHandler<(Group, Bit)>,
+) -> Element {
+    rsx! {
+        div { class: "flex w-full grow flex-col gap-6",
+            Presets { active: form.octal().to_owned(), on_pick: on_preset }
+            Inputs {
+                octal: form.octal().to_owned(),
+                symbolic: form.symbolic().to_owned(),
+                on_octal,
+                on_symbolic,
+            }
+            ToolStatus { error: form.error().map(str::to_owned) }
+            Grid { state: form.state(), on_toggle }
+            Readouts { description: form.description(), command: form.command() }
+        }
+    }
+}
 
 /// The preset the octal box shows is the primary one.
 fn preset_variant(active: &str, preset: &str) -> ButtonVariant {
@@ -20,7 +47,7 @@ fn preset_variant(active: &str, preset: &str) -> ButtonVariant {
 
 /// The presets, five buttons.
 #[component]
-pub(crate) fn Presets(active: String, on_pick: EventHandler<&'static str>) -> Element {
+fn Presets(active: String, on_pick: EventHandler<&'static str>) -> Element {
     rsx! {
         div {
             class: "flex flex-wrap gap-2",
@@ -41,7 +68,7 @@ pub(crate) fn Presets(active: String, on_pick: EventHandler<&'static str>) -> El
 
 /// The octal and symbolic boxes, side by side from a tablet up.
 #[component]
-pub(crate) fn Inputs(
+fn Inputs(
     octal: String,
     symbolic: String,
     on_octal: EventHandler<String>,
@@ -81,7 +108,7 @@ const COLUMNS: [(Bit, &str); 3] = [
 /// A checkbox for each permission of each group, named "owner read permission"
 /// and so on.
 #[component]
-pub(crate) fn Grid(state: ChmodState, on_toggle: EventHandler<(Group, Bit)>) -> Element {
+fn Grid(state: ChmodState, on_toggle: EventHandler<(Group, Bit)>) -> Element {
     rsx! {
         div { class: "overflow-x-auto",
             table {
@@ -133,7 +160,7 @@ pub(crate) fn Grid(state: ChmodState, on_toggle: EventHandler<(Group, Bit)>) -> 
 
 /// The description of the mode, and the `chmod` command with its Copy button.
 #[component]
-pub(crate) fn Readouts(description: String, command: String) -> Element {
+fn Readouts(description: String, command: String) -> Element {
     rsx! {
         div {
             class: "rounded border border-gray-800 bg-gray-950 px-4 py-3",

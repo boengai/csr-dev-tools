@@ -6,8 +6,8 @@ use logic_chmod_calculator::{
     state_to_symbolic, symbolic_to_state,
 };
 
-const OCTAL_ERROR: &str = "Enter a 3-digit octal number (each digit 0-7)";
-const SYMBOLIC_ERROR: &str = "Enter 9 characters using r, w, x, or - (e.g., rwxr-xr-x)";
+pub(crate) const OCTAL_ERROR: &str = "Enter a 3-digit octal number (each digit 0-7)";
+pub(crate) const SYMBOLIC_ERROR: &str = "Enter 9 characters using r, w, x, or - (e.g., rwxr-xr-x)";
 
 /// What the Tool starts as, and what a reset brings back: 755.
 const DEFAULT_STATE: ChmodState = ChmodState {
