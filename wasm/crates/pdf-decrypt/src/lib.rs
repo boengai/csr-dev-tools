@@ -1,6 +1,6 @@
 mod failures;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use lopdf::encryption::EncryptionState;
 use lopdf::xref::{XrefEntry, XrefRecovery};
@@ -269,6 +269,11 @@ const BLOCK: usize = 16;
 ///   with no IV and no padding, unencrypted, even in an AES file. Another method
 ///   (RC4, Identity) leaves a stream as long as it was, so an empty result is a
 ///   stream that has no data.
+/// - The ciphertext it read decrypts to nothing too, on its own, with the
+///   document's key (see [`decrypts_to_nothing`]). The decrypting load can read
+///   fewer bytes than the copy of the same stream (a false `endstream` and
+///   `endobj` inside the ciphertext), so no length measured in the copy proves
+///   what the decrypting load decrypted. Skipped for no data at all.
 ///
 /// Anything else is refused: a copy that doesn't load, an object missing from
 /// it, a second-pass read. Refusing a file is the safe side of merging a blank
@@ -290,6 +295,9 @@ fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
     let Some(raw) = load_as_ciphertext(bytes) else {
         return true;
     };
+    let Some(state) = doc.encryption_state.as_ref() else {
+        return false;
+    };
     emptied.iter().any(|id| {
         raw.objects
             .get(id)
@@ -298,9 +306,27 @@ fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
                 let read_in_first_pass = stream.start_position.is_none();
                 let length = stream.content.len();
                 let whole_blocks = length >= 2 * BLOCK && length % BLOCK == 0;
-                !(read_in_first_pass && (whole_blocks || length == 0))
+                !(read_in_first_pass
+                    && (length == 0 || (whole_blocks && decrypts_to_nothing(*id, stream, state))))
             })
     })
+}
+
+/// Whether the ciphertext the file holds for a stream decrypts to no data. The
+/// decrypting load and the copy don't always read the same bytes: lopdf cuts an
+/// object it decrypts at the first `endobj` and takes the data from what is
+/// left, so an `endstream` and `endobj` inside the ciphertext leave it only the
+/// IV, while the copy reads the whole `/Length`. Lengths can't tell those
+/// apart. Decrypting what the copy read, with the document's own key and
+/// filter, can: it is empty only if the file holds an empty stream there (for
+/// AES, a valid padding block and no data), and anything else, an error
+/// included, is not proof.
+fn decrypts_to_nothing(id: ObjectId, stream: &Stream, state: &EncryptionState) -> bool {
+    let mut object = Object::Stream(stream.clone());
+    lopdf::encryption::decrypt_object(state, id, &mut object).is_ok()
+        && object
+            .as_stream()
+            .is_ok_and(|decrypted| decrypted.content.is_empty())
 }
 
 /// Whether a page's `/Contents` is not made of streams the document holds: a
@@ -309,14 +335,31 @@ fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
 /// `endobj` ends the object there), and may keep only its dictionary (an
 /// `endobj` in a comment before `stream` does that). The page would merge
 /// blank, with nothing to measure. Anything else in `/Contents` is not a
-/// stream either, and is refused. A page with no `/Contents` (or a null one) is
-/// just empty. Only an encrypted file is checked: a plain one is written as it
+/// stream either, and is refused. A page with no `/Contents` (or a null one, or
+/// a reference to a null object) is just empty, and so is a null array entry. Only an encrypted file is checked: a plain one is written as it
 /// was read.
 fn has_page_content_missing(doc: &Document) -> bool {
-    let is_not_a_stream = |object: &Object| {
-        !object
-            .as_reference()
-            .is_ok_and(|id| matches!(doc.objects.get(&id), Some(Object::Stream(_))))
+    page_content_missing(doc, &mut 0)
+}
+
+/// [`has_page_content_missing`], counting in `inspected` each `/Contents` entry
+/// it looks at, so a test can bound the work.
+fn page_content_missing(doc: &Document, inspected: &mut usize) -> bool {
+    // A stream, or a null: an object the file holds as `null` is no content, as
+    // a direct one is. An object the document doesn't hold may be a stream
+    // lopdf dropped.
+    let is_not_content = |object: &Object| match object {
+        Object::Null => false,
+        Object::Reference(id) => {
+            !matches!(doc.objects.get(id), Some(Object::Stream(_) | Object::Null))
+        }
+        _ => true,
+    };
+    // Pages often share one array. Each is checked once, whatever the page.
+    let mut checked_arrays = HashSet::new();
+    let array_has_other = |items: &[Object], inspected: &mut usize| {
+        *inspected += items.len();
+        items.iter().any(is_not_content)
     };
     doc.get_pages().values().any(|page| {
         let Some(contents) = doc
@@ -328,10 +371,19 @@ fn has_page_content_missing(doc: &Document) -> bool {
         };
         match contents {
             Object::Null => false,
-            Object::Array(items) => items.iter().any(is_not_a_stream),
+            Object::Array(items) => array_has_other(items, inspected),
             Object::Reference(id) => match doc.objects.get(id) {
-                Some(Object::Stream(_)) => false,
-                Some(Object::Array(items)) => items.iter().any(is_not_a_stream),
+                Some(Object::Stream(_) | Object::Null) => false,
+                // Only a clean array is remembered: a bad one ends the check.
+                Some(Object::Array(items)) => {
+                    !checked_arrays.contains(id) && {
+                        let bad = array_has_other(items, inspected);
+                        if !bad {
+                            checked_arrays.insert(*id);
+                        }
+                        bad
+                    }
+                }
                 _ => true,
             },
             _ => true,
@@ -1671,6 +1723,87 @@ mod tests {
         assert!(!has_page_content_missing(&doc));
     }
 
+    /// A document of `pages` pages that all have `/Contents` as `contents`
+    /// builds it from references to `count` streams.
+    fn document_with_contents(
+        pages: usize,
+        count: usize,
+        contents: impl Fn(&mut Document, Vec<Object>) -> Object,
+    ) -> Document {
+        let mut doc = Document::with_version("1.5");
+        let streams: Vec<Object> = (0..count)
+            .map(|_| {
+                Object::Reference(doc.add_object(Stream::new(Dictionary::new(), b"q Q".to_vec())))
+            })
+            .collect();
+        let contents = contents(&mut doc, streams);
+        let pages_id = doc.new_object_id();
+        let kids: Vec<Object> = (0..pages)
+            .map(|_| {
+                Object::Reference(doc.add_object(lopdf::dictionary! {
+                    "Type" => "Page",
+                    "Parent" => pages_id,
+                    "Contents" => contents.clone()
+                }))
+            })
+            .collect();
+        doc.objects.insert(
+            pages_id,
+            lopdf::dictionary! {
+                "Type" => "Pages",
+                "Kids" => kids,
+                "Count" => pages as i64
+            }
+            .into(),
+        );
+        let catalog =
+            doc.add_object(lopdf::dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+        doc.trailer.set("Root", catalog);
+        doc
+    }
+
+    #[test]
+    fn treats_content_that_is_an_existing_null_object_as_an_empty_page() {
+        // A direct null is an empty page, and so is a reference to a null
+        // object the file holds, whole or as an array entry. A reference to an
+        // object the document doesn't hold may be a stream lopdf dropped.
+        let indirect = document_with_contents(1, 1, |doc, _| {
+            Object::Reference(doc.add_object(Object::Null))
+        });
+        assert!(!has_page_content_missing(&indirect));
+        let in_array = document_with_contents(1, 1, |doc, mut streams| {
+            streams.push(Object::Reference(doc.add_object(Object::Null)));
+            streams.push(Object::Null);
+            Object::Array(streams)
+        });
+        assert!(!has_page_content_missing(&in_array));
+        let by_reference = document_with_contents(1, 1, |doc, mut streams| {
+            streams.push(Object::Reference(doc.add_object(Object::Null)));
+            Object::Reference(doc.add_object(Object::Array(streams)))
+        });
+        assert!(!has_page_content_missing(&by_reference));
+        let missing = document_with_contents(1, 1, |_, _| Object::Reference((99_999, 0)));
+        assert!(has_page_content_missing(&missing));
+    }
+
+    #[test]
+    fn checks_a_content_array_the_pages_share_once() {
+        // 400 pages naming one array of 2,000 streams: the array is checked
+        // once, so the work follows the file's size, not pages times streams.
+        let doc = document_with_contents(400, 2_000, |doc, streams| {
+            Object::Reference(doc.add_object(Object::Array(streams)))
+        });
+        let mut inspected = 0;
+        assert!(!page_content_missing(&doc, &mut inspected));
+        assert!(inspected <= 2_000 + 400, "inspected {inspected} entries");
+        // A bad entry in the shared array still fails the file.
+        let bad = document_with_contents(400, 2_000, |doc, mut streams| {
+            streams.push(Object::Reference((99_999, 0)));
+            Object::Reference(doc.add_object(Object::Array(streams)))
+        });
+        assert!(has_page_content_missing(&bad));
+    }
+
     #[test]
     fn passes_an_empty_stream_when_the_trailer_key_is_escaped() {
         // `/Encryp#74` is `/Encrypt` to lopdf: the copy must not decrypt.
@@ -1827,6 +1960,29 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn reports_an_aes_stream_whose_data_hides_a_terminator_after_the_iv() {
+        // The data is ciphertext, so any bytes can sit there, a whole
+        // `endstream` and `endobj` too. lopdf's decrypting load cuts the object
+        // at the first `endobj`, recovers the stream from the terminator it
+        // finds there, and so keeps the IV and nothing else: empty, unwarned.
+        // The ciphertext copy reads all 32 bytes the `/Length` says, a whole
+        // number of blocks, so the lengths can't tell the two apart. These 16
+        // bytes after the IV are not an empty stream's padding block.
+        let object = [
+            b"6 0 obj\n<< /Length 32 /Filter /FlateDecode >>\nstream\n".as_slice(),
+            IV,
+            b"\nendstreamendobj",
+            b"\nendstream\nendobj\n",
+        ]
+        .concat();
+        let bytes = with_update(&[(6, 0, &object)]);
+        let doc = Document::load_mem(&bytes).unwrap();
+        let page = doc.get_object((6, 0)).unwrap().as_stream().unwrap();
+        assert!(page.content.is_empty());
+        assert_eq!(decrypt(&bytes).err(), Some(DecryptError::DecryptionFailed));
     }
 
     #[test]
