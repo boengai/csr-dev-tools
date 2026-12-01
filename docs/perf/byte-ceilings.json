@@ -6,7 +6,9 @@
   "bridge:probe": 1024,
   "page:/": 285696,
   "page:/tools/url-parser": 286720,
+  "page:/tools/word-counter": 286720,
   "wasm:UrlParserEntry": 119808,
+  "wasm:WordCounterEntry": 82432,
   "wasm:chunks": 1024,
   "wasm:main": 262144
 }

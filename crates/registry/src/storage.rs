@@ -14,5 +14,12 @@ impl StorageKey {
     }
 }
 
+/// A Tool's key is a row here: an associated constant, so that a port adds its
+/// row to this file and to nothing else.
+impl StorageKey {
+    /// Word Counter's source (`{"source": …}`).
+    pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
+}
+
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 0] = [];
+pub const STORAGE_KEYS: [StorageKey; 1] = [StorageKey::WORD_COUNTER];
