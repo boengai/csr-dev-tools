@@ -182,6 +182,15 @@ fn an_empty_text_output_shows_its_placeholder_and_cannot_copy() {
     assert_eq!(drawn.count("data-has-value", ""), 0);
 }
 
+/// What Copy takes is `text_of`'s value, which the page shows too. The host
+/// has no clipboard, so the write itself is `CopyButton`'s and the browser's.
+#[test]
+fn the_text_is_the_one_rows_value_as_it_is() {
+    let text_of = super::output::text_of;
+    assert_eq!(text_of(&[Field::new("", "  a\nb\n")]), "  a\nb\n");
+    assert_eq!(text_of(&[]), "");
+}
+
 #[test]
 fn a_text_output_shows_its_text_as_it_is_and_copies() {
     let drawn = Drawn::text_output("  a\nb\n");

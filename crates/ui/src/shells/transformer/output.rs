@@ -38,14 +38,23 @@ pub(super) fn fields_output(label: &str, placeholder: &str, fields: &Rc<[Field]>
     }
 }
 
+/// The text of a `text` output, which is the value of the one row the shell
+/// keeps for it, exactly as `compute` returned it. It is what is shown and
+/// what Copy takes.
+pub(super) fn text_of(rows: &[Field]) -> &str {
+    rows.first().map_or("", |row| row.value.as_str())
+}
+
 /// The output region of the `text` kind, `main`'s `CodeOutput` in its pane: its
 /// label with a Copy that takes the whole text, then the text in a block, or
 /// the placeholder while there is none.
 ///
-/// The text is the value of the one row the shell keeps for it, and the rows
-/// are shared, so a render that did not change them copies none of it.
+/// Drawing writes the text into the page and hands it to the Copy, so each
+/// draw holds it twice over: the page takes a `String`, and so does
+/// [`CopyButton`]. The shell draws on every keystroke, with the output of the
+/// run before it.
 pub(super) fn text_output(label: &str, placeholder: &str, rows: &Rc<[Field]>) -> Element {
-    let text = rows.first().map_or("", |row| row.value.as_str());
+    let text = text_of(rows);
     let empty = text.is_empty();
     rsx! {
         section {
