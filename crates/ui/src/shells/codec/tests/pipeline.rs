@@ -206,6 +206,7 @@ fn a_store_that_cannot_be_read_or_written_leaves_the_tool_working() {
         codec.switch(1);
         assert_eq!((codec.mode(), codec.source()), (1, String::new()));
         codec.switch(0);
-        assert_eq!(codec.mode(), 0);
+        // The store took nothing, so the source typed is the one that comes back.
+        assert_eq!((codec.mode(), codec.source()), (0, "abc".to_owned()));
     });
 }

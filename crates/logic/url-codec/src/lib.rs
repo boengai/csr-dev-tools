@@ -76,13 +76,13 @@ fn decode_char(text: &str) -> Result<(char, &str), InvalidEscape> {
         // A continuation byte on its own, or a lead of five bytes or more.
         _ => return Err(InvalidEscape),
     };
-    let mut bytes = vec![lead];
-    for _ in 1..length {
-        let (byte, tail) = hex_byte(rest.strip_prefix('%').ok_or(InvalidEscape)?)?;
-        bytes.push(byte);
+    let mut bytes = [lead, 0, 0, 0];
+    for byte in bytes.iter_mut().take(length).skip(1) {
+        let (next, tail) = hex_byte(rest.strip_prefix('%').ok_or(InvalidEscape)?)?;
+        *byte = next;
         rest = tail;
     }
-    let decoded = std::str::from_utf8(&bytes).map_err(|_| InvalidEscape)?;
+    let decoded = std::str::from_utf8(&bytes[..length]).map_err(|_| InvalidEscape)?;
     Ok((decoded.chars().next().ok_or(InvalidEscape)?, rest))
 }
 

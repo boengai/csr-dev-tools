@@ -77,7 +77,11 @@ fn CodecShell(props: ShellProps) -> Element {
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {
+                        // One editor for each mode: its undo history, which
+                        // would bring back another mode's text, and its
+                        // placeholder are the mode's own.
                         CodeField {
+                            key: "{active.key}",
                             label: active.source_label.to_owned(),
                             name: "dialog-source",
                             placeholder: active.source_placeholder.to_owned(),

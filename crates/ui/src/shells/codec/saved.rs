@@ -29,6 +29,10 @@ pub(super) struct Saving {
     mode: RefCell<Saved<String>>,
     /// Each mode's saved source, in the order of `modes`.
     sources: RefCell<Vec<Option<Saved<String>>>>,
+    /// Each mode's latest source that the store refused, in the order of
+    /// `modes`. The store holds an older one, or none, so the mode's own
+    /// source comes from here until a write goes through.
+    refused: RefCell<Vec<Option<String>>>,
 }
 
 impl Saving {
@@ -46,6 +50,7 @@ impl Saving {
             modes,
             mode: RefCell::new(saved),
             sources: RefCell::new(modes.iter().map(|_| None).collect()),
+            refused: RefCell::new(modes.iter().map(|_| None).collect()),
         };
         let place = modes.iter().position(|mode| mode.key == key).unwrap_or(0);
         let source = saving.read_source(place);
@@ -53,8 +58,12 @@ impl Saving {
     }
 
     /// The source saved for the mode at `place`: nothing for a mode whose
-    /// source is not saved.
+    /// source is not saved. A source the store refused is the one the user
+    /// typed, so it is the one that comes back.
     pub(super) fn read_source(&self, place: usize) -> String {
+        if let Some(Some(refused)) = self.refused.borrow().get(place) {
+            return refused.clone();
+        }
         let Some(key) = self.modes.get(place).and_then(|mode| mode.source_key) else {
             return String::new();
         };
@@ -79,10 +88,16 @@ impl Saving {
     }
 
     /// Saves `source` as the one of the mode at `place`, unless the mode's
-    /// source is not saved. A write that fails is as one of the mode's.
+    /// source is not saved. A write that fails changes nothing: the Tool keeps
+    /// working, and keeps the source for as long as it is open (ADR-0032 §7).
     pub(super) fn write_source(&self, place: usize, source: &str) {
-        if let Some(Some(saved)) = self.sources.borrow_mut().get_mut(place) {
-            saved.write(&*self.store, &source.to_owned()).unwrap_or(());
+        let mut sources = self.sources.borrow_mut();
+        let Some(Some(saved)) = sources.get_mut(place) else {
+            return;
+        };
+        let written = saved.write(&*self.store, &source.to_owned());
+        if let Some(refused) = self.refused.borrow_mut().get_mut(place) {
+            *refused = written.is_err().then(|| source.to_owned());
         }
     }
 }
