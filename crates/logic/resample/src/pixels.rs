@@ -1,0 +1,107 @@
+//! The pixel types, shaped like `platform::image`'s so an Image Tool can bridge
+//! them with `RgbaPixels::new(p.width(), p.height(), p.into_rgba())`, and the
+//! rectangle, which has the same fields as `platform::image::Rect`.
+
+/// RGBA pixels, four bytes each, row by row from the top left, with straight
+/// (non-premultiplied) alpha: what `getImageData` returns. React's `RgbaPixels`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RgbaPixels {
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    pub(crate) rgba: Vec<u8>,
+}
+
+impl RgbaPixels {
+    /// `None` unless `rgba` holds exactly `width * height * 4` bytes.
+    pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Option<Self> {
+        let expected = u64::from(width)
+            .checked_mul(u64::from(height))?
+            .checked_mul(4)?;
+        (u64::try_from(rgba.len()).ok()? == expected).then_some(Self {
+            width,
+            height,
+            rgba,
+        })
+    }
+
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    pub fn rgba(&self) -> &[u8] {
+        &self.rgba
+    }
+
+    pub fn into_rgba(self) -> Vec<u8> {
+        self.rgba
+    }
+
+    /// Pixels the crate made itself: `rgba` is exactly `width * height * 4` bytes,
+    /// and both sizes came from `u32`-sized images.
+    pub(crate) fn from_grid(width: usize, height: usize, rgba: Vec<u8>) -> Self {
+        let size = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        Self {
+            width: size(width),
+            height: size(height),
+            rgba,
+        }
+    }
+
+    pub(crate) fn columns(&self) -> usize {
+        self.width as usize
+    }
+
+    pub(crate) fn rows(&self) -> usize {
+        self.height as usize
+    }
+}
+
+/// Pixels read once and prepared for any number of resamples: alpha is
+/// premultiplied (Pillow's `RGBa`) unless every pixel is opaque. React's
+/// `PreparedRgbaPixels`. Made by [`prepare`](crate::prepare).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedPixels {
+    pub(crate) pixels: RgbaPixels,
+    pub(crate) opaque: bool,
+}
+
+impl PreparedPixels {
+    pub fn width(&self) -> u32 {
+        self.pixels.width
+    }
+
+    pub fn height(&self) -> u32 {
+        self.pixels.height
+    }
+
+    /// Every pixel had alpha 255, so the bytes are the source's own.
+    pub fn is_opaque(&self) -> bool {
+        self.opaque
+    }
+
+    /// The prepared bytes: premultiplied unless [`is_opaque`](Self::is_opaque).
+    pub fn rgba(&self) -> &[u8] {
+        &self.pixels.rgba
+    }
+}
+
+/// An axis-aligned rectangle in pixels. Any field may be fractional, as for a
+/// centred `cover` crop.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// A size in whole pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Size {
+    pub width: u32,
+    pub height: u32,
+}

@@ -3051,6 +3051,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-resample"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-shared"
 version = "0.0.0"
 
