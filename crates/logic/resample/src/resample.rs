@@ -54,7 +54,7 @@ impl From<TooLarge> for ResampleError {
 /// React's `ResampleOptions`.
 #[derive(Debug, Default)]
 pub struct ResampleOptions<'a> {
-    /// Pillow's `reducing_gap`: first shrink by an integer factor with a box
+    /// Pillow's `reducing_gap`: first reduce by an integer factor with a box
     /// average, leaving at least this ratio for the Lanczos pass. Pillow
     /// documents 3 or more as indistinguishable from a full Lanczos pass in
     /// most cases. `None` skips the reduction.

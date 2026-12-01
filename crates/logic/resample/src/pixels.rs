@@ -8,30 +8,19 @@ use crate::num::{TooLarge, copied};
 /// (non-premultiplied) alpha: what `getImageData` returns. React's `RgbaPixels`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RgbaPixels {
+    pub(crate) rgba: Vec<u8>,
     pub(crate) width: u32,
     pub(crate) height: u32,
-    pub(crate) rgba: Vec<u8>,
 }
 
 impl RgbaPixels {
     /// `None` unless `rgba` holds exactly `width * height * 4` bytes.
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Option<Self> {
-        let expected = u64::from(width)
-            .checked_mul(u64::from(height))?
-            .checked_mul(4)?;
-        (u64::try_from(rgba.len()).ok()? == expected).then_some(Self {
+        (byte_len(width, height)? == rgba.len()).then_some(Self {
+            rgba,
             width,
             height,
-            rgba,
         })
-    }
-
-    pub fn width(&self) -> u32 {
-        self.width
-    }
-
-    pub fn height(&self) -> u32 {
-        self.height
     }
 
     pub fn rgba(&self) -> &[u8] {
@@ -40,6 +29,14 @@ impl RgbaPixels {
 
     pub fn into_rgba(self) -> Vec<u8> {
         self.rgba
+    }
+
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    pub fn width(&self) -> u32 {
+        self.width
     }
 
     /// Pixels the crate made itself: `rgba` is exactly `width * height * 4` bytes,
