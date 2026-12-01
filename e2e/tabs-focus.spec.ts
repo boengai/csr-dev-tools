@@ -13,6 +13,9 @@ import { NO_HOME_REASON, parityHasHome } from './parity/tools'
  *   focus to the selected tab; a roving `tabindex` makes the selected tab the stop itself). The journey only asks
  *   that Tab arrives on the selected tab;
  * - whether an inactive tab's panel is absent from the DOM (Radix) or present and hidden: `getByRole` skips both;
+ * - which way an arrow goes. With two tabs, Left and Right both land on the other tab (the arrows wrap), so the
+ *   journey cannot tell them apart; no Tool with more tabs is reachable without uploading files. The Dioxus
+ *   primitive's native tests check the direction;
  * - the indicator under the tabs, and the entry animation of a panel.
  *
  * The Tool is IP Subnet Calculator: its one tablist has two tabs, "CIDR Notation" (selected on open, a field named
@@ -44,10 +47,9 @@ const expectSelected = async (page: Page, name: string): Promise<void> => {
   const shown = panel(page, name)
   await expect(shown, `the panel is named by ${name}`).toBeVisible()
   // The name comes from the tab by reference, not from a label of the panel's own.
-  await expect(shown, `${name} labels its panel`).toHaveAttribute(
-    'aria-labelledby',
-    (await tab(page, name).getAttribute('id')) ?? '',
-  )
+  const tabId = await tab(page, name).getAttribute('id')
+  expect(tabId, `${name} has an id for its panel to name`).toBeTruthy()
+  await expect(shown, `${name} labels its panel`).toHaveAttribute('aria-labelledby', tabId ?? '')
   // The fields are in the panel, and the other tab's do not show. `toBeHidden` holds for a field that is not in the
   // DOM (Radix) and for one in a hidden panel.
   const own = name === CIDR ? [cidrField(page)] : [ipField(page), maskField(page)]
