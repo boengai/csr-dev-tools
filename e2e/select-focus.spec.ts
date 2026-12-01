@@ -30,7 +30,8 @@ const LISTBOX = '[role="listbox"]'
 const trigger = (page: Page): Locator =>
   page.getByRole('combobox', { exact: true, includeHidden: true, name: 'Escape format' })
 const listbox = (page: Page): Locator => page.locator(LISTBOX)
-const option = (page: Page, name: string): Locator => page.getByRole('option', { exact: true, name })
+/** An option inside the list, so one drawn anywhere else does not count. */
+const option = (page: Page, name: string): Locator => listbox(page).getByRole('option', { exact: true, name })
 
 /** Whether the element has focus. Waits for it, because a list moves focus a moment after it opens. */
 const expectFocusOnOption = (page: Page, name: string, message: string): Promise<void> =>
@@ -73,7 +74,18 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         await openWith(page, key, 'HTML')
         await expect(option(page, 'HTML'), 'the selected option says so').toHaveAttribute('aria-selected', 'true')
         await expect(option(page, 'JSON')).toHaveAttribute('aria-selected', 'false')
-        await expect(page.getByRole('option'), 'every option is listed').toHaveCount(5)
+        await expect(listbox(page).getByRole('option'), 'every option is listed').toHaveCount(5)
+      })
+    }
+
+    for (const key of ['Space', 'ArrowDown', 'ArrowUp']) {
+      test(`${key} on the trigger reopens the list on a pick that is not the first option`, async ({ page }) => {
+        await openWith(page, 'Enter', 'HTML')
+        await page.keyboard.press('End')
+        await expectFocusOnOption(page, 'XML', 'focus is on XML')
+        await page.keyboard.press('Enter')
+        await expectClosed(page)
+        await openWith(page, key, 'XML')
       })
     }
 
