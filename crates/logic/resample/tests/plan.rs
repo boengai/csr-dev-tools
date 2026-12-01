@@ -152,6 +152,16 @@ mod spec {
                     rect(0.0, 0.0, 16.0, 0.0),
                 ),
                 (
+                    "a source of zero width",
+                    rect(0.0, 0.0, 0.0, 100.0),
+                    rect(0.0, 0.0, 16.0, 16.0),
+                ),
+                (
+                    "a zero-width destination",
+                    rect(0.0, 0.0, 100.0, 100.0),
+                    rect(0.0, 0.0, 0.0, 16.0),
+                ),
+                (
                     "a source of zero height",
                     rect(0.0, 0.0, 100.0, 0.0),
                     rect(0.0, 0.0, 16.0, 16.0),
@@ -295,6 +305,81 @@ mod spec {
         }
 
         #[test]
+        fn keeps_an_in_bounds_source_and_target_to_the_last_bit() {
+            // 49 * (1 / 49) is 0.9999999999999999, so a proportional recomputation shows.
+            let source = rect(0.0, 0.0, 49.0, 49.0);
+            let target = rect(3.0, 4.0, 1.0, 1.0);
+
+            let clipped = clip_to_image(source, target, size(49, 49)).unwrap();
+
+            assert_eq!(clipped, ClippedDraw { source, target });
+            // An inner source, touching no edge, is kept the same way.
+            let source = rect(7.0, 7.0, 49.0, 49.0);
+            let clipped = clip_to_image(source, target, size(100, 100)).unwrap();
+            assert_eq!(clipped, ClippedDraw { source, target });
+        }
+
+        /// Overhanging on one side only, with the other three edges inside the image.
+        #[test]
+        fn clips_an_overhang_on_one_side_alone() {
+            let natural = size(100, 80);
+            let target = rect(5.0, 6.0, 49.0, 49.0);
+            let cases = [
+                (
+                    "left",
+                    rect(-10.0, 10.0, 60.0, 49.0),
+                    rect(0.0, 10.0, 50.0, 49.0),
+                ),
+                (
+                    "top",
+                    rect(10.0, -10.0, 49.0, 60.0),
+                    rect(10.0, 0.0, 49.0, 50.0),
+                ),
+                (
+                    "right",
+                    rect(60.0, 10.0, 60.0, 49.0),
+                    rect(60.0, 10.0, 40.0, 49.0),
+                ),
+                (
+                    "bottom",
+                    rect(10.0, 40.0, 49.0, 60.0),
+                    rect(10.0, 40.0, 49.0, 40.0),
+                ),
+            ];
+
+            for (name, source, clipped_source) in cases {
+                let clipped = clip_to_image(source, target, natural).unwrap();
+
+                assert_eq!(clipped.source, clipped_source, "{name}");
+                assert!(clipped.target.width <= target.width, "{name}");
+            }
+        }
+
+        #[test]
+        fn clips_the_target_by_the_source_offset_and_the_clipped_length() {
+            // Source (20, 30, 100x100) hangs 20px below the 110px-tall image; the target is
+            // 50x50, so scale 0.5: the kept 80 rows are 40 target rows, starting at the target's top.
+            let clipped = clip_to_image(
+                rect(20.0, 30.0, 100.0, 100.0),
+                rect(5.0, 6.0, 50.0, 50.0),
+                size(100, 110),
+            )
+            .unwrap();
+
+            assert_eq!(clipped.source, rect(20.0, 30.0, 80.0, 80.0));
+            assert_eq!(clipped.target, rect(5.0, 6.0, 40.0, 40.0));
+            // And with the left overhang: 20px off the left is 10 target px.
+            let clipped = clip_to_image(
+                rect(-20.0, 30.0, 100.0, 50.0),
+                rect(5.0, 6.0, 50.0, 25.0),
+                size(100, 110),
+            )
+            .unwrap();
+            assert_eq!(clipped.source, rect(0.0, 30.0, 80.0, 50.0));
+            assert_eq!(clipped.target, rect(15.0, 6.0, 40.0, 25.0));
+        }
+
+        #[test]
         fn returns_none_when_the_source_misses_the_image() {
             let clipped = clip_to_image(
                 rect(1000.0, 0.0, 50.0, 50.0),
@@ -402,6 +487,17 @@ mod spec {
             assert!(read.is_opaque());
             let last = ((5000 + 4999) * 4) as usize;
             assert_eq!(&read.rgba()[last..last + 4], &pixel(4999, 1, false));
+        }
+
+        #[test]
+        fn keeps_the_buffer_of_a_single_tile_rather_than_copying_it() {
+            let mut rgba = Some(vec![7_u8; 100 * 50 * 4]);
+            let address = rgba.as_ref().map(|bytes| bytes.as_ptr());
+
+            let read =
+                read_image_pixels(size(100, 50), |_| Ok::<_, &str>(rgba.take().unwrap())).unwrap();
+
+            assert_eq!(Some(read.rgba().as_ptr()), address);
         }
 
         #[test]

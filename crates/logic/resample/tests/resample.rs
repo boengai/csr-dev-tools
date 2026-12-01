@@ -192,6 +192,38 @@ mod spec {
     }
 
     #[test]
+    fn copies_the_source_only_when_the_box_and_the_size_are_the_whole_image() {
+        let source = fill(9, 7, |x, y| [byte(x * 20), byte(y * 30), 5, 200]);
+        let at = |x: f64, y: f64, width: f64, height: f64| rect(x, y, width, height);
+        let cases = [
+            ("a smaller height", at(0.0, 0.0, 9.0, 7.0), 9, 3),
+            ("a smaller width", at(0.0, 0.0, 9.0, 7.0), 4, 7),
+            ("a box from x", at(1.0, 0.0, 8.0, 7.0), 9, 7),
+            ("a box from y", at(0.0, 1.0, 9.0, 6.0), 9, 7),
+            ("a narrower box", at(0.0, 0.0, 8.0, 7.0), 9, 7),
+            ("a shorter box", at(0.0, 0.0, 9.0, 6.0), 9, 7),
+        ];
+
+        for (name, region, width, height) in cases {
+            let output = resample(&source, region, width, height);
+
+            assert_ne!(output.rgba(), source.rgba(), "{name}");
+        }
+        assert_eq!(resample(&source, full_box(&source), 9, 7), source);
+    }
+
+    #[test]
+    fn rgba_pixels_hold_exactly_four_bytes_per_pixel() {
+        let pixels = RgbaPixels::new(2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+        assert_eq!((pixels.width(), pixels.height()), (2, 1));
+        assert_eq!(pixels.rgba(), [1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(pixels.into_rgba(), [1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(RgbaPixels::new(2, 1, vec![0; 7]), None);
+        assert_eq!(RgbaPixels::new(2, 1, vec![0; 9]), None);
+        assert_eq!(RgbaPixels::new(u32::MAX, u32::MAX, Vec::new()), None);
+    }
+
+    #[test]
     fn refuses_a_size_of_zero() {
         let source = fill(4, 4, |_, _| [1, 2, 3, 255]);
         let whole = full_box(&source);

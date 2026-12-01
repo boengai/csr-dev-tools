@@ -104,6 +104,37 @@ edge('alpha', 30, 30, { height: 0, width: 30, x: 0, y: 0 }, { height: 5, width: 
 edge('alpha', 30, 30, { height: 30, width: 0, x: 0, y: 0 }, { height: 5, width: 5 }, undefined)
 edge('alpha', 30, 30, { height: 30, width: 30, x: 0, y: 0 }, { height: 5, width: 5 }, 1)
 
+// One axis kept whole, and a crop at 1:1 scale, on each axis: a pass is skipped only when it is the identity.
+const whole = (width, height) => ({ height, width, x: 0, y: 0 })
+for (const mode of ['opaque', 'alpha']) {
+  for (const gap of [undefined, 3]) {
+    edge(mode, 20, 14, whole(20, 14), { height: 5, width: 20 }, gap)
+    edge(mode, 14, 20, whole(14, 20), { height: 20, width: 5 }, gap)
+    edge(mode, 20, 14, { height: 14, width: 10, x: 0, y: 0 }, { height: 14, width: 10 }, gap)
+    edge(mode, 14, 20, { height: 10, width: 14, x: 0, y: 0 }, { height: 10, width: 14 }, gap)
+    edge(mode, 12, 9, { height: 9, width: 11, x: 1, y: 0 }, { height: 9, width: 12 }, gap)
+    edge(mode, 9, 12, { height: 11, width: 9, x: 0, y: 1 }, { height: 12, width: 9 }, gap)
+    edge(mode, 12, 9, { height: 9, width: 11, x: 0, y: 0 }, { height: 9, width: 12 }, gap)
+    edge(mode, 9, 12, { height: 11, width: 9, x: 0, y: 0 }, { height: 12, width: 9 }, gap)
+  }
+}
+// The vertical pass keeps its rows but the box moves, while the horizontal pass enlarges: pass order.
+for (const mode of ['opaque', 'alpha', 'sparse']) {
+  edge(mode, 8, 10, { height: 9, width: 8, x: 0, y: 0.5 }, { height: 10, width: 16 }, undefined)
+  edge(mode, 12, 6, { height: 5.5, width: 12, x: 0, y: 0.25 }, { height: 6, width: 20 }, undefined)
+  edge(mode, 9, 9, { height: 8.5, width: 9, x: 0, y: 0.5 }, { height: 9, width: 17 }, undefined)
+  edge(mode, 30, 30, { height: 28.75, width: 30, x: 0, y: 1.25 }, { height: 30, width: 37 }, undefined)
+}
+// A box that ends well inside the source, so the reduction's safe box stops short of the edge.
+for (const mode of ['opaque', 'alpha']) {
+  edge(mode, 160, 120, { height: 45, width: 60, x: 10.5, y: 7.25 }, { height: 7, width: 9 }, 2)
+  edge(mode, 200, 150, whole(90, 70), { height: 8, width: 11 }, 3)
+  edge(mode, 200, 150, { height: 150, width: 90, x: 0, y: 0 }, { height: 20, width: 11 }, 3)
+  edge(mode, 200, 150, { height: 70, width: 200, x: 0, y: 0 }, { height: 8, width: 25 }, 3)
+  edge(mode, 203, 157, { height: 61.5, width: 77.25, x: 3.5, y: 2 }, { height: 9, width: 6 }, 2)
+  edge(mode, 99, 150, { height: 70, width: 40, x: 20, y: 30 }, { height: 8, width: 5 }, 3)
+}
+
 // One prepared source, many sizes, one shared reduce cache: the icon generators' path.
 const shared = []
 for (let n = 0; n < 6; n++) {
