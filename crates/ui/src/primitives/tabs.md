@@ -25,9 +25,10 @@ Chromium. The journey is `e2e/tabs-focus.spec.ts`.
   accessible name is the tab's label. The ids are unique per instance and
   are built from the position, so a label with spaces or symbols is safe.
 - **`aria-selected`** is `true` on one tab and `false` on the others.
-- **Roving `tabindex`.** The selected tab has `tabindex="0"`; the others have
-  `-1`. Tab from before the tablist lands on the selected tab, and Tab from
-  it leaves the tablist. When no tab is selected, or the selected one is
+- **Roving `tabindex`.** One tab has `tabindex="0"`; the others have `-1`.
+  It is the tab that has focus, and with focus outside the list, the selected
+  tab (they differ only if the owner refuses an arrow's pick). Tab from before
+  the tablist lands on the selected tab, and Tab from it leaves the tablist. When no tab is selected, or the selected one is
   disabled, the first tab that is not disabled is the stop.
 - **The right and left arrows** move focus to the next and the previous tab
   that is not disabled, select it, and wrap round at the ends.
