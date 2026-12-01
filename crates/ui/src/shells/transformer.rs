@@ -86,7 +86,7 @@ impl ToolView<Transformer> {
     /// 300 ms after typing stops, and flushed when the Tool closes or the
     /// page is left. It takes either output kind.
     pub fn transformer_saved<K: Kind>(tool: TransformerProps<K>, storage_key: StorageKey) -> Self {
-        Self::shell(Tool::from(tool), text_source, Some(storage_key))
+        Self::shell(Tool::from(tool), text_source, Some(saved(storage_key)))
     }
 
     /// [`transformer_saved`](Self::transformer_saved) with a [`SourceButton`]
@@ -100,7 +100,7 @@ impl ToolView<Transformer> {
         Self::shell(
             Tool::from(tool).with_source_button(button),
             text_source,
-            Some(storage_key),
+            Some(saved(storage_key)),
         )
     }
 
@@ -118,7 +118,7 @@ impl ToolView<Transformer> {
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::shell(Tool::from(tool), textarea_source, Some(storage_key))
+        Self::shell(Tool::from(tool), textarea_source, Some(saved(storage_key)))
     }
 
     /// A Transformer Tool's view whose source is code, `main`'s default
@@ -136,7 +136,7 @@ impl ToolView<Transformer> {
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::shell(Tool::from(tool), code_source, Some(storage_key))
+        Self::shell(Tool::from(tool), code_source, Some(saved(storage_key)))
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose
@@ -145,14 +145,21 @@ impl ToolView<Transformer> {
         Self::shell(Tool::from(tool), textarea_source, None)
     }
 
-    fn shell(tool: Tool, source: Source, storage_key: Option<StorageKey>) -> Self {
+    /// A Tool that does not save its source passes `None`: only a saved
+    /// Tool's constructor names [`saved`], so a Tool without one does not
+    /// carry the code that reads and writes the saved source.
+    fn shell(tool: Tool, source: Source, storage: Option<Storage>) -> Self {
         Self::new(rsx! {
-            TransformerShell {
-                tool,
-                source,
-                storage: storage_key.map(|key| Storage { key, open: open_local }),
-            }
+            TransformerShell { tool, source, storage }
         })
+    }
+}
+
+/// Where a Tool saves its source: `storage_key`, in `localStorage`.
+fn saved(storage_key: StorageKey) -> Storage {
+    Storage {
+        key: storage_key,
+        open: open_local,
     }
 }
 
