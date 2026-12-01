@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use super::props::{Generate, GeneratorProps, Options};
+use super::props::{Edit, Generate, GeneratorProps, Options};
 use super::saved::{Open, Saving};
 
 /// What the options last generated, or why they generated nothing. `None`
@@ -68,11 +68,14 @@ impl<O: Options> Generator<O> {
         self.output.set(Some(made));
     }
 
-    /// Replaces the options, `main`'s `setFieldsImmediate`: they are saved at
-    /// once, and the Tool generates again. Options that are the ones in use
-    /// change nothing: a slider's number box sets the value it already holds
-    /// when it loses focus, and that must not replace what was generated.
-    pub(super) fn set_options(&mut self, options: O) {
+    /// Changes the options in use, `main`'s `setFieldsImmediate`: the result is
+    /// saved at once, and the Tool generates again. An edit that leaves the
+    /// options as they are changes nothing: a slider's number box sets the value
+    /// it already holds when it loses focus, and that must not replace what was
+    /// generated.
+    pub(super) fn set_options(&mut self, edit: Edit<O>) {
+        let mut options = self.options.peek().clone();
+        edit(&mut options);
         if *self.options.peek() == options {
             return;
         }

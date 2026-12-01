@@ -19,7 +19,7 @@ use dioxus::prelude::*;
 
 use self::action::GenerateAction;
 use self::list::list_output;
-pub use self::props::{DrawOptions, Generate, GeneratorProps, ListOutput, Options};
+pub use self::props::{DrawOptions, Edit, Generate, GeneratorProps, ListOutput, Options};
 use self::run::use_generator;
 use self::saved::{Open, open_local};
 use crate::components::split_panel::SplitPanel;
@@ -65,7 +65,7 @@ impl ToolView<GeneratorLayout> {
 fn GeneratorShell<O: Options>(props: ShellProps<O>) -> Element {
     let ShellProps { tool, open } = props;
     let mut generator = use_generator(&tool, open);
-    let set_options = use_callback(move |options: O| generator.set_options(options));
+    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
     let generate = use_callback(move |()| generator.generate());
     let (values, error) = match generator.output() {
         Some(Ok(values)) => (values, None),

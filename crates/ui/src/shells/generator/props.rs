@@ -13,10 +13,16 @@ pub trait Options: Clone + Default + PartialEq + Serialize + DeserializeOwned + 
 
 impl<T: Clone + Default + PartialEq + Serialize + DeserializeOwned + 'static> Options for T {}
 
+/// A change to the options, `main`'s partial: it is run on the options in use
+/// when the shell gets it, not on the ones that were drawn, so two changes made
+/// before a redraw both hold.
+pub type Edit<O> = Box<dyn FnOnce(&mut O)>;
+
 /// Draws the options, `main`'s `renderOptions`. It is given the options now,
-/// and a setter that takes the options that should replace them: the shell
-/// saves them and generates again at once (`main`'s `setOptions`).
-pub type DrawOptions<O> = fn(&O, Callback<O>) -> Element;
+/// and a setter that takes an [`Edit`] of them: the shell saves the result and
+/// generates again at once (`main`'s `setOptions`). A Tool that keeps a
+/// reducer sets `Box::new(move |options| *options = reduced(options, action))`.
+pub type DrawOptions<O> = fn(&O, Callback<Edit<O>>) -> Element;
 
 /// The values for options, or why there are none. The reason shows in the
 /// status slot, never in a toast.

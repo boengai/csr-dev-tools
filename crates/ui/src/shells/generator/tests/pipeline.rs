@@ -73,10 +73,10 @@ fn an_option_set_is_saved_at_once_and_generates_again() {
     let store = saved(r#"{"times":2,"shout":false,"kept":"as it was"}"#);
     let (vdom, mut generator) = mount();
     vdom.in_runtime(|| {
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: true,
             times: 2,
-        });
+        }));
         assert_eq!(
             generator.options(),
             Bag {
@@ -103,15 +103,36 @@ fn options_set_to_what_they_already_are_change_nothing() {
         generator.generate();
         let runs = RUNS.with(Cell::get);
         let written = store.snapshot();
-        generator.set_options(Bag::default());
+        generator.set_options(replace(Bag::default()));
         assert_eq!(RUNS.with(Cell::get), runs, "the Tool ran again");
         assert_eq!(store.snapshot(), written, "something was written");
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: true,
             ..Bag::default()
-        });
+        }));
         assert_eq!(RUNS.with(Cell::get), runs + 1);
     });
+}
+
+/// Two changes made before a redraw both hold: each is run on the options in
+/// use, not on the ones the first was drawn with.
+#[test]
+fn two_edits_before_a_redraw_both_hold() {
+    let store = saved("{}");
+    let (vdom, mut generator) = mount();
+    vdom.in_runtime(|| {
+        generator.set_options(Box::new(|bag: &mut Bag| bag.times = 5));
+        generator.set_options(Box::new(|bag: &mut Bag| bag.shout = true));
+        assert_eq!(
+            generator.options(),
+            Bag {
+                shout: true,
+                times: 5
+            }
+        );
+        assert_eq!(generator.output(), Some(Ok(words(&["HI"; 5]))));
+    });
+    assert_eq!(store.snapshot()[KEY], r#"{"shout":true,"times":5}"#);
 }
 
 #[test]
@@ -119,18 +140,18 @@ fn options_the_tool_rejects_are_its_error_and_are_still_saved() {
     let store = saved("{}");
     let (vdom, mut generator) = mount();
     vdom.in_runtime(|| {
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: false,
             times: 0,
-        });
+        }));
         assert_eq!(
             generator.output(),
             Some(Err("Say it at least once".to_owned()))
         );
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: false,
             times: 4,
-        });
+        }));
         assert_eq!(
             generator.output(),
             Some(Ok(words(&["hi", "hi", "hi", "hi"])))
@@ -146,10 +167,10 @@ fn closing_drops_the_output_and_keeps_the_options() {
     let store = saved("{}");
     let (vdom, mut generator) = mount();
     vdom.in_runtime(|| {
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: true,
             times: 3,
-        });
+        }));
         let written = store.snapshot();
         generator.clear();
         assert_eq!(generator.output(), None);
@@ -183,10 +204,10 @@ fn a_store_that_refuses_changes_nothing() {
     let (vdom, mut generator) = mount_in(|| Rc::new(Refuses));
     vdom.in_runtime(|| {
         assert_eq!(generator.options(), Bag::default());
-        generator.set_options(Bag {
+        generator.set_options(replace(Bag {
             shout: true,
             times: 1,
-        });
+        }));
         assert_eq!(
             generator.options(),
             Bag {

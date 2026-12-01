@@ -5,6 +5,7 @@ use logic_password::{COUNT, LENGTH, Set};
 use serde::{Deserialize, Serialize};
 use ui::components::toggle_button::ToggleButton;
 use ui::primitives::slider::Slider;
+use ui::shells::generator::Edit;
 
 /// What is saved under the Tool's key. The fields are in the order `main`
 /// saves them, and its numbers are numbers: text in their place is not an
@@ -97,21 +98,17 @@ pub(crate) fn number(text: &str) -> Option<f64> {
     text.parse().ok().filter(|number: &f64| number.is_finite())
 }
 
-/// The options with the toggle flipped. The last set on cannot be turned off,
-/// so there are none then.
-pub(crate) fn flipped(options: &Password, toggle: &Toggle) -> Option<Password> {
+/// Flips the toggle. The last set on cannot be turned off, so nothing changes
+/// then.
+pub(crate) fn flip(options: &mut Password, toggle: &Toggle) {
     let on = (toggle.get)(options);
-    if on && options.on() <= 1 {
-        return None;
+    if !on || options.on() > 1 {
+        (toggle.set)(options, !on);
     }
-    let mut next = options.clone();
-    (toggle.set)(&mut next, !on);
-    Some(next)
 }
 
 /// Length and Count, then a button for each character set.
-pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
-    let (for_length, for_count) = (options.clone(), options.clone());
+pub(crate) fn draw(options: &Password, set: Callback<Edit<Password>>) -> Element {
     rsx! {
         Slider {
             label: "Length",
@@ -120,10 +117,7 @@ pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
             value: options.length.to_string(),
             on_change: move |text: String| {
                 if let Some(length) = number(&text) {
-                    set.call(Password {
-                        length,
-                        ..for_length.clone()
-                    });
+                    set.call(Box::new(move |options: &mut Password| options.length = length));
                 }
             },
         }
@@ -134,10 +128,7 @@ pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
             value: options.count.to_string(),
             on_change: move |text: String| {
                 if let Some(count) = number(&text) {
-                    set.call(Password {
-                        count,
-                        ..for_count.clone()
-                    });
+                    set.call(Box::new(move |options: &mut Password| options.count = count));
                 }
             },
         }
@@ -147,14 +138,7 @@ pub(crate) fn draw(options: &Password, set: Callback<Password>) -> Element {
                     key: "{toggle.label}",
                     aria_label: format!("Toggle {}", toggle.label),
                     pressed: (toggle.get)(options),
-                    on_click: {
-                        let current = options.clone();
-                        move |()| {
-                            if let Some(next) = flipped(&current, toggle) {
-                                set.call(next);
-                            }
-                        }
-                    },
+                    on_click: move |()| set.call(Box::new(|options: &mut Password| flip(options, toggle))),
                     "{toggle.label}"
                 }
             }

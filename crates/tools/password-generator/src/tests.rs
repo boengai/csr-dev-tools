@@ -2,7 +2,7 @@
 
 use dioxus::core::{AttributeValue, Mutation};
 
-use super::options::{TOGGLES, flipped, number};
+use super::options::{TOGGLES, flip, number};
 use super::*;
 
 /// A source of numbers that varies, as the browser's do.
@@ -131,21 +131,24 @@ fn toggle(label: &str) -> &'static options::Toggle {
 /// The last character set on cannot be turned off.
 #[test]
 fn the_last_set_on_stays_on() {
-    let only_digits = only(&["123"]);
-    assert_eq!(flipped(&only_digits, toggle("123")), None);
-    let more = flipped(&only_digits, toggle("abc")).unwrap();
-    assert!(more.digits && more.lowercase);
-    let all = Password::default();
-    let fewer = flipped(&all, toggle("ABC")).unwrap();
-    assert!(!fewer.uppercase && fewer.digits && fewer.lowercase && fewer.symbols);
-    let fewer = flipped(&all, toggle("!@#")).unwrap();
-    assert!(!fewer.symbols);
+    let mut only_digits = only(&["123"]);
+    flip(&mut only_digits, toggle("123"));
+    assert_eq!(only_digits, only(&["123"]));
+    flip(&mut only_digits, toggle("abc"));
+    assert_eq!(only_digits, only(&["123", "abc"]));
+    flip(&mut only_digits, toggle("123"));
+    assert_eq!(only_digits, only(&["abc"]));
+    let mut all = Password::default();
+    flip(&mut all, toggle("ABC"));
+    assert!(!all.uppercase && all.digits && all.lowercase && all.symbols);
+    flip(&mut all, toggle("!@#"));
+    assert!(!all.uppercase && !all.symbols && all.digits && all.lowercase);
 }
 
 fn drawn(options: Password) -> Vec<Mutation> {
     VirtualDom::new_with_props(
         |options: Password| {
-            let set = use_callback(|_: Password| {});
+            let set = use_callback(|_: ui::shells::generator::Edit<Password>| {});
             options::draw(&options, set)
         },
         options,

@@ -12,7 +12,7 @@ use persist::{MemoryStore, Store};
 use registry::StorageKey;
 use serde::{Deserialize, Serialize};
 
-use super::props::{GeneratorProps, ListOutput};
+use super::props::{Edit, GeneratorProps, ListOutput};
 use super::run::{Generator, use_generator};
 use super::saved::Open;
 
@@ -57,17 +57,18 @@ fn say(bag: &Bag) -> Result<Vec<String>, String> {
     Ok((0..bag.times).map(|_| word.to_owned()).collect())
 }
 
-fn draw(bag: &Bag, set: Callback<Bag>) -> Element {
-    let bag = bag.clone();
+fn draw(_: &Bag, set: Callback<Edit<Bag>>) -> Element {
     let toggle = move |_| {
-        set.call(Bag {
-            shout: !bag.shout,
-            ..bag.clone()
-        });
+        set.call(Box::new(|bag: &mut Bag| bag.shout = !bag.shout));
     };
     rsx! {
         button { onclick: toggle, "Shout" }
     }
+}
+
+/// An edit that replaces the options with `bag`.
+fn replace(bag: Bag) -> Edit<Bag> {
+    Box::new(move |options| *options = bag)
 }
 
 fn tool() -> GeneratorProps<Bag> {
