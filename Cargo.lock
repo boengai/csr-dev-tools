@@ -60,6 +60,7 @@ dependencies = [
  "tool-json-formatter",
  "tool-text-case-converter",
  "tool-url-parser",
+ "tool-user-agent-parser",
  "tool-word-counter",
  "ui",
 ]
@@ -3052,6 +3053,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-user-agent-parser"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-uuid"
 version = "0.0.0"
 
@@ -5104,6 +5113,16 @@ name = "tool-url-parser"
 version = "0.0.0"
 dependencies = [
  "logic-url",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-user-agent-parser"
+version = "0.0.0"
+dependencies = [
+ "logic-user-agent-parser",
+ "platform",
  "registry",
  "ui",
 ]

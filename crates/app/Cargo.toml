@@ -14,6 +14,7 @@ tool-hash-generator = { path = "../tools/hash-generator" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }
 tool-url-parser = { path = "../tools/url-parser" }
+tool-user-agent-parser = { path = "../tools/user-agent-parser" }
 tool-word-counter = { path = "../tools/word-counter" }
 ui = { path = "../ui" }
 
