@@ -40,6 +40,11 @@ use zip::{CompressionMethod, DateTime, System, ZipWriter};
 const FIRST_YEAR: i64 = 1980;
 const LAST_YEAR: i64 = 2107;
 const MILLIS_PER_DAY: i64 = 86_400_000;
+/// The longest path, in bytes, that `zip_store` takes: Linux's `PATH_MAX`, the
+/// longest path an operating system holds. Each folder entry holds its whole
+/// path, so without a limit a deep path costs memory in proportion to its
+/// depth squared.
+const MAX_PATH_BYTES: usize = 4096;
 
 /// Why a list of files could not be zipped.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,8 +56,11 @@ pub enum ZipError {
     /// `a//b`, `a/` or `a/../b`, or has a backslash. A ZIP path has none: its
     /// separator is `/`, and the `zip` crate and readers take a name that ends in
     /// `\` for a folder. A NUL byte is refused too: readers that stop a name at
-    /// it would read two paths as one. A folder is not given: it comes from the
-    /// files inside it.
+    /// it would read two paths as one. A part that starts with a drive letter and
+    /// a colon, as in `C:x`, is refused as the `zip` crate's own `enclosed_name`
+    /// does, since a Windows extractor reads it as a drive. So is a path of more
+    /// than 4,096 bytes. A folder is not given: it comes from the files inside
+    /// it. Paths are compared as they are written, so `A.png` and `a.png` are two.
     InvalidPath(String),
     /// Two entries have this path.
     DuplicatePath(String),
@@ -205,10 +213,16 @@ fn write_error(error: impl fmt::Display) -> ZipError {
 }
 
 fn valid_path(path: &str) -> bool {
-    !path.contains(['\\', '\0'])
+    path.len() <= MAX_PATH_BYTES
+        && !path.contains(['\\', '\0'])
         && path
             .split('/')
-            .all(|part| !part.is_empty() && part != "." && part != "..")
+            .all(|part| !part.is_empty() && part != "." && part != ".." && !has_drive_prefix(part))
+}
+
+/// `C:`, or `c:x`: a letter and a colon at the start of a part.
+fn has_drive_prefix(part: &str) -> bool {
+    matches!(part.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic())
 }
 
 /// The folders above a file, shallowest first, each with its trailing slash:
