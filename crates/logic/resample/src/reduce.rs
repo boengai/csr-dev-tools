@@ -17,6 +17,7 @@ pub(crate) struct Bounds {
 }
 
 /// Pillow's `division_UINT32(count, 8)`: 2^32 / (256 · count) in float32, truncated.
+/// A block of over 2^24 pixels truncates to 0, so it averages to transparent black, as in React.
 fn multiplier(count: usize) -> u64 {
     u64::try_from(trunc(fround(4_294_967_296.0 / (256.0 * float(count))))).unwrap_or(0)
 }
@@ -119,4 +120,16 @@ impl ReduceCache {
 /// `Math.trunc(n) || 1` for a block factor: a factor of 0 reduces nothing, as 1.
 pub(crate) fn factor(ratio: f64) -> usize {
     unsigned(trunc(ratio)).max(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_multiplier_of_a_block_over_2_pow_24_pixels_is_zero_as_in_react() {
+        assert_eq!(multiplier(1), 16_777_216);
+        assert_eq!(multiplier(1 << 24), 1);
+        assert_eq!(multiplier((1 << 24) + 1), 0);
+    }
 }

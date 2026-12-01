@@ -111,28 +111,40 @@ pub(crate) fn lanczos(
     let y1 = fround(region.y1);
     let need_horizontal = width != source.width || x0 != 0.0 || x1 != crate::num::float(width);
     let need_vertical = height != source.height || y0 != 0.0 || y1 != crate::num::float(height);
-    if !need_horizontal && !need_vertical {
-        return copied(source.data);
+    // A pass whose axis is untouched is the identity, so its table is never built.
+    let across = need_horizontal
+        .then(|| coefficients(source.width, x0, x1, width))
+        .transpose()?;
+    let down = need_vertical
+        .then(|| coefficients(source.height, y0, y1, height))
+        .transpose()?;
+
+    match (across, down) {
+        (None, None) => copied(source.data),
+        (None, Some(down)) => vertical(source.data, source.width, 0, &down),
+        // The vertical pass would read every row, from the first.
+        (Some(across), None) => {
+            horizontal(source.data, source.width, 0, source.height, width, &across)
+        }
+        (Some(across), Some(down)) => both(source, width, &across, &down),
     }
+}
 
-    let across = coefficients(source.width, x0, x1, width)?;
-    let down = coefficients(source.height, y0, y1, height)?;
-
-    // Pillow's pass order (it changes the bytes, via the 8-bit intermediate): the
-    // vertical pass goes first only when it removes over twice as many rows as
-    // the horizontal pass removes columns.
+/// Both passes, in Pillow's order (it changes the bytes, via the 8-bit
+/// intermediate): the vertical pass goes first only when it removes over twice
+/// as many rows as the horizontal pass removes columns.
+fn both(
+    source: Source<'_>,
+    width: usize,
+    across: &Coefficients,
+    down: &Coefficients,
+) -> Result<Vec<u8>, TooLarge> {
+    let height = down.spans.len();
     let rows_removed = signed(source.height) - signed(height);
     let columns_removed = signed(source.width) - signed(width);
     if rows_removed > 0 && rows_removed > columns_removed * 2 {
-        let columns = vertical(source.data, source.width, 0, &down)?;
-        return if need_horizontal {
-            horizontal(&columns, source.width, 0, height, width, &across)
-        } else {
-            Ok(columns)
-        };
-    }
-    if !need_horizontal {
-        return vertical(source.data, source.width, 0, &down);
+        let columns = vertical(source.data, source.width, 0, down)?;
+        return horizontal(&columns, source.width, 0, height, width, across);
     }
     // Only the rows the vertical pass will read.
     let (Some(first), Some(last)) = (down.spans.first(), down.spans.last()) else {
@@ -146,11 +158,7 @@ pub(crate) fn lanczos(
         first_row,
         row_count,
         width,
-        &across,
+        across,
     )?;
-    if need_vertical {
-        vertical(&rows, width, first_row, &down)
-    } else {
-        Ok(rows)
-    }
+    vertical(&rows, width, first_row, down)
 }
