@@ -1,0 +1,27 @@
+//! What the native tests of a component read from a render.
+
+use std::collections::HashMap;
+
+use dioxus::core::{AttributeValue, Mutation};
+use dioxus::prelude::*;
+
+/// The attributes set on the one element `app` renders. Ones that never vary,
+/// such as a button's `type`, live in the template and are not listed here.
+pub(crate) fn attributes(app: fn() -> Element) -> HashMap<&'static str, AttributeValue> {
+    attributes_of(VirtualDom::new(app).rebuild_to_vec().edits)
+}
+
+/// The attributes `edits` set.
+pub(crate) fn attributes_of(edits: Vec<Mutation>) -> HashMap<&'static str, AttributeValue> {
+    edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
+            _ => None,
+        })
+        .collect()
+}
+
+pub(crate) fn text(value: &str) -> AttributeValue {
+    AttributeValue::Text(value.to_owned())
+}

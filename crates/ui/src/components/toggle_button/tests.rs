@@ -1,28 +1,10 @@
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use dioxus::core::{AttributeValue, Mutation};
+use dioxus::core::AttributeValue;
 
 use super::*;
-
-/// The attributes set on the one button `app` renders. Ones that never vary,
-/// such as its `type`, live in the template and are not listed here.
-fn attributes(app: fn() -> Element) -> HashMap<&'static str, AttributeValue> {
-    VirtualDom::new(app)
-        .rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
-            _ => None,
-        })
-        .collect()
-}
-
-fn text(value: &str) -> AttributeValue {
-    AttributeValue::Text(value.to_owned())
-}
+use crate::test_support::{attributes, attributes_of, text};
 
 #[test]
 fn a_pressed_one_says_so_to_assistive_tech_and_to_its_style() {
@@ -95,15 +77,7 @@ fn a_mounted_button_follows_its_pressed_prop() {
     vdom.rebuild_in_place();
     let mut pressed = kept.0.get().unwrap();
     vdom.in_runtime(|| pressed.set(true));
-    let set: HashMap<_, _> = vdom
-        .render_immediate_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::SetAttribute { name, value, .. } => Some((name, value)),
-            _ => None,
-        })
-        .collect();
+    let set = attributes_of(vdom.render_immediate_to_vec().edits);
     assert_eq!(set.get("aria-pressed"), Some(&text("true")));
     assert_eq!(set.get("data-state"), Some(&text("active")));
 }
