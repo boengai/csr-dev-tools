@@ -79,4 +79,39 @@ test.describe('URL Parser', () => {
     await expect(toast.copied(page)).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('example.com')
   })
+
+  test('runs only once the typing pauses, and clearing cancels the pending run', async ({ page }) => {
+    // The page's timers run only when the test moves the clock.
+    await page.clock.install()
+    await page.goto('/tools/url-parser')
+
+    const input = page
+      .locator('fieldset')
+      .filter({ has: page.locator('label:text-is("URL")') })
+      .locator('input')
+    const output = toolSurface(page).locator('[data-slot="tool-output"]')
+    const alert = toolSurface(page).locator('[data-slot="tool-status"]').getByRole('alert')
+
+    // A pause shorter than the 300 ms debounce runs nothing, and the next
+    // keystroke starts the wait again: only the last value runs.
+    await input.fill('https://first.example')
+    await page.clock.runFor(200)
+    await input.fill('https://second.example')
+    await page.clock.runFor(200)
+    await expect(output.getByText('first.example', { exact: true })).toHaveCount(0)
+    await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
+    await page.clock.runFor(150)
+    await expect(output.getByText('second.example', { exact: true })).toBeVisible()
+    await expect(output.getByText('first.example', { exact: true })).toHaveCount(0)
+
+    // Clearing before the wait ends shows the empty state at once, and the
+    // pending run never lands.
+    await input.fill('not a url')
+    await page.clock.runFor(100)
+    await input.fill('')
+    await expect(output.getByText('second.example', { exact: true })).toHaveCount(0)
+    await page.clock.runFor(1000)
+    await expect(alert).toHaveCount(0)
+    await expect(output.getByText('Hostname', { exact: true })).toHaveCount(0)
+  })
 })
