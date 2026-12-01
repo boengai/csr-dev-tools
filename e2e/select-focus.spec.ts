@@ -104,6 +104,11 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expect(trigger(page), 'moving focus does not pick').toHaveText('HTML')
       await page.keyboard.press('ArrowDown')
       await expectFocusOnOption(page, 'XML', 'ArrowDown stops at the last option')
+      // A focus that wrapped round to HTML would show here: ArrowUp from XML is URL, from HTML it is HTML.
+      await page.keyboard.press('ArrowUp')
+      await expectFocusOnOption(page, 'URL', 'ArrowUp from the last option goes to the one before it')
+      await page.keyboard.press('End')
+      await expectFocusOnOption(page, 'XML', 'End goes back to the last option')
       await page.keyboard.press('Home')
       await expectFocusOnOption(page, 'HTML', 'Home moves to the first option')
       await expect(option(page, 'HTML'), 'moving focus does not pick').toHaveAttribute('aria-selected', 'true')
@@ -114,6 +119,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await openWith(page, 'Enter', 'HTML')
       await page.keyboard.press('u')
       await expectFocusOnOption(page, 'URL', 'u jumps to URL')
+      await expect(trigger(page), 'a jump does not pick').toHaveText('HTML')
       await page.keyboard.press('Escape')
       await expectClosed(page)
       await expect(trigger(page), 'a jump does not pick').toHaveText('HTML')
@@ -121,6 +127,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await openWith(page, 'Enter', 'HTML')
       await page.keyboard.press('x')
       await expectFocusOnOption(page, 'XML', 'x jumps to XML')
+      await expect(trigger(page), 'a jump does not pick').toHaveText('HTML')
       await page.keyboard.press('Escape')
       await expectClosed(page)
 
@@ -128,6 +135,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await openWith(page, 'Enter', 'HTML')
       await page.keyboard.press('j')
       await expectFocusOnOption(page, 'JavaScript', 'j jumps to the first option that starts with j')
+      await expect(trigger(page), 'a jump does not pick').toHaveText('HTML')
       await page.keyboard.press('Escape')
       await expectClosed(page)
 
@@ -135,6 +143,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await openWith(page, 'Enter', 'HTML')
       await page.keyboard.type('js')
       await expectFocusOnOption(page, 'JSON', 'js jumps to JSON')
+      await expect(trigger(page), 'a jump does not pick').toHaveText('HTML')
       await page.keyboard.press('Escape')
       await expectClosed(page)
     })
