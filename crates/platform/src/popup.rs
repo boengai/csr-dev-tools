@@ -56,6 +56,13 @@ pub fn show(popover: &ElementRef) -> Result<Shown, Error> {
         element
             .show_popover()
             .map_err(Error::thrown("HTMLElement.showPopover"))?;
+        // A `beforetoggle` listener may cancel the opening, which `showPopover` does not report.
+        if !element.matches(":popover-open").unwrap_or(false) {
+            return Err(Error::Browser {
+                call: "HTMLElement.showPopover",
+                message: "the popover stayed hidden".to_owned(),
+            });
+        }
         Ok(Shown::TopLayer)
     }
     #[cfg(not(target_arch = "wasm32"))]
