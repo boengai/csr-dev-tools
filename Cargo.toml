@@ -76,6 +76,13 @@ typst-svg = "0.14.2"
 url = "2"
 x509-parser = "0.16"
 
+# Store-mode ZIP archives, for `logic-zip` (ADR-0033 §1, replacing jszip).
+# Default features are off: they are aes-crypto, bzip2, deflate, deflate64,
+# lzma, ppmd, time, xz and zstd, and store mode needs none of them. `logic-zip`
+# takes no features, and takes the time from its caller: `time` would read
+# `SystemTime`, which traps on wasm32-unknown-unknown.
+zip = { version = "9.9", default-features = false }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unreachable_pub = "deny"
