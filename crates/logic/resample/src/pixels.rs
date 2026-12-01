@@ -136,7 +136,8 @@ mod tests {
     fn a_buffer_is_four_bytes_a_pixel_if_it_can_exist() {
         assert_eq!(byte_len(3, 5), Some(60));
         assert_eq!(byte_len(0, 5), Some(0));
-        assert_eq!(byte_len(u32::MAX, 1), Some(4 * 4_294_967_295));
+        // Four times u32::MAX is past `usize` on `wasm32`.
+        assert_eq!(byte_len(u32::MAX, 1).is_some(), usize::BITS > 32);
         // 4 * u32::MAX^2 overflows even a u64.
         assert_eq!(byte_len(u32::MAX, u32::MAX), None);
         // Over what Rust lets one allocation hold, with no overflow.

@@ -158,16 +158,16 @@ fn check_size(width: u32, height: u32) -> Result<(), ResampleError> {
     }
 }
 
-/// `source` is prepared: premultiplied unless it is opaque.
-fn resample_pixels(
+/// React's refusals, and the result's size: it must be addressable (the
+/// passes allocate fallibly after this).
+fn validate(
     source: &RgbaPixels,
     region: Rect,
-    width: u32,
-    height: u32,
-    options: ResampleOptions<'_>,
-) -> Result<RgbaPixels, ResampleError> {
+    (width, height): (u32, u32),
+    reducing_gap: Option<f64>,
+) -> Result<(), ResampleError> {
     check_size(width, height)?;
-    if let Some(gap) = options.reducing_gap
+    if let Some(gap) = reducing_gap
         && !matches!(
             gap.partial_cmp(&1.0),
             Some(Ordering::Greater | Ordering::Equal)
@@ -185,8 +185,19 @@ fn resample_pixels(
         return Err(ResampleError::InvalidBox);
     }
 
-    // The result must be addressable; the passes allocate fallibly after this.
     byte_len(width, height).ok_or(ResampleError::TooLarge)?;
+    Ok(())
+}
+
+/// `source` is prepared: premultiplied unless it is opaque.
+fn resample_pixels(
+    source: &RgbaPixels,
+    region: Rect,
+    width: u32,
+    height: u32,
+    options: ResampleOptions<'_>,
+) -> Result<RgbaPixels, ResampleError> {
+    validate(source, region, (width, height), options.reducing_gap)?;
 
     let plan = plan_reduction(source, region, (width, height), options.reducing_gap);
     let own;
@@ -248,6 +259,8 @@ pub fn resample_rgba(
     if is_identity {
         return Ok(source.try_clone()?);
     }
+    // Refuse before copying a whole image to premultiply it.
+    validate(source, region, (width, height), options.reducing_gap)?;
     // An opaque source is already prepared: no copy to premultiply.
     if is_opaque(source.rgba()) {
         return resample_pixels(source, region, width, height, options);

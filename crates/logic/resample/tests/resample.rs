@@ -349,6 +349,22 @@ mod spec {
     }
 
     #[test]
+    fn refuses_a_bad_box_or_gap_before_copying_a_translucent_source() {
+        let source = fill(30, 20, |x, _| [1, 2, 3, byte(x * 8)]);
+        let outside = rect(0.0, 0.0, 31.0, 20.0);
+
+        let bad_box = resample_rgba(&source, outside, 5, 5, ResampleOptions::default());
+        let options = ResampleOptions {
+            reducing_gap: Some(0.5),
+            reduce_cache: None,
+        };
+        let bad_gap = resample_rgba(&source, full_box(&source), 5, 5, options);
+
+        assert_eq!(bad_box, Err(ResampleError::InvalidBox));
+        assert_eq!(bad_gap, Err(ResampleError::InvalidReducingGap));
+    }
+
+    #[test]
     fn refuses_an_empty_identity_resize() {
         let empty = RgbaPixels::new(0, 5, Vec::new()).unwrap();
         let whole = rect(0.0, 0.0, 0.0, 5.0);
