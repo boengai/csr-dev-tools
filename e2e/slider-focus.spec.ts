@@ -105,12 +105,20 @@ test.describe('Slider keyboard and focus journey', () => {
     await expectValue(page, 'Length', 8)
   })
 
-  test('PageUp raises it and PageDown lowers it, by more than an arrow does', async ({ page }) => {
+  test('PageUp raises it and PageDown lowers it, by more than an arrow does, and the number box follows', async ({
+    page,
+  }) => {
     await slider(page, 'Length').focus()
     await press(page, 'Length', 'PageUp')
     await expect.poll(async () => Number(await read(slider(page, 'Length'), 'now'))).toBeGreaterThan(17)
+    const raised = Number(await read(slider(page, 'Length'), 'now'))
+    await expectValue(page, 'Length', raised)
     await press(page, 'Length', 'PageDown')
     await expectValue(page, 'Length', 16)
+    // From 16 it must go down, which a fixed reset to 16 would not.
+    await press(page, 'Length', 'PageDown')
+    await expect.poll(async () => Number(await read(slider(page, 'Length'), 'now'))).toBeLessThan(15)
+    await expectValue(page, 'Length', Number(await read(slider(page, 'Length'), 'now')))
   })
 
   test('Escape changes nothing and leaves focus on the slider', async ({ page }) => {
@@ -127,12 +135,18 @@ test.describe('Slider keyboard and focus journey', () => {
     await expectValue(page, 'Length', 50)
   })
 
-  test('a value typed past either end is brought back when the box loses focus', async ({ page }) => {
+  test('a value typed past either end is held while typing and brought back when the box loses focus', async ({
+    page,
+  }) => {
     const box = numberBox(page, 'Length')
     await box.fill('999')
+    await expect(box, 'the box keeps what was typed while it has focus').toHaveValue('999')
+    await expect.poll(() => read(slider(page, 'Length'), 'now'), { message: 'the slider holds at 128' }).toBe('128')
     await page.keyboard.press('Tab')
     await expectValue(page, 'Length', 128)
     await box.fill('2')
+    await expect(box, 'the box keeps what was typed while it has focus').toHaveValue('2')
+    await expect.poll(() => read(slider(page, 'Length'), 'now'), { message: 'the slider holds at 8' }).toBe('8')
     await page.keyboard.press('Tab')
     await expectValue(page, 'Length', 8)
     await box.fill('')
@@ -161,6 +175,7 @@ test.describe('Slider keyboard and focus journey', () => {
     await expect.poll(async () => Number(await read(slider(page, 'Length'), 'now'))).toBeGreaterThanOrEqual(64)
     const clicked = Number(await read(slider(page, 'Length'), 'now'))
     expect(clicked).toBeLessThanOrEqual(72)
+    await expectValue(page, 'Length', clicked)
     await press(page, 'Length', 'ArrowRight')
     await expectValue(page, 'Length', clicked + 1)
   })
