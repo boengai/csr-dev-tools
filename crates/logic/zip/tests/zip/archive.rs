@@ -208,3 +208,30 @@ fn a_different_time_changes_the_bytes() {
     let later = ZipTime::new(2026, 12, 2, 12, 34, 58).unwrap();
     assert_ne!(zip_store(&entries, noon()), zip_store(&entries, later));
 }
+
+#[test]
+fn files_in_a_deep_folder_share_its_folder_entries() {
+    let zip = zip_store(
+        &[
+            ("a/b/c/1.txt", b"1".as_slice()),
+            ("a/b/c/2.txt", b"2"),
+            ("a/b/3.txt", b"3"),
+            ("a/b/c/d/4.txt", b"4"),
+        ],
+        noon(),
+    )
+    .unwrap();
+    assert_eq!(
+        names(&read(&zip)),
+        [
+            "a/",
+            "a/b/",
+            "a/b/c/",
+            "a/b/c/1.txt",
+            "a/b/c/2.txt",
+            "a/b/3.txt",
+            "a/b/c/d/",
+            "a/b/c/d/4.txt"
+        ]
+    );
+}

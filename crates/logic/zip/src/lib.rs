@@ -197,10 +197,19 @@ where
         if !seen.insert(path) {
             return Err(ZipError::DuplicatePath(path.to_owned()));
         }
-        for folder in parent_folders(path) {
-            if folders.insert(folder) {
-                writer.add_directory(folder, options).map_err(write_error)?;
-            }
+        // Folders are written shallowest first, so one that is in has every folder
+        // above it in too: only the ones below the deepest known are new. Looking
+        // each up would hash every prefix of the path for every file in a deep folder.
+        let parents: Vec<&str> = parent_folders(path).collect();
+        let first_new = parents
+            .iter()
+            .rposition(|folder| folders.contains(folder))
+            .map_or(0, |known| known + 1);
+        for folder in &parents[first_new..] {
+            folders.insert(folder);
+            writer
+                .add_directory(*folder, options)
+                .map_err(write_error)?;
         }
         writer.start_file(path, options).map_err(write_error)?;
         writer.write_all(bytes.as_ref()).map_err(write_error)?;
