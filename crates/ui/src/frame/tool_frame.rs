@@ -97,8 +97,11 @@ fn Tile(
             Description { text: description }
             div { class: "flex grow flex-col items-center justify-center gap-2",
                 for (index, label) in triggers.into_iter().enumerate() {
+                    // By place, not label: a Tool that renames its trigger (the
+                    // Codec's open mode) keeps the button the dialog returns
+                    // focus to.
                     Button {
-                        key: "{label}",
+                        key: "{index}",
                         block: true,
                         on_click: move |()| press.call(index),
                         "{label}"

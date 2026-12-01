@@ -166,3 +166,39 @@ fn on_its_page_the_frame_hands_its_reset_to_the_page_and_takes_it_back() {
     gone.sort_unstable();
     assert_eq!(gone, ["body gone", "reset unregistered"]);
 }
+
+/// The trigger a Codec renames when its mode changes is the one focus comes
+/// back to, so the rename may not replace the button.
+#[test]
+fn a_trigger_renamed_stays_the_same_button() {
+    use dioxus::core::Mutation;
+
+    let label = Rc::new(Cell::new("URL Encode"));
+    let mut dom = VirtualDom::new(|| {
+        let label = use_context::<Rc<Cell<&'static str>>>();
+        rsx! {
+            ToolFrame { title: "Codec", triggers: vec![label.get()], Body {} }
+        }
+    })
+    .with_root_context(label.clone())
+    .with_root_context(Log::default());
+    dom.rebuild_in_place();
+    label.set("URL Decode");
+    dom.mark_dirty(ScopeId::APP);
+    let edits = dom.render_immediate_to_vec().edits;
+    assert!(
+        edits
+            .iter()
+            .any(|edit| matches!(edit, Mutation::SetText { value, .. } if value == "URL Decode")),
+        "the label was not renamed: {edits:?}"
+    );
+    assert!(
+        !edits.iter().any(|edit| matches!(
+            edit,
+            Mutation::Remove { .. }
+                | Mutation::ReplaceWith { .. }
+                | Mutation::CreateTextNode { .. }
+        )),
+        "the button was replaced: {edits:?}"
+    );
+}
