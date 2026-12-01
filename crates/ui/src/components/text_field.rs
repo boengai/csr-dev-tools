@@ -9,7 +9,7 @@ use dioxus::prelude::*;
 static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 
 /// Which control a field draws, `main`'s `FieldForm` `type`: a one-line
-/// `text` input, or a `textarea` the source pane grows into.
+/// `text` input, or a `textarea` that fills the source pane.
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) enum FieldKind {
     #[default]
@@ -28,7 +28,8 @@ pub(crate) fn TextField(
     #[props(default)] kind: FieldKind,
 ) -> Element {
     let id = use_hook(|| format!("field-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
-    // `main`'s `TextAreaInput` grows with its content, hence `h-auto` and no `items-center`.
+    // `main`'s `TextAreaInput` takes the pane's height, from four rows up to `90dvh`, and scrolls
+    // past it, as `main` does: `h-auto` and no `items-center`.
     let (fields, wrapper) = match kind {
         FieldKind::Text => (
             "flex w-full flex-col gap-1",

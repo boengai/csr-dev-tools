@@ -58,7 +58,8 @@ impl ToolView<Transformer> {
     }
 
     /// A Transformer Tool's view whose source is a `textarea`, `main`'s
-    /// `sourceKind: 'textarea'`: a field that grows with its text.
+    /// `sourceKind: 'textarea'`: a field that fills the source pane
+    /// and scrolls its text.
     pub fn transformer_textarea(props: TransformerShellProps) -> Self {
         Self::with_source(FieldKind::Textarea, props)
     }

@@ -111,4 +111,29 @@ mod tests {
             assert!(Rc::ptr_eq(&first.unwrap(), &second.unwrap()));
         });
     }
+
+    /// A `textarea` source holds lines: they reach `compute` as typed, and
+    /// only a source of nothing but whitespace is blank.
+    #[test]
+    fn a_multiline_source_reaches_compute_as_typed() {
+        let kept = Kept::default();
+        let mut vdom = VirtualDom::new(|| {
+            let transform = use_transform(|source| Ok(vec![Field::new("Source", source)]));
+            use_context::<Kept>().0.set(Some(transform));
+            rsx! {}
+        })
+        .with_root_context(kept.clone());
+        vdom.rebuild_in_place();
+        let mut transform = kept.0.get().unwrap();
+        vdom.in_runtime(|| {
+            transform.input("one\r\n two\n\nthree".to_owned());
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "one\r\n two\n\nthree")]
+            );
+            transform.input(" \n\t\n ".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            assert_eq!(transform.source(), " \n\t\n ");
+        });
+    }
 }
