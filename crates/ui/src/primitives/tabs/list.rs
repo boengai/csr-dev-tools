@@ -45,7 +45,12 @@ pub(super) fn TabList(
                 let Some(key) = key_of(&event) else {
                     return;
                 };
-                let Some(from) = stop else {
+                // The signal, not the last render's stop: focus may have moved since.
+                let at = focused
+                    .peek()
+                    .as_deref()
+                    .and_then(|value| values.iter().position(|v| v == value));
+                let Some(from) = at.or(stop) else {
                     return;
                 };
                 if let Some(to) = keys::target(key, &enabled, from) {
