@@ -215,7 +215,7 @@ fn two_sliders_have_ids_that_differ() {
 
 mod events;
 
-use events::{Log, listeners, send};
+use events::{Listeners, Log, send};
 
 fn reports() -> Element {
     let log = use_context::<Log>();
@@ -235,7 +235,7 @@ fn reports() -> Element {
 fn heard(name: &str, nth: usize, payload: Option<&str>) -> Vec<String> {
     let log = Log::default();
     let mut dom = VirtualDom::new(reports).with_root_context(log.clone());
-    let ids = listeners(&mut dom, name);
+    let ids = Listeners::of(&mut dom).named(name);
     send(&dom, name, ids[nth], payload);
     log.take()
 }
@@ -279,4 +279,35 @@ fn a_step_that_is_not_above_zero_reaches_the_range_as_the_default() {
         .expect("the range has a label");
     assert_eq!(range.get("step"), Some(&text("1")));
     assert_eq!(range.get("value"), Some(&text("0")));
+}
+
+/// Whether the page is told to write the owner's text into the number box
+/// again. A value that has not changed is not written, so the browser would
+/// go on showing what was typed.
+fn rewritten_after(typed: Option<&str>) -> bool {
+    let log = Log::default();
+    let mut dom = VirtualDom::new(reports).with_root_context(log);
+    let listening = Listeners::of(&mut dom);
+    let inputs = listening.named("input");
+    let blurs = listening.named("blur");
+    if let Some(text) = typed {
+        send(&dom, "input", inputs[1], Some(text));
+    }
+    send(&dom, "blur", blurs[0], None);
+    dom.process_events();
+    dom.render_immediate_to_vec().edits.iter().any(|edit| {
+        matches!(edit, Mutation::SetAttribute { name: "value", value: AttributeValue::Text(text), .. } if text == "999")
+    })
+}
+
+#[test]
+fn the_number_box_is_written_again_when_it_loses_focus_showing_what_the_owner_does_not_hold() {
+    // The owner holds "999" and ignores what it is told.
+    assert!(rewritten_after(Some("50.7")));
+}
+
+#[test]
+fn the_number_box_is_left_alone_when_it_shows_what_the_owner_holds() {
+    assert!(!rewritten_after(Some("999")));
+    assert!(!rewritten_after(None));
 }

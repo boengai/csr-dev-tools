@@ -109,6 +109,10 @@ pub fn Slider(
     on_change: EventHandler<String>,
 ) -> Element {
     let id = use_hook(|| format!("slider-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
+    // What the number box was last typed with, and how often its value was written again.
+    let mut typed_in = use_signal(|| None::<String>);
+    let mut redrawn = use_signal(|| 0_u32);
+    let owned = value.clone();
     let within = held(&value, min, max);
     let step = usable(step);
     let thumb = snapped(within, min, max, step);
@@ -140,7 +144,12 @@ pub fn Slider(
                         oninput: move |event| on_change.call(event.value()),
                     }
                 }
+                // Its value is written again when it loses focus showing text the owner
+                // does not hold: a value the owner leaves as it was is otherwise never
+                // written, and the browser would go on showing what was typed. A new key
+                // makes the page write the element's attributes again.
                 input {
+                    key: "{redrawn}",
                     class: "text-sm w-16 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-center font-mono text-gray-300",
                     id: "{id}",
                     r#type: "number",
@@ -148,11 +157,17 @@ pub fn Slider(
                     max: "{max}",
                     value,
                     oninput: move |event| {
+                        typed_in.set(Some(event.value()));
                         if let Some(text) = typed(&event.value()) {
                             on_change.call(text);
                         }
                     },
-                    onblur: move |_| on_change.call(format!("{within}")),
+                    onblur: move |_| {
+                        if typed_in.take().is_some_and(|text| text != owned) {
+                            redrawn += 1;
+                        }
+                        on_change.call(format!("{within}"));
+                    },
                 }
             }
         }

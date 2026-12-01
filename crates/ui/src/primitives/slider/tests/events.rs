@@ -14,17 +14,32 @@ use dioxus::html::*;
 /// What the owner was called with, in order.
 pub(super) type Log = Rc<RefCell<Vec<String>>>;
 
-/// The elements of the rendered slider that listen for `name`, in document
-/// order: the range's input, then the number box's.
-pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
-    dom.rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::NewEventListener { name: heard, id } if heard == name => Some(id),
-            _ => None,
-        })
-        .collect()
+/// The elements of the slider `dom` first renders that listen for `name`, in
+/// document order: the range's input, then the number box's. Rendering it
+/// twice would hand out new ids, so a test calls this once per `VirtualDom`.
+pub(super) struct Listeners(Vec<(String, ElementId)>);
+
+impl Listeners {
+    pub(super) fn of(dom: &mut VirtualDom) -> Self {
+        Self(
+            dom.rebuild_to_vec()
+                .edits
+                .into_iter()
+                .filter_map(|edit| match edit {
+                    Mutation::NewEventListener { name, id } => Some((name.clone(), id)),
+                    _ => None,
+                })
+                .collect(),
+        )
+    }
+
+    pub(super) fn named(&self, name: &str) -> Vec<ElementId> {
+        self.0
+            .iter()
+            .filter(|(heard, _)| heard == name)
+            .map(|(_, id)| *id)
+            .collect()
+    }
 }
 
 /// The converter is the process's, and tests run on several threads: one that

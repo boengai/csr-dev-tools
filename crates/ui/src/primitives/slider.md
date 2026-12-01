@@ -48,10 +48,19 @@ are the browser's.
 - Focus stays on the range through every one of these keys, and so does a
   click on the track: a click moves the value to where it fell and focuses the
   range. Dragging the thumb moves it the same way.
+- Keyboard focus draws a ring on the thumb, as Radix's does: a box-shadow
+  (`ring-2`) in the primary colour at 30%. `src/index.css` removes the outline
+  from every `:focus`, so in forced-colors mode nothing shows, as on `main`.
+  That is the whole site's, not the slider's, and a `ux-improvement`
+  (`docs/ux/parity.md`).
 - **Escape** does nothing. A slider has no popup, so it has no focus to return.
   Escape reaches whatever is around it, a Tool dialog for one.
 - Typing in the number box changes the value as each key arrives, and focus
   stays in the box. The range follows the held value.
+- When the number box loses focus showing text the owner does not hold, such
+  as a fraction that was dropped, its value is written again with the owner's
+  text, as React's controlled input does at once, and focus is not lost. The owner is told the value in either
+  case.
 - When the number box loses focus, the owner is given the value held between
   `min` and `max`, so the box is brought back to it. An emptied box ends at
   `min`.
