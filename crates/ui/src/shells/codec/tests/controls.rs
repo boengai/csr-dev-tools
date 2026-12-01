@@ -191,11 +191,7 @@ fn app() -> Element {
         draw: select_controls,
     };
     rsx! {
-        CodecShell::<ConvertWith> {
-            tool: tool().tool(),
-            open: open_test as Open,
-            controls,
-        }
+        CodecShell::<ConvertWith> { tool: tool().tool(), open: open_test as Open, controls }
     }
 }
 
