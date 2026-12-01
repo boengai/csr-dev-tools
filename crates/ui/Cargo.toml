@@ -7,6 +7,7 @@ publish = false
 description = "The UI foundation: primitives, kits, shells and the stylesheet (ADR-0034, ADR-0035)."
 
 [dependencies]
+bridges = { path = "../bridges" }
 dioxus = { workspace = true }
 platform = { path = "../platform" }
 registry = { path = "../registry" }

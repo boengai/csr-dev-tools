@@ -5533,6 +5533,7 @@ dependencies = [
 name = "ui"
 version = "0.0.0"
 dependencies = [
+ "bridges",
  "dioxus",
  "platform",
  "registry",

@@ -4,6 +4,7 @@
 pub mod button;
 pub mod card;
 pub(crate) mod close_dot;
+pub(crate) mod code_field;
 pub mod copy_button;
 pub mod field_list;
 mod icons;

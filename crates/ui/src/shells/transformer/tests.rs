@@ -1,8 +1,10 @@
 //! What the shell draws for each source kind.
 
-use dioxus::core::{ElementId, Template, TemplateNode, WriteMutations};
+use dioxus::core::{ElementId, Mutation, Template, TemplateNode, WriteMutations};
 
 use super::*;
+use crate::components::code_field::tests::settle;
+use crate::frame::presentation::ToolPresentation;
 
 /// The element tags `app` renders, as its template holds them. The edits
 /// alone name no tag: an element is cloned out of its template.
@@ -53,12 +55,15 @@ fn tags(app: fn() -> Element) -> Vec<&'static str> {
     mutations.0
 }
 
+/// Drawn inside a component, as the shell draws it: it holds a `Transform`.
 fn draw(source: Source) -> Element {
+    let transform = use_transform(|_| Ok(Vec::new()));
     source(
         "Source".to_owned(),
         "Type here...".to_owned(),
         String::new(),
         EventHandler::new(|_| {}),
+        &transform,
     )
 }
 
@@ -108,4 +113,46 @@ fn a_text_and_a_textarea_source_have_their_own_ids() {
         sorted.sort();
         sorted
     });
+}
+
+#[test]
+fn the_code_source_is_a_field_with_an_editor_to_draw_in() {
+    assert_eq!(
+        tags(|| draw(code_source)),
+        ["fieldset", "label", "div", "div"]
+    );
+}
+
+fn code_tool() -> TransformerShellProps {
+    TransformerShellProps {
+        title: "JSON Formatter".to_owned(),
+        description: None,
+        trigger_label: "Format",
+        source_label: "JSON".to_owned(),
+        source_placeholder: "{}".to_owned(),
+        result_label: "Formatted".to_owned(),
+        result_placeholder: "Paste JSON to format it".to_owned(),
+        compute: |source| Ok(vec![Field::new("Source", source)]),
+    }
+}
+
+/// A bridge that did not load is no input error, but it is why the Tool has
+/// no source to type in, so the status slot says so, and no toast does.
+#[test]
+fn a_code_source_whose_bridge_does_not_load_says_so_in_the_status_slot() {
+    let mut vdom = VirtualDom::new(|| {
+        let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
+        use_context_provider(|| ToolPresentation::Page { register_reset });
+        ToolView::transformer_code(code_tool()).into_element()
+    });
+    let mut edits = vdom.rebuild_to_vec().edits;
+    edits.extend(settle(&mut vdom));
+    assert!(
+        edits.iter().any(|edit| matches!(
+            edit,
+            Mutation::CreateTextNode { value, .. } | Mutation::SetText { value, .. }
+                if value == "no browser to load a bridge in"
+        )),
+        "{edits:?}"
+    );
 }

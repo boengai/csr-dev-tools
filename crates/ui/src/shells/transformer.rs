@@ -1,11 +1,12 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Built so far: the `text` and `textarea` sources, and the `fields`
-//! output. Each other kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//! type. Built so far: the `text`, `textarea` and `code` sources, and the
+//! `fields` output. Each other kind lands in its own `ui(transformer)` PR (ADR-0038 §3).
 //!
 //! A Tool's module holds only the source it uses: the shell draws it through
 //! a function pointer, so the one a Tool never names is left out of the
-//! module (each Tool's module has a byte ceiling).
+//! module (each Tool's module has a byte ceiling). That keeps `CodeMirror`
+//! out of a Tool that edits plain text, in its module and in its page.
 
 mod output;
 mod run;
@@ -15,7 +16,8 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use self::output::FieldsOutput;
-use self::run::use_transform;
+use self::run::{Transform, use_transform};
+use crate::components::code_field::CodeField;
 use crate::components::field_list::Field;
 use crate::components::split_panel::SplitPanel;
 use crate::components::text_field::TextField;
@@ -56,9 +58,10 @@ impl PartialEq for TransformerShellProps {
     }
 }
 
-/// Draws the source field: its label, a sample input, its text, and what it
-/// does with an edit.
-type Source = fn(String, String, String, EventHandler<String>) -> Element;
+/// Draws the source field: its label, a sample input, its text, what it does
+/// with an edit, and the run it can fail, for a field that cannot work (a
+/// bridge that did not load).
+type Source = fn(String, String, String, EventHandler<String>, &Transform) -> Element;
 
 /// What the shell draws: a Tool's props, and the source field they take.
 #[derive(Props, Clone)]
@@ -79,6 +82,7 @@ fn text_source(
     placeholder: String,
     value: String,
     on_input: EventHandler<String>,
+    _: &Transform,
 ) -> Element {
     rsx! {
         TextField {
@@ -97,6 +101,7 @@ fn textarea_source(
     placeholder: String,
     value: String,
     on_input: EventHandler<String>,
+    _: &Transform,
 ) -> Element {
     rsx! {
         TextareaField {
@@ -105,6 +110,50 @@ fn textarea_source(
             placeholder,
             value,
             on_input,
+        }
+    }
+}
+
+/// `main`'s `sourceKind: 'code'`, its default: several lines in `CodeMirror`.
+fn code_source(
+    label: String,
+    placeholder: String,
+    value: String,
+    on_input: EventHandler<String>,
+    transform: &Transform,
+) -> Element {
+    rsx! {
+        CodeSource {
+            label,
+            placeholder,
+            value,
+            on_input,
+            transform: *transform,
+        }
+    }
+}
+
+/// The code field, which has the run fail when its bridge does not load, so the
+/// status slot says why. A component of its own for the handler that takes: no
+/// other kind needs one, so the shell holds none.
+#[component]
+fn CodeSource(
+    label: String,
+    placeholder: String,
+    value: String,
+    on_input: EventHandler<String>,
+    transform: Transform,
+) -> Element {
+    let mut transform = transform;
+    let on_fault = use_callback(move |message: String| transform.fail(message));
+    rsx! {
+        CodeField {
+            label,
+            name: SOURCE_NAME,
+            placeholder,
+            value,
+            on_input,
+            on_fault,
         }
     }
 }
@@ -126,6 +175,15 @@ impl ToolView<Transformer> {
     pub fn transformer_textarea(tool: TransformerShellProps) -> Self {
         Self::new(rsx! {
             TransformerShell { tool, source: textarea_source as Source }
+        })
+    }
+
+    /// A Transformer Tool's view whose source is code, `main`'s default
+    /// `sourceKind`: a field that fills the source pane in `CodeMirror`, with
+    /// line numbers, bracket matching and search.
+    pub fn transformer_code(tool: TransformerShellProps) -> Self {
+        Self::new(rsx! {
+            TransformerShell { tool, source: code_source as Source }
         })
     }
 }
@@ -163,7 +221,15 @@ fn TransformerShell(props: ShellProps) -> Element {
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {
-                        {source(source_label, source_placeholder, transform.source(), on_input)}
+                        {
+                            source(
+                                source_label,
+                                source_placeholder,
+                                transform.source(),
+                                on_input,
+                                &transform,
+                            )
+                        }
                     },
                     output: rsx! {
                         FieldsOutput { label: result_label, placeholder: result_placeholder, fields }

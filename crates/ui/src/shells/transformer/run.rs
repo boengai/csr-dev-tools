@@ -21,7 +21,7 @@ pub(super) type Output = Result<Rc<[Field]>, String>;
 
 /// The source the user typed and what it ran to. `Ok` and no rows is the
 /// empty state.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(super) struct Transform {
     source: Signal<String>,
     output: Signal<Output>,
@@ -68,6 +68,13 @@ impl Transform {
             // The host has no timers, so it runs at once.
             Err(_) => run.call(()),
         }
+    }
+
+    /// The source cannot be edited, which is no input error but is why there
+    /// is no output: the status slot says so, whatever the source holds.
+    pub(super) fn fail(&mut self, message: String) {
+        self.pending.set(None);
+        self.output.set(Err(message));
     }
 
     /// The reset the frame runs: the source cleared, and the empty state.
@@ -132,6 +139,24 @@ mod tests {
             transform.input(" \n\t\n ".to_owned());
             assert!(transform.output().unwrap().is_empty());
             assert_eq!(transform.source(), " \n\t\n ");
+        });
+    }
+
+    /// A source that cannot be edited leaves no output, and the next edit that
+    /// can be made runs as it always does.
+    #[test]
+    fn a_failure_stands_in_for_the_output_until_the_next_run() {
+        let (vdom, mut transform) = mount();
+        vdom.in_runtime(|| {
+            transform.input("https://example.com".to_owned());
+            transform.fail("no editor".to_owned());
+            assert_eq!(transform.output().unwrap_err(), "no editor");
+            assert_eq!(transform.source(), "https://example.com");
+            transform.input("https://example.org".to_owned());
+            assert_eq!(
+                transform.output().unwrap().as_ref(),
+                [Field::new("Source", "https://example.org")]
+            );
         });
     }
 }

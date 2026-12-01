@@ -714,6 +714,10 @@
     overflow: hidden;
   }
 
+  .overflow-scroll {
+    overflow: scroll;
+  }
+
   .overflow-visible {
     overflow: visible;
   }
@@ -1546,8 +1550,32 @@
     }
   }
 
+  .\[\&_\.cm-editor\]\:min-h-0 .cm-editor {
+    min-height: 0;
+  }
+
+  .\[\&_\.cm-editor\]\:flex-1 .cm-editor {
+    flex: 1;
+  }
+
   .\[\&\>\*\:not\(\:first-child\)\]\:relative > :not(:first-child) {
     position: relative;
+  }
+
+  .\[\&\>div\]\:flex > div {
+    display: flex;
+  }
+
+  .\[\&\>div\]\:min-h-0 > div {
+    min-height: 0;
+  }
+
+  .\[\&\>div\]\:flex-1 > div {
+    flex: 1;
+  }
+
+  .\[\&\>div\]\:flex-col > div {
+    flex-direction: column;
   }
 
   .\[\&\>svg\]\:shrink-0 > svg {
