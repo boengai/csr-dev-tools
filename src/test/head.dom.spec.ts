@@ -38,12 +38,13 @@ const jsonStrings = (value: unknown): Array<string> =>
 
 /**
  * The public file a URL on the site's own origin names. An empty or relative
- * URL fails here, so a missing tag can't resolve to `public/` itself.
+ * URL fails here, so a missing tag can't resolve to `public/` itself. A query
+ * or fragment (`?v=2` cache-busting) is not part of the file's name.
  */
 const publicFile = (url: string): string => {
   const path = url.startsWith(SITE_ORIGIN) ? url.slice(SITE_ORIGIN.length) : url
   expect(path, `${JSON.stringify(url)} names a file on the site`).toMatch(/^\/[^/]/)
-  return resolve(ROOT, 'public', path.slice(1))
+  return resolve(ROOT, 'public', decodeURIComponent(new URL(path, SITE_ORIGIN).pathname).slice(1))
 }
 
 /** The format a file's bytes have, whatever its name says. */
@@ -83,7 +84,7 @@ describe('the head and the files it names', () => {
       const href = icon.getAttribute('href') ?? ''
       const file = publicFile(href)
       expect(existsSync(file), `${href} is in public/`).toBe(true)
-      const extension = href.split('.').pop() ?? ''
+      const extension = file.split('.').pop() ?? ''
       const format = fileFormat(file)
       expect(format, `${href}'s bytes match its extension`).toBe(extension)
       expect(types[format], `${href} has a known format`).toBeDefined()
