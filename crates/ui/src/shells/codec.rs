@@ -1,13 +1,16 @@
 //! `CodecShell`, `main`'s `src/components/common/codec/` (the spec,
 //! `docs/ux/codec.md`): input converted in one of several directions, output
-//! as you type. Built so far: the `code` source, the `text` output, and a
-//! Tool that saves its mode and each mode's source, or only its mode. Each
-//! other kind lands in its own `ui(codec)` PR (ADR-0038 §3).
+//! as you type. Built so far: the `code` source, the `text` output, a Tool
+//! that saves its mode and each mode's source, or only its mode, and the
+//! controls row with a select. Each other kind lands in its own `ui(codec)` PR
+//! (ADR-0038 §3).
 //!
 //! The shell is the one thing every Codec Tool shares, and a Tool is its
 //! [`CodecMode`]s: each has its own labels, its own saved source and its own
-//! conversion, so no Tool matches on a mode.
+//! conversion, so no Tool matches on a mode. A Tool with a control has
+//! [`ChosenMode`]s, whose conversion is also handed the control's value.
 
+mod controls;
 mod mode;
 mod run;
 mod saved;
@@ -16,7 +19,9 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-pub use self::mode::{CodecMode, CodecProps, Convert};
+pub use self::controls::{CodecSelect, CodecSelectProps, SelectChoice};
+use self::controls::{Controls, Row, select_controls};
+pub use self::mode::{ChosenMode, CodecMode, CodecProps, Convert, ConvertWith, Convertible, Mode};
 use self::run::use_codec;
 use self::saved::{Open, open_local};
 use crate::components::code_field::CodeField;
@@ -27,16 +32,19 @@ use crate::entry::{Codec as CodecLayout, ToolView};
 use crate::frame::tool_frame::ToolFrame;
 use crate::shells::text_output::text_block;
 
-/// What the shell draws: a Tool's props, and where it saves.
+/// What the shell draws: a Tool's props, where it saves, and its controls row.
 #[derive(Props, Clone, Copy)]
-struct ShellProps {
-    tool: CodecProps,
+struct ShellProps<F: Convertible + Row> {
+    tool: CodecProps<F>,
     open: Open,
+    controls: Option<Controls>,
 }
 
-impl PartialEq for ShellProps {
+impl<F: Convertible + Row> PartialEq for ShellProps<F> {
     fn eq(&self, other: &Self) -> bool {
-        self.tool == other.tool && std::ptr::fn_addr_eq(self.open, other.open)
+        self.tool == other.tool
+            && std::ptr::fn_addr_eq(self.open, other.open)
+            && self.controls == other.controls
     }
 }
 
@@ -47,15 +55,33 @@ impl ToolView<CodecLayout> {
     /// nothing.
     pub fn codec(tool: CodecProps) -> Self {
         Self::new(rsx! {
-            CodecShell { tool, open: open_local as Open }
+            CodecShell::<Convert> { tool, open: open_local as Open, controls: None }
+        })
+    }
+
+    /// [`codec`](Self::codec) for a Tool with a select, `main`'s
+    /// `sourceToolbarSlot` with a `SelectInput`: it shows between the mode
+    /// buttons and the status slot, the value chosen goes to the open mode's
+    /// conversion, and a choice runs the Tool at once. The choice is not saved.
+    pub fn codec_select(tool: CodecSelectProps) -> Self {
+        let controls = Controls {
+            select: tool.select,
+            draw: select_controls,
+        };
+        Self::new(rsx! {
+            CodecShell::<ConvertWith> { tool: tool.tool(), open: open_local as Open, controls }
         })
     }
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
-fn CodecShell(props: ShellProps) -> Element {
-    let ShellProps { tool, open } = props;
-    let mut codec = use_codec(tool, open);
+fn CodecShell<F: Convertible + Row>(props: ShellProps<F>) -> Element {
+    let ShellProps {
+        tool,
+        open,
+        controls,
+    } = props;
+    let mut codec = use_codec(tool, open, controls.map_or("", |row| row.initial()));
     let on_input = use_callback(move |source: String| codec.input(source));
     let on_switch = use_callback(move |place: usize| codec.switch(place));
     let on_fault = use_callback(move |message: String| codec.fail(message));
@@ -80,6 +106,7 @@ fn CodecShell(props: ShellProps) -> Element {
                         on_switch,
                     }
                 }
+                {F::row(&codec, controls, active.key)}
                 ToolStatus { error }
                 SplitPanel {
                     input: rsx! {
@@ -108,7 +135,11 @@ fn CodecShell(props: ShellProps) -> Element {
 
 /// The row of a button for each mode, the open one pressed.
 #[component]
-fn ModeButtons(modes: &'static [CodecMode], active: usize, on_switch: Callback<usize>) -> Element {
+fn ModeButtons<F: Convertible>(
+    modes: &'static [Mode<F>],
+    active: usize,
+    on_switch: Callback<usize>,
+) -> Element {
     rsx! {
         div { class: "flex items-center gap-2",
             span { class: "text-body-xs text-gray-400", "Mode" }

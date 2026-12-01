@@ -9,7 +9,7 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
 
-use super::mode::{CodecMode, CodecProps};
+use super::mode::{CodecProps, Convert, Convertible, Mode};
 use super::saved::{Open, Saving};
 use crate::text::trim_js;
 
@@ -21,32 +21,53 @@ const DEBOUNCE: Duration = Duration::from_millis(300);
 pub(super) type Output = Result<Rc<str>, String>;
 
 /// The mode that is open, its source, and what the source ran to.
-#[derive(Clone, Copy, PartialEq)]
-pub(super) struct Codec {
-    modes: &'static [CodecMode],
+#[derive(Clone, Copy)]
+pub(super) struct Codec<F: Convertible = Convert> {
+    modes: &'static [Mode<F>],
     /// The place of the open mode in `modes`.
     mode: Signal<usize>,
     source: Signal<String>,
+    /// The value of the Tool's control, `""` for a Tool with none. It is
+    /// held for as long as the Tool is open, over a mode switch and a reset.
+    control: Signal<String>,
     output: Signal<Output>,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
+    /// The source cannot be edited: what the status slot says is the only
+    /// output there is, and a choice does not replace it.
+    failed: Signal<bool>,
     run: Callback<()>,
-    saving: Signal<Rc<Saving>>,
+    saving: Signal<Rc<Saving<F>>>,
 }
 
-/// What a source runs to in `mode`. A blank one is the empty state.
-fn output_of(mode: &CodecMode, source: &str) -> Output {
+impl<F: Convertible> PartialEq for Codec<F> {
+    fn eq(&self, other: &Self) -> bool {
+        (self.mode, self.source, self.control, self.output)
+            == (other.mode, other.source, other.control, other.output)
+            && (self.pending, self.failed, self.run, self.saving)
+                == (other.pending, other.failed, other.run, other.saving)
+            && std::ptr::eq(self.modes, other.modes)
+    }
+}
+
+/// What a source runs to in `mode`, given the control's value. A blank one is
+/// the empty state.
+fn output_of<F: Convertible>(mode: &Mode<F>, source: &str, control: &str) -> Output {
     if trim_js(source).is_empty() {
         Ok(Rc::from(""))
     } else {
-        (mode.convert)(source).map(Rc::from)
+        mode.convert.run(source, control).map(Rc::from)
     }
 }
 
 /// A Tool's pipeline. It opens in the mode saved, with the source saved for
 /// it, and a source that is not blank runs on the first render, so there is no
-/// flash of the empty state.
-pub(super) fn use_codec(props: CodecProps, open: Open) -> Codec {
+/// flash of the empty state. A Tool with a control starts on `control`.
+pub(super) fn use_codec<F: Convertible>(
+    props: CodecProps<F>,
+    open: Open,
+    control: &str,
+) -> Codec<F> {
     let CodecProps {
         mode_key, modes, ..
     } = props;
@@ -57,22 +78,31 @@ pub(super) fn use_codec(props: CodecProps, open: Open) -> Codec {
         Rc::new((saving, place, RefCell::new(source)))
     });
     let (saving, place) = (opened.0.clone(), opened.1);
-    let mut output = use_signal(|| output_of(&modes[place], &opened.2.borrow()));
+    let control = use_signal(|| control.to_owned());
+    let mut output = use_signal(|| output_of(&modes[place], &opened.2.borrow(), &control.peek()));
     let source = use_signal(|| opened.2.take());
     let mode = use_signal(|| place);
-    let run = use_callback(move |()| output.set(output_of(&modes[*mode.peek()], &source.peek())));
+    let run = use_callback(move |()| {
+        output.set(output_of(
+            &modes[*mode.peek()],
+            &source.peek(),
+            &control.peek(),
+        ));
+    });
     Codec {
         modes,
         mode,
         source,
+        control,
         output,
         pending: use_signal(|| None),
+        failed: use_signal(|| false),
         run,
         saving: use_signal(|| saving),
     }
 }
 
-impl Codec {
+impl<F: Convertible> Codec<F> {
     pub(super) fn mode(&self) -> usize {
         self.mode.cloned()
     }
@@ -85,6 +115,23 @@ impl Codec {
         self.output.cloned()
     }
 
+    pub(super) fn control(&self) -> String {
+        self.control.cloned()
+    }
+
+    /// The control's value is `value`: the source runs under it at once, and
+    /// any run still pending is dropped, `main`'s `recompute`. A blank source
+    /// stays the empty state, and a source that cannot be edited keeps the
+    /// status that says so.
+    pub(super) fn choose(&mut self, value: String) {
+        self.control.set(value);
+        if *self.failed.peek() {
+            return;
+        }
+        self.pending.set(None);
+        self.run.call(());
+    }
+
     /// A source typed is saved at once. A blank one shows the empty state at
     /// once. Any other runs once the user pauses, and only the last of a burst
     /// of keystrokes runs.
@@ -92,6 +139,7 @@ impl Codec {
         self.saving.peek().write_source(*self.mode.peek(), &source);
         let blank = trim_js(&source).is_empty();
         self.source.set(source);
+        self.failed.set(false);
         self.pending.set(None);
         if blank {
             self.output.set(Ok(Rc::from("")));
@@ -114,10 +162,13 @@ impl Codec {
         }
         let saving = self.saving.peek().clone();
         saving.write_mode(place);
+        // The mode has an editor of its own, which may mount.
+        self.failed.set(false);
         self.pending.set(None);
         self.mode.set(place);
         let source = saving.read_source(place);
-        self.output.set(output_of(&self.modes[place], &source));
+        self.output
+            .set(output_of(&self.modes[place], &source, &self.control.peek()));
         self.source.set(source);
     }
 
@@ -133,6 +184,7 @@ impl Codec {
     /// The source cannot be edited, which is no input error but is why there
     /// is no output: the status slot says so, whatever the source holds.
     pub(super) fn fail(&mut self, message: String) {
+        self.failed.set(true);
         self.pending.set(None);
         self.output.set(Err(message));
     }

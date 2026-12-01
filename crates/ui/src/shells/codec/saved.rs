@@ -11,7 +11,7 @@ use std::rc::Rc;
 use persist::{Saved, Store};
 use registry::StorageKey;
 
-use super::mode::CodecMode;
+use super::mode::Mode;
 use crate::shells::local_store::LocalStore;
 
 /// Opens the store a Tool saves in.
@@ -23,9 +23,9 @@ pub(super) fn open_local() -> Rc<dyn Store> {
 }
 
 /// Where a Tool saves, and what it last read or wrote under each key.
-pub(super) struct Saving {
+pub(super) struct Saving<F: 'static> {
     store: Rc<dyn Store>,
-    modes: &'static [CodecMode],
+    modes: &'static [Mode<F>],
     mode: RefCell<Saved<String>>,
     /// Each mode's saved source, in the order of `modes`.
     sources: RefCell<Vec<Option<Saved<String>>>>,
@@ -35,14 +35,14 @@ pub(super) struct Saving {
     refused: RefCell<Vec<Option<String>>>,
 }
 
-impl Saving {
+impl<F> Saving<F> {
     /// The saving of a Tool, the place of the mode saved in `modes` and the
     /// source saved for it. A mode that is absent, damaged or not one of the
     /// Tool's opens the first. Reading never writes.
     pub(super) fn open(
         store: Rc<dyn Store>,
         mode_key: StorageKey,
-        modes: &'static [CodecMode],
+        modes: &'static [Mode<F>],
     ) -> (Rc<Self>, usize, String) {
         let (saved, key) = Saved::<String>::read(&*store, mode_key.as_str());
         let saving = Self {
