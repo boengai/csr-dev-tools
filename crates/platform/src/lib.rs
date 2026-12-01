@@ -20,6 +20,7 @@ pub mod head;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
 pub mod scroll_lock;
+pub mod storage;
 pub mod timers;
 
 pub use element::ElementRef;

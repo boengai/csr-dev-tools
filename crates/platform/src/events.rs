@@ -148,8 +148,16 @@ pub fn on_window_focus(handler: impl FnMut() + 'static) -> Result<Listener, Erro
     on_window("focus", handler)
 }
 
-/// `blur` and `focus` do not bubble, so a listener on the window, outside
-/// the capture phase, hears only the window's own.
+/// Calls `handler` when the page is being left: closed, reloaded or navigated
+/// away from, or sent to the back-forward cache. It is the last moment to save
+/// what a timer has not yet written, since a tab closed in that window never
+/// runs the timer.
+pub fn on_page_hide(handler: impl FnMut() + 'static) -> Result<Listener, Error> {
+    on_window("pagehide", handler)
+}
+
+/// A listener on the window, outside the capture phase. `blur` and `focus` do
+/// not bubble, so it hears only the window's own.
 fn on_window(kind: &'static str, mut handler: impl FnMut() + 'static) -> Result<Listener, Error> {
     #[cfg(target_arch = "wasm32")]
     {
@@ -178,6 +186,7 @@ mod tests {
         assert!(on_document_key_down(|_| {}).is_err_and(|e| e == Error::Unsupported));
         assert!(on_window_blur(|| {}).is_err_and(|e| e == Error::Unsupported));
         assert!(on_window_focus(|| {}).is_err_and(|e| e == Error::Unsupported));
+        assert!(on_page_hide(|| {}).is_err_and(|e| e == Error::Unsupported));
     }
 
     #[test]
