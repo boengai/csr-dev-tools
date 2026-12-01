@@ -115,13 +115,16 @@ test.describe('Slider keyboard and focus journey', () => {
     await press(page, 'Length', 'PageUp')
     await expect.poll(async () => Number(await read(slider(page, 'Length'), 'now'))).toBeGreaterThan(17)
     const raised = Number(await read(slider(page, 'Length'), 'now'))
+    expect(raised, 'PageUp stays within the range').toBeLessThanOrEqual(128)
     await expectValue(page, 'Length', raised)
     await press(page, 'Length', 'PageDown')
     await expectValue(page, 'Length', 16)
     // From 16 it must go down, which a fixed reset to 16 would not.
     await press(page, 'Length', 'PageDown')
     await expect.poll(async () => Number(await read(slider(page, 'Length'), 'now'))).toBeLessThan(15)
-    await expectValue(page, 'Length', Number(await read(slider(page, 'Length'), 'now')))
+    const lowered = Number(await read(slider(page, 'Length'), 'now'))
+    expect(lowered, 'PageDown stays within the range').toBeGreaterThanOrEqual(8)
+    await expectValue(page, 'Length', lowered)
   })
 
   test('Escape changes nothing and leaves focus on the slider', async ({ page }) => {
