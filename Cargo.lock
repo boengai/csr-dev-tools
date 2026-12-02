@@ -65,6 +65,7 @@ dependencies = [
  "tool-json-formatter",
  "tool-password-generator",
  "tool-px-to-rem",
+ "tool-string-escape-unescape",
  "tool-text-case-converter",
  "tool-text-sort-dedupe",
  "tool-url-encoder-decoder",
@@ -3107,6 +3108,15 @@ name = "logic-shared"
 version = "0.0.0"
 
 [[package]]
+name = "logic-string-escape"
+version = "0.0.0"
+dependencies = [
+ "logic-url-codec",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-text-case"
 version = "0.0.0"
 dependencies = [
@@ -5271,6 +5281,15 @@ dependencies = [
  "dioxus",
  "logic-px-to-rem",
  "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-string-escape-unescape"
+version = "0.0.0"
+dependencies = [
+ "logic-string-escape",
  "registry",
  "ui",
 ]

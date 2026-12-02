@@ -34,6 +34,13 @@ impl StorageKey {
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
+    /// String Escape/Unescape's open mode (`"escape"` or `"unescape"`).
+    pub const STRING_ESCAPE_MODE: Self = Self("csr-dev-tools-string-escape-unescape-mode");
+    /// String Escape/Unescape's source in Escape mode (a string).
+    pub const STRING_ESCAPE_ESCAPE_SOURCE: Self = Self("csr-dev-tools-string-escape-escape-source");
+    /// String Escape/Unescape's source in Unescape mode (a string).
+    pub const STRING_ESCAPE_UNESCAPE_SOURCE: Self =
+        Self("csr-dev-tools-string-escape-unescape-source");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
     /// Text Sort & Dedupe's source and controls (`{"removeDuplicates": …,
@@ -52,7 +59,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 15] = [
+pub const STORAGE_KEYS: [StorageKey; 18] = [
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
@@ -61,6 +68,9 @@ pub const STORAGE_KEYS: [StorageKey; 15] = [
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::JSON_FORMATTER,
     StorageKey::PASSWORD_GENERATOR,
+    StorageKey::STRING_ESCAPE_MODE,
+    StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
+    StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,
     StorageKey::TEXT_CASE_CONVERTER,
     StorageKey::TEXT_SORT_DEDUPE,
     StorageKey::URL_ENCODER_MODE,
