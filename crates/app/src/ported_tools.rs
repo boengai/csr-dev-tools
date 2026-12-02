@@ -88,6 +88,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
         }
     };
+    ("number-base-converter") => {
+        rsx! {
+            LazyTool { entry: tool_number_base_converter::ENTRY.later() }
+        }
+    };
     ("og-preview") => {
         rsx! {
             LazyTool { entry: tool_og_preview::ENTRY.later() }
@@ -158,6 +163,7 @@ ported_tools![
     "image-to-base64",
     "ip-subnet-calculator",
     "json-formatter",
+    "number-base-converter",
     "og-preview",
     "password-generator",
     "px-to-rem",
