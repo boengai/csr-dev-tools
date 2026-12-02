@@ -90,7 +90,7 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
         let Some(sextet) = sextet_of(character) else {
             return Err("Invalid base64 character".into());
         };
-        accumulated = (accumulated << 6) | u32::from(sextet);
+        accumulated = (accumulated << 6) + u32::from(sextet);
         bits += 6;
         if bits >= 8 {
             bits -= 8;
