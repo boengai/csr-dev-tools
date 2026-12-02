@@ -26,6 +26,7 @@ tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-json-to-csv-converter = { path = "../tools/json-to-csv-converter" }
+tool-json-to-yaml-converter = { path = "../tools/json-to-yaml-converter" }
 tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }

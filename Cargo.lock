@@ -72,6 +72,7 @@ dependencies = [
  "tool-ip-subnet-calculator",
  "tool-json-formatter",
  "tool-json-to-csv-converter",
+ "tool-json-to-yaml-converter",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -5463,6 +5464,18 @@ version = "0.0.0"
 dependencies = [
  "logic-csv",
  "logic-json-tools",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-json-to-yaml-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-json-tools",
+ "logic-parsers",
  "registry",
  "serde",
  "serde_json",
