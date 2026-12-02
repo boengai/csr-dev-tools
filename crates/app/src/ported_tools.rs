@@ -28,6 +28,11 @@ macro_rules! ported_tools {
 /// A ported Tool's view: its Tool entry, loaded when it first renders. One
 /// arm per ported Tool, sorted by key.
 macro_rules! entry_view {
+    ("aes-encrypt-decrypt") => {
+        rsx! {
+            LazyTool { entry: tool_aes_encrypt_decrypt::ENTRY.later() }
+        }
+    };
     ("aspect-ratio-calculator") => {
         rsx! {
             LazyTool { entry: tool_aspect_ratio_calculator::ENTRY.later() }
@@ -141,6 +146,7 @@ macro_rules! entry_view {
 }
 
 ported_tools![
+    "aes-encrypt-decrypt",
     "aspect-ratio-calculator",
     "base64-codec",
     "chmod-calculator",

@@ -56,6 +56,7 @@ dependencies = [
  "dioxus",
  "platform",
  "registry",
+ "tool-aes-encrypt-decrypt",
  "tool-aspect-ratio-calculator",
  "tool-base64-codec",
  "tool-chmod-calculator",
@@ -2955,6 +2956,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
+name = "logic-aes"
+version = "0.0.0"
+dependencies = [
+ "logic-base64-codec",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-aspect-ratio"
 version = "0.0.0"
 dependencies = [
@@ -5255,6 +5264,16 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "tool-aes-encrypt-decrypt"
+version = "0.0.0"
+dependencies = [
+ "logic-aes",
+ "platform",
+ "registry",
+ "ui",
+]
 
 [[package]]
 name = "tool-aspect-ratio-calculator"

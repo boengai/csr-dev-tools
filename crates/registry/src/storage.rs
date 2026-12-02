@@ -29,6 +29,9 @@ impl StorageKey {
 /// A Tool's key is a row here: an associated constant, so that a port adds its
 /// row to this file and to nothing else.
 impl StorageKey {
+    /// AES Encrypt/Decrypt's open mode (`"encrypt"` or `"decrypt"`). Its text
+    /// and its password are secrets and have no key.
+    pub const AES_MODE: Self = Self("csr-dev-tools-aes-encrypt-decrypt-mode");
     /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
     pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
     /// Escaped JSON Stringifier's source in Stringify mode (a string).
@@ -66,7 +69,8 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 21] = [
+pub const STORAGE_KEYS: [StorageKey; 22] = [
+    StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
