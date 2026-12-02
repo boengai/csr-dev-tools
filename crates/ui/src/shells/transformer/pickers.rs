@@ -69,8 +69,8 @@ fn row(pickers: Pickers, transform: Transform, handlers: Handlers) -> Element {
     let Pickers { date, time, now } = pickers;
     rsx! {
         div { class: "flex flex-wrap items-end gap-4",
-            {picker_field(date, transform, handlers.on_date, handlers.date_drawn)}
-            {picker_field(time, transform, handlers.on_time, handlers.time_drawn)}
+            {picker_field(date, transform, handlers.on_date, handlers.date)}
+            {picker_field(time, transform, handlers.on_time, handlers.time)}
             Button {
                 size: ButtonSize::Small,
                 variant: ButtonVariant::Primary,
@@ -81,42 +81,78 @@ fn row(pickers: Pickers, transform: Transform, handlers: Handlers) -> Element {
     }
 }
 
-/// What the row does with a pick and a press, and how often each field has been
-/// drawn anew.
+/// What the row does with a pick and a press, and when each field is drawn
+/// anew.
 #[derive(Clone, Copy)]
 struct Handlers {
     on_date: Callback<String>,
     on_time: Callback<String>,
     on_now: Callback<()>,
-    date_drawn: Signal<u32>,
-    time_drawn: Signal<u32>,
+    date: Redraw,
+    time: Redraw,
 }
 
 /// One handler each for the shell's life: fresh ones on every redraw, which a
 /// keystroke in the source makes, would stay allocated until the Tool closes.
 fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
-    let date_drawn = use_signal(|| 0);
-    let time_drawn = use_signal(|| 0);
+    let date = Redraw::new();
+    let time = Redraw::new();
     Handlers {
-        on_date: use_callback(move |value: String| {
-            pick_in(transform, pickers.date, &value, date_drawn);
-        }),
-        on_time: use_callback(move |value: String| {
-            pick_in(transform, pickers.time, &value, time_drawn);
-        }),
-        on_now: use_callback(move |()| press_in(transform, pickers.now, [date_drawn, time_drawn])),
-        date_drawn,
-        time_drawn,
+        on_date: use_callback(move |value: String| pick_in(transform, pickers.date, &value, date)),
+        on_time: use_callback(move |value: String| pick_in(transform, pickers.time, &value, time)),
+        on_now: use_callback(move |()| press_in(transform, pickers.now, [date, time])),
+        date,
+        time,
     }
 }
 
-/// One field, showing the source as it is now. A new key has the page draw it
-/// anew, which is how what the user left in it is taken back.
+/// When a field is drawn anew, which a new key does: the page does not write a
+/// value that has not changed, so a field that holds what the user left in it
+/// would otherwise go on showing it.
+#[derive(Clone, Copy)]
+struct Redraw {
+    /// How often it has been told to.
+    drawn: Signal<u32>,
+    /// The source as it was when the user cleared the field, which is left as
+    /// it is to be finished. Once the source is another, the field no longer
+    /// holds what the source shows, and is drawn anew.
+    cleared_at: Signal<Option<String>>,
+}
+
+impl Redraw {
+    fn new() -> Self {
+        Self {
+            drawn: use_signal(|| 0),
+            cleared_at: use_signal(|| None),
+        }
+    }
+
+    /// The field's key over the source it is drawn for.
+    fn key(self, source: &str) -> String {
+        let stale = self
+            .cleared_at
+            .read()
+            .as_deref()
+            .is_some_and(|cleared_at| cleared_at != source);
+        let drawn = self.drawn;
+        if stale {
+            format!("{drawn}-{source}")
+        } else {
+            format!("{drawn}")
+        }
+    }
+
+    fn now(mut self) {
+        self.drawn += 1;
+    }
+}
+
+/// One field, showing the source as it is now.
 fn picker_field(
     picker: Picker,
     transform: Transform,
     on_input: Callback<String>,
-    drawn: Signal<u32>,
+    redraw: Redraw,
 ) -> Element {
     let Picker {
         label,
@@ -125,14 +161,15 @@ fn picker_field(
         show,
         ..
     } = picker;
+    let source = transform.source();
     rsx! {
         TextField {
-            key: "{drawn}",
+            key: "{redraw.key(&source)}",
             label,
             name,
             placeholder: String::new(),
             field_type,
-            value: show(&transform.source()),
+            value: show(&source),
             on_input,
         }
     }
@@ -141,10 +178,10 @@ fn picker_field(
 /// A press of the button. A source it gives is shown in both fields, drawn
 /// anew: a field the user cleared, and then left, would otherwise stay blank
 /// where the source shows what it showed before.
-fn press_in(transform: Transform, button: SourceButton, fields: [Signal<u32>; 2]) {
+fn press_in(transform: Transform, button: SourceButton, fields: [Redraw; 2]) {
     if press(transform, button) {
-        for mut drawn in fields {
-            drawn += 1;
+        for field in fields {
+            field.now();
         }
     }
 }
@@ -161,16 +198,21 @@ fn press(mut transform: Transform, button: SourceButton) -> bool {
 
 /// A pick, and then the field as the user left it. Where the source does not
 /// show what they left (a value that is no moment, a value the source makes
-/// into another) the field is drawn anew, with the source's own text: the page
-/// does not write a value that has not changed, so the field would otherwise go
-/// on showing the edit. A field `main` draws from its source does the same. A
-/// cleared field is left: the browser reports an empty value while a segment of
-/// a date or a time is missing, and drawing the field anew would take the user's
-/// focus before they can finish it.
-fn pick_in(transform: Transform, picker: Picker, value: &str, mut drawn: Signal<u32>) {
+/// into another) the field is drawn anew, with the source's own text, as a field
+/// `main` draws from its source is. A cleared field is left: the browser reports
+/// an empty value while a segment of a date or a time is missing, and drawing
+/// the field anew would take the user's focus before they can finish it. It is
+/// drawn anew once the source is another (`Redraw::cleared_at`).
+fn pick_in(transform: Transform, picker: Picker, value: &str, mut redraw: Redraw) {
     pick(transform, picker.write, value);
-    if !value.is_empty() && (picker.show)(&transform.source()) != value {
-        drawn += 1;
+    let source = transform.source();
+    if value.is_empty() {
+        redraw.cleared_at.set(Some(source));
+        return;
+    }
+    redraw.cleared_at.set(None);
+    if (picker.show)(&source) != value {
+        redraw.now();
     }
 }
 
