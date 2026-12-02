@@ -200,21 +200,25 @@ fn even_at_a_tie(value: f64, text: String) -> String {
     let Some(at) = mantissa.rfind(|c: char| matches!(c, '1'..='9')) else {
         return text;
     };
-    let Some(last) = mantissa.as_bytes().get(at).copied() else {
-        return text;
-    };
+    let last = mantissa.as_bytes()[at];
     let fraction = mantissa
         .split_once('.')
         .map_or(0, |(_, digits)| digits.len());
     let places =
-        i64::try_from(fraction).unwrap_or_default() - exponent.parse::<i64>().unwrap_or_default();
-    let scaled = value.abs() * 2.0_f64.powi(i32::try_from(places + 1).unwrap_or(i32::MAX));
-    let odd_whole = scaled.fract() == 0.0 && scaled % 2.0 > 0.0;
-    if !odd_whole || !matches!(last, b'1' | b'3' | b'5' | b'7' | b'9') {
+        i32::try_from(fraction).unwrap_or_default() - exponent.parse::<i32>().unwrap_or_default();
+    // An odd whole number halves to a half.
+    let half = (value.abs() * 2.0_f64.powi(places + 1) * 0.5)
+        .fract()
+        .total_cmp(&0.5)
+        .is_eq();
+    if !half || last % 2 == 0 {
         return text;
     }
-    let mut lower = text.clone();
-    lower.replace_range(at..=at, &char::from(last - 1).to_string());
+    let lower: String = text
+        .chars()
+        .enumerate()
+        .map(|(place, c)| if place == at { char::from(last - 1) } else { c })
+        .collect();
     if lower.parse::<f64>() == Ok(value) {
         lower
     } else {
