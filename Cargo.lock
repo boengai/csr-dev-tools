@@ -65,6 +65,7 @@ dependencies = [
  "tool-html-entity-converter",
  "tool-http-status-codes",
  "tool-image-to-base64",
+ "tool-ip-subnet-calculator",
  "tool-json-formatter",
  "tool-og-preview",
  "tool-password-generator",
@@ -3065,6 +3066,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-ip-subnet"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-json-tools"
 version = "0.0.0"
 dependencies = [
@@ -5328,6 +5338,16 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-image-base64",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-ip-subnet-calculator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-ip-subnet",
  "registry",
  "ui",
 ]

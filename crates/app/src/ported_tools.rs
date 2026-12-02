@@ -73,6 +73,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_image_to_base64::ENTRY.later() }
         }
     };
+    ("ip-subnet-calculator") => {
+        rsx! {
+            LazyTool { entry: tool_ip_subnet_calculator::ENTRY.later() }
+        }
+    };
     ("json-formatter") => {
         rsx! {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
@@ -145,6 +150,7 @@ ported_tools![
     "html-entity-converter",
     "http-status-codes",
     "image-to-base64",
+    "ip-subnet-calculator",
     "json-formatter",
     "og-preview",
     "password-generator",

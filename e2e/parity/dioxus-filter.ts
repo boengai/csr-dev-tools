@@ -24,6 +24,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'html-entity-converter': { grep: /HTML Entity Converter/, testMatch: ['html-entity-converter.spec.ts'] },
   'http-status-codes': { grep: /HTTP Status Codes/, testMatch: ['data-tools.spec.ts'] },
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
+  'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
