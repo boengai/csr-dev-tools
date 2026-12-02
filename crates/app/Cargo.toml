@@ -20,6 +20,7 @@ tool-html-entity-converter = { path = "../tools/html-entity-converter" }
 tool-http-status-codes = { path = "../tools/http-status-codes" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-json-formatter = { path = "../tools/json-formatter" }
+tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }

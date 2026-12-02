@@ -78,6 +78,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
         }
     };
+    ("og-preview") => {
+        rsx! {
+            LazyTool { entry: tool_og_preview::ENTRY.later() }
+        }
+    };
     ("password-generator") => {
         rsx! {
             LazyTool { entry: tool_password_generator::ENTRY.later() }
@@ -136,6 +141,7 @@ ported_tools![
     "http-status-codes",
     "image-to-base64",
     "json-formatter",
+    "og-preview",
     "password-generator",
     "px-to-rem",
     "string-escape-unescape",
