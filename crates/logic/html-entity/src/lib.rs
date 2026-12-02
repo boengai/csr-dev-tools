@@ -16,7 +16,8 @@
 //! surrogate left alone is U+FFFD in the result, as the page shows it: a Rust
 //! `String` holds none.
 
-use std::fmt;
+use std::borrow::Cow;
+use std::fmt::{self, Write};
 
 /// The named entities, in the order `main`'s table lists them, which is the
 /// order they are decoded in.
@@ -80,9 +81,8 @@ pub fn encode(input: &str, mode: EncodeMode) -> Result<String, EmptyInput> {
         match name {
             Some(&(_, entity)) if mode == EncodeMode::Named => encoded.push_str(entity),
             _ if u32::from(char) > 127 || "<>&\"'".contains(char) => {
-                encoded.push_str("&#");
-                encoded.push_str(&u32::from(char).to_string());
-                encoded.push(';');
+                // Writing to a `String` cannot fail.
+                write!(encoded, "&#{};", u32::from(char)).unwrap_or(());
             }
             _ => encoded.push(char),
         }
@@ -121,16 +121,36 @@ fn ascii(unit: u16) -> Option<u8> {
     u8::try_from(unit).ok().filter(u8::is_ascii)
 }
 
+/// The digits of the number written at `at`, `<prefix><digits>;`, if one is:
+/// what the regular expression `/<prefix>(<digit>+);/` matches there.
+fn number_at<'a>(
+    units: &'a [u16],
+    at: usize,
+    prefix: &[u16],
+    is_digit: fn(&u8) -> bool,
+) -> Option<&'a [u16]> {
+    let rest = units[at..].strip_prefix(prefix)?;
+    let count = rest
+        .iter()
+        .take_while(|&&unit| ascii(unit).as_ref().is_some_and(is_digit))
+        .count();
+    (count > 0 && rest.get(count) == Some(&u16::from(b';'))).then(|| &rest[..count])
+}
+
 /// Replaces each `<prefix><digits>;` in `units` with the code unit of its
 /// number, as the regular expression `/<prefix>(<digit>+);/g` does with
 /// `String.fromCharCode`: left to right, never inside a match, and what
-/// stands in a match's place is not looked at again.
-fn replace_numbers(
-    units: &[u16],
+/// stands in a match's place is not looked at again. Units with no number
+/// are not copied.
+fn replace_numbers<'a>(
+    units: &'a [u16],
     prefix: &[u16],
     is_digit: fn(&u8) -> bool,
     unit_of: fn(&[u16]) -> u16,
-) -> Vec<u16> {
+) -> Cow<'a, [u16]> {
+    if !(0..units.len()).any(|at| number_at(units, at, prefix, is_digit).is_some()) {
+        return Cow::Borrowed(units);
+    }
     let mut replaced = Vec::with_capacity(units.len());
     // How many units of the match being replaced are still to be passed over.
     let mut skip = 0_usize;
@@ -139,22 +159,14 @@ fn replace_numbers(
             skip -= 1;
             continue;
         }
-        let digits = units[at..].strip_prefix(prefix).map_or(&[][..], |rest| {
-            let count = rest
-                .iter()
-                .take_while(|&&unit| ascii(unit).as_ref().is_some_and(is_digit))
-                .count();
-            &rest[..count]
-        });
-        let ends = units.get(at + prefix.len() + digits.len()) == Some(&u16::from(b';'));
-        if digits.is_empty() || !ends {
-            replaced.push(unit);
-        } else {
+        if let Some(digits) = number_at(units, at, prefix, is_digit) {
             replaced.push(unit_of(digits));
             skip = prefix.len() + digits.len();
+        } else {
+            replaced.push(unit);
         }
     }
-    replaced
+    Cow::Owned(replaced)
 }
 
 /// `String.fromCharCode(Number(digits))`: the number as a double, then its
