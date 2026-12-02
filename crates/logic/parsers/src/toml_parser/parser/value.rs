@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 pub(super) mod string;
 
 use self::string::{
-    check_after_string, find_basic_string_end, find_triple_end, skip_string, split_string,
+    check_after_string, find_basic_string_end, find_triple_end, outside_strings, split_string,
     unescape_basic_string,
 };
 use super::{parse_table_key, set_dotted_key};
@@ -32,19 +32,9 @@ pub(super) fn parse_key_value(
 
 /// Splits at the first `=` that is not inside a string.
 fn split_at_equals(line: &str) -> Option<(&str, &str)> {
-    let bytes = line.as_bytes();
-    let mut at = 0;
-    while let Some(&byte) = bytes.get(at) {
-        match byte {
-            b'"' | b'\'' => at = skip_string(line, at),
-            b'=' => {
-                let (before, after) = line.split_at_checked(at)?;
-                return Some((before, after.strip_prefix('=')?));
-            }
-            _ => at += 1,
-        }
-    }
-    None
+    let (at, _) = outside_strings(line).find(|&(_, c)| c == '=')?;
+    let (before, after) = line.split_at_checked(at)?;
+    Some((before, after.strip_prefix('=')?))
 }
 
 /// Drops a ` # comment` after a bare value. A value that starts like a string,
@@ -122,28 +112,20 @@ fn items(text: &str, open: char, close: char) -> Option<impl Iterator<Item = &st
 
 /// Splits at each comma that is outside strings, brackets and braces.
 fn split_top_level(text: &str) -> Vec<&str> {
-    let bytes = text.as_bytes();
     let mut parts = Vec::new();
     let mut depth = 0_i32;
     let mut start = 0;
-    let mut at = 0;
 
-    // Every byte tested below is ASCII, so each `at` is a char boundary.
-    while let Some(&byte) = bytes.get(at) {
-        match byte {
-            b'"' | b'\'' => {
-                at = skip_string(text, at);
-                continue;
-            }
-            b'[' | b'{' => depth += 1,
-            b']' | b'}' => depth -= 1,
-            b',' if depth == 0 => {
+    for (at, c) in outside_strings(text) {
+        match c {
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            ',' if depth == 0 => {
                 parts.extend(text.get(start..at));
                 start = at + 1;
             }
             _ => {}
         }
-        at += 1;
     }
     if start < text.len() {
         parts.extend(text.get(start..));
@@ -183,6 +165,9 @@ mod tests {
         assert_eq!(parts("[1,2],{a=1,b=2},3"), ["[1,2]", "{a=1,b=2}", "3"]);
         assert_eq!(parts("\"a,b\",'c,\"d',e"), ["\"a,b\"", "'c,\"d'", "e"]);
         assert_eq!(parts("],[,"), ["],["]);
+        assert_eq!(parts("\"\"\"\"\"a\"\"\", b"), ["\"\"\"\"\"a\"\"\"", " b"]);
+        assert_eq!(parts("'''a,b''', 1"), ["'''a,b'''", " 1"]);
+        assert_eq!(parts("é, \"x,\", ü"), ["é", " \"x,\"", " ü"]);
     }
 
     #[test]
