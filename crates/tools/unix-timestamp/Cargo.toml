@@ -1,0 +1,16 @@
+[package]
+name = "tool-unix-timestamp"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Unix Timestamp: a timestamp as dates, and a date and time as a timestamp (`main`'s `TimeUnixTimestamp.tsx`)."
+
+[dependencies]
+logic-unix-timestamp = { path = "../../logic/unix-timestamp" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true
