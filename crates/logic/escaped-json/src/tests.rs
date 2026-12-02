@@ -250,3 +250,17 @@ fn a_pair_split_over_the_two_layers_is_one_character() {
     assert_eq!(parse(r#"\"\ud83d\ude00\""#), "\"😀\"");
     assert_eq!(parse(r#"\"\ude00\\ud83d\""#), "\"\u{fffd}\u{fffd}\"");
 }
+
+/// A backslash and then a surrogate that the string's escape leaves alone is
+/// not an escape of the JSON, as `main`'s `JSON.parse` finds it; and two
+/// surrogates alone are the one replacement character, so two keys are one.
+#[test]
+fn a_backslash_before_a_surrogate_alone_is_not_an_escape() {
+    let error = parse_stringified_json(r#"\"\\\ud800\""#).unwrap_err();
+    assert!(error.starts_with("Invalid JSON: "), "{error}");
+    assert_eq!(parse(r#"\"\\\\ud800\""#), "\"\\\\ud800\"");
+    assert_eq!(
+        parse(r#"{\"\ud800\":1,\"\ud801\":2}"#),
+        "{\n  \"\u{fffd}\": 2\n}"
+    );
+}

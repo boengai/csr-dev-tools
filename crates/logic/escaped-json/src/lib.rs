@@ -46,11 +46,18 @@ pub fn parse_stringified_json(input: &str) -> Result<String, String> {
     }
     // A surrogate that the string's own escape leaves alone has its partner, if
     // any, in the JSON inside it, so it stays an escape until that is read.
-    let text = unescape(&surrogate::keep_lone_as_text(input), Format::Json)
-        .map_err(|_| "Invalid escaped JSON string".to_owned())?;
+    let text = unescape_json(&surrogate::keep_lone_as_text(input))?;
+    // But it is a character, and not an escape, to what comes before it: a
+    // backslash and then a character that no escape has is not JSON. So the
+    // JSON is checked as the string reads, with the replacement character.
+    check(&unescape_json(input)?)?;
     let value: Value = serde_json::from_str(&surrogate::replace_lone(&text))
         .map_err(|reason| invalid(&reason.to_string()))?;
     Ok(print::pretty(&value))
+}
+
+fn unescape_json(input: &str) -> Result<String, String> {
+    unescape(input, Format::Json).map_err(|_| "Invalid escaped JSON string".to_owned())
 }
 
 /// `JSON.parse(input)` as `main` calls it, for whether it throws. It reads the
@@ -58,11 +65,12 @@ pub fn parse_stringified_json(input: &str) -> Result<String, String> {
 /// that building a `Value` does, nor at a number a double cannot hold (`1e999`
 /// is `Infinity` to `JSON.parse`).
 fn check(input: &str) -> Result<(), String> {
-    match serde_json::from_str::<IgnoredAny>(&surrogate::replace_lone(input)) {
+    let text = surrogate::replace_lone(input);
+    match serde_json::from_str::<IgnoredAny>(&text) {
         Ok(IgnoredAny) => Ok(()),
         // The shell's reason is `json-tools`', read from the trimmed source.
         Err(reason) => Err(invalid(
-            &get_json_parse_error(input).unwrap_or_else(|| reason.to_string()),
+            &get_json_parse_error(&text).unwrap_or_else(|| reason.to_string()),
         )),
     }
 }

@@ -114,9 +114,30 @@ for (let i = 0; i < 700; i += 1) {
 for (const escape of ['\\ud83d\\ude00', '\\u00e9', '\\n', '\\t', '\\/', '\\\\', '\\u0041', '\\ud800', '\\udc00', '\\ud83d', '\\ude00\\ud83d', '\\ud83d\\u0041']) {
   parseInputs.push(`{\\"a\\":\\"${escape}\\"}`, `\\"${escape}\\"`, `[\\"${escape}\\", 1]`, `{"a":"${escape}"}`, `"${escape}"`, `["${escape}"]`)
 }
+// A surrogate pair split over the string's escapes and the JSON inside it, a backslash before a surrogate that is alone, and two keys that are one.
 parseInputs.push(
-  '\"\\ud83d\ude00\"', '\"\ud83d\\ude00\"', '\"\\ud83d\\ude00\"', '\"\ud83d\ude00\"', '\"\ude00\\ud83d\"', '\"\ud83d\\u0041\"', '\"\\ude00\ud83d\"', '[\"\\ud83d\ude00\", \"\ud83d\\ude00\"]',
-  '{\"\ud83d\\ude00\":1}', '\"x\ud83d\\ude00y\"', '\"\udbff\\udfff\"', '\"\ud800\\udc00\"', '\"\ud800\\ud800\"', '\"\ude00\\ude00\"',
+  String.raw`\"\\ud83d\ude00\"`,
+  String.raw`\"\ud83d\\ude00\"`,
+  String.raw`\"\\ud83d\\ude00\"`,
+  String.raw`\"\ud83d\ude00\"`,
+  String.raw`\"\ude00\\ud83d\"`,
+  String.raw`\"\ud83d\\u0041\"`,
+  String.raw`\"\\ude00\ud83d\"`,
+  String.raw`[\"\\ud83d\ude00\", \"\ud83d\\ude00\"]`,
+  String.raw`{\"\ud83d\\ude00\":1}`,
+  String.raw`\"x\ud83d\\ude00y\"`,
+  String.raw`\"\udbff\\udfff\"`,
+  String.raw`\"\ud800\\udc00\"`,
+  String.raw`\"\ud800\\ud800\"`,
+  String.raw`\"\ude00\\ude00\"`,
+  String.raw`\"\\\ud800\"`,
+  String.raw`\"\\\ude00\"`,
+  String.raw`\"\\\\ud800\"`,
+  String.raw`\"\\\ud83d\\ude00\"`,
+  String.raw`{\"\ud800\":1,\"\ud801\":2}`,
+  String.raw`{\"\ud800\":1,\"\ufffd\":2}`,
+  String.raw`{\"\ud800\":1,\"\ud800\":2}`,
+  String.raw`\"\ud83d\ud83d\\ude00\"`,
 )
 parseInputs.push('', ' ', '\u00a0', '\ufeff', '\u0085', ' \u00a0 ', '\u3000')
 for (const text of OUT_OF_RANGE) parseInputs.push(text)
