@@ -116,6 +116,9 @@ const uris = [
   'data:text/plain;x,abc #def', 'data:text/plain;x,a b', 'data:text/plain;x,abc %20#', 'data:text/plain;x,abc  ', 'data:text/plain%3Bbase64,SGVsbG8=',
   'data:text/plain;base64,SGVsbG8=%', 'data:text/plain;base64,SGVs%20bG8=', 'data:text/plain;x,a\u0000b', 'data:text/plain;x,a\u007fb',
   'data:text/plain;x,a\\b', 'data:text/plain;x,a|b"c<d>e`f{g}', 'data:text/plain;base64,SGVsbG8=;', 'data:text/plain;base64;,SGVsbG8=', 'data:text/plain;base64,;base64,SGVsbG8=',
+  'data:text/plain;base64#,SGVsbG8=', 'data:text/plain;x#a,b', 'data:text/plain;x,a#b,c', 'data:text/plain;base64\u000c,SGVsbG8=', 'data:text/plain;base64\u000b,SGVsbG8=',
+  'data:text/plain;base64\u0001,SGVsbG8=', 'data:\u000ctext/plain;base64,SGVsbG8=', 'data: text/plain;base64 ,SGVsbG8=', 'data:text/plain;base64  ,SGVsbG8=',
+  'data:text/plain ; base64,SGVsbG8=', 'data:text/plain;base64\u00a0,SGVsbG8=', 'data:text/plain;base64\u2028,SGVsbG8=', 'data:text/plain;x?q,a', 'data:text/plain;x?q#,a',
 ]
 // Around each, the white space a person pastes with it.
 const SPACES = ['', ' ', '\n', '\t', ' ', '﻿', '\u0085', ' ', '​', '᠎', '　', '\u000b', '\u000c', '\u0001']
