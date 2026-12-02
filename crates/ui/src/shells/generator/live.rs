@@ -41,12 +41,12 @@ pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> 
     let label = tool.output.label;
     rsx! {
         GeneratorFrame {
+            error,
+            generate,
+            on_reset: move |()| generator.clear(),
             title: tool.title.clone(),
             description: tool.description.clone(),
             trigger_label: tool.trigger_label,
-            on_reset: move |()| generator.clear(),
-            generate,
-            error,
             input: rsx! {
                 div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
             },
