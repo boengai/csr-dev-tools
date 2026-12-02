@@ -7,7 +7,9 @@ use std::rc::Rc;
 
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use logic_data_uri::{Decoded, Encoded, encode_file, extension, file_bytes, parse_data_uri, trim};
+use logic_data_uri::{
+    Decoded, Encoded, can_read, encode_file, extension, file_bytes, parse_data_uri, trim,
+};
 use platform::file::FileRef;
 use ui::primitives::toast;
 
@@ -133,6 +135,10 @@ impl Session {
     /// shown stays.
     pub(crate) fn add(&mut self, files: &[FileRef]) {
         let Some(file) = files.first() else { return };
+        if !can_read(file.size()) {
+            toast::error("Failed to read file");
+            return;
+        }
         let ticket = self.next_ticket();
         let (mut session, file) = (*self, file.clone());
         // From the body's own scope, which outlives the upload area that the

@@ -68,3 +68,10 @@ fn the_name_in_the_tag_has_its_markup_as_entities() {
     assert!(tag.ends_with("alt=\"a&amp;b&lt;c&gt;&quot;d&#39;.png\" />"));
     assert_eq!(result.file_name, "a&b<c>\"d'.png");
 }
+
+#[test]
+fn a_file_over_256_mebibytes_is_not_read() {
+    assert!(can_read(0));
+    assert!(can_read(256 * 1024 * 1024));
+    assert!(!can_read(256 * 1024 * 1024 + 1));
+}

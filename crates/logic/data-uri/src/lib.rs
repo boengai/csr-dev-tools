@@ -16,8 +16,20 @@ use logic_image_base64::{data_uri, encode};
 /// A file over this many bytes comes with the notice.
 pub const SIZE_WARNING_THRESHOLD: u64 = 30 * 1024;
 
+/// The largest file that is read, 256 MiB. `FileReader` gives up on a file whose
+/// data URI is longer than a JavaScript string can be (about 400 MB) and `main`
+/// says "Failed to read file". A wasm module holds the file, its URI and the
+/// outputs that repeat the URI, and a memory it cannot grow ends the page, so
+/// the refusal comes sooner and before the file is read.
+pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+
 /// The type a file with none is read as.
 const UNTYPED: &str = "application/octet-stream";
+
+/// Whether a file of `size` bytes is one to read.
+pub fn can_read(size: u64) -> bool {
+    size <= MAX_FILE_BYTES
+}
 
 /// `isImageMimeType`.
 pub fn is_image_mime_type(mime_type: &str) -> bool {
