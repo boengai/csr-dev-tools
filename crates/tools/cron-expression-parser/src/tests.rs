@@ -55,23 +55,30 @@ fn the_host_has_no_clock_so_there_are_no_runs() {
     assert!(schedule("* * *", None).is_err());
 }
 
-/// `main` offers eight, each of which is an expression it reads.
+/// `main`'s `CRON_PRESETS`, each label with its own expression.
 #[test]
-fn every_preset_is_an_expression_that_runs() {
-    let labels: Vec<_> = PRESETS.iter().map(|preset| preset.label).collect();
+fn the_presets_are_main_s_eight_labels_and_expressions() {
+    let presets: Vec<_> = PRESETS
+        .iter()
+        .map(|preset| (preset.label, preset.source))
+        .collect();
     assert_eq!(
-        labels,
+        presets,
         [
-            "Every minute",
-            "Every 5 minutes",
-            "Every hour",
-            "Daily at midnight",
-            "Weekdays at 9 AM",
-            "Weekly on Sunday",
-            "Monthly on the 1st",
-            "Daily at 4:30 AM"
+            ("Every minute", "* * * * *"),
+            ("Every 5 minutes", "*/5 * * * *"),
+            ("Every hour", "0 * * * *"),
+            ("Daily at midnight", "0 0 * * *"),
+            ("Weekdays at 9 AM", "0 9 * * 1-5"),
+            ("Weekly on Sunday", "0 0 * * 0"),
+            ("Monthly on the 1st", "0 0 1 * *"),
+            ("Daily at 4:30 AM", "30 4 * * *"),
         ]
     );
+}
+
+#[test]
+fn every_preset_is_an_expression_that_runs() {
     for preset in PRESETS {
         assert_eq!(
             rows(preset.source)[1].label,
