@@ -36,5 +36,5 @@
   "wasm:UserAgentParserEntry": 87040,
   "wasm:WordCounterEntry": 84992,
   "wasm:chunks": 1024,
-  "wasm:main": 262144
+  "wasm:main": 268288
 }
