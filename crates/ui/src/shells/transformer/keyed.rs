@@ -24,8 +24,9 @@ pub struct KeyField {
     pub placeholder: &'static str,
 }
 
-/// Joins the two options held as one choice. No option holds it.
-const JOIN: char = '\u{1f}';
+/// Joins the parts held as one choice: the two options of a pair, or an option
+/// and the toggles beside it. No part holds it.
+pub(super) const JOIN: char = '\u{1f}';
 
 /// The two options held as one choice.
 pub(super) fn pair(chosen: &str) -> [&str; 2] {

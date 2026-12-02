@@ -31,6 +31,18 @@ pub(in crate::shells::transformer) fn drawn(edits: Vec<Mutation>) -> Drawn {
     (attributes, texts)
 }
 
+/// The values `attributes` set under `name`, in order.
+pub(in crate::shells::transformer) fn of<'a>(
+    attributes: &'a [(&'static str, String)],
+    name: &str,
+) -> Vec<&'a str> {
+    attributes
+        .iter()
+        .filter(|(set, _)| *set == name)
+        .map(|(_, value)| value.as_str())
+        .collect()
+}
+
 /// What drawing the control with `chosen` pressed sets.
 fn control_edits(chosen: &'static str) -> Drawn {
     drawn(
@@ -56,18 +68,11 @@ fn the_control_has_a_button_for_each_option() {
 #[test]
 fn each_button_is_named_for_its_option_and_only_the_chosen_one_is_pressed() {
     let (attributes, _) = control_edits("SHA-256");
-    let of = |name: &str| -> Vec<&str> {
-        attributes
-            .iter()
-            .filter(|(set, _)| *set == name)
-            .map(|(_, value)| value.as_str())
-            .collect()
-    };
     assert_eq!(
-        of("aria-label"),
+        of(&attributes, "aria-label"),
         ["Select MD5 algorithm", "Select SHA-256 algorithm"]
     );
-    assert_eq!(of("aria-pressed"), ["false", "true"]);
+    assert_eq!(of(&attributes, "aria-pressed"), ["false", "true"]);
 }
 
 #[test]

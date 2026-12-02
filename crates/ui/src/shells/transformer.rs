@@ -15,6 +15,7 @@ mod choice;
 mod controls;
 mod keyed;
 mod kind;
+mod options;
 mod output;
 mod run;
 mod saved;
@@ -30,14 +31,16 @@ use registry::StorageKey;
 pub use self::choice::Choice;
 pub use self::keyed::KeyField;
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
+pub use self::options::{Options, OptionsSelect, Picked};
 use self::run::{Open, use_transform};
-use self::saved::open_local;
+pub use self::saved::Stored;
+use self::saved::{Fields as SourceOnly, open_local};
 use self::source::{Source, code_source, text_source, textarea_source};
 pub use self::source_button::SourceButton;
 use self::tool::Tool;
 pub use self::tool::{
-    TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerProps,
-    TransformerShellProps, TransformerTextShellProps,
+    TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerOptionsShellProps,
+    TransformerProps, TransformerShellProps, TransformerTextShellProps,
 };
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
@@ -90,7 +93,11 @@ impl ToolView<Transformer> {
     /// 300 ms after typing stops, and flushed when the Tool closes or the
     /// page is left. It takes either output kind.
     pub fn transformer_saved<K: Kind>(tool: TransformerProps<K>, storage_key: StorageKey) -> Self {
-        Self::shell(Tool::from(tool), text_source, Some(saved(storage_key)))
+        Self::shell(
+            Tool::from(tool),
+            text_source,
+            Some(saved::<SourceOnly>(storage_key)),
+        )
     }
 
     /// [`transformer_saved`](Self::transformer_saved) with a [`SourceButton`]
@@ -104,7 +111,7 @@ impl ToolView<Transformer> {
         Self::shell(
             Tool::from(tool).with_source_button(button),
             text_source,
-            Some(saved(storage_key)),
+            Some(saved::<SourceOnly>(storage_key)),
         )
     }
 
@@ -122,7 +129,11 @@ impl ToolView<Transformer> {
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::shell(Tool::from(tool), textarea_source, Some(saved(storage_key)))
+        Self::shell(
+            Tool::from(tool),
+            textarea_source,
+            Some(saved::<SourceOnly>(storage_key)),
+        )
     }
 
     /// A Transformer Tool's view whose source is code, `main`'s default
@@ -140,13 +151,32 @@ impl ToolView<Transformer> {
         tool: TransformerProps<K>,
         storage_key: StorageKey,
     ) -> Self {
-        Self::shell(Tool::from(tool), code_source, Some(saved(storage_key)))
+        Self::shell(
+            Tool::from(tool),
+            code_source,
+            Some(saved::<SourceOnly>(storage_key)),
+        )
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose
     /// `text` output follows a [`Choice`].
     pub fn transformer_textarea_choice(tool: TransformerChoiceShellProps) -> Self {
         Self::shell(Tool::from(tool), textarea_source, None)
+    }
+
+    /// A Transformer Tool's view whose source is a `textarea` and whose `text`
+    /// output follows [`Options`]: a select and a row of toggles. What they hold
+    /// is saved with the source under `storage_key`, as the fields `F` the Tool
+    /// names ([`Stored`]), and restored on mount.
+    pub fn transformer_textarea_options_saved<F: Stored>(
+        tool: TransformerOptionsShellProps,
+        storage_key: StorageKey,
+    ) -> Self {
+        Self::shell(
+            Tool::from(tool),
+            textarea_source,
+            Some(saved::<F>(storage_key)),
+        )
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose `text`
@@ -165,11 +195,12 @@ impl ToolView<Transformer> {
     }
 }
 
-/// Where a Tool saves its source: `storage_key`, in `localStorage`.
-fn saved(storage_key: StorageKey) -> Storage {
+/// Where a Tool saves its source: `storage_key`, in `localStorage`. `F` is
+/// what it saves there.
+fn saved<F: Stored>(storage_key: StorageKey) -> Storage {
     Storage {
         key: storage_key,
-        open: open_local,
+        open: open_local::<F>,
     }
 }
 

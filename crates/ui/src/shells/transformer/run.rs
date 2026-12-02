@@ -1,7 +1,8 @@
 //! The Tool computation pipeline as the shell uses it: the source, and the
 //! output it runs to 300 ms after the last keystroke (`docs/ux/README.md` →
 //! "Run timing"). A Tool that saves its source has it restored on mount and
-//! written 300 ms after the last keystroke.
+//! written 300 ms after the last keystroke, and one whose controls are saved
+//! with it has them restored and written too.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -17,19 +18,22 @@ use crate::text::trim_js;
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
 
-/// A Tool's saved source, as the pipeline sees it. The shell reaches it only
-/// through a function pointer to its opener, so a Tool that saves nothing
-/// keeps `persist` and `serde_json` out of its module (each Tool's module has
-/// a byte ceiling).
+/// A Tool's saved source, and the choice saved with it, as the pipeline sees
+/// them. The shell reaches them only through a function pointer to their opener,
+/// so a Tool that saves nothing keeps `persist` and `serde_json` out of its
+/// module (each Tool's module has a byte ceiling).
 pub(super) trait SavedSource {
-    /// Takes `source` to be written by the next [`flush`](Self::flush).
-    fn hold(&self, source: String);
+    /// Takes `source` and `choice` to be written by the next
+    /// [`flush`](Self::flush). A Tool whose controls are not saved has `""`.
+    fn hold(&self, source: String, choice: String);
     /// Writes what was held.
     fn flush(&self);
 }
 
-/// A saved source, and the text it holds.
-pub(super) type Opened = (Rc<dyn SavedSource>, String);
+/// A saved source, the text it holds, and the choice saved with it: `None` for
+/// a Tool whose controls are not saved, and for one whose controls were never
+/// saved no more than their defaults.
+pub(super) type Opened = (Rc<dyn SavedSource>, String, Option<String>);
 
 /// Opens the source saved under a key.
 pub(super) type Open = fn(&'static str) -> Opened;
@@ -62,7 +66,7 @@ pub(super) struct Transform {
 /// A Tool's pipeline. With `saving`, the source starts as the one saved, and a
 /// source that is not blank runs on the first render, so there is no flash of
 /// the empty state. `choice` is the option a Tool with a choice starts on,
-/// `""` for one with none.
+/// `""` for one with none, unless the Tool saved its choice.
 pub(super) fn use_transform(
     compute: Compute,
     choice: &str,
@@ -72,11 +76,12 @@ pub(super) fn use_transform(
     // restored text is taken once, to start the signals below, so the Tool
     // does not keep a second copy of the source for as long as it is open.
     let opened = use_hook(|| {
-        let (saving, restored) = match saving.map(|(open, key)| open(key)) {
-            Some((saving, restored)) => (Some(saving), restored),
-            None => (None, String::new()),
+        let (saving, restored, chosen) = match saving.map(|(open, key)| open(key)) {
+            Some((saving, restored, chosen)) => (Some(saving), restored, chosen),
+            None => (None, String::new(), None),
         };
-        Rc::new((saving, RefCell::new(restored)))
+        let chosen = chosen.unwrap_or_else(|| choice.to_owned());
+        Rc::new((saving, RefCell::new(restored), chosen))
     });
     let saving = opened.0.clone();
     // The page being left runs no timer, so it flushes the write the timer
@@ -96,10 +101,10 @@ pub(super) fn use_transform(
             }
         }
     });
-    let mut output = use_signal(|| compute.run(&opened.1.borrow(), choice, ""));
+    let mut output = use_signal(|| compute.run(&opened.1.borrow(), &opened.2, ""));
     let source = use_signal(|| opened.1.take());
     let pending = use_signal(|| None);
-    let choice = use_signal(|| choice.to_owned());
+    let choice = use_signal(|| opened.2.clone());
     let key = use_signal(String::new);
     let run = use_callback(move |()| {
         output.set(compute.run(&source.peek(), &choice.peek(), &key.peek()));
@@ -135,9 +140,12 @@ impl Transform {
 
     /// A choice runs at once, not after the pause a keystroke waits for, and
     /// takes any run still pending with it. A blank source stays the empty
-    /// state.
+    /// state. A Tool that saves its choice has it saved at once, as `main`'s
+    /// `setFieldsImmediate` does: a control is not typed, so there is no burst
+    /// of changes to wait out.
     pub(super) fn choose(&mut self, choice: String) {
         self.choice.set(choice);
+        self.save_now();
         if trim_js(&self.source.peek()).is_empty() {
             return;
         }
@@ -217,10 +225,12 @@ impl Transform {
         self.save_now();
     }
 
-    /// Writes what is held, without waiting for the pause.
+    /// Writes the source and the choice as they are, without waiting for the
+    /// pause.
     fn save_now(&mut self) {
         self.writing.set(None);
         if let Some(saving) = self.saving.peek().as_ref() {
+            saving.hold(self.source.peek().clone(), self.choice.peek().clone());
             saving.flush();
         }
     }
@@ -231,7 +241,7 @@ impl Transform {
             return;
         };
         self.writing.set(None);
-        saving.hold(self.source.peek().clone());
+        saving.hold(self.source.peek().clone(), self.choice.peek().clone());
         let write = saving.clone();
         match Timeout::start(DEBOUNCE, move || write.flush()) {
             Ok(timeout) => self.writing.set(Some(timeout)),
@@ -248,7 +258,9 @@ mod tests {
 
     use persist::{MemoryStore, Store};
 
-    use super::super::saved::Saving;
+    use serde::{Deserialize, Serialize};
+
+    use super::super::saved::{Fields, Saving, Stored};
     use super::*;
 
     /// Where the test component leaves its `Transform`.
@@ -263,8 +275,8 @@ mod tests {
     }
 
     fn open_test(key: &'static str) -> Opened {
-        let (saving, source) = Saving::open(STORE.with(Rc::clone), key);
-        (saving, source)
+        let (saving, source, choice) = Saving::<Fields>::open(STORE.with(Rc::clone), key);
+        (saving, source, choice)
     }
 
     /// The option a test's Tool starts on.
@@ -279,9 +291,19 @@ mod tests {
 
     /// [`mount_of`] for a Tool that starts on `choice`.
     fn mount_on(compute: Compute, choice: &'static str, saves: bool) -> (VirtualDom, Transform) {
+        mount_opening(compute, choice, saves.then_some(open_test))
+    }
+
+    /// [`mount_on`] for a Tool that saves with `open`, if it does, under
+    /// [`KEY`].
+    fn mount_opening(
+        compute: Compute,
+        choice: &'static str,
+        open: Option<Open>,
+    ) -> (VirtualDom, Transform) {
         let kept = Kept::default();
         let mut vdom = VirtualDom::new(|| {
-            let saving = use_context::<bool>().then_some((open_test as Open, KEY));
+            let saving = use_context::<Option<Open>>().map(|open| (open, KEY));
             let StartsOn(choice) = use_context();
             let transform = use_transform(use_context::<Compute>(), choice, saving);
             use_context::<Kept>().0.set(Some(transform));
@@ -290,7 +312,7 @@ mod tests {
         .with_root_context(kept.clone())
         .with_root_context(compute)
         .with_root_context(StartsOn(choice))
-        .with_root_context(saves);
+        .with_root_context(open);
         vdom.rebuild_in_place();
         let transform = kept.0.get().unwrap();
         (vdom, transform)
@@ -504,7 +526,7 @@ mod tests {
         let (vdom, transform) = mount_with(true);
         vdom.in_runtime(|| {
             let saving = transform.saving.peek().clone().unwrap();
-            saving.hold("typed just before closing".to_owned());
+            saving.hold("typed just before closing".to_owned(), String::new());
         });
         assert!(store.snapshot().is_empty(), "held, not written");
         drop(vdom);
@@ -670,6 +692,113 @@ mod tests {
             true,
         );
         vdom.in_runtime(|| assert_eq!(transform.output().unwrap()[0].value, "x:b"));
+    }
+
+    /// A Tool whose fields hold its choice besides the source: the choice is
+    /// what `sort` says.
+    #[derive(Default, Deserialize, Serialize)]
+    struct Sorted {
+        sort: String,
+        source: String,
+    }
+
+    impl Stored for Sorted {
+        fn restored(self) -> (String, Option<String>) {
+            let choice = (!self.sort.is_empty()).then_some(self.sort);
+            (self.source, choice)
+        }
+
+        fn of(source: &str, choice: &str) -> Self {
+            Self {
+                sort: choice.to_owned(),
+                source: source.to_owned(),
+            }
+        }
+    }
+
+    fn open_sorted(key: &'static str) -> Opened {
+        let (saving, source, choice) = Saving::<Sorted>::open(STORE.with(Rc::clone), key);
+        (saving, source, choice)
+    }
+
+    /// A Tool that saves its choice with its source, and starts on `az`.
+    fn mount_sorted() -> (VirtualDom, Transform) {
+        mount_opening(
+            Compute::Chosen(|source, choice| Ok(format!("{source}:{choice}"))),
+            "az",
+            Some(open_sorted),
+        )
+    }
+
+    /// The saved choice is the one the Tool opens on, and it runs under it.
+    #[test]
+    fn a_saved_choice_is_the_one_the_tool_opens_on() {
+        let store = saved_in(&[(KEY, r#"{"sort":"za","source":"x"}"#)]);
+        let (vdom, transform) = mount_sorted();
+        vdom.in_runtime(|| {
+            assert_eq!(transform.choice(), "za");
+            assert_eq!(transform.output().unwrap()[0].value, "x:za");
+        });
+        // Reading never writes.
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":"x"}"#);
+    }
+
+    /// A Tool whose choice was never saved opens on its initial one.
+    #[test]
+    fn no_saved_choice_opens_on_the_initial_one() {
+        saved_in(&[(KEY, r#"{"source":"x"}"#)]);
+        let (vdom, transform) = mount_sorted();
+        vdom.in_runtime(|| assert_eq!(transform.choice(), "az"));
+    }
+
+    /// The host has no timers, so each choice writes at once.
+    #[test]
+    fn a_choice_is_saved_with_the_source() {
+        let store = saved_in(&[(KEY, r#"{"sort":"az","source":"x"}"#)]);
+        let (vdom, mut transform) = mount_sorted();
+        vdom.in_runtime(|| transform.choose("za".to_owned()));
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":"x"}"#);
+    }
+
+    /// A choice made over a blank source is saved too: it is a control, and
+    /// the Tool keeps it.
+    #[test]
+    fn a_choice_over_a_blank_source_is_saved() {
+        let store = saved_in(&[]);
+        let (vdom, mut transform) = mount_sorted();
+        vdom.in_runtime(|| transform.choose("za".to_owned()));
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":""}"#);
+    }
+
+    /// Typing saves the choice it was typed under.
+    #[test]
+    fn typing_saves_the_source_beside_the_choice() {
+        let store = saved_in(&[(KEY, r#"{"sort":"za","source":""}"#)]);
+        let (vdom, mut transform) = mount_sorted();
+        vdom.in_runtime(|| transform.input("b\na".to_owned()));
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":"b\na"}"#);
+    }
+
+    /// Reset clears the source and keeps the choice, in storage as on screen.
+    #[test]
+    fn reset_saves_the_cleared_source_and_keeps_the_choice() {
+        let store = saved_in(&[(KEY, r#"{"sort":"za","source":"x"}"#)]);
+        let (vdom, mut transform) = mount_sorted();
+        vdom.in_runtime(|| transform.reset());
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":""}"#);
+    }
+
+    /// A Tool that saves only its source writes nothing for a choice.
+    #[test]
+    fn a_tool_that_saves_only_its_source_writes_no_choice() {
+        let store = saved_in(&[(KEY, r#"{"source":"x"}"#)]);
+        let (vdom, mut transform) = mount_on(
+            Compute::Chosen(|source, choice| Ok(format!("{source}:{choice}"))),
+            "az",
+            true,
+        );
+        vdom.in_runtime(|| transform.choose("za".to_owned()));
+        assert_eq!(store.snapshot()[KEY], r#"{"source":"x"}"#);
     }
 
     /// A Tool with a key, which names what it was run with.

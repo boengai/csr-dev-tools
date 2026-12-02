@@ -1,49 +1,78 @@
-//! The source a Tool saves (ADR-0032 §5–7): read on mount, written 300 ms
-//! after typing stops, and flushed when the Tool closes or the page is left.
-//! `main`'s `useToolFields` with a `storageKey`, for a Tool whose one saved
-//! field is its `source`.
+//! What a Tool saves (ADR-0032 §5–7): read on mount, written 300 ms after
+//! typing stops, and flushed when the Tool closes or the page is left. `main`'s
+//! `useToolFields` with a `storageKey`: a Tool's one saved field is its
+//! `source`, or its fields are a type of its own ([`Stored`]) that also holds
+//! what its controls chose.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use persist::{Saved, Store};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use super::run::{Opened, SavedSource};
 use crate::shells::local_store::LocalStore;
-use serde::{Deserialize, Serialize};
 
-/// What the shell saves under a Tool's key: `{"source": "…"}`. A field the
-/// stored value has besides it is kept (`Saved`).
+/// What a Tool saves under its key. A field the stored value has besides the
+/// type's is kept (`Saved`), and one the type does not hold takes its default
+/// (ADR-0032 §4).
+pub trait Stored: Default + Serialize + DeserializeOwned + 'static {
+    /// The source and the choice these fields hold. `None` for a Tool whose
+    /// choice is not saved: it starts on its initial one.
+    fn restored(self) -> (String, Option<String>);
+
+    /// The fields that hold `source` and `choice`, in the form
+    /// [`Picked::encode`](super::Picked::encode) gives it.
+    fn of(source: &str, choice: &str) -> Self;
+}
+
+/// What the shell saves under a Tool's key unless the Tool names its own
+/// fields: `{"source": "…"}`.
 #[derive(Default, Deserialize, Serialize)]
-struct Fields {
+pub(super) struct Fields {
     source: String,
 }
 
-/// The saved value under one key, and the source typed since it was written.
-pub(super) struct Saving {
-    store: Rc<dyn Store>,
-    saved: RefCell<Saved<Fields>>,
-    /// The latest source not yet written, if there is one.
-    unwritten: RefCell<Option<String>>,
+impl Stored for Fields {
+    fn restored(self) -> (String, Option<String>) {
+        (self.source, None)
+    }
+
+    fn of(source: &str, _: &str) -> Self {
+        Self {
+            source: source.to_owned(),
+        }
+    }
 }
 
-impl Saving {
-    /// The saving under `key`, and the source it holds. A value that is absent
-    /// or damaged reads as an empty source. Reading never writes.
-    pub(super) fn open(store: Rc<dyn Store>, key: &str) -> (Rc<Self>, String) {
-        let (saved, fields) = Saved::<Fields>::read(&*store, key);
+/// The saved value under one key, and the source and choice typed since it was
+/// written.
+pub(super) struct Saving<F: Stored> {
+    store: Rc<dyn Store>,
+    saved: RefCell<Saved<F>>,
+    /// The latest source and choice not yet written, if there are some.
+    unwritten: RefCell<Option<(String, String)>>,
+}
+
+impl<F: Stored> Saving<F> {
+    /// The saving under `key`, and the source and choice it holds. A value that
+    /// is absent or damaged reads as an empty source. Reading never writes.
+    pub(super) fn open(store: Rc<dyn Store>, key: &str) -> (Rc<Self>, String, Option<String>) {
+        let (saved, fields) = Saved::<F>::read(&*store, key);
         let saving = Self {
             store,
             saved: RefCell::new(saved),
             unwritten: RefCell::new(None),
         };
-        (Rc::new(saving), fields.source)
+        let (source, choice) = fields.restored();
+        (Rc::new(saving), source, choice)
     }
 }
 
-impl SavedSource for Saving {
-    fn hold(&self, source: String) {
-        *self.unwritten.borrow_mut() = Some(source);
+impl<F: Stored> SavedSource for Saving<F> {
+    fn hold(&self, source: String, choice: String) {
+        *self.unwritten.borrow_mut() = Some((source, choice));
     }
 
     /// A write that fails changes nothing: the source in use stays the one in
@@ -51,25 +80,25 @@ impl SavedSource for Saving {
     /// too, so the next flush, on unmount or `pagehide`, tries it again: a
     /// full or briefly unavailable store may have recovered by then.
     fn flush(&self) {
-        let Some(source) = self.unwritten.take() else {
+        let Some((source, choice)) = self.unwritten.take() else {
             return;
         };
-        let fields = Fields { source };
+        let fields = F::of(&source, &choice);
         if self
             .saved
             .borrow_mut()
             .write(&*self.store, &fields)
             .is_err()
         {
-            *self.unwritten.borrow_mut() = Some(fields.source);
+            *self.unwritten.borrow_mut() = Some((source, choice));
         }
     }
 }
 
-/// Opens the source saved in `localStorage` under `key`.
-pub(super) fn open_local(key: &'static str) -> Opened {
-    let (saving, source) = Saving::open(Rc::new(LocalStore), key);
-    (saving, source)
+/// Opens the fields saved in `localStorage` under `key`.
+pub(super) fn open_local<F: Stored>(key: &'static str) -> Opened {
+    let (saving, source, choice) = Saving::<F>::open(Rc::new(LocalStore), key);
+    (saving, source, choice)
 }
 
 #[cfg(test)]
@@ -80,7 +109,7 @@ mod tests {
 
     const KEY: &str = "csr-dev-tools-test";
 
-    fn open(store: &Rc<MemoryStore>) -> (Rc<Saving>, String) {
+    fn open(store: &Rc<MemoryStore>) -> (Rc<Saving<Fields>>, String, Option<String>) {
         Saving::open(store.clone(), KEY)
     }
 
@@ -90,10 +119,10 @@ mod tests {
     #[test]
     fn flush_writes_the_held_source_once() {
         let store = Rc::new(MemoryStore::default());
-        let (saving, restored) = open(&store);
-        assert_eq!(restored, "");
-        saving.hold("first".to_owned());
-        saving.hold("second".to_owned());
+        let (saving, restored, chosen) = open(&store);
+        assert_eq!((restored.as_str(), chosen), ("", None));
+        saving.hold("first".to_owned(), String::new());
+        saving.hold("second".to_owned(), String::new());
         assert!(store.snapshot().is_empty(), "held, not written");
         saving.flush();
         assert_eq!(store.snapshot()[KEY], r#"{"source":"second"}"#);
@@ -115,9 +144,9 @@ mod tests {
             }
             fn remove(&self, _: &str) {}
         }
-        let (saving, restored) = Saving::open(Rc::new(Full), KEY);
+        let (saving, restored, _) = Saving::<Fields>::open(Rc::new(Full), KEY);
         assert_eq!(restored, "", "unreadable storage reads as the default");
-        saving.hold("kept in memory".to_owned());
+        saving.hold("kept in memory".to_owned(), String::new());
         saving.flush();
     }
 
@@ -150,8 +179,8 @@ mod tests {
             inner: MemoryStore::default(),
             failing: Cell::new(true),
         });
-        let (saving, _) = Saving::open(store.clone(), KEY);
-        saving.hold("typed".to_owned());
+        let (saving, _, _) = Saving::<Fields>::open(store.clone(), KEY);
+        saving.hold("typed".to_owned(), String::new());
         saving.flush();
         assert!(store.inner.snapshot().is_empty(), "the write failed");
         store.failing.set(false);

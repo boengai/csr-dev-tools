@@ -4,6 +4,7 @@ use super::choice::{Choice, Single};
 use super::controls::ControlSet;
 use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
+use super::options::{Options, OptionsRow};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
@@ -79,6 +80,27 @@ pub struct TransformerKeyedShellProps {
     pub compute: fn(&str, &str, [&str; 2]) -> Result<String, String>,
 }
 
+/// The props of a `text` output with [`Options`]: a select and a row of
+/// toggles above the status slot, `main`'s `renderControls` for Text Sort &
+/// Dedupe. Its `compute` takes the source and what the row has chosen, which
+/// [`Picked`](super::Picked) reads. A pick or a press runs the Tool at once.
+pub struct TransformerOptionsShellProps {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    /// Names the output, and its Copy button.
+    pub result_label: &'static str,
+    pub result_placeholder: String,
+    pub options: Options,
+    /// The text for a source that is not blank and what the row has chosen, or
+    /// why there is none.
+    pub compute: fn(&str, &str) -> Result<String, String>,
+}
+
 // Not derived: a derive would ask `K` itself to be `Clone`.
 impl<K: Kind> Clone for TransformerProps<K> {
     fn clone(&self) -> Self {
@@ -142,42 +164,49 @@ impl Tool {
     }
 }
 
-impl From<TransformerChoiceShellProps> for Tool {
-    fn from(props: TransformerChoiceShellProps) -> Self {
-        Self {
-            title: props.title,
-            description: props.description,
-            trigger_label: props.trigger_label,
-            source_label: props.source_label,
-            source_placeholder: props.source_placeholder,
+/// A `text` Tool with a controls row: the props every such Tool has, which
+/// `compute` of the Tool's own kind runs, and the row its constructor builds.
+macro_rules! controlled_tool {
+    ($props:ident, $compute:expr, $controls:expr) => {
+        Tool {
+            title: $props.title,
+            description: $props.description,
+            trigger_label: $props.trigger_label,
+            source_label: $props.source_label,
+            source_placeholder: $props.source_placeholder,
             result_label: String::new(),
-            result_placeholder: props.result_placeholder,
-            compute: Compute::Chosen(props.compute),
+            result_placeholder: $props.result_placeholder,
+            compute: $compute,
             draw: Text::DRAW,
-            controls: Some(ControlSet::new(Single(props.choice))),
+            controls: Some(ControlSet::new($controls)),
             source_button: None,
         }
+    };
+}
+
+impl From<TransformerChoiceShellProps> for Tool {
+    fn from(props: TransformerChoiceShellProps) -> Self {
+        controlled_tool!(props, Compute::Chosen(props.compute), Single(props.choice))
+    }
+}
+
+impl From<TransformerOptionsShellProps> for Tool {
+    fn from(props: TransformerOptionsShellProps) -> Self {
+        let row = OptionsRow {
+            options: props.options,
+            result_label: props.result_label,
+        };
+        controlled_tool!(props, Compute::Chosen(props.compute), row)
     }
 }
 
 impl From<TransformerKeyedShellProps> for Tool {
     fn from(props: TransformerKeyedShellProps) -> Self {
-        Self {
-            title: props.title,
-            description: props.description,
-            trigger_label: props.trigger_label,
-            source_label: props.source_label,
-            source_placeholder: props.source_placeholder,
-            result_label: String::new(),
-            result_placeholder: props.result_placeholder,
-            compute: Compute::Keyed(props.compute),
-            draw: Text::DRAW,
-            controls: Some(ControlSet::new(Keyed {
-                key: props.key,
-                choices: props.choices,
-            })),
-            source_button: None,
-        }
+        let controls = Keyed {
+            key: props.key,
+            choices: props.choices,
+        };
+        controlled_tool!(props, Compute::Keyed(props.compute), controls)
     }
 }
 
