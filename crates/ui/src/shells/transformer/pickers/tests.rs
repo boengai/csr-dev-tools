@@ -135,7 +135,7 @@ fn a_field_shows_what_its_picker_makes_of_the_source() {
 
 #[test]
 fn a_pick_writes_the_source_it_makes() {
-    assert_eq!(after(|transform| pick(transform, bang, "x")), "x!");
+    assert_eq!(after(|transform| assert!(pick(transform, bang, "x"))), "x!");
 }
 
 /// A pick writes over the source as it is when it is made.
@@ -143,8 +143,8 @@ fn a_pick_writes_the_source_it_makes() {
 fn a_pick_writes_over_the_source_as_it_is() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        pick(transform, kept, "b");
-        pick(transform, kept, "c");
+        assert!(pick(transform, kept, "b"));
+        assert!(pick(transform, kept, "c"));
     });
     assert_eq!(source, "a+b+c");
 }
@@ -153,7 +153,7 @@ fn a_pick_writes_over_the_source_as_it_is() {
 fn a_pick_that_makes_no_source_leaves_it() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        pick(transform, nothing, "b");
+        assert!(!pick(transform, nothing, "b"));
     });
     assert_eq!(source, "a");
 }
@@ -163,7 +163,7 @@ fn a_pick_that_makes_no_source_leaves_it() {
 fn an_empty_pick_writes_nothing() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        pick(transform, bang, "");
+        assert!(!pick(transform, bang, ""));
     });
     assert_eq!(source, "a");
 }
@@ -205,7 +205,7 @@ fn a_pick_and_a_press_run_the_tool() {
             "",
             None,
         );
-        pick(transform, bang, "x");
+        assert!(pick(transform, bang, "x"));
         assert_eq!(rows(&transform), ["x!"]);
         transform.replace(String::new());
         press(transform, ROW.pickers.now);
@@ -220,4 +220,57 @@ fn rows(transform: &Transform) -> Vec<String> {
         |_| Vec::new(),
         |rows| rows.iter().map(|row| row.value.clone()).collect(),
     )
+}
+
+/// What the row's handlers do, called as the fields and the button call them.
+#[test]
+fn the_rows_handlers_write_the_source() {
+    let source = after(|transform| {
+        let handlers = use_handlers(transform, ROW.pickers);
+        handlers.on_date.call("a".to_owned());
+        assert_eq!(transform.source(), "a!");
+        handlers.on_time.call("b".to_owned());
+        // The time's picker writes nothing.
+        assert_eq!(transform.source(), "a!");
+        handlers.on_now.call(());
+    });
+    assert_eq!(source, "1700000000");
+}
+
+/// A value that is no moment is taken back: the field is drawn anew, with the
+/// source's own text. A cleared field is left as it is.
+#[test]
+fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    #[derive(Clone, Default)]
+    struct Kept(Rc<Cell<Option<Handlers>>>);
+
+    let kept = Kept::default();
+    let mut vdom = VirtualDom::new(|| {
+        let transform = use_transform(echo(), "", None);
+        let handlers = use_handlers(transform, ROW.pickers);
+        use_context::<Kept>().0.set(Some(handlers));
+        row(ROW.pickers, transform, handlers)
+    })
+    .with_root_context(kept.clone());
+    vdom.rebuild_in_place();
+    let handlers = kept.0.get().unwrap();
+    // Whether the page is told to create elements, which a new key makes it do.
+    let drawn_anew = |vdom: &mut VirtualDom| {
+        let edits = vdom.render_immediate_to_vec().edits;
+        edits
+            .iter()
+            .any(|edit| matches!(edit, dioxus::core::Mutation::CreateTextNode { .. }))
+    };
+    assert!(!drawn_anew(&mut vdom));
+    vdom.in_runtime(|| handlers.on_time.call(String::new()));
+    assert!(!drawn_anew(&mut vdom), "a cleared field is left");
+    vdom.in_runtime(|| handlers.on_time.call("23:59".to_owned()));
+
+    assert!(
+        drawn_anew(&mut vdom),
+        "a value that is no moment is taken back"
+    );
 }

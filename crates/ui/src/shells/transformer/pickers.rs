@@ -56,39 +56,85 @@ impl Controls for PickersRow {
     }
 
     fn draw(&self, transform: Transform) -> Element {
-        let Pickers { date, time, now } = self.pickers;
-        rsx! {
-            div { class: "flex flex-wrap items-end gap-4",
-                {picker_field(date, transform)}
-                {picker_field(time, transform)}
-                Button {
-                    size: ButtonSize::Small,
-                    variant: ButtonVariant::Primary,
-                    on_click: move |()| press(transform, now),
-                    "{now.label}"
-                }
+        row(
+            self.pickers,
+            transform,
+            use_handlers(transform, self.pickers),
+        )
+    }
+}
+
+/// The row, drawn over `handlers`.
+fn row(pickers: Pickers, transform: Transform, handlers: Handlers) -> Element {
+    let Pickers { date, time, now } = pickers;
+    rsx! {
+        div { class: "flex flex-wrap items-end gap-4",
+            {picker_field(date, transform, handlers.on_date, handlers.date_drawn)}
+            {picker_field(time, transform, handlers.on_time, handlers.time_drawn)}
+            Button {
+                size: ButtonSize::Small,
+                variant: ButtonVariant::Primary,
+                on_click: handlers.on_now,
+                "{now.label}"
             }
         }
     }
 }
 
-/// One field, showing the source as it is now.
-fn picker_field(picker: Picker, transform: Transform) -> Element {
+/// What the row does with a pick and a press, and how often each field has been
+/// drawn anew.
+#[derive(Clone, Copy)]
+struct Handlers {
+    on_date: Callback<String>,
+    on_time: Callback<String>,
+    on_now: Callback<()>,
+    date_drawn: Signal<u32>,
+    time_drawn: Signal<u32>,
+}
+
+/// One handler each for the shell's life: fresh ones on every redraw, which a
+/// keystroke in the source makes, would stay allocated until the Tool closes.
+fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
+    let date_drawn = use_signal(|| 0);
+    let time_drawn = use_signal(|| 0);
+    Handlers {
+        on_date: use_callback(move |value: String| {
+            pick_in(transform, pickers.date.write, &value, date_drawn);
+        }),
+        on_time: use_callback(move |value: String| {
+            pick_in(transform, pickers.time.write, &value, time_drawn);
+        }),
+        on_now: use_callback(move |()| press(transform, pickers.now)),
+        date_drawn,
+        time_drawn,
+    }
+}
+
+/// One field, showing the source as it is now. A new key has the page draw it
+/// anew, which is how a value the field has been given and the source does not
+/// hold is taken back.
+fn picker_field(
+    picker: Picker,
+    transform: Transform,
+    on_input: Callback<String>,
+    drawn: Signal<u32>,
+) -> Element {
     let Picker {
         label,
         name,
         field_type,
         show,
-        write,
+        ..
     } = picker;
     rsx! {
         TextField {
+            key: "{drawn}",
             label,
             name,
             placeholder: String::new(),
             field_type,
             value: show(&transform.source()),
-            on_input: move |value: String| pick(transform, write, &value),
+            on_input,
         }
     }
 }
@@ -101,15 +147,32 @@ fn press(mut transform: Transform, button: SourceButton) {
     }
 }
 
+/// A pick, which `pick` takes or not. A value that makes no source, but is one
+/// (a date `Date` cannot hold) is not left in the field: the field is drawn
+/// anew, showing the source's own text. A cleared field is left as it is, for
+/// it is a date or a time being typed, which the browser keeps in segments.
+fn pick_in(
+    transform: Transform,
+    write: fn(&str, &str) -> Option<String>,
+    value: &str,
+    mut drawn: Signal<u32>,
+) {
+    if !pick(transform, write, value) && !value.is_empty() {
+        drawn += 1;
+    }
+}
+
 /// A pick: it writes over the source as it is now, not as it was when the field
-/// was drawn.
-fn pick(mut transform: Transform, write: fn(&str, &str) -> Option<String>, value: &str) {
+/// was drawn. It says whether it wrote one.
+fn pick(mut transform: Transform, write: fn(&str, &str) -> Option<String>, value: &str) -> bool {
     if value.is_empty() {
-        return;
+        return false;
     }
-    if let Some(source) = write(&transform.source(), value) {
-        transform.replace(source);
-    }
+    let Some(source) = write(&transform.source(), value) else {
+        return false;
+    };
+    transform.replace(source);
+    true
 }
 
 #[cfg(test)]
