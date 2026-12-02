@@ -1,4 +1,9 @@
-//! Conversion of whole numbers up to `u128::MAX` between bases 2 to 36.
+//! Conversion of whole numbers up to `u128::MAX` between bases 2 to 36, and
+//! the four boxes of the Number Base Converter that use it.
+
+mod fields;
+
+pub use fields::{Field, Fields, Job};
 
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 

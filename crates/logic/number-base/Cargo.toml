@@ -6,5 +6,12 @@ license.workspace = true
 publish = false
 description = "Number conversion between bases 2 to 36, for the Number Base Converter (ADR-0035 §5)."
 
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
 [lints]
 workspace = true
