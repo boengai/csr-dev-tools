@@ -43,6 +43,12 @@ impl StorageKey {
     pub const ESCAPED_JSON_PARSE_SOURCE: Self = Self("csr-dev-tools-escaped-json-parse-source");
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
+    /// JSON ↔ CSV's open mode (`"json-to-csv"` or `"csv-to-json"`).
+    pub const JSON_TO_CSV_MODE: Self = Self("csr-dev-tools-json-to-csv-mode");
+    /// JSON ↔ CSV's source in JSON → CSV mode (a string).
+    pub const JSON_TO_CSV_SOURCE: Self = Self("csr-dev-tools-json-to-csv-source");
+    /// JSON ↔ CSV's source in CSV → JSON mode (a string).
+    pub const CSV_TO_JSON_SOURCE: Self = Self("csr-dev-tools-csv-to-json-source");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
@@ -71,7 +77,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 23] = [
+pub const STORAGE_KEYS: [StorageKey; 26] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -84,6 +90,9 @@ pub const STORAGE_KEYS: [StorageKey; 23] = [
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::JSON_FORMATTER,
+    StorageKey::JSON_TO_CSV_MODE,
+    StorageKey::JSON_TO_CSV_SOURCE,
+    StorageKey::CSV_TO_JSON_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
