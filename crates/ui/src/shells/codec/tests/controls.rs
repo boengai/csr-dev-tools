@@ -71,7 +71,7 @@ fn tool() -> CodecSelectProps {
 #[derive(Clone, Default)]
 struct KeptChosen(Rc<Cell<Option<Codec<ConvertWith>>>>);
 
-pub(super) fn mount_chosen() -> (VirtualDom, Codec<ConvertWith>) {
+fn mount_chosen() -> (VirtualDom, Codec<ConvertWith>) {
     let kept = KeptChosen::default();
     let mut vdom = VirtualDom::new(|| {
         let codec = use_codec(tool().tool(), open_test as Open, SELECT.initial);
