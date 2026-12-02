@@ -183,14 +183,106 @@ fn escape_attr(s: &str) -> String {
     escape_html(s)
 }
 
-/// Sanitize a URL: neuter javascript: and data: URIs.
+/// Sanitize a URL: neuter javascript:, vbscript: and data: URIs.
+///
+/// `url` is a raw URL here (it is escaped by `escape_attr` afterwards, so a
+/// literal `&#9;` stays text), hence no character-reference decoding.
 fn sanitize_url(url: &str) -> String {
-    let lower = url.trim().to_ascii_lowercase();
-    if lower.starts_with("javascript:") || lower.starts_with("data:") {
+    if has_dangerous_scheme(url, false) {
         "#".to_string()
     } else {
         url.to_string()
     }
+}
+
+/// Decode the character reference that starts at `chars[i]` (which is `&`).
+/// Returns the char and the index after the reference; a lone `&` that does
+/// not start a reference is returned as is. Covers numeric references (decimal
+/// and hex, with or without the `;`, any number of leading zeros) and the
+/// named ones that can spell or hide a scheme. O(1) per call apart from the
+/// digit run it consumes.
+fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
+    let lone = ('&', i + 1);
+    let at = |k: usize| chars.get(k).copied();
+    if at(i + 1) == Some('#') {
+        let (radix, mut k) = if matches!(at(i + 2), Some('x' | 'X')) {
+            (16, i + 3)
+        } else {
+            (10, i + 2)
+        };
+        let digits_start = k;
+        let mut value: u32 = 0;
+        while let Some(d) = at(k).and_then(|c| c.to_digit(radix)) {
+            value = value.saturating_mul(radix).saturating_add(d);
+            k += 1;
+        }
+        if k == digits_start {
+            return lone;
+        }
+        if at(k) == Some(';') {
+            k += 1;
+        }
+        // NUL, surrogates and out-of-range values become U+FFFD.
+        let c = char::from_u32(value)
+            .filter(|&c| c != '\0')
+            .unwrap_or('\u{FFFD}');
+        return (c, k);
+    }
+
+    let mut k = i + 1;
+    while k - i <= 9 && at(k).is_some_and(|c| c.is_ascii_alphanumeric()) {
+        k += 1;
+    }
+    let name: String = chars[i + 1..k].iter().collect();
+    if at(k) == Some(';') {
+        let c = match name.as_str() {
+            "Tab" => '\t',
+            "NewLine" => '\n',
+            "colon" => ':',
+            "lpar" => '(',
+            "rpar" => ')',
+            "amp" | "AMP" => '&',
+            _ => return lone,
+        };
+        return (c, k + 1);
+    }
+    // Legacy `&amp` without `;` (not when `=` follows, in an attribute).
+    if matches!(name.as_str(), "amp" | "AMP") && at(k) != Some('=') {
+        return ('&', k);
+    }
+    lone
+}
+
+/// Would a browser resolve `value` to a `javascript:`, `vbscript:` or `data:` URL?
+///
+/// Looks at the value the way the browser does before it reads the scheme:
+/// character references decoded (only for an attribute value, `decode_refs`),
+/// ASCII tab/LF/CR removed anywhere, leading C0 controls and spaces skipped
+/// (WHATWG URL parsing; Unicode whitespace is skipped too, as before), then
+/// ASCII-lower-cased. Only this decision uses the normalised copy; the caller
+/// keeps the original text when the value is benign. Reads just enough of the
+/// value to see the longest scheme, so it is linear in the worst case.
+fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
+    const SCHEMES: [&str; 3] = ["javascript:", "vbscript:", "data:"];
+    let chars: Vec<char> = value.chars().collect();
+    let mut head = String::new();
+    let mut i = 0;
+    while i < chars.len() && head.len() < "javascript:".len() {
+        let (c, next) = if decode_refs && chars[i] == '&' {
+            decode_char_ref(&chars, i)
+        } else {
+            (chars[i], i + 1)
+        };
+        i = next;
+        if matches!(c, '\t' | '\n' | '\r') {
+            continue;
+        }
+        if head.is_empty() && (c <= ' ' || c.is_whitespace()) {
+            continue;
+        }
+        head.push(c.to_ascii_lowercase());
+    }
+    SCHEMES.iter().any(|scheme| head.starts_with(scheme))
 }
 
 /// Sanitize HTML content by stripping dangerous tags and attributes.
@@ -697,7 +789,8 @@ fn strip_event_handlers(input: &str) -> String {
     })
 }
 
-/// Replace javascript: and data: URIs in href/src attributes with #.
+/// Replace javascript:, vbscript: and data: URIs in href/src attributes with #,
+/// however the scheme is spelled (see [`has_dangerous_scheme`]).
 fn neuter_dangerous_uris(input: &str) -> String {
     rewrite_attributes(input, |name, value| {
         let Some(value) = value else {
@@ -707,9 +800,7 @@ fn neuter_dangerous_uris(input: &str) -> String {
         if !matches!(name, "href" | "src" | "xlink:href") {
             return AttrEdit::Keep;
         }
-        let lower = value.to_ascii_lowercase();
-        let lower = lower.trim_start();
-        if lower.starts_with("javascript:") || lower.starts_with("data:") {
+        if has_dangerous_scheme(value, true) {
             AttrEdit::NeuterValue
         } else {
             AttrEdit::Keep
@@ -1320,5 +1411,173 @@ mod tests {
         );
         assert!(!html.contains("10\""), "got: {html}");
         assert!(!html.contains("embed"), "got: {html}");
+    }
+
+    // Obfuscated schemes: a browser decodes character references in an
+    // attribute value and drops tab/LF/CR and leading C0 controls/spaces when
+    // it resolves a URL, so the check must see the value the same way.
+    const OBFUSCATED_URIS: &[&str] = &[
+        "java&#9;script:alert(1)",
+        "java&#09;script:alert(1)",
+        "java&#x9;script:alert(1)",
+        "java&#x09;script:alert(1)",
+        "java&#10;script:alert(1)",
+        "java&#13;script:alert(1)",
+        "java&Tab;script:alert(1)",
+        "java&NewLine;script:alert(1)",
+        "jav\tascript:alert(1)",
+        "jav\nascript:alert(1)",
+        "jav\rascript:alert(1)",
+        "java\t\n\rscript:alert(1)",
+        " javascript:alert(1)",
+        "\tjavascript:alert(1)",
+        "\n\n  javascript:alert(1)",
+        "\u{0}javascript:alert(1)",
+        "\u{1}\u{1f} javascript:alert(1)",
+        "&#x6A;avascript:alert(1)",
+        "&#x6a;avascript:alert(1)",
+        "&#106;avascript:alert(1)",
+        "&#106avascript:alert(1)",
+        "&#x6A&#x61vascript:alert(1)",
+        "&#0000106;avascript:alert(1)",
+        "&#x0000006A;avascript:alert(1)",
+        "javascript&colon;alert(1)",
+        "javascript&#58;alert(1)",
+        "javascript&#x3a;alert(1)",
+        "javascript&#58alert(1)",
+        "JaVaScRiPt:alert(1)",
+        "JAVASCRIPT&colon;alert(1)",
+        "&#74;&#97;&#86;&#65;&#83;&#67;&#82;&#73;&#80;&#84;&#58;alert(1)",
+        "vbscript:msgbox(1)",
+        "&#x76;bscript&colon;msgbox(1)",
+        "&#9;&#32;&#x64;ata&colon;text/html,<b>x</b>",
+    ];
+
+    // Benign values must come through byte for byte.
+    const BENIGN_URIS: &[&str] = &[
+        "https://a.b/java script",
+        "https://a.b/java&#9;script:x",
+        "#javascript",
+        "#javascript:alert(1)",
+        "/data:x",
+        "./javascript:x",
+        "mailto:a@b.c",
+        "mailto:a@b.c?subject=javascript:",
+        "tel:+123",
+        "http://e.test/?q=data:x",
+        "/path/javascript&colon;x",
+        "javascripts:x",
+        "java script:x",
+        "javascript",
+        "jav&#97;",
+        "&amp;#106;avascript:x",
+        "&amp;javascript:x",
+        "a&#x;b&#;c&bogus;",
+        "x?a=1&b=2&amp;c=3",
+        "datax:y",
+        "https://e.test/a?b=c#d",
+        "",
+    ];
+
+    // Unquoted values end at whitespace or `>` and cannot hold quotes.
+    fn can_be_unquoted(v: &str) -> bool {
+        !v.is_empty()
+            && !v
+                .chars()
+                .any(|c| super::is_html_space(c) || matches!(c, '>' | '"' | '\'' | '=' | '`' | '<'))
+    }
+
+    // (attribute-bearing tag templates: tag, attribute)
+    const URL_ATTRS: [(&str, &str); 3] = [("a", "href"), ("img", "src"), ("use", "xlink:href")];
+
+    #[test]
+    fn test_issue_328_obfuscated_schemes_are_neutered() {
+        for &value in OBFUSCATED_URIS {
+            for (tag, attr) in URL_ATTRS {
+                let mut shapes = vec![
+                    (
+                        format!("<{tag} {attr}=\"{value}\">"),
+                        format!("<{tag} {attr}=\"#\">"),
+                    ),
+                    (
+                        format!("<{tag} {attr}='{value}'>"),
+                        format!("<{tag} {attr}='#'>"),
+                    ),
+                    (
+                        format!(
+                            "<{tag} ID=\"i\" {} = \"{value}\" alt=\"j\">",
+                            attr.to_uppercase()
+                        ),
+                        format!("<{tag} ID=\"i\" {} = \"#\" alt=\"j\">", attr.to_uppercase()),
+                    ),
+                ];
+                if can_be_unquoted(value) {
+                    shapes.push((
+                        format!("<{tag} {attr}={value}>"),
+                        format!("<{tag} {attr}=#>"),
+                    ));
+                    shapes.push((
+                        format!("<{tag} {attr}={value} alt=x>"),
+                        format!("<{tag} {attr}=# alt=x>"),
+                    ));
+                }
+                for (input, want) in shapes {
+                    assert_eq!(
+                        super::sanitize_html(&input),
+                        want,
+                        "sanitize_html {input:?}"
+                    );
+                    // A blank line would end the markdown HTML block.
+                    if input.contains("\n\n") {
+                        continue;
+                    }
+                    let html = markdown_to_html_via_blocks(&format!("<div>\n{input}\n</div>"));
+                    assert!(html.contains(&want), "pipeline {input:?} -> {html:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_issue_328_benign_urls_are_unchanged() {
+        for &value in BENIGN_URIS {
+            for (tag, attr) in URL_ATTRS {
+                let mut shapes = vec![
+                    format!("<{tag} {attr}=\"{value}\">"),
+                    format!("<{tag} {attr}='{value}'>"),
+                ];
+                if can_be_unquoted(value) {
+                    shapes.push(format!("<{tag} {attr}={value}>"));
+                }
+                for input in shapes {
+                    assert_eq!(super::sanitize_html(&input), input, "{input:?}");
+                    let html = markdown_to_html_via_blocks(&format!("<div>\n{input}\n</div>"));
+                    assert!(html.contains(&input), "pipeline {input:?} -> {html:?}");
+                }
+            }
+        }
+    }
+
+    // Markdown link/image destinations go through `sanitize_url`; a raw tab or
+    // newline inside the scheme is dropped by the browser there too.
+    #[test]
+    fn test_issue_328_markdown_destinations_with_hidden_scheme_chars() {
+        for url in [
+            "jav\tascript:alert(1)",
+            "\u{1} javascript:alert(1)",
+            "vbscript:x",
+            "da\tta:text/html,x",
+        ] {
+            assert_eq!(super::sanitize_url(url), "#", "{url:?}");
+        }
+        for url in [
+            "https://a.b/java script",
+            "#javascript",
+            "/data:x",
+            "mailto:a@b.c",
+            "a&#106;b",
+        ] {
+            assert_eq!(super::sanitize_url(url), url, "{url:?}");
+        }
     }
 }
