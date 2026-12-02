@@ -1,11 +1,14 @@
 //! What the zones row holds and draws.
 
+use std::cell::Cell;
+
 use super::super::choice::tests::{drawn, of};
 use super::super::kind::Compute;
 use super::super::run::use_transform;
 use super::favorites::toggled;
 use super::row::items;
 use super::*;
+use crate::test_support::click::{click, click_listeners, with_clicks};
 
 fn zone(id: &str, city: &str) -> Zone {
     Zone {
@@ -31,10 +34,8 @@ const ZONES: Zones = Zones {
     add_search_placeholder: "Search to add timezone...",
     empty: "No timezones found",
     result_label: "Converted times",
-    now: SourceButton {
-        label: "Now",
-        source: || Some("2026-11-10 14:30".to_owned()),
-    },
+    now_label: "Now",
+    now: |zone| Some(format!("now in {zone}")),
     favorites: StorageKey::TEXT_SORT_DEDUPE,
     list: || vec![zone("UTC", "UTC"), zone("Asia/Tokyo", "Tokyo")],
     matches: Matches(|_, _| true),
@@ -150,4 +151,77 @@ fn a_fields_compute_with_a_choice_is_run_on_the_source_and_the_choice() {
     let rows = compute.run("12:00", "UTC", "").unwrap();
     assert_eq!(&*rows, [Field::new("UTC", "12:00")]);
     assert!(compute.run("  ", "UTC", "").unwrap().is_empty());
+}
+
+// Now is the time as the source zone reads it, which is the zone the source is
+// read in, so a press names the zone that is chosen when it is made.
+#[test]
+fn now_is_asked_for_the_source_zone_that_is_chosen() {
+    assert_eq!(
+        ZONES.now_for("Asia/Tokyo\u{1f}UTC"),
+        Some("now in Asia/Tokyo".to_owned())
+    );
+    assert_eq!(ZONES.now_for("UTC"), Some("now in UTC".to_owned()));
+}
+
+// A label is part of what the row is: a Tool whose only difference is one is not
+// the same row, so the row is drawn again for it.
+#[test]
+fn zones_that_differ_in_a_label_are_not_the_same() {
+    assert!(ZONES == ZONES);
+    assert!(
+        ZONES
+            != Zones {
+                now_label: "Present",
+                ..ZONES
+            }
+    );
+    assert!(
+        ZONES
+            != Zones {
+                source_label: "From",
+                ..ZONES
+            }
+    );
+    assert!(
+        ZONES
+            != Zones {
+                empty: "None",
+                ..ZONES
+            }
+    );
+}
+
+thread_local! {
+    static KEPT: Cell<Option<Transform>> = const { Cell::new(None) };
+}
+
+// The press asks for the zone that is chosen when it is made, not the one the
+// row was drawn with: a Tool opened on UTC, then given Tokyo, is asked for Tokyo.
+#[test]
+fn pressing_now_uses_the_zone_chosen_after_the_row_was_drawn() {
+    let mut dom = VirtualDom::new(|| {
+        let transform = use_transform(
+            Compute::ChosenFields(|_, _| Ok(Vec::new())),
+            "UTC\u{1f}",
+            None,
+        );
+        KEPT.with(|kept| kept.set(Some(transform)));
+        ZonesRow { zones: ZONES }.draw(transform)
+    });
+    let listeners = click_listeners(&mut dom);
+    let Some(mut transform) = KEPT.with(Cell::get) else {
+        panic!("the row was not drawn");
+    };
+    dom.in_scope(ScopeId::ROOT, || {
+        transform.choose(Chosen::encode("Asia/Tokyo", &[]));
+    });
+    with_clicks(|| {
+        for id in listeners {
+            click(&mut dom, id);
+        }
+    });
+    dom.in_scope(ScopeId::ROOT, || {
+        assert_eq!(transform.source(), "now in Asia/Tokyo");
+    });
 }

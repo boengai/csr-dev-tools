@@ -23,7 +23,6 @@ use self::row::ZonesRowView;
 use super::controls::Controls;
 use super::keyed::JOIN;
 use super::run::Transform;
-use super::source_button::SourceButton;
 use crate::components::search_picker::Matches;
 
 /// A time zone as the row draws it, in the order the list shows it.
@@ -60,8 +59,12 @@ pub struct Zones {
     pub empty: &'static str,
     /// Names the output, and its Copy.
     pub result_label: &'static str,
-    /// Sets the source, in the same row.
-    pub now: SourceButton,
+    /// The Now button's label. It sets the source, in the same row.
+    pub now_label: &'static str,
+    /// What Now sets the source to, from the source zone chosen: the current
+    /// time as that zone reads it, since that is the zone the source is read
+    /// in. `None` where there is no clock, and the source stays as it is.
+    pub now: fn(&str) -> Option<String>,
     /// Where the starred zones are saved, as a list of ids.
     pub favorites: StorageKey,
     /// Every zone, in the order the list shows them. Asked once, when the Tool
@@ -76,7 +79,22 @@ pub struct Zones {
 
 impl PartialEq for Zones {
     fn eq(&self, other: &Self) -> bool {
-        self.now == other.now
+        let words = |zones: &Self| {
+            [
+                zones.source_label,
+                zones.source_placeholder,
+                zones.targets_label,
+                zones.add_label,
+                zones.add_name,
+                zones.add_search_label,
+                zones.add_search_placeholder,
+                zones.empty,
+                zones.result_label,
+                zones.now_label,
+            ]
+        };
+        words(self) == words(other)
+            && std::ptr::fn_addr_eq(self.now, other.now)
             && self.matches == other.matches
             && self.favorites == other.favorites
             && std::ptr::fn_addr_eq(self.list, other.list)
@@ -117,6 +135,13 @@ impl<'a> Chosen<'a> {
         chosen.push(JOIN);
         chosen.push_str(&targets.join(&JOIN.to_string()));
         chosen
+    }
+}
+
+impl Zones {
+    /// What Now sets the source to when `chosen` is what the row has chosen.
+    fn now_for(&self, chosen: &str) -> Option<String> {
+        (self.now)(Chosen::of(chosen).source())
     }
 }
 
