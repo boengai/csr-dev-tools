@@ -7,64 +7,99 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use super::props::{Edit, Generate, GeneratorProps, Options};
+use registry::StorageKey;
+
+use super::props::{Edit, Options};
 use super::saved::{Open, Saving};
 
 /// What the options last generated, or why they generated nothing. `None`
 /// before the first run and after the dialog closes: there is no output to
-/// show. The rows are shared, so reading them, as the shell does on every
-/// change, copies none of them.
-pub(super) type Output = Option<Result<Rc<[String]>, String>>;
+/// show. The value is shared, so reading it, as the shell does on every
+/// change, copies none of it. `T` is what the Tool makes: the rows of a `list`
+/// output, the text of a `text` one.
+pub(super) type Output<T> = Option<Result<Rc<T>, String>>;
 
 /// The options, and what they last generated.
-pub(super) struct Generator<O> {
+pub(super) struct Generator<O, T> {
     options: Signal<O>,
-    output: Signal<Output>,
-    generate: Generate<O>,
+    output: Signal<Output<T>>,
+    generate: fn(&O) -> Result<T, String>,
     saving: Signal<Rc<Saving<O>>>,
 }
 
-// Not derived: a derive would ask `O` itself to be `Copy`, and a `Signal` is.
-impl<O: 'static> Clone for Generator<O> {
+// Not derived: a derive would ask `O` and `T` themselves to be `Copy`, and a
+// `Signal` is.
+impl<O: 'static, T: 'static> Clone for Generator<O, T> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<O: 'static> Copy for Generator<O> {}
+impl<O: 'static, T: 'static> Copy for Generator<O, T> {}
 
-/// A Tool's pipeline. It starts on the options saved, and generates nothing
-/// until the dialog opens.
-pub(super) fn use_generator<O: Options>(tool: &GeneratorProps<O>, open: Open) -> Generator<O> {
+/// A Tool's pipeline, from the function that generates and the key it saves
+/// under. It starts on the options saved, and generates nothing until the
+/// dialog opens.
+pub(super) fn use_generator<O: Options, T: 'static>(
+    generate: fn(&O) -> Result<T, String>,
+    key: StorageKey,
+    open: Open,
+) -> Generator<O, T> {
     // The restored options are taken once, to start the signal below, so the
     // Tool does not keep a second copy for as long as it is open.
     let opened = use_hook(|| {
-        let (saving, options) = Saving::<O>::open(open(), tool.storage_key);
+        let (saving, options) = Saving::<O>::open(open(), key);
         Rc::new((saving, RefCell::new(options)))
     });
     let saving = opened.0.clone();
     Generator {
         options: use_signal(|| opened.1.take()),
         output: use_signal(|| None),
-        generate: tool.generate,
+        generate,
         saving: use_signal(|| saving),
     }
 }
 
-impl<O: Options> Generator<O> {
+/// [`use_generator`], with the two callbacks a shell hands out: the setter it
+/// gives the Tool's options, and the one that generates.
+pub(super) fn use_shell<O: Options, T: 'static>(
+    generate: fn(&O) -> Result<T, String>,
+    key: StorageKey,
+    open: Open,
+) -> (Generator<O, T>, Callback<Edit<O>>, Callback<()>) {
+    let mut generator = use_generator(generate, key, open);
+    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
+    let generate = use_callback(move |()| generator.generate());
+    (generator, set_options, generate)
+}
+
+impl<O: Options, T: 'static> Generator<O, T> {
     pub(super) fn options(&self) -> O {
         self.options.cloned()
     }
 
-    pub(super) fn output(&self) -> Output {
+    pub(super) fn output(&self) -> Output<T> {
         self.output.cloned()
+    }
+
+    /// What to draw: the output, or the reason there is none. An error is never
+    /// drawn beside a stale output, which would read as valid.
+    pub(super) fn shown(&self) -> (Rc<T>, Option<String>)
+    where
+        T: Default,
+    {
+        match self.output() {
+            Some(Ok(output)) => (output, None),
+            Some(Err(error)) => (Rc::default(), Some(error)),
+            None => (Rc::default(), None),
+        }
     }
 
     /// Generates from the options now, whatever came before: the dialog
     /// opening and Generate. `peek`: running must not come to subscribe to the
     /// options.
     pub(super) fn generate(&mut self) {
-        let made = (self.generate)(&self.options.peek()).map(Rc::from);
+        let made = (self.generate)(&self.options.peek()).map(Rc::new);
         self.output.set(Some(made));
     }
 

@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use dioxus::prelude::*;
 use persist::{Saved, Store};
 use registry::StorageKey;
 
@@ -14,6 +15,29 @@ use crate::shells::local_store::LocalStore;
 
 /// Opens the store a Tool saves in.
 pub(super) type Open = fn() -> Rc<dyn Store>;
+
+/// What a shell draws: a Tool's props, whichever run and output they are for,
+/// and where it saves.
+#[derive(Props)]
+pub(super) struct ShellProps<T: Clone + PartialEq + 'static> {
+    pub(super) tool: T,
+    pub(super) open: Open,
+}
+
+impl<T: Clone + PartialEq> Clone for ShellProps<T> {
+    fn clone(&self) -> Self {
+        Self {
+            tool: self.tool.clone(),
+            open: self.open,
+        }
+    }
+}
+
+impl<T: Clone + PartialEq> PartialEq for ShellProps<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.tool == other.tool && std::ptr::fn_addr_eq(self.open, other.open)
+    }
+}
 
 /// `localStorage`.
 pub(super) fn open_local() -> Rc<dyn Store> {

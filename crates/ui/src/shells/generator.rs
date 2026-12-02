@@ -1,53 +1,33 @@
 //! `GeneratorShell`, `main`'s `src/components/common/generator/` (the spec,
 //! `docs/ux/generator.md`): options in, output out, with no source text.
-//! Built so far: the `random` run and the `list` output. Each other run and
-//! each other output kind lands in its own `ui(generator)` PR (ADR-0038 §3).
+//! Built so far: the `random` run with the `list` output, and the `live` run
+//! with the `text` output. Each other run and each other output kind lands in
+//! its own `ui(generator)` PR (ADR-0038 §3).
 //!
 //! The Tool draws its options and generates its values; the shell owns the
 //! rest: the options saved under the Tool's key, the status slot, the
 //! Generate button and its key, the output and what closing the dialog does.
 
 mod action;
+mod frame;
 mod list;
+mod live;
 mod props;
 mod run;
 mod saved;
 
-use std::rc::Rc;
-
 use dioxus::prelude::*;
 
 use self::action::GenerateAction;
+use self::frame::GeneratorFrame;
 use self::list::list_output;
-pub use self::props::{DrawOptions, Edit, Generate, GeneratorProps, ListOutput, Options};
-use self::run::use_generator;
-use self::saved::{Open, open_local};
-use crate::components::split_panel::SplitPanel;
-use crate::components::tool_status::ToolStatus;
+pub use self::props::{
+    DrawOptions, Edit, Generate, GenerateText, GeneratorProps, ListOutput, LiveTextProps, Options,
+    TextOutput,
+};
+use self::run::use_shell;
+use self::saved::{Open, ShellProps, open_local};
 use crate::entry::{Generator as GeneratorLayout, ToolView};
-use crate::frame::tool_frame::ToolFrame;
-
-/// What the shell draws: a Tool's props, and where it saves.
-#[derive(Props)]
-struct ShellProps<O: Options> {
-    tool: GeneratorProps<O>,
-    open: Open,
-}
-
-impl<O: Options> Clone for ShellProps<O> {
-    fn clone(&self) -> Self {
-        Self {
-            tool: self.tool.clone(),
-            open: self.open,
-        }
-    }
-}
-
-impl<O: Options> PartialEq for ShellProps<O> {
-    fn eq(&self, other: &Self) -> bool {
-        self.tool == other.tool && std::ptr::fn_addr_eq(self.open, other.open)
-    }
-}
 
 impl ToolView<GeneratorLayout> {
     /// A Generator Tool's view for a `random` run and a `list` output: Password
@@ -62,48 +42,27 @@ impl ToolView<GeneratorLayout> {
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
-fn GeneratorShell<O: Options>(props: ShellProps<O>) -> Element {
+fn GeneratorShell<O: Options>(props: ShellProps<GeneratorProps<O>>) -> Element {
     let ShellProps { tool, open } = props;
-    let mut generator = use_generator(&tool, open);
-    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
-    let generate = use_callback(move |()| generator.generate());
-    let (values, error) = match generator.output() {
-        Some(Ok(values)) => (values, None),
-        // A stale output beside an error would read as valid.
-        Some(Err(error)) => (Rc::default(), Some(error)),
-        None => (Rc::default(), None),
-    };
+    let (mut generator, set_options, generate) = use_shell(tool.generate, tool.storage_key, open);
+    let (values, error) = generator.shown();
     rsx! {
-        ToolFrame {
+        GeneratorFrame {
             title: tool.title.clone(),
             description: tool.description.clone(),
-            triggers: vec![tool.trigger_label],
+            trigger_label: tool.trigger_label,
             on_reset: move |()| generator.clear(),
-            // In the body, so it runs when the dialog opens, not when the tile
-            // is drawn, and again each time it opens.
-            Generates { generate }
-            div { class: "flex w-full grow flex-col gap-4",
-                ToolStatus { error }
-                SplitPanel {
-                    input: rsx! {
-                        div { class: "flex flex-col gap-4",
-                            div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
-                            GenerateAction { label: tool.generate_label, on_generate: generate }
-                        }
-                    },
-                    output: list_output(tool.output, &values),
+            generate,
+            error,
+            input: rsx! {
+                div { class: "flex flex-col gap-4",
+                    div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
+                    GenerateAction { label: tool.generate_label, on_generate: generate }
                 }
-            }
+            },
+            output: list_output(tool.output, &values),
         }
     }
-}
-
-/// Runs the Tool once, when the dialog's body mounts: `main`'s
-/// `GeneratorOnOpen`.
-#[component]
-fn Generates(generate: Callback<()>) -> Element {
-    use_effect(move || generate.call(()));
-    rsx! {}
 }
 
 #[cfg(test)]

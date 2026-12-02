@@ -1,6 +1,7 @@
 //! The pipeline a Generator Tool runs, and what the shell draws.
 
 mod drawing;
+mod live;
 mod pipeline;
 mod shell;
 
@@ -88,20 +89,24 @@ fn tool() -> GeneratorProps<Bag> {
     }
 }
 
+/// A Tool of `list` rows.
+type Rows = Generator<Bag, Vec<String>>;
+
 /// Where the test component leaves its `Generator`.
 #[derive(Clone, Default)]
-struct Kept(Rc<Cell<Option<Generator<Bag>>>>);
+struct Kept(Rc<Cell<Option<Rows>>>);
 
 /// A `Generator` in a mounted component, saving in the test store.
-fn mount() -> (VirtualDom, Generator<Bag>) {
+fn mount() -> (VirtualDom, Rows) {
     mount_in(open_test)
 }
 
 /// [`mount`] for a Tool that saves where `open` says.
-fn mount_in(open: Open) -> (VirtualDom, Generator<Bag>) {
+fn mount_in(open: Open) -> (VirtualDom, Rows) {
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
-        let generator = use_generator(&tool(), use_context::<Open>());
+        let tool = tool();
+        let generator = use_generator(tool.generate, tool.storage_key, use_context::<Open>());
         use_context::<Kept>().0.set(Some(generator));
         rsx! {}
     })
@@ -119,6 +124,6 @@ fn saved(text: &str) -> Rc<MemoryStore> {
     store
 }
 
-fn words(items: &[&str]) -> Rc<[String]> {
-    items.iter().map(|item| (*item).to_owned()).collect()
+fn words(items: &[&str]) -> Rc<Vec<String>> {
+    Rc::new(items.iter().map(|item| (*item).to_owned()).collect())
 }

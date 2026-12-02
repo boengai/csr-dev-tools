@@ -70,3 +70,47 @@ impl<O: Options> PartialEq for GeneratorProps<O> {
             && self.generate_label == other.generate_label
     }
 }
+
+/// A `text` output, `main`'s `kind: 'text'`: one value, with a Copy in its
+/// label named for it ("Copy Lorem ipsum to clipboard").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextOutput {
+    /// Names the output ("Lorem ipsum"), and its Copy.
+    pub label: &'static str,
+    /// The empty state, phrased as an instruction.
+    pub placeholder: &'static str,
+}
+
+/// The text for options, or why there is none. The reason shows in the status
+/// slot, never in a toast.
+pub type GenerateText<O> = fn(&O) -> Result<String, String>;
+
+/// What a Generator Tool hands its shell, for a `live` run and a `text`
+/// output: the same options always give the same text, so it runs when the
+/// dialog opens and on every option change, and there is no button or key
+/// (`main`'s `run: { mode: 'live' }`).
+#[derive(Clone)]
+pub struct LiveTextProps<O: Options> {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    /// Where the options are saved, `main`'s `storageKey`. The output never is.
+    pub storage_key: StorageKey,
+    pub options: DrawOptions<O>,
+    pub generate: GenerateText<O>,
+    pub output: TextOutput,
+}
+
+/// Two Tools never share a `generate`, so its address tells them apart.
+impl<O: Options> PartialEq for LiveTextProps<O> {
+    fn eq(&self, other: &Self) -> bool {
+        self.title == other.title
+            && self.description == other.description
+            && self.trigger_label == other.trigger_label
+            && self.storage_key == other.storage_key
+            && self.output == other.output
+            && std::ptr::fn_addr_eq(self.options, other.options)
+            && std::ptr::fn_addr_eq(self.generate, other.generate)
+    }
+}
