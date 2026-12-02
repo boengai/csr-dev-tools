@@ -15,6 +15,7 @@ tool-base64-codec = { path = "../tools/base64-codec" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-hash-generator = { path = "../tools/hash-generator" }
 tool-hmac-generator = { path = "../tools/hmac-generator" }
+tool-html-entity-converter = { path = "../tools/html-entity-converter" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-password-generator = { path = "../tools/password-generator" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }

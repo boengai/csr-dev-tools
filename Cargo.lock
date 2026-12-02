@@ -61,6 +61,7 @@ dependencies = [
  "tool-chmod-calculator",
  "tool-hash-generator",
  "tool-hmac-generator",
+ "tool-html-entity-converter",
  "tool-json-formatter",
  "tool-password-generator",
  "tool-px-to-rem",
@@ -3021,6 +3022,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-html-entity"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-json-tools"
 version = "0.0.0"
 dependencies = [
@@ -5211,6 +5220,15 @@ name = "tool-hmac-generator"
 version = "0.0.0"
 dependencies = [
  "logic-hmac",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-html-entity-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-html-entity",
  "registry",
  "ui",
 ]

@@ -20,6 +20,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'chmod-calculator': { grep: /Chmod Calculator/, testMatch: ['chmod-calculator.spec.ts', 'checkbox-focus.spec.ts'] },
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
+  'html-entity-converter': { grep: /HTML Entity Converter/, testMatch: ['html-entity-converter.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },

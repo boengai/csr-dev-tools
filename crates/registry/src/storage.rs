@@ -15,6 +15,12 @@ impl StorageKey {
     pub const BASE64_ENCODE_SOURCE: Self = Self("csr-dev-tools-base64-encode-source");
     /// Base64 Codec's source in Decode mode (a string).
     pub const BASE64_DECODE_SOURCE: Self = Self("csr-dev-tools-base64-decode-source");
+    /// HTML Entity Converter's open mode (`"encode"` or `"decode"`).
+    pub const HTML_ENTITY_MODE: Self = Self("csr-dev-tools-html-entity-mode");
+    /// HTML Entity Converter's source in Encode mode (a string).
+    pub const HTML_ENTITY_ENCODE_SOURCE: Self = Self("csr-dev-tools-html-entity-encode-source");
+    /// HTML Entity Converter's source in Decode mode (a string).
+    pub const HTML_ENTITY_DECODE_SOURCE: Self = Self("csr-dev-tools-html-entity-decode-source");
     pub fn as_str(self) -> &'static str {
         self.0
     }
@@ -43,10 +49,13 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 11] = [
+pub const STORAGE_KEYS: [StorageKey; 14] = [
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
+    StorageKey::HTML_ENTITY_MODE,
+    StorageKey::HTML_ENTITY_ENCODE_SOURCE,
+    StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::JSON_FORMATTER,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::TEXT_CASE_CONVERTER,

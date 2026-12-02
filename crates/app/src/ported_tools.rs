@@ -53,6 +53,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_hmac_generator::ENTRY.later() }
         }
     };
+    ("html-entity-converter") => {
+        rsx! {
+            LazyTool { entry: tool_html_entity_converter::ENTRY.later() }
+        }
+    };
     ("json-formatter") => {
         rsx! {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
@@ -101,6 +106,7 @@ ported_tools![
     "chmod-calculator",
     "hash-generator",
     "hmac-generator",
+    "html-entity-converter",
     "json-formatter",
     "password-generator",
     "px-to-rem",
