@@ -12,6 +12,8 @@ typst = "0.14.2"
 typst-pdf = "0.14.2"
 typst-svg = "0.14.2"
 typst-library = "0.14.2"
+# The memoization cache `compile` evicts; the version typst 0.14.2 resolves.
+comemo = "0.5.1"
 pulldown-cmark = { version = "0.13.4", default-features = false }
 
 [dev-dependencies]
