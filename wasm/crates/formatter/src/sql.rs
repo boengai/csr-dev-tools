@@ -95,7 +95,11 @@ fn tokenize(input: &str) -> Vec<Token> {
         // Line comment --
         if c == '-' && i + 1 < len && chars[i + 1] == '-' {
             let start = i;
-            while i < len && chars[i] != '\n' {
+            // Ends at a line feed (a CRLF's too); a bare CR stays in the comment, as in SQLite.
+            while i < len
+                && chars[i] != '\n'
+                && !(chars[i] == '\r' && chars.get(i + 1) == Some(&'\n'))
+            {
                 i += 1;
             }
             tokens.push(Token::LineComment(chars[start..i].iter().collect()));
@@ -109,9 +113,8 @@ fn tokenize(input: &str) -> Vec<Token> {
             while i + 1 < len && !(chars[i] == '*' && chars[i + 1] == '/') {
                 i += 1;
             }
-            if i + 1 < len {
-                i += 2;
-            }
+            // An unterminated comment runs to the end of the input.
+            i = if i + 1 < len { i + 2 } else { len };
             tokens.push(Token::BlockComment(chars[start..i].iter().collect()));
             continue;
         }
@@ -355,6 +358,9 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
     let mut after_clause = false;
     // Track if we're in a select-like clause (items separated by commas)
     let mut in_select = false;
+    // The last token was a `--` comment: the line break that ended it must stay, or the
+    // next token would end up inside the comment.
+    let mut after_line_comment = false;
 
     while i < tokens.len() {
         // Skip whitespace tokens (we control our own whitespace)
@@ -363,12 +369,16 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
             continue;
         }
 
+        let was_after_line_comment = std::mem::take(&mut after_line_comment);
+
         // Try to match a major clause at top level
         if paren_depth == 0 {
             if let Some((clause, kw_consumed)) = match_clause(&tokens, i) {
                 // AND/OR get newline + indent
                 if clause == "AND" || clause == "OR" {
-                    result.push('\n');
+                    if !result.ends_with('\n') {
+                        result.push('\n');
+                    }
                     result.push_str(&indent_str);
                     result.push_str(clause);
                     after_clause = true;
@@ -385,7 +395,7 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
                 }
 
                 // Major clause: newline before (unless first), then clause on its own line
-                if !is_first_clause {
+                if !is_first_clause && !result.ends_with('\n') {
                     result.push('\n');
                 }
                 is_first_clause = false;
@@ -412,13 +422,16 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
                     result.push('\n');
                     result.push_str(&indent_str);
                     after_clause = false;
-                } else {
-                    // If preceded by space-needing context, no extra space needed typically
+                } else if was_after_line_comment {
+                    result.push_str(&indent_str);
                 }
                 result.push('(');
                 i += 1;
             }
             Token::CloseParen => {
+                if was_after_line_comment {
+                    result.push_str(&indent_str);
+                }
                 paren_depth -= 1;
                 if paren_depth < 0 {
                     paren_depth = 0;
@@ -427,6 +440,9 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
                 i += 1;
             }
             Token::Comma => {
+                if was_after_line_comment {
+                    result.push_str(&indent_str);
+                }
                 result.push(',');
                 if paren_depth == 0 && in_select {
                     // After comma in SELECT list, put next item on new indented line
@@ -451,6 +467,8 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
                     result.push('\n');
                     result.push_str(&indent_str);
                     after_clause = false;
+                } else if was_after_line_comment {
+                    result.push_str(&indent_str);
                 } else if !result.is_empty() && !result.ends_with('\n') && !result.ends_with(' ') && !result.ends_with('(') {
                     // Add space between tokens, but not after opening paren or newline
                     let last_char = result.chars().last().unwrap_or(' ');
@@ -472,7 +490,13 @@ pub fn format(input: &str, _dialect: &str, indent: u32) -> String {
                     Token::Operator(op) => result.push_str(op),
                     Token::Dot => result.push('.'),
                     Token::Wildcard => result.push('*'),
-                    Token::LineComment(c) => result.push_str(c),
+                    Token::LineComment(c) => {
+                        result.push_str(c);
+                        result.push('\n');
+                        after_line_comment = true;
+                        i += 1;
+                        continue;
+                    }
                     Token::BlockComment(c) => result.push_str(c),
                     _ => {}
                 }
@@ -622,5 +646,56 @@ mod tests {
         println!("Result:\n{}", result);
         assert!(result.contains("AND"));
         assert!(result.contains("OR"));
+    }
+
+    // --- #322 items 3 and 8 ---
+
+    #[test]
+    fn line_comment_does_not_swallow_the_next_line() {
+        assert_eq!(
+            format("a = 1 -- note\nwhere_x = 2", "sql", 2),
+            "a = 1 -- note\n  where_x = 2"
+        );
+        assert_eq!(
+            format("select a -- c\nfrom t", "sql", 2),
+            "SELECT\n  a -- c\nFROM\n  t"
+        );
+        assert_eq!(
+            format("select a, -- c\nb from t", "sql", 2),
+            "SELECT\n  a,\n  -- c\n  b\nFROM\n  t"
+        );
+        assert_eq!(
+            format("select a from t where x = 1 -- c\nand y = 2", "sql", 2),
+            "SELECT\n  a\nFROM\n  t\nWHERE\n  x = 1 -- c\n  AND\n  y = 2"
+        );
+        assert_eq!(
+            format("select 1 -- c\r\n, 2", "sql", 2),
+            "SELECT\n  1 -- c\n  ,\n  2"
+        );
+        assert_eq!(format("select 1 -- last", "sql", 2), "SELECT\n  1 -- last");
+        assert_eq!(
+            format("select f(a -- c\n) from t", "sql", 2),
+            "SELECT\n  f(a -- c\n  )\nFROM\n  t"
+        );
+    }
+
+    #[test]
+    fn unterminated_block_comment_is_one_token() {
+        assert_eq!(format("select /*abc", "sql", 2), "SELECT\n  /*abc");
+        assert_eq!(format("select /*", "sql", 2), "SELECT\n  /*");
+        assert_eq!(format("select /* a */ 1", "sql", 2), "SELECT\n  /* a */ 1");
+    }
+
+    #[test]
+    fn line_comment_ends_at_a_line_feed_only() {
+        // SQLite keeps a bare CR inside the comment: `+ 2` is not code.
+        assert_eq!(
+            format("select 1 -- note\r+ 2", "sql", 2),
+            "SELECT\n  1 -- note\r+ 2"
+        );
+        assert_eq!(
+            format("select 1 -- note\r\n+ 2", "sql", 2),
+            "SELECT\n  1 -- note\n  + 2"
+        );
     }
 }
