@@ -1,5 +1,12 @@
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
+/// Block quotes, and lists, open at once past which the translator stops
+/// nesting them. Typst refuses a document nested past about 28 lists or 60
+/// quotes, and the wasm build overflows its stack well before 500, so a deeper
+/// document would otherwise fail, or take the page down. Real documents stay
+/// under a handful.
+const MAX_NESTING: usize = 16;
+
 /// Translate a Markdown string into Typst markup.
 ///
 /// Covers the v1 construct set from
@@ -35,9 +42,21 @@ pub fn md_to_typst(md: &str) -> String {
     let mut parents: Vec<Parent> = vec![];
     let mut in_table_header = false;
     let mut code_block: Option<CodeBlock> = None;
-    let mut in_image = false;
+    // Whether each open block quote added a Typst level, outermost first.
+    let mut quotes: Vec<bool> = vec![];
+    // Images are dropped with everything inside their alt text, which can
+    // hold marks, code, line breaks and further images.
+    let mut image_depth = 0usize;
 
     for event in parser {
+        if image_depth > 0 {
+            match event {
+                Event::Start(Tag::Image { .. }) => image_depth += 1,
+                Event::End(TagEnd::Image) => image_depth -= 1,
+                _ => {}
+            }
+            continue;
+        }
         match event {
             Event::Start(Tag::Heading { level, .. }) => {
                 out.open_block(true);
@@ -102,7 +121,7 @@ pub fn md_to_typst(md: &str) -> String {
                     Some(_) => ListKind::Ordered,
                     None => ListKind::Bullet,
                 };
-                out.open_list(kind);
+                out.open_list(kind, start);
             }
             Event::End(TagEnd::List(_)) => out.close_list(),
             Event::Start(Tag::Item) => {
@@ -129,16 +148,24 @@ pub fn md_to_typst(md: &str) -> String {
             Event::End(TagEnd::Link) => out.put("]"),
 
             Event::Start(Tag::BlockQuote(_)) => {
-                out.open_block(false);
-                out.put("#quote[");
-                out.end_line("\n");
+                // Past the cap a quote adds no level: its content stays in
+                // the quote around it.
+                let nested = quotes.len() < MAX_NESTING;
+                if nested {
+                    out.open_block(false);
+                    out.put("#quote[");
+                    out.end_line("\n");
+                }
+                quotes.push(nested);
                 parents.push(Parent::Quote);
             }
             Event::End(TagEnd::BlockQuote(_)) => {
                 parents.pop();
-                out.end_line("\n");
-                out.put("]");
-                out.end_line("\n\n");
+                if quotes.pop() == Some(true) {
+                    out.end_line("\n");
+                    out.put("]");
+                    out.end_line("\n\n");
+                }
             }
 
             Event::Rule => {
@@ -154,9 +181,7 @@ pub fn md_to_typst(md: &str) -> String {
             }
 
             Event::Text(s) => {
-                if in_image {
-                    // suppress alt text — images are dropped in v1
-                } else if let Some(block) = code_block.as_mut() {
+                if let Some(block) = code_block.as_mut() {
                     block.text.push_str(&s);
                 } else {
                     out.put(&escape_typst(&s));
@@ -165,8 +190,7 @@ pub fn md_to_typst(md: &str) -> String {
 
             // v1 explicit no-ops:
             Event::Html(_) | Event::InlineHtml(_) => {}
-            Event::Start(Tag::Image { .. }) => { in_image = true; }
-            Event::End(TagEnd::Image) => { in_image = false; }
+            Event::Start(Tag::Image { .. }) => image_depth = 1,
             Event::TaskListMarker(_) => {}
             Event::FootnoteReference(_) => {}
             Event::Start(Tag::FootnoteDefinition(_)) => {}
@@ -219,6 +243,14 @@ enum ListKind {
 
 struct List {
     kind: ListKind,
+    /// The number of the first item of an ordered list, until it is written.
+    /// Only that item carries one: Typst counts on from it, and a number on
+    /// every list's first item keeps two lists in a row (`1.` then `1)`),
+    /// which Typst would otherwise join, apart.
+    first_number: Option<u64>,
+    /// The list is nested past [`MAX_NESTING`]: its items add no marker and
+    /// no level, so their content stays in the item around it.
+    flat: bool,
     /// Markdown made this list loose, which pulldown-cmark shows by wrapping
     /// the inline content of every item in a paragraph. An item with no
     /// inline content (only a code block, say) shows nothing, so a list whose
@@ -260,7 +292,7 @@ impl Out {
     /// line.
     fn put(&mut self, s: &str) {
         if !self.lists.is_empty() && self.buf.ends_with('\n') {
-            self.buf.push_str(&"  ".repeat(self.lists.len()));
+            self.buf.push_str(&"  ".repeat(self.lists.len().min(MAX_NESTING)));
         }
         self.buf.push_str(s);
     }
@@ -283,13 +315,14 @@ impl Out {
         }
     }
 
-    fn open_list(&mut self, kind: ListKind) {
+    fn open_list(&mut self, kind: ListKind, start: Option<u64>) {
         // A nested list in a tight item follows the item text with no
         // paragraph end; it must start on a line of its own.
         if !self.lists.is_empty() && !self.buf.ends_with('\n') {
             self.buf.push('\n');
         }
-        self.lists.push(List { kind, loose: false, item_ends: vec![] });
+        let flat = self.lists.len() >= MAX_NESTING;
+        self.lists.push(List { kind, first_number: start, flat, loose: false, item_ends: vec![] });
     }
 
     fn close_list(&mut self) {
@@ -301,13 +334,22 @@ impl Out {
     }
 
     fn open_item(&mut self) {
+        // Past the cap Typst stops nesting, and an item adds only its
+        // content, so output stays linear in the input: `- - - …` on one
+        // line would otherwise write a marker per level.
+        if self.lists.last().is_some_and(|l| l.flat) {
+            return;
+        }
         let depth = self.lists.len();
-        let marker = match self.lists.last().map(|l| &l.kind) {
-            Some(ListKind::Ordered) => "+ ",
-            Some(ListKind::Bullet) | None => "- ",
+        let marker = match self.lists.last_mut() {
+            Some(List { kind: ListKind::Ordered, first_number, .. }) => match first_number.take() {
+                Some(n) => format!("{n}. "),
+                None => "+ ".to_string(),
+            },
+            _ => "- ".to_string(),
         };
         self.buf.push_str(&"  ".repeat(depth.saturating_sub(1)));
-        self.buf.push_str(marker);
+        self.buf.push_str(&marker);
         self.marker_end = Some(self.buf.len());
     }
 
@@ -382,7 +424,24 @@ fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
     ALLOWED_LINK_SCHEMES
         .iter()
         .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
-        .then(|| url.to_string())
+        .then(|| percent_encode_unsafe(url))
+}
+
+/// Percent-encode the characters a URL may not hold and an `href="…"` cannot
+/// carry as they are: `<`, `>`, `"`, spaces and control characters. Browsers
+/// encode them the same way when they follow the link, so the target does not
+/// change. `&` stays: it separates query parameters, and the preview SVG
+/// escapes it (see `compile::escape_svg_hrefs`).
+fn percent_encode_unsafe(url: &str) -> String {
+    let mut out = String::with_capacity(url.len());
+    for c in url.chars() {
+        if matches!(c, '<' | '>' | '"' | ' ') || c.is_ascii_control() {
+            out.push_str(&format!("%{:02X}", c as u8));
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Percent-encode every byte of an email address except URI unreserved
@@ -523,8 +582,9 @@ mod tests {
     #[test]
     fn numbered_list() {
         let out = md_to_typst("1. one\n2. two");
-        assert!(out.contains("+ one"));
-        assert!(out.contains("+ two"));
+        // The first item carries the list's number; Typst counts on from it.
+        assert!(out.contains("1. one"), "got: {out}");
+        assert!(out.contains("+ two"), "got: {out}");
     }
 
     #[test]
@@ -1215,5 +1275,128 @@ mod tests {
             })
             .collect();
         assert!(failed.is_empty(), "{} of {} shapes wrong:\n{}", failed.len(), cases.len(), failed.join("\n\n"));
+    }
+
+    // ---- Ordered-list numbers (#350) ----
+
+    fn has_run(runs: &[Run], text: &str) -> bool {
+        runs.iter().any(|r| r.text == text)
+    }
+
+    #[test]
+    fn ordered_list_starts_at_its_own_number() {
+        // `5. a` used to become `+ a`, which Typst numbers from 1.
+        let r = runs("5. alpha\n6. beta\n7. gamma");
+        for label in ["5.", "6.", "7."] {
+            assert!(has_run(&r, label), "no {label:?} in {:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
+        }
+        assert!(!has_run(&r, "1."), "a list starting at 5 has no 1.");
+        // The number the Markdown gives the later items does not matter:
+        // CommonMark counts on from the first.
+        let r = runs("3. alpha\n9. beta");
+        assert!(has_run(&r, "3.") && has_run(&r, "4."), "{:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
+        // Zero is a start too, and a closing paren is the same list kind.
+        assert!(has_run(&runs("0. alpha\n1. beta"), "0."));
+        assert!(has_run(&runs("8) alpha\n9) beta"), "8."));
+    }
+
+    #[test]
+    fn nested_ordered_list_starts_at_its_own_number() {
+        let r = runs("- alpha\n\n  7. beta\n  8. gamma\n\n- delta");
+        assert!(has_run(&r, "7.") && has_run(&r, "8."), "{:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
+        let r = runs("5. alpha\n   - beta\n   - gamma\n6. delta");
+        assert!(has_run(&r, "5.") && has_run(&r, "6."), "{:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
+        assert_shape(
+            "12. alpha\n    - beta\n13. gamma",
+            &[Shape::Inside("alpha", "beta"), Shape::Aligned("alpha", "gamma")],
+        );
+    }
+
+    #[test]
+    fn adjacent_ordered_lists_each_number_from_their_own_start() {
+        // `1.` then `1)` are two lists; Typst joins `+` items across the
+        // blank line, so the second used to carry on 2, 3.
+        let r = runs("1. alpha\n2. beta\n\n1) gamma\n2) delta");
+        let ones = r.iter().filter(|r| r.text == "1.").count();
+        let twos = r.iter().filter(|r| r.text == "2.").count();
+        assert_eq!((ones, twos), (2, 2), "{:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
+        assert!(!has_run(&r, "3.") && !has_run(&r, "4."));
+    }
+
+    // ---- Image alt text (#350) ----
+
+    #[test]
+    fn image_drops_its_alt_text_whole() {
+        for md in ["![*x*](u.png)", "![`x`](u.png)", "![a **b** c](u.png)", "![a\nb  \nc](u.png)", "![[l](https://e.com)](u.png)"] {
+            let out = md_to_typst(md);
+            assert_eq!(out.trim(), "", "{md:?} left {out:?}");
+        }
+        // Text after the image, inside and outside its alt text.
+        let out = md_to_typst("![a ![b](u.png) c](v.png) d");
+        assert_eq!(out.trim(), "d", "got {out:?}");
+        let out = md_to_typst("before ![*x*](u.png) after");
+        assert_eq!(out.trim(), "before  after", "got {out:?}");
+        compiles("![*x*](u.png)").unwrap();
+    }
+
+    // ---- Deep nesting (#350) ----
+    // Typst refuses a document nested past about 30 lists or 60 quotes
+    // ("maximum show rule depth exceeded"), and the wasm build overflows its
+    // stack well before 500. Past a cap the translator stops nesting.
+
+    #[test]
+    fn deeply_nested_quotes_compile() {
+        for n in [20, 100, 600] {
+            compiles(&format!("{}deep", "> ".repeat(n))).unwrap_or_else(|e| panic!("{n} quotes: {}", &e[..200.min(e.len())]));
+        }
+    }
+
+    #[test]
+    fn deeply_nested_lists_compile() {
+        for item in ["- ", "1. ", "* "] {
+            for n in [20, 100, 600] {
+                compiles(&format!("{}deep", item.repeat(n))).unwrap_or_else(|e| panic!("{n} x {item:?}: {}", &e[..200.min(e.len())]));
+            }
+        }
+    }
+
+    #[test]
+    fn deeply_nested_mixed_lists_and_quotes_compile() {
+        for n in [20, 100, 600] {
+            for unit in ["> - ", "- > ", "> 1. ", "1. > "] {
+                let md = format!("{}deep", unit.repeat(n));
+                compiles(&md).unwrap_or_else(|e| panic!("{n} x {unit:?}: {}", &e[..200.min(e.len())]));
+            }
+        }
+        // The same, one level per line, so every level has its own text.
+        let mut md = String::new();
+        for i in 0..80 {
+            md.push_str(&"  ".repeat(i));
+            md.push_str(if i % 2 == 0 { "- item\n" } else { "- > quote\n" });
+        }
+        compiles(&md).unwrap();
+    }
+
+    #[test]
+    fn nesting_within_the_cap_is_kept() {
+        let out = md_to_typst(&format!("{}deep", "> ".repeat(MAX_NESTING)));
+        assert_eq!(out.matches("#quote[").count(), MAX_NESTING, "got {out:?}");
+        // Every level still indents past the one before.
+        assert_shape(
+            "- alpha\n  - beta\n    - gamma\n      - delta\n- epsilon",
+            &[Shape::Inside("alpha", "beta"), Shape::Inside("beta", "gamma"), Shape::Inside("gamma", "delta")],
+        );
+    }
+
+    #[test]
+    fn markers_sharing_a_line_do_not_expand_quadratically() {
+        // Each marker opens a list one level down, and every level used to
+        // indent two spaces more: 100 KB became over 2.5 GB.
+        let md = format!("{}x", "- ".repeat(50_000));
+        let out = md_to_typst(&md);
+        assert!(out.len() < md.len(), "{} bytes in, {} bytes out", md.len(), out.len());
+        let md = format!("{}x", "> ".repeat(50_000));
+        let out = md_to_typst(&md);
+        assert!(out.len() < md.len(), "{} bytes in, {} bytes out", md.len(), out.len());
     }
 }

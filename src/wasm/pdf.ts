@@ -9,6 +9,11 @@ import { createWorkerBridge } from './worker-bridge'
 export const MAX_HTML_INPUT_BYTES = 256 * 1024
 export const MAX_MD_INPUT_BYTES = 256 * 1024
 
+const encoder = new TextEncoder()
+
+/** UTF-8 size of `input`: `String.length` counts UTF-16 units, not bytes. */
+const utf8ByteLength = (input: string): number => encoder.encode(input).byteLength
+
 const bridge = createWorkerBridge<PdfWorkerRequest>(
   () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
 )
@@ -17,8 +22,9 @@ export async function compileMarkdownToPdf(md: string): Promise<CompileResultDto
   if (md.trim().length === 0) {
     return { svgs: [], pdf: new Uint8Array(0) }
   }
-  if (md.length > MAX_MD_INPUT_BYTES) {
-    throw new Error(`Input too large (${md.length} bytes). Maximum is ${MAX_MD_INPUT_BYTES} bytes.`)
+  const mdBytes = utf8ByteLength(md)
+  if (mdBytes > MAX_MD_INPUT_BYTES) {
+    throw new Error(`Input too large (${mdBytes} bytes). Maximum is ${MAX_MD_INPUT_BYTES} bytes.`)
   }
 
   // Specs run without Web Workers; Vite constant-folds MODE so production
@@ -35,8 +41,9 @@ export async function compileHtmlToPdf(html: string): Promise<CompileResultDto> 
   if (html.trim().length === 0) {
     return { svgs: [], pdf: new Uint8Array(0) }
   }
-  if (html.length > MAX_HTML_INPUT_BYTES) {
-    throw new Error(`Input too large (${html.length} bytes). Maximum is ${MAX_HTML_INPUT_BYTES} bytes.`)
+  const htmlBytes = utf8ByteLength(html)
+  if (htmlBytes > MAX_HTML_INPUT_BYTES) {
+    throw new Error(`Input too large (${htmlBytes} bytes). Maximum is ${MAX_HTML_INPUT_BYTES} bytes.`)
   }
   const md = await htmlToMarkdown(html)
   return compileMarkdownToPdf(md)

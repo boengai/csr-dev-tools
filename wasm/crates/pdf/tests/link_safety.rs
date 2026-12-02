@@ -164,3 +164,33 @@ fn assert_no_event_handler_attrs(page: usize, lower_svg: &str) {
         );
     }
 }
+
+/// `typst-svg` writes a link target into `href="…"` escaping only the quote,
+/// so a `&` or `<` in it came out raw and the preview SVG was not well-formed
+/// XML (#350). The PDF keeps the target as written.
+#[test]
+fn link_targets_are_escaped_in_the_preview_svg() {
+    let md = "[a](http://x.com/?a=1&b=<2>) [b](http://y.com/?q=\"x\"&amp;z=1) [c](https://example.com/ok)";
+    let svgs = svg_pages(md);
+    let found = hrefs(&svgs);
+    assert!(!found.is_empty(), "the links should be in the SVG");
+    for href in &found {
+        assert!(!href.contains('<') && !href.contains('>'), "raw angle bracket in href {href:?}");
+        // Every `&` starts an entity, not a bare ampersand.
+        for (i, _) in href.match_indices('&') {
+            let rest = &href[i..];
+            assert!(
+                ["&amp;", "&quot;", "&lt;", "&gt;"].iter().any(|e| rest.starts_with(e)),
+                "bare `&` in href {href:?}"
+            );
+        }
+    }
+    // The Markdown decodes the entity in the second target, so it is a plain `&`.
+    assert!(found.contains(&"http://x.com/?a=1&amp;b=%3C2%3E".to_string()), "got {found:?}");
+    assert!(
+        found.contains(&"http://y.com/?q=%22x%22&amp;z=1".to_string()),
+        "got {found:?}"
+    );
+    assert!(found.contains(&"https://example.com/ok".to_string()));
+    assert_only_safe_hrefs(&svgs);
+}
