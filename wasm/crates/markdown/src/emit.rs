@@ -421,9 +421,12 @@ fn name_at(chars: &[char], at: usize, name: &str) -> bool {
 ///
 /// Only a `</` that `genuine` marks counts (see [`TagStarts`]): one inside a
 /// comment, a quoted or unquoted attribute value, or the text of a raw-text
-/// or text element is text to a browser, not the end of the element.
+/// or text element is text to a browser, not the end of the element. `genuine`
+/// also marks opening tags, so the `/` is checked here: `<xform>` is an opening
+/// tag whose name ends in `form`, not a `</form>`.
 fn find_closing_tag(chars: &[char], genuine: &[bool], from: usize, name: &str) -> Option<usize> {
-    (from..chars.len()).find(|&j| genuine[j] && name_at(chars, j + 2, name))
+    (from..chars.len())
+        .find(|&j| genuine[j] && chars.get(j + 1) == Some(&'/') && name_at(chars, j + 2, name))
 }
 
 /// Remove `<tag ...>...</tag>` blocks (case-insensitive, whole tag names only).
@@ -1805,6 +1808,52 @@ mod tests {
         );
     }
 
+    // Devin finding: `find_closing_tag` took any genuine tag start followed by
+    // the name two chars later as the closer, so `<xform>` (an opening tag
+    // that merely ends in the name) ended a stripped `<form>` and the rest of
+    // its content stayed. A closer is `<`, `/`, the exact name, then a space,
+    // `/` or `>`; an opener is `<`, the exact name, then the same.
+    #[test]
+    fn test_issue_328_lookalike_tags_do_not_end_or_start_stripped_elements() {
+        for name in super::STRIP_WITH_CONTENT {
+            let upper = name.to_uppercase();
+            let lookalikes = [
+                format!("<x{name}>"),
+                format!("<x{name} a=1>"),
+                format!("<x{name}/>"),
+                format!("</x{name}>"),
+                format!("<{name}-x>"),
+                format!("<{name}x>"),
+                format!("</{name}-x>"),
+                format!("</{name}x>"),
+                format!("<x:{name}>"),
+                format!("</x:{name}>"),
+                format!("<x{upper}>"),
+                format!("<{upper}-x>"),
+                format!("</{upper}x>"),
+            ];
+            for look in &lookalikes {
+                for (open, close) in [
+                    (format!("<{name}>"), format!("</{name}>")),
+                    (format!("<{upper}>"), format!("</{name} >")),
+                    (format!("<{name} id=1>"), format!("</{upper}/>")),
+                ] {
+                    let input = format!("a{open}{look}LEAK<b>LEAK</b>{look}LEAK{close}c<p>ok</p>");
+                    assert_eq!(super::sanitize_html(&input), "ac<p>ok</p>", "{input:?}");
+                    // A look-alike alone, outside any element, is not touched
+                    // and never starts a strip.
+                    let input = format!("a{look}keep<p>ok</p>");
+                    assert_eq!(super::sanitize_html(&input), input, "{input:?}");
+                }
+            }
+        }
+        // Through the whole Markdown pipeline.
+        let html =
+            markdown_to_html_via_blocks("<form><xform>LEAK</xform>LEAK<b>LEAK</b></form>after");
+        assert!(!html.contains("LEAK"), "{html}");
+        assert!(html.contains("after"), "{html}");
+    }
+
     // Devin finding: consecutive `=` at an attribute boundary was rescanned
     // and copied once per char (quadratic).
     #[test]
@@ -2295,6 +2344,34 @@ mod tests {
         assert!(html.contains("<strong>b</strong>"), "{html}");
         let html = markdown_to_html_via_blocks("<styles>\nA\n\n**b**");
         assert!(html.contains("<strong>b</strong>"), "{html}");
+    }
+
+    // Devin finding: a `<style>`/`<script>` nested in a `<div>` with a blank
+    // line inside it. The `<div>` is an HTML block of type 6, which ends at the
+    // blank line (CommonMark 4.6), and a type-1 start inside a type-6 block
+    // does not start a new block, so the element is split in two blocks, each
+    // sanitized alone. The stylesheet text after the blank line is then shown
+    // as text: that is CommonMark's reading, and it is inert. What must hold
+    // is that no `<style>`/`<script>` element survives either half.
+    #[test]
+    fn test_issue_328_nested_raw_text_split_by_blank_line_stays_inert() {
+        for name in ["style", "script"] {
+            let md = format!(
+                "<div>\n<{name}>\na {{ color: red; }}\n\nb {{ color: blue; }}\n</{name}>\n</div>\nafter"
+            );
+            let html = markdown_to_html_via_blocks(&md);
+            let lower = html.to_ascii_lowercase();
+            assert!(!lower.contains(&format!("<{name}")), "{name}: {html}");
+            assert!(!lower.contains(&format!("</{name}")), "{name}: {html}");
+            assert!(unsafe_reason(&html).is_none(), "{name}: {html}");
+            assert!(html.contains("after"), "{name}: {html}");
+        }
+        // Script text that is split off is inert text, not markup.
+        let html = markdown_to_html_via_blocks(
+            "<div>\n<script>\nlet a = 1;\n\nalert(1);\n</script>\n</div>",
+        );
+        assert!(unsafe_reason(&html).is_none(), "{html}");
+        assert!(!html.to_ascii_lowercase().contains("<script"), "{html}");
     }
 
     // Devin finding "Per-character allocations": a big block with nothing to
