@@ -49,6 +49,16 @@ for (let i = 0; i < 400; i += 1) {
   VALUES.push(text)
 }
 
+// Numbers of each box's base, up to past `u128::MAX` in every one of them, in either case.
+for (const radix of [2, 8, 10, 16]) {
+  const digits = '0123456789abcdef'.slice(0, radix)
+  for (let i = 0; i < 80; i += 1) {
+    let text = ''
+    for (let j = 0, length = 1 + next(radix === 2 ? 135 : radix === 8 ? 46 : radix === 10 ? 41 : 34); j < length; j += 1) text += pick(digits)
+    VALUES.push(radix === 16 && next(2) === 0 ? text.toUpperCase() : text)
+  }
+}
+
 const BASES = [2, 8, 10, 16]
 const OTHER_BASES = [0, 1, 3, 7, 9, 11, 12, 20, 32, 35, 36, 37, 100, 4294967295]
 const attempt = (run) => {

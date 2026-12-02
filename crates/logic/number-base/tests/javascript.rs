@@ -116,8 +116,8 @@ fn every_box_typed_in_leaves_the_boxes_main_leaves() {
             let shown = Field::ALL.map(|field| fields.value(field).to_owned());
             assert_eq!(
                 shown, step.boxes,
-                "boxes after step {turn}: {:?}",
-                step.value
+                "boxes after step {turn} (box {}): {:?}",
+                step.index, step.value
             );
             assert_eq!(
                 fields.error(),
