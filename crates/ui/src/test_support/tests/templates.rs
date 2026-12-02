@@ -43,8 +43,9 @@ fn walk(node: &TemplateNode, found: &mut Templates) {
 }
 
 impl WriteMutations for Templates {
-    fn load_template(&mut self, template: Template, _: usize, _: ElementId) {
-        for root in template.roots {
+    /// Only the root loaded: a template with several roots is cloned one at a time.
+    fn load_template(&mut self, template: Template, index: usize, _: ElementId) {
+        if let Some(root) = template.roots.get(index) {
             walk(root, self);
         }
     }
