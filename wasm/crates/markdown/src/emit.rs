@@ -294,10 +294,55 @@ fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
 /// HTML tag and attribute names are ASCII-case-insensitive, so ASCII-only
 /// folding is also what a browser does.
 fn sanitize_html(html: &str) -> String {
+    sanitize_with_limit(html, MAX_SANITIZE_PASSES)
+}
+
+/// How many times [`sanitize_html`] re-runs its passes before giving up.
+const MAX_SANITIZE_PASSES: usize = 8;
+
+/// Run [`sanitize_pass`] until its output stops changing.
+///
+/// Removing something can join the text around it into new markup (a literal
+/// `<` before a deleted `<!x>` and the letters `iframe`, a stripped element
+/// between `<` and `script`), and that new markup was not there when the
+/// forbidden elements were stripped. Sanitizing is only done when one more
+/// pass changes nothing: then the output is, by construction, what the passes
+/// accept. Each pass is linear, so the loop is bounded by `max_passes`; if the
+/// text is still changing after that, it is not trusted and every `<` is
+/// escaped, which makes whatever is left inert text.
+fn sanitize_with_limit(html: &str, max_passes: usize) -> String {
+    let mut current = html.to_string();
+    for _ in 0..max_passes {
+        let next = sanitize_pass(&current);
+        if next == current {
+            return current;
+        }
+        current = next;
+    }
+    current.replace('<', "&lt;")
+}
+
+/// One round of stripping forbidden elements, event handlers and URI schemes.
+fn sanitize_pass(html: &str) -> String {
     let mut result = html.to_string();
 
-    // Strip tags with content: script, iframe, object, form, svg
-    let strip_with_content = ["script", "iframe", "object", "form", "svg"];
+    // Strip tags with content: script, iframe, object, form, svg, and the
+    // raw-text elements (style, xmp, noembed, noframes, noscript, plaintext).
+    // Browsers do not decode entities in those, so their `<` cannot be
+    // escaped safely; they go whole, like the others.
+    let strip_with_content = [
+        "script",
+        "iframe",
+        "object",
+        "form",
+        "svg",
+        "style",
+        "xmp",
+        "noembed",
+        "noframes",
+        "noscript",
+        "plaintext",
+    ];
     for tag in &strip_with_content {
         // Case-insensitive removal of <tag ...>...</tag> including self-closing variants
         let re_open_close = build_strip_regex_with_content(tag);
@@ -335,6 +380,9 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
         let chars: Vec<char> = input.chars().collect();
         let lower_chars: Vec<char> = lower.chars().collect();
         let len = chars.len();
+        // Once a search finds no closer, none exists after any later opener
+        // either; remember that instead of scanning to the end again each time.
+        let mut no_closer_left = false;
 
         while i < len {
             // Check for opening tag
@@ -349,9 +397,15 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
                         || is_html_space(lower_chars[next_idx])
                     {
                         // Find closing tag
-                        if let Some(close_start) =
+                        let found = if no_closer_left {
+                            None
+                        } else {
                             find_pattern_ci(&lower_chars, next_idx, &close_pattern)
-                        {
+                        };
+                        if found.is_none() {
+                            no_closer_left = true;
+                        }
+                        if let Some(close_start) = found {
                             // Skip the rest of the closing tag
                             i = tag_end(&chars, close_start + close_pattern.len());
                             continue;
@@ -570,20 +624,12 @@ fn tag_end(chars: &[char], i: usize) -> usize {
     scan_tag(chars, i).1
 }
 
-/// Elements whose content the HTML tokenizer reads as text, not markup,
-/// until the matching close tag (RCDATA, RAWTEXT, script data, plaintext).
-const TEXT_ELEMENTS: [&str; 10] = [
-    "iframe",
-    "noembed",
-    "noframes",
-    "noscript",
-    "plaintext",
-    "script",
-    "style",
-    "textarea",
-    "title",
-    "xmp",
-];
+/// Elements whose content is text with character references decoded
+/// (RCDATA). Their content is escaped, not removed: writing `<` as `&lt;`
+/// shows the same text there. The raw-text elements (style, xmp, noembed,
+/// noframes, noscript, plaintext) do not decode references, so they are
+/// stripped with their content instead (see [`sanitize_pass`]).
+const TEXT_ELEMENTS: [&str; 2] = ["textarea", "title"];
 
 /// Does `chars[at..]` start with `pattern` (lower-case ASCII), ignoring ASCII case?
 fn starts_with_ci(chars: &[char], at: usize, pattern: &str) -> bool {
@@ -640,11 +686,13 @@ fn comment_end(chars: &[char], i: usize) -> Option<usize> {
 ///   tags (`<!DOCTYPE>`, `<![CDATA[`, `<?...?>`, `</ ...>`) are deleted up to
 ///   their first `>`. They are never kept, so their end cannot differ between
 ///   us and a browser (CDATA, for one, ends at `]]>` only inside `<math>`).
-/// * The content of `<style>`, `<textarea>`, `<title>` and the other text
-///   elements is text to an HTML parser but live markup inside `<math>`, which
-///   is decided by tree-building state we do not have. Its `<` is written as
-///   `&lt;` up to the close tag, so it is inert either way (and a literal
-///   `<img src="data:...">` typed into a `<textarea>` shows as typed).
+/// * The content of `<textarea>` and `<title>` is text to an HTML parser but
+///   live markup inside `<math>`, which is decided by tree-building state we
+///   do not have. Its `<` is written as `&lt;` up to the close tag, so it is
+///   inert either way (and a literal `<img src="data:...">` typed into a
+///   `<textarea>` shows as typed: those elements decode references). The
+///   raw-text elements (`<style>`, `<xmp>`, ...) do not, so [`sanitize_pass`]
+///   removes them with their content before this runs.
 ///
 /// Everything is copied from the original chars, never re-derived from a
 /// case-mapped copy (issue #328).
@@ -674,7 +722,13 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
                 }
             } else if matches!(next, '!' | '?' | '/') {
                 // Doctype, CDATA, processing instruction, bogus comment,
-                // `</ x>`: deleted through the first `>`.
+                // `</ x>`: deleted through the first `>`. A literal `<` just
+                // before it would be joined to what follows into a new tag,
+                // so it is written as text instead.
+                if result.ends_with('<') {
+                    result.pop();
+                    result.push_str("&lt;");
+                }
                 i += 2;
                 while i < len && chars[i] != '>' {
                     i += 1;
@@ -1299,23 +1353,23 @@ mod tests {
         assert_eq!(super::sanitize_html("a</b title=\"x"), "a");
     }
 
-    // The content of text elements is read as markup by `<math>`, so its `<`
-    // is escaped: a quote opened inside it cannot hide a tag after it, in
-    // either reading.
+    // Raw-text elements are removed with their content, so a quote or `<!--`
+    // opened inside one cannot hide a tag after it; RCDATA elements keep their
+    // text with `<` escaped (read as markup by `<math>`, inert either way).
     #[test]
     fn test_issue_328_text_elements_cannot_hide_a_following_tag() {
         let cases = [
             (
                 "<style><a title=\"</style><img src=x onerror=alert(1)> \"></style>",
-                "<style>&lt;a title=\"</style><img src=x > \"></style>",
+                "<img src=x > \"></style>",
             ),
             (
                 "<math><style><a t=\" </style> \" onerror=alert(1)>",
-                "<math><style>&lt;a t=\" </style> \" onerror=alert(1)>",
+                "<math> \" onerror=alert(1)>",
             ),
             (
                 "<style><!--</style><img src=x onerror=alert(1)>-->",
-                "<style>&lt;!--</style><img src=x >-->",
+                "<img src=x >-->",
             ),
             (
                 "<TEXTAREA><img src = \"data:x\"></TeXtArEa >",
@@ -1325,7 +1379,9 @@ mod tests {
                 "<title></titlex><b onclick=x></title/><b onclick=x>",
                 "<title>&lt;/titlex>&lt;b onclick=x></title/><b >",
             ),
-            ("<xmp><i onclick=x>", "<xmp>&lt;i onclick=x>"),
+            ("<xmp><i onclick=x></xmp>", ""),
+            // No closer: only the open tag goes, the rest is ordinary markup.
+            ("<xmp><i onclick=x>", "<i >"),
         ];
         for (input, want) in cases {
             assert_eq!(super::sanitize_html(input), want, "{input:?}");
@@ -1334,6 +1390,214 @@ mod tests {
         assert_eq!(
             super::sanitize_html("<textarea><img src = \"data:x\"></textarea>"),
             "<textarea>&lt;img src = \"data:x\"></textarea>"
+        );
+    }
+
+    const FORBIDDEN_ELEMENTS: [&str; 14] = [
+        "script",
+        "iframe",
+        "object",
+        "form",
+        "svg",
+        "style",
+        "xmp",
+        "noembed",
+        "noframes",
+        "noscript",
+        "plaintext",
+        "embed",
+        "base",
+        "meta",
+    ];
+
+    /// Why `out` is not safe to hand to a browser, if it is not: a forbidden
+    /// element opener, or an event handler / dangerous scheme inside a tag.
+    fn unsafe_reason(out: &str) -> Option<String> {
+        let lower = out.to_ascii_lowercase();
+        let bytes = lower.as_bytes();
+        for (at, _) in lower.match_indices('<') {
+            let rest = &lower[at + 1..];
+            for name in FORBIDDEN_ELEMENTS {
+                if let Some(after) = rest.strip_prefix(name) {
+                    let delim = after.bytes().next();
+                    if delim.is_none_or(|b| b == b'>' || b == b'/' || b.is_ascii_whitespace()) {
+                        return Some(format!("forbidden element <{name}"));
+                    }
+                }
+            }
+            if bytes.get(at + 1).is_some_and(|b| b.is_ascii_alphabetic()) {
+                let tag = rest.split('>').next().unwrap_or(rest);
+                for bad in ["onerror", "onload", "onclick", "javascript:", "data:"] {
+                    if tag.contains(bad) {
+                        return Some(format!("tag carries {bad}"));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    // Devin finding (security, fail-open): removing a declaration (or a
+    // forbidden element) can join the text around it into a new tag, e.g.
+    // `<<!x>iframe ...>`. Whatever a pass removes, nothing forbidden may be
+    // left once sanitizing is done.
+    #[test]
+    fn test_issue_328_removals_never_form_a_forbidden_tag() {
+        let constructs = [
+            "<!x>",
+            "<!>",
+            "<!DOCTYPE html>",
+            "<![CDATA[x]]>",
+            "<?x>",
+            "<?x?>",
+            "</ x>",
+            "</>",
+            "<!x \">",
+            "<!-- unclosed",
+            "<script>q</script>",
+            "<svg>q</svg>",
+            "<form>q</form>",
+            "<style>q</style>",
+            "<xmp>q</xmp>",
+            "<noscript>q</noscript>",
+            "<embed>",
+            "<meta>",
+            "<base>",
+            "<iframe>q</iframe>",
+            "<object>q</object>",
+            "<plaintext>q</plaintext>",
+        ];
+        let mut inputs: Vec<String> = Vec::new();
+        for name in FORBIDDEN_ELEMENTS {
+            let tail = format!(" src=\"javascript:alert(1)\" onerror=alert(1)>x</{name}>");
+            for c in constructs {
+                inputs.push(format!("<{c}{name}{tail}"));
+                inputs.push(format!("<{c}{c}{name}{tail}"));
+                inputs.push(format!("<<{c}{name}{tail}"));
+                inputs.push(format!("<<<{c}{c}{name}{tail}"));
+                inputs.push(format!("<<{c}<{c}{name}{tail}"));
+                let (a, b) = name.split_at(name.len() / 2);
+                inputs.push(format!("<{a}{c}{b}{tail}"));
+                inputs.push(format!("<{c}<{a}{c}{b}{tail}"));
+                inputs.push(format!("</{c}{name}{tail}"));
+            }
+        }
+        // The literal shapes from the review.
+        for s in [
+            "<<!x>iframe src=\"javascript:alert(1)\" onerror=alert(1)>",
+            "<ifr<!x>ame onerror=alert(1)>",
+            "<<!x>script>alert(1)</script>",
+            "<<?x>iframe onerror=alert(1)>",
+            "<<<!x>!x>iframe onerror=alert(1)>",
+            "<</ x>iframe onerror=alert(1)>",
+            "<<script>q</script>iframe onerror=alert(1)>",
+            "<<svg>q</svg>iframe onerror=alert(1)>",
+        ] {
+            inputs.push(s.to_string());
+        }
+        let mut failures = Vec::new();
+        for input in &inputs {
+            let direct = super::sanitize_html(input);
+            let piped = markdown_to_html_via_blocks(&format!("<div>{input}</div>"));
+            for (stage, out) in [("sanitize", direct.clone()), ("pipeline", piped)] {
+                if let Some(why) = unsafe_reason(&out) {
+                    failures.push(format!("{stage}: {why}: {input:?} -> {out:?}"));
+                }
+            }
+            // Settled: sanitizing its own output changes nothing.
+            if super::sanitize_html(&direct) != direct {
+                failures.push(format!("not a fixed point: {input:?} -> {direct:?}"));
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} failures of {} inputs, first 5:\n{}",
+            failures.len(),
+            inputs.len(),
+            failures
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+
+    // Input that keeps changing under repeated sanitizing is made inert, not
+    // returned half-processed: with a budget of one pass the nested element
+    // below is still revealing a new tag, so every `<` is escaped.
+    #[test]
+    fn test_issue_328_unsettled_output_is_escaped() {
+        let input = "<<svg>q</svg>iframe src=x onerror=alert(1)>";
+        let out = super::sanitize_with_limit(input, 1);
+        assert!(!out.contains('<'), "{out:?}");
+        // With the real budget it settles and the element is gone.
+        let out = super::sanitize_html(input);
+        assert!(unsafe_reason(&out).is_none(), "{out:?}");
+        // Deep nesting terminates and stays safe.
+        let mut deep = String::from("<iframe onerror=alert(1)>");
+        for _ in 0..200 {
+            deep = format!("<<!x>{deep}");
+        }
+        let out = super::sanitize_html(&deep);
+        assert!(unsafe_reason(&out).is_none(), "{out:?}");
+        // Benign input settles on the first pass: nothing is escaped.
+        let benign = "<p class=\"a\">1 &lt; 2 <b>x</b><!-- c --></p>";
+        assert_eq!(super::sanitize_html(benign), benign);
+    }
+
+    // Devin finding: with no closer anywhere, every opener searched to the
+    // end of the text (quadratic).
+    #[test]
+    fn test_issue_328_missing_closers_are_linear() {
+        let n = 50_000;
+        let mut inputs = Vec::new();
+        for name in ["script", "form", "style"] {
+            for sep in [" ", "\x0c", "\r"] {
+                inputs.push(format!("<{name}{sep}>").repeat(n));
+            }
+            inputs.push(format!("<{name} x=\"y\">").repeat(n));
+            inputs.push(format!("<{name}>").repeat(n));
+        }
+        let start = std::time::Instant::now();
+        for input in &inputs {
+            let out = super::sanitize_html(input);
+            assert!(unsafe_reason(&out).is_none());
+        }
+        let took = start.elapsed();
+        assert!(took.as_secs() < 20, "took {took:?}");
+    }
+
+    // Devin finding: browsers do not decode entities in raw-text elements,
+    // so escaping their `<` corrupts CSS and displayed text. These elements
+    // are dropped whole instead; the RCDATA ones (textarea, title) decode
+    // entities, so escaping stays invisible there.
+    #[test]
+    fn test_issue_328_raw_text_elements_are_removed_with_content() {
+        for name in [
+            "style",
+            "xmp",
+            "noembed",
+            "noframes",
+            "noscript",
+            "plaintext",
+        ] {
+            for (input, want) in [
+                (format!("a<{name}>x < y</{name}>b"), "ab"),
+                (format!("a<{}>x < y</{}>b", name.to_uppercase(), name), "ab"),
+                (format!("a<{name} id=1>q</{name} >b"), "ab"),
+                (format!("a<{name}/>b"), "ab"),
+            ] {
+                assert_eq!(super::sanitize_html(&input), want, "{input:?}");
+            }
+        }
+        // `<` in CSS is gone with the element, not turned into `&lt;`.
+        let out = super::sanitize_html("<p>x</p><style>a[b=\"<\"]{c:d}</style><p>y</p>");
+        assert_eq!(out, "<p>x</p><p>y</p>");
+        // RCDATA elements stay, with their `<` escaped (decoded on display).
+        assert_eq!(
+            super::sanitize_html("<textarea>1 < 2</textarea><title>a<b</title>"),
+            "<textarea>1 &lt; 2</textarea><title>a&lt;b</title>"
         );
     }
 
