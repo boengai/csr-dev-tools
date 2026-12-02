@@ -82,7 +82,9 @@ fn myers_diff_ops<T: PartialEq>(old: &[T], new: &[T]) -> Vec<(char, usize)> {
         while k <= d_val {
             let idx = (k + offset as isize) as usize;
             let mut x = if k == -d_val
-                || (k != d_val && v[(k - 1 + offset as isize) as usize] < v[(k + 1 + offset as isize) as usize])
+                || (k != d_val
+                    && v[(k - 1 + offset as isize) as usize]
+                        < v[(k + 1 + offset as isize) as usize])
             {
                 v[(k + 1 + offset as isize) as usize]
             } else {
@@ -128,7 +130,9 @@ fn myers_diff_ops<T: PartialEq>(old: &[T], new: &[T]) -> Vec<(char, usize)> {
         let d_val = d as isize;
 
         let prev_k = if k == -d_val
-            || (k != d_val && v_prev[(k - 1 + offset as isize) as usize] < v_prev[(k + 1 + offset as isize) as usize])
+            || (k != d_val
+                && v_prev[(k - 1 + offset as isize) as usize]
+                    < v_prev[(k + 1 + offset as isize) as usize])
         {
             k + 1
         } else {
@@ -292,6 +296,20 @@ pub fn diff_words_fn(old_text: &str, new_text: &str) -> Vec<DiffChange> {
     changes
 }
 
+/// Format one side of a unified-diff hunk header the way GNU diff/patch do.
+///
+/// `start` is the 1-based first line of the range. A range of one line omits
+/// its count (`3`); an empty range names the line *before* the change
+/// (`2,0`, or `0,0` at the top of the file), which is where `patch` expects
+/// it; anything else is `start,count`.
+fn format_range(start: usize, count: usize) -> String {
+    match count {
+        0 => format!("{},0", start.saturating_sub(1)),
+        1 => start.to_string(),
+        _ => format!("{start},{count}"),
+    }
+}
+
 /// Create a unified diff string with context lines.
 pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> String {
     let old_lines = split_lines(old_text);
@@ -425,10 +443,8 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
                     }
                     if !found_new_start {
                         // For a delete at the start, new_start should be set to the current new position
-                        new_start = if let Some(prev_idx) = line_ops[..*start]
-                            .iter()
-                            .rev()
-                            .find_map(|o| o.new_idx)
+                        new_start = if let Some(prev_idx) =
+                            line_ops[..*start].iter().rev().find_map(|o| o.new_idx)
                         {
                             prev_idx + 2
                         } else {
@@ -446,10 +462,8 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
                         }
                     }
                     if !found_old_start {
-                        old_start = if let Some(prev_idx) = line_ops[..*start]
-                            .iter()
-                            .rev()
-                            .find_map(|o| o.old_idx)
+                        old_start = if let Some(prev_idx) =
+                            line_ops[..*start].iter().rev().find_map(|o| o.old_idx)
                         {
                             prev_idx + 2
                         } else {
@@ -472,8 +486,9 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
 
         let _ = write!(
             output,
-            "@@ -{},{} +{},{} @@\n",
-            old_start, old_count, new_start, new_count
+            "@@ -{} +{} @@\n",
+            format_range(old_start, old_count),
+            format_range(new_start, new_count)
         );
 
         for op in &line_ops[*start..*end] {
@@ -700,5 +715,203 @@ mod tests {
     fn test_unified_diff_both_empty() {
         let result = create_unified_diff("", "", 3);
         assert!(!result.contains("@@"));
+    }
+
+    // ---- unified-diff hunk-header convention (#318) ----
+    //
+    // Expected headers below are GNU diffutils 3.10 `diff -U0` output for the
+    // same inputs. For a range of count 0 the start is the line *before* the
+    // change (0 at the top of the file); a count of 1 is omitted.
+
+    fn hunk_headers(unified: &str) -> Vec<&str> {
+        unified.lines().filter(|l| l.starts_with("@@")).collect()
+    }
+
+    #[test]
+    fn unified_diff_zero_count_ranges_follow_gnu_convention() {
+        const OLD: &str = "a\nb\nc\nd\ne\n";
+        let cases: &[(&str, &str, &str)] = &[
+            (
+                "insert in the middle",
+                "a\nb\nX\nc\nd\ne\n",
+                "@@ -2,0 +3 @@",
+            ),
+            ("delete in the middle", "a\nc\nd\ne\n", "@@ -2 +1,0 @@"),
+            ("insert at the top", "X\na\nb\nc\nd\ne\n", "@@ -0,0 +1 @@"),
+            ("delete at the top", "b\nc\nd\ne\n", "@@ -1 +0,0 @@"),
+            ("insert at the end", "a\nb\nc\nd\ne\nX\n", "@@ -5,0 +6 @@"),
+            ("delete at the end", "a\nb\nc\nd\n", "@@ -5 +4,0 @@"),
+            (
+                "replace one line with two",
+                "a\nb\nc\nX\nY\ne\n",
+                "@@ -4 +4,2 @@",
+            ),
+            ("delete everything", "", "@@ -1,5 +0,0 @@"),
+        ];
+        for (name, new, expected) in cases {
+            let out = create_unified_diff(OLD, new, 0);
+            assert_eq!(hunk_headers(&out), vec![*expected], "{name}\n{out}");
+        }
+        let out = create_unified_diff("", OLD, 0);
+        assert_eq!(
+            hunk_headers(&out),
+            vec!["@@ -0,0 +1,5 @@"],
+            "insert into empty\n{out}"
+        );
+    }
+
+    #[test]
+    fn unified_diff_omits_a_count_of_one_with_context() {
+        // diff -U1 old new: one changed line with one line of context each side.
+        let out = create_unified_diff("a\nb\nc\n", "a\nX\nc\n", 1);
+        assert_eq!(hunk_headers(&out), vec!["@@ -1,3 +1,3 @@"]);
+        let out = create_unified_diff("a\nb\n", "a\nX\n", 0);
+        assert_eq!(hunk_headers(&out), vec!["@@ -2 +2 @@"]);
+    }
+
+    /// A fresh scratch directory for the system-`patch` round trip.
+    ///
+    /// The name is unpredictable (pid, clock, counter) and `create_dir` fails
+    /// if it already exists, so a directory another local user pre-created
+    /// (say, full of symlinks) is never reused; files inside are made with
+    /// `create_new`. Removed on drop.
+    struct PatchSandbox {
+        dir: std::path::PathBuf,
+        next: usize,
+    }
+
+    impl PatchSandbox {
+        /// `None` only when `patch` is not installed (`ErrorKind::NotFound`);
+        /// any other failure to start it panics, and every apply asserts
+        /// success, so a broken `patch` can't make the test pass vacuously.
+        fn new() -> Option<Self> {
+            use std::io::ErrorKind;
+            use std::process::{Command, Stdio};
+            match Command::new("patch")
+                .arg("--version")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+            {
+                Err(e) if e.kind() == ErrorKind::NotFound => return None,
+                Err(e) => panic!("`patch` exists but could not be started: {e}"),
+                // Only whether it starts matters: BusyBox's `patch` rejects
+                // `--version`. A broken `patch` still fails every apply below.
+                Ok(_) => {}
+            }
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos());
+            for attempt in 0..100u32 {
+                let dir = std::env::temp_dir().join(format!(
+                    "csr-diff-318-{}-{nanos}-{attempt}",
+                    std::process::id()
+                ));
+                match std::fs::create_dir(&dir) {
+                    Ok(()) => return Some(Self { dir, next: 0 }),
+                    Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("could not create scratch dir {dir:?}: {e}"),
+                }
+            }
+            panic!("could not create a fresh scratch dir");
+        }
+
+        fn write_new(path: &std::path::Path, contents: &str) {
+            use std::io::Write;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)
+                .unwrap();
+            f.write_all(contents.as_bytes()).unwrap();
+        }
+
+        /// Applies `unified` to `old` with the system `patch` and returns the
+        /// patched text. A non-zero exit fails the test.
+        fn apply(&mut self, old: &str, unified: &str) -> String {
+            use std::process::Command;
+            self.next += 1;
+            let n = self.next;
+            let (old_f, patch_f, out_f) = (
+                self.dir.join(format!("old{n}")),
+                self.dir.join(format!("p{n}")),
+                self.dir.join(format!("out{n}")),
+            );
+            Self::write_new(&old_f, old);
+            Self::write_new(&patch_f, unified);
+            let st = Command::new("patch")
+                .arg("-s")
+                .arg("-o")
+                .arg(&out_f)
+                .arg(&old_f)
+                .arg(&patch_f)
+                .status()
+                .unwrap_or_else(|e| panic!("could not run `patch`: {e}"));
+            assert!(st.success(), "patch rejected the diff ({st}):\n{unified}");
+            std::fs::read_to_string(&out_f).unwrap()
+        }
+    }
+
+    impl Drop for PatchSandbox {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    #[test]
+    fn unified_diff_round_trips_through_system_patch() {
+        let Some(mut sandbox) = PatchSandbox::new() else {
+            return; // no `patch` on this machine
+        };
+
+        // Every ordered pair of distinct documents of up to two lines over
+        // {a, b}: covers each empty<->non-empty and top/bottom insert/delete
+        // shape on small inputs.
+        let mut docs: Vec<String> = vec![String::new()];
+        for len in 1..=2usize {
+            for n in 0..(1usize << len) {
+                docs.push(
+                    (0..len)
+                        .map(|i| if n >> i & 1 == 0 { "a\n" } else { "b\n" })
+                        .collect(),
+                );
+            }
+        }
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for old in &docs {
+            for new in &docs {
+                if old != new {
+                    pairs.push((old.clone(), new.clone()));
+                }
+            }
+        }
+
+        // The zero-count shapes on a five-line document: insert/delete at the
+        // top, middle and end, a 1->2 replacement, and emptying/filling.
+        const OLD: &str = "a\nb\nc\nd\ne\n";
+        for new in [
+            "X\na\nb\nc\nd\ne\n",
+            "a\nb\nX\nc\nd\ne\n",
+            "a\nb\nc\nd\ne\nX\n",
+            "b\nc\nd\ne\n",
+            "a\nb\nd\ne\n",
+            "a\nb\nc\nd\n",
+            "a\nb\nc\nX\nY\ne\n",
+            "",
+        ] {
+            pairs.push((OLD.to_string(), new.to_string()));
+        }
+        pairs.push((String::new(), OLD.to_string()));
+
+        for (old, new) in &pairs {
+            for ctx in [0u32, 3] {
+                let unified = create_unified_diff(old, new, ctx);
+                let applied = sandbox.apply(old, &unified);
+                assert_eq!(
+                    &applied, new,
+                    "ctx {ctx}\nold {old:?}\nnew {new:?}\n{unified}"
+                );
+            }
+        }
     }
 }
