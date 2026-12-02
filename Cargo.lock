@@ -70,6 +70,7 @@ dependencies = [
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
  "tool-json-formatter",
+ "tool-json-to-csv-converter",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -5425,6 +5426,18 @@ version = "0.0.0"
 dependencies = [
  "logic-json-tools",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-json-to-csv-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-csv",
+ "logic-json-tools",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
