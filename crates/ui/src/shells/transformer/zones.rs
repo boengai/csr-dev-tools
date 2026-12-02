@@ -79,7 +79,22 @@ pub struct Zones {
 
 impl PartialEq for Zones {
     fn eq(&self, other: &Self) -> bool {
-        std::ptr::fn_addr_eq(self.now, other.now)
+        let words = |zones: &Self| {
+            [
+                zones.source_label,
+                zones.source_placeholder,
+                zones.targets_label,
+                zones.add_label,
+                zones.add_name,
+                zones.add_search_label,
+                zones.add_search_placeholder,
+                zones.empty,
+                zones.result_label,
+                zones.now_label,
+            ]
+        };
+        words(self) == words(other)
+            && std::ptr::fn_addr_eq(self.now, other.now)
             && self.matches == other.matches
             && self.favorites == other.favorites
             && std::ptr::fn_addr_eq(self.list, other.list)
