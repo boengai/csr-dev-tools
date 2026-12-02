@@ -33,10 +33,11 @@ pub(super) fn local_zone() -> String {
     platform::intl::local_time_zone().unwrap_or_else(|_| "UTC".to_owned())
 }
 
-/// What Now writes into the source: the current time, as the page's zone reads
-/// it. There is none where there is no clock, and the source stays as it is.
-pub(super) fn now() -> Option<String> {
-    let clock = platform::date::local_time(platform::date::now().ok()?).ok()??;
+/// What Now writes into the source: the current time as `zone`, the source zone
+/// the source is read in, reads it. There is none where there is no clock or
+/// the zone is not one the browser knows, and the source stays as it is.
+pub(super) fn now(zone: &str) -> Option<String> {
+    let clock = platform::intl::zone_time(zone, platform::date::now().ok()?).ok()??;
     Some(format_now(Local {
         year: clock.year,
         month: clock.month,

@@ -16,7 +16,7 @@ use registry::{StorageKey, ToolKey};
 use ui::components::field_list::Field;
 use ui::components::search_picker::Matches;
 use ui::entry::{ToolEntry, ToolView, Transformer};
-use ui::shells::transformer::{Chosen, SourceButton, TransformerZonesShellProps, Zone, Zones};
+use ui::shells::transformer::{Chosen, TransformerZonesShellProps, Zone, Zones};
 use ui::text::trim_js;
 
 use self::browser::Browser;
@@ -48,10 +48,8 @@ fn TimezoneConverterEntry((): ()) -> ToolView<Transformer> {
                 add_search_placeholder: "Search to add timezone...",
                 empty: "No timezones found",
                 result_label: "Converted times",
-                now: SourceButton {
-                    label: "Now",
-                    source: browser::now,
-                },
+                now_label: "Now",
+                now: browser::now,
                 favorites: StorageKey::TIMEZONE_FAVORITES,
                 list,
                 matches: Matches(find),

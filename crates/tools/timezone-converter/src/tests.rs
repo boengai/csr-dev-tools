@@ -120,7 +120,7 @@ fn without_a_browser_the_list_holds_utc_and_now_writes_nothing() {
     let zones = list();
     assert_eq!(zones.len(), 1);
     assert_eq!(zones[0].id, "UTC");
-    assert_eq!(browser::now(), None);
+    assert_eq!(browser::now("Asia/Tokyo"), None);
 }
 
 // Asked again in the same minute, the index is the one built, not another.
