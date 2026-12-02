@@ -10,13 +10,15 @@
 //! - `GATES_BASE_CEILINGS`: a file holding the ceiling file at the base
 //!   branch's tip, empty when it has none;
 //! - `GATES_BASE_LOCKFILE`: a file holding `pnpm-lock.yaml` at the base
-//!   branch's tip, read when a bridge PR changes it.
+//!   branch's tip, read when a bridge PR changes it;
+//! - `GATES_OUTPUT`: the file `pr_skips_mutants` appends `sync=<bool>` to.
 //!
 //! They are `#[ignore]`d so a plain `cargo test` skips them; CI runs them with
 //! `--ignored`, and a missing variable fails rather than passes.
 
 use std::env;
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 
 use gates::bridge_lockfile::check_bridge_lockfile;
@@ -25,7 +27,7 @@ use gates::ceiling_rows::check_ceiling_rows;
 use gates::paths::{CEILING_FILE, LOCKFILE};
 use gates::pr_body::{check_body, template_name};
 use gates::pr_kind::{ChangedFile, Kind, check_paths, parse_title, size_warning};
-use gates::pr_source::{added_member, check_sync_source, merges_main};
+use gates::pr_source::{added_member, check_sync_source, merges_main, skips_mutants};
 
 fn var(name: &str) -> Result<String, String> {
     env::var(name).map_err(|_| format!("{name} is not set; CI sets it"))
@@ -110,6 +112,45 @@ fn pr_paths() {
         findings.extend(check_bridge_lockfile(&base, &head));
     }
     assert!(findings.is_empty(), "{}", report(&findings));
+}
+
+/// Tells the `dioxus` job whether `cargo-mutants --in-diff` runs: appends
+/// `sync=true` or `sync=false` to the file `GATES_OUTPUT` names (CI gives it
+/// `$GITHUB_OUTPUT`). A title that is no kind, or a PR that merges no `main`,
+/// is `false`, so the mutants run; a git error fails the step, and the step
+/// after it then runs too, since its output is unset.
+#[test]
+#[ignore = "CI runs it with the PR in the environment"]
+#[expect(
+    clippy::print_stdout,
+    reason = "the exemption is a GitHub annotation, not a failure"
+)]
+fn pr_skips_mutants() {
+    let skips = match parse_title(&var("GATES_PR_TITLE").unwrap()) {
+        Ok(kind) => {
+            let merges = kind == Kind::Sync
+                && merges_main(
+                    root(),
+                    "origin/main",
+                    &var("GATES_BASE_REF").unwrap(),
+                    "HEAD^2",
+                )
+                .unwrap();
+            skips_mutants(&kind, merges)
+        }
+        Err(_) => false,
+    };
+    if skips {
+        println!(
+            "::notice::a sync PR that merges main skips cargo-mutants --in-diff; its mutants debt is tracked per crate"
+        );
+    }
+    let mut output = fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(var("GATES_OUTPUT").unwrap())
+        .unwrap();
+    writeln!(output, "sync={skips}").unwrap();
 }
 
 #[test]
