@@ -21,6 +21,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
+  'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'url-encoder-decoder': { grep: /URL Encoder/, testMatch: ['encoding-tools.spec.ts'] },
   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },

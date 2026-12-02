@@ -1,0 +1,72 @@
+//! What a Generator Tool hands its shell.
+
+use dioxus::prelude::*;
+use registry::StorageKey;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+/// A Tool's options, `main`'s `initial` and its `O`: what the shell saves
+/// under the Tool's key and hands back to the Tool to draw and to generate
+/// from. Its `Default` is `initial`, and its fields are declared in the order
+/// `main` saves them (ADR-0032 decision 5).
+pub trait Options: Clone + Default + PartialEq + Serialize + DeserializeOwned + 'static {}
+
+impl<T: Clone + Default + PartialEq + Serialize + DeserializeOwned + 'static> Options for T {}
+
+/// A change to the options, `main`'s partial: it is run on the options in use
+/// when the shell gets it, not on the ones that were drawn, so two changes made
+/// before a redraw both hold.
+pub type Edit<O> = Box<dyn FnOnce(&mut O)>;
+
+/// Draws the options, `main`'s `renderOptions`. It is given the options now,
+/// and a setter that takes an [`Edit`] of them: the shell saves the result and
+/// generates again at once (`main`'s `setOptions`). A Tool that keeps a
+/// reducer sets `Box::new(move |options| *options = reduced(options, action))`.
+pub type DrawOptions<O> = fn(&O, Callback<Edit<O>>) -> Element;
+
+/// The values for options, or why there are none. The reason shows in the
+/// status slot, never in a toast.
+pub type Generate<O> = fn(&O) -> Result<Vec<String>, String>;
+
+/// A `list` output, `main`'s `kind: 'list'`: one value to a row. Its label
+/// holds a Copy for all of them, and each row has its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ListOutput {
+    /// Names the output ("Passwords"). A Copy for all the rows is named for it.
+    pub label: &'static str,
+    /// Names a row's Copy, with the row's place after it ("password" is
+    /// "password 1").
+    pub item_label: &'static str,
+    /// The empty state, phrased as an instruction.
+    pub placeholder: &'static str,
+}
+
+/// What a Generator Tool hands its shell, for a `random` run and a `list`
+/// output.
+#[derive(Clone)]
+pub struct GeneratorProps<O: Options> {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    /// Where the options are saved, `main`'s `storageKey`. The output never is.
+    pub storage_key: StorageKey,
+    pub options: DrawOptions<O>,
+    pub generate: Generate<O>,
+    /// The label of the button under the options, which runs `generate` again.
+    pub generate_label: &'static str,
+    pub output: ListOutput,
+}
+
+/// Two Tools never share a `generate`, so its address tells them apart.
+impl<O: Options> PartialEq for GeneratorProps<O> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::fn_addr_eq(self.generate, other.generate)
+            && std::ptr::fn_addr_eq(self.options, other.options)
+            && self.storage_key == other.storage_key
+            && self.output == other.output
+            && (&self.title, &self.description, self.trigger_label)
+                == (&other.title, &other.description, other.trigger_label)
+            && self.generate_label == other.generate_label
+    }
+}

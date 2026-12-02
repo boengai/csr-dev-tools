@@ -25,6 +25,9 @@ impl StorageKey {
 impl StorageKey {
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
+    /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
+    /// "symbols": …, "uppercase": …, "count": …}`).
+    pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
     /// URL Encoder/Decoder's open mode (`"encode"` or `"decode"`).
@@ -40,11 +43,12 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 10] = [
+pub const STORAGE_KEYS: [StorageKey; 11] = [
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
     StorageKey::JSON_FORMATTER,
+    StorageKey::PASSWORD_GENERATOR,
     StorageKey::TEXT_CASE_CONVERTER,
     StorageKey::URL_ENCODER_MODE,
     StorageKey::URL_ENCODER_ENCODE_SOURCE,
