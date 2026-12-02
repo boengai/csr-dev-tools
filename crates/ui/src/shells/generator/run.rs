@@ -60,6 +60,19 @@ pub(super) fn use_generator<O: Options, T: 'static>(
     }
 }
 
+/// [`use_generator`], with the two callbacks a shell hands out: the setter it
+/// gives the Tool's options, and the one that generates.
+pub(super) fn use_shell<O: Options, T: 'static>(
+    generate: fn(&O) -> Result<T, String>,
+    key: StorageKey,
+    open: Open,
+) -> (Generator<O, T>, Callback<Edit<O>>, Callback<()>) {
+    let mut generator = use_generator(generate, key, open);
+    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
+    let generate = use_callback(move |()| generator.generate());
+    (generator, set_options, generate)
+}
+
 impl<O: Options, T: 'static> Generator<O, T> {
     pub(super) fn options(&self) -> O {
         self.options.cloned()

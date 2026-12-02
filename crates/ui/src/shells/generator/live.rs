@@ -7,8 +7,8 @@
 use dioxus::prelude::*;
 
 use super::frame::GeneratorFrame;
-use super::props::{Edit, LiveTextProps, Options};
-use super::run::use_generator;
+use super::props::{LiveTextProps, Options};
+use super::run::use_shell;
 use super::saved::{Open, ShellProps, open_local};
 use crate::entry::{Generator as GeneratorLayout, ToolView};
 use crate::shells::text_output::text_block;
@@ -27,9 +27,7 @@ impl ToolView<GeneratorLayout> {
 #[expect(non_snake_case, reason = "a component, named as one")]
 pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> Element {
     let ShellProps { tool, open } = props;
-    let mut generator = use_generator(tool.generate, tool.storage_key, open);
-    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
-    let generate = use_callback(move |()| generator.generate());
+    let (mut generator, set_options, generate) = use_shell(tool.generate, tool.storage_key, open);
     let (text, error) = generator.shown();
     let label = tool.output.label;
     rsx! {

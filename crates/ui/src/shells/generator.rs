@@ -25,7 +25,7 @@ pub use self::props::{
     DrawOptions, Edit, Generate, GenerateText, GeneratorProps, ListOutput, LiveTextProps, Options,
     TextOutput,
 };
-use self::run::use_generator;
+use self::run::use_shell;
 use self::saved::{Open, ShellProps, open_local};
 use crate::entry::{Generator as GeneratorLayout, ToolView};
 
@@ -44,9 +44,7 @@ impl ToolView<GeneratorLayout> {
 #[expect(non_snake_case, reason = "a component, named as one")]
 fn GeneratorShell<O: Options>(props: ShellProps<GeneratorProps<O>>) -> Element {
     let ShellProps { tool, open } = props;
-    let mut generator = use_generator(tool.generate, tool.storage_key, open);
-    let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
-    let generate = use_callback(move |()| generator.generate());
+    let (mut generator, set_options, generate) = use_shell(tool.generate, tool.storage_key, open);
     let (values, error) = generator.shown();
     rsx! {
         GeneratorFrame {
