@@ -166,9 +166,30 @@ fn typed_markup_is_a_text_node_and_is_escaped_in_the_tags() {
 }
 
 #[test]
-fn nothing_the_page_draws_loads_an_address() {
+fn nothing_the_page_sets_on_a_render_loads_an_address() {
     let page = render(full());
-    assert_eq!(page.attrs("src"), Vec::<&str>::new());
-    assert_eq!(page.attrs("href"), Vec::<&str>::new());
-    assert_eq!(page.attrs("style"), Vec::<&str>::new());
+    for name in ["src", "srcset", "href", "style"] {
+        assert_eq!(page.attrs(name), Vec::<&str>::new(), "{name}");
+    }
+}
+
+/// `render` sees only the attributes that vary, so a fixed `src` or `style` in
+/// a template would pass the test above. The page's sources are read for them
+/// as well: they draw no image, link or inline style, as `main`'s cards don't.
+#[test]
+fn no_element_of_the_page_is_an_image_a_link_or_an_inline_style() {
+    for source in [include_str!("../view.rs"), include_str!("cards.rs")] {
+        for needle in [
+            "img {",
+            "picture {",
+            "a {",
+            "src:",
+            "srcset:",
+            "href:",
+            "style:",
+            "background",
+        ] {
+            assert!(!source.contains(needle), "{needle}");
+        }
+    }
 }
