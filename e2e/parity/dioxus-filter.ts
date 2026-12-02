@@ -18,6 +18,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'aes-encrypt-decrypt': { grep: /AES Encrypt/, testMatch: ['crypto-tools.spec.ts'] },
   'aspect-ratio-calculator': { grep: /Aspect Ratio Calculator/, testMatch: ['aspect-ratio-calculator.spec.ts'] },
   'base64-codec': { grep: /Base64 Codec/, testMatch: ['encoding-tools.spec.ts'] },
+  'box-shadow-generator': { grep: /Box Shadow Generator/, testMatch: ['css-tools.spec.ts'] },
   'chmod-calculator': { grep: /Chmod Calculator/, testMatch: ['chmod-calculator.spec.ts', 'checkbox-focus.spec.ts'] },
   'color-converter': { grep: /Color Converter/, testMatch: ['color-converter.spec.ts'] },
   'cron-expression-parser': { grep: /Cron Expression Parser/, testMatch: ['time-tools.spec.ts'] },
