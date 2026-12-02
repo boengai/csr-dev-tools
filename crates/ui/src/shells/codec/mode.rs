@@ -1,6 +1,9 @@
 //! What a Codec Tool hands its shell: its modes, `main`'s `CodecMode`, and the
 //! key its mode is saved under.
 
+use std::future::Future;
+use std::pin::Pin;
+
 use registry::StorageKey;
 
 /// A Tool's `compute` for one mode: the output for a source that is not
@@ -13,22 +16,45 @@ pub type Convert = fn(&str) -> Result<String, String>;
 /// `value` of the option chosen.
 pub type ConvertWith = fn(&str, &str) -> Result<String, String>;
 
-/// What converts a mode's source: a [`Convert`], or a [`ConvertWith`] that is
-/// handed the value of the Tool's control. The shell is one thing for both, so
-/// it takes the type of the conversion as a parameter, and a Tool with no
-/// control never holds one.
+/// What a conversion that waits for the browser is: the output, or why there is
+/// none, some time later.
+pub type Waiting = Pin<Box<dyn Future<Output = Result<String, String>>>>;
+
+/// [`ConvertWith`] for a Tool whose conversion waits for the browser, as AES's
+/// does for `crypto.subtle`: it takes the source and the value of the control,
+/// owned, since what it returns outlives the call. A result that arrives after
+/// a newer run, a mode switch, a reset or the Tool closing is dropped, so a
+/// slow run never replaces the output of a newer one (`main`'s
+/// `useStaleSafeAsync`).
+pub type ConvertAsync = fn(String, String) -> Waiting;
+
+/// What a conversion gave: the output at once, or a wait for it.
+pub enum Run {
+    Ready(Result<String, String>),
+    Waiting(Waiting),
+}
+
+/// What converts a mode's source: a [`Convert`], a [`ConvertWith`] that is
+/// handed the value of the Tool's control, or a [`ConvertAsync`] that waits.
+/// The shell is one thing for all of them, so it takes the type of the
+/// conversion as a parameter, and a Tool with a conversion that never waits
+/// never holds the code that waits for one.
 pub trait Convertible: Copy + 'static {
+    /// Whether the conversion may [`Run::Waiting`]. A conversion that cannot
+    /// leaves the shell code that waits for it out of the Tool's module.
+    const WAITS: bool = false;
+
     /// The output for `source`, given the value of the control (`""` for a
     /// Tool that has none).
-    fn run(self, source: &str, control: &str) -> Result<String, String>;
+    fn run(self, source: &str, control: &str) -> Run;
 
     /// Whether `other` is the same function.
     fn same(self, other: Self) -> bool;
 }
 
 impl Convertible for Convert {
-    fn run(self, source: &str, _control: &str) -> Result<String, String> {
-        self(source)
+    fn run(self, source: &str, _control: &str) -> Run {
+        Run::Ready(self(source))
     }
 
     fn same(self, other: Self) -> bool {
@@ -37,8 +63,20 @@ impl Convertible for Convert {
 }
 
 impl Convertible for ConvertWith {
-    fn run(self, source: &str, control: &str) -> Result<String, String> {
-        self(source, control)
+    fn run(self, source: &str, control: &str) -> Run {
+        Run::Ready(self(source, control))
+    }
+
+    fn same(self, other: Self) -> bool {
+        std::ptr::fn_addr_eq(self, other)
+    }
+}
+
+impl Convertible for ConvertAsync {
+    const WAITS: bool = true;
+
+    fn run(self, source: &str, control: &str) -> Run {
+        Run::Waiting(self(source.to_owned(), control.to_owned()))
     }
 
     fn same(self, other: Self) -> bool {
@@ -79,6 +117,10 @@ pub type CodecMode = Mode<Convert>;
 /// A mode of a Tool with a control: the conversion takes the source and the
 /// value of the control.
 pub type ChosenMode = Mode<ConvertWith>;
+
+/// A mode of a Tool whose conversion waits: it takes the source and the value
+/// of the control, and answers later.
+pub type AsyncMode = Mode<ConvertAsync>;
 
 impl<F: Convertible> PartialEq for Mode<F> {
     fn eq(&self, other: &Self) -> bool {
