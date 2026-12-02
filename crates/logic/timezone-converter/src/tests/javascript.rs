@@ -8,138 +8,15 @@
 //! pass for want of an answer. The same answers, asked of the browser itself
 //! in Chromium, are what the Tool's journey checks.
 
+mod corpus;
+
 use std::collections::HashMap;
 
-use serde::Deserialize;
-
+use self::corpus::{Answer, Corpus, Fixed, corpus};
 use crate::{
     Local, Name, Zones, build_index, city_of, compute, convert, initial_targets, parse_date_time,
     parse_offset_to_minutes, search, zone_list,
 };
-
-#[derive(Deserialize)]
-struct Corpus {
-    now: i64,
-    answers: HashMap<String, Answer>,
-    parse: Vec<Parse>,
-    convert: Vec<Convert>,
-    compute: Vec<Compute>,
-    list: List,
-    index: Vec<Indexed>,
-    search: Vec<Search>,
-    offsets: Vec<Offset>,
-    initial: Vec<Initial>,
-    cities: Vec<City>,
-}
-
-#[derive(Deserialize)]
-struct Answer {
-    time: [u32; 6],
-    bc: bool,
-    abbreviation: String,
-    offset: String,
-}
-
-#[derive(Deserialize)]
-struct Parse {
-    date: String,
-    time: String,
-    zone: String,
-    // The moment, or `None` for the `null` `main` gives.
-    value: Option<i64>,
-    error: Option<String>,
-    // What this port answers where `main` answers wrongly.
-    fixed: Option<Fixed<i64>>,
-}
-
-// What this port answers instead of `main`: a value, or the reason there is none.
-#[derive(Deserialize)]
-struct Fixed<T> {
-    value: Option<T>,
-    error: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Convert {
-    ms: i64,
-    zone: String,
-    value: Option<Converted>,
-    error: Option<String>,
-    fixed: Option<Fixed<Converted>>,
-}
-
-#[derive(Deserialize)]
-struct Converted {
-    abbreviation: String,
-    date: String,
-    offset: String,
-    time: String,
-    timezone: String,
-}
-
-#[derive(Deserialize)]
-struct Compute {
-    source: String,
-    #[serde(rename = "sourceTz")]
-    source_tz: String,
-    targets: Vec<String>,
-    value: Option<Vec<Line>>,
-    error: Option<String>,
-    fixed: Option<Fixed<Vec<Line>>>,
-}
-
-#[derive(Deserialize)]
-struct Line {
-    label: String,
-    value: String,
-}
-
-#[derive(Deserialize)]
-struct List {
-    supported: Vec<String>,
-    ids: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct Indexed {
-    id: String,
-    abbreviation: String,
-    city: String,
-    label: String,
-    offset: String,
-    #[serde(rename = "offsetMinutes")]
-    offset_minutes: i32,
-    region: String,
-    tokens: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct Search {
-    query: String,
-    ids: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct Offset {
-    text: String,
-    minutes: i32,
-}
-
-#[derive(Deserialize)]
-struct Initial {
-    local: String,
-    targets: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct City {
-    id: String,
-    city: String,
-}
-
-fn corpus() -> Corpus {
-    serde_json::from_str(include_str!("../../tests/javascript/corpus.json")).unwrap()
-}
 
 // The browser's answers, as Node gave them. The one zone no browser knows
 // answers nothing, as a browser does.
