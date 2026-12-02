@@ -17,9 +17,12 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     // A second `---` ends an empty first document: the value is null, and the
     // documents after it are not this one's to return.
     // This holds for `---\n--- [1]` and `---\n---\na: 1` too.
+    // The second marker must start its line: an indented `---` is a scalar.
     let skipped_a_marker = skip_leading_markers(trimmed, 0).len() != document.len();
+    let before = &trimmed[..trimmed.len() - document.len()];
+    let unindented = before.is_empty() || before.ends_with(['\n', '\r']);
     let line = first_line(document);
-    if skipped_a_marker && line.starts_with("---") && ends_document(line) {
+    if skipped_a_marker && unindented && line.starts_with("---") && ends_document(line) {
         return Ok(Value::Null);
     }
     let first_char = document.chars().next();

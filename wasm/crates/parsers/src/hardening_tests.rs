@@ -423,6 +423,14 @@ fn a_second_marker_after_the_first_makes_an_empty_first_document() {
         yaml::parser::yaml_to_value("---\n[1]").unwrap(),
         serde_json::json!([1])
     );
+    // An indented `---` is not a marker, so it is not an empty document.
+    for source in ["---\n  ---", "---\n  --- x", "---\n\t---"] {
+        assert_ne!(
+            yaml::parser::yaml_to_value(source).unwrap(),
+            serde_json::Value::Null,
+            "{source:?}"
+        );
+    }
 }
 
 #[test]
