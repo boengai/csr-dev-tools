@@ -114,6 +114,10 @@ for (let i = 0; i < 700; i += 1) {
 for (const escape of ['\\ud83d\\ude00', '\\u00e9', '\\n', '\\t', '\\/', '\\\\', '\\u0041', '\\ud800', '\\udc00', '\\ud83d', '\\ude00\\ud83d', '\\ud83d\\u0041']) {
   parseInputs.push(`{\\"a\\":\\"${escape}\\"}`, `\\"${escape}\\"`, `[\\"${escape}\\", 1]`, `{"a":"${escape}"}`, `"${escape}"`, `["${escape}"]`)
 }
+parseInputs.push(
+  '\"\\ud83d\ude00\"', '\"\ud83d\\ude00\"', '\"\\ud83d\\ude00\"', '\"\ud83d\ude00\"', '\"\ude00\\ud83d\"', '\"\ud83d\\u0041\"', '\"\\ude00\ud83d\"', '[\"\\ud83d\ude00\", \"\ud83d\\ude00\"]',
+  '{\"\ud83d\\ude00\":1}', '\"x\ud83d\\ude00y\"', '\"\udbff\\udfff\"', '\"\ud800\\udc00\"', '\"\ud800\\ud800\"', '\"\ude00\\ude00\"',
+)
 parseInputs.push('', ' ', '\u00a0', '\ufeff', '\u0085', ' \u00a0 ', '\u3000')
 for (const text of OUT_OF_RANGE) parseInputs.push(text)
 parseInputs.push('[1e999]', '{\\"a\\":1e999}', '[1e400, 1]', `${'['.repeat(129)}${']'.repeat(129)}`, `${'['.repeat(300)}1${']'.repeat(300)}`, `${'{\\"a\\":'.repeat(150)}1${'}'.repeat(150)}`)
@@ -140,6 +144,10 @@ const readValue = (input) => {
     return null
   }
 }
+
+// The text with each surrogate that has no partner written as its `\uXXXX`, which is what a JSON string holds it as.
+const asEscapes = (text) =>
+  text.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16)}`)
 
 // Whether a string, or a value, holds a surrogate with no partner, in a string or a key.
 const holdsLoneSurrogate = (node) => {
@@ -172,10 +180,10 @@ for (const text of parseInputs) {
   const row = { input, expected: main }
   const read = readValue(input)
   if (read && (holdsLoneSurrogate(read.outer) || holdsLoneSurrogate(read.tree))) {
-    // The Tool reads `\ud800` as U+FFFD, as every Tool does that is handed or writes one.
-    const wellFormed = holdsLoneSurrogate(read.outer) ? JSON.parse(well(read.outer)) : read.tree
-    row.expected = JSON.stringify(withoutLone(wellFormed), null, 2)
-    Object.assign(row, { main, kind: 'surrogate' })
+    // The Tool reads a surrogate that stays alone as U+FFFD, as every Tool does that is handed or writes one;
+    // a surrogate of the string's own escape stays an escape, to be joined by one in the JSON inside it.
+    row.expected = run(() => JSON.stringify(withoutLone(JSON.parse(asEscapes(read.outer))), null, 2))
+    if (row.expected !== main) Object.assign(row, { main, kind: 'surrogate' })
   } else if (read && main !== null) {
     // The Tool builds a value: it stops at 128 levels of depth and at a number a double cannot hold.
     const kind = unreadable(read.tree)

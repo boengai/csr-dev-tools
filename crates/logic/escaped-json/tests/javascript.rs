@@ -106,6 +106,16 @@ fn the_corpus_holds_each_kind_of_answer() {
             .as_deref()
             .is_some_and(|out| out.contains("e+21"))
     }));
+    // A pair that is half an escape of the string and half one of the JSON inside it is joined, as `main` joins it.
+    assert!(corpus.parse.iter().any(|case| {
+        case.kind.is_none()
+            && case.input.contains("\\ud83d")
+            && case.input.contains("\\ude00")
+            && case
+                .expected
+                .as_deref()
+                .is_some_and(|out| out.contains('😀'))
+    }));
 }
 
 /// Where the Tool answers what `main` does not, and why (`corpus.mjs`):

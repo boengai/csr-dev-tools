@@ -239,3 +239,14 @@ fn a_value_the_parser_cannot_build_is_an_error() {
     let edge = format!("{}{}", "[".repeat(127), "]".repeat(127));
     assert!(parse_stringified_json(&edge).is_ok());
 }
+
+/// A surrogate pair that is half an escape of the string and half an escape of
+/// the JSON inside it is one character, as `JSON.parse` joins them.
+#[test]
+fn a_pair_split_over_the_two_layers_is_one_character() {
+    assert_eq!(parse(r#"\"\\ud83d\ude00\""#), "\"😀\"");
+    assert_eq!(parse(r#"\"\ud83d\\ude00\""#), "\"😀\"");
+    assert_eq!(parse(r#"\"\\ud83d\\ude00\""#), "\"😀\"");
+    assert_eq!(parse(r#"\"\ud83d\ude00\""#), "\"😀\"");
+    assert_eq!(parse(r#"\"\ude00\\ud83d\""#), "\"\u{fffd}\u{fffd}\"");
+}

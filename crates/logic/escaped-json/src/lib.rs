@@ -44,8 +44,10 @@ pub fn parse_stringified_json(input: &str) -> Result<String, String> {
     if trim_js(input).is_empty() {
         return Err(EMPTY.to_owned());
     }
-    let text =
-        unescape(input, Format::Json).map_err(|_| "Invalid escaped JSON string".to_owned())?;
+    // A surrogate that the string's own escape leaves alone has its partner, if
+    // any, in the JSON inside it, so it stays an escape until that is read.
+    let text = unescape(&surrogate::keep_lone_as_text(input), Format::Json)
+        .map_err(|_| "Invalid escaped JSON string".to_owned())?;
     let value: Value = serde_json::from_str(&surrogate::replace_lone(&text))
         .map_err(|reason| invalid(&reason.to_string()))?;
     Ok(print::pretty(&value))
