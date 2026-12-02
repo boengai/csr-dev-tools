@@ -9,12 +9,15 @@ use dioxus::prelude::*;
 pub enum Emoji {
     /// What a Tool's page shows while the Tool loads.
     FlyingSaucer,
+    /// What Color Converter shows beside a format that has no color yet.
+    ThinkingFace,
 }
 
 impl Emoji {
     fn code_point(self) -> &'static str {
         match self {
             Self::FlyingSaucer => "1f6f8",
+            Self::ThinkingFace => "1f914",
         }
     }
 
@@ -22,6 +25,7 @@ impl Emoji {
     fn name(self) -> &'static str {
         match self {
             Self::FlyingSaucer => "flying-saucer",
+            Self::ThinkingFace => "thinking-face",
         }
     }
 }
@@ -45,3 +49,6 @@ pub fn NotoEmoji(emoji: Emoji, size: u32) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
