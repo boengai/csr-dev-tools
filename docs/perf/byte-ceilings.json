@@ -30,7 +30,7 @@
   "page:/tools/word-counter": 300032,
   "wasm:AesEncryptDecryptEntry": 101376,
   "wasm:AspectRatioCalculatorEntry": 75776,
-  "wasm:Base64CodecEntry": 93184,
+  "wasm:Base64CodecEntry": 95232,
   "wasm:ChmodCalculatorEntry": 58368,
   "wasm:EscapedJsonStringifierEntry": 108544,
   "wasm:HashGeneratorEntry": 61440,
