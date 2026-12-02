@@ -25,6 +25,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'http-status-codes': { grep: /HTTP Status Codes/, testMatch: ['data-tools.spec.ts'] },
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
+  'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },

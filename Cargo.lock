@@ -66,6 +66,7 @@ dependencies = [
  "tool-http-status-codes",
  "tool-image-to-base64",
  "tool-json-formatter",
+ "tool-og-preview",
  "tool-password-generator",
  "tool-px-to-rem",
  "tool-string-escape-unescape",
@@ -3079,6 +3080,16 @@ name = "logic-number-base"
 version = "0.0.0"
 
 [[package]]
+name = "logic-og-preview"
+version = "0.0.0"
+dependencies = [
+ "logic-string-escape",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "logic-parsers"
 version = "0.0.0"
 dependencies = [
@@ -5317,6 +5328,16 @@ name = "tool-json-formatter"
 version = "0.0.0"
 dependencies = [
  "logic-json-tools",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-og-preview"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-og-preview",
  "registry",
  "ui",
 ]
