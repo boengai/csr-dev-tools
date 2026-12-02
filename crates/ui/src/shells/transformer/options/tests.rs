@@ -1,6 +1,6 @@
 //! What the options row draws, and how what it chose is held.
 
-use super::super::choice::tests::{Drawn, drawn};
+use super::super::choice::tests::{Drawn, drawn, of};
 use super::super::kind::Compute;
 use super::super::run::use_transform;
 use super::*;
@@ -45,14 +45,6 @@ fn row_edits(chosen: &'static str, source: &'static str) -> Drawn {
         .rebuild_to_vec()
         .edits,
     )
-}
-
-fn of<'a>(attributes: &'a [(&'static str, String)], name: &str) -> Vec<&'a str> {
-    attributes
-        .iter()
-        .filter(|(set, _)| *set == name)
-        .map(|(_, value)| value.as_str())
-        .collect()
 }
 
 #[test]

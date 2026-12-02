@@ -164,63 +164,49 @@ impl Tool {
     }
 }
 
-impl From<TransformerChoiceShellProps> for Tool {
-    fn from(props: TransformerChoiceShellProps) -> Self {
-        Self {
-            title: props.title,
-            description: props.description,
-            trigger_label: props.trigger_label,
-            source_label: props.source_label,
-            source_placeholder: props.source_placeholder,
+/// A `text` Tool with a controls row: the props every such Tool has, which
+/// `compute` of the Tool's own kind runs, and the row its constructor builds.
+macro_rules! controlled_tool {
+    ($props:ident, $compute:expr, $controls:expr) => {
+        Tool {
+            title: $props.title,
+            description: $props.description,
+            trigger_label: $props.trigger_label,
+            source_label: $props.source_label,
+            source_placeholder: $props.source_placeholder,
             result_label: String::new(),
-            result_placeholder: props.result_placeholder,
-            compute: Compute::Chosen(props.compute),
+            result_placeholder: $props.result_placeholder,
+            compute: $compute,
             draw: Text::DRAW,
-            controls: Some(ControlSet::new(Single(props.choice))),
+            controls: Some(ControlSet::new($controls)),
             source_button: None,
         }
+    };
+}
+
+impl From<TransformerChoiceShellProps> for Tool {
+    fn from(props: TransformerChoiceShellProps) -> Self {
+        controlled_tool!(props, Compute::Chosen(props.compute), Single(props.choice))
     }
 }
 
 impl From<TransformerOptionsShellProps> for Tool {
     fn from(props: TransformerOptionsShellProps) -> Self {
-        Self {
-            title: props.title,
-            description: props.description,
-            trigger_label: props.trigger_label,
-            source_label: props.source_label,
-            source_placeholder: props.source_placeholder,
-            result_label: String::new(),
-            result_placeholder: props.result_placeholder,
-            compute: Compute::Chosen(props.compute),
-            draw: Text::DRAW,
-            controls: Some(ControlSet::new(OptionsRow {
-                options: props.options,
-                result_label: props.result_label,
-            })),
-            source_button: None,
-        }
+        let row = OptionsRow {
+            options: props.options,
+            result_label: props.result_label,
+        };
+        controlled_tool!(props, Compute::Chosen(props.compute), row)
     }
 }
 
 impl From<TransformerKeyedShellProps> for Tool {
     fn from(props: TransformerKeyedShellProps) -> Self {
-        Self {
-            title: props.title,
-            description: props.description,
-            trigger_label: props.trigger_label,
-            source_label: props.source_label,
-            source_placeholder: props.source_placeholder,
-            result_label: String::new(),
-            result_placeholder: props.result_placeholder,
-            compute: Compute::Keyed(props.compute),
-            draw: Text::DRAW,
-            controls: Some(ControlSet::new(Keyed {
-                key: props.key,
-                choices: props.choices,
-            })),
-            source_button: None,
-        }
+        let controls = Keyed {
+            key: props.key,
+            choices: props.choices,
+        };
+        controlled_tool!(props, Compute::Keyed(props.compute), controls)
     }
 }
 
