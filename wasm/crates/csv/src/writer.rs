@@ -125,12 +125,11 @@ pub fn csv_to_json(input: &str, indent: u32) -> Result<String, String> {
         return Err("Empty input".to_string());
     }
 
-    // An unterminated quote would swallow the rest of the input into one field.
-    if let Some(err) = crate::parser::validate_csv(input) {
-        return Err(err);
+    let (rows, unterminated_quote) = crate::parser::parse_csv_rows_checked(input);
+    // An unterminated quote swallows the rest of the input into one field.
+    if unterminated_quote {
+        return Err(crate::parser::UNTERMINATED_QUOTE_ERROR.to_string());
     }
-
-    let rows = crate::parser::parse_csv_rows(input);
     if rows.is_empty() {
         return Err("Empty input".to_string());
     }
