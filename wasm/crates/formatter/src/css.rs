@@ -24,6 +24,13 @@ fn statement_end(chars: &[char], from: usize) -> usize {
                 }
                 i += 1;
             }
+            'u' | 'U' if starts_url(chars, i) => {
+                // An unquoted url's text (`x/*y`) is not a comment.
+                if let Some(end) = unquoted_url_end(chars, i) {
+                    i = end;
+                    continue;
+                }
+            }
             '(' => parens += 1,
             ')' => parens = parens.saturating_sub(1),
             '{' | ';' | '}' if parens == 0 => return i,
@@ -540,5 +547,13 @@ mod tests {
     fn minify_unterminated_comment_is_dropped_whole() {
         assert_eq!(minify("a{b:c}/*abc"), "a{b:c}");
         assert_eq!(minify("a{b:c}/*"), "a{b:c}");
+    }
+
+    #[test]
+    fn format_unquoted_url_with_comment_opener_does_not_hide_later_selectors() {
+        assert_eq!(
+            format("a{background:url(x/*y)}b:hover{c:d}", 2, false),
+            "a {\n  background: url(x/*y)\n}\nb:hover {\n  c: d\n}\n"
+        );
     }
 }

@@ -64,6 +64,18 @@ fn template_end(chars: &[char], start: usize) -> usize {
                     i += 1;
                 }
                 '\'' | '"' => i = string_end(chars, i),
+                '/' if chars.get(i + 1) == Some(&'/') => {
+                    while i < len && !is_line_terminator(chars[i]) {
+                        i += 1;
+                    }
+                }
+                '/' if chars.get(i + 1) == Some(&'*') => {
+                    i += 2;
+                    while i < len && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
+                        i += 1;
+                    }
+                    i += 2;
+                }
                 _ => i += 1,
             },
         }
@@ -399,5 +411,24 @@ mod tests {
     #[test]
     fn minify_unterminated_template_is_kept_to_the_end() {
         assert_eq!(minify("x = `abc  d"), "x = `abc  d");
+    }
+
+    #[test]
+    fn template_hole_comments_do_not_end_the_hole() {
+        let src = "u = `${ /* } */ `a  b` }`; v()";
+        assert_eq!(minify(src), src);
+        assert_eq!(
+            format("u = `${ /* } */ `a  b` }`;", 2, false),
+            "u = `${ /* } */ `a  b` }`;"
+        );
+        let src = "u = `${ a // }\n `c  d` }`; v()";
+        assert_eq!(minify(src), src);
+    }
+
+    #[test]
+    fn minify_treats_unicode_line_breaks_like_newlines() {
+        // Every line break becomes one space (`return\nx` too); U+2028/2029 are no different.
+        assert_eq!(minify("return\u{2028}x"), minify("return\nx"));
+        assert_eq!(minify("a // c\u{2029}b"), "a b");
     }
 }

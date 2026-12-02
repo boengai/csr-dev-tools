@@ -95,7 +95,11 @@ fn tokenize(input: &str) -> Vec<Token> {
         // Line comment --
         if c == '-' && i + 1 < len && chars[i + 1] == '-' {
             let start = i;
-            while i < len && chars[i] != '\n' && chars[i] != '\r' {
+            // Ends at a line feed (a CRLF's too); a bare CR stays in the comment, as in SQLite.
+            while i < len
+                && chars[i] != '\n'
+                && !(chars[i] == '\r' && chars.get(i + 1) == Some(&'\n'))
+            {
                 i += 1;
             }
             tokens.push(Token::LineComment(chars[start..i].iter().collect()));
@@ -680,5 +684,18 @@ mod tests {
         assert_eq!(format("select /*abc", "sql", 2), "SELECT\n  /*abc");
         assert_eq!(format("select /*", "sql", 2), "SELECT\n  /*");
         assert_eq!(format("select /* a */ 1", "sql", 2), "SELECT\n  /* a */ 1");
+    }
+
+    #[test]
+    fn line_comment_ends_at_a_line_feed_only() {
+        // SQLite keeps a bare CR inside the comment: `+ 2` is not code.
+        assert_eq!(
+            format("select 1 -- note\r+ 2", "sql", 2),
+            "SELECT\n  1 -- note\r+ 2"
+        );
+        assert_eq!(
+            format("select 1 -- note\r\n+ 2", "sql", 2),
+            "SELECT\n  1 -- note\n  + 2"
+        );
     }
 }

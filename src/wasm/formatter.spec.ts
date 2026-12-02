@@ -22,6 +22,12 @@ describe('formatter wasm bridge', () => {
       expect(await formatCss('a:hover{b:c}')).toBe('a:hover {\n  b: c\n}\n')
       expect(await formatCss('a::before{b:c}')).toBe('a::before {\n  b: c\n}\n')
     })
+
+    it('should not read an unquoted url as a comment', async () => {
+      expect(await formatCss('a{background:url(x/*y)}b:hover{c:d}')).toBe(
+        'a {\n  background: url(x/*y)\n}\nb:hover {\n  c: d\n}\n',
+      )
+    })
   })
 
   describe('minifyCss', () => {
@@ -122,6 +128,13 @@ describe('formatter wasm bridge', () => {
       expect(result).toBe('<div class="foo bar" data-x="hello"><p>hi</p></div>')
     })
 
+    it('should not read a comment opener in a textarea or an attribute as a comment', async () => {
+      const textarea = '<textarea><!--</textarea><script>const end = "-->";</script>'
+      expect(await minifyHtml(textarea)).toBe(textarea)
+      const attr = '<a title="<!--">x</a><script>var e = "-->";</script>'
+      expect(await minifyHtml(attr)).toBe(attr)
+    })
+
     // #322: these inputs made the old export throw `RuntimeError: unreachable`.
     it('should return tag soup that used to trap unchanged', async () => {
       expect(await minifyHtml('<script></pre><pre></script>')).toBe('<script></pre><pre></script>')
@@ -186,6 +199,11 @@ describe('formatter wasm bridge', () => {
       expect(await minifyJs('x = "a    b"')).toBe('x = "a    b"')
     })
 
+    it('should not end a template hole at a brace inside a comment', async () => {
+      const src = 'u = `${ /* } */ `a  b` }`; v()'
+      expect(await minifyJs(src)).toBe(src)
+    })
+
     it('should read a template literal as a string', async () => {
       expect(await minifyJs('u = `http://host`; v()')).toBe('u = `http://host`; v()')
     })
@@ -214,6 +232,10 @@ describe('formatter wasm bridge', () => {
 
     it('should keep an unterminated block comment in one piece', async () => {
       expect(await formatSql('select /*abc')).toBe('SELECT\n  /*abc')
+    })
+
+    it('should keep a bare carriage return inside a line comment', async () => {
+      expect(await formatSql('select 1 -- note\r+ 2')).toBe('SELECT\n  1 -- note\r+ 2')
     })
   })
 })

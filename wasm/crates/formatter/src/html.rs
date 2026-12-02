@@ -200,7 +200,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
     result
 }
 
-const WHITESPACE_SENSITIVE_TAGS: &[&str] = &["pre", "script", "style", "code"];
+const WHITESPACE_SENSITIVE_TAGS: &[&str] = &["pre", "script", "style", "code", "textarea"];
 
 /// Whether `needle` (ASCII, lowercase) sits at `pos` in `hay`, ignoring ASCII case.
 fn matches_at(hay: &[u8], pos: usize, needle: &str) -> bool {
@@ -223,6 +223,27 @@ fn pick_sentinel(input: &str) -> Option<char> {
         .find(|c| !input.contains(*c))
 }
 
+/// Index just past the `>` that ends the start tag whose name begins at `from`, or the end
+/// of `bytes`. A quoted attribute value (a quote right after `=`) can hold `>` or `<!--`.
+fn start_tag_end(bytes: &[u8], from: usize) -> usize {
+    let mut quote: Option<u8> = None;
+    let mut after_eq = false;
+    for (i, &b) in bytes.iter().enumerate().skip(from) {
+        match quote {
+            Some(q) if b == q => quote = None,
+            Some(_) => {}
+            None if b == b'>' => return i + 1,
+            None if after_eq && (b == b'"' || b == b'\'') => quote = Some(b),
+            None => {
+                if !b.is_ascii_whitespace() {
+                    after_eq = b == b'=';
+                }
+            }
+        }
+    }
+    bytes.len()
+}
+
 /// One left-to-right pass: drop comments and swap each whitespace-sensitive block
 /// (`pre`, `script`, `style`, `code`, tag names matched whole, any ASCII case) for a
 /// placeholder. The outermost block wins, so a block nested in another stays inside it
@@ -233,6 +254,8 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
     let mut blocks: Vec<&str> = Vec::new();
     // Once a search for a `>` or a closing tag fails, it fails for every later start too.
     let mut no_gt_left = false;
+    // The same for a comment's `-->`.
+    let mut no_comment_close_left = false;
     let mut no_close_left = [false; WHITESPACE_SENSITIVE_TAGS.len()];
     let mut copied = 0;
     let mut i = 0;
@@ -244,11 +267,14 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
         }
 
         if matches_at(bytes, i, "<!--") {
-            if let Some(end) = find_ignore_ascii_case(bytes, i + 2, "-->") {
-                out.push_str(&input[copied..i]);
-                copied = end + 3;
-                i = copied;
-                continue;
+            if !no_comment_close_left {
+                if let Some(end) = find_ignore_ascii_case(bytes, i + 2, "-->") {
+                    out.push_str(&input[copied..i]);
+                    copied = end + 3;
+                    i = copied;
+                    continue;
+                }
+                no_comment_close_left = true;
             }
             i += 1;
             continue;
@@ -287,9 +313,15 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
             taken = true;
             break;
         }
-        if !taken {
-            i += 1;
+        if taken {
+            continue;
         }
+        // Any other start tag: its attribute values are text, not markup.
+        i = if bytes.get(i + 1).is_some_and(u8::is_ascii_alphabetic) {
+            start_tag_end(bytes, i + 1)
+        } else {
+            i + 1
+        };
     }
 
     out.push_str(&input[copied..]);
@@ -677,6 +709,31 @@ mod tests {
         let _ = minify(&input);
         let input = "<pre>".repeat(20_000);
         let _ = minify(&input);
+        assert!(start.elapsed().as_secs() < 5);
+    }
+
+    #[test]
+    fn minify_comment_opener_in_text_only_elements_and_attributes_is_text() {
+        let textarea = "<textarea><!--</textarea><script>const end = \"-->\";</script>";
+        assert_eq!(minify(textarea), textarea);
+        let attr = "<a title=\"<!--\">x</a><script>var e = \"-->\";</script>";
+        assert_eq!(minify(attr), attr);
+        let attr = "<a title='<!--'>x</a><b>  y </b><!-- c --><i>z</i>";
+        assert_eq!(minify(attr), "<a title='<!--'>x</a><b> y </b><i>z</i>");
+        // Whitespace in a textarea is content.
+        assert_eq!(
+            minify("<div>  <textarea>  a\n  b  </textarea>  </div>"),
+            "<div> <textarea>  a\n  b  </textarea> </div>"
+        );
+    }
+
+    #[test]
+    fn minify_many_unclosed_comment_openers_finishes_quickly() {
+        let start = std::time::Instant::now();
+        let input = "<!--".repeat(50_000);
+        assert_eq!(minify(&input), input);
+        let input = format!("{}<pre>  a  </pre>", "<!--".repeat(50_000));
+        assert!(minify(&input).ends_with("<pre>  a  </pre>"));
         assert!(start.elapsed().as_secs() < 5);
     }
 }
