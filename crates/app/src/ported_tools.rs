@@ -98,6 +98,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
         }
     };
+    ("json-to-csv-converter") => {
+        rsx! {
+            LazyTool { entry: tool_json_to_csv_converter::ENTRY.later() }
+        }
+    };
     ("number-base-converter") => {
         rsx! {
             LazyTool { entry: tool_number_base_converter::ENTRY.later() }
@@ -175,6 +180,7 @@ ported_tools![
     "image-to-base64",
     "ip-subnet-calculator",
     "json-formatter",
+    "json-to-csv-converter",
     "number-base-converter",
     "og-preview",
     "password-generator",
