@@ -46,7 +46,8 @@ pub fn local_time_zone() -> Result<String, Error> {
 /// The year, month, day, hour, minute and second of `ms` in `zone`, as
 /// `Intl.DateTimeFormat('en-US', { timeZone: zone, … }).formatToParts` gives
 /// them, with the hours from 0 to 23. `None` for a zone the browser does not
-/// know (it throws a `RangeError`) and for a time `Date` cannot hold.
+/// know (it throws a `RangeError`), for a time `Date` cannot hold, and for one
+/// whose year is before the year 1, which a [`LocalTime`] cannot say.
 pub fn zone_time(zone: &str, ms: i64) -> Result<Option<LocalTime>, Error> {
     #[cfg(target_arch = "wasm32")]
     {
@@ -95,17 +96,22 @@ fn number_of(parts: &[Part], kind: &str) -> u32 {
         .unwrap_or_default()
 }
 
-/// The clock the parts of `zone_time`'s format read.
+/// The clock the parts of `zone_time`'s format read, or `None` for a year
+/// before the year 1: the year part counts back from 1 BC, so the era says
+/// which side of it the clock is on.
 #[cfg(any(target_arch = "wasm32", test))]
-fn time_of(parts: &[Part]) -> LocalTime {
-    LocalTime {
+fn time_of(parts: &[Part]) -> Option<LocalTime> {
+    if part_of(parts, "era") == Some("BC") {
+        return None;
+    }
+    Some(LocalTime {
         year: number_of(parts, "year"),
         month: number_of(parts, "month"),
         day: number_of(parts, "day"),
         hour: number_of(parts, "hour"),
         minute: number_of(parts, "minute"),
         second: number_of(parts, "second"),
-    }
+    })
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -120,8 +126,9 @@ mod browser {
     /// What `zone_time` formats: every field of the clock, on a 24-hour clock
     /// that has no hour 24 (`hour12: false` gives "24" at midnight in some
     /// engines, which `main` reads as the next day).
-    const CLOCK: [(&str, &str); 7] = [
+    const CLOCK: [(&str, &str); 8] = [
         ("day", "2-digit"),
+        ("era", "short"),
         ("hour", "2-digit"),
         ("hourCycle", "h23"),
         ("minute", "2-digit"),
@@ -154,7 +161,7 @@ mod browser {
     }
 
     pub(super) fn zone_time(zone: &str, ms: i64) -> Option<LocalTime> {
-        parts(zone, &CLOCK, ms).map(|parts| time_of(&parts))
+        parts(zone, &CLOCK, ms).and_then(|parts| time_of(&parts))
     }
 
     pub(super) fn zone_name(zone: &str, ms: i64) -> Option<ZoneName> {
@@ -243,23 +250,33 @@ mod tests {
         ]);
         assert_eq!(
             time_of(&tokyo),
-            LocalTime {
+            Some(LocalTime {
                 year: 2024,
                 month: 1,
                 day: 15,
                 hour: 21,
                 minute: 5,
                 second: 9
-            }
+            })
         );
     }
 
     /// `Number(parts.find(…)?.value ?? '0')`: a part the format lacks is 0.
     #[test]
     fn a_missing_part_reads_as_zero() {
-        let clock = time_of(&parts(&[("year", "99"), ("month", "12")]));
+        let clock = time_of(&parts(&[("year", "99"), ("month", "12")])).unwrap();
         assert_eq!((clock.year, clock.month, clock.day), (99, 12, 0));
         assert_eq!((clock.hour, clock.minute, clock.second), (0, 0, 0));
+    }
+
+    /// The year part is 1 for both 1 AD and 1 BC; the era tells them apart, and
+    /// a `LocalTime` has no year before the year 1.
+    #[test]
+    fn a_year_before_the_common_era_has_no_clock() {
+        let bc = parts(&[("year", "1"), ("era", "BC"), ("month", "12")]);
+        assert_eq!(time_of(&bc), None);
+        let ad = parts(&[("year", "1"), ("era", "AD"), ("month", "12")]);
+        assert_eq!(time_of(&ad).map(|clock| clock.year), Some(1));
     }
 
     #[test]
