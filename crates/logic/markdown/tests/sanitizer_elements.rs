@@ -1,7 +1,9 @@
 //! The elements the sanitizer removes from raw HTML blocks. These pin its
-//! behaviour, gaps included; they are not a claim that its output is safe HTML.
+//! output; they are not a claim that it is safe HTML.
 //!
-//! Every expected value is the output of the crate as it was before the split.
+//! Every expected value is the output of React's `markdown` package on `main`
+//! after its sanitizer was rewritten (#328), not of the crate as it was before
+//! the split. `src/sanitize/tests.rs` holds the properties.
 
 use logic_markdown::markdown_to_html;
 
@@ -63,7 +65,7 @@ const UNCLOSED_ELEMENTS_LOSE_ONLY_THE_OPENING_TAG: &[(&str, &str)] = &[
     ("<div>a<iframe>tail</div>", "<div>atail</div>\n"),
     ("<div>a<script</div>", "<div>a<script</div>\n"),
     ("<div>a<script </div>", "<div>a\n"),
-    ("<div>a<script>x</script</div>", "<div>a\n"),
+    ("<div>a<script>x</script</div>", "<div>ax</script</div>\n"),
     ("<div>a<script>x</script junk</div>", "<div>a\n"),
     ("<div>a<script", "<div>a\n"),
     ("<div>a<svg/q", "<div>a\n"),
@@ -103,7 +105,7 @@ const TAGS_REBUILT_BY_A_REMOVAL_ARE_REMOVED: &[(&str, &str)] = &[
     ("<div><sv<svg></svg>g/q>x</div>", "<div>x</div>\n"),
     ("<div><fo<form></form>rm q>x</div>", "<div>x</div>\n"),
     ("<div><obj<object></object>ect>x</div>", "<div>x</div>\n"),
-    ("<div><scr<script></script>ipt", "<div><script\n"),
+    ("<div><scr<script></script>ipt", "<div>\n"),
     ("<div><scr<script></script>ipt>", "<div>\n"),
 ];
 
@@ -118,34 +120,34 @@ const VOID_ELEMENTS_ARE_REMOVED_IN_EVERY_FORM: &[(&str, &str)] = &[
     ("<div>a<embed>b</div>", "<div>ab</div>\n"),
     (
         "<div>a<embedded>b</embedded>c</div>",
-        "<div>a<embedded>bc</div>\n",
+        "<div>a<embedded>b</embedded>c</div>\n",
     ),
-    ("<div>a</embed</div>", "<div>a\n"),
+    ("<div>a</embed</div>", "<div>a</embed</div>\n"),
     ("<div>a<embed</div>", "<div>a<embed</div>\n"),
     ("<div>a<embed </div>", "<div>a\n"),
-    ("<div>a<embed\tx>b</div>", "<div>a<embed\tx>b</div>\n"),
+    ("<div>a<embed\tx>b</div>", "<div>ab</div>\n"),
     ("<div>a<base x=\"1\">b</base>c</div>", "<div>abc</div>\n"),
     ("<div>a<BASE/>b</BASE >c</div>", "<div>abc</div>\n"),
     ("<div>a<base>b</div>", "<div>ab</div>\n"),
     (
         "<div>a<baseded>b</baseded>c</div>",
-        "<div>a<baseded>bc</div>\n",
+        "<div>a<baseded>b</baseded>c</div>\n",
     ),
-    ("<div>a</base</div>", "<div>a\n"),
+    ("<div>a</base</div>", "<div>a</base</div>\n"),
     ("<div>a<base</div>", "<div>a<base</div>\n"),
     ("<div>a<base </div>", "<div>a\n"),
-    ("<div>a<base\tx>b</div>", "<div>a<base\tx>b</div>\n"),
+    ("<div>a<base\tx>b</div>", "<div>ab</div>\n"),
     ("<div>a<meta x=\"1\">b</meta>c</div>", "<div>abc</div>\n"),
     ("<div>a<META/>b</META >c</div>", "<div>abc</div>\n"),
     ("<div>a<meta>b</div>", "<div>ab</div>\n"),
     (
         "<div>a<metaded>b</metaded>c</div>",
-        "<div>a<metaded>bc</div>\n",
+        "<div>a<metaded>b</metaded>c</div>\n",
     ),
-    ("<div>a</meta</div>", "<div>a\n"),
+    ("<div>a</meta</div>", "<div>a</meta</div>\n"),
     ("<div>a<meta</div>", "<div>a<meta</div>\n"),
     ("<div>a<meta </div>", "<div>a\n"),
-    ("<div>a<meta\tx>b</div>", "<div>a<meta\tx>b</div>\n"),
+    ("<div>a<meta\tx>b</div>", "<div>ab</div>\n"),
 ];
 
 #[test]

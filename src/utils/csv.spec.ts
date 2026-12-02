@@ -100,6 +100,10 @@ describe('csv conversion utilities', () => {
       expect(result).toContain('null')
     })
 
+    it('should throw when two paths flatten to the same key instead of dropping a value', async () => {
+      await expect(jsonToCsv('[{"a.b":1,"a":{"b":2}}]')).rejects.toThrow('Key "a.b" is produced by more than one path')
+    })
+
     it('should handle large dataset', async () => {
       const arr = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `user${i}` }))
       const result = await jsonToCsv(JSON.stringify(arr))
@@ -169,6 +173,14 @@ describe('csv conversion utilities', () => {
     it('should support custom indent', async () => {
       const result = await csvToJson('a\n1', 4)
       expect(result).toContain('    "a"')
+    })
+
+    it('should throw on an unterminated quoted field instead of converting it', async () => {
+      await expect(csvToJson('a\n"b')).rejects.toThrow('Unterminated quoted field')
+    })
+
+    it('should throw on duplicate headers instead of dropping the earlier column', async () => {
+      await expect(csvToJson('a,a\n1,2')).rejects.toThrow('Duplicate CSV header "a"')
     })
 
     it('should preserve mid-field quotes as literal characters', async () => {

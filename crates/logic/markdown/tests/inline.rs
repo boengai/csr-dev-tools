@@ -1,6 +1,7 @@
 //! Markdown inside a line, as whole HTML outputs.
 //!
-//! Every expected value is the output of the crate as it was before the split.
+//! Every expected value is the output of the crate as it was before the split,
+//! but for the `vbscript:` link target, which the sanitizer neuters since `main` rewrote it (#328).
 
 use logic_markdown::markdown_to_html;
 
@@ -190,7 +191,7 @@ const UNSAFE_LINK_TARGETS_BECOME_A_HASH: &[(&str, &str)] = &[
         "<p><img src=\"#\" alt=\"a\" /></p>\n",
     ),
     ("![a](javascript:x)", "<p><img src=\"#\" alt=\"a\" /></p>\n"),
-    ("[a](vbscript:x)", "<p><a href=\"vbscript:x\">a</a></p>\n"),
+    ("[a](vbscript:x)", "<p><a href=\"#\">a</a></p>\n"),
     (
         "[a]( https://a.b )",
         "<p><a href=\" https://a.b \">a</a></p>\n",

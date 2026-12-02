@@ -1,4 +1,5 @@
 use lopdf::encryption::EncryptionState;
+use lopdf::xref::{XrefEntry, XrefRecovery};
 use lopdf::{Document, Object, Stream};
 
 use crate::filters::{filter_method, lopdf_decrypts};
@@ -6,7 +7,8 @@ use crate::filters::{filter_method, lopdf_decrypts};
 /// Whether lopdf ran a default filter (`/StmF` or `/StrF`) it has no entry
 /// for over any stream or string. It runs such a filter as RC4. A `/CFM /None`
 /// one is such a filter, so it scrambles what was clear. pdf.js reads that, or
-/// an undeclared one, as clear. A default nothing takes does no harm.
+/// an undeclared one, as clear. A default nothing takes does no harm: that
+/// includes a string default when every string is inside an object stream.
 pub(crate) fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
     let Some(state) = doc.encryption_state.as_ref() else {
         return false;
@@ -16,6 +18,7 @@ pub(crate) fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
         return false;
     }
     let lacks_entry = |name: &[u8]| !name.is_empty() && filter_method(state, name).is_none();
+    let rebuilt = doc.xref_recovery == Some(XrefRecovery::Reconstructed);
     // Object streams count: lopdf unpacks their objects from what comes out.
     (lacks_entry(state.default_stream_filter())
         && doc
@@ -26,13 +29,28 @@ pub(crate) fn ran_a_default_filter_as_rc4(doc: &Document) -> bool {
         || (lacks_entry(state.default_string_filter())
             && doc
                 .objects
-                .values()
+                .iter()
+                // lopdf decrypts an object stream's content with `/StmF` and
+                // unpacks its objects from that: it runs no string filter
+                // over them. With a table lopdf rebuilt, which can miss
+                // compressed entries, any object may have been unpacked, so
+                // every one counts.
+                .filter(|(id, _)| rebuilt || !is_compressed(doc, id.0))
+                .map(|(_, object)| object)
                 .filter(|object| {
                     object
                         .as_stream()
                         .map_or(true, |stream| lopdf_decrypts(stream, state))
                 })
                 .any(has_string))
+}
+
+/// Whether the cross-reference table puts this object in an object stream.
+fn is_compressed(doc: &Document, number: u32) -> bool {
+    matches!(
+        doc.reference_table.entries.get(&number),
+        Some(XrefEntry::Compressed { .. })
+    )
 }
 
 /// Whether lopdf decrypts this stream with the `/StmF` default: it does unless

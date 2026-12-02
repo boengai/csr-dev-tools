@@ -42,8 +42,7 @@ fn format_collapses_whitespace_and_drops_it_around_structure() {
         beautify("  ul \n\t li   {\n  color :red ;\n}  "),
         "ul li {\n  color: red;\n}\n"
     );
-    // The space typed after a colon follows the one the colon adds.
-    assert_eq!(beautify("a{color: red}"), "a {\n  color:  red\n}\n");
+    assert_eq!(beautify("a{color: red}"), "a {\n  color: red\n}\n");
     assert_eq!(beautify("a{ x:y; z:w }"), "a {\n  x: y;\n  z: w\n}\n");
     // Any Unicode whitespace counts.
     assert_eq!(beautify("a\u{a0}\u{2028}b{}"), "a b {\n}\n");
@@ -108,7 +107,7 @@ fn minify_keeps_a_semicolon_that_no_brace_follows() {
 }
 
 #[test]
-fn minify_copies_strings_but_still_drops_a_semicolon_before_a_brace_in_one() {
+fn minify_copies_strings_unread() {
     assert_eq!(
         minify(".foo { content: \"hello { world }  /* */\"; }"),
         ".foo{content:\"hello { world }  /* */\"}"
@@ -119,7 +118,10 @@ fn minify_copies_strings_but_still_drops_a_semicolon_before_a_brace_in_one() {
     );
     assert_eq!(minify("a{b:'\\'  ,'}"), "a{b:'\\'  ,'}");
     assert_eq!(minify("\"a  \\"), "\"a  \\");
-    assert_eq!(minify("a{b:\";  }\"}"), "a{b:\"  }\"}");
+    assert_eq!(minify("a{b:\";  }\"}"), "a{b:\";  }\"}");
+    assert_eq!(minify("a{content:\";}\"}"), "a{content:\";}\"}");
+    assert_eq!(minify("a{content:\";}\";}"), "a{content:\";}\"}");
+    assert_eq!(minify("a { content: '; }' ; }"), "a{content:'; }'}");
 }
 
 #[test]
@@ -135,16 +137,87 @@ fn minify_strips_comments() {
 }
 
 #[test]
-fn minify_keeps_the_last_character_of_a_comment_that_never_closes() {
-    assert_eq!(minify("a/*xyz"), "az");
+fn minify_drops_a_comment_that_never_closes_whole() {
+    assert_eq!(minify("a/*xyz"), "a");
     assert_eq!(minify("a/*"), "a");
-    assert_eq!(minify("a/**"), "a*");
-    assert_eq!(minify("a/*/"), "a/");
-    assert_eq!(minify("a/*x\""), "a\"");
+    assert_eq!(minify("a/**"), "a");
+    assert_eq!(minify("a/*/"), "a");
+    assert_eq!(minify("a/*x\""), "a");
+    assert_eq!(minify("a{b:c}/*abc"), "a{b:c}");
+}
+
+#[test]
+fn minify_still_drops_the_last_semicolon() {
+    assert_eq!(minify("a{b:c;d:e;}"), "a{b:c;d:e}");
+    assert_eq!(minify("a{b:c; /* x */ }"), "a{b:c}");
+    // An escaped semicolon is text.
+    assert_eq!(minify("a{b:c\\;}"), "a{b:c\\;}");
 }
 
 #[test]
 fn minify_returns_nothing_for_blank_input() {
     assert_eq!(minify(""), "");
     assert_eq!(minify(" \n "), "");
+}
+
+// The colon of a pseudo-class or pseudo-element is no property's: it takes no
+// space (#322).
+#[test]
+fn format_keeps_pseudo_class_selectors_whole() {
+    assert_eq!(beautify("a:hover{b:c}"), "a:hover {\n  b: c\n}\n");
+    assert_eq!(beautify("a::before{b:c}"), "a::before {\n  b: c\n}\n");
+    assert_eq!(
+        beautify("a:not(:hover) , li:nth-child(2n+1){b:c}"),
+        "a:not(:hover) , li:nth-child(2n+1) {\n  b: c\n}\n"
+    );
+    assert_eq!(beautify("a :hover{b:c}"), "a :hover {\n  b: c\n}\n");
+    assert_eq!(
+        beautify("a{&:hover{x:y}z:w}"),
+        "a {\n  &:hover {\n    x: y\n  }\n  z: w\n}\n"
+    );
+}
+
+#[test]
+fn format_still_spaces_the_colon_of_a_declaration() {
+    assert_eq!(beautify("a{b:c;d : e}"), "a {\n  b: c;\n  d: e\n}\n");
+    assert_eq!(beautify("color:red;margin:0"), "color: red;\nmargin: 0\n");
+    assert_eq!(beautify("a{b: c}"), "a {\n  b: c\n}\n");
+    // Only the first colon of a declaration is spaced.
+    assert_eq!(
+        beautify("a{filter:progid:DX.Foo(x=1)}"),
+        "a {\n  filter: progid:DX.Foo(x=1)\n}\n"
+    );
+}
+
+#[test]
+fn format_spaces_an_at_rules_feature_colon_but_not_a_selectors() {
+    assert_eq!(
+        beautify("@media (min-width:100px){a:hover{b:c}}"),
+        "@media (min-width: 100px) {\n  a:hover {\n    b: c\n  }\n}\n"
+    );
+    assert_eq!(
+        beautify("@supports selector(a:hover){b{c:d}}"),
+        "@supports selector(a:hover) {\n  b {\n    c: d\n  }\n}\n"
+    );
+    assert_eq!(
+        beautify("@supports (a:b) and selector(c:focus-within){d{e:f}}"),
+        "@supports (a: b) and selector(c:focus-within) {\n  d {\n    e: f\n  }\n}\n"
+    );
+}
+
+#[test]
+fn format_keeps_an_unquoted_url_whole() {
+    assert_eq!(
+        beautify("a{background:url(http://x/y.png);b:c}"),
+        "a {\n  background: url(http://x/y.png);\n  b: c\n}\n"
+    );
+    assert_eq!(
+        beautify("a{background:URL( data:image/png;base64,AA== )}"),
+        "a {\n  background: URL( data:image/png;base64,AA== )\n}\n"
+    );
+    // A comment opener in it does not hide the selectors after it.
+    assert_eq!(
+        beautify("a{background:url(x/*y)}b:hover{c:d}"),
+        "a {\n  background: url(x/*y)\n}\nb:hover {\n  c: d\n}\n"
+    );
 }

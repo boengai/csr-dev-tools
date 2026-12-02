@@ -1,7 +1,14 @@
 //! RFC 4180 state machines: splitting CSV into rows, and checking its quotes.
 
-/// Parse CSV text into a vector of rows, each row being a vector of field strings.
-pub(crate) fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
+/// Error message for input that ends inside a quoted field.
+pub(crate) const UNTERMINATED_QUOTE_ERROR: &str = "Unterminated quoted field";
+
+/// Parse CSV text into a vector of rows, each row being a vector of field
+/// strings, and report whether the input ended while still inside a quoted
+/// field. In that case the last field swallowed the rest of the input, so a
+/// caller that must not lose data can reject it from this single pass instead
+/// of scanning the input a second time with `validate_csv`.
+pub(crate) fn parse_csv_rows_checked(input: &str) -> (Vec<Vec<String>>, bool) {
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut current_row: Vec<String> = Vec::new();
     let mut current_field = String::new();
@@ -34,7 +41,7 @@ pub(crate) fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
         rows.push(current_row);
     }
 
-    rows
+    (rows, in_quotes)
 }
 
 /// Validate CSV syntax. Returns None if valid, or an error message string.
@@ -61,7 +68,7 @@ pub fn validate_csv(input: &str) -> Option<String> {
         }
     }
 
-    in_quotes.then(|| "Unterminated quoted field".to_string())
+    in_quotes.then(|| UNTERMINATED_QUOTE_ERROR.to_string())
 }
 
 #[cfg(test)]
@@ -69,6 +76,10 @@ mod tests {
     use super::*;
 
     const UNTERMINATED: &str = "Unterminated quoted field";
+
+    fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
+        parse_csv_rows_checked(input).0
+    }
 
     fn assert_rows(cases: &[(&str, &[&[&str]])]) {
         for (input, expected) in cases {
@@ -136,6 +147,32 @@ mod tests {
             ("a\n\"\"", &[&["a"]]),
             ("a\n\"\"\n", &[&["a"], &[""]]),
         ]);
+    }
+
+    #[test]
+    fn checked_reports_unterminated_quote() {
+        let (rows, unterminated) = parse_csv_rows_checked("a\n\"b");
+        assert!(unterminated);
+        assert_eq!(rows, vec![vec!["a".to_string()], vec!["b".to_string()]]);
+    }
+
+    #[test]
+    fn checked_reports_unterminated_quote_after_escaped_quote() {
+        let (_, unterminated) = parse_csv_rows_checked("\"a\"\"b");
+        assert!(unterminated);
+    }
+
+    #[test]
+    fn checked_does_not_flag_terminated_quote_at_eof() {
+        let (rows, unterminated) = parse_csv_rows_checked("a\n\"b\"");
+        assert!(!unterminated);
+        assert_eq!(rows, vec![vec!["a".to_string()], vec!["b".to_string()]]);
+    }
+
+    #[test]
+    fn checked_does_not_flag_mid_field_quote() {
+        let (_, unterminated) = parse_csv_rows_checked("a\nfoo\"bar");
+        assert!(!unterminated);
     }
 
     #[test]

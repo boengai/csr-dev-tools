@@ -5,7 +5,13 @@
 //! inserted into a page.
 
 mod attributes;
+mod scan;
 mod tags;
+#[cfg(test)]
+mod tests;
+
+use attributes::{neuter_dangerous_uris, strip_event_handlers};
+use tags::{strip_element_with_content, strip_self_closing_tag, strip_tag_any_form};
 
 pub(crate) fn escape_html(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -22,100 +28,193 @@ pub(crate) fn escape_html(text: &str) -> String {
     out
 }
 
-fn is_dangerous_uri(lowercase: &str) -> bool {
-    lowercase.starts_with("javascript:") || lowercase.starts_with("data:")
-}
-
-/// A Markdown link or image target: `#` in place of a `javascript:` or `data:`
-/// one.
+/// Sanitize a URL: neuter javascript:, vbscript: and data: URIs.
+///
+/// `url` is a raw URL here (it is escaped by `escape_attr` afterwards, so a
+/// literal `&#9;` stays text), hence no character-reference decoding.
 pub(crate) fn sanitize_url(url: &str) -> String {
-    if is_dangerous_uri(&url.trim().to_lowercase()) {
+    if has_dangerous_scheme(url, false) {
         "#".to_string()
     } else {
         url.to_string()
     }
 }
 
-/// Cuts dangerous elements, event handlers and `javascript:` and `data:` URIs
-/// out of a raw HTML block. The passes run in this order, so that a later one
-/// sees what an earlier one left behind.
-pub(crate) fn sanitize_html(html: &str) -> String {
-    let mut result = html.to_string();
-    for tag in ["script", "iframe", "object", "form", "svg"] {
-        result = tags::strip_with_content(&result, tag);
-        // A removal can join the text around it into a new opening tag.
-        result = tags::strip_opening(&result, tag);
+/// Decode the character reference that starts at `chars[i]` (which is `&`).
+/// Returns the char and the index after the reference; a lone `&` that does
+/// not start a reference is returned as is. Covers numeric references (decimal
+/// and hex, with or without the `;`, any number of leading zeros) and the
+/// named ones that can spell or hide a scheme. O(1) per call apart from the
+/// digit run it consumes.
+fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
+    let lone = ('&', i + 1);
+    let at = |k: usize| chars.get(k).copied();
+    if at(i + 1) == Some('#') {
+        let (radix, mut k) = if matches!(at(i + 2), Some('x' | 'X')) {
+            (16, i + 3)
+        } else {
+            (10, i + 2)
+        };
+        let digits_start = k;
+        let mut value: u32 = 0;
+        while let Some(d) = at(k).and_then(|c| c.to_digit(radix)) {
+            value = value.saturating_mul(radix).saturating_add(d);
+            k += 1;
+        }
+        if k == digits_start {
+            return lone;
+        }
+        if at(k) == Some(';') {
+            k += 1;
+        }
+        // NUL, surrogates and out-of-range values become U+FFFD.
+        let c = char::from_u32(value)
+            .filter(|&c| c != '\0')
+            .unwrap_or('\u{FFFD}');
+        return (c, k);
     }
-    for tag in ["embed", "base", "meta"] {
-        result = tags::strip_opening(&result, tag);
-        result = tags::strip_closing(&result, tag);
+
+    let mut k = i + 1;
+    while k - i <= 9 && at(k).is_some_and(|c| c.is_ascii_alphanumeric()) {
+        k += 1;
     }
-    result = attributes::strip_event_handlers(&result);
-    attributes::neuter_dangerous_uris(&result)
+    let name: String = chars[i + 1..k].iter().collect();
+    if at(k) == Some(';') {
+        let c = match name.as_str() {
+            "Tab" => '\t',
+            "NewLine" => '\n',
+            "colon" => ':',
+            "lpar" => '(',
+            "rpar" => ')',
+            "amp" | "AMP" => '&',
+            _ => return lone,
+        };
+        return (c, k + 1);
+    }
+    // Legacy `&amp` without `;` (not when `=` follows, in an attribute).
+    if matches!(name.as_str(), "amp" | "AMP") && at(k) != Some('=') {
+        return ('&', k);
+    }
+    lone
 }
 
-/// A text and its lowercase copy, which the passes search.
+/// Would a browser resolve `value` to a `javascript:`, `vbscript:` or `data:` URL?
 ///
-/// Both are indexed with the same offsets. They stop lining up after a
-/// character whose lowercase is longer (`İ` becomes two), and the cuts then
-/// land in the wrong place. The output is kept as it was before the split.
-struct Source {
-    chars: Vec<char>,
-    lowercase: Vec<char>,
+/// Looks at the value the way the browser does before it reads the scheme:
+/// character references decoded (only for an attribute value, `decode_refs`),
+/// ASCII tab/LF/CR removed anywhere, leading C0 controls and U+0020 skipped
+/// (WHATWG URL parsing: "remove any leading and trailing C0 control or space",
+/// "remove all ASCII tab or newline"), then ASCII-lower-cased. Unicode
+/// whitespace such as U+00A0 is *not* skipped: the scheme-start state needs an
+/// ASCII letter first, so `\u{a0}data:x` has no scheme and is a relative path,
+/// and treating it as `data:` would break a safe link. Only this decision uses
+/// the normalised copy; the caller
+/// keeps the original text when the value is benign. Reads just enough of the
+/// value to see the longest scheme, so it is linear in the worst case.
+fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
+    const SCHEMES: [&str; 3] = ["javascript:", "vbscript:", "data:"];
+    let chars: Vec<char> = value.chars().collect();
+    let mut head = String::new();
+    let mut i = 0;
+    while i < chars.len() && head.len() < "javascript:".len() {
+        let (c, next) = if decode_refs && chars[i] == '&' {
+            decode_char_ref(&chars, i)
+        } else {
+            (chars[i], i + 1)
+        };
+        i = next;
+        if matches!(c, '\t' | '\n' | '\r') {
+            continue;
+        }
+        if head.is_empty() && c <= ' ' {
+            continue;
+        }
+        head.push(c.to_ascii_lowercase());
+    }
+    SCHEMES.iter().any(|scheme| head.starts_with(scheme))
 }
 
-impl Source {
-    fn new(text: &str) -> Self {
-        Self {
-            chars: text.chars().collect(),
-            lowercase: text.to_lowercase().chars().collect(),
+/// Sanitize HTML content by stripping dangerous tags and attributes.
+///
+/// Every scan below walks the original text by `char` index while reading a
+/// lower-cased copy, so the copy must keep the same chars at the same
+/// positions: it is lowered with `to_ascii_lowercase()`, never `to_lowercase()`
+/// (`İ` lowercases to two chars and shifts every later index; issue #328).
+/// HTML tag and attribute names are ASCII-case-insensitive, so ASCII-only
+/// folding is also what a browser does.
+pub(crate) fn sanitize_html(html: &str) -> String {
+    sanitize_with_limit(html, MAX_SANITIZE_PASSES)
+}
+
+/// How many times [`sanitize_html`] re-runs its passes before giving up.
+const MAX_SANITIZE_PASSES: usize = 8;
+
+/// Run [`sanitize_pass`] until its output stops changing.
+///
+/// Removing something can join the text around it into new markup (a literal
+/// `<` before a deleted `<!x>` and the letters `iframe`, a stripped element
+/// between `<` and `script`), and that new markup was not there when the
+/// forbidden elements were stripped. Sanitizing is only done when one more
+/// pass changes nothing: then the output is, by construction, what the passes
+/// accept. Each pass is linear, so the loop is bounded by `max_passes`; if the
+/// text is still changing after that, it is not trusted and every `<` is
+/// escaped, which makes whatever is left inert text.
+fn sanitize_with_limit(html: &str, max_passes: usize) -> String {
+    let mut current = html.to_string();
+    for _ in 0..max_passes {
+        let next = sanitize_pass(&current);
+        if next == current {
+            return current;
         }
+        current = next;
+    }
+    current.replace('<', "&lt;")
+}
+
+/// Elements stripped together with their content: script, iframe, object,
+/// form, svg, and the raw-text elements (style, xmp, noembed, noframes,
+/// noscript, plaintext). Browsers do not decode entities in the raw-text ones,
+/// so their `<` cannot be escaped safely; they go whole, like the others.
+const STRIP_WITH_CONTENT: [&str; 11] = [
+    "script",
+    "iframe",
+    "object",
+    "form",
+    "svg",
+    "style",
+    "xmp",
+    "noembed",
+    "noframes",
+    "noscript",
+    "plaintext",
+];
+
+/// Void / self-closing elements stripped in any form: embed, base, meta.
+const STRIP_ANY_FORM: [&str; 3] = ["embed", "base", "meta"];
+
+/// One round of stripping forbidden elements, event handlers and URI schemes.
+///
+/// Every stripper takes and returns the owned text and gives it back as is
+/// when it holds nothing to strip, so a block with no forbidden element costs
+/// a few byte scans per name, not a copy and a tokenizer walk each.
+fn sanitize_pass(html: &str) -> String {
+    let mut result = html.to_string();
+
+    for tag in STRIP_WITH_CONTENT {
+        // `<tag ...>...</tag>`, then the self-closing variants like `<svg/onload=...>`.
+        result = strip_element_with_content(result, tag);
+        result = strip_self_closing_tag(result, tag);
     }
 
-    /// Whether the lowercase copy reads `pattern` (ASCII) at `at`, within the
-    /// text's own length.
-    fn reads(&self, at: usize, pattern: &str) -> bool {
-        let end = at + pattern.len();
-        end <= self.chars.len()
-            && self
-                .lowercase
-                .get(at..end)
-                .is_some_and(|found| found.iter().copied().eq(pattern.chars()))
+    for tag in STRIP_ANY_FORM {
+        result = strip_tag_any_form(result, tag);
     }
 
-    /// The first offset at or after `from` whose character `stops`, or the
-    /// text's length.
-    fn find(&self, from: usize, stops: impl Fn(char) -> bool) -> usize {
-        let tail = self.chars.get(from..).unwrap_or_default();
-        tail.iter()
-            .position(|&c| stops(c))
-            .map_or(self.chars.len(), |found| from + found)
-    }
+    // Strip on* event handler attributes
+    result = strip_event_handlers(&result);
 
-    /// The offset after the first `mark` at or after `from`, or the text's
-    /// length.
-    fn after(&self, from: usize, mark: char) -> usize {
-        let tail = self.chars.get(from..).unwrap_or_default();
-        tail.iter()
-            .position(|&c| c == mark)
-            .map_or(self.chars.len(), |found| from + found + 1)
-    }
+    // Neuter javascript: and data: URIs in remaining attributes
+    result = neuter_dangerous_uris(&result);
 
-    /// The text without its cuts. Where `cut` returns an offset, everything up
-    /// to it is replaced by what `cut` wrote. It is asked at every offset
-    /// outside a cut, in order.
-    fn rewrite(&self, mut cut: impl FnMut(usize, &mut String) -> Option<usize>) -> String {
-        let mut out = String::new();
-        let mut resume = 0;
-        for (at, &c) in self.chars.iter().enumerate() {
-            if at < resume {
-                continue;
-            }
-            match cut(at, &mut out) {
-                Some(end) => resume = end,
-                None => out.push(c),
-            }
-        }
-        out
-    }
+    result
 }

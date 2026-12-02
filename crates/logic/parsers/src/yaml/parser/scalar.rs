@@ -4,19 +4,16 @@ use serde_json::Value;
 
 use crate::json;
 
-pub(super) fn parse(text: &str) -> Result<Value, String> {
-    if text == "\"" || text == "'" {
-        return Err("Unterminated quoted string".into());
-    }
+pub(super) fn parse(text: &str) -> Value {
     if let Some(inner) = unquote(text, '"').or_else(|| unquote(text, '\'')) {
-        return Ok(Value::String(unescape(inner)));
+        return Value::String(unescape(inner));
     }
-    Ok(match text {
+    match text {
         "null" | "~" | "Null" | "NULL" => Value::Null,
         "true" | "True" | "TRUE" => Value::Bool(true),
         "false" | "False" | "FALSE" => Value::Bool(false),
         _ => json::number(text).unwrap_or_else(|| Value::String(text.to_string())),
-    })
+    }
 }
 
 fn unquote(text: &str, quote: char) -> Option<&str> {

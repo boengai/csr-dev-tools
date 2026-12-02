@@ -28,15 +28,31 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
         let inside = &ops[range];
         let old_count = lines_without(inside, Op::Insert);
         let new_count = lines_without(inside, Op::Delete);
-        // A side starts at its next line, even when the hunk holds none of its
-        // lines.
-        let header = format!("@@ -{old_line},{old_count} +{new_line},{new_count} @@\n");
+        let header = format!(
+            "@@ -{} +{} @@\n",
+            format_range(old_line, old_count),
+            format_range(new_line, new_count)
+        );
         output.push_str(&header);
         output.extend(inside.iter().flat_map(|&(op, line)| marked(op, line)));
         old_line += old_count;
         new_line += new_count;
     }
     output
+}
+
+/// One side of a hunk header the way GNU diff and patch write it.
+///
+/// `start` is the first line of the range, counting from 1. A range of one line
+/// leaves its count out (`3`). An empty range names the line before the change
+/// (`2,0`, or `0,0` at the top of the file), which is where `patch` looks for
+/// it. Anything else is `start,count`.
+fn format_range(start: usize, count: usize) -> String {
+    match count {
+        0 => format!("{},0", start - 1),
+        1 => start.to_string(),
+        _ => format!("{start},{count}"),
+    }
 }
 
 /// The ops each hunk covers: every change with its context, merged where two

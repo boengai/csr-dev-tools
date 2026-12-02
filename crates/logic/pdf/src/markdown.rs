@@ -1,7 +1,7 @@
 use pulldown_cmark::{CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
 
 use escape::{escape_typst, link_target, typst_str};
-use out::{ListKind, Out};
+use out::{ListKind, MAX_NESTING, Out};
 
 mod escape;
 mod out;
@@ -50,7 +50,11 @@ struct Translator {
     parents: Vec<Parent>,
     in_table_header: bool,
     code_block: Option<CodeBlock>,
-    in_image: bool,
+    /// Whether each open block quote added a Typst level, outermost first.
+    quotes: Vec<bool>,
+    /// Images are dropped with everything inside their alt text, which can
+    /// hold marks, code, line breaks and further images.
+    image_depth: usize,
 }
 
 #[derive(PartialEq)]
@@ -63,6 +67,14 @@ impl Translator {
     // Raw HTML and task-list markers are dropped. The parser's options leave
     // footnotes and math off, so their events never arrive.
     fn event(&mut self, event: Event<'_>) {
+        if self.image_depth > 0 {
+            match event {
+                Event::Start(Tag::Image { .. }) => self.image_depth += 1,
+                Event::End(TagEnd::Image) => self.image_depth -= 1,
+                _ => {}
+            }
+            return;
+        }
         match event {
             Event::Start(tag) => self.start(tag),
             Event::End(tag) => self.end(tag),
@@ -101,10 +113,13 @@ impl Translator {
             Tag::Emphasis => self.out.put("#emph["),
             Tag::Strong => self.out.put("#strong["),
             Tag::CodeBlock(kind) => self.code_block = Some(CodeBlock::open(&kind)),
-            Tag::List(first_number) => self.out.open_list(match first_number {
-                Some(_) => ListKind::Ordered,
-                None => ListKind::Bullet,
-            }),
+            Tag::List(first_number) => self.out.open_list(
+                match first_number {
+                    Some(_) => ListKind::Ordered,
+                    None => ListKind::Bullet,
+                },
+                first_number,
+            ),
             Tag::Item => {
                 self.out.open_item();
                 self.parents.push(Parent::Item);
@@ -115,12 +130,18 @@ impl Translator {
                 ..
             } => self.open_link(link_type, &dest_url),
             Tag::BlockQuote(_) => {
-                self.out.open_block(false);
-                self.out.put("#quote[");
-                self.out.end_line("\n");
+                // Past the cap a quote adds no level: its content stays in
+                // the quote around it.
+                let nested = self.quotes.len() < MAX_NESTING;
+                if nested {
+                    self.out.open_block(false);
+                    self.out.put("#quote[");
+                    self.out.end_line("\n");
+                }
+                self.quotes.push(nested);
                 self.parents.push(Parent::Quote);
             }
-            Tag::Image { .. } => self.in_image = true,
+            Tag::Image { .. } => self.image_depth = 1,
             Tag::Table(alignments) => self.open_table(alignments.len()),
             Tag::TableHead => self.in_table_header = true,
             Tag::TableCell => self.out.put(if self.in_table_header { "[*" } else { "[" }),
@@ -140,11 +161,12 @@ impl Translator {
             }
             TagEnd::BlockQuote(_) => {
                 self.parents.pop();
-                self.out.end_line("\n");
-                self.out.put("]");
-                self.out.end_line("\n\n");
+                if self.quotes.pop() == Some(true) {
+                    self.out.end_line("\n");
+                    self.out.put("]");
+                    self.out.end_line("\n\n");
+                }
             }
-            TagEnd::Image => self.in_image = false,
             TagEnd::Table => {
                 self.out.put(")");
                 self.out.end_line("\n\n");
@@ -159,10 +181,6 @@ impl Translator {
     }
 
     fn text(&mut self, text: &str) {
-        // An image's alt text goes with the image.
-        if self.in_image {
-            return;
-        }
         match self.code_block.as_mut() {
             Some(block) => block.text.push_str(text),
             None => self.out.put(&escape_typst(text)),
@@ -316,8 +334,9 @@ mod tests {
     #[test]
     fn numbered_list() {
         let out = md_to_typst("1. one\n2. two");
-        assert!(out.contains("+ one"));
-        assert!(out.contains("+ two"));
+        // The first item carries the list's number; Typst counts on from it.
+        assert!(out.contains("1. one"), "got: {out}");
+        assert!(out.contains("+ two"), "got: {out}");
     }
 
     #[test]
@@ -1217,6 +1236,270 @@ mod tests {
         assert_eq!(
             md_to_typst("[a](< MailTo:b@c.d >)"),
             "#link(\"MailTo:b@c.d\")[a]\n\n"
+        );
+    }
+
+    // ---- Link targets in the preview SVG (#350) ----
+
+    #[test]
+    fn link_target_drops_tabs_and_newlines_like_a_browser() {
+        // A browser removes literal tabs and line feeds from a URL, and
+        // keeps their percent escapes: the target has to match what the
+        // browser would open from the original.
+        for md in [
+            "[docs](https://example.com/gu&#9;ide)",
+            "[docs](https://exa&#9;mple.com/guide)",
+            "[docs](https://example.com/gu&#10;ide)",
+            "[docs](https://example.com/gu&#13;ide)",
+        ] {
+            let out = md_to_typst(md);
+            assert!(
+                !out.contains("%09") && !out.contains("%0A") && !out.contains("%0D"),
+                "{md:?} gave {out:?}"
+            );
+        }
+        let out = md_to_typst("[docs](https://example.com/gu&#9;ide)");
+        assert!(
+            out.contains("#link(\"https://example.com/guide\")"),
+            "got {out:?}"
+        );
+        // Spaces and the rest are still encoded.
+        let out = md_to_typst("[a](<https://example.com/a b\"c>)");
+        assert!(out.contains("https://example.com/a%20b%22c"), "got {out:?}");
+    }
+
+    #[test]
+    fn link_whose_encoding_passes_typsts_limit_keeps_its_text() {
+        // Typst refuses a URL over 8,000 bytes. Encoding `"` as `%22` turns
+        // 3,000 bytes into 9,000, which used to fail the whole document.
+        let long = format!("[label](https://example.com/{}) after", "\"".repeat(3000));
+        let out = md_to_typst(&long);
+        assert!(
+            !out.contains("#link"),
+            "an over-long link should lose its target"
+        );
+        assert!(
+            out.contains("label") && out.contains("after"),
+            "got {out:?}"
+        );
+        compiles(&long).unwrap();
+        // One that still fits keeps its link.
+        let fits = format!("[label](https://example.com/{})", "\"".repeat(2000));
+        assert!(md_to_typst(&fits).contains("#link("));
+        compiles(&fits).unwrap();
+        // The limit is on the encoded target, which is also what Typst sees
+        // when no encoding is needed.
+        let long_plain = format!("[label](https://example.com/{})", "a".repeat(8100));
+        assert!(!md_to_typst(&long_plain).contains("#link("));
+        compiles(&long_plain).unwrap();
+    }
+
+    // ---- Ordered-list numbers (#350) ----
+
+    fn has_run(runs: &[Run], text: &str) -> bool {
+        runs.iter().any(|r| r.text == text)
+    }
+
+    #[test]
+    fn ordered_list_starts_at_its_own_number() {
+        // `5. a` used to become `+ a`, which Typst numbers from 1.
+        let r = runs("5. alpha\n6. beta\n7. gamma");
+        for label in ["5.", "6.", "7."] {
+            assert!(
+                has_run(&r, label),
+                "no {label:?} in {:?}",
+                r.iter().map(|r| &r.text).collect::<Vec<_>>()
+            );
+        }
+        assert!(!has_run(&r, "1."), "a list starting at 5 has no 1.");
+        // The number the Markdown gives the later items does not matter:
+        // CommonMark counts on from the first.
+        let r = runs("3. alpha\n9. beta");
+        assert!(
+            has_run(&r, "3.") && has_run(&r, "4."),
+            "{:?}",
+            r.iter().map(|r| &r.text).collect::<Vec<_>>()
+        );
+        // Zero is a start too, and a closing paren is the same list kind.
+        assert!(has_run(&runs("0. alpha\n1. beta"), "0."));
+        assert!(has_run(&runs("8) alpha\n9) beta"), "8."));
+    }
+
+    #[test]
+    fn nested_ordered_list_starts_at_its_own_number() {
+        let r = runs("- alpha\n\n  7. beta\n  8. gamma\n\n- delta");
+        assert!(
+            has_run(&r, "7.") && has_run(&r, "8."),
+            "{:?}",
+            r.iter().map(|r| &r.text).collect::<Vec<_>>()
+        );
+        let r = runs("5. alpha\n   - beta\n   - gamma\n6. delta");
+        assert!(
+            has_run(&r, "5.") && has_run(&r, "6."),
+            "{:?}",
+            r.iter().map(|r| &r.text).collect::<Vec<_>>()
+        );
+        assert_shape(
+            "12. alpha\n    - beta\n13. gamma",
+            &[
+                Shape::Inside("alpha", "beta"),
+                Shape::Aligned("alpha", "gamma"),
+            ],
+        );
+    }
+
+    #[test]
+    fn adjacent_ordered_lists_each_number_from_their_own_start() {
+        // `1.` then `1)` are two lists; Typst joins `+` items across the
+        // blank line, so the second used to carry on 2, 3.
+        let r = runs("1. alpha\n2. beta\n\n1) gamma\n2) delta");
+        let ones = r.iter().filter(|r| r.text == "1.").count();
+        let twos = r.iter().filter(|r| r.text == "2.").count();
+        assert_eq!(
+            (ones, twos),
+            (2, 2),
+            "{:?}",
+            r.iter().map(|r| &r.text).collect::<Vec<_>>()
+        );
+        assert!(!has_run(&r, "3.") && !has_run(&r, "4."));
+    }
+
+    #[test]
+    fn adjacent_tight_lists_stay_two_tight_lists() {
+        // Typst joins list items across a blank line into one list and makes
+        // the whole of it wide, so two tight lists in a row used to render
+        // loose. Numbering alone (`1.` again) does not separate them.
+        for md in [
+            "1. alpha\n2. beta\n\n1) gamma\n2) delta",
+            "- alpha\n- beta\n\n* gamma\n* delta",
+            "- outer\n\n  1. alpha\n  2. beta\n\n  1) gamma\n  2) delta",
+        ] {
+            assert_shape(
+                md,
+                &[
+                    Shape::TightAfter("alpha", "beta"),
+                    Shape::TightAfter("gamma", "delta"),
+                ],
+            );
+        }
+        // Lists that are not adjacent are untouched: a paragraph between
+        // them already separates them.
+        assert_shape(
+            "- alpha\n- beta\n\nmiddle\n\n* gamma\n* delta",
+            &[Shape::TightAfter("alpha", "beta")],
+        );
+    }
+
+    // ---- Image alt text (#350) ----
+
+    #[test]
+    fn image_drops_its_alt_text_whole() {
+        for md in [
+            "![*x*](u.png)",
+            "![`x`](u.png)",
+            "![a **b** c](u.png)",
+            "![a\nb  \nc](u.png)",
+            "![[l](https://e.com)](u.png)",
+        ] {
+            let out = md_to_typst(md);
+            assert_eq!(out.trim(), "", "{md:?} left {out:?}");
+        }
+        // Text after the image, inside and outside its alt text.
+        let out = md_to_typst("![a ![b](u.png) c](v.png) d");
+        assert_eq!(out.trim(), "d", "got {out:?}");
+        let out = md_to_typst("before ![*x*](u.png) after");
+        assert_eq!(out.trim(), "before  after", "got {out:?}");
+        compiles("![*x*](u.png)").unwrap();
+    }
+
+    // ---- Deep nesting (#350) ----
+    // Typst refuses a document nested past about 30 lists or 60 quotes
+    // ("maximum show rule depth exceeded"), and the wasm build overflows its
+    // stack well before 500. Past a cap the translator stops nesting.
+
+    #[test]
+    fn deeply_nested_quotes_compile() {
+        for n in [20, 100, 600] {
+            compiles(&format!("{}deep", "> ".repeat(n))).unwrap_or_else(|e| {
+                panic!("{n} quotes: {}", e.chars().take(200).collect::<String>())
+            });
+        }
+    }
+
+    #[test]
+    fn deeply_nested_lists_compile() {
+        for item in ["- ", "1. ", "* "] {
+            for n in [20, 100, 600] {
+                compiles(&format!("{}deep", item.repeat(n))).unwrap_or_else(|e| {
+                    panic!(
+                        "{n} x {item:?}: {}",
+                        e.chars().take(200).collect::<String>()
+                    )
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn deeply_nested_mixed_lists_and_quotes_compile() {
+        for n in [20, 100, 600] {
+            for unit in ["> - ", "- > ", "> 1. ", "1. > "] {
+                let md = format!("{}deep", unit.repeat(n));
+                compiles(&md).unwrap_or_else(|e| {
+                    panic!(
+                        "{n} x {unit:?}: {}",
+                        e.chars().take(200).collect::<String>()
+                    )
+                });
+            }
+        }
+        // The same, one level per line, so every level has its own text.
+        let mut md = String::new();
+        for i in 0..80 {
+            md.push_str(&"  ".repeat(i));
+            md.push_str(if i % 2 == 0 {
+                "- item\n"
+            } else {
+                "- > quote\n"
+            });
+        }
+        compiles(&md).unwrap();
+    }
+
+    #[test]
+    fn nesting_within_the_cap_is_kept() {
+        let out = md_to_typst(&format!("{}deep", "> ".repeat(MAX_NESTING)));
+        assert_eq!(out.matches("#quote[").count(), MAX_NESTING, "got {out:?}");
+        // Every level still indents past the one before.
+        assert_shape(
+            "- alpha\n  - beta\n    - gamma\n      - delta\n- epsilon",
+            &[
+                Shape::Inside("alpha", "beta"),
+                Shape::Inside("beta", "gamma"),
+                Shape::Inside("gamma", "delta"),
+            ],
+        );
+    }
+
+    #[test]
+    fn markers_sharing_a_line_do_not_expand_quadratically() {
+        // Each marker opens a list one level down, and every level used to
+        // indent two spaces more: 100 KB became over 2.5 GB.
+        let md = format!("{}x", "- ".repeat(50_000));
+        let out = md_to_typst(&md);
+        assert!(
+            out.len() < md.len(),
+            "{} bytes in, {} bytes out",
+            md.len(),
+            out.len()
+        );
+        let md = format!("{}x", "> ".repeat(50_000));
+        let out = md_to_typst(&md);
+        assert!(
+            out.len() < md.len(),
+            "{} bytes in, {} bytes out",
+            md.len(),
+            out.len()
         );
     }
 }

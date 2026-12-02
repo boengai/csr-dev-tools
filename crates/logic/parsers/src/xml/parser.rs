@@ -3,7 +3,7 @@
 use serde_json::{Map, Value};
 
 use crate::cursor::Cursor;
-use crate::json;
+use crate::{json, limits};
 
 pub(super) fn parse(input: &str) -> Result<Value, String> {
     let trimmed = input.trim();
@@ -20,7 +20,7 @@ pub(super) fn parse(input: &str) -> Result<Value, String> {
     }
     skip_comments_and_whitespace(&mut cursor);
 
-    let (name, value) = element(&mut cursor)?;
+    let (name, value) = element(&mut cursor, 0)?;
     Ok(Value::Object(Map::from_iter([(name, value)])))
 }
 
@@ -35,7 +35,10 @@ fn skip_comments_and_whitespace(cursor: &mut Cursor<'_>) {
     }
 }
 
-fn element(cursor: &mut Cursor<'_>) -> Result<(String, Value), String> {
+/// An element, `depth` deep in the elements that enclose it, which is bounded.
+fn element(cursor: &mut Cursor<'_>, depth: usize) -> Result<(String, Value), String> {
+    let depth = depth + 1;
+    limits::check_depth(depth)?;
     if !cursor.eat("<") {
         return Err(format!("Expected '<', found {:?}", cursor.peek()));
     }
@@ -54,12 +57,16 @@ fn element(cursor: &mut Cursor<'_>) -> Result<(String, Value), String> {
         return Err(format!("Expected '>' in tag <{tag}>"));
     }
 
-    let (children, text) = content(cursor, &tag)?;
+    let (children, text) = content(cursor, &tag, depth)?;
     Ok((tag, element_value(attributes, children, &text)))
 }
 
 /// The children and the text of `<tag>`, up to and past its closing tag.
-fn content(cursor: &mut Cursor<'_>, tag: &str) -> Result<(Map<String, Value>, String), String> {
+fn content(
+    cursor: &mut Cursor<'_>,
+    tag: &str,
+    depth: usize,
+) -> Result<(Map<String, Value>, String), String> {
     let mut children = Map::new();
     let mut text = String::new();
     loop {
@@ -71,7 +78,7 @@ fn content(cursor: &mut Cursor<'_>, tag: &str) -> Result<(Map<String, Value>, St
         } else if cursor.eat("<![CDATA[") {
             text.push_str(cursor.take_through("]]>").ok_or("Expected ']]>'")?);
         } else if cursor.starts_with("<") {
-            let (child_name, child_value) = element(cursor)?;
+            let (child_name, child_value) = element(cursor, depth)?;
             add_child(&mut children, child_name, child_value);
         } else {
             let raw = cursor.take_until(|c| c == '<');

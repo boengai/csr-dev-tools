@@ -4,6 +4,7 @@
 mod bits;
 mod cursor;
 mod json;
+mod limits;
 mod proto_codec;
 mod proto_schema;
 mod toml_parser;

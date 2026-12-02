@@ -57,6 +57,8 @@ web-sys = "0.3"
 # features are off here where the `wasm/` crate turns them off, since a member
 # cannot turn them off itself; members add their own features.
 chrono = { version = "0.4", default-features = false }
+# The memoization cache logic-pdf evicts; the version typst resolves.
+comemo = "0.5.1"
 flate2 = { version = "1", default-features = false }
 getrandom = "0.3"
 # lopdf reports a failed decryption only through a log warning (ADR-0037).

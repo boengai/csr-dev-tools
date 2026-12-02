@@ -9,6 +9,11 @@ impl<'a> Cursor<'a> {
         Self { rest: input }
     }
 
+    /// Everything not read yet.
+    pub(crate) fn rest(&self) -> &'a str {
+        self.rest
+    }
+
     pub(crate) fn peek(&self) -> Option<char> {
         self.rest.chars().next()
     }

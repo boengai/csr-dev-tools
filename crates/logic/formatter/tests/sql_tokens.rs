@@ -69,16 +69,16 @@ fn operators_are_spaced() {
     );
 }
 
-// A line comment keeps its text but not its newline, so what follows on the
-// next line is commented out unless it is a clause.
+// A line comment keeps its text, and the line break that ends it stays, so
+// what follows on the next line is not commented out (#322).
 #[test]
 fn line_comments_end_at_the_newline() {
     assert_eq!(
         beautify("select a -- note, x\nfrom t"),
         "SELECT\n  a -- note, x\nFROM\n  t"
     );
-    assert_eq!(beautify("set a -- c\nb"), "SET\n  a -- c b");
-    assert_eq!(beautify("-- c\nselect a"), "-- cSELECT\n  a");
+    assert_eq!(beautify("set a -- c\nb"), "SET\n  a -- c\n  b");
+    assert_eq!(beautify("-- c\nselect a"), "-- c\nSELECT\n  a");
     assert_eq!(beautify("set 1 - 2 -"), "SET\n  1 - 2 -");
     assert_eq!(beautify("set a --"), "SET\n  a --");
 }
@@ -93,10 +93,24 @@ fn block_comments_are_kept_whole() {
 }
 
 #[test]
-fn a_block_comment_that_never_closes_leaves_its_last_character_out() {
-    assert_eq!(beautify("set /*abc"), "SET\n  /*ab c");
-    assert_eq!(beautify("set /*from where"), "SET\n  /*from wher e");
-    assert_eq!(beautify("set /*a"), "SET\n  /* a");
+fn a_block_comment_that_never_closes_is_one_token() {
+    assert_eq!(beautify("set /*abc"), "SET\n  /*abc");
+    assert_eq!(beautify("set /*from where"), "SET\n  /*from where");
+    assert_eq!(beautify("set /*a"), "SET\n  /*a");
     assert_eq!(beautify("set /*"), "SET\n  /*");
-    assert_eq!(beautify("set /*a*"), "SET\n  /*a *");
+    assert_eq!(beautify("set /*a*"), "SET\n  /*a*");
+    assert_eq!(beautify("select /*abc"), "SELECT\n  /*abc");
+}
+
+#[test]
+fn a_line_comment_ends_at_a_line_feed_only() {
+    // SQLite keeps a bare CR inside the comment: `+ 2` is not code.
+    assert_eq!(
+        beautify("select 1 -- note\r+ 2"),
+        "SELECT\n  1 -- note\r+ 2"
+    );
+    assert_eq!(
+        beautify("select 1 -- note\r\n+ 2"),
+        "SELECT\n  1 -- note\n  + 2"
+    );
 }

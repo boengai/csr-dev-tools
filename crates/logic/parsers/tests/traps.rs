@@ -1,6 +1,6 @@
 //! Inputs that trapped (`RuntimeError: unreachable`) in `develop`'s wasm build.
-//! Those that came from slicing a `str`, or from adding a length to a position
-//! on `wasm32`, now return an error. The rest still panic.
+//! Each now returns an error, or is read as `main` reads it since its fix for
+//! them (#329): a lone quote is text, not a trap.
 
 use logic_parsers as parsers;
 
@@ -10,27 +10,25 @@ fn refuses(result: &Result<String, String>, message: &str) {
 }
 
 #[test]
-fn a_yaml_value_that_is_one_quote_is_an_error() {
-    let message = "Unterminated quoted string";
-    for input in [
-        "\"",
-        "'",
-        "a: \"",
-        "a: '",
-        "- \"",
-        "- k: \"",
-        "a: [\"]",
-        "{a: \"}",
-        "[1, ']",
-        "a:\n  - \"",
+fn a_yaml_value_that_is_one_quote_is_text() {
+    for (input, json) in [
+        ("\"", "\"\\\"\""),
+        ("a: \"", "{\n  \"a\": \"\\\"\"\n}"),
+        ("a: '", "{\n  \"a\": \"'\"\n}"),
+        ("- \"", "[\n  \"\\\"\"\n]"),
+        ("a: [\"]", "{\n  \"a\": [\n    \"\\\"\"\n  ]\n}"),
     ] {
-        refuses(&parsers::yaml_to_json(input, 2), message);
-        refuses(&parsers::format_yaml(input, 2, false), message);
         assert_eq!(
-            parsers::get_yaml_parse_error(input).as_deref(),
-            Some(message),
+            parsers::yaml_to_json(input, 2).as_deref(),
+            Ok(json),
             "{input}"
         );
+        assert!(parsers::format_yaml(input, 2, false).is_ok(), "{input}");
+        assert_eq!(parsers::get_yaml_parse_error(input), None, "{input}");
+    }
+    for input in ["- k: \"", "{a: \"}", "[1, ']", "a:\n  - \""] {
+        assert!(parsers::yaml_to_json(input, 2).is_ok(), "{input}");
+        assert_eq!(parsers::get_yaml_parse_error(input), None, "{input}");
     }
 }
 
@@ -49,15 +47,14 @@ fn a_block_scalar_indentation_cut_inside_a_space_is_an_error() {
 }
 
 #[test]
-fn a_toml_key_part_that_is_one_quote_is_an_error() {
-    let message = "Unterminated quoted key";
+fn a_toml_key_part_that_is_one_quote_is_text() {
+    assert_eq!(
+        parsers::toml_to_json("[\"]\na = 1").as_deref(),
+        Ok("{\n  \"\\\"\": {\n    \"a\": 1\n  }\n}")
+    );
     for input in ["[\"]", "[a.\"]", "[[\"]]", "[[a.\"]]", "\".\"= 1"] {
-        refuses(&parsers::toml_to_json(input), message);
-        assert_eq!(
-            parsers::get_toml_parse_error(input).as_deref(),
-            Some(message),
-            "{input}"
-        );
+        assert!(parsers::toml_to_json(input).is_ok(), "{input}");
+        assert_eq!(parsers::get_toml_parse_error(input), None, "{input}");
     }
 }
 
@@ -75,7 +72,7 @@ fn a_length_past_the_end_of_the_input_is_an_error() {
 }
 
 #[test]
-fn a_schema_that_stops_in_some_statements_still_panics() {
+fn a_schema_that_stops_in_a_statement_is_an_error() {
     for schema in [
         "syntax =",
         "package",
@@ -90,10 +87,9 @@ fn a_schema_that_stops_in_some_statements_still_panics() {
         "import",
         "service",
     ] {
-        let parsed = std::panic::catch_unwind(|| parsers::parse_protobuf_schema(schema));
-        assert!(parsed.is_err(), "{schema}");
+        let parsed = parsers::parse_protobuf_schema(schema).unwrap_or_else(|e| e);
+        assert!(parsed.contains("\"success\":false"), "{schema}: {parsed}");
+        let encoded = parsers::encode_protobuf(schema, "A", "{}", "hex");
+        assert!(encoded.contains("\"success\":false"), "{schema}: {encoded}");
     }
-    let encoded =
-        std::panic::catch_unwind(|| parsers::encode_protobuf("message", "A", "{}", "hex"));
-    assert!(encoded.is_err());
 }

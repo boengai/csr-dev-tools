@@ -17,14 +17,57 @@ const ALLOWED_LINK_SCHEMES: [&str; 3] = ["http", "https", "mailto"];
 /// local part would otherwise end the recipient.
 pub(super) fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
     let url = dest_url.trim();
-    if link_type == LinkType::Email {
-        return Some(format!("mailto:{}", percent_encode_address(url)));
+    let target = if link_type == LinkType::Email {
+        format!("mailto:{}", percent_encode_address(url))
+    } else {
+        // Browsers drop tabs and line feeds anywhere in a URL before they
+        // read it, so they are not part of the destination: removing them
+        // keeps it, and percent-encoding them would change it.
+        let url: String = url
+            .chars()
+            .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
+            .collect();
+        let (scheme, _) = url.split_once(':')?;
+        if !ALLOWED_LINK_SCHEMES
+            .iter()
+            .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
+        {
+            return None;
+        }
+        percent_encode_unsafe(&url)
+    };
+    // Typst refuses a longer URL and, with it, the whole document. Encoding
+    // can lengthen one that was within the limit, so the limit is checked on
+    // what is written; the link text stays.
+    (target.len() <= MAX_LINK_BYTES).then_some(target)
+}
+
+/// The longest link target Typst accepts (`URL is too long` past it).
+const MAX_LINK_BYTES: usize = 8000;
+
+/// Percent-encode the characters a URL may not hold and an `href="…"` cannot
+/// carry as they are: `<`, `>`, `"`, spaces and the other control characters.
+/// Browsers encode them the same way when they follow the link, so the target
+/// does not change. `&` stays: it separates query parameters, and the preview
+/// SVG escapes it (see `compile::escape_svg_hrefs`).
+fn percent_encode_unsafe(url: &str) -> String {
+    let mut out = String::with_capacity(url.len());
+    for c in url.chars() {
+        if matches!(c, '<' | '>' | '"' | ' ') || c.is_ascii_control() {
+            // Every such character is ASCII: two hex digits name it.
+            let code = u32::from(c);
+            out.push('%');
+            out.extend(
+                [code >> 4, code & 15]
+                    .into_iter()
+                    .filter_map(|digit| char::from_digit(digit, 16))
+                    .map(|digit| digit.to_ascii_uppercase()),
+            );
+        } else {
+            out.push(c);
+        }
     }
-    let (scheme, _) = url.split_once(':')?;
-    ALLOWED_LINK_SCHEMES
-        .iter()
-        .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
-        .then(|| url.to_string())
+    out
 }
 
 /// Percent-encode every byte of an email address except URI unreserved

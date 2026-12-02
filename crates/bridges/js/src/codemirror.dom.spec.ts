@@ -263,14 +263,14 @@ describe('the CodeMirror bridge', () => {
     expect(box(parent).fontSize).toBe('14px')
   })
 
-  // React lists its compact theme after its base theme, and CodeMirror gives the
-  // earlier one precedence, so `size="compact"` draws as the default does there.
-  it('draws a compact editor as React does, with the base theme winning', () => {
+  // React lists its compact theme before its base theme since #445, and CodeMirror gives the
+  // earlier one precedence, so `size="compact"` draws its own size and padding.
+  it('draws a compact editor with its own size and padding', () => {
     const { parent } = open({ compact: true, doc: 'x' })
     const line = getComputedStyle(parent.querySelector('.cm-line')!)
 
-    expect(box(parent).fontSize).toBe('14px')
-    expect([line.paddingTop, line.paddingLeft]).toEqual(['1.5px', '12px'])
+    expect(box(parent).fontSize).toBe('12px')
+    expect([line.paddingTop, line.paddingLeft]).toEqual(['0px', '8px'])
   })
 
   // A page that wants a language loads `codemirror-lang`. Plain text in its place

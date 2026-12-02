@@ -1,7 +1,10 @@
 //! What the sanitizer does to attributes in raw HTML blocks. These pin its
-//! behaviour, gaps included; they are not a claim that its output is safe HTML.
+//! output; they are not a claim that it is safe HTML.
 //!
-//! Every expected value is the output of the crate as it was before the split.
+//! Every expected value is the output of React's `markdown` package on `main`,
+//! with its fixes for `İ`, unquoted values and hidden schemes (#328), not of
+//! the crate as it was before the split. `src/sanitize/tests.rs` holds the
+//! properties.
 
 use logic_markdown::markdown_to_html;
 
@@ -31,14 +34,14 @@ const EVENT_HANDLERS_ARE_REMOVED: &[(&str, &str)] = &[
         "<div  onx=\"1\"   onyz=2  id=\"k\">t</div>",
         "<div  id=\"k\">t</div>\n",
     ),
-    ("<div onx=\"unterminated>t</div>", "<div \n"),
+    ("<div onx=\"unterminated>t</div>", ""),
     ("<div onx=>t</div>", "<div >t</div>\n"),
-    ("<div onx= \"1\">t</div>", "<div \"1\">t</div>\n"),
-    ("<div onx =\"1\">t</div>", "<div =\"1\">t</div>\n"),
-    ("<div data-onx=1>t</div>", "<div data->t</div>\n"),
+    ("<div onx= \"1\">t</div>", "<div >t</div>\n"),
+    ("<div onx =\"1\">t</div>", "<div >t</div>\n"),
+    ("<div data-onx=1>t</div>", "<div data-onx=1>t</div>\n"),
     (
         "<div class=\"button one\">t</div>",
-        "<div class=\"button >t</div>\n",
+        "<div class=\"button one\">t</div>\n",
     ),
     (
         "<div on1=2 on-x=3 on=4 o n>t</div>",
@@ -51,16 +54,16 @@ const EVENT_HANDLERS_ARE_REMOVED: &[(&str, &str)] = &[
     ("<div>t</div> onx=1", "<div>t</div> onx=1\n"),
     ("<div><b onx=1><i ony=2>t", "<div><b ><i >t\n"),
     ("<div a=\"<\" onx=1>", "<div a=\"<\" >\n"),
-    ("<div <onx=1>", "<div <>\n"),
-    ("<div onx", "<div \n"),
-    ("<div ona", "<div \n"),
-    ("<div on", "<div on\n"),
-    ("<div o", "<div o\n"),
-    ("<div onx=1", "<div \n"),
-    ("<div onx=\"1", "<div \n"),
-    ("<div onx=", "<div \n"),
-    ("<div onx ", "<div \n"),
-    ("<div onx=\"1\"", "<div \n"),
+    ("<div <onx=1>", "<div <onx=1>\n"),
+    ("<div onx", ""),
+    ("<div ona", ""),
+    ("<div on", ""),
+    ("<div o", ""),
+    ("<div onx=1", ""),
+    ("<div onx=\"1", ""),
+    ("<div onx=", ""),
+    ("<div onx ", ""),
+    ("<div onx=\"1\"", ""),
 ];
 
 #[test]
@@ -91,7 +94,7 @@ const UNSAFE_URIS_IN_QUOTED_ATTRIBUTES_BECOME_A_HASH: &[(&str, &str)] = &[
     ),
     (
         "<div><a href=\"vbscript:x\">t</a></div>",
-        "<div><a href=\"vbscript:x\">t</a></div>\n",
+        "<div><a href=\"#\">t</a></div>\n",
     ),
     (
         "<div><a href=\"\">t</a></div>",
@@ -99,105 +102,99 @@ const UNSAFE_URIS_IN_QUOTED_ATTRIBUTES_BECOME_A_HASH: &[(&str, &str)] = &[
     ),
     (
         "<div>href=\"data:x\" in text</div>",
-        "<div>href=\"#\" in text</div>\n",
+        "<div>href=\"data:x\" in text</div>\n",
     ),
-    ("<div><a href=\"javascript:x", "<div><a href=\"#\n"),
-    ("<div><a href=\"safe", "<div><a href=\"safe\n"),
-    ("<div><a href=\"", "<div><a href=\"\n"),
+    ("<div><a href=\"javascript:x", "<div>\n"),
+    ("<div><a href=\"safe", "<div>\n"),
+    ("<div><a href=\"", "<div>\n"),
     (
         "<div><a href='a\"b' src=\"javascript:c'd\">",
         "<div><a href='a\"b' src=\"#\">\n",
     ),
-    ("<div><a data-src=\"data:x\">", "<div><a data-src=\"#\">\n"),
     (
-        "<div><a href =\"javascript:x\">",
-        "<div><a href =\"javascript:x\">\n",
+        "<div><a data-src=\"data:x\">",
+        "<div><a data-src=\"data:x\">\n",
     ),
+    ("<div><a href =\"javascript:x\">", "<div><a href =\"#\">\n"),
 ];
 
 #[test]
-fn unquoted_uri_attributes_repeat_their_name() {
-    check(UNQUOTED_URI_ATTRIBUTES_REPEAT_THEIR_NAME);
+fn unquoted_uri_attributes_are_read_like_quoted_ones() {
+    check(UNQUOTED_URI_ATTRIBUTES_ARE_READ_LIKE_QUOTED_ONES);
 }
 
-const UNQUOTED_URI_ATTRIBUTES_REPEAT_THEIR_NAME: &[(&str, &str)] = &[
-    (
-        "<div><a href=x>t</a></div>",
-        "<div><a href=href=x>t</a></div>\n",
-    ),
-    (
-        "<div><img src=a.png></div>",
-        "<div><img src=src=a.png></div>\n",
-    ),
-    (
-        "<div><a href=javascript:x>",
-        "<div><a href=href=javascript:x>\n",
-    ),
-    ("<div href= \"x\">", "<div href=href= \"x\">\n"),
-    ("<div src=", "<div src=\n"),
-    ("<div href=", "<div href=\n"),
-    ("<div src=x", "<div src=src=x\n"),
-    ("<div href=src=\"data:x\">", "<div href=href=src=\"#\">\n"),
+const UNQUOTED_URI_ATTRIBUTES_ARE_READ_LIKE_QUOTED_ONES: &[(&str, &str)] = &[
+    ("<div><a href=x>t</a></div>", "<div><a href=x>t</a></div>\n"),
+    ("<div><img src=a.png></div>", "<div><img src=a.png></div>\n"),
+    ("<div><a href=javascript:x>", "<div><a href=#>\n"),
+    ("<div href= \"x\">", "<div href= \"x\">\n"),
+    ("<div src=", ""),
+    ("<div href=", ""),
+    ("<div src=x", ""),
+    ("<div href=src=\"data:x\">", "<div href=src=\"data:x\">\n"),
 ];
 
-// `İ` lowercases to two characters, and the passes index the text and its
-// lowercase copy with the same offsets, so they cut in the wrong place after
-// one. Pinned as on `develop`: a split keeps the output byte for byte.
+// `İ` lowercases to two characters. The passes used to index the text and its
+// lowercase copy with the same offsets, and cut in the wrong place after one
+// (#328). They fold ASCII case only now, so nothing shifts.
 #[test]
-fn offsets_drift_after_a_character_that_lowercases_to_two() {
-    check(OFFSETS_DRIFT_AFTER_A_CHARACTER_THAT_LOWERCASES_TO_TWO);
+fn a_character_that_lowercases_to_two_shifts_nothing() {
+    check(A_CHARACTER_THAT_LOWERCASES_TO_TWO_SHIFTS_NOTHING);
 }
 
-const OFFSETS_DRIFT_AFTER_A_CHARACTER_THAT_LOWERCASES_TO_TWO: &[(&str, &str)] = &[
+const A_CHARACTER_THAT_LOWERCASES_TO_TWO_SHIFTS_NOTHING: &[(&str, &str)] = &[
     // A `<` inside a tag can be read as the start of a handler.
     (
         "<div \u{130}\u{130}\u{130}onx<yz>",
-        "<div \u{130}\u{130}\u{130}onx>\n",
+        "<div \u{130}\u{130}\u{130}onx<yz>\n",
     ),
     // A handler needs three characters of the text, not of the lowercase copy.
-    ("<div \u{130}onx", "<div \u{130}onx\n"),
+    ("<div \u{130}onx", ""),
     // So does an opening tag need one after its name.
-    ("<div>\u{130}<embed>", "<div>\u{130}<embed>\n"),
-    ("<div>\u{130}<form>abc</form>tail</div>", "<div>\u{130}<\n"),
+    ("<div>\u{130}<embed>", "<div>\u{130}\n"),
+    (
+        "<div>\u{130}<form>abc</form>tail</div>",
+        "<div>\u{130}tail</div>\n",
+    ),
     (
         "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<form>abc</form>tail</div>",
-        "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<form>abc</f\n",
+        "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}tail</div>\n",
     ),
     (
         "<div><form>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}</form>tail</div>",
-        "<div>\n",
+        "<div>tail</div>\n",
     ),
     (
         "<div>\u{130}<meta q>tail</meta>end</div>",
-        "<div>\u{130}<tail<\n",
+        "<div>\u{130}tailend</div>\n",
     ),
     (
         "<div>\u{130}\u{130}</base>tail>end</div>",
-        "<div>\u{130}\u{130}</end</div>\n",
+        "<div>\u{130}\u{130}tail>end</div>\n",
     ),
     (
         "<div>\u{130}<a onx=\"1\">tail</div>",
-        "<div>\u{130}<a o>tail</div>\n",
+        "<div>\u{130}<a >tail</div>\n",
     ),
     (
         "<div>\u{130}\u{130}\u{130}<a onx=\"1\" id=2>tail</a></div>",
-        "<div>\u{130}\u{130}\u{130}<a onxid=2>tail</a></div>\n",
+        "<div>\u{130}\u{130}\u{130}<a id=2>tail</a></div>\n",
     ),
     (
         "<div>\u{130}<a href=\"data:x\">tail</div>",
-        "<div>\u{130}<a href=\"ref=\"data:x\">tail</div>\n",
+        "<div>\u{130}<a href=\"#\">tail</div>\n",
     ),
     (
         "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<a src=\"data:x\">tail</a></div>",
-        "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<a src=\"data:x\"a:x\">tail</a></div>\n",
+        "<div>\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}<a src=\"#\">tail</a></div>\n",
     ),
     (
         "<div>\u{130}<a href=x>tail</div>",
-        "<div>\u{130}<a href=xref=x>tail</div>\n",
+        "<div>\u{130}<a href=x>tail</div>\n",
     ),
     (
         "<div>\u{130}<scr<script></script>ipt>x</div>",
-        "<div>\u{130}<scr<x</div>\n",
+        "<div>\u{130}x</div>\n",
     ),
     ("<div>\u{130}on<>=on> =x", "<div>\u{130}on<>=on> =x\n"),
     (
@@ -207,9 +204,9 @@ const OFFSETS_DRIFT_AFTER_A_CHARACTER_THAT_LOWERCASES_TO_TWO: &[(&str, &str)] = 
     ("<div \u{130}<on =1> on", "<div \u{130}<on =1> on\n"),
     (
         "<div>\u{130}\u{130}\u{130}\u{130}<form>",
-        "<div>\u{130}\u{130}\u{130}\u{130}<form>\n",
+        "<div>\u{130}\u{130}\u{130}\u{130}\n",
     ),
-    ("<div>\u{130}<form>x</form>", "<div>\u{130}<\n"),
+    ("<div>\u{130}<form>x</form>", "<div>\u{130}\n"),
     (
         "<div>ond=\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}</form>",
         "<div>ond=\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}\u{130}</form>\n",

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::Parser;
+use crate::limits;
 use crate::proto_schema::lexer::Token;
 use crate::proto_schema::types::{
     OneofInfo, ProtobufEnumInfo, ProtobufFieldInfo, ProtobufMessageInfo,
@@ -10,6 +11,14 @@ use crate::proto_schema::types::{
 
 impl Parser {
     pub(super) fn message(&mut self, namespace: &str) -> Result<ProtobufMessageInfo, String> {
+        self.depth += 1;
+        let message = self.message_body(namespace);
+        self.depth -= 1;
+        message
+    }
+
+    fn message_body(&mut self, namespace: &str) -> Result<ProtobufMessageInfo, String> {
+        limits::check_depth(self.depth)?;
         self.expect(&Token::Message)?;
         let name = self.expect_ident()?;
         let full_name = format!("{namespace}.{name}");
