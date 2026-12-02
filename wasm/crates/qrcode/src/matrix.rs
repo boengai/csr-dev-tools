@@ -625,6 +625,11 @@ mod tests {
                     let c1 = read_format(&modules, size, format_copy1);
                     let c2 = read_format(&modules, size, |b| format_copy2(b, size));
                     assert_eq!(c1, c2, "{ec:?} mask {mask}, size {size}");
+                    assert_eq!(
+                        c1,
+                        expected_format_word(ec, mask),
+                        "{ec:?} mask {mask}, size {size}: wrong format word"
+                    );
                 }
             }
         }
