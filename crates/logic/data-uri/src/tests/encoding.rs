@@ -70,8 +70,8 @@ fn the_name_in_the_tag_has_its_markup_as_entities() {
 }
 
 #[test]
-fn a_file_over_256_mebibytes_is_not_read() {
+fn a_file_over_64_mebibytes_is_not_read() {
     assert!(can_read(0));
-    assert!(can_read(256 * 1024 * 1024));
-    assert!(!can_read(256 * 1024 * 1024 + 1));
+    assert!(can_read(64 * 1024 * 1024));
+    assert!(!can_read(64 * 1024 * 1024 + 1));
 }

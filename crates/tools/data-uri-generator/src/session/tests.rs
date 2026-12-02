@@ -191,12 +191,12 @@ mod session {
     }
 
     #[test]
-    fn a_file_that_arrived_is_shown_and_opens_the_encode_mode() {
+    fn a_file_that_arrived_is_shown_and_leaves_the_mode_as_it_is() {
         in_a_session(|mut session| {
             session.switch(Mode::Decode);
             let ticket = session.next_ticket();
             session.arrived(ticket, "a.png", "image/png", Ok(png()));
-            assert_eq!(session.mode(), Mode::Encode);
+            assert_eq!(session.mode(), Mode::Decode);
             let file = session.file().map(|file| file.data_uri.clone());
             assert_eq!(file.as_deref(), Some("data:image/png;base64,iVBORw=="));
         });

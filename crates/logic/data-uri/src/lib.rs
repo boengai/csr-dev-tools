@@ -16,12 +16,14 @@ use logic_image_base64::{data_uri, encode};
 /// A file over this many bytes comes with the notice.
 pub const SIZE_WARNING_THRESHOLD: u64 = 30 * 1024;
 
-/// The largest file that is read, 256 MiB. `FileReader` gives up on a file whose
+/// The largest file that is read, 64 MiB. `FileReader` gives up on a file whose
 /// data URI is longer than a JavaScript string can be (about 400 MB) and `main`
-/// says "Failed to read file". A wasm module holds the file, its URI and the
-/// outputs that repeat the URI, and a memory it cannot grow ends the page, so
-/// the refusal comes sooner and before the file is read.
-pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+/// says "Failed to read file". Here the page draws the URI four times (the
+/// preview and three outputs), and the browser gives up on the one string that
+/// Dioxus makes of them, which is as long as a JavaScript string can be: at
+/// 100 MiB it fails to render. A wasm module also holds the file, so the
+/// refusal comes sooner, and before the file is read.
+pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 
 /// The type a file with none is read as.
 const UNTYPED: &str = "application/octet-stream";
@@ -191,9 +193,11 @@ pub fn extension(mime_type: &str) -> &str {
 
 /// `parseDataUrlToBlob`: the bytes `fetch` of the URI answers, or `None` when
 /// it fails. The URL parser drops tabs and line breaks, trims the ends, reads the
-/// scheme in either case and ends the data at a `#`. The first `,` ends the head, whichever `;` came
-/// before it. A head that ends in `;base64` makes the data Base64, which
-/// `atob` forgives its spaces; anything else is percent-decoded.
+/// scheme in either case and ends the URL at a `#`, so a `,` after it is no
+/// separator. The first `,` ends the head, whichever `;` came before it. A head
+/// that ends in `;base64` makes the data Base64, which `atob` forgives its
+/// spaces; anything else is percent-decoded. Of the head only spaces are
+/// trimmed: the URL writes any other control character in it as `%XX`.
 pub fn file_bytes(uri: &str) -> Option<Vec<u8>> {
     let url: String = uri
         .trim_matches(|letter: char| letter <= ' ')
@@ -205,10 +209,10 @@ pub fn file_bytes(uri: &str) -> Option<Vec<u8>> {
         .get(..5)
         .filter(|scheme| scheme.eq_ignore_ascii_case("data:"))
         .and_then(|_| url.get(5..))?;
-    let (head, body) = rest.split_once(',')?;
-    let body = body.split('#').next().unwrap_or_default();
+    let without_fragment = rest.split('#').next().unwrap_or_default();
+    let (head, body) = without_fragment.split_once(',')?;
     let bytes = percent_decoded(body);
-    let head = head.trim_matches([' ', '\u{c}']).to_ascii_lowercase();
+    let head = head.trim_matches(' ').to_ascii_lowercase();
     let is_base64 = head
         .strip_suffix("base64")
         .is_some_and(|rest| rest.trim_end_matches(' ').ends_with(';'));

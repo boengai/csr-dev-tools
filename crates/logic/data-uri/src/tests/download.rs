@@ -69,3 +69,23 @@ fn the_first_comma_ends_the_head() {
         Some(b"xt/plain;base64,SGVsbG8=".to_vec())
     );
 }
+
+#[test]
+fn a_comma_in_the_fragment_is_no_separator() {
+    assert_eq!(file_bytes("data:text/plain;base64#,SGVsbG8="), None);
+    assert_eq!(file_bytes("data:text/plain;x#a,b"), None);
+    assert_eq!(file_bytes("data:text/plain;x,a#b,c"), Some(b"a".to_vec()));
+}
+
+#[test]
+fn only_a_space_is_trimmed_from_the_head() {
+    // A form feed is written `%0C` in the URL, so the head no longer ends in `base64`.
+    assert_eq!(
+        file_bytes("data:text/plain;base64\u{c},SGVsbG8="),
+        Some(b"SGVsbG8=".to_vec())
+    );
+    assert_eq!(
+        file_bytes("data: text/plain;base64 ,SGVsbG8="),
+        Some(b"Hello".to_vec())
+    );
+}

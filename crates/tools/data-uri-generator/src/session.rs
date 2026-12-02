@@ -135,11 +135,13 @@ impl Session {
     /// shown stays.
     pub(crate) fn add(&mut self, files: &[FileRef]) {
         let Some(file) = files.first() else { return };
+        // A file that is refused is the latest asked for too: one still being
+        // read must not replace what the visitor has since turned away from.
+        let ticket = self.next_ticket();
         if !can_read(file.size()) {
             toast::error("Failed to read file");
             return;
         }
-        let ticket = self.next_ticket();
         let (mut session, file) = (*self, file.clone());
         // From the body's own scope, which outlives the upload area that the
         // file's result replaces.
@@ -150,7 +152,8 @@ impl Session {
     }
 
     /// A file has been read, or could not be. One that is not the latest asked
-    /// for is dropped.
+    /// for is dropped. The mode stays as the visitor has it: a file is added
+    /// from the encode mode, and the visitor may have moved to decode since.
     pub(crate) fn arrived(
         &mut self,
         ticket: u64,
@@ -165,7 +168,6 @@ impl Session {
             Ok(bytes) => {
                 self.file
                     .set(Some(Rc::new(encode_file(name, file_type, &bytes))));
-                self.mode.set(Mode::Encode);
             }
             Err(error) => {
                 warn!("a file could not be read: {error}");
