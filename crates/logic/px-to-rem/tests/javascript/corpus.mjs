@@ -43,6 +43,15 @@ const convert = (value, base) => {
 }
 for (const value of VALUES) for (const base of BASES) convert(value, base)
 for (const value of HALVES) for (const base of ['1', '2', '0.5']) convert(value, base)
+// Past 2^33 the spacing of floats is more than 1e-6, so the rounded text can have two shortest forms, and JavaScript
+// writes the one with the even last digit where the number is halfway between them.
+for (const power of [31, 33, 36, 40, 44]) {
+  for (const k of [1, 3, 5, 7, 9, 25, 63, 127]) {
+    convert(show(2 ** power + k / 128), '1')
+    convert(show(-(2 ** power) - k / 128), '1')
+    convert(show(2 ** (power + 1) + k / 64), '2')
+  }
+}
 // A half after the division or the product: a number of 128ths, scaled by the base.
 for (let i = 0; i < 300; i += 1) {
   const base = pick([1, 2, 4, 8, 16, 32, 64, 0.5, 0.25])
