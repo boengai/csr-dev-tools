@@ -50,6 +50,12 @@ test.describe('Hash Generator', () => {
     // The toast's own timers run it out: a page that stopped answering keeps it.
     await expect(page.getByText('Failed to copy to clipboard', { exact: true })).toHaveCount(0, { timeout: 6000 })
     expect(crashes).toEqual([])
+
+    // And the Tool itself answers: a stopped page would not recompute.
+    await dialog.getByRole('button', { name: 'Select MD5 algorithm' }).click()
+    await expect(dialog.locator('pre[data-has-value]')).toHaveText('65a8e27d8879283831b664bd8b7f0ad4', {
+      timeout: 5000,
+    })
   })
 })
 
