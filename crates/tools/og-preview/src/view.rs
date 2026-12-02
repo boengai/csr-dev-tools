@@ -4,7 +4,7 @@
 //! never read as markup.
 
 use dioxus::prelude::*;
-use logic_og_preview::{Config, meta_tags};
+use logic_og_preview::{Config, domain, meta_tags};
 use ui::components::copy_button::CopyButton;
 use ui::components::text_field::TextField;
 
@@ -49,6 +49,7 @@ fn held(config: &Config, field: Field) -> &str {
 /// told to the handler, and the owner gives back a new config.
 #[component]
 pub(crate) fn Screen(config: Config, on_input: EventHandler<(Field, String)>) -> Element {
+    let domain = domain(&config.url);
     rsx! {
         div { class: "flex w-full grow flex-col gap-4",
             div { class: "flex flex-col gap-3",
@@ -65,8 +66,8 @@ pub(crate) fn Screen(config: Config, on_input: EventHandler<(Field, String)>) ->
             }
             div { class: "border-t-2 border-dashed border-gray-900" }
             div { class: "grid gap-4 tablet:grid-cols-2",
-                Preview { heading: "Twitter Card", TwitterCard { config: config.clone() } }
-                Preview { heading: "Facebook", FacebookCard { config: config.clone() } }
+                Preview { heading: "Twitter Card", TwitterCard { config: config.clone(), domain: domain.clone() } }
+                Preview { heading: "Facebook", FacebookCard { config: config.clone(), domain } }
                 Preview { heading: "LinkedIn", LinkedInCard { config: config.clone() } }
             }
             MetaTags { tags: meta_tags(&config) }

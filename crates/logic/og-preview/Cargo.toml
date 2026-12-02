@@ -8,7 +8,7 @@ description = "OG Preview's meta tags and the domain its cards show (`main`'s `s
 
 [dependencies]
 logic-string-escape = { path = "../string-escape" }
-logic-url = { path = "../url" }
+url = { workspace = true }
 
 [dev-dependencies]
 serde = { workspace = true }

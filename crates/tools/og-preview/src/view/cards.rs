@@ -2,7 +2,7 @@
 //! typed where there is something, and a stand-in where there is not.
 
 use dioxus::prelude::*;
-use logic_og_preview::{Config, domain};
+use logic_og_preview::Config;
 
 /// What a card says for a field that is empty: `value || stand_in`.
 fn or<'a>(value: &'a str, stand_in: &'a str) -> &'a str {
@@ -38,7 +38,7 @@ fn ImagePlaceholder(label: String) -> Element {
 }
 
 #[component]
-pub(super) fn TwitterCard(config: Config) -> Element {
+pub(super) fn TwitterCard(config: Config, domain: String) -> Element {
     rsx! {
         div { class: "flex flex-col overflow-hidden rounded-xl border border-gray-700",
             ImagePlaceholder { label: config.image.clone() }
@@ -49,19 +49,19 @@ pub(super) fn TwitterCard(config: Config) -> Element {
                 span { class: "line-clamp-2 text-body-xs text-gray-400",
                     "{or(&config.description, NO_DESCRIPTION)}"
                 }
-                span { class: "text-body-xs text-gray-500", "{domain(&config.url)}" }
+                span { class: "text-body-xs text-gray-500", "{domain}" }
             }
         }
     }
 }
 
 #[component]
-pub(super) fn FacebookCard(config: Config) -> Element {
+pub(super) fn FacebookCard(config: Config, domain: String) -> Element {
     rsx! {
         div { class: "flex flex-col overflow-hidden border border-gray-700",
             ImagePlaceholder { label: config.image.clone() }
             div { class: "flex flex-col gap-0.5 bg-gray-900 p-3",
-                span { class: "text-body-xs text-gray-500 uppercase", "{domain(&config.url)}" }
+                span { class: "text-body-xs text-gray-500 uppercase", "{domain}" }
                 span { class: "truncate text-body-sm font-bold text-blue-400",
                     "{or(&config.title, NO_TITLE)}"
                 }

@@ -3084,9 +3084,9 @@ name = "logic-og-preview"
 version = "0.0.0"
 dependencies = [
  "logic-string-escape",
- "logic-url",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]

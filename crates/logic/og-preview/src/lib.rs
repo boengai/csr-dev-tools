@@ -2,12 +2,16 @@
 //! (`src/utils/og-tags.ts`) writes for five fields, and the domain a card
 //! shows, `getDomain` in `main`'s `OgPreview.tsx`.
 //!
+//! The hostname is the `url` crate's `quirks::hostname`, which is the `URL`
+//! getter of the same name (the URL Parser's `logic-url` takes it the same way,
+//! with the query's pairs and the path besides, which a card does not need).
+//!
 //! A field is "given" when it is not empty, as `main`'s `if (config.title)`
 //! has it: a field of spaces is given. Each value goes into a tag escaped as
 //! HTML, so that it cannot close the attribute it sits in.
 
 use logic_string_escape::{Format, escape};
-use logic_url::parse_url;
+use url::{Url, quirks};
 
 /// The five fields of the form, `main`'s `OgConfig`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -75,8 +79,8 @@ pub fn meta_tags(config: &Config) -> String {
 /// (`""` for a URL that has none, such as `file:///x`), or, for a text that
 /// is no absolute URL, the text itself, or `example.com` for none.
 pub fn domain(url: &str) -> String {
-    match parse_url(url) {
-        Ok(parts) => parts.hostname,
+    match Url::parse(url) {
+        Ok(parsed) => quirks::hostname(&parsed).to_owned(),
         Err(_) if url.is_empty() => "example.com".to_owned(),
         Err(_) => url.to_owned(),
     }
