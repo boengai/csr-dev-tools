@@ -100,9 +100,8 @@ export const LAYOUT_ERROR_FIXTURES: Record<ShellLayout, LayoutErrorFixtures> = {
       },
     },
     'lorem-ipsum-generator': {
-      storage: {
-        'csr-dev-tools-lorem-ipsum-generator': { count: 3, startWithLorem: true, unit: 'chapters' },
-      },
+      never:
+        'the count is held to 1 to 50, and a saved unit that is none of the three, or a count that is text, takes the default on read (ADR-0032 decision 4), so no option is rejected',
     },
     'markdown-table-generator': {
       storage: {
