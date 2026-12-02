@@ -176,7 +176,7 @@ fn an_empty_pick_writes_nothing() {
 fn the_button_sets_the_source_it_gives() {
     let button = ROW.pickers.now;
     assert_eq!(
-        after(|transform| press(transform, ROW.pickers.now)),
+        after(|transform| assert!(press(transform, ROW.pickers.now))),
         "1700000000"
     );
     assert_eq!(button.label, "Now");
@@ -186,13 +186,13 @@ fn the_button_sets_the_source_it_gives() {
 fn a_button_with_no_source_leaves_it() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        press(
+        assert!(!press(
             transform,
             SourceButton {
                 label: "Now",
                 source: no_now,
             },
-        );
+        ));
     });
     assert_eq!(source, "a");
 }
@@ -212,7 +212,7 @@ fn a_pick_and_a_press_run_the_tool() {
         pick(transform, bang, "x");
         assert_eq!(rows(&transform), ["x!"]);
         transform.replace(String::new());
-        press(transform, ROW.pickers.now);
+        assert!(press(transform, ROW.pickers.now));
         assert_eq!(rows(&transform), ["1700000000"]);
         rsx! {}
     });
@@ -244,9 +244,10 @@ fn the_rows_handlers_write_the_source() {
 }
 
 /// Where the source does not show what the user left in a field, it is drawn
-/// anew: a value that is no moment, a cleared field, a value the source makes
-/// into another. Where it does, it is left, or the field would lose focus on
-/// each key.
+/// anew: a value that is no moment, a value the source makes into another. A
+/// field that shows it is left, or it would lose focus on each key, and so is a
+/// cleared one, which is a date or a time still being typed. Now draws both
+/// anew.
 #[test]
 fn a_field_the_source_does_not_show_as_left_is_drawn_anew() {
     use std::cell::Cell;
@@ -277,22 +278,28 @@ fn a_field_the_source_does_not_show_as_left_is_drawn_anew() {
     let on_date = |value: &'static str| move || handlers.on_date.call(value.to_owned());
     assert!(
         !drawn_anew(&on_time(""), &mut vdom),
-        "a blank source shows a cleared field"
+        "a cleared field over a blank source"
     );
     assert!(
         !drawn_anew(&on_time("Y"), &mut vdom),
         "a source that shows what was left"
     );
     assert!(
+        !drawn_anew(&on_time(""), &mut vdom),
+        "a cleared field over a source"
+    );
+    assert!(
         drawn_anew(&on_time("stop"), &mut vdom),
         "a value that is no moment"
     );
     assert!(
-        drawn_anew(&on_time(""), &mut vdom),
-        "a cleared field over a source"
-    );
-    assert!(
         drawn_anew(&on_date("x"), &mut vdom),
         "a value the source makes into another"
+    );
+    // Now over the source it gave before changes no text, and still draws both.
+    drawn_anew(&|| handlers.on_now.call(()), &mut vdom);
+    assert!(
+        drawn_anew(&|| handlers.on_now.call(()), &mut vdom),
+        "Now draws the fields anew"
     );
 }

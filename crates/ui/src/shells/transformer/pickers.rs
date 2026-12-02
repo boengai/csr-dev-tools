@@ -104,7 +104,7 @@ fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
         on_time: use_callback(move |value: String| {
             pick_in(transform, pickers.time, &value, time_drawn);
         }),
-        on_now: use_callback(move |()| press(transform, pickers.now)),
+        on_now: use_callback(move |()| press_in(transform, pickers.now, [date_drawn, time_drawn])),
         date_drawn,
         time_drawn,
     }
@@ -138,23 +138,38 @@ fn picker_field(
     }
 }
 
-/// A press of the button: the source it gives, or the source as it is when
-/// there is none.
-fn press(mut transform: Transform, button: SourceButton) {
-    if let Some(source) = (button.source)() {
-        transform.replace(source);
+/// A press of the button. A source it gives is shown in both fields, drawn
+/// anew: a field the user cleared, and then left, would otherwise stay blank
+/// where the source shows what it showed before.
+fn press_in(transform: Transform, button: SourceButton, fields: [Signal<u32>; 2]) {
+    if press(transform, button) {
+        for mut drawn in fields {
+            drawn += 1;
+        }
     }
 }
 
+/// A press of the button: the source it gives, or the source as it is when
+/// there is none. It says whether it gave one.
+fn press(mut transform: Transform, button: SourceButton) -> bool {
+    let Some(source) = (button.source)() else {
+        return false;
+    };
+    transform.replace(source);
+    true
+}
+
 /// A pick, and then the field as the user left it. Where the source does not
-/// show what they left (a value that is no moment, a cleared field, a value the
-/// source makes into another) the field is drawn anew, with the source's own
-/// text: the page does not write a value that has not changed, so the field
-/// would otherwise go on showing the edit. A field `main` draws from its source
-/// does the same.
+/// show what they left (a value that is no moment, a value the source makes
+/// into another) the field is drawn anew, with the source's own text: the page
+/// does not write a value that has not changed, so the field would otherwise go
+/// on showing the edit. A field `main` draws from its source does the same. A
+/// cleared field is left: the browser reports an empty value while a segment of
+/// a date or a time is missing, and drawing the field anew would take the user's
+/// focus before they can finish it.
 fn pick_in(transform: Transform, picker: Picker, value: &str, mut drawn: Signal<u32>) {
     pick(transform, picker.write, value);
-    if (picker.show)(&transform.source()) != value {
+    if !value.is_empty() && (picker.show)(&transform.source()) != value {
         drawn += 1;
     }
 }
