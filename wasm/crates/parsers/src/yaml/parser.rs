@@ -1,3 +1,4 @@
+use crate::limits;
 use serde_json::{Map, Value};
 
 pub fn yaml_to_value(input: &str) -> Result<Value, String> {
@@ -11,16 +12,97 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Ok(Value::Null);
     }
 
-    // Check if it starts with flow syntax
-    let first_char = trimmed.chars().next();
-    if first_char == Some('[') {
-        return parse_flow_sequence(&mut FlowParser::new(trimmed));
+    // Check if it starts with flow syntax (after any comment lines and one `---`)
+    let document = skip_leading_markers(trimmed, 1);
+    // A second `---` ends an empty first document: the value is null, and the
+    // documents after it are not this one's to return.
+    // This holds for `---\n--- [1]` and `---\n---\na: 1` too.
+    // The second marker must start its line: an indented `---` is a scalar.
+    let skipped_a_marker = skip_leading_markers(trimmed, 0).len() != document.len();
+    let before = &trimmed[..trimmed.len() - document.len()];
+    let unindented = before.is_empty() || before.ends_with(['\n', '\r']);
+    let line = first_line(document);
+    if skipped_a_marker && unindented && line.starts_with("---") && ends_document(line) {
+        return Ok(Value::Null);
     }
-    if first_char == Some('{') {
-        return parse_flow_map(&mut FlowParser::new(trimmed));
+    let first_char = document.chars().next();
+    if first_char == Some('[') || first_char == Some('{') {
+        let mut parser = FlowParser::new(document, 0);
+        let value = parse_flow_value(&mut parser)?;
+        // Only whitespace and comments may follow, up to a document marker:
+        // `---` starts the next document and `...` ends this one, so what comes
+        // after either belongs to a later document, which is not returned.
+        // A marker counts only at the start of a line: `[1]--- x` on one line
+        // is not a second document, and is reported rather than dropped.
+        loop {
+            let before = parser.remaining();
+            parser.skip_whitespace();
+            let rest = parser.remaining();
+            let at_line_start = before[..before.len() - rest.len()].contains(['\n', '\r']);
+            if rest.is_empty() || (at_line_start && ends_document(first_line(rest))) {
+                break;
+            }
+            let line_len = first_line(rest).len();
+            let line = &rest[..line_len];
+            if line.starts_with('#') {
+                parser.advance(line_len);
+            } else {
+                return Err(format!(
+                    "Unexpected content after the flow collection: {:?}",
+                    line.trim_end()
+                ));
+            }
+        }
+        return Ok(value);
     }
 
-    parse_block(&lines, 0, 0).map(|(val, _)| val)
+    parse_block(&lines, 0, 0, 0).map(|(val, _)| val)
+}
+
+/// A `---` or `...` line, which may carry a comment after a space.
+fn is_document_marker(line: &str) -> bool {
+    let Some(rest) = line
+        .strip_prefix("---")
+        .or_else(|| line.strip_prefix("..."))
+    else {
+        return false;
+    };
+    let rest = rest.trim();
+    rest.is_empty() || (line[3..].starts_with([' ', '\t']) && rest.starts_with('#'))
+}
+
+/// The first line, ending at LF, CR or CRLF (YAML accepts all three).
+fn first_line(input: &str) -> &str {
+    &input[..input.find(['\n', '\r']).unwrap_or(input.len())]
+}
+
+/// Does a line after a root flow collection end its document? A `...` marker
+/// ends it, and a `---` marker starts the next one, whether or not that
+/// document's content shares the line (`--- [2]`).
+fn ends_document(line: &str) -> bool {
+    is_document_marker(line)
+        || line
+            .strip_prefix("---")
+            .is_some_and(|rest| rest.starts_with([' ', '\t']))
+}
+
+/// The text after any leading blank and comment lines and up to `max_markers`
+/// `---` lines.
+fn skip_leading_markers(input: &str, max_markers: usize) -> &str {
+    let mut rest = input;
+    let mut markers = 0;
+    loop {
+        let trimmed = rest.trim_start();
+        let line = first_line(trimmed);
+        if line.starts_with('#') {
+            rest = &trimmed[line.len()..];
+        } else if markers < max_markers && line.starts_with("---") && is_document_marker(line) {
+            markers += 1;
+            rest = &trimmed[line.len()..];
+        } else {
+            return trimmed;
+        }
+    }
 }
 
 // --- Line-based block parser ---
@@ -60,7 +142,13 @@ fn strip_inline_comment(line: &str) -> &str {
     line
 }
 
-fn parse_block(lines: &[Line<'_>], start: usize, _min_indent: usize) -> Result<(Value, usize), String> {
+fn parse_block(
+    lines: &[Line<'_>],
+    start: usize,
+    _min_indent: usize,
+    depth: usize,
+) -> Result<(Value, usize), String> {
+    limits::check_depth(depth)?;
     if start >= lines.len() {
         return Ok((Value::Null, start));
     }
@@ -70,19 +158,24 @@ fn parse_block(lines: &[Line<'_>], start: usize, _min_indent: usize) -> Result<(
 
     // Sequence item
     if content.starts_with("- ") || content == "-" {
-        return parse_sequence(lines, start, line.indent);
+        return parse_sequence(lines, start, line.indent, depth);
     }
 
     // Map
     if content.contains(": ") || content.ends_with(':') {
-        return parse_map(lines, start, line.indent);
+        return parse_map(lines, start, line.indent, depth);
     }
 
     // Scalar
     Ok((parse_scalar(content), start + 1))
 }
 
-fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Value, usize), String> {
+fn parse_map(
+    lines: &[Line<'_>],
+    start: usize,
+    base_indent: usize,
+    depth: usize,
+) -> Result<(Value, usize), String> {
     let mut map = Map::new();
     let mut pos = start;
 
@@ -107,7 +200,7 @@ fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Va
             // Value is a nested block on the next line(s)
             pos += 1;
             if pos < lines.len() && lines[pos].indent > base_indent {
-                let (val, new_pos) = parse_block(lines, pos, lines[pos].indent)?;
+                let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                 map.insert(key.to_string(), val);
                 pos = new_pos;
             } else {
@@ -116,22 +209,24 @@ fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Va
         } else if value_trimmed == "|" || value_trimmed == "|+" || value_trimmed == "|-" {
             // Literal block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed == ">" || value_trimmed == ">+" || value_trimmed == ">-" {
             // Folded block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed.starts_with('[') {
             // Flow sequence inline
-            let val = parse_flow_sequence(&mut FlowParser::new(value_trimmed))?;
+            let val = parse_flow_sequence(&mut FlowParser::new(value_trimmed, depth + 1))?;
             map.insert(key.to_string(), val);
             pos += 1;
         } else if value_trimmed.starts_with('{') {
-            let val = parse_flow_map(&mut FlowParser::new(value_trimmed))?;
+            let val = parse_flow_map(&mut FlowParser::new(value_trimmed, depth + 1))?;
             map.insert(key.to_string(), val);
             pos += 1;
         } else {
@@ -143,7 +238,12 @@ fn parse_map(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Va
     Ok((Value::Object(map), pos))
 }
 
-fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Result<(Value, usize), String> {
+fn parse_sequence(
+    lines: &[Line<'_>],
+    start: usize,
+    base_indent: usize,
+    depth: usize,
+) -> Result<(Value, usize), String> {
     let mut arr = Vec::new();
     let mut pos = start;
 
@@ -158,18 +258,14 @@ fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Resul
             break;
         }
 
-        let after_dash = if content == "-" {
-            ""
-        } else {
-            &content[2..]
-        };
+        let after_dash = if content == "-" { "" } else { &content[2..] };
         let after_trimmed = after_dash.trim();
 
         if after_trimmed.is_empty() {
             // Nested block under this sequence item
             pos += 1;
             if pos < lines.len() && lines[pos].indent > base_indent {
-                let (val, new_pos) = parse_block(lines, pos, lines[pos].indent)?;
+                let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                 arr.push(val);
                 pos = new_pos;
             } else {
@@ -184,7 +280,7 @@ fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Resul
             if val_trimmed.is_empty() {
                 pos += 1;
                 if pos < lines.len() && lines[pos].indent > base_indent {
-                    let (val, new_pos) = parse_block(lines, pos, lines[pos].indent)?;
+                    let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                     inline_map.insert(key.to_string(), val);
                     pos = new_pos;
                 } else {
@@ -203,7 +299,8 @@ fn parse_sequence(lines: &[Line<'_>], start: usize, base_indent: usize) -> Resul
                     if v_trimmed.is_empty() {
                         pos += 1;
                         if pos < lines.len() && lines[pos].indent > item_indent {
-                            let (val, new_pos) = parse_block(lines, pos, lines[pos].indent)?;
+                            let (val, new_pos) =
+                                parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                             inline_map.insert(k.to_string(), val);
                             pos = new_pos;
                         } else {
@@ -288,7 +385,9 @@ fn split_key_value(content: &str) -> Option<(&str, &str)> {
 
 fn parse_scalar(s: &str) -> Value {
     // Quoted strings
-    if (s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')) {
+    if s.len() >= 2
+        && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')))
+    {
         let inner = &s[1..s.len() - 1];
         return Value::String(unescape_yaml_string(inner));
     }
@@ -332,11 +431,18 @@ fn unescape_yaml_string(s: &str) -> String {
 struct FlowParser<'a> {
     input: &'a str,
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> FlowParser<'a> {
-    fn new(input: &'a str) -> Self {
-        Self { input, pos: 0 }
+    /// `depth` is how many levels of nesting enclose `input` already, so a flow
+    /// collection inside block mappings counts those too.
+    fn new(input: &'a str, depth: usize) -> Self {
+        Self {
+            input,
+            pos: 0,
+            depth,
+        }
     }
 
     fn remaining(&self) -> &'a str {
@@ -359,6 +465,14 @@ impl<'a> FlowParser<'a> {
 }
 
 fn parse_flow_sequence(p: &mut FlowParser<'_>) -> Result<Value, String> {
+    p.depth += 1;
+    let result = parse_flow_sequence_body(p);
+    p.depth -= 1;
+    result
+}
+
+fn parse_flow_sequence_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
+    limits::check_depth(p.depth)?;
     if p.peek() != Some('[') {
         return Err("Expected '['".into());
     }
@@ -393,6 +507,14 @@ fn parse_flow_sequence(p: &mut FlowParser<'_>) -> Result<Value, String> {
 }
 
 fn parse_flow_map(p: &mut FlowParser<'_>) -> Result<Value, String> {
+    p.depth += 1;
+    let result = parse_flow_map_body(p);
+    p.depth -= 1;
+    result
+}
+
+fn parse_flow_map_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
+    limits::check_depth(p.depth)?;
     if p.peek() != Some('{') {
         return Err("Expected '{'".into());
     }

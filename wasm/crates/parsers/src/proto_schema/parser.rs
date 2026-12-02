@@ -1,15 +1,29 @@
 use super::lexer::Token;
 use super::types::*;
+use crate::limits;
 use std::collections::BTreeMap;
 
 pub struct ProtoParser {
     tokens: Vec<(Token, usize)>,
     pos: usize,
+    depth: usize,
 }
 
+// The token list always ends in `Eof` (the lexer pushes it), and the cursor
+// never moves past it: a statement that stops partway reads `Eof` over and
+// over, which no rule accepts, so it ends in an error instead of an
+// out-of-bounds read.
 impl ProtoParser {
-    pub fn new(tokens: Vec<(Token, usize)>) -> Self {
-        Self { tokens, pos: 0 }
+    pub fn new(mut tokens: Vec<(Token, usize)>) -> Self {
+        if tokens.last().map(|(t, _)| t) != Some(&Token::Eof) {
+            let line = tokens.last().map_or(1, |(_, l)| *l);
+            tokens.push((Token::Eof, line));
+        }
+        Self {
+            tokens,
+            pos: 0,
+            depth: 0,
+        }
     }
 
     fn peek(&self) -> &Token {
@@ -21,15 +35,19 @@ impl ProtoParser {
     }
 
     fn advance(&mut self) -> &Token {
-        let tok = &self.tokens[self.pos].0;
-        self.pos += 1;
-        tok
+        let at = self.pos;
+        if self.pos + 1 < self.tokens.len() {
+            self.pos += 1;
+        }
+        &self.tokens[at].0
     }
 
     fn expect(&mut self, expected: &Token) -> Result<(), String> {
         if self.peek() == expected {
             self.advance();
             Ok(())
+        } else if *self.peek() == Token::Eof {
+            Err(self.unexpected_end())
         } else {
             Err(format!(
                 "Expected {:?}, found {:?} at line {}",
@@ -40,9 +58,14 @@ impl ProtoParser {
         }
     }
 
+    fn unexpected_end(&self) -> String {
+        format!("Unexpected end of input at line {}", self.line())
+    }
+
     fn expect_ident(&mut self) -> Result<String, String> {
         match self.advance().clone() {
             Token::Ident(s) => Ok(s),
+            Token::Eof => Err(self.unexpected_end()),
             other => Err(format!(
                 "Expected identifier, found {:?} at line {}",
                 other,
@@ -54,6 +77,7 @@ impl ProtoParser {
     fn expect_int(&mut self) -> Result<i64, String> {
         match self.advance().clone() {
             Token::IntLit(n) => Ok(n),
+            Token::Eof => Err(self.unexpected_end()),
             other => Err(format!(
                 "Expected integer, found {:?} at line {}",
                 other,
@@ -131,6 +155,14 @@ impl ProtoParser {
     }
 
     fn parse_message(&mut self, prefix: &str) -> Result<ProtobufMessageInfo, String> {
+        self.depth += 1;
+        let result = self.parse_message_body(prefix);
+        self.depth -= 1;
+        result
+    }
+
+    fn parse_message_body(&mut self, prefix: &str) -> Result<ProtobufMessageInfo, String> {
+        limits::check_depth(self.depth)?;
         self.expect(&Token::Message)?;
         let name = self.expect_ident()?;
         let full_name = format!("{}.{}", prefix, name);

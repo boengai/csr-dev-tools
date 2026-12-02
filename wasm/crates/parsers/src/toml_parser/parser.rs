@@ -1,3 +1,4 @@
+use crate::limits;
 use serde_json::{Map, Value};
 
 pub fn toml_to_value(input: &str) -> Result<Value, String> {
@@ -55,7 +56,7 @@ pub fn toml_to_value(input: &str) -> Result<Value, String> {
         }
 
         // Key-value pair
-        let (key_path, value) = parse_key_value(trimmed_line, line_num)?;
+        let (key_path, value) = parse_key_value(trimmed_line, line_num, current_table.len())?;
         let target = get_current_table_mut(&mut root, &current_table)?;
         set_dotted_key(target, &key_path, value)?;
     }
@@ -64,17 +65,24 @@ pub fn toml_to_value(input: &str) -> Result<Value, String> {
 }
 
 fn parse_table_key(key_str: &str) -> Result<Vec<String>, String> {
-    key_str
+    let keys = key_str
         .split('.')
         .map(|part| {
             let trimmed = part.trim();
-            if trimmed.starts_with('"') && trimmed.ends_with('"') {
+            if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
+                // Basic keys decode escapes like basic strings do.
+                unescape_basic_string(&trimmed[1..trimmed.len() - 1])
+            } else if trimmed.len() >= 2 && trimmed.starts_with('\'') && trimmed.ends_with('\'') {
+                // Literal keys are taken as written.
                 Ok(trimmed[1..trimmed.len() - 1].to_string())
             } else {
                 Ok(trimmed.to_string())
             }
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()?;
+    // A dotted key is that many levels of tables.
+    limits::check_depth(keys.len())?;
+    Ok(keys)
 }
 
 fn ensure_table_path(root: &mut Map<String, Value>, path: &[String]) -> Result<(), String> {
@@ -164,7 +172,11 @@ fn set_dotted_key(
     }
 }
 
-fn parse_key_value(line: &str, line_num: usize) -> Result<(Vec<String>, Value), String> {
+fn parse_key_value(
+    line: &str,
+    line_num: usize,
+    depth: usize,
+) -> Result<(Vec<String>, Value), String> {
     // Find the '=' separator (not inside quotes)
     let eq_pos = find_equals(line)
         .ok_or_else(|| format!("Line {}: expected '=' in key-value pair", line_num + 1))?;
@@ -176,28 +188,22 @@ fn parse_key_value(line: &str, line_num: usize) -> Result<(Vec<String>, Value), 
     let value_str = strip_value_comment(value_str);
 
     let key_path = parse_dotted_key(key_str)?;
-    let value = parse_toml_value(value_str, line_num)?;
+    // `a.b.c = v` puts `v` two levels deeper than `a = v`.
+    let depth = depth + key_path.len().saturating_sub(1);
+    limits::check_depth(depth)?;
+    let value = parse_toml_value(value_str, line_num, depth)?;
 
     Ok((key_path, value))
 }
 
 fn find_equals(line: &str) -> Option<usize> {
-    let mut in_quote = false;
-    let mut quote_char = ' ';
-    for (i, ch) in line.char_indices() {
-        if in_quote {
-            if ch == quote_char {
-                in_quote = false;
-            }
-            continue;
-        }
-        if ch == '"' || ch == '\'' {
-            in_quote = true;
-            quote_char = ch;
-            continue;
-        }
-        if ch == '=' {
-            return Some(i);
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' | b'\'' => i = skip_string(line, i),
+            b'=' => return Some(i),
+            _ => i += 1,
         }
     }
     None
@@ -224,30 +230,39 @@ fn parse_dotted_key(key_str: &str) -> Result<Vec<String>, String> {
     parse_table_key(key_str)
 }
 
-fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
+fn parse_toml_value(s: &str, _line_num: usize, depth: usize) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let trimmed = s.trim();
 
     if trimmed.is_empty() {
         return Err("Empty value".into());
     }
 
-    // String
-    if trimmed.starts_with('"') {
-        let inner = &trimmed[1..];
-        if let Some(end) = inner.find('"') {
-            let val = inner[..end]
-                .replace("\\n", "\n")
-                .replace("\\t", "\t")
-                .replace("\\\\", "\\")
-                .replace("\\\"", "\"");
-            return Ok(Value::String(val));
-        }
-        return Err("Unterminated string".into());
+    // Triple-quoted strings, when the whole value is on this line.
+    if let Some(inner) = trimmed.strip_prefix("\"\"\"") {
+        let end = find_triple_end(inner, true).ok_or("Unterminated string")?;
+        check_after_string(&inner[end + 3..])?;
+        return Ok(Value::String(unescape_basic_string(&inner[..end])?));
+    }
+    if let Some(inner) = trimmed.strip_prefix("'''") {
+        let end = find_triple_end(inner, false).ok_or("Unterminated literal string")?;
+        check_after_string(&inner[end + 3..])?;
+        return Ok(Value::String(inner[..end].to_string()));
     }
 
-    if trimmed.starts_with('\'') {
-        let inner = &trimmed[1..];
+    // String
+    if let Some(inner) = trimmed.strip_prefix('"') {
+        let (end, closed) = find_basic_string_end(inner);
+        if !closed {
+            return Err("Unterminated string".into());
+        }
+        check_after_string(&inner[end + 1..])?;
+        return Ok(Value::String(unescape_basic_string(&inner[..end])?));
+    }
+
+    if let Some(inner) = trimmed.strip_prefix('\'') {
         if let Some(end) = inner.find('\'') {
+            check_after_string(&inner[end + 1..])?;
             return Ok(Value::String(inner[..end].to_string()));
         }
         return Err("Unterminated literal string".into());
@@ -263,12 +278,12 @@ fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
 
     // Array
     if trimmed.starts_with('[') {
-        return parse_toml_array(trimmed);
+        return parse_toml_array(trimmed, depth);
     }
 
     // Inline table
     if trimmed.starts_with('{') {
-        return parse_toml_inline_table(trimmed);
+        return parse_toml_inline_table(trimmed, depth);
     }
 
     // Integer (may have underscores)
@@ -292,7 +307,103 @@ fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
     Ok(Value::String(trimmed.to_string()))
 }
 
-fn parse_toml_array(s: &str) -> Result<Value, String> {
+/// Where a basic string ends: the index of the first `"` that a backslash does
+/// not escape, in `inner` (the text after the opening quote).
+fn find_basic_string_end(inner: &str) -> (usize, bool) {
+    let mut chars = inner.char_indices();
+    while let Some((i, ch)) = chars.next() {
+        match ch {
+            '\\' => {
+                chars.next();
+            }
+            '"' => return (i, true),
+            _ => {}
+        }
+    }
+    (inner.len(), false)
+}
+
+/// Where a triple-quoted string ends in `inner` (the text after the opening
+/// delimiter): the index of the closing delimiter. One or two quotes right
+/// before the delimiter belong to the string, so the run of quotes is taken
+/// whole and the last three are the delimiter.
+fn find_triple_end(inner: &str, basic: bool) -> Option<usize> {
+    let quote = if basic { b'"' } else { b'\'' };
+    let bytes = inner.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if basic && bytes[i] == b'\\' {
+            i += 2;
+        } else if bytes[i] == quote {
+            let run = bytes[i..].iter().take_while(|&&b| b == quote).count();
+            if run >= 3 {
+                // at most two extra quotes may be content
+                return Some(i + (run - 3).min(2));
+            }
+            i += run;
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Only whitespace or a comment may follow a string's closing quote; anything
+/// else would be dropped without a word.
+fn check_after_string(rest: &str) -> Result<(), String> {
+    let rest = rest.trim();
+    if rest.is_empty() || rest.starts_with('#') {
+        Ok(())
+    } else {
+        Err(format!("Unexpected text after string: {rest:?}"))
+    }
+}
+
+/// Unknown escapes are kept as written (backslash and character), as they were
+/// before, so a Windows path in a basic string is not rejected.
+fn unescape_basic_string(raw: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some('b') => out.push('\u{8}'),
+            Some('f') => out.push('\u{c}'),
+            Some('"') => out.push('"'),
+            Some('\\') => out.push('\\'),
+            Some(marker @ ('u' | 'U')) => {
+                // Exactly 4 (`\u`) or 8 (`\U`) hex digits, no sign, naming a
+                // Unicode scalar value.
+                let width = if marker == 'u' { 4 } else { 8 };
+                let hex: String = chars.clone().take(width).collect();
+                let decoded = if hex.len() == width && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
+                } else {
+                    None
+                };
+                let Some(c) = decoded else {
+                    return Err(format!("Invalid \\{marker} escape in string"));
+                };
+                chars.by_ref().take(width).for_each(drop);
+                out.push(c);
+            }
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    Ok(out)
+}
+
+fn parse_toml_array(s: &str, depth: usize) -> Result<Value, String> {
     if !s.starts_with('[') || !s.ends_with(']') {
         return Err("Invalid array".into());
     }
@@ -307,12 +418,12 @@ fn parse_toml_array(s: &str) -> Result<Value, String> {
         if trimmed.is_empty() {
             continue;
         }
-        arr.push(parse_toml_value(trimmed, 0)?);
+        arr.push(parse_toml_value(trimmed, 0, depth + 1)?);
     }
     Ok(Value::Array(arr))
 }
 
-fn parse_toml_inline_table(s: &str) -> Result<Value, String> {
+fn parse_toml_inline_table(s: &str, depth: usize) -> Result<Value, String> {
     if !s.starts_with('{') || !s.ends_with('}') {
         return Err("Invalid inline table".into());
     }
@@ -327,46 +438,68 @@ fn parse_toml_inline_table(s: &str) -> Result<Value, String> {
         if trimmed.is_empty() {
             continue;
         }
-        let (key_path, value) = parse_key_value(trimmed, 0)?;
+        let (key_path, value) = parse_key_value(trimmed, 0, depth + 1)?;
         set_dotted_key(&mut map, &key_path, value)?;
     }
     Ok(Value::Object(map))
 }
 
 fn split_top_level(input: &str, delimiter: char) -> Vec<&str> {
+    let bytes = input.as_bytes();
     let mut parts = Vec::new();
     let mut depth = 0;
-    let mut in_string = false;
-    let mut string_char = ' ';
     let mut start = 0;
+    let mut i = 0;
 
-    for (i, ch) in input.char_indices() {
-        if in_string {
-            if ch == string_char {
-                in_string = false;
-            }
+    // Every byte tested below is ASCII, so each `i` is a char boundary.
+    while i < bytes.len() {
+        let byte = bytes[i];
+        if byte == b'"' || byte == b'\'' {
+            i = skip_string(input, i);
             continue;
         }
-        if ch == '"' || ch == '\'' {
-            in_string = true;
-            string_char = ch;
-            continue;
-        }
-        if ch == '[' || ch == '{' {
+        if byte == b'[' || byte == b'{' {
             depth += 1;
         }
-        if ch == ']' || ch == '}' {
+        if byte == b']' || byte == b'}' {
             depth -= 1;
         }
-        if ch == delimiter && depth == 0 {
+        if byte as char == delimiter && depth == 0 {
             parts.push(&input[start..i]);
             start = i + 1;
         }
+        i += 1;
     }
     if start < input.len() {
         parts.push(&input[start..]);
     }
     parts
+}
+
+/// The index just past the string that opens at `open` (a `"` or `'`), or the
+/// end of `input` when it never closes. A tripled quote opens a triple-quoted
+/// string, which ends at its own closing delimiter, not at the next quote.
+fn skip_string(input: &str, open: usize) -> usize {
+    let bytes = input.as_bytes();
+    let quote = bytes[open];
+    let basic = quote == b'"';
+    let after = open + 1;
+    if bytes[after..].starts_with(&[quote, quote]) {
+        let body = after + 2;
+        return find_triple_end(&input[body..], basic).map_or(input.len(), |end| body + end + 3);
+    }
+    if basic {
+        let (end, closed) = find_basic_string_end(&input[after..]);
+        if closed {
+            after + end + 1
+        } else {
+            input.len()
+        }
+    } else {
+        input[after..]
+            .find('\'')
+            .map_or(input.len(), |end| after + end + 1)
+    }
 }
 
 #[cfg(test)]

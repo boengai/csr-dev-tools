@@ -1,3 +1,4 @@
+use crate::limits;
 use serde_json::{Map, Value};
 
 pub fn xml_to_json(input: &str) -> Result<Value, String> {
@@ -24,11 +25,16 @@ pub fn validate_xml(input: &str) -> Option<String> {
 struct XmlParser<'a> {
     input: &'a str,
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> XmlParser<'a> {
     fn new(input: &'a str) -> Self {
-        Self { input, pos: 0 }
+        Self {
+            input,
+            pos: 0,
+            depth: 0,
+        }
     }
 
     fn remaining(&self) -> &'a str {
@@ -102,6 +108,14 @@ impl<'a> XmlParser<'a> {
     }
 
     fn parse_element(&mut self) -> Result<(String, Value), String> {
+        self.depth += 1;
+        let result = self.parse_element_body();
+        self.depth -= 1;
+        result
+    }
+
+    fn parse_element_body(&mut self) -> Result<(String, Value), String> {
+        limits::check_depth(self.depth)?;
         self.skip_whitespace();
         if self.peek() != Some('<') {
             return Err(format!(

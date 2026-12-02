@@ -1,5 +1,8 @@
 use wasm_bindgen::prelude::*;
 
+#[cfg(test)]
+mod hardening_tests;
+mod limits;
 mod proto_codec;
 mod proto_schema;
 mod toml_parser;
@@ -59,13 +62,18 @@ pub fn get_toml_parse_error(input: &str) -> Option<String> {
 
 #[wasm_bindgen]
 pub fn yaml_to_json(input: &str, indent: u32) -> Result<String, JsError> {
-    let value = yaml::parser::yaml_to_value(input).map_err(|e| JsError::new(&e))?;
+    yaml_to_json_inner(input, indent).map_err(|e| JsError::new(&e))
+}
+
+fn yaml_to_json_inner(input: &str, indent: u32) -> Result<String, String> {
+    limits::check_indent(indent)?;
+    let value = yaml::parser::yaml_to_value(input)?;
     let indent_str = " ".repeat(indent as usize);
     let formatter = serde_json::ser::PrettyFormatter::with_indent(indent_str.as_bytes());
     let mut buf = Vec::new();
     let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-    serde::Serialize::serialize(&value, &mut ser).map_err(|e| JsError::new(&e.to_string()))?;
-    String::from_utf8(buf).map_err(|e| JsError::new(&e.to_string()))
+    serde::Serialize::serialize(&value, &mut ser).map_err(|e| e.to_string())?;
+    String::from_utf8(buf).map_err(|e| e.to_string())
 }
 
 #[wasm_bindgen]
@@ -84,7 +92,12 @@ pub fn json_to_yaml(input: &str) -> Result<String, JsError> {
 
 #[wasm_bindgen]
 pub fn format_yaml(input: &str, indent: u32, sort_keys: bool) -> Result<String, JsError> {
-    let value = yaml::parser::yaml_to_value(input).map_err(|e| JsError::new(&e))?;
+    format_yaml_inner(input, indent, sort_keys).map_err(|e| JsError::new(&e))
+}
+
+fn format_yaml_inner(input: &str, indent: u32, sort_keys: bool) -> Result<String, String> {
+    limits::check_indent(indent)?;
+    let value = yaml::parser::yaml_to_value(input)?;
     Ok(yaml::emitter::value_to_yaml(
         &value,
         &yaml::emitter::EmitOptions {
@@ -390,52 +403,39 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
         table
     };
 
-    let input = input.trim();
-    let mut bytes = Vec::new();
-    let chars: Vec<u8> = input.bytes().filter(|b| *b != b'=').collect();
+    // Padding is optional, but when present it has to complete the final group
+    // of four: `==` after two data characters, `=` after three.
+    let trimmed = input.trim();
+    let (unpadded, padding) = if let Some(rest) = trimmed.strip_suffix("==") {
+        (rest, 2)
+    } else if let Some(rest) = trimmed.strip_suffix('=') {
+        (rest, 1)
+    } else {
+        (trimmed, 0)
+    };
 
-    let mut i = 0;
-    while i < chars.len() {
-        let a = *DECODE
-            .get(chars[i] as usize)
-            .ok_or("Invalid base64")? as u32;
-        let b = if i + 1 < chars.len() {
-            *DECODE
-                .get(chars[i + 1] as usize)
-                .ok_or("Invalid base64")? as u32
-        } else {
-            0
+    // Decode as the characters stream by, so the only buffer is the output.
+    let mut bytes = Vec::with_capacity(unpadded.len() / 4 * 3 + 2);
+    let mut acc = 0u32;
+    let mut bits = 0u32;
+    for byte in unpadded.bytes() {
+        let value = match DECODE.get(byte as usize) {
+            Some(&v) if v >= 0 => v as u32,
+            _ => return Err("Invalid base64 character".into()),
         };
-        let c = if i + 2 < chars.len() {
-            *DECODE
-                .get(chars[i + 2] as usize)
-                .ok_or("Invalid base64")? as u32
-        } else {
-            0
-        };
-        let d = if i + 3 < chars.len() {
-            *DECODE
-                .get(chars[i + 3] as usize)
-                .ok_or("Invalid base64")? as u32
-        } else {
-            0
-        };
-
-        if a as i8 == -1 || b as i8 == -1 {
-            return Err("Invalid base64 character".into());
+        acc = (acc << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
         }
-
-        let n = (a << 18) | (b << 12) | (c << 6) | d;
-        bytes.push((n >> 16) as u8);
-        if i + 2 < chars.len() {
-            bytes.push((n >> 8) as u8);
-        }
-        if i + 3 < chars.len() {
-            bytes.push(n as u8);
-        }
-        i += 4;
     }
-    Ok(bytes)
+    match (unpadded.len() % 4, padding) {
+        (1, _) => Err("Invalid base64 length".into()),
+        (_, 0) | (2, 2) | (3, 1) => Ok(bytes),
+        _ => Err("Invalid base64 padding".into()),
+    }
 }
 
 fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
