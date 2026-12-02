@@ -26,7 +26,8 @@ fn write(value: &Value, depth: usize, out: &mut String) {
         Value::Object(map) => {
             let mut entries: Vec<_> = map.iter().collect();
             // Stable: the keys that are not indices stay as they came.
-            entries.sort_by_key(|(key, _)| array_index(key).map_or((1, 0), |index| (0, index)));
+            entries
+                .sort_by_cached_key(|(key, _)| array_index(key).map_or((1, 0), |index| (0, index)));
             block(('{', '}'), &entries, depth, out, |(key, item), out| {
                 quote(key, out);
                 out.push_str(": ");
