@@ -58,6 +58,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
         }
     };
+    ("data-uri-generator") => {
+        rsx! {
+            LazyTool { entry: tool_data_uri_generator::ENTRY.later() }
+        }
+    };
     ("escaped-json-stringifier") => {
         rsx! {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
@@ -177,6 +182,7 @@ ported_tools![
     "chmod-calculator",
     "color-converter",
     "cron-expression-parser",
+    "data-uri-generator",
     "escaped-json-stringifier",
     "hash-generator",
     "hmac-generator",
