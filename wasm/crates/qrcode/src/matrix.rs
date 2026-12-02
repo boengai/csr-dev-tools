@@ -361,17 +361,27 @@ impl QrMatrix {
         }
         let format_bits = ((format_data << 10) | format_ecc) ^ 0b101010000010010;
 
-        // Place format bits
-        // Horizontal: row 8
-        let h_positions: [usize; 15] = [0, 1, 2, 3, 4, 5, 7, 8, size - 8, size - 7, size - 6, size - 5, size - 4, size - 3, size - 2];
-        // Vertical: column 8
-        let v_positions: [usize; 15] = [size - 1, size - 2, size - 3, size - 4, size - 5, size - 6, size - 7, 8, 7, 5, 4, 3, 2, 1, 0];
-
-        for i in 0..15 {
-            let bit = (format_bits >> (14 - i)) & 1 == 1;
+        // ISO/IEC 18004 §7.9.1, Figure 25. `format_bits` bit 14 is the most
+        // significant; bit `b` below means the bit worth 2^b. Each bit is
+        // written to both copies as (row, col).
+        for b in 0..15usize {
+            let bit = (format_bits >> b) & 1 == 1;
             let cell = if bit { Cell::Dark } else { Cell::Light };
-            self.set(8, h_positions[i], cell);
-            self.set(v_positions[i], 8, cell);
+
+            // Copy 1, around the top-left finder.
+            let (r1, c1) = match b {
+                0..=5 => (b, 8),
+                6 => (7, 8),
+                7 => (8, 8),
+                8 => (8, 7),
+                _ => (8, 14 - b),
+            };
+            self.set(r1, c1, cell);
+
+            // Copy 2: bits 0-7 along row 8 under the top-right finder,
+            // bits 8-14 along column 8 beside the bottom-left finder.
+            let (r2, c2) = if b < 8 { (8, size - 1 - b) } else { (size - 15 + b, 8) };
+            self.set(r2, c2, cell);
         }
     }
 
@@ -542,5 +552,98 @@ mod tests {
         assert!(modules[0 * size + 6], "top-right of TL finder should be dark");
         assert!(modules[6 * size + 0], "bottom-left of TL finder should be dark");
         assert!(modules[6 * size + 6], "bottom-right of TL finder should be dark");
+    }
+
+    /// ISO/IEC 18004 §7.9.1 / Figure 25: positions (row, col) of format bit `b`
+    /// (bit 0 = least significant) in the copy around the top-left finder.
+    fn format_copy1(b: usize) -> (usize, usize) {
+        match b {
+            0..=5 => (b, 8),
+            6 => (7, 8),
+            7 => (8, 8),
+            8 => (8, 7),
+            _ => (8, 14 - b),
+        }
+    }
+
+    /// Same, for the split copy beside the top-right and bottom-left finders.
+    fn format_copy2(b: usize, size: usize) -> (usize, usize) {
+        if b < 8 {
+            (8, size - 1 - b)
+        } else {
+            (size - 15 + b, 8)
+        }
+    }
+
+    /// Read a 15-bit format word from `modules` using `pos`.
+    fn read_format(modules: &[bool], size: usize, pos: impl Fn(usize) -> (usize, usize)) -> u32 {
+        (0..15).fold(0, |word, b| {
+            let (r, c) = pos(b);
+            word | ((modules[r * size + c] as u32) << b)
+        })
+    }
+
+    /// ISO/IEC 18004 Annex C masked format words (EC bits ++ mask bits ++ BCH).
+    const FORMAT_WORDS: [(EcLevel, u8, u32); 4] = [
+        (EcLevel::L, 0, 0b111011111000100),
+        (EcLevel::M, 0, 0b101010000010010),
+        (EcLevel::Q, 0, 0b011010101011111),
+        (EcLevel::H, 0, 0b001011010001001),
+    ];
+
+    #[test]
+    fn both_format_copies_decode_to_the_annex_c_word() {
+        for size in [21usize, 25, 57, 177] {
+            for (ec, mask, expected) in FORMAT_WORDS {
+                let mut mat = QrMatrix::new(size);
+                mat.reserve_format(size);
+                mat.write_format(ec, mask, size);
+                let modules: Vec<bool> = (0..size * size)
+                    .map(|i| matches!(mat.get(i / size, i % size), Cell::Dark))
+                    .collect();
+                let c1 = read_format(&modules, size, format_copy1);
+                let c2 = read_format(&modules, size, |b| format_copy2(b, size));
+                assert_eq!(c1, expected, "copy 1, {ec:?} mask {mask}, size {size}");
+                assert_eq!(c2, expected, "copy 2, {ec:?} mask {mask}, size {size}");
+                // The dark module sits at (size - 8, 8) and is not a format bit.
+                assert!(modules[(size - 8) * size + 8], "dark module, size {size}");
+            }
+        }
+    }
+
+    #[test]
+    fn both_format_copies_agree_for_every_ec_level_and_mask() {
+        for size in [21usize, 25] {
+            for ec in [EcLevel::L, EcLevel::M, EcLevel::Q, EcLevel::H] {
+                for mask in 0..8u8 {
+                    let mut mat = QrMatrix::new(size);
+                    mat.reserve_format(size);
+                    mat.write_format(ec, mask, size);
+                    let modules: Vec<bool> = (0..size * size)
+                        .map(|i| matches!(mat.get(i / size, i % size), Cell::Dark))
+                        .collect();
+                    let c1 = read_format(&modules, size, format_copy1);
+                    let c2 = read_format(&modules, size, |b| format_copy2(b, size));
+                    assert_eq!(c1, c2, "{ec:?} mask {mask}, size {size}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn built_symbol_has_matching_format_copies() {
+        for (version, ec, total) in [
+            (1, EcLevel::M, 26),
+            (2, EcLevel::L, 44),
+            (7, EcLevel::H, 196),
+        ] {
+            let size = matrix_size(version);
+            let data = vec![0x5Au8; total];
+            let modules = QrMatrix::build(version, ec, &data);
+            let c1 = read_format(&modules, size, format_copy1);
+            let c2 = read_format(&modules, size, |b| format_copy2(b, size));
+            assert_eq!(c1, c2, "v{version} {ec:?}");
+            assert!(modules[(size - 8) * size + 8], "dark module v{version}");
+        }
     }
 }
