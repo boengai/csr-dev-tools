@@ -8,7 +8,10 @@
 mod browser;
 mod fields;
 
-use logic_timezone_converter::{build_index, city_of, initial_targets, matches, zone_list};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use logic_timezone_converter::{Entry, build_index, city_of, initial_targets, matches, zone_list};
 use registry::{StorageKey, ToolKey};
 use ui::components::field_list::Field;
 use ui::components::search_picker::Matches;
@@ -61,18 +64,40 @@ fn TimezoneConverterEntry((): ()) -> ToolView<Transformer> {
     )
 }
 
+thread_local! {
+    /// The index of the minute it was built in, as `main`'s `buildTimezoneIndex`
+    /// keeps it: opening the Tool again in the same minute does not ask the
+    /// browser for each zone's names again.
+    static INDEX: RefCell<Option<(i64, Rc<[Entry]>)>> = const { RefCell::new(None) };
+}
+
+/// The zones the browser knows, with what they are called at this minute.
+fn index() -> Rc<[Entry]> {
+    let minute = platform::date::now().unwrap_or_default().div_euclid(60_000);
+    INDEX.with(|cache| {
+        if let Some((built_in, index)) = &*cache.borrow()
+            && *built_in == minute
+        {
+            return Rc::clone(index);
+        }
+        let supported = platform::intl::supported_time_zones().unwrap_or_default();
+        let index: Rc<[Entry]> =
+            build_index(zone_list(supported), minute * 60_000, &Browser).into();
+        *cache.borrow_mut() = Some((minute, Rc::clone(&index)));
+        index
+    })
+}
+
 /// The zones the browser knows, as the pickers list them.
 fn list() -> Vec<Zone> {
-    let supported = platform::intl::supported_time_zones().unwrap_or_default();
-    let now = platform::date::now().unwrap_or_default();
-    build_index(zone_list(supported), now, &Browser)
-        .into_iter()
+    index()
+        .iter()
         .map(|entry| Zone {
             detail: format!("— {}, {}", entry.abbreviation, entry.offset),
             summary: format!("{} ({})", entry.city, entry.abbreviation),
-            id: entry.id,
-            city: entry.city,
-            tokens: entry.search_tokens,
+            id: entry.id.clone(),
+            city: entry.city.clone(),
+            tokens: entry.search_tokens.clone(),
         })
         .collect()
 }

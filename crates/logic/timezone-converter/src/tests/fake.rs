@@ -1,5 +1,5 @@
 //! Zones for the tests that have no browser: a few places whose offset is
-//! known, and one that follows the United States' summer time by month.
+//! known, and one that follows the United States' summer time of 2024.
 
 use crate::{Local, Name, Zones};
 
@@ -8,22 +8,25 @@ const MS_PER_DAY: i64 = 86_400_000;
 
 pub(super) struct Fake;
 
+// 2024-03-10 07:00 UTC and 2024-11-03 06:00 UTC: when New York's clocks went
+// forward and back in 2024.
+const NEW_YORK_FORWARD: i64 = 1_710_054_000_000;
+const NEW_YORK_BACK: i64 = 1_730_613_600_000;
+
 // The offset of a zone at `ms`, in minutes, or `None` for one that does not
-// exist. New York is on summer time from April to October, which is not the
-// law's rule and is all the tests ask.
+// exist. New York is on summer time from its clocks going forward in 2024 to
+// their going back, and on standard time otherwise, which is not the law's
+// rule for other years and is all the tests ask.
 fn offset(zone: &str, ms: i64) -> Option<i64> {
     match zone {
         "UTC" | "Europe/London" => Some(0),
         "Asia/Tokyo" => Some(540),
         "Asia/Kolkata" => Some(330),
-        "America/New_York" => {
-            let (_, month, ..) = fields(ms);
-            Some(if (4..=10).contains(&month) {
-                -240
-            } else {
-                -300
-            })
-        }
+        "America/New_York" => Some(if (NEW_YORK_FORWARD..NEW_YORK_BACK).contains(&ms) {
+            -240
+        } else {
+            -300
+        }),
         _ => None,
     }
 }

@@ -123,6 +123,12 @@ fn without_a_browser_the_list_holds_utc_and_now_writes_nothing() {
     assert_eq!(browser::now(), None);
 }
 
+// Asked again in the same minute, the index is the one built, not another.
+#[test]
+fn the_index_is_built_once_in_a_minute() {
+    assert!(Rc::ptr_eq(&index(), &index()));
+}
+
 #[test]
 fn a_search_ignores_the_whitespace_javascript_trims() {
     let tokens = vec!["tokyo".to_owned()];

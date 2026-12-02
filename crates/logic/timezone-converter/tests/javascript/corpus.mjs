@@ -60,38 +60,57 @@ const message = (run) => {
 }
 
 // Where `main` answers wrongly, the answer this port gives instead, from a
-// reference written here: `parseDateTimeInput` reads the zone's own year 99 as
-// 1999 (`Date.UTC`), so a moment in the year 100 west of UTC comes out some
-// 1,900 years off, and a clock before the year 1 is shown as a positive year.
-// The reference reads the zone's year as it is, and says so for a clock before
+// reference written here. `parseDateTimeInput` reads the zone's offset at the
+// clock taken as a UTC moment, so for the hours after a change of clocks it
+// uses the old offset and is an hour off; it does not read the seconds; it
+// reads the zone's own year 99 as 1999 (`Date.UTC`), so a moment in the year
+// 100 west of UTC is some 1,900 years off; and a clock before the year 1 is
+// shown as a positive year. The reference finds the offset at the moment the
+// clock names (the guess is corrected until the zone agrees; a clock that
+// happens twice is the first, one that does not happen goes forward), reads
+// the seconds and the zone's year as they are, and says so for a clock before
 // the year 1. Each row where the two differ has the reference as `fixed`.
-const exactMs = (year, month, day, hour, minute) => {
+const exactMs = (year, month, day, hour, minute, second) => {
   const date = new Date(0)
   date.setUTCFullYear(year, month - 1, day)
-  date.setUTCHours(hour, minute, 0, 0)
+  date.setUTCHours(hour, minute, second, 0)
   return date.getTime()
 }
-const clockOf = (zone, ms) => {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, ...CLOCK }).formatToParts(new Date(ms))
-  const n = (type) => Number(parts.find((p) => p.type === type)?.value ?? '0')
-  return { bc: parts.find((p) => p.type === 'era')?.value === 'BC', fields: [n('year'), n('month'), n('day'), n('hour'), n('minute')] }
-}
 const beforeYearOne = (zone) => ({ error: `${zone} has no clock before the year 1` })
-const parseFixed = (date, time, zone) => {
-  const reads = react.parseDateTimeInput(date, time, zone)
-  if (reads === null) return { value: null }
-  const [y, mo, d] = date.split('-').map(Number)
-  const [h, mi] = time.split(':').map(Number)
-  const guessMs = Date.UTC(y, mo - 1, d, h, mi, 0)
-  const clock = clockOf(zone, guessMs)
-  if (clock.bc) return beforeYearOne(zone)
-  return { value: guessMs - (exactMs(...clock.fields) - guessMs) }
+const NO_CLOCK = Symbol('no clock')
+// How far the zone's clock is ahead of UTC at `ms`, in milliseconds.
+const offsetAt = (zone, ms) => {
+  ask(zone, ms)
+  const answer = answers[`${zone}|${ms}`]
+  if (answer.bc) throw NO_CLOCK
+  const [y, mo, d, h, mi, s] = answer.time
+  return exactMs(y, mo, d, h, mi, s) - ms
 }
+const parseFixed = (date, time, zone) => {
+  const [y, mo, d] = date.split('-').map(Number)
+  const [h, mi, sec = 0] = time.split(':').map(Number)
+  if (react.parseDateTimeInput(date, time.split(':').slice(0, 2).join(':'), zone) === null || sec > 59 || Number.isNaN(sec)) return { value: null }
+  const clock = Date.UTC(y, mo - 1, d, h, mi, sec)
+  try {
+    const first = offsetAt(zone, clock)
+    const guess = clock - first
+    const second = offsetAt(zone, guess)
+    if (second === first) return { value: guess }
+    const corrected = clock - second
+    const third = offsetAt(zone, corrected)
+    return { value: third === second ? corrected : clock - Math.min(second, third) }
+  } catch (error) {
+    if (error === NO_CLOCK) return beforeYearOne(zone)
+    throw error
+  }
+}
+const INVALID = 'Enter a date and time as YYYY-MM-DD HH:mm (e.g. 2026-11-10 14:30)'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const rowsOf = (ms, targets) => {
   const rows = []
   for (const target of targets) {
-    if (clockOf(target, ms).bc) return beforeYearOne(target)
+    ask(target, ms)
+    if (answers[`${target}|${ms}`].bc) return beforeYearOne(target)
     const { abbreviation, date, offset, time } = react.convertTimezone(new Date(ms), 'UTC', target)
     rows.push({ label: `${cityOf(target)} — ${abbreviation}, ${offset}`, value: `${date} ${time} ${abbreviation}` })
   }
@@ -131,8 +150,15 @@ const MOMENTS = [
   ['0500-06-15', '12:00'], ['0101-01-01', '00:00'], ['0100-01-01', '00:00'], ['0100-01-01', '12:00'], ['0100-12-31', '23:59'],
   ['0099-12-31', '12:00'], ['0050-06-15', '12:00'], ['0001-01-01', '00:00'], ['0000-06-15', '12:00'],
   ['3000-01-01', '00:00'], ['5000-06-15', '12:00'], ['9998-12-31', '23:59'], ['9999-12-31', '23:59'], ['9999-12-31', '12:00'],
-  // As `parseDateTimeInput` is given it: seconds are not read, a month or a day short of two digits.
-  ['2024-01-15', '12:00:45'], ['2024-1-5', '9:05'], ['2024-01-15', '07:05'],
+  // The hours after a change of clocks, where the offset at the clock as a UTC moment is the old one.
+  ['2024-03-10', '03:30'], ['2024-03-10', '04:00'], ['2024-03-10', '05:00'], ['2024-03-10', '06:30'],
+  ['2024-03-31', '03:30'], ['2024-03-31', '04:30'], ['2024-10-27', '02:30'], ['2024-10-27', '03:30'],
+  ['2024-11-03', '02:30'], ['2024-11-03', '03:30'], ['2024-11-03', '04:30'], ['2024-10-06', '03:30'],
+  ['2024-10-06', '04:30'], ['2024-04-07', '03:30'], ['2024-04-07', '04:30'], ['2024-09-29', '04:30'],
+  ['2024-04-28', '02:30'], ['2024-04-28', '03:30'],
+  // Seconds, and a month or a day short of two digits.
+  ['2024-01-15', '12:00:45'], ['2024-03-10', '03:30:15'], ['2024-11-03', '01:30:59'], ['1900-06-01', '12:00:30'],
+  ['2024-1-5', '9:05'], ['2024-01-15', '07:05'],
 ]
 
 const parse = []
@@ -154,27 +180,17 @@ for (const [date, time, zone] of [
   ['2024-01-15', '25:00', 'UTC'], ['2024-01-15', '12:60', 'UTC'], ['2024-00-10', '12:00', 'UTC'], ['2024-01-32', '12:00', 'UTC'],
   ['2024-01-00', '12:00', 'UTC'], ['2024-01', '12:00', 'UTC'], ['2024-01-15-01', '12:00', 'UTC'], ['2024-01-15', '12', 'UTC'],
   ['2024-01-15', 'noon', 'UTC'], ['2024-01-15', ':30', 'UTC'], ['2024--5', '12:00', 'UTC'], ['2024-01-15', '12:00', 'Mars/Olympus'],
-  ['nope', '12:00', 'Mars/Olympus'],
+  ['nope', '12:00', 'Mars/Olympus'], ['2024-01-15', '12:00:75', 'UTC'], ['2024-01-15', '12:00:60', 'UTC'], ['2024-01-15', '12:00:ab', 'UTC'],
 ]) {
-  parse.push({ date, time, zone, ...message(() => {
+  const row = { date, time, zone, ...message(() => {
     const result = react.parseDateTimeInput(date, time, zone)
     return result === null ? null : result.getTime()
-  }) })
+  }) }
+  const fixed = row.error ? undefined : message(() => parseFixed(date, time, zone)).value
+  if (fixed && !same(fixed, row)) row.fixed = fixed
+  parse.push(row)
 }
-for (const row of parse) {
-  const fixedMs = row.fixed?.value ?? row.value
-  if (typeof fixedMs === 'number') ask(row.zone, guess(row.date, row.time))
-  else if (row.value === undefined && row.error?.startsWith('Invalid time zone')) ask('UTC', 0)
-}
-
-// The first moment `parseDateTimeInput` asks the zone about: its guess in UTC.
-function guess(date, time) {
-  const [y, mo, d] = date.split('-').map(Number)
-  const [h, mi] = time.split(':').map(Number)
-  return Date.UTC(y, mo - 1, d, h, mi, 0)
-}
-
-// `parseDateTimeInput` asks the zone about the guess only, and `convertTimezone` about the result.
+// `convertTimezone` asks the zone about the moment alone.
 const convert = []
 const BC = (() => { const date = new Date(0); date.setUTCFullYear(-100, 5, 15); return date.getTime() })()
 const MS = [BC, 0, 1_700_000_000_000, 1_721_044_800_000, 1_710_054_000_000, 1_730_613_600_000, -1_000, 253_402_300_799_000]
@@ -182,56 +198,37 @@ for (const zone of ZONES) {
   for (const ms of MS) {
     ask(zone, ms)
     const row = { ms, zone, ...message(() => react.convertTimezone(new Date(ms), 'UTC', zone)) }
-    if (clockOf(zone, ms).bc) row.fixed = beforeYearOne(zone)
+    if (answers[`${zone}|${ms}`].bc) row.fixed = beforeYearOne(zone)
     convert.push(row)
-  }
-}
-for (const row of parse) {
-  const ms = row.fixed ? row.fixed.value : row.value
-  if (typeof ms !== 'number') continue
-  for (const target of ['UTC', 'Asia/Tokyo', 'America/New_York', 'Asia/Kathmandu']) {
-    ask(target, ms)
   }
 }
 convert.push({ ms: 0, zone: 'Mars/Olympus', ...message(() => react.convertTimezone(new Date(0), 'UTC', 'Mars/Olympus')) })
 
 // What the Tool makes of its source: four targets, each a different one for each source.
 const compute = []
+const computeRow = (source, zone, targets) => {
+  const row = { source, sourceTz: zone, targets, ...message(() => computeConversion({ source, sourceTz: zone, targetTzIds: targets })) }
+  if (row.value) {
+    const [d, t] = source.trim().split(/[ T]/)
+    const fixedMs = parseFixed(d, t, zone)
+    const fixed = fixedMs.error ? fixedMs : fixedMs.value === null ? { error: INVALID } : rowsOf(fixedMs.value, targets)
+    if (!same(fixed, { value: row.value })) row.fixed = fixed
+  }
+  return row
+}
 const SOURCE_ZONES = ['UTC', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Asia/Kathmandu', 'Australia/Lord_Howe', 'Pacific/Chatham', 'Pacific/Apia']
 for (const zone of SOURCE_ZONES) {
   for (const [i, [date, time]] of MOMENTS.entries()) {
     const targets = [0, 1, 2].map((k) => ZONES[(i + k * 5 + ZONES.indexOf(zone)) % ZONES.length])
-    const source = i % 2 === 0 ? `${date} ${time}` : `${date}T${time}`
-    const row = { source, sourceTz: zone, targets, ...message(() => computeConversion({ source, sourceTz: zone, targetTzIds: targets })) }
-    if (row.value) {
-      const [d, t] = source.trim().split(/[ T]/)
-      const fixedMs = parseFixed(d, t, zone)
-      const fixed = fixedMs.error ? fixedMs : rowsOf(fixedMs.value, targets)
-      if (!same(fixed, { value: row.value })) row.fixed = fixed
-    }
-    compute.push(row)
+    compute.push(computeRow(i % 2 === 0 ? `${date} ${time}` : `${date}T${time}`, zone, targets))
   }
 }
-for (const source of ['', 'next tuesday', '2026-11-10', '14:30', '2026-11-10  14:30', '26-11-10 14:30', '2026-11-10 14:3', '2026-11-10 14:30:5', '2026/11/10 14:30', '2026-11-10 14:30 UTC', '2026-13-10 14:30', '2026-11-10 24:00', '2026-1-5 4:30', '2026-11-10 14:30:59', '  2026-11-10 14:30  ', '2026-11-10\n14:30']) {
-  compute.push({ source, sourceTz: 'UTC', targets: ['UTC', 'Asia/Tokyo'], ...message(() => computeConversion({ source, sourceTz: 'UTC', targetTzIds: ['UTC', 'Asia/Tokyo'] })) })
+for (const source of ['', 'next tuesday', '2026-11-10', '14:30', '2026-11-10  14:30', '26-11-10 14:30', '2026-11-10 14:3', '2026-11-10 14:30:5', '2026/11/10 14:30', '2026-11-10 14:30 UTC', '2026-13-10 14:30', '2026-11-10 24:00', '2026-1-5 4:30', '2026-11-10 14:30:59', '2026-11-10 14:30:75', '  2026-11-10 14:30  ', '2026-11-10\n14:30']) {
+  compute.push(computeRow(source, 'UTC', ['UTC', 'Asia/Tokyo']))
 }
-compute.push({ source: '2026-11-10 14:30', sourceTz: 'UTC', targets: [], ...message(() => computeConversion({ source: '2026-11-10 14:30', sourceTz: 'UTC', targetTzIds: [] })) })
-compute.push({ source: '2026-11-10 14:30', sourceTz: 'UTC', targets: ['UTC', 'Mars/Olympus'], ...message(() => computeConversion({ source: '2026-11-10 14:30', sourceTz: 'UTC', targetTzIds: ['UTC', 'Mars/Olympus'] })) })
-for (const row of compute) {
-  if (row.value) {
-    const [date, time] = row.source.trim().split(/[ T]/)
-    const ms = guess(date, time.slice(0, 5))
-    ask(row.sourceTz, ms)
-    const parsed = parseFixed(date, time, row.sourceTz)
-    if (parsed.value !== undefined && parsed.value !== null) for (const target of row.targets) ask(target, parsed.value)
-    const reads = react.parseDateTimeInput(date, time, row.sourceTz).getTime()
-    for (const target of row.targets) ask(target, reads)
-  } else if (row.error?.startsWith('Invalid time zone')) {
-    ask('UTC', 0)
-  }
-}
-// A bad zone fails before anything is shown, whichever the source or a target.
-ask('UTC', Date.UTC(2026, 10, 10, 14, 30))
+compute.push(computeRow('2026-11-10 14:30', 'UTC', []))
+compute.push(computeRow('2026-11-10 14:30', 'UTC', ['UTC', 'Mars/Olympus']))
+compute.push(computeRow('2026-11-10 14:30', 'Mars/Olympus', ['UTC']))
 
 // The list, at a moment, with the zones this Node has.
 const NOW = 1_700_000_000_000

@@ -204,6 +204,43 @@ mod reading {
         assert_eq!(utc_fields(leap), (2023, 3, 1, 0, 0));
     }
 
+    // The offset is the one at the moment the clock names, not at the clock
+    // taken as UTC: 03:30 in New York on the day its clocks went forward is
+    // 07:30 UTC (it is 04:30 there by `main`'s reading, an hour off).
+    #[test]
+    fn the_hours_after_a_change_use_the_new_offset() {
+        let at = |date, time| read(date, time, "America/New_York").unwrap().unwrap();
+        assert_eq!(utc_fields(at("2024-03-10", "03:30")), (2024, 3, 10, 7, 30));
+        assert_eq!(utc_fields(at("2024-03-10", "06:30")), (2024, 3, 10, 10, 30));
+        // And back: 03:30 is standard time again, 08:30 UTC.
+        assert_eq!(utc_fields(at("2024-11-03", "03:30")), (2024, 11, 3, 8, 30));
+        assert_eq!(utc_fields(at("2024-11-03", "00:30")), (2024, 11, 3, 4, 30));
+    }
+
+    // A clock that happens twice is the first of them (01:30 EDT, 05:30 UTC),
+    // and one that does not happen is read with the offset from before the
+    // change, so 02:30 is 03:30 EDT, 07:30 UTC.
+    #[test]
+    fn a_repeated_clock_is_the_first_and_a_skipped_one_goes_forward() {
+        let at = |date, time| read(date, time, "America/New_York").unwrap().unwrap();
+        assert_eq!(utc_fields(at("2024-11-03", "01:30")), (2024, 11, 3, 5, 30));
+        assert_eq!(utc_fields(at("2024-03-10", "02:30")), (2024, 3, 10, 7, 30));
+        assert_eq!(utc_fields(at("2024-03-10", "01:59")), (2024, 3, 10, 6, 59));
+    }
+
+    // The seconds are read, as the output shows them.
+    #[test]
+    fn the_seconds_are_part_of_the_moment() {
+        let ms = read("2024-01-15", "12:00:45", "UTC").unwrap().unwrap();
+        assert_eq!(
+            ms - read("2024-01-15", "12:00", "UTC").unwrap().unwrap(),
+            45_000
+        );
+        assert_eq!(read("2024-01-15", "12:00:60", "UTC"), Ok(None));
+        assert_eq!(read("2024-01-15", "12:00:ab", "UTC"), Ok(None));
+        assert!(read("2024-01-15", "12:00:", "UTC").unwrap().is_some());
+    }
+
     // A part that is empty is 0, as `Number("")` is.
     #[test]
     fn an_empty_part_reads_as_zero() {

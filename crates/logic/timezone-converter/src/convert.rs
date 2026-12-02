@@ -36,12 +36,20 @@ pub fn convert(ms: i64, target: &str, zones: &impl Zones) -> Result<Conversion, 
 }
 
 /// `main`'s `parseDateTimeInput`: the moment a `YYYY-MM-DD` date and an
-/// `HH:MM` time (seconds, if any, are not read) name in `zone`, or `None` for
-/// text that is no date and time. A time the zone skips or repeats is the one
-/// its offset at the same clock in UTC gives, as there. A zone the browser
-/// does not know is an error, once the text is read. So is a moment the
-/// zone reads as before the year 1 (`main` reads the zone's year 99 as 1999,
-/// and so answers with a moment that is not the one named).
+/// `HH:MM` or `HH:MM:SS` time name in `zone`, or `None` for text that is no
+/// date and time. A clock a zone repeats (the hour its clocks go back) is the
+/// first of its two moments, and one it skips (the hour they go forward) is
+/// the moment as the clock reads after the change, as `Date` takes them. A
+/// zone the browser does not know is an error, once the text is read. So is a
+/// moment the zone reads as before the year 1.
+///
+/// Two differences from `main`, which answers wrongly: it reads the zone's
+/// offset at the clock taken as a UTC moment, so for the hours after a change
+/// the offset it uses is the old one and the answer is that much off; and it
+/// does not read the seconds. Here the offset is found at the moment the clock
+/// names (the guess is corrected until the zone agrees), and the seconds are
+/// read. The zone's own year is read as it is too, not as `Date.UTC` reads a
+/// year from 0 to 99.
 pub fn parse_date_time(
     date: &str,
     time: &str,
@@ -51,18 +59,44 @@ pub fn parse_date_time(
     let Some(fields) = fields_of(date, time) else {
         return Ok(None);
     };
-    let guess = utc_ms(fields);
-    let clock = zones
-        .time(zone, guess)
-        .ok_or_else(|| no_clock(zone, guess, zones))?;
-    let shown = utc_ms((clock.year, clock.month, clock.day, clock.hour, clock.minute));
-    Ok(Some(guess - (shown - guess)))
+    let clock = utc_ms(fields);
+    let first = offset(zone, clock, zones)?;
+    let guess = clock - first;
+    let second = offset(zone, guess, zones)?;
+    if second == first {
+        return Ok(Some(guess));
+    }
+    let corrected = clock - second;
+    let third = offset(zone, corrected, zones)?;
+    // A clock the zone skips has no moment: it is read with the offset from
+    // before the change.
+    Ok(Some(if third == second {
+        corrected
+    } else {
+        clock - second.min(third)
+    }))
 }
 
-/// The year, month, day, hour and minute the text holds (the year as `main`
-/// reads it), or `None` where `main` gives `null`: a part that is no number, a month outside 1 to 12, a day
-/// outside 1 to 31, an hour outside 0 to 23, a minute outside 0 to 59.
-fn fields_of(date: &str, time: &str) -> Option<(u32, u32, u32, u32, u32)> {
+/// How far `zone`'s clock is ahead of UTC at `ms`, in milliseconds.
+fn offset(zone: &str, ms: i64, zones: &impl Zones) -> Result<i64, String> {
+    let clock = zones
+        .time(zone, ms)
+        .ok_or_else(|| no_clock(zone, ms, zones))?;
+    Ok(utc_ms((
+        clock.year,
+        clock.month,
+        clock.day,
+        clock.hour,
+        clock.minute,
+        clock.second,
+    )) - ms)
+}
+
+/// The year, month, day, hour, minute and second the text holds (the year as
+/// `main` reads it), or `None` where `main` gives `null`: a part that is no
+/// number, a month outside 1 to 12, a day outside 1 to 31, an hour outside 0
+/// to 23, a minute or a second outside 0 to 59.
+fn fields_of(date: &str, time: &str) -> Option<(u32, u32, u32, u32, u32, u32)> {
     let mut date = date.split('-');
     let mut time = time.split(':');
     let (year, month, day) = (
@@ -74,10 +108,15 @@ fn fields_of(date: &str, time: &str) -> Option<(u32, u32, u32, u32, u32)> {
         return None;
     }
     let (hour, minute) = (number(time.next()?)?, number(time.next()?)?);
-    let valid = (1..=12).contains(&month) && (1..=31).contains(&day) && hour <= 23 && minute <= 59;
+    let second = time.next().map_or(Some(0), number)?;
+    let valid = (1..=12).contains(&month)
+        && (1..=31).contains(&day)
+        && hour <= 23
+        && minute <= 59
+        && second <= 59;
     // `Date.UTC` reads a year from 0 to 99 as 1900 to 1999.
     let year = if year < 100 { year + 1900 } else { year };
-    valid.then_some((year, month, day, hour, minute))
+    valid.then_some((year, month, day, hour, minute, second))
 }
 
 /// `Number(part)` for what a date or a time is made of: digits, with none
@@ -92,12 +131,16 @@ fn number(part: &str) -> Option<u32> {
     part.parse().ok()
 }
 
-/// The moment a year, month, day, hour and minute are in UTC, the year as it
-/// is. A day past the end of its month goes into the next, as in `Date.UTC`.
-fn utc_ms((year, month, day, hour, minute): (u32, u32, u32, u32, u32)) -> i64 {
+/// The moment a year, month, day, hour, minute and second are in UTC, the year
+/// as it is. A day past the end of its month goes into the next, as in
+/// `Date.UTC`.
+fn utc_ms((year, month, day, hour, minute, second): (u32, u32, u32, u32, u32, u32)) -> i64 {
     let year = i64::from(year);
     let days = days_from_civil(year, i64::from(month)) + i64::from(day) - 1;
-    days * MS_PER_DAY + i64::from(hour) * MS_PER_HOUR + i64::from(minute) * MS_PER_MINUTE
+    days * MS_PER_DAY
+        + i64::from(hour) * MS_PER_HOUR
+        + i64::from(minute) * MS_PER_MINUTE
+        + i64::from(second) * 1_000
 }
 
 /// The days from 1970-01-01 to the first of a month (`month` from 1 to 12).
