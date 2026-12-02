@@ -227,47 +227,91 @@ fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
     (Block::Blockquote { children }, i)
 }
 
+/// Columns of leading spaces/tabs on `line` (a tab goes to the next multiple
+/// of 4, as in CommonMark).
+fn indent_width(line: &str) -> usize {
+    let mut width = 0;
+    for b in line.bytes() {
+        match b {
+            b' ' => width += 1,
+            b'\t' => width = (width / 4 + 1) * 4,
+            _ => break,
+        }
+    }
+    width
+}
+
+/// Does `line` start an HTML block? Like CommonMark (0.31 section 4.6) a line
+/// indented four columns or more is an indented code block, never HTML. A
+/// closing tag of one of the block elements below starts a block too (type 6:
+/// `<` or `</` and the name), so `</div>` after a `</pre>` block is not text.
 fn is_html_block_start(line: &str) -> bool {
+    if indent_width(line) >= 4 {
+        return false;
+    }
     let trimmed = line.trim_start().to_ascii_lowercase();
     let tags = [
-        "<script", "<pre", "<style", "<div", "<table", "<form", "<iframe", "<object", "<svg",
-        "<embed", "<base", "<meta", "<img ", "<img>", "<img/",
+        "<script",
+        "<pre",
+        "<style",
+        "<textarea",
+        "<div",
+        "<table",
+        "<form",
+        "<iframe",
+        "<object",
+        "<svg",
+        "<embed",
+        "<base",
+        "<meta",
+        "<img ",
+        "<img>",
+        "<img/",
         "<!--",
+        "</div",
+        "</table",
+        "</form",
+        "</iframe",
+        "</object",
+        "</svg",
     ];
     tags.iter().any(|tag| trimmed.starts_with(tag))
 }
 
-/// The raw-text tag a line opens (`script`, `pre`, `style`): CommonMark HTML
-/// block type 1, which does not end at a blank line but at a line holding the
-/// matching closing tag (or at the end of the document). `<styles>` and
-/// `<pre-x>` are other elements and use the blank-line rule.
+/// The raw-text tag a line opens (`script`, `pre`, `style`, `textarea`):
+/// CommonMark HTML block type 1, which does not end at a blank line but at a
+/// line holding the matching closing tag (or at the end of the document). The
+/// line must be indented at most 3 columns and the name must end at a space,
+/// tab, `>` or the end of the line: `<styles>` and `<pre-x>` are other
+/// elements and use the blank-line rule.
 fn raw_text_block_tag(line: &str) -> Option<&'static str> {
+    if indent_width(line) >= 4 {
+        return None;
+    }
     let bytes = line.trim_start().as_bytes();
-    ["script", "pre", "style"].into_iter().find(|name| {
-        let n = name.len();
-        bytes.first() == Some(&b'<')
-            && bytes.len() > n
-            && bytes[1..=n].eq_ignore_ascii_case(name.as_bytes())
-            && tag_name_ends_at(bytes, n + 1)
-    })
+    ["script", "pre", "style", "textarea"]
+        .into_iter()
+        .find(|name| {
+            let n = name.len();
+            bytes.first() == Some(&b'<')
+                && bytes.len() > n
+                && bytes[1..=n].eq_ignore_ascii_case(name.as_bytes())
+                && bytes
+                    .get(n + 1)
+                    .is_none_or(|b| matches!(b, b' ' | b'\t' | b'>'))
+        })
 }
 
-/// Can a tag name end at `bytes[at]`: end of line, HTML whitespace, `/` or `>`?
-/// Same rule as the sanitizer's, so a block never ends at a closer it ignores.
-fn tag_name_ends_at(bytes: &[u8], at: usize) -> bool {
-    bytes
-        .get(at)
-        .is_none_or(|b| matches!(b, b' ' | b'\t' | b'\r' | 0x0c | b'/' | b'>'))
-}
-
-/// Does `line` hold `</name` as a whole tag name?
+/// Does `line` hold `</name>` (any case, `>` right after the name)? CommonMark
+/// type 1 ends on exactly that, so `</pre\n>` does not end a block: it runs on
+/// to a later `</pre>` or the end of the text, and is sanitized as one unit.
 fn line_closes_raw_text(line: &str, name: &str) -> bool {
     let bytes = line.as_bytes();
     let n = name.len();
     line.match_indices("</").any(|(at, _)| {
-        bytes.len() >= at + 2 + n
+        bytes.len() > at + 2 + n
             && bytes[at + 2..at + 2 + n].eq_ignore_ascii_case(name.as_bytes())
-            && tag_name_ends_at(bytes, at + 2 + n)
+            && bytes[at + 2 + n] == b'>'
     })
 }
 

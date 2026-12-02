@@ -2321,4 +2321,194 @@ mod tests {
         assert!(html.len() >= input.len() / 2);
         assert!(took.as_secs() < 5, "took {took:?}");
     }
+
+    // CommonMark 0.31.2 section 4.6, the examples that touch HTML block starts
+    // and ends. Expected output is the spec's, written out by hand. (Block
+    // content is passed through the sanitizer, which leaves these benign
+    // inputs unchanged.)
+    #[test]
+    fn test_issue_328_commonmark_html_block_examples() {
+        let cases: [(u32, &str, &str); 13] = [
+            // 151: a closing tag of a block element starts a block.
+            (151, "</div>\n*foo*\n", "</div>\n*foo*\n"),
+            // 152: ... also after a blank line (the `</DIV>` is its own block).
+            (
+                152,
+                "<DIV CLASS=\"foo\">\n\n*Markdown*\n\n</DIV>\n",
+                "<DIV CLASS=\"foo\">\n<p><em>Markdown</em></p>\n</DIV>\n",
+            ),
+            // 169: `<pre ...>` is type 1 and runs to the line holding `</pre>`.
+            (
+                169,
+                "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\nokay\n",
+                "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\n<p>okay</p>\n",
+            ),
+            // 171: `<textarea>` is type 1.
+            (
+                171,
+                "<textarea>\n\n*foo*\n\n_bar_\n\n</textarea>\n",
+                "<textarea>\n\n*foo*\n\n_bar_\n\n</textarea>\n",
+            ),
+            // 172: the start tag may continue on the next line. (The sanitizer
+            // removes `<style>` with its content, so only `okay` remains; the
+            // block still ends at `</style>`, so `okay` is a paragraph.)
+            (
+                172,
+                "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>\nokay\n",
+                "<p>okay</p>\n",
+            ),
+            // 176: the block ends at the line holding the closer.
+            (
+                176,
+                "<style>p{color:red;}</style>\n*foo*\n",
+                "<p><em>foo</em></p>\n",
+            ),
+            // 178: text after the closer, on its line, belongs to the block
+            // (so `1. *bar*` is neither a list nor emphasis; the sanitizer
+            // removes the script element itself).
+            (178, "<script>\nfoo\n</script>1. *bar*\n", "1. *bar*\n"),
+            // 183: four spaces of indentation is a code block, not a comment
+            // block. (This crate renders a code block without the final `\n`
+            // inside `<code>`; the spec's example has it.)
+            (
+                183,
+                "  <!-- foo -->\n\n    <!-- foo -->\n",
+                "  <!-- foo -->\n<pre><code>&lt;!-- foo --&gt;</code></pre>\n",
+            ),
+            // 184: the same for an indented `<div>`.
+            (
+                184,
+                "  <div>\n\n    <div>\n",
+                "  <div>\n<pre><code>&lt;div&gt;</code></pre>\n",
+            ),
+            (
+                185,
+                "Foo\n<div>\nbar\n</div>\n",
+                "<p>Foo</p>\n<div>\nbar\n</div>\n",
+            ),
+            (
+                186,
+                "<div>\nbar\n</div>\n*foo*\n",
+                "<div>\nbar\n</div>\n*foo*\n",
+            ),
+            (
+                188,
+                "<div>\n\n*Emphasized* text.\n\n</div>\n",
+                "<div>\n<p><em>Emphasized</em> text.</p>\n</div>\n",
+            ),
+            (
+                189,
+                "<div>\n*Emphasized* text.\n</div>\n",
+                "<div>\n*Emphasized* text.\n</div>\n",
+            ),
+        ];
+        for (example, md, expected) in cases {
+            assert_eq!(
+                markdown_to_html_via_blocks(md),
+                expected,
+                "CommonMark example {example}: {md:?}"
+            );
+        }
+    }
+
+    // Devin finding "Escaped wrapper tags after preformatted blocks": a
+    // wrapper's closer after a `<pre>` block starts a block of its own
+    // (CommonMark type 6 begins with `</div`), so it is markup, not text.
+    #[test]
+    fn test_issue_328_wrapper_closer_after_pre_block_is_markup() {
+        let html = markdown_to_html_via_blocks("<div>\n\n<pre>\nx\n</pre>\n</div>\n\n**b**");
+        assert_eq!(
+            html,
+            "<div>\n<pre>\nx\n</pre>\n</div>\n<p><strong>b</strong></p>\n"
+        );
+        assert!(!html.contains("&lt;"), "{html}");
+        // Same for the other wrapper elements, in any case.
+        for name in ["div", "table", "form", "iframe", "object", "svg", "DIV"] {
+            let html = markdown_to_html_via_blocks(&format!("<pre>\nx\n</pre>\n</{name}>"));
+            assert!(!html.contains("&lt;"), "{name}: {html}");
+        }
+        // A `</div>` also interrupts a paragraph, as in CommonMark.
+        let html = markdown_to_html_via_blocks("text\n</div>\nmore");
+        assert_eq!(html, "<p>text</p>\n</div>\nmore\n");
+    }
+
+    // Devin finding "Indented code absorbs following Markdown": four columns
+    // of indentation (spaces or a tab) make an indented code block, so an
+    // indented `<style>` neither starts a raw-text block nor swallows what
+    // follows it.
+    #[test]
+    fn test_issue_328_indented_raw_text_tags_are_code() {
+        for name in ["style", "script", "pre", "textarea"] {
+            for indent in ["    ", "\t"] {
+                let md = format!("{indent}<{name}>\n\n# Next");
+                let html = markdown_to_html_via_blocks(&md);
+                assert_eq!(
+                    html,
+                    format!("<pre><code>&lt;{name}&gt;</code></pre>\n<h1>Next</h1>\n"),
+                    "{md:?}"
+                );
+            }
+            // Three columns is still HTML.
+            let html = markdown_to_html_via_blocks(&format!("   <{name}>\n\n# Next"));
+            assert!(html.contains("# Next"), "{name}: {html}");
+        }
+    }
+
+    // Devin finding "Multiline pre closer gets dropped": CommonMark ends a
+    // type 1 block only at `</pre>` with its `>` on the same line, so
+    // `</pre\n>` does not end it. The block then runs on to a later `</pre>`
+    // or the end of the text, and is sanitized as one unit.
+    #[test]
+    fn test_issue_328_split_closer_does_not_end_raw_text_block() {
+        let html = markdown_to_html_via_blocks("<pre>\nx\n</pre\n>\n# Next\n</pre>\n# After");
+        assert!(html.contains("# Next"), "{html}");
+        assert!(html.ends_with("<h1>After</h1>\n"), "{html}");
+        assert!(unsafe_reason(&html).is_none(), "{html}");
+        // No closer at all: to the end of the text.
+        let html = markdown_to_html_via_blocks("<pre>\nx\n</pre\n>\n# Next");
+        assert!(html.contains("# Next"), "{html}");
+        // Nothing in the longer block can hide markup or handlers.
+        for tail in [
+            "<script>alert(1)</script>",
+            "<img src=x onerror=alert(1)>",
+            "<a href=\"javascript:alert(1)\">x</a>",
+            "<iframe src=x></iframe>",
+        ] {
+            for md in [
+                format!("<pre>\n</pre\n>\n\n{tail}"),
+                format!("<pre>\n</pre\n>\n\n{tail}\n</pre>\n{tail}"),
+                format!("<textarea>\n</textarea\n>\n\n{tail}"),
+                format!("<style>\n</style\n>\n\n{tail}"),
+            ] {
+                let html = markdown_to_html_via_blocks(&md);
+                assert!(unsafe_reason(&html).is_none(), "{md:?} -> {html}");
+            }
+        }
+        // The line that does carry `</pre>` (any case) ends the block.
+        let html = markdown_to_html_via_blocks("<PRE>\nx\n</Pre>\n# Next");
+        assert!(html.ends_with("<h1>Next</h1>\n"), "{html}");
+    }
+
+    // Devin finding "False style closer deletes content": the closer search
+    // starts after the end of the opening tag, so a `</style` inside a quoted
+    // (or unquoted) attribute value of the opener is not the closer. (Fixed in
+    // f0590a23; pinned here for `<style>` and the other raw-text elements.)
+    #[test]
+    fn test_issue_328_closer_text_in_raw_text_opener_attribute_is_not_a_closer() {
+        for name in ["style", "script", "xmp", "noscript"] {
+            for opener in [
+                format!("<{name} a=\"</{name}>\">"),
+                format!("<{name} a='</{name}>'>"),
+                format!("<{name} a=</{name}>>"),
+                format!("<{name} a=\"</{name} \">"),
+            ] {
+                let input = format!("a{opener}LEAK</{name}>c<p>ok</p>");
+                assert_eq!(super::sanitize_html(&input), "ac<p>ok</p>", "{input:?}");
+            }
+            // An unmatched quote in the opener never closes: a browser drops
+            // the rest of the text as part of the tag, and so do we.
+            let input = format!("a<p>x</p><{name} a=\"</{name}>LEAK</{name}>c");
+            assert_eq!(super::sanitize_html(&input), "a<p>x</p>", "{input:?}");
+        }
+    }
 }
