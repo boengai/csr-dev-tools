@@ -227,23 +227,112 @@ fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
     (Block::Blockquote { children }, i)
 }
 
+/// Columns of leading spaces/tabs on `line` (a tab goes to the next multiple
+/// of 4, as in CommonMark).
+fn indent_width(line: &str) -> usize {
+    let mut width = 0;
+    for b in line.bytes() {
+        match b {
+            b' ' => width += 1,
+            b'\t' => width = (width / 4 + 1) * 4,
+            _ => break,
+        }
+    }
+    width
+}
+
+/// Does `line` start an HTML block? Like CommonMark (0.31 section 4.6) a line
+/// indented four columns or more is an indented code block, never HTML. A
+/// closing tag of one of the block elements below starts a block too (type 6:
+/// `<` or `</` and the name), so `</div>` after a `</pre>` block is not text.
 fn is_html_block_start(line: &str) -> bool {
-    let trimmed = line.trim_start().to_lowercase();
-    let tags = [
-        "<script", "<pre", "<style", "<div", "<table", "<form", "<iframe", "<object", "<svg",
-        "<embed", "<base", "<meta", "<img ", "<img>", "<img/",
-        "<!--",
+    if indent_width(line) >= 4 {
+        return false;
+    }
+    let trimmed = line.trim_start().to_ascii_lowercase();
+    if trimmed.starts_with("<!--") {
+        return true;
+    }
+    // The tag name must end at whitespace, `>`, `/` or the end of the line
+    // (CommonMark types 1 and 6): `<div-widget>` and `</div-widget>` are other
+    // elements and are not block starts.
+    let openers = [
+        "script", "pre", "style", "textarea", "div", "table", "form", "iframe", "object", "svg",
+        "embed", "base", "meta", "img",
     ];
-    tags.iter().any(|tag| trimmed.starts_with(tag))
+    let closers = ["div", "table", "form", "iframe", "object", "svg"];
+    let name_ends_at = |rest: &str| {
+        rest.bytes()
+            .next()
+            .is_none_or(|b| b.is_ascii_whitespace() || b == b'>' || b == b'/')
+    };
+    // `<img` alone at the end of a line is a multi-line inline image, not a
+    // block start (as before this change, which required `<img `, `<img>` or
+    // `<img/`).
+    let opens = trimmed.strip_prefix('<').is_some_and(|rest| {
+        openers.iter().any(|name| {
+            rest.strip_prefix(name)
+                .is_some_and(|after| name_ends_at(after) && !(*name == "img" && after.is_empty()))
+        })
+    });
+    let closes = trimmed.strip_prefix("</").is_some_and(|rest| {
+        closers
+            .iter()
+            .any(|name| rest.strip_prefix(name).is_some_and(name_ends_at))
+    });
+    opens || closes
+}
+
+/// The raw-text tag a line opens (`script`, `pre`, `style`, `textarea`):
+/// CommonMark HTML block type 1, which does not end at a blank line but at a
+/// line holding the matching closing tag (or at the end of the document). The
+/// line must be indented at most 3 columns and the name must end at a space,
+/// tab, `>` or the end of the line: `<styles>` and `<pre-x>` are other
+/// elements and use the blank-line rule.
+fn raw_text_block_tag(line: &str) -> Option<&'static str> {
+    if indent_width(line) >= 4 {
+        return None;
+    }
+    let bytes = line.trim_start().as_bytes();
+    ["script", "pre", "style", "textarea"]
+        .into_iter()
+        .find(|name| {
+            let n = name.len();
+            bytes.first() == Some(&b'<')
+                && bytes.len() > n
+                && bytes[1..=n].eq_ignore_ascii_case(name.as_bytes())
+                && bytes
+                    .get(n + 1)
+                    .is_none_or(|b| matches!(b, b' ' | b'\t' | b'>'))
+        })
+}
+
+/// Does `line` hold `</name>` (any case, `>` right after the name)? CommonMark
+/// type 1 ends on exactly that, so `</pre\n>` does not end a block: it runs on
+/// to a later `</pre>` or the end of the text, and is sanitized as one unit.
+fn line_closes_raw_text(line: &str, name: &str) -> bool {
+    let bytes = line.as_bytes();
+    let n = name.len();
+    line.match_indices("</").any(|(at, _)| {
+        bytes.len() > at + 2 + n
+            && bytes[at + 2..at + 2 + n].eq_ignore_ascii_case(name.as_bytes())
+            && bytes[at + 2 + n] == b'>'
+    })
 }
 
 fn parse_html_block(lines: &[&str], start: usize) -> (Block, usize) {
     let mut html_lines: Vec<&str> = Vec::new();
+    let raw_text_tag = raw_text_block_tag(lines[start]);
     let mut i = start;
     while i < lines.len() {
         html_lines.push(lines[i]);
         i += 1;
-        if i < lines.len() && lines[i].trim().is_empty() {
+        if let Some(name) = raw_text_tag {
+            // Blank lines belong to the element; it ends on its closer's line.
+            if line_closes_raw_text(lines[i - 1], name) {
+                break;
+            }
+        } else if i < lines.len() && lines[i].trim().is_empty() {
             break;
         }
     }
@@ -443,6 +532,43 @@ fn parse_paragraph(lines: &[&str], start: usize) -> (Block, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_block_start_needs_the_whole_tag_name() {
+        for line in [
+            "<div>",
+            "<div class=\"a\">",
+            "<DIV",
+            "</div>",
+            "</table >",
+            "<pre>",
+            "<textarea\tx>",
+            "<img src=a>",
+            "<img/>",
+            "<br-x>",
+            "<!-- c -->",
+            "<svg/>",
+            "</form",
+        ] {
+            let expected = !line.starts_with("<br-x");
+            assert_eq!(is_html_block_start(line), expected, "{line:?}");
+        }
+        for line in [
+            "<div-widget>",
+            "</div-widget>",
+            "<textarea-widget>",
+            "<prefix>",
+            "<divx>",
+            "</tables>",
+            "<imgx>",
+            "<img",
+            "<style-guide>",
+            "<formula>",
+            "</svgs>",
+        ] {
+            assert!(!is_html_block_start(line), "{line:?}");
+        }
+    }
 
     #[test]
     fn test_parse_heading() {
