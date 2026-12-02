@@ -3,20 +3,20 @@
 
 use gates::pr_kind::{ChangedFile, PathContext, check_paths, parse_title};
 
-fn rules(title: &str, paths: &[&str]) -> Vec<&'static str> {
-    let kind = parse_title(title).unwrap();
+fn rules(title: &str, paths: &[&str]) -> Result<Vec<&'static str>, gates::Finding> {
+    let kind = parse_title(title)?;
     let files: Vec<ChangedFile> = paths.iter().map(|p| ChangedFile::new(*p, 1, 0)).collect();
-    check_paths(&kind, &files, &PathContext::default())
+    Ok(check_paths(&kind, &files, &PathContext::default())
         .into_iter()
         .map(|f| f.rule)
-        .collect()
+        .collect())
 }
 
 #[test]
 fn a_port_may_change_its_layout_fixture_and_no_other_kind_may() {
     let fixtures = "e2e/parity/layout-fixtures.ts";
     assert_eq!(
-        rules("port(uuid-generator): UUID Generator", &[fixtures]),
+        rules("port(uuid-generator): UUID Generator", &[fixtures]).unwrap(),
         Vec::<&str>::new()
     );
     for title in [
@@ -25,6 +25,10 @@ fn a_port_may_change_its_layout_fixture_and_no_other_kind_may() {
         "docs: a note",
         "gates: a rule",
     ] {
-        assert_eq!(rules(title, &[fixtures]), vec!["pr-paths"], "{title}");
+        assert_eq!(
+            rules(title, &[fixtures]).unwrap(),
+            vec!["pr-paths"],
+            "{title}"
+        );
     }
 }
