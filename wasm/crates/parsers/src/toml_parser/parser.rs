@@ -197,27 +197,13 @@ fn parse_key_value(
 }
 
 fn find_equals(line: &str) -> Option<usize> {
-    let mut in_quote = false;
-    let mut quote_char = ' ';
-    let mut escaped = false;
-    for (i, ch) in line.char_indices() {
-        if in_quote {
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' && quote_char == '"' {
-                escaped = true;
-            } else if ch == quote_char {
-                in_quote = false;
-            }
-            continue;
-        }
-        if ch == '"' || ch == '\'' {
-            in_quote = true;
-            quote_char = ch;
-            continue;
-        }
-        if ch == '=' {
-            return Some(i);
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' | b'\'' => i = skip_string(line, i),
+            b'=' => return Some(i),
+            _ => i += 1,
         }
     }
     None
@@ -459,44 +445,61 @@ fn parse_toml_inline_table(s: &str, depth: usize) -> Result<Value, String> {
 }
 
 fn split_top_level(input: &str, delimiter: char) -> Vec<&str> {
+    let bytes = input.as_bytes();
     let mut parts = Vec::new();
     let mut depth = 0;
-    let mut in_string = false;
-    let mut string_char = ' ';
-    let mut escaped = false;
     let mut start = 0;
+    let mut i = 0;
 
-    for (i, ch) in input.char_indices() {
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' && string_char == '"' {
-                escaped = true;
-            } else if ch == string_char {
-                in_string = false;
-            }
+    // Every byte tested below is ASCII, so each `i` is a char boundary.
+    while i < bytes.len() {
+        let byte = bytes[i];
+        if byte == b'"' || byte == b'\'' {
+            i = skip_string(input, i);
             continue;
         }
-        if ch == '"' || ch == '\'' {
-            in_string = true;
-            string_char = ch;
-            continue;
-        }
-        if ch == '[' || ch == '{' {
+        if byte == b'[' || byte == b'{' {
             depth += 1;
         }
-        if ch == ']' || ch == '}' {
+        if byte == b']' || byte == b'}' {
             depth -= 1;
         }
-        if ch == delimiter && depth == 0 {
+        if byte as char == delimiter && depth == 0 {
             parts.push(&input[start..i]);
             start = i + 1;
         }
+        i += 1;
     }
     if start < input.len() {
         parts.push(&input[start..]);
     }
     parts
+}
+
+/// The index just past the string that opens at `open` (a `"` or `'`), or the
+/// end of `input` when it never closes. A tripled quote opens a triple-quoted
+/// string, which ends at its own closing delimiter, not at the next quote.
+fn skip_string(input: &str, open: usize) -> usize {
+    let bytes = input.as_bytes();
+    let quote = bytes[open];
+    let basic = quote == b'"';
+    let after = open + 1;
+    if bytes[after..].starts_with(&[quote, quote]) {
+        let body = after + 2;
+        return find_triple_end(&input[body..], basic).map_or(input.len(), |end| body + end + 3);
+    }
+    if basic {
+        let (end, closed) = find_basic_string_end(&input[after..]);
+        if closed {
+            after + end + 1
+        } else {
+            input.len()
+        }
+    } else {
+        input[after..]
+            .find('\'')
+            .map_or(input.len(), |end| after + end + 1)
+    }
 }
 
 #[cfg(test)]

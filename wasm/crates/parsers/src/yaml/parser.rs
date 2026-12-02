@@ -12,8 +12,15 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Ok(Value::Null);
     }
 
-    // Check if it starts with flow syntax (after any `---` or comment lines)
-    let document = skip_leading_markers(trimmed);
+    // Check if it starts with flow syntax (after any comment lines and one `---`)
+    let document = skip_leading_markers(trimmed, 1);
+    // A second `---` ends an empty first document: the value is null, and the
+    // documents after it are not this one's to return.
+    if is_document_marker(first_line(document))
+        && skip_leading_markers(document, usize::MAX).starts_with(['[', '{'])
+    {
+        return Ok(Value::Null);
+    }
     let first_char = document.chars().next();
     if first_char == Some('[') || first_char == Some('{') {
         let mut parser = FlowParser::new(document, 0);
@@ -54,15 +61,23 @@ fn is_document_marker(line: &str) -> bool {
     rest.is_empty() || (line[3..].starts_with([' ', '\t']) && rest.starts_with('#'))
 }
 
-/// The text after any leading blank, comment and `---` lines.
-fn skip_leading_markers(input: &str) -> &str {
+fn first_line(input: &str) -> &str {
+    &input[..input.find('\n').unwrap_or(input.len())]
+}
+
+/// The text after any leading blank and comment lines and up to `max_markers`
+/// `---` lines.
+fn skip_leading_markers(input: &str, max_markers: usize) -> &str {
     let mut rest = input;
+    let mut markers = 0;
     loop {
         let trimmed = rest.trim_start();
-        let line_len = trimmed.find('\n').unwrap_or(trimmed.len());
-        let line = &trimmed[..line_len];
-        if line.starts_with('#') || (line.starts_with("---") && is_document_marker(line)) {
-            rest = &trimmed[line_len..];
+        let line = first_line(trimmed);
+        if line.starts_with('#') {
+            rest = &trimmed[line.len()..];
+        } else if markers < max_markers && line.starts_with("---") && is_document_marker(line) {
+            markers += 1;
+            rest = &trimmed[line.len()..];
         } else {
             return trimmed;
         }
@@ -173,13 +188,15 @@ fn parse_map(
         } else if value_trimmed == "|" || value_trimmed == "|+" || value_trimmed == "|-" {
             // Literal block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed == ">" || value_trimmed == ">+" || value_trimmed == ">-" {
             // Folded block scalar
             pos += 1;
-            let (text, new_pos) = collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
+            let (text, new_pos) =
+                collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
             map.insert(key.to_string(), Value::String(text));
             pos = new_pos;
         } else if value_trimmed.starts_with('[') {
@@ -220,11 +237,7 @@ fn parse_sequence(
             break;
         }
 
-        let after_dash = if content == "-" {
-            ""
-        } else {
-            &content[2..]
-        };
+        let after_dash = if content == "-" { "" } else { &content[2..] };
         let after_trimmed = after_dash.trim();
 
         if after_trimmed.is_empty() {

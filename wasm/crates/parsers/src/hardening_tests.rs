@@ -91,7 +91,7 @@ message Person {
   enum Kind { UNKNOWN = 0; HOME = 1; }
   message Inner { optional bool flag = 1; }
   Kind kind = 7;
-  .example.v1.Person.Inner inner = 8;
+  example.v1.Person.Inner inner = 8;
 }
 
 enum Status { OK = 0; FAILED = 1; }
@@ -564,4 +564,104 @@ fn toml_unicode_escapes_need_exact_hex_digits_and_a_scalar_value() {
             "{bad:?} should be an error"
         );
     }
+}
+
+// -- review round 2 --
+
+#[test]
+fn an_empty_first_yaml_document_before_a_flow_collection_is_null_not_the_second() {
+    assert_eq!(
+        yaml::parser::yaml_to_value("---\n---\n[1]").unwrap(),
+        serde_json::Value::Null
+    );
+    assert_eq!(
+        yaml::parser::yaml_to_value("# c\n---\n---\n{a: 1}").unwrap(),
+        serde_json::Value::Null
+    );
+    // a single start marker still leads into the document
+    assert_eq!(
+        yaml::parser::yaml_to_value("# c\n---\n[1]").unwrap(),
+        serde_json::json!([1])
+    );
+}
+
+#[test]
+fn triple_quoted_toml_strings_inside_arrays_and_inline_tables_split_correctly() {
+    let ok =
+        |s: &str| toml_parser::parser::toml_to_value(s).unwrap_or_else(|e| panic!("{s:?}: {e}"));
+    assert_eq!(
+        ok("a = [\"\"\"x\"\"\", 1]")["a"],
+        serde_json::json!(["x", 1])
+    );
+    assert_eq!(
+        ok("a = [\"\"\"x\"\"\"\", 1]")["a"],
+        serde_json::json!(["x\"", 1])
+    );
+    assert_eq!(
+        ok("a = [\"\"\"p\"q,r\"\"\", 1]")["a"],
+        serde_json::json!(["p\"q,r", 1])
+    );
+    assert_eq!(
+        ok("a = ['''p'q,r''', 1]")["a"],
+        serde_json::json!(["p'q,r", 1])
+    );
+    assert_eq!(
+        ok("a = { x = \"\"\"p\"q,r\"\"\", y = 1 }")["a"],
+        serde_json::json!({"x": "p\"q,r", "y": 1})
+    );
+    assert_eq!(
+        ok("a = { x = '''p'q,r''', y = 1 }")["a"],
+        serde_json::json!({"x": "p'q,r", "y": 1})
+    );
+    assert_eq!(ok("a = [\"\"\"\"\"\", 1]")["a"], serde_json::json!(["", 1]));
+}
+
+#[test]
+fn the_full_valid_schema_parses_and_its_service_body_is_reached() {
+    for source in VALID_SCHEMAS {
+        assert_eq!(schema_error(source), None, "{source}");
+    }
+    // a cut inside the service body is an error, so the prefix test above
+    // exercises the body instead of stopping earlier
+    let source = VALID_SCHEMAS[0];
+    let service = source.find("service Greeter").unwrap();
+    for end in [
+        "service Greeter {\n  rpc Hello (Per",
+        "service Greeter {\n  rpc Hello (Person) returns (Person)",
+    ] {
+        let cut = service + end.len();
+        assert!(schema_error(&source[..cut]).is_some(), "{end:?}");
+    }
+}
+
+#[test]
+fn the_worst_case_yaml_sequence_item_nesting_stays_bounded() {
+    // each `- key:` item opens a sequence and a mapping, so 128 items make
+    // 256 containers: twice the limit, far below the stack's reach
+    on_wasm_sized_stack(|| {
+        let mut source = String::new();
+        for level in 0..128 {
+            source.push_str(&" ".repeat(level * 4));
+            source.push_str("- key:\n");
+        }
+        let _ = yaml::parser::yaml_to_value(&source);
+        let mut source = String::new();
+        for level in 0..DEEP {
+            source.push_str(&" ".repeat(level * 4));
+            source.push_str("- key:\n");
+        }
+        let error = yaml::parser::yaml_to_value(&source).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+    });
+}
+
+#[test]
+fn the_worst_case_toml_array_table_nesting_stays_bounded() {
+    on_wasm_sized_stack(|| {
+        let source = format!("[[a]]\nb = {}1{}", "[".repeat(127), "]".repeat(127));
+        let _ = toml_parser::parser::toml_to_value(&source);
+        let source = format!("[[a]]\nb = {}1{}", "[".repeat(DEEP), "]".repeat(DEEP));
+        let error = toml_parser::parser::toml_to_value(&source).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+    });
 }
