@@ -11,6 +11,7 @@ mod blob;
 pub mod bridges;
 pub mod clipboard;
 pub mod clock;
+pub mod date;
 pub mod dialog;
 mod element;
 mod error;
