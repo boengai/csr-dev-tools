@@ -29,7 +29,7 @@ pub enum Unit {
 
 /// How many `count` asks for, as `main` holds it:
 /// `Math.min(50, Math.max(1, Math.floor(count)))`. A count that is not a
-/// number is the caller's to reject, so it is the least here.
+/// number is the caller's to reject, as `main` does before it holds one.
 pub fn count(count: f64) -> u32 {
     let whole = count.floor();
     let held = (COUNT.0..=COUNT.1).find(|n| f64::from(*n) >= whole);
