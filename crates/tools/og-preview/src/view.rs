@@ -66,9 +66,15 @@ pub(crate) fn Screen(config: Config, on_input: EventHandler<(Field, String)>) ->
             }
             div { class: "border-t-2 border-dashed border-gray-900" }
             div { class: "grid gap-4 tablet:grid-cols-2",
-                Preview { heading: "Twitter Card", TwitterCard { config: config.clone(), domain: domain.clone() } }
-                Preview { heading: "Facebook", FacebookCard { config: config.clone(), domain } }
-                Preview { heading: "LinkedIn", LinkedInCard { config: config.clone() } }
+                Preview { heading: "Twitter Card",
+                    TwitterCard { config: config.clone(), domain: domain.clone() }
+                }
+                Preview { heading: "Facebook",
+                    FacebookCard { config: config.clone(), domain }
+                }
+                Preview { heading: "LinkedIn",
+                    LinkedInCard { config: config.clone() }
+                }
             }
             MetaTags { tags: meta_tags(&config) }
         }
@@ -87,7 +93,9 @@ fn MetaTags(tags: String) -> Element {
                     CopyButton { label: "meta tags", value: tags.clone() }
                 }
                 div { class: "rounded-lg border border-gray-800 bg-gray-950 p-3",
-                    pre { class: "text-sm font-mono whitespace-pre-wrap text-gray-300", "{tags}" }
+                    pre { class: "text-sm font-mono whitespace-pre-wrap text-gray-300",
+                        "{tags}"
+                    }
                 }
             }
         }
