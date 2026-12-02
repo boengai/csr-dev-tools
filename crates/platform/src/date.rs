@@ -143,7 +143,7 @@ fn year_of(value: f64) -> Option<u32> {
     clippy::cast_precision_loss,
     reason = "beyond 2^53 an `i64` loses digits, far past the 8.64e15 ms a `Date` holds, so it is invalid either way"
 )]
-fn at(ms: i64) -> js_sys::Date {
+pub(crate) fn at(ms: i64) -> js_sys::Date {
     js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64))
 }
 
