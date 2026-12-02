@@ -20,7 +20,7 @@ use platform::file::FileRef;
 
 pub use self::props::{DrawSource, FileProcessorProps, Process, Source, TextBlock};
 use self::run::use_processor;
-use self::upload::UploadArea;
+pub use self::upload::{Picker, UploadArea};
 use self::work::{Work, work_area};
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{FileProcessor, ToolView};

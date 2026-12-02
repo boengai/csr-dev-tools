@@ -8,6 +8,9 @@ use dioxus::prelude::*;
 /// sits is part of the layout (the contract suite finds it there);
 /// `empty:hidden` takes its gap away.
 ///
+/// `notices` say the output is valid, but: each is a status for assistive
+/// technology, and none shows beside an error, which says there is no output.
+///
 /// ```no_run
 /// # use dioxus::prelude::*;
 /// # use ui::components::tool_status::ToolStatus;
@@ -19,7 +22,7 @@ use dioxus::prelude::*;
 /// }
 /// ```
 #[component]
-pub fn ToolStatus(error: Option<String>) -> Element {
+pub fn ToolStatus(error: Option<String>, #[props(default)] notices: Vec<String>) -> Element {
     rsx! {
         div {
             class: "flex flex-col gap-1 empty:hidden",
@@ -31,7 +34,20 @@ pub fn ToolStatus(error: Option<String>) -> Element {
                     role: "alert",
                     "{error}"
                 }
+            } else {
+                // By place: two notices may say the same, and a key must be one's own.
+                for (place, notice) in notices.into_iter().enumerate() {
+                    p {
+                        key: "{place}",
+                        class: "text-body-xs text-warning",
+                        role: "status",
+                        "{notice}"
+                    }
+                }
             }
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
