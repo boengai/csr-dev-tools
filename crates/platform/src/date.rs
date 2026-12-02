@@ -21,12 +21,6 @@ pub struct LocalTime {
     pub second: u32,
 }
 
-/// The earliest moment [`local_time`] reads: the first of January of the year 0
-/// in UTC, and a day on, so that no zone's offset puts its local year before
-/// 0. Years `getFullYear` says as negative are not a `u32`.
-#[cfg(any(target_arch = "wasm32", test))]
-const EARLIEST_MS: i64 = -62_167_219_200_000 + 86_400_000;
-
 /// The current time (`Date.now()`) in whole milliseconds since the epoch. The
 /// host has no clock to read, so it is [`Error::Unsupported`].
 pub fn now() -> Result<i64, Error> {
@@ -58,16 +52,16 @@ pub fn local_string(ms: i64) -> Result<String, Error> {
 
 /// The year, month, day, hour, minute and second of `ms` in the page's time
 /// zone (`getFullYear()` and the rest), or `None` for a time `Date` cannot
-/// hold, and for one before the year 0, whose year a [`LocalTime`] cannot say.
+/// hold, and for one whose local year is before 0, which a [`LocalTime`] cannot say.
 pub fn local_time(ms: i64) -> Result<Option<LocalTime>, Error> {
     #[cfg(target_arch = "wasm32")]
     {
         let date = at(ms);
-        if date.get_time().is_nan() || ms < EARLIEST_MS {
+        let Some(year) = full_year(&date) else {
             return Ok(None);
-        }
+        };
         Ok(Some(LocalTime {
-            year: date.get_full_year(),
+            year,
             month: date.get_month() + 1,
             day: date.get_date(),
             hour: date.get_hours(),
@@ -124,6 +118,25 @@ fn from_fields(time: LocalTime) -> Option<js_sys::Date> {
         .ok()
 }
 
+/// `getFullYear()`, which `js-sys` types as a `u32` and so reads a year before 0
+/// as 0: called as a number, so that it is `None` there, and for an invalid
+/// `Date`.
+#[cfg(target_arch = "wasm32")]
+fn full_year(date: &js_sys::Date) -> Option<u32> {
+    use wasm_bindgen::JsCast;
+    let getter: js_sys::Function = js_sys::Reflect::get(date, &"getFullYear".into())
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    year_of(getter.call0(date).ok()?.as_f64()?)
+}
+
+/// A year as `LocalTime` says it: `None` for one before 0, and for NaN.
+#[cfg(any(target_arch = "wasm32", test))]
+fn year_of(value: f64) -> Option<u32> {
+    whole_ms(value).and_then(|year| u32::try_from(year).ok())
+}
+
 /// `new Date(ms)`.
 #[cfg(target_arch = "wasm32")]
 #[expect(
@@ -175,10 +188,13 @@ mod tests {
         assert_eq!(whole_ms(8.64e15), Some(8_640_000_000_000_000));
     }
 
-    /// 719,528 days from 0000-01-01 to the epoch, and a day on.
     #[test]
-    fn the_earliest_moment_read_is_a_day_after_the_year_0_began() {
-        assert_eq!(EARLIEST_MS, (-719_528 + 1) * 86_400_000);
+    fn a_year_before_0_is_none_and_year_0_is_not() {
+        assert_eq!(year_of(0.0), Some(0));
+        assert_eq!(year_of(1970.0), Some(1970));
+        assert_eq!(year_of(275_760.0), Some(275_760));
+        assert_eq!(year_of(-1.0), None);
+        assert_eq!(year_of(f64::NAN), None);
     }
 
     #[test]
