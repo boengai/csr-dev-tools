@@ -45,7 +45,12 @@ pub(crate) fn Screen(
             match (mode, file) {
                 (Mode::Decode, _) => rsx! {
                     Button { on_click: move |()| on_mode.call(Mode::Encode), "{ENCODE_BACK}" }
-                    DecodeView { input, decoding, on_input, on_download }
+                    DecodeView {
+                        input,
+                        decoding,
+                        on_input,
+                        on_download,
+                    }
                 },
                 (Mode::Encode, Some(file)) => rsx! {
                     div { class: "flex flex-col gap-2 tablet:flex-row",
@@ -64,7 +69,12 @@ pub(crate) fn Screen(
                     EncodeView { file }
                 },
                 (Mode::Encode, None) => rsx! {
-                    UploadArea { label: ENCODE, noun: "file", accept: ANY_FILE, on_files }
+                    UploadArea {
+                        label: ENCODE,
+                        noun: "file",
+                        accept: ANY_FILE,
+                        on_files,
+                    }
                     Button { on_click: move |()| on_mode.call(Mode::Decode), "{DECODE}" }
                 },
             }
