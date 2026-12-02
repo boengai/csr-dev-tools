@@ -10,6 +10,7 @@ use super::super::{
 use super::controls::{CHOSEN, mount_chosen, names, texts};
 use super::*;
 use crate::frame::presentation::ToolPresentation;
+use crate::primitives::checkbox::tests::events::{listeners, send};
 
 static BOX: CodecCheckbox = CodecCheckbox {
     label: "Strict",
@@ -90,4 +91,28 @@ fn the_checkbox_is_not_drawn_in_a_mode_it_is_not_for() {
     saved(&[(MODE_KEY, r#""up""#)]);
     let edits = VirtualDom::new(box_app).rebuild_to_vec().edits;
     assert!(!names(&edits, "id").contains(&"strict-box".to_owned()));
+}
+
+/// What the box does when the visitor clicks it: its change reaches the
+/// conversion as `CHECKED` and `UNCHECKED`, and runs the source at once.
+#[test]
+fn a_click_on_the_box_runs_the_source_under_its_state_and_back() {
+    saved(&[(MODE_KEY, r#""down""#), (SOURCE_KEYS[1], r#""Down!""#)]);
+    let mut dom = VirtualDom::new(box_app);
+    let boxes = listeners(&mut dom, "change");
+    assert_eq!(boxes.len(), 1, "one box listens for a change");
+    send(&dom, boxes[0], "true");
+    let edits = dom.render_immediate_to_vec().edits;
+    assert!(
+        texts(&edits).contains(&"no bangs when strict".to_owned()),
+        "{:?}",
+        texts(&edits)
+    );
+    send(&dom, boxes[0], "false");
+    let edits = dom.render_immediate_to_vec().edits;
+    assert!(
+        texts(&edits).contains(&"down!".to_owned()),
+        "{:?}",
+        texts(&edits)
+    );
 }

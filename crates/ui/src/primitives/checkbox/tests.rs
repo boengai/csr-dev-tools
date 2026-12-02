@@ -6,7 +6,7 @@ use dioxus::core::AttributeValue;
 use super::*;
 use crate::test_support::{attributes, attributes_of, text};
 
-mod events;
+pub(crate) mod events;
 
 fn absent(value: Option<&AttributeValue>) -> bool {
     matches!(value, None | Some(AttributeValue::None))
