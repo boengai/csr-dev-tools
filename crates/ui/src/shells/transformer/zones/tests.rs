@@ -31,10 +31,8 @@ const ZONES: Zones = Zones {
     add_search_placeholder: "Search to add timezone...",
     empty: "No timezones found",
     result_label: "Converted times",
-    now: SourceButton {
-        label: "Now",
-        source: || Some("2026-11-10 14:30".to_owned()),
-    },
+    now_label: "Now",
+    now: |zone| Some(format!("now in {zone}")),
     favorites: StorageKey::TEXT_SORT_DEDUPE,
     list: || vec![zone("UTC", "UTC"), zone("Asia/Tokyo", "Tokyo")],
     matches: Matches(|_, _| true),
@@ -150,4 +148,15 @@ fn a_fields_compute_with_a_choice_is_run_on_the_source_and_the_choice() {
     let rows = compute.run("12:00", "UTC", "").unwrap();
     assert_eq!(&*rows, [Field::new("UTC", "12:00")]);
     assert!(compute.run("  ", "UTC", "").unwrap().is_empty());
+}
+
+// Now is the time as the source zone reads it, which is the zone the source is
+// read in, so a press names the zone that is chosen when it is made.
+#[test]
+fn now_is_asked_for_the_source_zone_that_is_chosen() {
+    assert_eq!(
+        ZONES.now_for("Asia/Tokyo\u{1f}UTC"),
+        Some("now in Asia/Tokyo".to_owned())
+    );
+    assert_eq!(ZONES.now_for("UTC"), Some("now in UTC".to_owned()));
 }

@@ -98,7 +98,7 @@ pub(super) fn ZonesRowView(transform: Transform, zones: Zones) -> Element {
 /// The Now button: sets the source and runs the Tool at once. A clock that
 /// gives none leaves the source as it is.
 fn now_button(zones: &Zones, transform: Transform) -> Element {
-    let now = zones.now;
+    let (zones, label) = (*zones, zones.now_label);
     rsx! {
         Button {
             test_id: "now-button",
@@ -106,11 +106,11 @@ fn now_button(zones: &Zones, transform: Transform) -> Element {
             variant: ButtonVariant::Primary,
             on_click: move |()| {
                 let mut transform = transform;
-                if let Some(text) = (now.source)() {
+                if let Some(text) = zones.now_for(&transform.choice()) {
                     transform.replace(text);
                 }
             },
-            "{now.label}"
+            "{label}"
         }
     }
 }
