@@ -18,6 +18,10 @@ fn nothing(_: &str, _: &str) -> Option<String> {
     None
 }
 
+fn question(_: &str, value: &str) -> Option<String> {
+    (value != "stop").then(|| format!("{value}?"))
+}
+
 fn kept(source: &str, value: &str) -> Option<String> {
     (value != "stop").then(|| format!("{source}+{value}"))
 }
@@ -48,7 +52,7 @@ const ROW: PickersRow = PickersRow {
             name: "unix-time",
             field_type: FieldType::Time,
             show: |_| String::new(),
-            write: nothing,
+            write: question,
         },
         now: SourceButton {
             label: "Now",
@@ -229,9 +233,11 @@ fn the_rows_handlers_write_the_source() {
         let handlers = use_handlers(transform, ROW.pickers);
         handlers.on_date.call("a".to_owned());
         assert_eq!(transform.source(), "a!");
+        // Each field writes what its own picker makes.
         handlers.on_time.call("b".to_owned());
-        // The time's picker writes nothing.
-        assert_eq!(transform.source(), "a!");
+        assert_eq!(transform.source(), "b?");
+        handlers.on_time.call("stop".to_owned());
+        assert_eq!(transform.source(), "b?");
         handlers.on_now.call(());
     });
     assert_eq!(source, "1700000000");
@@ -268,7 +274,7 @@ fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
     assert!(!drawn_anew(&mut vdom));
     vdom.in_runtime(|| handlers.on_time.call(String::new()));
     assert!(!drawn_anew(&mut vdom), "a cleared field is left");
-    vdom.in_runtime(|| handlers.on_time.call("23:59".to_owned()));
+    vdom.in_runtime(|| handlers.on_time.call("stop".to_owned()));
 
     assert!(
         drawn_anew(&mut vdom),
