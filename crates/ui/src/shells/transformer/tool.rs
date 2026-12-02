@@ -4,6 +4,7 @@ use super::choice::{Choice, Single};
 use super::controls::ControlSet;
 use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
+use super::options::{Options, OptionsRow};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
@@ -77,6 +78,27 @@ pub struct TransformerKeyedShellProps {
     /// The text for a source that is not blank, a key that is not empty and
     /// the two options chosen, or why there is none.
     pub compute: fn(&str, &str, [&str; 2]) -> Result<String, String>,
+}
+
+/// The props of a `text` output with [`Options`]: a select and a row of
+/// toggles above the status slot, `main`'s `renderControls` for Text Sort &
+/// Dedupe. Its `compute` takes the source and what the row has chosen, which
+/// [`Picked`](super::Picked) reads. A pick or a press runs the Tool at once.
+pub struct TransformerOptionsShellProps {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    /// Names the output, and its Copy button.
+    pub result_label: &'static str,
+    pub result_placeholder: String,
+    pub options: Options,
+    /// The text for a source that is not blank and what the row has chosen, or
+    /// why there is none.
+    pub compute: fn(&str, &str) -> Result<String, String>,
 }
 
 // Not derived: a derive would ask `K` itself to be `Clone`.
@@ -155,6 +177,27 @@ impl From<TransformerChoiceShellProps> for Tool {
             compute: Compute::Chosen(props.compute),
             draw: Text::DRAW,
             controls: Some(ControlSet::new(Single(props.choice))),
+            source_button: None,
+        }
+    }
+}
+
+impl From<TransformerOptionsShellProps> for Tool {
+    fn from(props: TransformerOptionsShellProps) -> Self {
+        Self {
+            title: props.title,
+            description: props.description,
+            trigger_label: props.trigger_label,
+            source_label: props.source_label,
+            source_placeholder: props.source_placeholder,
+            result_label: String::new(),
+            result_placeholder: props.result_placeholder,
+            compute: Compute::Chosen(props.compute),
+            draw: Text::DRAW,
+            controls: Some(ControlSet::new(OptionsRow {
+                options: props.options,
+                result_label: props.result_label,
+            })),
             source_button: None,
         }
     }

@@ -30,6 +30,39 @@ fn one_that_is_not_pressed_says_so_too() {
     assert_eq!(set.get("data-state"), Some(&text("inactive")));
 }
 
+/// The variant is the look: the default is `main`'s, and the subtle one is
+/// shorter, in body type, and not bold when pressed.
+#[test]
+fn the_subtle_variant_is_shorter_and_in_body_type() {
+    fn default() -> Element {
+        rsx! {
+            ToggleButton { pressed: true, on_click: move |()| {}, "Dedupe" }
+        }
+    }
+    fn subtle() -> Element {
+        rsx! {
+            ToggleButton {
+                pressed: true,
+                variant: ToggleVariant::Subtle,
+                on_click: move |()| {},
+                "Dedupe"
+            }
+        }
+    }
+    let class = |app: fn() -> Element| match attributes(app).get("class") {
+        Some(AttributeValue::Text(class)) => class.clone(),
+        other => panic!("no class: {other:?}"),
+    };
+    let (default, subtle) = (class(default), class(subtle));
+    assert!(default.contains("font-mono") && default.contains("leading-7"));
+    assert!(!default.contains("py-1"));
+    assert!(subtle.contains("py-1") && subtle.contains("text-body-xs"));
+    assert!(!subtle.contains("font-mono") && !subtle.contains("font-bold"));
+    for class in [default, subtle] {
+        assert!(class.contains("rounded border px-3"), "{class}");
+    }
+}
+
 #[test]
 fn its_name_reaches_the_button_and_is_left_off_when_not_given() {
     fn named() -> Element {
