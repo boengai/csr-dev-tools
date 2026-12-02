@@ -630,8 +630,35 @@ mod tests {
         }
     }
 
+    /// Independent BCH(15,5) encoder (ISO/IEC 18004 §7.9.1): generator 0x537,
+    /// XOR mask 0x5412. Deliberately shares no code with `write_format`.
+    fn expected_format_word(ec: EcLevel, mask: u8) -> u32 {
+        let ec_bits: u32 = match ec {
+            EcLevel::L => 0b01,
+            EcLevel::M => 0b00,
+            EcLevel::Q => 0b11,
+            EcLevel::H => 0b10,
+        };
+        let data = (ec_bits << 3) | mask as u32;
+        // Remainder of data * x^10 modulo the generator polynomial.
+        let mut rem = data << 10;
+        for shift in (0..5).rev() {
+            if rem & (1 << (shift + 10)) != 0 {
+                rem ^= 0x537 << shift;
+            }
+        }
+        ((data << 10) | rem) ^ 0x5412
+    }
+
     #[test]
-    fn built_symbol_has_matching_format_copies() {
+    fn expected_format_word_matches_annex_c() {
+        for (ec, mask, word) in FORMAT_WORDS {
+            assert_eq!(expected_format_word(ec, mask), word, "{ec:?} mask {mask}");
+        }
+    }
+
+    #[test]
+    fn built_symbol_has_the_expected_format_word_in_both_copies() {
         for (version, ec, total) in [
             (1, EcLevel::M, 26),
             (2, EcLevel::L, 44),
@@ -642,7 +669,19 @@ mod tests {
             let modules = QrMatrix::build(version, ec, &data);
             let c1 = read_format(&modules, size, format_copy1);
             let c2 = read_format(&modules, size, |b| format_copy2(b, size));
+            assert_ne!(c1, 0, "v{version} {ec:?}: blank format copy 1");
+            assert_ne!(c2, 0, "v{version} {ec:?}: blank format copy 2");
             assert_eq!(c1, c2, "v{version} {ec:?}");
+            // `build` does not report its mask; recover it from the word's
+            // data bits (EC level in bits 4..3, mask in bits 2..0 once the
+            // XOR mask is removed), then require the word to be exactly the
+            // independently encoded one for this EC level and that mask.
+            let mask = (((c1 ^ 0x5412) >> 10) & 0b111) as u8;
+            assert_eq!(
+                c1,
+                expected_format_word(ec, mask),
+                "v{version} {ec:?} mask {mask}"
+            );
             assert!(modules[(size - 8) * size + 8], "dark module v{version}");
         }
     }
