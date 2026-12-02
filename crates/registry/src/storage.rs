@@ -70,6 +70,11 @@ impl StorageKey {
     /// Text Sort & Dedupe's source and controls (`{"removeDuplicates": …,
     /// "removeEmpty": …, "sortMode": …, "source": …, "trimLines": …}`).
     pub const TEXT_SORT_DEDUPE: Self = Self("csr-dev-tools-text-sort-dedupe");
+    /// Timezone Converter's source and zones (`{"source": …, "sourceTz": …,
+    /// "targetTzIds": […]}`).
+    pub const TIMEZONE_CONVERTER: Self = Self("csr-dev-tools-timezone-converter");
+    /// Timezone Converter's starred zones (a list of ids).
+    pub const TIMEZONE_FAVORITES: Self = Self("csr-dev-tools-timezone-favorites");
     /// URL Encoder/Decoder's open mode (`"encode"` or `"decode"`).
     pub const URL_ENCODER_MODE: Self = Self("csr-dev-tools-url-encoder-mode");
     /// URL Encoder/Decoder's source in Encode mode (a string).
@@ -85,7 +90,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 30] = [
+pub const STORAGE_KEYS: [StorageKey; 32] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -110,6 +115,8 @@ pub const STORAGE_KEYS: [StorageKey; 30] = [
     StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,
     StorageKey::TEXT_CASE_CONVERTER,
     StorageKey::TEXT_SORT_DEDUPE,
+    StorageKey::TIMEZONE_CONVERTER,
+    StorageKey::TIMEZONE_FAVORITES,
     StorageKey::URL_ENCODER_MODE,
     StorageKey::URL_ENCODER_ENCODE_SOURCE,
     StorageKey::URL_ENCODER_DECODE_SOURCE,

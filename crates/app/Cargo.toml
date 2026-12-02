@@ -34,6 +34,7 @@ tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }
 tool-text-sort-dedupe = { path = "../tools/text-sort-dedupe" }
+tool-timezone-converter = { path = "../tools/timezone-converter" }
 tool-unix-timestamp = { path = "../tools/unix-timestamp" }
 tool-url-encoder-decoder = { path = "../tools/url-encoder-decoder" }
 tool-url-parser = { path = "../tools/url-parser" }
