@@ -15,9 +15,18 @@ use crate::Error;
 pub fn compare(a: &str, b: &str) -> Result<Ordering, Error> {
     #[cfg(target_arch = "wasm32")]
     {
-        let no_locales = js_sys::Array::new();
-        let no_options = js_sys::Object::new();
-        let order = js_sys::JsString::from(a).locale_compare(b, &no_locales, &no_options);
+        use wasm_bindgen::JsCast;
+        // `undefined` for the locales and the options, not an empty array and
+        // an empty object: V8 sorts by its cached default collator only when
+        // both are absent, and the difference is a hundred times on a long
+        // list. js-sys types them as an `Array` and an `Object`, which this
+        // call never reads.
+        let absent = wasm_bindgen::JsValue::UNDEFINED;
+        let order = js_sys::JsString::from(a).locale_compare(
+            b,
+            absent.unchecked_ref(),
+            absent.unchecked_ref(),
+        );
         Ok(ordering(order))
     }
     #[cfg(not(target_arch = "wasm32"))]
