@@ -48,6 +48,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_chmod_calculator::ENTRY.later() }
         }
     };
+    ("cron-expression-parser") => {
+        rsx! {
+            LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
+        }
+    };
     ("escaped-json-stringifier") => {
         rsx! {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
@@ -155,6 +160,7 @@ ported_tools![
     "aspect-ratio-calculator",
     "base64-codec",
     "chmod-calculator",
+    "cron-expression-parser",
     "escaped-json-stringifier",
     "hash-generator",
     "hmac-generator",

@@ -60,6 +60,7 @@ dependencies = [
  "tool-aspect-ratio-calculator",
  "tool-base64-codec",
  "tool-chmod-calculator",
+ "tool-cron-expression-parser",
  "tool-escaped-json-stringifier",
  "tool-hash-generator",
  "tool-hmac-generator",
@@ -3007,6 +3008,14 @@ name = "logic-color"
 version = "0.0.0"
 
 [[package]]
+name = "logic-cron-parser"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-csv"
 version = "0.0.0"
 dependencies = [
@@ -5308,6 +5317,16 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-chmod-calculator",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-cron-expression-parser"
+version = "0.0.0"
+dependencies = [
+ "logic-cron-parser",
+ "platform",
  "registry",
  "ui",
 ]
