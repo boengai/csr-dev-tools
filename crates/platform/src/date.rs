@@ -7,7 +7,9 @@
 use crate::Error;
 
 /// A moment as the page's time zone reads it: the fields `Date`'s local
-/// getters give, and the ones its `new Date(year, month, …)` takes.
+/// getters give, and the ones its `new Date(year, month, …)` takes. The year
+/// is not negative: no moment before the year 0 can be read or asked for (see
+/// [`local_time`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LocalTime {
     pub year: u32,
@@ -18,6 +20,12 @@ pub struct LocalTime {
     pub minute: u32,
     pub second: u32,
 }
+
+/// The earliest moment [`local_time`] reads: the first of January of the year 0
+/// in UTC, and a day on, so that no zone's offset puts its local year before
+/// 0. Years `getFullYear` says as negative are not a `u32`.
+#[cfg(any(target_arch = "wasm32", test))]
+const EARLIEST_MS: i64 = -62_167_219_200_000 + 86_400_000;
 
 /// The current time (`Date.now()`) in whole milliseconds since the epoch. The
 /// host has no clock to read, so it is [`Error::Unsupported`].
@@ -50,12 +58,12 @@ pub fn local_string(ms: i64) -> Result<String, Error> {
 
 /// The year, month, day, hour, minute and second of `ms` in the page's time
 /// zone (`getFullYear()` and the rest), or `None` for a time `Date` cannot
-/// hold.
+/// hold, and for one before the year 0, whose year a [`LocalTime`] cannot say.
 pub fn local_time(ms: i64) -> Result<Option<LocalTime>, Error> {
     #[cfg(target_arch = "wasm32")]
     {
         let date = at(ms);
-        if date.get_time().is_nan() {
+        if date.get_time().is_nan() || ms < EARLIEST_MS {
             return Ok(None);
         }
         Ok(Some(LocalTime {
@@ -76,28 +84,44 @@ pub fn local_time(ms: i64) -> Result<Option<LocalTime>, Error> {
 
 /// `new Date(year, month - 1, day, hour, minute, second).getTime()`: the
 /// moment the page's time zone gives a local time, in milliseconds since the
-/// epoch, or `None` for a time `Date` calls invalid. A field outside its range
-/// rolls over into the next one, and a year from 0 to 99 is 1900 to 1999, as
-/// they do there. A local time that does not exist (the hour a clock skips) or
-/// exists twice is the one `Date` picks.
+/// epoch, or `None` for a time `Date` calls invalid. The fields go to `Date`
+/// as they are: one outside its range rolls over into the next, and a year from
+/// 0 to 99 is 1900 to 1999, as they do there. A local time that does not exist
+/// (the hour a clock skips) or exists twice is the one `Date` picks.
 pub fn local_to_ms(time: LocalTime) -> Result<Option<i64>, Error> {
     #[cfg(target_arch = "wasm32")]
     {
-        let date = js_sys::Date::new_with_year_month_day_hr_min_sec(
-            time.year,
-            i32::try_from(time.month).unwrap_or(i32::MAX).saturating_sub(1),
-            i32::try_from(time.day).unwrap_or(i32::MAX),
-            i32::try_from(time.hour).unwrap_or(i32::MAX),
-            i32::try_from(time.minute).unwrap_or(i32::MAX),
-            i32::try_from(time.second).unwrap_or(i32::MAX),
-        );
-        Ok(whole_ms(date.get_time()))
+        Ok(from_fields(time).and_then(|date| whole_ms(date.get_time())))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = time;
         Err(Error::Unsupported)
     }
+}
+
+/// `new Date(year, month - 1, day, hour, minute, second)`, called with the
+/// fields as numbers. `js-sys`'s own constructor takes `i32`, which clamps a
+/// field that large and so changes the moment it names.
+#[cfg(target_arch = "wasm32")]
+fn from_fields(time: LocalTime) -> Option<js_sys::Date> {
+    use wasm_bindgen::JsCast;
+    let constructor = js_sys::Date::new_0().constructor();
+    let arguments = js_sys::Array::new();
+    for field in [
+        f64::from(time.year),
+        f64::from(time.month) - 1.0,
+        f64::from(time.day),
+        f64::from(time.hour),
+        f64::from(time.minute),
+        f64::from(time.second),
+    ] {
+        arguments.push(&wasm_bindgen::JsValue::from_f64(field));
+    }
+    js_sys::Reflect::construct(&constructor, &arguments)
+        .ok()?
+        .dyn_into()
+        .ok()
 }
 
 /// `new Date(ms)`.
@@ -149,6 +173,12 @@ mod tests {
         assert_eq!(whole_ms(-86_400_000.0), Some(-86_400_000));
         assert_eq!(whole_ms(0.0), Some(0));
         assert_eq!(whole_ms(8.64e15), Some(8_640_000_000_000_000));
+    }
+
+    /// 719,528 days from 0000-01-01 to the epoch, and a day on.
+    #[test]
+    fn the_earliest_moment_read_is_a_day_after_the_year_0_began() {
+        assert_eq!(EARLIEST_MS, (-719_528 + 1) * 86_400_000);
     }
 
     #[test]
