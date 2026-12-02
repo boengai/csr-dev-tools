@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { compileHtmlToPdf, compileMarkdownToPdf, MAX_HTML_INPUT_BYTES, MAX_MD_INPUT_BYTES } from './pdf'
 
@@ -53,6 +53,30 @@ A paragraph.
     await expect(compileMarkdownToPdf(emoji)).rejects.toThrow(
       'Input too large (280000 bytes). Maximum is 262144 bytes.',
     )
+  })
+
+  it('rejects oversized input without allocating its UTF-8 copy', async () => {
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode')
+    try {
+      // Mixed widths, so the count has to walk the input: 1 + 2 + 3 + 4 bytes
+      // per repeat, 10 bytes in 6 UTF-16 units.
+      const mixed = 'a\u00e9\u0E01\u{1F600}'.repeat(40_000)
+      await expect(compileMarkdownToPdf(mixed)).rejects.toThrow(
+        'Input too large (400000 bytes). Maximum is 262144 bytes.',
+      )
+      await expect(compileHtmlToPdf(mixed)).rejects.toThrow(/Input too large \(400000 bytes\)/)
+      expect(encode).not.toHaveBeenCalled()
+    } finally {
+      encode.mockRestore()
+    }
+  })
+
+  it('counts a lone surrogate as the three bytes of U+FFFD', async () => {
+    // TextEncoder writes U+FFFD (EF BF BD) for a lone surrogate.
+    const lone = '\uD800'.repeat(100_000) // 300,000 bytes
+    await expect(compileMarkdownToPdf(lone)).rejects.toThrow('Input too large (300000 bytes).')
+    const doubled = '\uD800\uD800'.repeat(50_000) // a high surrogate before a high one is lone too
+    await expect(compileMarkdownToPdf(doubled)).rejects.toThrow('Input too large (300000 bytes).')
   })
 
   it('accepts multibyte input that fits the byte limit', async () => {

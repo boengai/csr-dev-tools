@@ -285,6 +285,9 @@ struct Out {
     /// Where the newest item's marker ends: a block that starts right there
     /// shares the marker's line.
     marker_end: Option<usize>,
+    /// Where the output ended when the last list closed. A list that opens
+    /// at that same offset follows it directly.
+    list_end: Option<usize>,
 }
 
 impl Out {
@@ -322,6 +325,14 @@ impl Out {
             self.buf.push('\n');
         }
         let flat = self.lists.len() >= MAX_NESTING;
+        // Typst joins list items across blank lines into one list, and makes
+        // all of it wide if any two items are apart. Two Markdown lists in a
+        // row (`1.` then `1)`, `-` then `*`) would merge, so an element that
+        // is not a list item goes between them. It takes no space.
+        if !flat && self.list_end == Some(self.buf.len()) {
+            self.put("#v(0pt)");
+            self.end_line("\n\n");
+        }
         self.lists.push(List { kind, first_number: start, flat, loose: false, item_ends: vec![] });
     }
 
@@ -331,6 +342,7 @@ impl Out {
         if self.lists.is_empty() {
             self.buf.push('\n');
         }
+        self.list_end = Some(self.buf.len());
     }
 
     fn open_item(&mut self) {
@@ -417,21 +429,33 @@ const ALLOWED_LINK_SCHEMES: [&str; 3] = ["http", "https", "mailto"];
 /// local part would otherwise end the recipient.
 fn link_target(link_type: LinkType, dest_url: &str) -> Option<String> {
     let url = dest_url.trim();
-    if link_type == LinkType::Email {
-        return Some(format!("mailto:{}", percent_encode_address(url)));
-    }
-    let (scheme, _) = url.split_once(':')?;
-    ALLOWED_LINK_SCHEMES
-        .iter()
-        .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
-        .then(|| percent_encode_unsafe(url))
+    let target = if link_type == LinkType::Email {
+        format!("mailto:{}", percent_encode_address(url))
+    } else {
+        // Browsers drop tabs and line feeds anywhere in a URL before they
+        // read it, so they are not part of the destination: removing them
+        // keeps it, and percent-encoding them would change it.
+        let url: String = url.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
+        let (scheme, _) = url.split_once(':')?;
+        if !ALLOWED_LINK_SCHEMES.iter().any(|allowed| scheme.eq_ignore_ascii_case(allowed)) {
+            return None;
+        }
+        percent_encode_unsafe(&url)
+    };
+    // Typst refuses a longer URL and, with it, the whole document. Encoding
+    // can lengthen one that was within the limit, so the limit is checked on
+    // what is written; the link text stays.
+    (target.len() <= MAX_LINK_BYTES).then_some(target)
 }
 
+/// The longest link target Typst accepts (`URL is too long` past it).
+const MAX_LINK_BYTES: usize = 8000;
+
 /// Percent-encode the characters a URL may not hold and an `href="…"` cannot
-/// carry as they are: `<`, `>`, `"`, spaces and control characters. Browsers
-/// encode them the same way when they follow the link, so the target does not
-/// change. `&` stays: it separates query parameters, and the preview SVG
-/// escapes it (see `compile::escape_svg_hrefs`).
+/// carry as they are: `<`, `>`, `"`, spaces and the other control characters.
+/// Browsers encode them the same way when they follow the link, so the target
+/// does not change. `&` stays: it separates query parameters, and the preview
+/// SVG escapes it (see `compile::escape_svg_hrefs`).
 fn percent_encode_unsafe(url: &str) -> String {
     let mut out = String::with_capacity(url.len());
     for c in url.chars() {
@@ -928,6 +952,49 @@ mod tests {
         );
     }
 
+    // ---- Link targets in the preview SVG (#350) ----
+
+    #[test]
+    fn link_target_drops_tabs_and_newlines_like_a_browser() {
+        // A browser removes literal tabs and line feeds from a URL, and
+        // keeps their percent escapes: the target has to match what the
+        // browser would open from the original.
+        for md in [
+            "[docs](https://example.com/gu&#9;ide)",
+            "[docs](https://exa&#9;mple.com/guide)",
+            "[docs](https://example.com/gu&#10;ide)",
+            "[docs](https://example.com/gu&#13;ide)",
+        ] {
+            let out = md_to_typst(md);
+            assert!(!out.contains("%09") && !out.contains("%0A") && !out.contains("%0D"), "{md:?} gave {out:?}");
+        }
+        let out = md_to_typst("[docs](https://example.com/gu&#9;ide)");
+        assert!(out.contains("#link(\"https://example.com/guide\")"), "got {out:?}");
+        // Spaces and the rest are still encoded.
+        let out = md_to_typst("[a](<https://example.com/a b\"c>)");
+        assert!(out.contains("https://example.com/a%20b%22c"), "got {out:?}");
+    }
+
+    #[test]
+    fn link_whose_encoding_passes_typsts_limit_keeps_its_text() {
+        // Typst refuses a URL over 8,000 bytes. Encoding `"` as `%22` turns
+        // 3,000 bytes into 9,000, which used to fail the whole document.
+        let long = format!("[label](https://example.com/{}) after", "\"".repeat(3000));
+        let out = md_to_typst(&long);
+        assert!(!out.contains("#link"), "an over-long link should lose its target");
+        assert!(out.contains("label") && out.contains("after"), "got {out:?}");
+        compiles(&long).unwrap();
+        // One that still fits keeps its link.
+        let fits = format!("[label](https://example.com/{})", "\"".repeat(2000));
+        assert!(md_to_typst(&fits).contains("#link("));
+        compiles(&fits).unwrap();
+        // The limit is on the encoded target, which is also what Typst sees
+        // when no encoding is needed.
+        let long_plain = format!("[label](https://example.com/{})", "a".repeat(8100));
+        assert!(!md_to_typst(&long_plain).contains("#link("));
+        compiles(&long_plain).unwrap();
+    }
+
     // ---- Nested list shape (#350) ----
     // These lay the document out and read where each word lands, so they
     // check what Typst draws, not just the markup we hand it. Each word in a
@@ -1321,6 +1388,23 @@ mod tests {
         let twos = r.iter().filter(|r| r.text == "2.").count();
         assert_eq!((ones, twos), (2, 2), "{:?}", r.iter().map(|r| &r.text).collect::<Vec<_>>());
         assert!(!has_run(&r, "3.") && !has_run(&r, "4."));
+    }
+
+    #[test]
+    fn adjacent_tight_lists_stay_two_tight_lists() {
+        // Typst joins list items across a blank line into one list and makes
+        // the whole of it wide, so two tight lists in a row used to render
+        // loose. Numbering alone (`1.` again) does not separate them.
+        for md in [
+            "1. alpha\n2. beta\n\n1) gamma\n2) delta",
+            "- alpha\n- beta\n\n* gamma\n* delta",
+            "- outer\n\n  1. alpha\n  2. beta\n\n  1) gamma\n  2) delta",
+        ] {
+            assert_shape(md, &[Shape::TightAfter("alpha", "beta"), Shape::TightAfter("gamma", "delta")]);
+        }
+        // Lists that are not adjacent are untouched: a paragraph between
+        // them already separates them.
+        assert_shape("- alpha\n- beta\n\nmiddle\n\n* gamma\n* delta", &[Shape::TightAfter("alpha", "beta")]);
     }
 
     // ---- Image alt text (#350) ----

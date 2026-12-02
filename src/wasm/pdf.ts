@@ -9,10 +9,34 @@ import { createWorkerBridge } from './worker-bridge'
 export const MAX_HTML_INPUT_BYTES = 256 * 1024
 export const MAX_MD_INPUT_BYTES = 256 * 1024
 
-const encoder = new TextEncoder()
-
-/** UTF-8 size of `input`: `String.length` counts UTF-16 units, not bytes. */
-const utf8ByteLength = (input: string): number => encoder.encode(input).byteLength
+/**
+ * UTF-8 size of `input`: `String.length` counts UTF-16 units, not bytes.
+ * Counted in place, so an input over the limit never gets a second copy of
+ * itself in memory before it is refused. A lone surrogate counts as the three
+ * bytes of U+FFFD, as `TextEncoder` would write it.
+ */
+const utf8ByteLength = (input: string): number => {
+  let bytes = 0
+  for (let i = 0; i < input.length; i++) {
+    const unit = input.charCodeAt(i)
+    if (unit < 0x80) {
+      bytes += 1
+    } else if (unit < 0x800) {
+      bytes += 2
+    } else if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = input.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4
+        i++
+      } else {
+        bytes += 3
+      }
+    } else {
+      bytes += 3
+    }
+  }
+  return bytes
+}
 
 const bridge = createWorkerBridge<PdfWorkerRequest>(
   () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
