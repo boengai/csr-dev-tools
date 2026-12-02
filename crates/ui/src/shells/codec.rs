@@ -13,6 +13,7 @@
 mod controls;
 mod mode;
 mod run;
+mod runs;
 mod saved;
 
 use std::rc::Rc;

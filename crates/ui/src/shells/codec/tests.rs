@@ -6,6 +6,7 @@ mod drawing;
 mod later;
 mod password;
 mod pipeline;
+mod stale;
 mod switching;
 
 use std::cell::Cell;

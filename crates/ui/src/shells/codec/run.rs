@@ -9,7 +9,8 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
 
-use super::mode::{CodecProps, Convert, Convertible, Mode, Run, Waiting};
+use super::mode::{CodecProps, Convert, Convertible, Mode, Run};
+use super::runs::Runs;
 use super::saved::{Open, Saving};
 use crate::text::trim_js;
 
@@ -31,10 +32,8 @@ pub(super) struct Codec<F: Convertible = Convert> {
     /// held for as long as the Tool is open, over a mode switch and a reset.
     control: Signal<String>,
     output: Signal<Output>,
-    /// Counts the runs and the things that make a run stale, so that a result
-    /// that arrives after one of them is dropped (`main`'s
-    /// `useStaleSafeAsync`, as the file-processor shell's ticket).
-    latest: Signal<u64>,
+    /// The runs, and what makes one stale.
+    runs: Runs,
     /// How the Tool's control behaves.
     behaviour: Behaviour,
     /// The pending run. Replacing or clearing it cancels it.
@@ -50,7 +49,7 @@ impl<F: Convertible> PartialEq for Codec<F> {
     fn eq(&self, other: &Self) -> bool {
         (self.mode, self.source, self.control, self.output)
             == (other.mode, other.source, other.control, other.output)
-            && (self.latest, self.behaviour) == (other.latest, other.behaviour)
+            && (self.runs, self.behaviour) == (other.runs, other.behaviour)
             && (self.pending, self.failed, self.run, self.saving)
                 == (other.pending, other.failed, other.run, other.saving)
             && std::ptr::eq(self.modes, other.modes)
@@ -78,31 +77,18 @@ fn run_of<F: Convertible>(mode: &Mode<F>, source: &str, control: &str) -> Run {
     }
 }
 
-/// Shows `ticket`'s result when it arrives, unless a newer run, or what makes
-/// a run stale, has been asked for since. It is spawned from the shell's own
-/// scope, so it ends, and its work with it, when the Tool closes.
-fn show_later(wait: Waiting, ticket: u64, latest: Signal<u64>, mut output: Signal<Output>) {
-    spawn(async move {
-        let result = wait.await;
-        if *latest.peek() == ticket {
-            output.set(result.map(Rc::from));
-        }
-    });
-}
-
 /// Runs the source of the open mode, and shows what it ran to, now or when it
 /// arrives. It makes every earlier run stale.
 fn start<F: Convertible>(
     modes: &'static [Mode<F>],
     (mode, source, control): (Signal<usize>, Signal<String>, Signal<String>),
-    mut latest: Signal<u64>,
+    runs: Runs,
     mut output: Signal<Output>,
 ) {
-    let ticket = *latest.peek() + 1;
-    latest.set(ticket);
+    let ticket = runs.next();
     match run_of(&modes[*mode.peek()], &source.peek(), &control.peek()) {
         Run::Ready(result) => output.set(result.map(Rc::from)),
-        Run::Waiting(wait) if F::WAITS => show_later(wait, ticket, latest, output),
+        Run::Waiting(wait) if F::WAITS => runs.show_later(wait, ticket, output),
         Run::Waiting(_) => {}
     }
 }
@@ -149,20 +135,20 @@ pub(super) fn use_codec_with<F: Convertible>(
             }
         }
     });
-    let latest = use_signal(|| 0);
+    let runs = Runs::new();
     if let Some(wait) = waiting.filter(|_| F::WAITS) {
-        show_later(wait, 0, latest, output);
+        runs.show_later(wait, *runs.latest.peek(), output);
     }
     let source = use_signal(|| opened.2.take());
     let mode = use_signal(|| place);
-    let run = use_callback(move |()| start(modes, (mode, source, control), latest, output));
+    let run = use_callback(move |()| start(modes, (mode, source, control), runs, output));
     Codec {
         modes,
         mode,
         source,
         control,
         output,
-        latest,
+        runs,
         behaviour,
         pending: use_signal(|| None),
         failed: use_signal(|| false),
@@ -188,11 +174,9 @@ impl<F: Convertible> Codec<F> {
         self.control.cloned()
     }
 
-    /// Every run asked for so far is stale: a result that arrives for one is
-    /// dropped.
+    /// Every run asked for so far is stale.
     fn invalidate(&mut self) {
-        let ticket = *self.latest.peek() + 1;
-        self.latest.set(ticket);
+        self.runs.next();
     }
 
     /// Runs the open mode once the user pauses, and only the last of a burst
