@@ -782,8 +782,8 @@ mod tests {
 
     impl PatchSandbox {
         /// `None` only when `patch` is not installed (`ErrorKind::NotFound`);
-        /// any other failure to start it panics, so a broken `patch` can't
-        /// make the round-trip test pass vacuously.
+        /// any other failure to start it panics, and every apply asserts
+        /// success, so a broken `patch` can't make the test pass vacuously.
         fn new() -> Option<Self> {
             use std::io::ErrorKind;
             use std::process::{Command, Stdio};
@@ -795,7 +795,9 @@ mod tests {
             {
                 Err(e) if e.kind() == ErrorKind::NotFound => return None,
                 Err(e) => panic!("`patch` exists but could not be started: {e}"),
-                Ok(st) => assert!(st.success(), "`patch --version` failed: {st}"),
+                // Only whether it starts matters: BusyBox's `patch` rejects
+                // `--version`. A broken `patch` still fails every apply below.
+                Ok(_) => {}
             }
             let nanos = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
