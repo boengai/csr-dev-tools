@@ -137,3 +137,46 @@ fn a_tool_with_presets_differs_from_one_without() {
         Some("R".to_owned())
     );
 }
+
+/// Two presets may hold one source, and a source with a space at its end is
+/// the one it reads as.
+#[test]
+fn presets_that_share_a_source_or_are_padded_are_drawn_and_pressed() {
+    const SAME: Presets = Presets(&[
+        EVERY,
+        Preset {
+            label: "Again",
+            source: "* * * * *",
+        },
+        Preset {
+            label: "Padded",
+            source: " 0 0 * * * ",
+        },
+    ]);
+    let edits = |source: &'static str| {
+        drawn(
+            VirtualDom::new_with_props(
+                |source: &'static str| {
+                    let mut transform = use_transform(echo(), "", None);
+                    transform.input(source.to_owned());
+                    PresetsRow {
+                        presets: SAME,
+                        result_label: String::new(),
+                    }
+                    .draw(transform)
+                },
+                source,
+            )
+            .rebuild_to_vec()
+            .edits,
+        )
+    };
+    assert_eq!(
+        of(&edits("* * * * *").0, "aria-pressed"),
+        ["true", "true", "false"]
+    );
+    assert_eq!(
+        of(&edits("0 0 * * *").0, "aria-pressed"),
+        ["false", "false", "true"]
+    );
+}

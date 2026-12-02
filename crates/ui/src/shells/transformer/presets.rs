@@ -52,11 +52,11 @@ impl Controls for PresetsRow {
         rsx! {
             div { class: "flex flex-wrap items-end gap-4",
                 div { class: "flex flex-wrap gap-2",
-                    for preset in self.presets.0.iter().copied() {
+                    for (index, preset) in self.presets.0.iter().copied().enumerate() {
                         ToggleButton {
-                            key: "{preset.source}",
+                            key: "{index}",
                             aria_label: format!("Use preset: {}", preset.label),
-                            pressed: preset.source == source,
+                            pressed: trim_js(preset.source) == source,
                             on_click: move |()| press(transform, preset),
                             "{preset.label}"
                         }
