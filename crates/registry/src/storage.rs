@@ -29,6 +29,13 @@ impl StorageKey {
 /// A Tool's key is a row here: an associated constant, so that a port adds its
 /// row to this file and to nothing else.
 impl StorageKey {
+    /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
+    pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
+    /// Escaped JSON Stringifier's source in Stringify mode (a string).
+    pub const ESCAPED_JSON_STRINGIFY_SOURCE: Self =
+        Self("csr-dev-tools-escaped-json-stringify-source");
+    /// Escaped JSON Stringifier's source in Parse mode (a string).
+    pub const ESCAPED_JSON_PARSE_SOURCE: Self = Self("csr-dev-tools-escaped-json-parse-source");
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
@@ -59,10 +66,13 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 18] = [
+pub const STORAGE_KEYS: [StorageKey; 21] = [
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
+    StorageKey::ESCAPED_JSON_MODE,
+    StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
+    StorageKey::ESCAPED_JSON_PARSE_SOURCE,
     StorageKey::HTML_ENTITY_MODE,
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
