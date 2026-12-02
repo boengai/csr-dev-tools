@@ -2,7 +2,7 @@
 //! adds to the root manifest, and where a sync PR comes from.
 
 use gates::pr_kind::{ChangedFile, Kind, PathContext, check_paths, parse_title};
-use gates::pr_source::{added_member, check_sync_source};
+use gates::pr_source::{added_member, check_sync_source, skips_mutants};
 
 const BASE: &str = r#"[workspace]
 resolver = "3"
@@ -88,4 +88,27 @@ fn a_sync_comes_from_main_or_brings_main_commits() {
         Some("pr-kind")
     );
     assert_eq!(check_sync_source(&Kind::Docs, "my-topic", false), None);
+}
+
+#[test]
+fn only_a_sync_that_merges_main_skips_mutants() {
+    // The exemption needs both the title's kind and a real merge of main.
+    assert!(skips_mutants(&Kind::Sync, true));
+    // A topic branch that borrows the title brings no main commit.
+    assert!(!skips_mutants(&Kind::Sync, false));
+    // A merge of main under any other title is judged like any PR.
+    assert!(!skips_mutants(&Kind::Gates, true));
+    assert!(!skips_mutants(&Kind::Docs, true));
+    assert!(!skips_mutants(
+        &Kind::Split {
+            name: "formatter".to_owned()
+        },
+        true
+    ));
+    assert!(!skips_mutants(
+        &Kind::Port {
+            key: "hash-generator".to_owned()
+        },
+        true
+    ));
 }

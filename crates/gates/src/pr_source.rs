@@ -47,6 +47,15 @@ pub fn check_sync_source(kind: &Kind, head_ref: &str, merges_main: bool) -> Opti
     })
 }
 
+/// Whether the PR is exempt from `cargo-mutants --in-diff`: a `sync` whose
+/// head merges `main` into the base (`merges_main`). Its code was reviewed
+/// and merged on `main`, and its mutants debt is tracked per crate. Both must
+/// hold: the title alone is a label any PR can borrow, and a merge of `main`
+/// alone is no sync.
+pub fn skips_mutants(kind: &Kind, merges_main: bool) -> bool {
+    *kind == Kind::Sync && merges_main
+}
+
 /// Whether `head` is a merge of `main` into `base`, as a sync branch is:
 /// it brings `main` commits `base` lacks, and `base` commits `main` lacks.
 /// A branch cut from `base` brings nothing from `main`; a branch cut from
