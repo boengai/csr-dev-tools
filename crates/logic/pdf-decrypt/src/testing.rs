@@ -6,6 +6,8 @@ use lopdf::encryption::EncryptionState;
 use lopdf::encryption::crypt_filters::{CryptFilter, IdentityCryptFilter, Rc4CryptFilter};
 use lopdf::{Dictionary, Document, EncryptionVersion, Object, Permissions, Stream};
 
+use crate::dictionary::find;
+
 pub(crate) const PLAIN: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/plain.pdf");
 
 pub(crate) const RC4_128: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/rc4-128.pdf");
@@ -85,3 +87,21 @@ pub(crate) fn clear() -> Arc<dyn CryptFilter> {
 /// neither takes the default. pdf.js reads both pages.
 pub(crate) const RC4_NONE_DEFAULT_UNUSED: &[u8] =
     include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-default-unused.pdf");
+
+/// The decoded content stream of page 1, as text.
+pub(crate) fn page_one_content(pdf: &[u8]) -> String {
+    let doc = Document::load_mem(pdf).unwrap();
+    let page = *doc.get_pages().get(&1).unwrap();
+    String::from_utf8_lossy(&doc.get_page_content(page)).into_owned()
+}
+
+/// Whether the raw bytes name an encryption dictionary. lopdf drops the
+/// trailer entry as it loads, so this reads the file itself.
+pub(crate) fn has_encrypt(pdf: &[u8]) -> bool {
+    pdf.windows(8).any(|w| w == b"/Encrypt")
+}
+
+/// Where `needle` first ends in `haystack`, from `from` on.
+pub(crate) fn end_of(haystack: &[u8], from: usize, needle: &[u8]) -> usize {
+    from + find(&haystack[from..], needle).unwrap() + needle.len()
+}

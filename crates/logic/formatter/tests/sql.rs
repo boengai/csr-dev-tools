@@ -220,3 +220,33 @@ fn formats_everyday_queries() {
         assert_eq!(format(input, dialect, 2), expected);
     }
 }
+
+// From #322: a line comment keeps the line break that ends it.
+#[test]
+fn a_line_comment_does_not_swallow_the_next_line() {
+    assert_eq!(
+        format("a = 1 -- note\nwhere_x = 2", "sql", 2),
+        "a = 1 -- note\n  where_x = 2"
+    );
+    assert_eq!(
+        format("select a -- c\nfrom t", "sql", 2),
+        "SELECT\n  a -- c\nFROM\n  t"
+    );
+    assert_eq!(
+        format("select a, -- c\nb from t", "sql", 2),
+        "SELECT\n  a,\n  -- c\n  b\nFROM\n  t"
+    );
+    assert_eq!(
+        format("select a from t where x = 1 -- c\nand y = 2", "sql", 2),
+        "SELECT\n  a\nFROM\n  t\nWHERE\n  x = 1 -- c\n  AND\n  y = 2"
+    );
+    assert_eq!(
+        format("select 1 -- c\r\n, 2", "sql", 2),
+        "SELECT\n  1 -- c\n  ,\n  2"
+    );
+    assert_eq!(format("select 1 -- last", "sql", 2), "SELECT\n  1 -- last");
+    assert_eq!(
+        format("select f(a -- c\n) from t", "sql", 2),
+        "SELECT\n  f(a -- c\n  )\nFROM\n  t"
+    );
+}

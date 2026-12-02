@@ -11,8 +11,10 @@
 mod default_filters;
 mod dictionary;
 mod embedded_files;
+mod empty_streams;
 mod failures;
 mod filters;
+mod page_contents;
 mod stream_filters;
 #[cfg(test)]
 mod testing;
@@ -25,6 +27,8 @@ use lopdf::Document;
 use crate::default_filters::ran_a_default_filter_as_rc4;
 use crate::dictionary::{encryption_dictionary, none_filters};
 use crate::embedded_files::has_embedded_file_decrypted_with_wrong_filter;
+use crate::empty_streams::has_unproven_empty_stream;
+use crate::page_contents::has_page_content_missing;
 use crate::stream_filters::{
     has_object_stream_lopdf_cannot_unpack, has_stream_decrypted_with_wrong_filter,
 };
@@ -69,7 +73,9 @@ impl fmt::Display for DecryptError {
 /// clear `/Identity` one, say). Such a file is reported, not written out.
 /// So is one with an embedded file lopdf would decrypt against its `/EFF`
 /// filter, and one with a stream or string lopdf could not decrypt, which it
-/// keeps as it was.
+/// keeps as it was. And one cut to an AES initialization vector with no data,
+/// which lopdf decrypts to empty content without a warning. And one whose page
+/// points at content lopdf dropped, which a cut stream can cause too.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
     let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
@@ -88,6 +94,11 @@ pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
     {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
+    if has_unproven_empty_stream(bytes, &doc)
+        || (doc.encryption_state.is_some() && has_page_content_missing(&doc))
+    {
+        return Err(DecryptError::DecryptionFailed);
+    }
     write_decrypted(doc)
 }
 
@@ -96,22 +107,10 @@ mod tests {
     use super::*;
     use crate::dictionary::find;
     use crate::testing::*;
+    use lopdf::xref::XrefRecovery;
     use lopdf::{Dictionary, Object, Stream};
 
     const LOCKED: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/locked.pdf");
-
-    /// The decoded content stream of page 1, as text.
-    fn page_one_content(pdf: &[u8]) -> String {
-        let doc = Document::load_mem(pdf).unwrap();
-        let page = *doc.get_pages().get(&1).unwrap();
-        String::from_utf8_lossy(&doc.get_page_content(page)).into_owned()
-    }
-
-    /// Whether the raw bytes name an encryption dictionary. lopdf drops the
-    /// trailer entry as it loads, so this reads the file itself.
-    fn has_encrypt(pdf: &[u8]) -> bool {
-        pdf.windows(8).any(|w| w == b"/Encrypt")
-    }
 
     #[test]
     fn decrypts_every_empty_password_scheme() {
@@ -230,6 +229,39 @@ mod tests {
         assert!(!ran_a_default_filter_as_rc4(&doc));
     }
 
+    /// `aes-256-objstm.pdf` with a `/StrF` default `/CF` does not declare. Every
+    /// string it has (the document information's) lives in an object stream.
+    fn undeclared_string_default_in_object_stream() -> Vec<u8> {
+        let mut bytes = AES_256.to_vec();
+        overwrite(&mut bytes, b"/StrF /StdCF", b"/StrF /OffCF");
+        bytes
+    }
+
+    #[test]
+    fn passes_a_string_default_when_every_string_is_in_an_object_stream() {
+        // lopdf decrypts an object stream with `/StmF` and never runs the
+        // string default over the objects inside it.
+        let bytes = undeclared_string_default_in_object_stream();
+        let out = decrypt(&bytes).unwrap();
+        assert!(!has_encrypt(&out));
+        assert_eq!(page_one_content(&out), page_one_content(PLAIN));
+    }
+
+    #[test]
+    fn reports_a_string_default_over_a_string_outside_an_object_stream() {
+        // The same file with a string in an object of its own: lopdf runs the
+        // default over that one.
+        let bytes = undeclared_string_default_in_object_stream();
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        assert!(!ran_a_default_filter_as_rc4(&doc));
+        doc.add_object(Object::string_literal("outside"));
+        assert!(ran_a_default_filter_as_rc4(&doc));
+        // So does one the table can't place, since lopdf rebuilt it.
+        let mut doc = Document::load_mem(&bytes).unwrap();
+        doc.xref_recovery = Some(XrefRecovery::Reconstructed);
+        assert!(ran_a_default_filter_as_rc4(&doc));
+    }
+
     /// `/EFF /Identity` leaves embedded files clear, and page 1 holds one of 16
     /// bytes. pdf.js reads it intact. lopdf ignores `/EFF`: RC4 scrambles it.
     const RC4_CLEAR_ATTACHMENT: &[u8] =
@@ -264,11 +296,6 @@ mod tests {
             decrypt(AES_128_BAD_LENGTH),
             Err(DecryptError::DecryptionFailed)
         );
-    }
-
-    /// Where `needle` first ends in `haystack`, from `from` on.
-    fn end_of(haystack: &[u8], from: usize, needle: &[u8]) -> usize {
-        from + find(&haystack[from..], needle).unwrap() + needle.len()
     }
 
     #[test]

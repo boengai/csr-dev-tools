@@ -1,6 +1,7 @@
 //! Whole outputs, compared with the ones React's `qrcode` package gave before
-//! the split. Every expected value here came from a wasm-pack build of that
-//! crate, not from this one.
+//! the split. Every expected value here came from that crate's own build, not
+//! from this one. They were taken again after `main` fixed the quiet zone and
+//! the second copy of the format bits (#490), from the crate as `main` has it.
 //!
 //! A PNG is compared decoded, header and every pixel. Its compressed bytes
 //! depend on the zlib backend `flate2` gets, and other crates in the same cargo
@@ -66,116 +67,116 @@ const DIGESTS: [(usize, &str, &str, &str); 19] = [
     (
         1,
         "L",
-        "a6e1b11517dc519193e3fd40ece203662d61445d094715f53b5eaa63681a4345",
-        "b77bcdd5ef831d061bbb4a4981ba625a23eef0a69c82997e3e1413bf38dcf433",
+        "90486be4c6cc5cb45f3a6aff1b7fd7b022354b801ed470a37eb41f19c15c1740",
+        "1f068a1f867efc6adc9aca7c1d5f25826ed079a47a52ec5fee769628719e66d0",
     ),
     (
         2,
         "M",
-        "d14a196e3ea4d052258e5bb8675b856085f6786108d9135b5a7d237d4fa2f687",
-        "5ee45610a56320bcb9e1cf668d7ec0aa33e22d62e84af39e1b90b544350207ab",
+        "b58e07e5287ca15798061bd101dae6b4770de49d8bbec570d2533cf27b0019cf",
+        "e0018675f5a810bfa6749ff4fc875c80f7ef6cbe33e537062e56102d39dcdcf4",
     ),
     (
         3,
         "Q",
-        "956e53e2c7a156491c1e00c1b706068987e46c784984dcc73115588da9a9982d",
-        "6d3cf10adfdcd27dd5488332faa72bb0c6ebb0ed8bf0d173eb8c95f8595fd5fd",
+        "f3de56a4f0c0de9c119ca80122010efba74da88a6e9dde44feaed972af0c3b9b",
+        "87dd8b3db758691ad7d02253531652df0c81f20b01b882184f867be4041f6dca",
     ),
     (
         4,
         "H",
-        "d66c1bcfcf66e73346a54e0a3261a7fb385b21c25085d6fa3d2c142c07059623",
-        "8b6e5387e69b17adf48bfe674aec2785d3a43e7634c7ca622267af1f40672849",
+        "e722b270fb3f2847fc167a867153ef829ecbc89173ddb0f76f20f127ccd38edd",
+        "a0cde8f6a1a72dc6d25d6209354a13b6f769923778a28a9ae27ff12ff8d8d1bb",
     ),
     (
         5,
         "L",
-        "9a2f0269b4d1badaadfdfcf7627e48f205320abf69e3c92e34f66a362298be92",
-        "84790a775a7d20d968a00ac42faefda67d076a2eb53349f94d1bf01dd866ed3c",
+        "1a3e30f3676a28881c14c6a3a0b30711ed60dc67615b7c22b4b5a6fc9949bf73",
+        "1defec46aeef90be1cb9ceee38621904993329c0b3bf112d42673a72d141e31e",
     ),
     (
         6,
         "M",
-        "d6f4768079542f6123b92bb243ec74097ce416d0e8f1dc002fbc668a513da9a9",
-        "660183b3aece650d7f05c81ac977fdcb983485068ebad2a610212c523b6cba92",
+        "a1002469afdc2638dbefb0c35c30bfeb7d16cbfc4a06fb4764d1bc9a004dd5a7",
+        "5479a819adb2d8da2e956196bdaef9ed4cdb3b5e34d5d54d38ddcfea3c03d7ce",
     ),
     (
         7,
         "Q",
-        "158678a204a6451d95c8d35dde76202bba4982a1669c4a305465ed5f4ae096a6",
-        "200544333ec4b5c8ac6dff1d7858560733aacb4e39ba619a99c97937739ffeeb",
+        "b5bbada7daa9186a5869985519276d2cd5154a07d969ea7c05e3fb81b30ae3d2",
+        "b533f1a75e35409625370b7e46cc8babfee17a55e03f40ea914660486aee54d3",
     ),
     (
         8,
         "H",
-        "bda347451648c38aa3aea969736cdbdeb4062bbbdef9c1decc496fb2d3351793",
-        "8eac0f61545196a4220f570d416a46b5ea30f352683d44fd55a9b467574003f1",
+        "9902a093d249dc7bfd905e809790fea0c63f6dc429c1ca0924473fc8dbd64227",
+        "da5d4969c1d105ab39632a867da021c2ee418d77d5f713851aa398ab2a5b1b53",
     ),
     (
         9,
         "L",
-        "f62e4883cec9e8a863f71a7c8f276820fa0a6c396a07bf4393a1ef2b6bc39c79",
-        "bf788b45bd819b4339028dd8fa176e31bb67a7df86e24ee7348045ef575a32e6",
+        "8c5cfa28c1db53233ff4a9eb9463ade20a2c878f0a64a2f5a39917c86a59286c",
+        "677eed77708966f3b5681e21b69b93062b306d5e19c8194a400170a7794f433c",
     ),
     (
         10,
         "M",
-        "16a39e5fb8b5c3c416dd991bf53012b30df4bcbe95a6c01dd8f783dcd2ebab05",
-        "c9adf97b52ad5b648f5b3085cd694ffc61abf86cf201e50e3b9f9086a8912ff0",
+        "9be25d69dec980a66ba80fe47c046123425c9aa5e1d7db2870794b826c7f7463",
+        "e2166904d6ca8fe3cddd7fdb709384613e8d5717f22e229512c0b30ba25f5167",
     ),
     (
         11,
         "Q",
-        "c3cefab2895e2fab480140a1d085e933c9d894eefa846a1ec373a7d5e6d301d0",
-        "cc3f54b9f52806f097d9e4e4c7d7e9de7ead53702d459abdd5edd6be656ecf3a",
+        "9b338d2c2767b7dbf7c2e56b027b715504dd7113c658ae2207516beaf30c3791",
+        "5a4aa804f3f0791a99065647bb9faadb71cba222193422743055af820a486a47",
     ),
     (
         12,
         "H",
-        "5203f5b32a23b86ec6255f0fbee4c1555bbd1852af6f74f080d051c1050d2b59",
-        "f9d750ce0b17353866a57d2c780a4c7b8ca36836c87d2b1f257130808ea667f1",
+        "9ae773ed5a3d2415def9c736e1fdea9f8e59364192c67975d8321bbcb18d255b",
+        "0b7b9fe79b340bb1d6972dfe2e60b71ed7654dd911e30e792b34223953b4b6de",
     ),
     (
         13,
         "L",
-        "931c539fc9a4d8f1bca8a465231796c41ad6114a6f8d5ffc548280dc1c801594",
-        "2f65ee7461baae0047812b32e18eeaa5546bd7f498a2b84757ea2a03e30d03e0",
+        "b4134f7b08e112c7beb90bc3ada72de7bf47f9f1dc5c0c3f6af7ba6d076dfb38",
+        "f772587d07a09b84b36be754da30cf28dfc4a94fdf331c0e36f67b6c9210be98",
     ),
     (
         14,
         "M",
-        "449266dc63653b2291ef0d8e6a54e01e9553477a5619fe868586d0b7a7ee865e",
-        "954b1e4c6c741358b32247b8df87c99e6bfe3711d1d752177b6690a9837ea6d4",
+        "b7fc9acc6368222dbf5e73b2f210e0c78527859d04ad1d52f347eabc72159b3b",
+        "0eb4b3752de6bb09f020906e7d0af7a31fef31383de25e66d631bb487f1351c7",
     ),
     (
         1,
         "M",
-        "994195517473d6677f2956b66fc5f08919764802a84cc23a0aa4e4fb7757ed1d",
-        "69c9e0f363c77503d5130b02cf5212ef74e2679d749c49350fbca36c7b3e7c66",
+        "869599934478cb369f37cf508702dacfa432433f333dc56994ac113b5c2458fc",
+        "bee090168dd382c4da9a8912448478ce9ffd6687791b229684033c8448fa3de6",
     ),
     (
         1,
         "Q",
-        "5332045e24559e8a8d4ad83412805c713bbbff40aa8a81a8191f044aa11b4f4c",
-        "6fd76759dd70b25119ac8d7dcf9687d84ecb50bbf7468c58c7a527b197314942",
+        "c5368d714eeb18ab07093e0cecb0484f418338c3754b9d8e5a82c19bfcf2128c",
+        "6d00affa6985f467d89da356ad36a2deb69c75852555ba71f2cb9cdcbd232ebf",
     ),
     (
         1,
         "H",
-        "fd08c6005989d8874b47140b07b55fdc7c7b3943592e38a33eb20d4391450652",
-        "46be8e6ec646bb87f8a7da1229a06bb8f4fd81bc844e099192459b320ec4412f",
+        "8081735e285aeeef60803c0981f254663ab62100d7b70ef8746842282c91ae94",
+        "ba28fa8d3a57f6c5188a042e81d1ba811d45e2b53ca0cd64acdce5401ac5a6c2",
     ),
     (
         21,
         "M",
-        "4d5624f6f95f7805adb57cb34e25bba516466d88f70cd067e199b4bcdc955c10",
-        "572b60b4e14c8741f4b8e60d7cd633a885621803527e3548767c473c25560c19",
+        "e136b73eb6d1cbb396a88dc61c4c0e6522ed186daf830b22aea897840aefa985",
+        "457264e3753c9a864fd4fac8e28fa74f16af1f7758bdad0241ab2b072d540145",
     ),
     (
         27,
         "Q",
-        "7c379fdcfb8bed701e666ebc4f6e3da0163988d0639f70bfc1614de11f03599b",
-        "a0979797beda6c2823f4cc949db3d56fa4a53be125b7d29a653c66b16d5b939c",
+        "3979931ba6c7c544775a42f5b7fcd72bf91772f179553269287e4ad21da01608",
+        "18683347df9c54164e5b83b9237515899680de6578c3f4419159031fa4331218",
     ),
 ];
 
@@ -249,7 +250,7 @@ fn symbols_filled_to_capacity_match() {
 #[test]
 fn a_whole_png_shows_the_same_image() {
     let made = qr_png_data_url("Hello", 25, "#000000", "#ffffff", "M").unwrap();
-    let before = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAIAAABLixI0AAAArElEQVR4nK1UQQ7AMAji/592l2XpENQmeljSFpGiHWIvEHvxckFFPmqQXwIXMTsFEoQ769dfQt5x1cgRF4B8x55LusMJE79kdwqnCBntfMH0ToMpR1TzojQXCclLWUN7nxNczrkkdVaFTJM1BJeEnpswY4GrPjrVDJYqSGDOR3oVMZn7UJfKJWP4tt2STWi5YFpZ+VVzFTua63cA+7xCDWpM/hPamsKvldjkegB3rKiQjbd6GAAAAABJRU5ErkJggg==";
+    let before = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAIAAABLixI0AAAArElEQVR4nK1UQQ7AIAzi/5/uLssygVJN7GGJitDSOtS9QN2Llwsu9GhAfhdYpNkJSBDur5+/hDzjysgtLgBa48xl3eELO37Z7gSnCFnjfKHpnQfTHaMmNSpm4aJEdGk1vPdBU72DtNJzacmjhuGy0P8mmrHAUR+7rBlss6AEy3VTy5znvlxRKlmbb7tbsgkjF5pWJr8yV9jxXMsB2udVblBr5z/hrQl+XYmbXA+kf6iQpqDCSwAAAABJRU5ErkJggg==";
     let shown = image(&made).unwrap();
     // 25 by 25 pixels: 13 header bytes, then a filter byte and 75 per row.
     assert_eq!(shown.len(), 13 + 25 * 76);

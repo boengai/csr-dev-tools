@@ -78,17 +78,31 @@ fn number(text: &str) -> usize {
     }
 }
 
-/// `"@@ -3,1 +4,0 @@"` as `[3, 1, 4, 0]`.
-fn header(line: &str) -> [usize; 4] {
-    let numbers: Vec<usize> = line
-        .split([' ', ',', '-', '+', '@'])
-        .filter(|part| !part.is_empty())
-        .map(number)
-        .collect();
-    match numbers[..] {
-        [a, b, c, d] => [a, b, c, d],
-        _ => unreachable!("bad hunk header {line:?}"),
+/// One side of a header: `"3,2"` is `(3, 2)`, `"3"` is `(3, 1)`, and `"2,0"`,
+/// an empty range that names the line before it, is `(3, 0)`.
+fn range(text: &str) -> (usize, usize) {
+    let (start, count) = match text.split_once(',') {
+        Some((start, count)) => (number(start), number(count)),
+        None => (number(text), 1),
+    };
+    if count == 0 {
+        (start + 1, 0)
+    } else {
+        (start, count)
     }
+}
+
+/// `"@@ -3 +4,0 @@"` as `[3, 1, 5, 0]`.
+fn header(line: &str) -> [usize; 4] {
+    let sides = line
+        .strip_prefix("@@ -")
+        .and_then(|rest| rest.strip_suffix(" @@"))
+        .and_then(|sides| sides.split_once(" +"));
+    let Some((old, new)) = sides else {
+        unreachable!("bad hunk header {line:?}")
+    };
+    let ((old_start, old_count), (new_start, new_count)) = (range(old), range(new));
+    [old_start, old_count, new_start, new_count]
 }
 
 /// Applies the diff to `old`, checking every line number, count and context

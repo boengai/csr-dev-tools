@@ -4,6 +4,8 @@ mod value;
 
 use serde_json::{Map, Value};
 
+use crate::limits;
+
 pub(super) fn toml_to_value(input: &str) -> Result<Value, String> {
     if input.trim().is_empty() {
         return Err("Empty input".into());
@@ -33,7 +35,7 @@ pub(super) fn toml_to_value(input: &str) -> Result<Value, String> {
             current_table = parse_table_key(name)?;
             table_mut(&mut root, &current_table)?;
         } else {
-            let (key_path, value) = value::parse_key_value(line, index)?;
+            let (key_path, value) = value::parse_key_value(line, index, current_table.len())?;
             let table = table_mut(&mut root, &current_table)?;
             set_dotted_key(table, &key_path, value)?;
         }
@@ -42,20 +44,30 @@ pub(super) fn toml_to_value(input: &str) -> Result<Value, String> {
     Ok(Value::Object(root))
 }
 
-/// The parts of a dotted key, without their double quotes.
+/// The parts of a dotted key. A quoted part is read as a string is: a basic
+/// one decodes its escapes, a literal one is taken as written.
 fn parse_table_key(key: &str) -> Result<Vec<String>, String> {
-    key.split('.')
+    let keys = key
+        .split('.')
         .map(|part| {
             let part = part.trim();
-            if part == "\"" {
-                return Err("Unterminated quoted key".into());
+            if let Some(inner) = quoted(part, '"') {
+                value::string::unescape_basic_string(inner)
+            } else if let Some(inner) = quoted(part, '\'') {
+                Ok(inner.to_string())
+            } else {
+                Ok(part.to_string())
             }
-            let unquoted = part
-                .strip_prefix('"')
-                .and_then(|rest| rest.strip_suffix('"'));
-            Ok(unquoted.unwrap_or(part).to_string())
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()?;
+    // A dotted key is that many levels of tables.
+    limits::check_depth(keys.len())?;
+    Ok(keys)
+}
+
+/// What `text` holds between a pair of `quote`s that are its two ends.
+fn quoted(text: &str, quote: char) -> Option<&str> {
+    text.strip_prefix(quote)?.strip_suffix(quote)
 }
 
 fn child_or_insert<'a>(

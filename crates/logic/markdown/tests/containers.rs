@@ -1,6 +1,7 @@
 //! Quotes, lists, tables and raw HTML blocks, as whole HTML outputs.
 //!
-//! Every expected value is the output of the crate as it was before the split.
+//! Every expected value is the output of the crate as it was before the split,
+//! but for the `<style>` block, which the sanitizer strips since `main` rewrote it (#328).
 
 use logic_markdown::markdown_to_html;
 
@@ -81,7 +82,7 @@ const HTML_BLOCKS: &[(&str, &str)] = &[
     ("<div>\n   \nafter", "<div>\n<p>after</p>\n"),
     ("  <DIV class=\"a\">x</DIV>", "  <DIV class=\"a\">x</DIV>\n"),
     ("<pre>\n  keep\n</pre>", "<pre>\n  keep\n</pre>\n"),
-    ("<style>a{}</style>", "<style>a{}</style>\n"),
+    ("<style>a{}</style>", ""),
     (
         "<table><tr><td>1</td></tr></table>",
         "<table><tr><td>1</td></tr></table>\n",

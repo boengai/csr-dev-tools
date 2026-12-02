@@ -11,8 +11,10 @@ pub(super) enum Token {
     CloseParen,
     Semicolon,
     Dot,
+    /// A `--` comment, without its line end.
+    LineComment(String),
     /// Written out as it was read: an identifier, a literal, a number, an
-    /// operator or a comment.
+    /// operator or a block comment.
     Other(String),
 }
 
@@ -38,13 +40,21 @@ fn string_len(body: &[char]) -> usize {
     }
 }
 
+/// How many of `tail`, which follows a `-`, belong to its `--` comment. It ends
+/// at a line feed, a CRLF's too. A lone CR stays in the comment, as in SQLite.
+fn line_comment_len(tail: &[char]) -> usize {
+    tail.iter()
+        .zip(tail.iter().skip(1).map(Some).chain([None]))
+        .position(|(&c, next)| c == '\n' || (c == '\r' && next == Some(&'\n')))
+        .unwrap_or(tail.len())
+}
+
 /// How many of `tail` belong to the token that `first` starts.
 fn token_len(first: char, tail: &[char]) -> usize {
     match (first, tail) {
-        ('-', ['-', ..]) => run_len(tail, |c| c != '\n'),
-        // The last character of a comment that never closes is left out, and
-        // becomes a token of its own.
-        ('/', ['*', body @ ..]) => 1 + comment_len(body).unwrap_or(body.len().saturating_sub(1)),
+        ('-', ['-', ..]) => line_comment_len(tail),
+        // A comment that never closes runs to the end.
+        ('/', ['*', body @ ..]) => 1 + comment_len(body).unwrap_or(body.len()),
         ('\'', _) => string_len(tail),
         ('"' | '`', _) => tail
             .iter()
@@ -84,7 +94,11 @@ pub(super) fn tokenize(input: &str) -> Vec<Token> {
             let (more, after) = tail.split_at(token_len(*first, tail));
             let mut text = String::from(*first);
             text.extend(more);
-            tokens.push(token(text));
+            tokens.push(if text.starts_with("--") {
+                Token::LineComment(text)
+            } else {
+                token(text)
+            });
             after
         };
     }

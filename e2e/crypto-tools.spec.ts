@@ -29,6 +29,34 @@ test.describe('Hash Generator', () => {
       timeout: 5000,
     })
   })
+
+  test('a refused copy shows its toast, and the page keeps answering as the toast goes', async ({ page }) => {
+    const crashes: Array<string> = []
+    page.on('pageerror', (error) => crashes.push(error.message))
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error('refused')) },
+      })
+    })
+    await page.goto('/tools/hash-generator')
+    const dialog = toolSurface(page)
+    await dialog.locator('textarea').first().fill(cryptoData.hashInput)
+    await expect(dialog.locator('pre[data-has-value]')).toBeVisible({ timeout: 5000 })
+
+    await dialog.getByRole('button', { name: /^Copy .* to clipboard$/ }).first().click()
+    await expect(page.getByText('Failed to copy to clipboard', { exact: true })).toBeVisible()
+
+    // The toast's own timers run it out: a page that stopped answering keeps it.
+    await expect(page.getByText('Failed to copy to clipboard', { exact: true })).toHaveCount(0, { timeout: 6000 })
+    expect(crashes).toEqual([])
+
+    // And the Tool itself answers: a stopped page would not recompute.
+    await dialog.getByRole('button', { name: 'Select MD5 algorithm' }).click()
+    await expect(dialog.locator('pre[data-has-value]')).toHaveText('65a8e27d8879283831b664bd8b7f0ad4', {
+      timeout: 5000,
+    })
+  })
 })
 
 test.describe('HMAC Generator', () => {

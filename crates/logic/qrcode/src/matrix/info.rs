@@ -33,55 +33,36 @@ fn version_bits(version: u32) -> u32 {
 }
 
 impl QrMatrix {
-    /// Write the format information, most significant bit first.
+    /// Write the format information into both of its copies, ISO/IEC 18004
+    /// §7.9.1, figure 25.
     ///
-    /// The part along row 8 that ends the second copy starts one bit late and
-    /// stops a column short, so only the other copy reads as the standard
-    /// writes it. React's package wrote it so, and the split keeps its output.
+    /// Bit `b` is the one worth 2^b, so bit 14 is the most significant.
     pub(super) fn write_format(&mut self, ec: EcLevel, mask_id: u8) {
         let size = self.size;
         let bits = format_bits(ec, mask_id);
 
-        // Row 8, then column 8: where each of the 15 bits goes
-        let along_row: [usize; 15] = [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5,
-            7,
-            8,
-            size - 8,
-            size - 7,
-            size - 6,
-            size - 5,
-            size - 4,
-            size - 3,
-            size - 2,
-        ];
-        let along_column: [usize; 15] = [
-            size - 1,
-            size - 2,
-            size - 3,
-            size - 4,
-            size - 5,
-            size - 6,
-            size - 7,
-            8,
-            7,
-            5,
-            4,
-            3,
-            2,
-            1,
-            0,
-        ];
+        for b in 0..15usize {
+            let cell = Cell::module((bits >> b) & 1 == 1);
 
-        for (i, (col, row)) in along_row.into_iter().zip(along_column).enumerate() {
-            let cell = Cell::module((bits >> (14 - i)) & 1 == 1);
-            self.set(8, col, cell);
-            self.set(row, 8, cell);
+            // The copy around the top-left finder, as (row, column).
+            let (row, col) = match b {
+                0..=5 => (b, 8),
+                6 => (7, 8),
+                7 => (8, 8),
+                8 => (8, 7),
+                _ => (8, 14 - b),
+            };
+            self.set(row, col, cell);
+
+            // The other copy is split: bits 0 to 7 run along row 8 under the
+            // top-right finder, and bits 8 to 14 along column 8 beside the
+            // bottom-left one.
+            let (row, col) = if b < 8 {
+                (8, size - 1 - b)
+            } else {
+                (size - 15 + b, 8)
+            };
+            self.set(row, col, cell);
         }
     }
 
@@ -166,29 +147,70 @@ mod tests {
         })
     }
 
+    /// Where bit `b` of the format information sits in the copy around the
+    /// top-left finder, from the figure in the standard.
+    fn around(b: usize) -> (usize, usize) {
+        match b {
+            0..=5 => (b, 8),
+            6 => (7, 8),
+            7 => (8, 8),
+            8 => (8, 7),
+            _ => (8, 14 - b),
+        }
+    }
+
+    /// The same for the copy split between the other two finders.
+    fn beside(b: usize, size: usize) -> (usize, usize) {
+        if b < 8 {
+            (8, size - 1 - b)
+        } else {
+            (size - 15 + b, 8)
+        }
+    }
+
+    fn read_format(matrix: &QrMatrix, place: impl Fn(usize) -> (usize, usize)) -> u32 {
+        (0..15).fold(0, |word, b| {
+            let (row, col) = place(b);
+            word | (u32::from(matrix.get(row, col) == Cell::Dark) << b)
+        })
+    }
+
     #[test]
-    fn format_cells_hold_the_bits_most_significant_first() {
-        for (level, mask_id) in [(EcLevel::L, 4), (EcLevel::H, 1), (EcLevel::Q, 7)] {
-            let mut matrix = QrMatrix::function_patterns(2);
-            matrix.write_format(level, mask_id);
-            let bits = format_bits(level, mask_id);
+    fn both_copies_hold_the_format_word_for_every_level_and_mask() {
+        for version in [1, 2, 10, 40] {
+            let size = 4 * version + 17;
+            for level in [EcLevel::L, EcLevel::M, EcLevel::Q, EcLevel::H] {
+                for mask_id in 0..8 {
+                    let mut matrix = QrMatrix::function_patterns(version);
+                    matrix.write_format(level, mask_id);
+                    let word = format_bits(level, mask_id);
+                    let case = format!("{level:?} mask {mask_id}, version {version}");
+                    assert_eq!(read_format(&matrix, around), word, "around, {case}");
+                    assert_eq!(
+                        read_format(&matrix, |b| beside(b, size)),
+                        word,
+                        "beside, {case}"
+                    );
+                    // The dark module is no format bit.
+                    assert_eq!(matrix.get(size - 8, 8), Cell::Dark, "{case}");
+                }
+            }
+        }
+    }
 
-            // The copy around the top-left finder.
-            let around = [0, 1, 2, 3, 4, 5, 7, 8]
-                .map(|col| (8, col))
-                .into_iter()
-                .chain([7, 5, 4, 3, 2, 1, 0].map(|row| (row, 8)));
-            assert_eq!(bits_at(&matrix, around), bits);
-
-            // Column 8 above the bottom-left finder: the first seven bits.
-            let below = (0..7).map(|i| (24 - i, 8));
-            assert_eq!(bits_at(&matrix, below), bits >> 8);
-
-            // Row 8 under the top-right finder: the last seven bits, a column
-            // early, and the last cell is left unwritten (see `write_format`).
-            let right = (17..24).map(|col| (8, col));
-            assert_eq!(bits_at(&matrix, right), bits & 0x7F);
-            assert_eq!(matrix.get(8, 24), Cell::Reserved);
+    /// ISO/IEC 18004 Annex C's words for mask 0, each level; one more way to
+    /// hold the encoder to the standard, apart from the 32-entry table above.
+    #[test]
+    fn the_first_mask_words_are_the_annex_c_ones() {
+        for (level, word) in [
+            (EcLevel::L, 0b111_0111_1100_0100),
+            (EcLevel::M, 0b101_0100_0001_0010),
+            (EcLevel::Q, 0b011_0101_0101_1111),
+            (EcLevel::H, 0b001_0110_1000_1001),
+        ] {
+            let mut matrix = QrMatrix::function_patterns(1);
+            matrix.write_format(level, 0);
+            assert_eq!(read_format(&matrix, around), word, "{level:?}");
         }
     }
 

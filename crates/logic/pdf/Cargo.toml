@@ -7,6 +7,7 @@ publish = false
 description = "Markdown to PDF and SVG pages through Typst, for the worker behind the markup-to-PDF Tools (ADR-0035 §5)."
 
 [dependencies]
+comemo = { workspace = true }
 pulldown-cmark = { workspace = true }
 typst = { workspace = true }
 typst-pdf = { workspace = true }

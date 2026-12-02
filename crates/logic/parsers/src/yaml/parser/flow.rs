@@ -2,22 +2,58 @@
 
 use serde_json::{Map, Value};
 
+use super::document::{ends_document, first_line};
 use super::scalar;
 use crate::cursor::Cursor;
+use crate::limits;
 
-/// Reads the value that `text` starts with, and drops the rest.
-pub(super) fn parse(text: &str) -> Result<Value, String> {
-    value(&mut Cursor::new(text))
+// `depth` is how many collections enclose the one being read, and it is
+// bounded.
+
+/// Reads the value that `text` starts with, and drops the rest. `depth` counts
+/// the collections that enclose `text` already.
+pub(super) fn parse(text: &str, depth: usize) -> Result<Value, String> {
+    value(&mut Cursor::new(text), depth)
 }
 
-fn value(cursor: &mut Cursor<'_>) -> Result<Value, String> {
+/// Reads the value that `document` starts with. Only whitespace and comments
+/// may follow, up to a document marker: `---` starts the next document and
+/// `...` ends this one, so what comes after either belongs to a later document,
+/// which is not returned. A marker counts only at the start of a line: `[1]--- x`
+/// on one line is not a second document, and is reported rather than dropped.
+pub(super) fn parse_document(document: &str) -> Result<Value, String> {
+    let mut cursor = Cursor::new(document);
+    let result = value(&mut cursor, 0)?;
+    loop {
+        let before = cursor.rest();
+        cursor.skip_whitespace();
+        let rest = cursor.rest();
+        let skipped = before.get(..before.len() - rest.len());
+        let at_line_start = skipped.is_some_and(|skipped| skipped.contains(['\n', '\r']));
+        if rest.is_empty() || (at_line_start && ends_document(first_line(rest))) {
+            return Ok(result);
+        }
+        let line = first_line(rest);
+        if !line.starts_with('#') {
+            return Err(format!(
+                "Unexpected content after the flow collection: {:?}",
+                line.trim_end()
+            ));
+        }
+        cursor.take_until(|c| matches!(c, '\n' | '\r'));
+    }
+}
+
+fn value(cursor: &mut Cursor<'_>, depth: usize) -> Result<Value, String> {
     cursor.skip_whitespace();
     if cursor.eat("[") {
-        sequence(cursor)
+        sequence(cursor, depth + 1)
     } else if cursor.eat("{") {
-        map(cursor)
+        map(cursor, depth + 1)
     } else {
-        scalar::parse(cursor.take_until(|c| matches!(c, ',' | ']' | '}')).trim())
+        Ok(scalar::parse(
+            cursor.take_until(|c| matches!(c, ',' | ']' | '}')).trim(),
+        ))
     }
 }
 
@@ -45,23 +81,25 @@ fn entries<'a>(
     }
 }
 
-fn sequence(cursor: &mut Cursor<'_>) -> Result<Value, String> {
+fn sequence(cursor: &mut Cursor<'_>, depth: usize) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let mut items = Vec::new();
     entries(cursor, "]", |cursor| {
-        items.push(value(cursor)?);
+        items.push(value(cursor, depth)?);
         Ok(())
     })?;
     Ok(Value::Array(items))
 }
 
-fn map(cursor: &mut Cursor<'_>) -> Result<Value, String> {
+fn map(cursor: &mut Cursor<'_>, depth: usize) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let mut map = Map::new();
     entries(cursor, "}", |cursor| {
         let key = key(cursor)?;
         if !cursor.eat(":") {
             return Err("Expected ':' in flow map".into());
         }
-        map.insert(key, value(cursor)?);
+        map.insert(key, value(cursor, depth)?);
         Ok(())
     })?;
     Ok(Value::Object(map))

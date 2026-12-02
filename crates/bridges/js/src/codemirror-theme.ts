@@ -1,7 +1,7 @@
 // The look of React's code field (src/components/common/input/CodeInput.tsx):
 // its `@uiw/codemirror-themes` theme, written out, and its two `EditorView`
-// themes. An earlier theme wins a rule both set, so `field` keeps React's
-// order, in which `base` comes before `compact`.
+// themes. An earlier theme wins a rule both set, so `compact` comes before
+// `base`, as React lists them since #445.
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'

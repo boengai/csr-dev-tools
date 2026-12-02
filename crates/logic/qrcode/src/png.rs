@@ -110,16 +110,9 @@ pub(crate) fn encode_png(
 }
 
 /// The module under a pixel, along one axis; `None` is the quiet zone.
-///
-/// The first module also takes the `pixel_size - 1` pixels before it. React's
-/// package divided a negative offset toward zero, and the split keeps the
-/// bytes it wrote.
 fn module_at(pixel: usize, pixel_size: usize, margin: usize, qr_size: usize) -> Option<usize> {
-    let start = margin * pixel_size;
-    if pixel + pixel_size <= start {
-        return None;
-    }
-    Some(pixel.saturating_sub(start) / pixel_size).filter(|&module| module < qr_size)
+    let module = pixel.checked_sub(margin * pixel_size)? / pixel_size;
+    (module < qr_size).then_some(module)
 }
 
 /// Write a PNG chunk: length + type + data + CRC.
@@ -243,15 +236,14 @@ mod tests {
 
         let mut raw = Vec::new();
         ZlibDecoder::new(chunks[1].1).read_to_end(&mut raw).unwrap();
-        // Two modules of 3 px inside a 3 px margin. The first row and column
-        // also take the 2 px before them (see `module_at`).
+        // Two modules of 3 px inside a 3 px margin.
         let drawing = [
             "............",
-            ".#####......",
-            ".#####......",
-            ".#####......",
-            ".#####......",
-            ".#####......",
+            "............",
+            "............",
+            "...###......",
+            "...###......",
+            "...###......",
             "......###...",
             "......###...",
             "......###...",
@@ -271,6 +263,51 @@ mod tests {
         assert_eq!(raw, expected);
     }
 
+    /// The pixels `encode_png` wrote, one `Vec` per row.
+    fn pixels(png: &[u8], side: usize) -> Vec<Vec<[u8; 3]>> {
+        let chunks = chunks(png);
+        let mut raw = Vec::new();
+        ZlibDecoder::new(chunks[1].1).read_to_end(&mut raw).unwrap();
+        raw.chunks(1 + side * 3)
+            .map(|row| row[1..].chunks(3).map(|p| [p[0], p[1], p[2]]).collect())
+            .collect()
+    }
+
+    #[test]
+    fn the_quiet_zone_is_the_margin_times_the_module_size_at_every_scale() {
+        let (fg, bg) = ((0, 0, 0), (255, 255, 255));
+        for pixel_size in 1..=6 {
+            let png = encode_png(&[true; 9], 3, pixel_size, 2, fg, bg).unwrap();
+            let side = (3 + 2 * 2) * pixel_size;
+            let rows = pixels(&png, side);
+            let (border, code) = (2 * pixel_size, 3 * pixel_size);
+            for i in 0..side {
+                let in_code = (border..border + code).contains(&i);
+                // Along the middle row and column the code starts and ends
+                // exactly where the quiet zone does.
+                assert_eq!(
+                    rows[side / 2][i] == [0, 0, 0],
+                    in_code,
+                    "x {i}, {pixel_size}px"
+                );
+                assert_eq!(
+                    rows[i][side / 2] == [0, 0, 0],
+                    in_code,
+                    "y {i}, {pixel_size}px"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn four_pixel_modules_leave_a_border_of_eight() {
+        let png = encode_png(&[true; 4], 2, 4, 2, (0, 0, 0), (255, 255, 255)).unwrap();
+        let rows = pixels(&png, 24);
+        assert_eq!(rows[12].iter().position(|p| *p == [0, 0, 0]), Some(8));
+        assert_eq!(rows[12].iter().rposition(|p| *p == [0, 0, 0]), Some(15));
+        assert_eq!(rows.iter().position(|row| row[12] == [0, 0, 0]), Some(8));
+    }
+
     #[test]
     fn module_at_maps_a_pixel_to_its_module() {
         let along = |pixel_size, margin| {
@@ -279,8 +316,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let (a, b, q) = (Some(0), Some(1), None);
-        assert_eq!(along(3, 1), [q, a, a, a, a, a, b, b, b, q, q, q]);
-        // At one pixel per module nothing spills into the margin.
+        assert_eq!(along(3, 1), [q, q, q, a, a, a, b, b, b, q, q, q]);
         assert_eq!(along(1, 2), [q, q, a, b, q, q, q, q, q, q, q, q]);
         assert_eq!(along(4, 0), [a, a, a, a, b, b, b, b, q, q, q, q]);
     }

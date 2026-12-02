@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// Flatten a JSON object using dot-notation for nested keys.
 /// Keys are sorted at each level. Arrays are JSON-stringified.
@@ -76,7 +76,15 @@ pub fn json_to_csv(input: &str) -> Result<String, String> {
 
     for obj in objects {
         let flat = flatten_object(obj, "").map_err(|e| e.to_string())?;
+        // Two paths can flatten to one name (`{"a.b":1,"a":{"b":2}}`). Rather than
+        // silently keep one value, refuse the input and say which key collided.
+        let mut seen: HashSet<&str> = HashSet::new();
         for (key, _) in &flat {
+            if !seen.insert(key.as_str()) {
+                return Err(format!(
+                    "Key \"{key}\" is produced by more than one path in the same object, so one value would be lost. Rename one of the keys."
+                ));
+            }
             all_keys.insert(key.clone());
         }
         flat_rows.push(flat);
@@ -112,13 +120,28 @@ pub fn csv_to_json(input: &str, indent: u32) -> Result<String, String> {
         return Err("Empty input".to_string());
     }
 
-    let rows = crate::parser::parse_csv_rows(input);
+    let (rows, unterminated_quote) = crate::parser::parse_csv_rows_checked(input);
+    // An unterminated quote swallows the rest of the input into one field.
+    if unterminated_quote {
+        return Err(crate::parser::UNTERMINATED_QUOTE_ERROR.to_string());
+    }
     if rows.is_empty() {
         return Err("Empty input".to_string());
     }
 
     let headers = &rows[0];
     let data_rows = &rows[1..];
+
+    // JSON object keys are unique, so a repeated header would overwrite the
+    // earlier column's values. Refuse rather than drop data.
+    let mut seen_headers: HashSet<&str> = HashSet::new();
+    for header in headers {
+        if !seen_headers.insert(header.as_str()) {
+            return Err(format!(
+                "Duplicate CSV header \"{header}\": columns with the same name cannot all be kept. Rename one of them."
+            ));
+        }
+    }
 
     let mut objects: Vec<Value> = Vec::new();
     for row in data_rows {
@@ -237,15 +260,6 @@ mod tests {
     fn json_to_csv_empty_key_adds_no_prefix() {
         let result = json_to_csv(r#"[{"":{"a":1},"b":{"":2}}]"#).unwrap();
         assert_eq!(result, "a,b.\n1,2");
-    }
-
-    // Two keys can flatten to one name. The later one in sorted key order wins,
-    // and "a.b" sorts after "a", whatever order the input has.
-    #[test]
-    fn json_to_csv_keys_that_flatten_alike_share_a_column() {
-        for input in [r#"[{"a.b":1,"a":{"b":2}}]"#, r#"[{"a":{"b":2},"a.b":1}]"#] {
-            assert_eq!(json_to_csv(input).unwrap(), "a.b\n1", "{input}");
-        }
     }
 
     #[test]
@@ -392,14 +406,6 @@ mod tests {
     }
 
     #[test]
-    fn csv_to_json_duplicate_headers_keep_the_first_place_and_last_value() {
-        assert_eq!(
-            csv_to_json("a,b,a\n1,2,3", 0).unwrap(),
-            "[\n{\n\"a\": \"3\",\n\"b\": \"2\"\n}\n]"
-        );
-    }
-
-    #[test]
     fn csv_to_json_header_only() {
         assert_eq!(csv_to_json("name,age", 2).unwrap(), "[]");
     }
@@ -454,6 +460,67 @@ mod tests {
         let orig_val: Value = serde_json::from_str(original).unwrap();
         let rt_val: Value = serde_json::from_str(&round_tripped).unwrap();
         assert_eq!(orig_val, rt_val);
+    }
+
+    // ── data-loss regressions (#313) ──
+
+    #[test]
+    fn csv_to_json_unterminated_quote_is_an_error() {
+        let err = csv_to_json("a\n\"b", 2).unwrap_err();
+        assert_eq!(err, "Unterminated quoted field");
+    }
+
+    #[test]
+    fn csv_to_json_unterminated_quote_in_header_is_an_error() {
+        let err = csv_to_json("\"a,b\n1,2", 2).unwrap_err();
+        assert_eq!(err, "Unterminated quoted field");
+    }
+
+    #[test]
+    fn csv_to_json_terminated_quote_at_eof_still_converts() {
+        let result = csv_to_json("a\n\"b\"", 2).unwrap();
+        let parsed: Value = serde_json::from_str(&result).unwrap();
+        assert_eq!(parsed[0]["a"], "b");
+    }
+
+    #[test]
+    fn json_to_csv_colliding_flattened_keys_is_an_error() {
+        let err = json_to_csv(r#"[{"a.b":1,"a":{"b":2}}]"#).unwrap_err();
+        assert_eq!(
+            err,
+            "Key \"a.b\" is produced by more than one path in the same object, so one value would be lost. Rename one of the keys."
+        );
+    }
+
+    #[test]
+    fn json_to_csv_colliding_keys_in_a_later_row_is_an_error() {
+        let err = json_to_csv(r#"[{"x":1},{"a.b":1,"a":{"b":2}}]"#).unwrap_err();
+        assert!(err.contains("\"a.b\""));
+    }
+
+    #[test]
+    fn json_to_csv_same_dotted_key_in_different_rows_is_fine() {
+        let result = json_to_csv(r#"[{"a.b":1},{"a":{"b":2}}]"#).unwrap();
+        assert_eq!(result, "a.b\n1\n2");
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_headers_is_an_error() {
+        let err = csv_to_json("a,a\n1,2", 2).unwrap_err();
+        assert_eq!(
+            err,
+            "Duplicate CSV header \"a\": columns with the same name cannot all be kept. Rename one of them."
+        );
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_headers_with_no_rows_is_an_error() {
+        assert!(csv_to_json("a,b,a", 2).is_err());
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_empty_headers_is_an_error() {
+        assert!(csv_to_json(",\n1,2", 2).is_err());
     }
 
     #[test]

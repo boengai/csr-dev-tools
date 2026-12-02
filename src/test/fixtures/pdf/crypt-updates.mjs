@@ -15,6 +15,9 @@
 //                in a file attachment annotation (one with no strings).
 //   bad-length   redefines page 1's content stream as its own AES ciphertext
 //                without the last byte, which is no whole number of blocks.
+//   iv-only      redefines page 1's content stream as its own AES ciphertext
+//                cut to the first 16 bytes: the initialization vector and no
+//                data, which no encryptor writes (an empty stream is two blocks).
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [, , mode, input, output, contentFile, secondContentFile] = process.argv
@@ -77,6 +80,10 @@ const updates = {
     const [, length, data] = /\/Length (\d+) >>\nstream\n([\s\S]*)endstream/.exec(objectBody(PAGE_ONE))
     const ciphertext = Buffer.from(data, 'latin1').subarray(0, Number(length) - 1)
     return [[PAGE_ONE, stream('/Filter /FlateDecode', ciphertext)]]
+  },
+  'iv-only': () => {
+    const [, , data] = /\/Length (\d+) >>\nstream\n([\s\S]*)endstream/.exec(objectBody(PAGE_ONE))
+    return [[PAGE_ONE, stream('/Filter /FlateDecode', Buffer.from(data, 'latin1').subarray(0, 16))]]
   },
 }
 

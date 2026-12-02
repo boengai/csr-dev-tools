@@ -6,11 +6,12 @@ mod parser;
 use serde::Serialize;
 use serde_json::ser::{PrettyFormatter, Serializer};
 
-use crate::json;
+use crate::{json, limits};
 use emitter::EmitOptions;
 
 /// JSON indented by `indent` spaces.
 pub fn yaml_to_json(input: &str, indent: u32) -> Result<String, String> {
+    limits::check_indent(indent)?;
     let value = parser::yaml_to_value(input)?;
     let indent = " ".repeat(indent as usize);
     let formatter = PrettyFormatter::with_indent(indent.as_bytes());
@@ -33,6 +34,7 @@ pub fn json_to_yaml(input: &str) -> Result<String, String> {
 }
 
 pub fn format_yaml(input: &str, indent: u32, sort_keys: bool) -> Result<String, String> {
+    limits::check_indent(indent)?;
     let options = EmitOptions {
         indent: indent as usize,
         sort_keys,

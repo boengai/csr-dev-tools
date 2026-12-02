@@ -1,10 +1,14 @@
 //! Reads YAML: block maps and sequences by their indentation, and inline flow
 //! collections.
 
+mod document;
 mod flow;
 mod scalar;
 
 use serde_json::{Map, Value};
+
+use crate::limits;
+use document::{ends_document, first_line, skip_leading_markers};
 
 pub(super) fn yaml_to_value(input: &str) -> Result<Value, String> {
     let trimmed = input.trim();
@@ -12,13 +16,31 @@ pub(super) fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Err("Empty input".into());
     }
 
-    // A document that starts like a flow collection is one, and whatever
-    // follows it is dropped. A comment never starts with `[` or `{`.
-    if trimmed.starts_with(['[', '{']) {
-        return flow::parse(trimmed);
+    let lines = lines(trimmed);
+    if lines.is_empty() {
+        return Ok(Value::Null);
     }
 
-    parse_block(&mut lines(trimmed).as_slice())
+    // A document that starts like a flow collection is one, after any comment
+    // lines and one `---`.
+    let document = skip_leading_markers(trimmed, 1);
+    // A second `---` ends an empty first document: the value is null, and the
+    // documents after it are not this one's to return. This holds for
+    // `---\n--- [1]` and `---\n---\na: 1` too. The second marker must start
+    // its line: an indented `---` is a scalar.
+    let skipped_a_marker = skip_leading_markers(trimmed, 0).len() != document.len();
+    let unindented = trimmed
+        .strip_suffix(document)
+        .is_some_and(|before| before.is_empty() || before.ends_with(['\n', '\r']));
+    let line = first_line(document);
+    if skipped_a_marker && unindented && line.starts_with("---") && ends_document(line) {
+        return Ok(Value::Null);
+    }
+    if document.starts_with(['[', '{']) {
+        return flow::parse_document(document);
+    }
+
+    parse_block(&mut lines.as_slice(), 0)
 }
 
 struct Line<'a> {
@@ -67,26 +89,29 @@ fn looks_like_pair(text: &str) -> bool {
 
 // Each function below takes the lines it reads off the front of `rest`.
 
+// `depth` is how many blocks enclose the one being read, and it is bounded.
+
 /// A sequence, a map or a lone scalar. No lines at all are `null`.
-fn parse_block(rest: &mut &[Line<'_>]) -> Result<Value, String> {
+fn parse_block(rest: &mut &[Line<'_>], depth: usize) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let Some((first, after)) = rest.split_first() else {
         return Ok(Value::Null);
     };
     let body = first.body();
     if sequence_item(body).is_some() {
-        parse_sequence(rest, first.indent)
+        parse_sequence(rest, first.indent, depth)
     } else if looks_like_pair(body) {
-        parse_map(rest, first.indent)
+        parse_map(rest, first.indent, depth)
     } else {
         *rest = after;
-        scalar::parse(body)
+        Ok(scalar::parse(body))
     }
 }
 
 /// The block indented further than `indent`, or `null` if there is none.
-fn nested_block(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> {
+fn nested_block(rest: &mut &[Line<'_>], indent: usize, depth: usize) -> Result<Value, String> {
     if rest.first().is_some_and(|line| line.indent > indent) {
-        parse_block(rest)
+        parse_block(rest, depth + 1)
     } else {
         Ok(Value::Null)
     }
@@ -94,16 +119,21 @@ fn nested_block(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> 
 
 /// The value of a pair that may have a nested block, but no block scalar or
 /// flow collection.
-fn plain_value(rest: &mut &[Line<'_>], value: &str, indent: usize) -> Result<Value, String> {
+fn plain_value(
+    rest: &mut &[Line<'_>],
+    value: &str,
+    indent: usize,
+    depth: usize,
+) -> Result<Value, String> {
     if value.is_empty() {
-        nested_block(rest, indent)
+        nested_block(rest, indent, depth)
     } else {
-        scalar::parse(value)
+        Ok(scalar::parse(value))
     }
 }
 
 /// Reads the pairs at `indent`. Deeper lines that no value took are skipped.
-fn parse_map(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> {
+fn parse_map(rest: &mut &[Line<'_>], indent: usize, depth: usize) -> Result<Value, String> {
     let mut map = Map::new();
     while let Some((line, after)) = rest.split_first() {
         if line.indent < indent {
@@ -122,8 +152,8 @@ fn parse_map(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> {
         let value = match value {
             "|" | "|+" | "|-" => Value::String(block_scalar(rest, "\n")?),
             ">" | ">+" | ">-" => Value::String(block_scalar(rest, " ")?),
-            _ if value.starts_with(['[', '{']) => flow::parse(value)?,
-            _ => plain_value(rest, value, indent)?,
+            _ if value.starts_with(['[', '{']) => flow::parse(value, depth + 1)?,
+            _ => plain_value(rest, value, indent, depth)?,
         };
         map.insert(key.to_string(), value);
     }
@@ -131,7 +161,7 @@ fn parse_map(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> {
 }
 
 /// Reads the items at `indent`. Deeper lines that no item took are skipped.
-fn parse_sequence(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String> {
+fn parse_sequence(rest: &mut &[Line<'_>], indent: usize, depth: usize) -> Result<Value, String> {
     let mut items = Vec::new();
     while let Some((line, after)) = rest.split_first() {
         if line.indent < indent {
@@ -148,11 +178,11 @@ fn parse_sequence(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String
 
         let item = item.trim();
         items.push(if item.is_empty() {
-            nested_block(rest, indent)?
+            nested_block(rest, indent, depth)?
         } else if looks_like_pair(item) {
-            item_map(rest, item, indent)?
+            item_map(rest, item, indent, depth)?
         } else {
-            scalar::parse(item)?
+            scalar::parse(item)
         });
     }
     Ok(Value::Array(items))
@@ -160,10 +190,18 @@ fn parse_sequence(rest: &mut &[Line<'_>], indent: usize) -> Result<Value, String
 
 /// A map that starts on its item's dash line. It goes on with the pairs
 /// indented at least two further than the dash.
-fn item_map(rest: &mut &[Line<'_>], first: &str, indent: usize) -> Result<Value, String> {
+fn item_map(
+    rest: &mut &[Line<'_>],
+    first: &str,
+    indent: usize,
+    depth: usize,
+) -> Result<Value, String> {
     let mut map = Map::new();
     let (key, value) = split_key_value(first).unwrap_or((first, ""));
-    map.insert(key.to_string(), plain_value(rest, value.trim(), indent)?);
+    map.insert(
+        key.to_string(),
+        plain_value(rest, value.trim(), indent, depth)?,
+    );
 
     let pair_indent = indent + 2;
     while let Some((line, after)) = rest.split_first() {
@@ -176,7 +214,7 @@ fn item_map(rest: &mut &[Line<'_>], first: &str, indent: usize) -> Result<Value,
         *rest = after;
         map.insert(
             key.to_string(),
-            plain_value(rest, value.trim(), pair_indent)?,
+            plain_value(rest, value.trim(), pair_indent, depth)?,
         );
     }
     Ok(Value::Object(map))

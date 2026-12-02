@@ -68,12 +68,31 @@ impl World for InMemoryWorld {
     }
 }
 
+/// How many compiles a memoized result survives without being reused.
+///
+/// Typst memoizes layout in a global `comemo` cache that nothing empties by
+/// itself, so a preview that recompiles on every edit grew memory with each
+/// one. Results for paragraphs an edit left alone are hit again on the next
+/// compile, so keeping the last few compiles' worth costs nothing a typing
+/// user notices, while anything older goes. (Typst's own CLI keeps 10.)
+const CACHE_MAX_AGE: usize = 5;
+
 /// Prepend the fixed PREAMBLE to `typst_source`, compile the combined Typst
 /// source, and return per-page SVG strings + PDF bytes.
 pub(crate) fn compile(typst_source: &str) -> Result<(Vec<String>, Vec<u8>), String> {
+    let result = compile_to_parts(typst_source);
+    comemo::evict(CACHE_MAX_AGE);
+    result
+}
+
+fn compile_to_parts(typst_source: &str) -> Result<(Vec<String>, Vec<u8>), String> {
     let document = layout(typst_source)?;
 
-    let svgs: Vec<String> = document.pages.iter().map(typst_svg::svg).collect();
+    let svgs: Vec<String> = document
+        .pages
+        .iter()
+        .map(|page| escape_svg_hrefs(&typst_svg::svg(page)))
+        .collect();
 
     let pdf = typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default()).map_err(|errs| {
         errs.iter()
@@ -96,6 +115,28 @@ pub(crate) fn layout(typst_source: &str) -> Result<PagedDocument, String> {
             .collect::<Vec<_>>()
             .join("\n")
     })
+}
+
+/// Escape the `&` in every link target of `svg`.
+///
+/// `typst-svg` writes a link target into `href="…"` escaping only the quote,
+/// so a `&` came out bare and the page was not well-formed XML. A `<`, `>` or
+/// `"` cannot reach here: `markdown::link_target` percent-encodes them, so
+/// every `&` inside an attribute value is the target's own and the first `"`
+/// after `href="` ends the value.
+fn escape_svg_hrefs(svg: &str) -> String {
+    const NEEDLE: &str = "href=\"";
+    let mut out = String::with_capacity(svg.len());
+    let mut rest = svg;
+    while let Some((before, after)) = rest.split_once(NEEDLE) {
+        out.push_str(before);
+        out.push_str(NEEDLE);
+        let (value, tail) = after.split_at(after.find('"').unwrap_or(after.len()));
+        out.push_str(&value.replace('&', "&amp;"));
+        rest = tail;
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
@@ -136,5 +177,19 @@ mod tests {
 
     fn error_of(typst_source: &str) -> String {
         compile(typst_source).err().unwrap_or_default()
+    }
+
+    #[test]
+    fn a_link_target_is_escaped_in_the_preview_svg() {
+        let svg = escape_svg_hrefs(r##"<a href="http://x.com/?a=1&b=2"><use href="#g1"/></a>"##);
+        assert_eq!(
+            svg,
+            r##"<a href="http://x.com/?a=1&amp;b=2"><use href="#g1"/></a>"##
+        );
+        assert_eq!(
+            escape_svg_hrefs("no links & no quotes"),
+            "no links & no quotes"
+        );
+        assert_eq!(escape_svg_hrefs(r#"href="a&b"#), r#"href="a&amp;b"#);
     }
 }

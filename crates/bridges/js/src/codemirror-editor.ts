@@ -56,11 +56,15 @@ export const mounter =
     }
     const parent = document.getElementById(parentId)
     if (!parent) throw new Error(`no element has the id "${parentId}"`)
+    // An earlier theme wins a rule both set, so a compact editor's theme comes before
+    // the base one, as `CodeInput` lists them since #445.
+    const size = options.compact ? compact : []
     const extensions = [
       sizing(options),
       options.placeholder ? placeholder(options.placeholder) : [],
       setup,
       field,
+      size,
       base,
       EditorView.updateListener.of((update) => {
         if (!update.docChanged || update.transactions.some((tr) => tr.annotation(fromOutside))) return
@@ -69,7 +73,6 @@ export const mounter =
       EditorView.lineWrapping,
       EditorView.contentAttributes.of(contentAttributes(options)),
     ]
-    const size = options.compact ? compact : []
     /**
      * The same instances each time, so the history survives a reconfiguration. The
      * language sits where `CodeInput` puts the extensions its callers pass.
@@ -77,7 +80,6 @@ export const mounter =
     const configuration = ({ disabled, language }: Changes) => [
       extensions,
       languageNamed(language),
-      size,
       EditorView.editable.of(!disabled),
     ]
     let { disabled, language } = options

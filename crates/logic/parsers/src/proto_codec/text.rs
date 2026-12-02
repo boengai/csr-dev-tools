@@ -69,36 +69,41 @@ pub(super) fn base64_encode(data: &[u8]) -> String {
     result
 }
 
-/// A lenient decoder: padding is ignored wherever it is. A character outside
-/// ASCII is refused, but another unknown one only as the first or second of its
-/// group of four. Later ones give wrong bytes.
+/// Padding is optional, but when present it has to complete the final group of
+/// four: `==` after two data characters, `=` after three.
 fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
-    const UNKNOWN: u32 = u32::MAX;
+    let trimmed = input.trim();
+    let (unpadded, padding) = if let Some(rest) = trimmed.strip_suffix("==") {
+        (rest, 2)
+    } else if let Some(rest) = trimmed.strip_suffix('=') {
+        (rest, 1)
+    } else {
+        (trimmed, 0)
+    };
 
-    let characters: Vec<u8> = input.trim().bytes().filter(|byte| *byte != b'=').collect();
-    let mut bytes = Vec::new();
-    for chunk in characters.chunks(4) {
-        let mut sextets = [0; 4];
-        for (sextet, character) in sextets.iter_mut().zip(chunk) {
-            if !character.is_ascii() {
-                return Err("Invalid base64".into());
-            }
-            *sextet = sextet_of(*character).map_or(UNKNOWN, u32::from);
-        }
-        let [a, b, c, d] = sextets;
-        if a == UNKNOWN || b == UNKNOWN {
+    // The characters are decoded as they stream by, so the only buffer is the
+    // output.
+    let mut bytes = Vec::with_capacity(unpadded.len() / 4 * 3 + 2);
+    let mut accumulated = 0u32;
+    let mut bits = 0u32;
+    for character in unpadded.bytes() {
+        let Some(sextet) = sextet_of(character) else {
             return Err("Invalid base64 character".into());
+        };
+        accumulated = (accumulated << 6) | u32::from(sextet);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            let [byte, ..] = (accumulated >> bits).to_le_bytes();
+            bytes.push(byte);
+            accumulated &= (1 << bits) - 1;
         }
-        // `a` and `b` are below 64. An unknown `c` or `d` sets every bit it
-        // reaches.
-        let bits = ((a << 18) + (b << 12)) | (c << 6) | d;
-        let [_, decoded @ ..] = bits.to_be_bytes();
-        // Two characters make one byte, three make two, four make three. A
-        // lone character still makes one.
-        let count = chunk.len().saturating_sub(1).max(1);
-        bytes.extend_from_slice(&decoded[..count]);
     }
-    Ok(bytes)
+    match (unpadded.len() % 4, padding) {
+        (1, _) => Err("Invalid base64 length".into()),
+        (_, 0) | (2, 2) | (3, 1) => Ok(bytes),
+        _ => Err("Invalid base64 padding".into()),
+    }
 }
 
 /// The six bits a base64 character stands for, its place in [`BASE64`].
@@ -151,5 +156,36 @@ mod tests {
             let encoded = base64_encode(&bytes[256 - length..]);
             assert_eq!(base64_decode(&encoded), Ok(bytes[256 - length..].to_vec()));
         }
+    }
+
+    #[test]
+    fn unpadded_base64_is_accepted() {
+        assert_eq!(base64_decode("QUJD").unwrap(), b"ABC");
+        assert_eq!(base64_decode("QUI=").unwrap(), b"AB");
+        assert_eq!(base64_decode("QUI").unwrap(), b"AB");
+    }
+
+    #[test]
+    fn a_large_input_decodes_to_the_whole_output() {
+        let input = "QUJD".repeat(3 * 1024 * 1024);
+        let bytes = base64_decode(&input).unwrap();
+        assert_eq!(bytes.len(), 9 * 1024 * 1024);
+        assert_eq!(bytes.get(..6), Some(&b"ABCABC"[..]));
+    }
+
+    #[test]
+    fn base64_padding_must_match_the_final_group() {
+        for ok in ["Cg==", "CgA=", "Cg", "CgA", "CgAB", "QUJD"] {
+            assert!(base64_decode(ok).is_ok(), "{ok:?}");
+        }
+        for bad in [
+            "CgA==", "Cg=", "CgAB=", "CgAB==", "C=", "C==", "=", "==", "Cg===",
+        ] {
+            assert!(base64_decode(bad).is_err(), "{bad:?}");
+        }
+        assert_eq!(
+            base64_decode("CgA=").unwrap(),
+            base64_decode("CgA").unwrap()
+        );
     }
 }

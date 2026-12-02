@@ -6,6 +6,7 @@ use super::Types;
 use super::text::base64_encode;
 use super::wire::{WireReader, decode_zigzag32, decode_zigzag64};
 use crate::bits::low_u32;
+use crate::limits;
 use crate::proto_schema::{ProtobufFieldInfo, ProtobufMessageInfo};
 
 /// Every field starts at its default. Unknown fields are skipped.
@@ -14,6 +15,18 @@ pub(super) fn decode_message(
     message: &ProtobufMessageInfo,
     types: &Types<'_>,
 ) -> Result<Value, String> {
+    decode_message_at(data, message, types, 0)
+}
+
+/// A message type that contains itself lets the bytes, not the schema, set how
+/// deep the decode goes, so the depth is bounded here.
+fn decode_message_at(
+    data: &[u8],
+    message: &ProtobufMessageInfo,
+    types: &Types<'_>,
+    depth: usize,
+) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let mut reader = WireReader::new(data);
     let mut result: Map<String, Value> = message
         .fields
@@ -27,7 +40,7 @@ pub(super) fn decode_message(
             reader.skip_field(wire_type)?;
             continue;
         };
-        let value = field_value(&mut reader, wire_type, field, types)?;
+        let value = field_value(&mut reader, wire_type, field, types, depth)?;
         if field.rule.as_deref() != Some("repeated") {
             result.insert(field.name.clone(), value);
         } else if let Some(Value::Array(items)) = result.get_mut(&field.name) {
@@ -43,13 +56,14 @@ fn field_value(
     wire_type: u32,
     field: &ProtobufFieldInfo,
     types: &Types<'_>,
+    depth: usize,
 ) -> Result<Value, String> {
     let type_name = field.resolved_type_name.as_deref();
     match field.resolved_kind.as_str() {
         "message" => {
             let data = reader.read_bytes()?;
             match types.message(type_name) {
-                Some(message) => decode_message(data, message, types),
+                Some(message) => decode_message_at(data, message, types, depth + 1),
                 None => Ok(Value::Object(Map::new())),
             }
         }

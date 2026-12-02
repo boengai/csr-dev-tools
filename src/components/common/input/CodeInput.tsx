@@ -164,16 +164,16 @@ export const CodeInput = ({
     if (ariaLabel) contentAttributes['aria-label'] = ariaLabel
     if (ariaLabelledBy) contentAttributes['aria-labelledby'] = ariaLabelledBy
 
-    const exts = [
+    // An earlier theme wins at equal specificity: CodeMirror mounts the
+    // extensions it is given in reverse, so the compact theme has to come
+    // before the base one or the base theme's size and padding draw instead.
+    return [
+      ...(size === 'compact' ? [codeInputCompactTheme] : []),
       codeInputBaseTheme,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of(contentAttributes),
       ...(stableExternalExtensions ?? []),
     ]
-    if (size === 'compact') {
-      exts.push(codeInputCompactTheme)
-    }
-    return exts
   }, [ariaLabel, ariaLabelledBy, id, size, stableExternalExtensions])
 
   return (

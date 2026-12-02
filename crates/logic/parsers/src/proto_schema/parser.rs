@@ -1,8 +1,9 @@
 //! Reads the tokens of a `.proto` file. Most statements it has no use for are
 //! skipped.
 //!
-//! A statement that the tokens end in the middle of can read past
-//! [`Token::Eof`], which panics, as it did before the split.
+//! The tokens always end in [`Token::Eof`], and the parser never moves past it:
+//! a statement that stops partway reads `Eof` over and over, which no rule
+//! accepts, so it ends in an error.
 
 mod message;
 
@@ -15,11 +16,18 @@ use crate::bits::low_u32;
 
 struct Parser {
     tokens: VecDeque<(Token, usize)>,
+    /// How many messages enclose the one being read, which is bounded.
+    depth: usize,
 }
 
-pub(super) fn parse(tokens: Vec<(Token, usize)>) -> Result<ProtobufSchemaInfo, String> {
+pub(super) fn parse(mut tokens: Vec<(Token, usize)>) -> Result<ProtobufSchemaInfo, String> {
+    if tokens.last().map(|(token, _)| token) != Some(&Token::Eof) {
+        let line = tokens.last().map_or(1, |(_, line)| *line);
+        tokens.push((Token::Eof, line));
+    }
     let mut schema = Parser {
         tokens: tokens.into(),
+        depth: 0,
     }
     .schema()?;
     resolve_fields(&mut schema);
@@ -36,16 +44,25 @@ impl Parser {
         self.tokens[0].1
     }
 
+    /// The next token, which stays if it is the last, `Eof`.
     fn advance(&mut self) -> Token {
         let token = self.peek().clone();
-        self.tokens.pop_front();
+        if self.tokens.len() > 1 {
+            self.tokens.pop_front();
+        }
         token
+    }
+
+    fn unexpected_end(&self) -> String {
+        format!("Unexpected end of input at line {}", self.line())
     }
 
     fn expect(&mut self, expected: &Token) -> Result<(), String> {
         if self.peek() == expected {
             self.advance();
             Ok(())
+        } else if *self.peek() == Token::Eof {
+            Err(self.unexpected_end())
         } else {
             Err(format!(
                 "Expected {expected:?}, found {:?} at line {}",
@@ -58,6 +75,7 @@ impl Parser {
     fn expect_ident(&mut self) -> Result<String, String> {
         match self.advance() {
             Token::Ident(name) => Ok(name),
+            Token::Eof => Err(self.unexpected_end()),
             other => Err(format!(
                 "Expected identifier, found {other:?} at line {}",
                 self.line()
@@ -69,6 +87,7 @@ impl Parser {
     fn expect_u32(&mut self) -> Result<u32, String> {
         match self.advance() {
             Token::IntLit(number) => Ok(low_u32(number.cast_unsigned())),
+            Token::Eof => Err(self.unexpected_end()),
             other => Err(format!(
                 "Expected integer, found {other:?} at line {}",
                 self.line()

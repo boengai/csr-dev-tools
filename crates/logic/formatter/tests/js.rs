@@ -84,13 +84,29 @@ fn format_copies_comments_unread() {
     assert_eq!(beautify("a / b * c /"), "a / b * c /");
 }
 
-// A line comment's newline becomes a space, so the next line is commented out.
+// A line comment ends at the line break, and what follows starts a new line, so
+// it is not commented out (#322).
 #[test]
-fn format_joins_the_line_after_a_line_comment_onto_it() {
-    assert_eq!(beautify("a // c\nb"), "a // c b");
-    // No space is added after a comment that already ends in a blank.
-    assert_eq!(beautify("//c \nb"), "//c b");
-    assert_eq!(beautify("//c\t\nb"), "//c\tb");
+fn format_ends_a_line_comment_at_the_line_break() {
+    assert_eq!(beautify("a // c\nb"), "a // c\nb");
+    assert_eq!(beautify("//c \nb"), "//c \nb");
+    assert_eq!(beautify("//c\t\nb"), "//c\t\nb");
+    assert_eq!(beautify("x=1// c\ny=2"), "x=1// c\ny=2");
+    assert_eq!(beautify("x=1// c\r\ny=2"), "x=1// c\ny=2");
+    assert_eq!(
+        beautify("function f(){// c\nreturn 1}"),
+        "function f() {\n  // c\n  return 1\n}"
+    );
+    assert_eq!(beautify("a=1 // last"), "a=1 // last");
+}
+
+#[test]
+fn format_keeps_a_template_literal_with_a_nested_template_whole() {
+    let input = "x=`a ${ `}` + \"`\" }  b`;y=2";
+    assert_eq!(beautify(input), input.replace(";y", ";\ny"));
+    // A brace in a comment in a hole does not end the hole.
+    let input = "u = `${ /* } */ `a  b` }`;";
+    assert_eq!(beautify(input), input);
 }
 
 #[test]
@@ -106,7 +122,11 @@ fn minify_strips_both_kinds_of_comment() {
         "var a = 1; var b = 2;"
     );
     assert_eq!(minify("/* block */var a = 1;"), "var a = 1;");
-    assert_eq!(minify("a/*/ x */b/**/c"), "abc");
+    // A comment still separates the tokens around it.
+    assert_eq!(minify("a/*/ x */b/**/c"), "a b c");
+    assert_eq!(minify("return/**/x"), "return x");
+    assert_eq!(minify("a // c\nb"), "a b");
+    assert_eq!(minify("a // c\u{2029}b"), "a b");
     assert_eq!(minify("a //"), "a");
     assert_eq!(minify("a /* never closed"), "a");
     assert_eq!(minify("a/*x*"), "a");
@@ -114,11 +134,12 @@ fn minify_strips_both_kinds_of_comment() {
 }
 
 #[test]
-fn minify_turns_newlines_into_spaces_and_collapses_spaces() {
+fn minify_turns_each_run_of_whitespace_into_one_space() {
     assert_eq!(minify("var a = 1;\nvar b = 2;"), "var a = 1; var b = 2;");
     assert_eq!(minify("  a\r\n\r\n  b  "), "a b");
-    // A tab is kept.
-    assert_eq!(minify("a\t\tb"), "a\t\tb");
+    assert_eq!(minify("a\t\tb"), "a b");
+    // Every line break is one, `return\nx` too, and so are U+2028 and U+2029.
+    assert_eq!(minify("return\u{2028}x"), minify("return\nx"));
 }
 
 #[test]
@@ -137,13 +158,28 @@ fn minify_keeps_comment_marks_inside_quotes() {
     assert_eq!(minify("'a'//b"), "'a'");
 }
 
-// Spaces are collapsed after the strings are copied, so theirs are too, and a
-// template literal is not read as a string at all.
+// A string or template literal is copied as it is.
 #[test]
-fn minify_changes_what_a_string_or_template_holds() {
-    assert_eq!(minify("'a   b'"), "'a b'");
-    assert_eq!(minify("`//x`\ny"), "` y");
-    assert_eq!(minify("`a/*b*/`"), "`a`");
+fn minify_keeps_what_a_string_or_template_holds() {
+    assert_eq!(minify("'a   b'"), "'a   b'");
+    assert_eq!(minify("x = \"a    b\""), "x = \"a    b\"");
+    assert_eq!(minify("`//x`\ny"), "`//x` y");
+    assert_eq!(minify("`a/*b*/`"), "`a/*b*/`");
+    assert_eq!(minify("u = `http://host`; v()"), "u = `http://host`; v()");
+    assert_eq!(
+        minify("u = `a\n  b  ${x  +  1}`;  v()"),
+        "u = `a\n  b  ${x  +  1}`; v()"
+    );
+    assert_eq!(
+        minify("u = `a ${ `}` /* x */ } b`; // gone\nv()"),
+        "u = `a ${ `}` /* x */ } b`; v()"
+    );
+    assert_eq!(minify("x = `abc  d"), "x = `abc  d");
+    // A brace in a comment in a hole does not end the hole.
+    let source = "u = `${ /* } */ `a  b` }`; v()";
+    assert_eq!(minify(source), source);
+    let source = "u = `${ a // }\n `c  d` }`; v()";
+    assert_eq!(minify(source), source);
 }
 
 #[test]
