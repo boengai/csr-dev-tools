@@ -73,3 +73,45 @@ fn minus_zero_is_zero_that_keeps_its_sign() {
     let got = parse_float("0").unwrap();
     assert!(got == 0.0 && got.is_sign_positive());
 }
+
+/// A mantissa and an exponent that offset each other are the number they make,
+/// however long: each is read for its own length, not by a count of digits.
+/// What `parseFloat` returned for each in Node 24.5.0.
+#[test]
+fn a_long_mantissa_and_a_long_exponent_offset_each_other() {
+    let zeros = |count: usize| "0".repeat(count);
+    let cases = [
+        (format!("1{}e-700000", zeros(700_000)), 1.0),
+        (format!("0.{}1e700001", zeros(700_000)), 1.0),
+        (format!("1{}e-400", zeros(400)), 1.0),
+        (format!("1{}e-310", zeros(310)), 1.0),
+        (format!("123456789{}e-509", zeros(500)), 0.123_456_789),
+        (format!("1{}e-899", "7".repeat(900)), 17.777_777_777_777_78),
+        (format!("{}e-900", "9".repeat(900)), 1.0),
+        (format!("0.{}e1", "9".repeat(900)), 10.0),
+        ("0.000001e5".to_owned(), 0.1),
+        ("1e400".to_owned(), f64::INFINITY),
+        ("1e99999999999999999999".to_owned(), f64::INFINITY),
+        ("1e-99999999999999999999".to_owned(), 0.0),
+        ("0e99999999999".to_owned(), 0.0),
+        (".0000e5".to_owned(), 0.0),
+        ("2.4703282292062327e-324".to_owned(), 0.0),
+        ("2.4703282292062328e-324".to_owned(), 5e-324),
+    ];
+    for (text, want) in cases {
+        assert_eq!(parse_float(&text), Some(want), "{:.20}", text);
+    }
+}
+
+/// How many digits of a mantissa decide the number: 800 are kept, and what
+/// follows only has to show that something does.
+#[test]
+fn digits_past_the_kept_ones_only_show_that_there_are_more() {
+    // Exactly halfway between two doubles, 2^53 + 1, with a digit far beyond:
+    // the digit makes it larger, so it rounds up.
+    let halfway = "9007199254740993";
+    let above = format!("{halfway}{}1e-901", "0".repeat(900));
+    assert_eq!(parse_float(&above), Some(9_007_199_254_740_994.0));
+    let exact = format!("{halfway}{}e-900", "0".repeat(900));
+    assert_eq!(parse_float(&exact), Some(9_007_199_254_740_992.0));
+}
