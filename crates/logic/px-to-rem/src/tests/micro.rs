@@ -43,6 +43,12 @@ fn a_number_that_is_no_half_at_the_sixth_place_is_left_to_rounding() {
 }
 
 #[test]
+fn a_zero_has_no_sign_as_tofixed_writes_it() {
+    assert!(round_to_micro(-0.0).is_sign_positive());
+    assert!(round_to_micro(0.0).is_sign_positive());
+}
+
+#[test]
 fn a_tiny_negative_number_is_negative_zero() {
     let rounded = round_to_micro(-0.000_000_4);
     assert!(rounded == 0.0 && rounded.is_sign_negative());

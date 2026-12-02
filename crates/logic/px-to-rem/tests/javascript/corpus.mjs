@@ -37,7 +37,9 @@ const BASES = ['16', '10', '20', '1', '2', '4', '0.5', '3', '7', '8', '12', '64'
 const conversions = []
 const convert = (value, base) => {
   const [v, b] = [Number(value), Number(base)]
-  conversions.push({ value, base, rem: show(pxToRem(v, b)), px: show(remToPx(v, b)) })
+  const [rem, px] = [pxToRem(v, b), remToPx(v, b)]
+  // `show` writes -0 as 0, so the sign is kept apart.
+  conversions.push({ value, base, rem: show(rem), px: show(px), remNegative: Object.is(rem, -0), pxNegative: Object.is(px, -0) })
 }
 for (const value of VALUES) for (const base of BASES) convert(value, base)
 for (const value of HALVES) for (const base of ['1', '2', '0.5']) convert(value, base)

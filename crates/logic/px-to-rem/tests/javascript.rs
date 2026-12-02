@@ -14,6 +14,10 @@ struct Conversion {
     base: String,
     rem: String,
     px: String,
+    #[serde(rename = "remNegative")]
+    rem_negative: bool,
+    #[serde(rename = "pxNegative")]
+    px_negative: bool,
 }
 
 #[derive(Deserialize)]
@@ -51,15 +55,19 @@ fn every_conversion_is_rounded_and_written_as_javascript_does() {
     for answer in corpus.conversions {
         let (value, base) = (to_number(&answer.value), to_number(&answer.base));
         let which = (&answer.value, &answer.base);
+        let (rem, px) = (px_to_rem(value, base), rem_to_px(value, base));
+        assert_eq!(to_js_string(rem), answer.rem, "px to rem {which:?}");
+        assert_eq!(to_js_string(px), answer.px, "rem to px {which:?}");
+        // The text drops the sign of a zero, so the sign is held apart.
         assert_eq!(
-            to_js_string(px_to_rem(value, base)),
-            answer.rem,
-            "px to rem {which:?}"
+            rem == 0.0 && rem.is_sign_negative(),
+            answer.rem_negative,
+            "{which:?}"
         );
         assert_eq!(
-            to_js_string(rem_to_px(value, base)),
-            answer.px,
-            "rem to px {which:?}"
+            px == 0.0 && px.is_sign_negative(),
+            answer.px_negative,
+            "{which:?}"
         );
     }
 }

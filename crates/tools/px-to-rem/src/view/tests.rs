@@ -45,33 +45,38 @@ fn render(form: Form) -> Page {
 
 impl Page {
     fn has_text(&self, text: &str) -> bool {
-        self.texts.iter().any(|shown| shown == text)
+        self.texts.contains(&text.to_owned())
     }
 
     /// What the page sets `name` to, sorted: a render sets attributes from the
     /// bottom of the tree up, so their order says nothing of where they sit.
     fn texts_of(&self, name: &str) -> Vec<&str> {
-        let mut values: Vec<&str> = self
-            .set
-            .iter()
-            .filter(|(_, attribute, _)| *attribute == name)
-            .map(|(_, _, value)| value.as_str())
-            .collect();
+        let mut values = Vec::new();
+        for (_, attribute, value) in &self.set {
+            if *attribute == name {
+                values.push(value.as_str());
+            }
+        }
         values.sort_unstable();
         values
     }
 
-    /// What the box called `name` shows: its `value`, set on the element whose
-    /// `name` it is.
+    /// What `name` is set to on the element `element`.
+    fn attribute(&self, element: usize, name: &str) -> Option<&str> {
+        let (_, _, value) = self
+            .set
+            .iter()
+            .find(|(id, attribute, _)| *id == element && *attribute == name)?;
+        Some(value)
+    }
+
+    /// What the box called `name` shows: its `value`.
     fn box_shown(&self, name: &str) -> Option<&str> {
         let (element, _, _) = self
             .set
             .iter()
             .find(|(_, attribute, value)| *attribute == "name" && value == name)?;
-        self.set
-            .iter()
-            .find(|(id, attribute, _)| id == element && *attribute == "value")
-            .map(|(_, _, value)| value.as_str())
+        self.attribute(*element, "value")
     }
 }
 

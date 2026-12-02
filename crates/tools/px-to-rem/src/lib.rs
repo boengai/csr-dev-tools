@@ -6,24 +6,18 @@
 //! The Tool's state lives in its body, which the frame shows only while the
 //! Tool is open: a closed dialog and a left page drop the body.
 
-use std::time::Duration;
-
 use dioxus::prelude::*;
-use logic_px_to_rem::Input;
-use platform::timers::Timeout;
 use registry::ToolKey;
 use ui::entry::{Custom, ToolEntry, ToolView};
 use ui::frame::tool_frame::{DialogSize, ToolFrameProps};
 
 mod form;
+mod pause;
 mod view;
 
 use form::Form;
+use pause::use_pause;
 use view::Screen;
-
-/// How long after the last keystroke a changed box is solved, as `main`'s
-/// Tool computation pipeline waits.
-const PAUSE: Duration = Duration::from_millis(300);
 
 pub static ENTRY: ToolEntry<Custom> = ui::tool_entry!(
     PxToRem,
@@ -48,14 +42,7 @@ fn PxToRemEntry((): ()) -> ToolView<Custom> {
 #[component]
 fn Converter() -> Element {
     let mut form = use_signal(Form::default);
-    // The solve the pause is waiting to run. Replacing or clearing it cancels
-    // it, and it goes with the Tool.
-    let mut pending = use_signal(|| None::<Timeout>);
-    let mut later = move |job: Option<Input>| {
-        pending.set(
-            job.and_then(|input| Timeout::start(PAUSE, move || form.write().solved(&input)).ok()),
-        );
-    };
+    let mut later = use_pause(form);
     rsx! {
         Screen {
             form: form(),

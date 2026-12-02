@@ -8,6 +8,11 @@
 /// finite, or is 1e21 or more, comes back as it is, as `toFixed` gives its own
 /// text: the text Rust writes for each reads back as the same number.
 pub fn round_to_micro(value: f64) -> f64 {
+    // `toFixed` writes no sign for a zero, so `-0` comes back as `0`; a tiny
+    // number below zero keeps its sign.
+    if value == 0.0 {
+        return 0.0;
+    }
     let size = value.abs();
     // A float is a whole number of 128ths when it has at most 7 binary
     // places, and an odd one of them has 7 decimal places, the last a 5: a
