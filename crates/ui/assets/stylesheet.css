@@ -1346,6 +1346,10 @@
     transition: opacity .2s ease-out,scale .45s var(--ease-select-open),translate .45s var(--ease-select-open);
   }
 
+  :is(.\*\:w-1\/2 > *) {
+    width: 50%;
+  }
+
   :is(.\*\:min-w-0 > *) {
     min-width: 0;
   }
