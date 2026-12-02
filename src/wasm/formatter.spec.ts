@@ -17,6 +17,11 @@ describe('formatter wasm bridge', () => {
     it('should return empty string for empty input', async () => {
       expect(await formatCss('')).toBe('')
     })
+
+    it('should not put a space in pseudo-selectors', async () => {
+      expect(await formatCss('a:hover{b:c}')).toBe('a:hover {\n  b: c\n}\n')
+      expect(await formatCss('a::before{b:c}')).toBe('a::before {\n  b: c\n}\n')
+    })
   })
 
   describe('minifyCss', () => {
@@ -42,6 +47,10 @@ describe('formatter wasm bridge', () => {
     it('should preserve quoted URLs with special characters', async () => {
       const result = await minifyCss('.bar { background: url("data:image/svg+xml;base64,abc"); }')
       expect(result).toContain('"data:image/svg+xml;base64,abc"')
+    })
+
+    it('should not edit a string that holds ;}', async () => {
+      expect(await minifyCss('a{content:";}"}')).toBe('a{content:";}"}')
     })
   })
 
@@ -112,6 +121,20 @@ describe('formatter wasm bridge', () => {
       const result = await minifyHtml('<div class="foo bar"  data-x="hello">\n  <p>hi</p>\n</div>')
       expect(result).toBe('<div class="foo bar" data-x="hello"><p>hi</p></div>')
     })
+
+    // #322: these inputs made the old export throw `RuntimeError: unreachable`.
+    it('should return tag soup that used to trap unchanged', async () => {
+      expect(await minifyHtml('<script></pre><pre></script>')).toBe('<script></pre><pre></script>')
+      expect(await minifyHtml('</pre><pre>')).toBe('</pre><pre>')
+    })
+
+    it('should keep <pre> whitespace after characters that change length when lowercased', async () => {
+      expect(await minifyHtml('İ<pre>  a  </pre>')).toBe('İ<pre>  a  </pre>')
+    })
+
+    it('should keep a kept block nested in another whole', async () => {
+      expect(await minifyHtml('<code><pre> a </pre></code>')).toBe('<code><pre> a </pre></code>')
+    })
   })
 
   describe('formatJs', () => {
@@ -122,6 +145,10 @@ describe('formatter wasm bridge', () => {
 
     it('should return empty string for empty input', async () => {
       expect(await formatJs('')).toBe('')
+    })
+
+    it('should keep a line comment from swallowing the next line', async () => {
+      expect(await formatJs('x=1// c\ny=2')).toBe('x=1// c\ny=2')
     })
   })
 
@@ -154,6 +181,14 @@ describe('formatter wasm bridge', () => {
       const result = await minifyJs('var a = 1;\nvar b = 2;')
       expect(result).toContain('var a = 1; var b = 2;')
     })
+
+    it('should keep spaces inside string literals', async () => {
+      expect(await minifyJs('x = "a    b"')).toBe('x = "a    b"')
+    })
+
+    it('should read a template literal as a string', async () => {
+      expect(await minifyJs('u = `http://host`; v()')).toBe('u = `http://host`; v()')
+    })
   })
 
   describe('formatSql', () => {
@@ -171,6 +206,14 @@ describe('formatter wasm bridge', () => {
 
     it('should return empty string for empty input', async () => {
       expect(await formatSql('')).toBe('')
+    })
+
+    it('should keep a line comment from swallowing the next line', async () => {
+      expect(await formatSql('a = 1 -- note\nwhere_x = 2')).toBe('a = 1 -- note\n  where_x = 2')
+    })
+
+    it('should keep an unterminated block comment in one piece', async () => {
+      expect(await formatSql('select /*abc')).toBe('SELECT\n  /*abc')
     })
   })
 })

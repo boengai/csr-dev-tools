@@ -202,57 +202,136 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
 
 const WHITESPACE_SENSITIVE_TAGS: &[&str] = &["pre", "script", "style", "code"];
 
+/// Whether `needle` (ASCII, lowercase) sits at `pos` in `hay`, ignoring ASCII case.
+fn matches_at(hay: &[u8], pos: usize, needle: &str) -> bool {
+    hay.len() >= pos + needle.len()
+        && hay[pos..pos + needle.len()].eq_ignore_ascii_case(needle.as_bytes())
+}
+
+/// First position at or after `from` where `needle` matches, ignoring ASCII case.
+/// Only ASCII is folded, so byte offsets in the result are valid offsets into the
+/// original text (no copy with different lengths is ever searched).
+fn find_ignore_ascii_case(hay: &[u8], from: usize, needle: &str) -> Option<usize> {
+    let last = hay.len().checked_sub(needle.len())?;
+    (from..=last).find(|&i| matches_at(hay, i, needle))
+}
+
+/// A char that is not in `input`, to build placeholders that input text can't collide with.
+fn pick_sentinel(input: &str) -> Option<char> {
+    ('\u{0}'..='\u{8}')
+        .chain('\u{E000}'..='\u{F8FF}')
+        .find(|c| !input.contains(*c))
+}
+
+/// One left-to-right pass: drop comments and swap each whitespace-sensitive block
+/// (`pre`, `script`, `style`, `code`, tag names matched whole, any ASCII case) for a
+/// placeholder. The outermost block wins, so a block nested in another stays inside it
+/// and nothing has to be put back in a particular order.
+fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut blocks: Vec<&str> = Vec::new();
+    // Once a search for a `>` or a closing tag fails, it fails for every later start too.
+    let mut no_gt_left = false;
+    let mut no_close_left = [false; WHITESPACE_SENSITIVE_TAGS.len()];
+    let mut copied = 0;
+    let mut i = 0;
+
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+
+        if matches_at(bytes, i, "<!--") {
+            if let Some(end) = find_ignore_ascii_case(bytes, i + 2, "-->") {
+                out.push_str(&input[copied..i]);
+                copied = end + 3;
+                i = copied;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+
+        let mut taken = false;
+        for (k, &tag) in WHITESPACE_SENSITIVE_TAGS.iter().enumerate() {
+            let name_end = i + 1 + tag.len();
+            if !matches_at(bytes, i + 1, tag)
+                || !matches!(
+                    bytes.get(name_end),
+                    Some(b'>' | b'/' | b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
+                )
+                || no_gt_left
+                || no_close_left[k]
+            {
+                continue;
+            }
+            let Some(gt) = bytes[name_end..].iter().position(|&b| b == b'>') else {
+                no_gt_left = true;
+                continue;
+            };
+            let close_tag = format!("</{}>", tag);
+            let Some(close) = find_ignore_ascii_case(bytes, name_end + gt + 1, &close_tag) else {
+                no_close_left[k] = true;
+                continue;
+            };
+            let block_end = close + close_tag.len();
+            out.push_str(&input[copied..i]);
+            out.push(sentinel);
+            out.push_str(&blocks.len().to_string());
+            out.push(sentinel);
+            blocks.push(&input[i..block_end]);
+            copied = block_end;
+            i = block_end;
+            taken = true;
+            break;
+        }
+        if !taken {
+            i += 1;
+        }
+    }
+
+    out.push_str(&input[copied..]);
+    (out, blocks)
+}
+
+/// Put the blocks back where their placeholders are.
+fn restore_blocks(text: &str, sentinel: char, blocks: &[&str]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(open) = rest.find(sentinel) {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + sentinel.len_utf8()..];
+        let block = after
+            .find(sentinel)
+            .and_then(|close| Some((close, blocks.get(after[..close].parse::<usize>().ok()?)?)));
+        match block {
+            Some((close, block)) => {
+                out.push_str(block);
+                rest = &after[close + sentinel.len_utf8()..];
+            }
+            None => {
+                out.push(sentinel);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 pub fn minify(input: &str) -> String {
     if input.trim().is_empty() {
         return String::new();
     }
 
-    let mut result = input.to_string();
-
-    // Step 1: Preserve whitespace-sensitive blocks with placeholders
-    let mut preserved: Vec<String> = Vec::new();
-
-    for &tag in WHITESPACE_SENSITIVE_TAGS {
-        loop {
-            let open_tag = format!("<{}", tag);
-            let close_tag = format!("</{}>", tag);
-
-            let open_pos = result.to_lowercase().find(&open_tag);
-            if open_pos.is_none() {
-                break;
-            }
-            let open_pos = open_pos.unwrap();
-
-            // Find the end of the opening tag
-            let tag_end = result[open_pos..].find('>');
-            if tag_end.is_none() {
-                break;
-            }
-
-            let close_pos = result.to_lowercase().find(&close_tag);
-            if close_pos.is_none() {
-                break;
-            }
-            let close_pos = close_pos.unwrap();
-
-            let block_end = close_pos + close_tag.len();
-            let block = result[open_pos..block_end].to_string();
-            let placeholder = format!("\x00PRESERVE_{}\x00", preserved.len());
-            preserved.push(block);
-            result = format!("{}{}{}", &result[..open_pos], placeholder, &result[block_end..]);
-        }
-    }
-
-    // Step 2: Remove HTML comments
-    loop {
-        if let Some(start) = result.find("<!--") {
-            if let Some(end) = result[start..].find("-->") {
-                result = format!("{}{}", &result[..start], &result[start + end + 3..]);
-                continue;
-            }
-        }
-        break;
-    }
+    // Steps 1 and 2: keep whitespace-sensitive blocks aside, remove HTML comments.
+    // With no free placeholder char (every candidate is in the input) leave the input as is.
+    let Some(sentinel) = pick_sentinel(input) else {
+        return input.to_string();
+    };
+    let (mut result, preserved) = extract_blocks(input, sentinel);
 
     // Step 3: Collapse all whitespace runs to a single space
     let mut collapsed = String::with_capacity(result.len());
@@ -349,12 +428,7 @@ pub fn minify(input: &str) -> String {
     result = tag_cleaned;
 
     // Step 6: Restore preserved blocks
-    for (idx, block) in preserved.iter().enumerate() {
-        let placeholder = format!("\x00PRESERVE_{}\x00", idx);
-        result = result.replace(&placeholder, block);
-    }
-
-    result
+    restore_blocks(&result, sentinel, &preserved)
 }
 
 fn is_placeholder_at(_chars: &[char], _pos: usize) -> bool {
@@ -462,5 +536,147 @@ mod tests {
             result,
             "<div class=\"foo bar\" data-x=\"hello\"><p>hi</p></div>"
         );
+    }
+
+    // --- #322: traps, leaked placeholders and offset drift in `minify` ---
+
+    #[test]
+    fn minify_script_holding_other_tags_is_kept_whole() {
+        // On main this sliced `result[open..end]` with open > end and trapped.
+        let input = "<script></pre><pre></script>";
+        assert_eq!(minify(input), input);
+    }
+
+    #[test]
+    fn minify_close_tag_before_open_tag_does_not_trap() {
+        let input = "</pre><pre>";
+        assert_eq!(minify(input), input);
+    }
+
+    #[test]
+    fn minify_pre_after_case_mapping_char_is_kept() {
+        // `İ` and the Kelvin sign change length when lowercased, which moved
+        // the offsets of the tags found in the lowercased copy.
+        assert_eq!(minify("İ<pre>  a  </pre>"), "İ<pre>  a  </pre>");
+        assert_eq!(
+            minify("\u{212A}<pre>  a  </pre>"),
+            "\u{212A}<pre>  a  </pre>"
+        );
+        assert_eq!(
+            minify("İİ <div>  x  </div> <code>  a  </code>"),
+            "İİ <div> x </div> <code>  a  </code>"
+        );
+    }
+
+    #[test]
+    fn minify_nested_kept_block_stays_whole() {
+        let input = "<code><pre> a </pre></code>";
+        assert_eq!(minify(input), input);
+        let input = "<div>  <pre>  <code>  x  </code>  </pre>  </div>";
+        assert_eq!(
+            minify(input),
+            "<div> <pre>  <code>  x  </code>  </pre> </div>"
+        );
+        let input = "<script> <style> a </style> </script>";
+        assert_eq!(minify(input), input);
+    }
+
+    #[test]
+    fn minify_literal_placeholder_text_in_input_is_untouched() {
+        let input = "a  b \0PRESERVE_0\0 <pre> x </pre>";
+        assert_eq!(minify(input), "a b \0PRESERVE_0\0 <pre> x </pre>");
+        let input = "\0PRESERVE_0\0<pre> a </pre>";
+        assert_eq!(minify(input), input);
+    }
+
+    #[test]
+    fn minify_does_not_treat_longer_tag_names_as_kept_blocks() {
+        assert_eq!(
+            minify("<prefix>  a  </prefix><pre>  b  </pre>"),
+            "<prefix> a </prefix><pre>  b  </pre>"
+        );
+        assert_eq!(minify("<codex>  a  </codex>"), "<codex> a </codex>");
+    }
+
+    #[test]
+    fn minify_kept_block_tags_match_in_any_ascii_case() {
+        assert_eq!(
+            minify("<div>  <PRE>  a  </Pre>  </div>"),
+            "<div> <PRE>  a  </Pre> </div>"
+        );
+    }
+
+    #[test]
+    fn minify_open_tag_without_close_is_plain_text() {
+        assert_eq!(minify("<div>  <pre>  a  </div>"), "<div><pre> a </div>");
+        assert_eq!(minify("<pre"), "<pre");
+    }
+
+    #[test]
+    fn minify_comment_holding_a_kept_tag_is_removed() {
+        assert_eq!(
+            minify("<p>a</p><!-- <pre> --><p>b</p>  <pre> x </pre>"),
+            "<p>a</p><p>b</p> <pre> x </pre>"
+        );
+    }
+
+    #[test]
+    fn minify_tag_soup_never_traps_or_leaks_a_placeholder() {
+        let pieces = [
+            "<pre>",
+            "</pre>",
+            "<script>",
+            "</script>",
+            "<style>",
+            "</style>",
+            "<code>",
+            "</code>",
+            "<!--",
+            "-->",
+            " ",
+            "a",
+            "İ",
+            "<",
+        ];
+        let mut seen = 0usize;
+        let mut stack: Vec<usize> = vec![];
+        // Every sequence of up to 5 pieces.
+        fn walk(pieces: &[&str], stack: &mut Vec<usize>, seen: &mut usize) {
+            let input: String = stack.iter().map(|&i| pieces[i]).collect();
+            let out = minify(&input);
+            assert!(
+                !out.contains('\0'),
+                "leaked placeholder for {input:?}: {out:?}"
+            );
+            // Without comments in the input, no text is ever dropped.
+            if !input.contains("<!--") {
+                assert_eq!(
+                    input.matches('a').count(),
+                    out.matches('a').count(),
+                    "lost text for {input:?}: {out:?}"
+                );
+            }
+            *seen += 1;
+            if stack.len() == 5 {
+                return;
+            }
+            for i in 0..pieces.len() {
+                stack.push(i);
+                walk(pieces, stack, seen);
+                stack.pop();
+            }
+        }
+        walk(&pieces, &mut stack, &mut seen);
+        assert!(seen > 500_000);
+    }
+
+    #[test]
+    fn minify_many_unclosed_tags_finishes_quickly() {
+        let input = "<pre ".repeat(20_000);
+        let start = std::time::Instant::now();
+        let _ = minify(&input);
+        let input = "<pre>".repeat(20_000);
+        let _ = minify(&input);
+        assert!(start.elapsed().as_secs() < 5);
     }
 }
