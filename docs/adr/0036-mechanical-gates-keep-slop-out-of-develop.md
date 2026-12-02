@@ -747,13 +747,17 @@ crate and on `persist`" for that one kind.
   borrow the title, and a merge of `main` under another kind is no sync.
   A git error runs the mutants. Every other kind keeps the gate unchanged.
 - **Where the debt goes.** The sync's author files one issue per logic crate
-  with surviving or untested mutants, `mutants debt: logic-<crate> from
+  (or for `persist`) with surviving or untested mutants, `mutants debt: logic-<crate> from
   sync #<PR>`, and links it from the port issues of the Tools that use the
   crate. Each port PR clears it before merging, by killing each mutant or
   marking it `#[mutants::skip]` with a reason. The exemption moves the
   mutants to the ports; it does not drop them.
 - **What is lost.** Between the sync and those ports, the synced lines have
-  no mutation proof, and nothing but the issues tracks them.
+  no mutation proof, and nothing but the issues tracks them. The exemption
+  covers the whole PR, including a topic commit added to the sync branch
+  and a title edited after the run (an edit does not rerun `dioxus`), since
+  a sync's own commits are the ports and conflict resolutions the gate
+  would judge. The maintainer merges every `sync` and reads it.
 - **Proof.** `tests/pr_source.rs` holds the decision's cases (a sync that
   merges main skips; the title alone, and a merge under another kind, do
   not), and `tests/sync_ancestry.rs` already holds the ancestry's.
