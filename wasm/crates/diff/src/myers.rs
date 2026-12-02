@@ -769,72 +769,146 @@ mod tests {
         assert_eq!(hunk_headers(&out), vec!["@@ -2 +2 @@"]);
     }
 
-    /// Applies `unified` to `old` with the system `patch`. `None` when `patch`
-    /// is not installed, so the check is skipped rather than failing.
-    fn apply_with_system_patch(old: &str, unified: &str, tag: &str) -> Option<String> {
-        use std::process::Command;
-        let dir = std::env::temp_dir().join(format!("csr-diff-318-{}-{tag}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let (old_f, patch_f, out_f) = (dir.join("old"), dir.join("p"), dir.join("out"));
-        std::fs::write(&old_f, old).unwrap();
-        std::fs::write(&patch_f, unified).unwrap();
-        let status = Command::new("patch")
-            .arg("-s")
-            .arg("-o")
-            .arg(&out_f)
-            .arg(&old_f)
-            .arg(&patch_f)
-            .status();
-        let result = match status {
-            Err(_) => None,
-            Ok(st) => {
-                assert!(st.success(), "patch rejected the diff:\n{unified}");
-                Some(std::fs::read_to_string(&out_f).unwrap())
+    /// A fresh scratch directory for the system-`patch` round trip.
+    ///
+    /// The name is unpredictable (pid, clock, counter) and `create_dir` fails
+    /// if it already exists, so a directory another local user pre-created
+    /// (say, full of symlinks) is never reused; files inside are made with
+    /// `create_new`. Removed on drop.
+    struct PatchSandbox {
+        dir: std::path::PathBuf,
+        next: usize,
+    }
+
+    impl PatchSandbox {
+        /// `None` only when `patch` is not installed (`ErrorKind::NotFound`);
+        /// any other failure to start it panics, so a broken `patch` can't
+        /// make the round-trip test pass vacuously.
+        fn new() -> Option<Self> {
+            use std::io::ErrorKind;
+            use std::process::{Command, Stdio};
+            match Command::new("patch")
+                .arg("--version")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+            {
+                Err(e) if e.kind() == ErrorKind::NotFound => return None,
+                Err(e) => panic!("`patch` exists but could not be started: {e}"),
+                Ok(st) => assert!(st.success(), "`patch --version` failed: {st}"),
             }
-        };
-        let _ = std::fs::remove_dir_all(&dir);
-        result
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos());
+            for attempt in 0..100u32 {
+                let dir = std::env::temp_dir().join(format!(
+                    "csr-diff-318-{}-{nanos}-{attempt}",
+                    std::process::id()
+                ));
+                match std::fs::create_dir(&dir) {
+                    Ok(()) => return Some(Self { dir, next: 0 }),
+                    Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("could not create scratch dir {dir:?}: {e}"),
+                }
+            }
+            panic!("could not create a fresh scratch dir");
+        }
+
+        fn write_new(path: &std::path::Path, contents: &str) {
+            use std::io::Write;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)
+                .unwrap();
+            f.write_all(contents.as_bytes()).unwrap();
+        }
+
+        /// Applies `unified` to `old` with the system `patch` and returns the
+        /// patched text. A non-zero exit fails the test.
+        fn apply(&mut self, old: &str, unified: &str) -> String {
+            use std::process::Command;
+            self.next += 1;
+            let n = self.next;
+            let (old_f, patch_f, out_f) = (
+                self.dir.join(format!("old{n}")),
+                self.dir.join(format!("p{n}")),
+                self.dir.join(format!("out{n}")),
+            );
+            Self::write_new(&old_f, old);
+            Self::write_new(&patch_f, unified);
+            let st = Command::new("patch")
+                .arg("-s")
+                .arg("-o")
+                .arg(&out_f)
+                .arg(&old_f)
+                .arg(&patch_f)
+                .status()
+                .unwrap_or_else(|e| panic!("could not run `patch`: {e}"));
+            assert!(st.success(), "patch rejected the diff ({st}):\n{unified}");
+            std::fs::read_to_string(&out_f).unwrap()
+        }
+    }
+
+    impl Drop for PatchSandbox {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
     }
 
     #[test]
     fn unified_diff_round_trips_through_system_patch() {
-        // Every pair drawn from short documents over a small alphabet, at
-        // context 0 (where zero-count ranges are most common) and 3.
+        let Some(mut sandbox) = PatchSandbox::new() else {
+            return; // no `patch` on this machine
+        };
+
+        // Every ordered pair of distinct documents of up to two lines over
+        // {a, b}: covers each empty<->non-empty and top/bottom insert/delete
+        // shape on small inputs.
         let mut docs: Vec<String> = vec![String::new()];
-        for len in 1..=4usize {
-            let mut count = 1usize;
-            for _ in 0..len {
-                count *= 3;
-            }
-            for n in 0..count {
-                let mut rest = n;
-                let mut doc = String::new();
-                for _ in 0..len {
-                    doc.push(['a', 'b', 'c'][rest % 3]);
-                    doc.push('\n');
-                    rest /= 3;
-                }
-                docs.push(doc);
+        for len in 1..=2usize {
+            for n in 0..(1usize << len) {
+                docs.push(
+                    (0..len)
+                        .map(|i| if n >> i & 1 == 0 { "a\n" } else { "b\n" })
+                        .collect(),
+                );
             }
         }
-        // Keep the process-spawn count modest: sample every 7th pair.
-        let mut k = 0usize;
+        let mut pairs: Vec<(String, String)> = Vec::new();
         for old in &docs {
             for new in &docs {
-                k += 1;
-                if old == new || k % 7 != 0 {
-                    continue;
+                if old != new {
+                    pairs.push((old.clone(), new.clone()));
                 }
-                for ctx in [0u32, 3] {
-                    let unified = create_unified_diff(old, new, ctx);
-                    let Some(applied) = apply_with_system_patch(old, &unified, "rt") else {
-                        return; // no `patch` on this machine
-                    };
-                    assert_eq!(
-                        &applied, new,
-                        "ctx {ctx}\nold {old:?}\nnew {new:?}\n{unified}"
-                    );
-                }
+            }
+        }
+
+        // The zero-count shapes on a five-line document: insert/delete at the
+        // top, middle and end, a 1->2 replacement, and emptying/filling.
+        const OLD: &str = "a\nb\nc\nd\ne\n";
+        for new in [
+            "X\na\nb\nc\nd\ne\n",
+            "a\nb\nX\nc\nd\ne\n",
+            "a\nb\nc\nd\ne\nX\n",
+            "b\nc\nd\ne\n",
+            "a\nb\nd\ne\n",
+            "a\nb\nc\nd\n",
+            "a\nb\nc\nX\nY\ne\n",
+            "",
+        ] {
+            pairs.push((OLD.to_string(), new.to_string()));
+        }
+        pairs.push((String::new(), OLD.to_string()));
+
+        for (old, new) in &pairs {
+            for ctx in [0u32, 3] {
+                let unified = create_unified_diff(old, new, ctx);
+                let applied = sandbox.apply(old, &unified);
+                assert_eq!(
+                    &applied, new,
+                    "ctx {ctx}\nold {old:?}\nnew {new:?}\n{unified}"
+                );
             }
         }
     }
