@@ -15,6 +15,7 @@ pub mod dialog;
 mod element;
 mod error;
 pub mod events;
+pub mod file;
 pub mod file_input;
 pub mod focus;
 #[cfg(target_arch = "wasm32")]
