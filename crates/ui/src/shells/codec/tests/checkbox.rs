@@ -32,7 +32,11 @@ fn box_app() -> Element {
     let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
     use_context_provider(|| ToolPresentation::Page { register_reset });
     rsx! {
-        CodecShell::<ConvertWith> { tool: box_tool().tool(), open: open_test as Open, controls: Controls(&BOX) }
+        CodecShell::<ConvertWith> {
+            tool: box_tool().tool(),
+            open: open_test as Open,
+            controls: Controls(&BOX),
+        }
     }
 }
 
