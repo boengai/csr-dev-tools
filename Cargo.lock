@@ -80,6 +80,7 @@ dependencies = [
  "tool-string-escape-unescape",
  "tool-text-case-converter",
  "tool-text-sort-dedupe",
+ "tool-timezone-converter",
  "tool-unix-timestamp",
  "tool-url-encoder-decoder",
  "tool-url-parser",
@@ -3236,6 +3237,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-timezone-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-unix-timestamp",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-unix-timestamp"
 version = "0.0.0"
 dependencies = [
@@ -5550,6 +5560,18 @@ name = "tool-text-sort-dedupe"
 version = "0.0.0"
 dependencies = [
  "logic-text-sort",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-timezone-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-timezone-converter",
  "platform",
  "registry",
  "serde",

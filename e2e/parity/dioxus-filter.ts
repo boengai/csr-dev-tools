@@ -39,6 +39,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'text-sort-dedupe': { grep: /Text Sort/, testMatch: ['text-tools.spec.ts'] },
+  'timezone-converter': { grep: /Timezone Converter/, testMatch: ['timezone-converter.spec.ts'] },
   'unix-timestamp': { grep: /Unix Timestamp/, testMatch: ['time-tools.spec.ts'] },
   'url-encoder-decoder': { grep: /URL Encoder/, testMatch: ['encoding-tools.spec.ts'] },
   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
