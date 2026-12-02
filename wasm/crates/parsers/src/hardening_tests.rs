@@ -395,8 +395,8 @@ fn a_yaml_flow_collection_may_be_followed_by_document_markers() {
     for source in [
         "[1]\n... x",
         "[1]\n...x",
-        "[1]\n--- x",
         "[1]\nb: 2\n---\n[2]",
+        "[1]\r... x",
     ] {
         assert!(yaml::parser::yaml_to_value(source).is_err(), "{source:?}");
     }
@@ -411,6 +411,11 @@ fn a_later_yaml_document_does_not_block_the_first() {
         "[1]\n---\nb: 2",
         "[1]\n...\nb: 2",
         "[1]\n# c\n---\n{x: [}",
+        "[1]\n--- [2]",
+        "[1]\n--- x",
+        "[1]\r---\r[2]",
+        "[1]\r\n---\r\n[2]",
+        "[1]\r# c\r...\rb: 2",
     ] {
         assert_eq!(
             yaml::parser::yaml_to_value(source).unwrap(),

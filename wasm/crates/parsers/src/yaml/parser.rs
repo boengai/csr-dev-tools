@@ -31,10 +31,10 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         loop {
             parser.skip_whitespace();
             let rest = parser.remaining();
-            if rest.is_empty() || is_document_marker(first_line(rest)) {
+            if rest.is_empty() || ends_document(first_line(rest)) {
                 break;
             }
-            let line_len = rest.find('\n').unwrap_or(rest.len());
+            let line_len = first_line(rest).len();
             let line = &rest[..line_len];
             if line.starts_with('#') {
                 parser.advance(line_len);
@@ -63,8 +63,19 @@ fn is_document_marker(line: &str) -> bool {
     rest.is_empty() || (line[3..].starts_with([' ', '\t']) && rest.starts_with('#'))
 }
 
+/// The first line, ending at LF, CR or CRLF (YAML accepts all three).
 fn first_line(input: &str) -> &str {
-    &input[..input.find('\n').unwrap_or(input.len())]
+    &input[..input.find(['\n', '\r']).unwrap_or(input.len())]
+}
+
+/// Does a line after a root flow collection end its document? A `...` marker
+/// ends it, and a `---` marker starts the next one, whether or not that
+/// document's content shares the line (`--- [2]`).
+fn ends_document(line: &str) -> bool {
+    is_document_marker(line)
+        || line
+            .strip_prefix("---")
+            .is_some_and(|rest| rest.starts_with([' ', '\t']))
 }
 
 /// The text after any leading blank and comment lines and up to `max_markers`
