@@ -17,6 +17,7 @@ tool-hash-generator = { path = "../tools/hash-generator" }
 tool-hmac-generator = { path = "../tools/hmac-generator" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-password-generator = { path = "../tools/password-generator" }
+tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }
 tool-url-encoder-decoder = { path = "../tools/url-encoder-decoder" }
 tool-url-parser = { path = "../tools/url-parser" }

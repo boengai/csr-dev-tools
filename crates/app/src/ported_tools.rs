@@ -63,6 +63,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_password_generator::ENTRY.later() }
         }
     };
+    ("px-to-rem") => {
+        rsx! {
+            LazyTool { entry: tool_px_to_rem::ENTRY.later() }
+        }
+    };
     ("text-case-converter") => {
         rsx! {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
@@ -98,6 +103,7 @@ ported_tools![
     "hmac-generator",
     "json-formatter",
     "password-generator",
+    "px-to-rem",
     "text-case-converter",
     "url-encoder-decoder",
     "url-parser",

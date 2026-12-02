@@ -63,6 +63,7 @@ dependencies = [
  "tool-hmac-generator",
  "tool-json-formatter",
  "tool-password-generator",
+ "tool-px-to-rem",
  "tool-text-case-converter",
  "tool-url-encoder-decoder",
  "tool-url-parser",
@@ -3067,6 +3068,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-px-to-rem"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-qrcode"
 version = "0.0.0"
 dependencies = [
@@ -5224,6 +5234,17 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-px-to-rem"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-px-to-rem",
+ "platform",
+ "registry",
  "ui",
 ]
 
