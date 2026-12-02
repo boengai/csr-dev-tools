@@ -82,6 +82,47 @@ fn a_number_is_written_as_to_string_writes_it() {
     assert_eq!(to_js_string(f64::NEG_INFINITY), "-Infinity");
 }
 
+/// Each of these is halfway between two texts as long as it, both of which read
+/// back as it. Rust's text for it ends on the odd digit, and what Node 24
+/// wrote ends on the even one.
+#[test]
+fn a_tie_between_two_shortest_texts_is_written_with_the_even_last_digit() {
+    let eighths = 8_589_934_592.0;
+    assert_eq!(to_js_string(eighths + 1.0 / 128.0), "8589934592.007812");
+    assert_eq!(to_js_string(-eighths - 1.0 / 128.0), "-8589934592.007812");
+    assert_eq!(to_js_string(eighths + 5.0 / 128.0), "8589934592.039062");
+    assert_eq!(to_js_string(eighths + 9.0 / 128.0), "8589934592.070312");
+    // The text of a small number is in the exponent form, and the tie is in its places too.
+    assert_eq!(to_js_string(5.0 / 8_388_608.0), "5.960464477539062e-7");
+    assert_eq!(to_js_string(2.0_f64.powi(-25)), "2.9802322387695312e-8");
+    // The same number, said as either text.
+    assert_eq!(
+        to_js_string(to_number("8589934592.007813")),
+        "8589934592.007812"
+    );
+}
+
+/// A tie whose even text is the one Rust gives is left as it is.
+#[test]
+fn a_tie_that_rust_already_writes_with_the_even_digit_is_left_alone() {
+    let eighths = 8_589_934_592.0;
+    assert_eq!(to_js_string(eighths + 3.0 / 128.0), "8589934592.023438");
+    assert_eq!(to_js_string(eighths + 7.0 / 128.0), "8589934592.054688");
+}
+
+/// A number nearer one text than the other, an odd digit included, is written
+/// with the nearer one, and so is a power of two, whose lower neighbour is
+/// closer than its upper and which the even text does not read back as.
+#[test]
+fn a_number_that_is_no_tie_keeps_the_nearer_text() {
+    assert_eq!(to_js_string(0.1), "0.1");
+    assert_eq!(to_js_string(0.3), "0.3");
+    assert_eq!(to_js_string(1.7), "1.7");
+    assert_eq!(to_js_string(8_589_934_592.007_814), "8589934592.007814");
+    assert_eq!(to_js_string(2.0_f64.powi(-24)), "5.960464477539063e-8");
+    assert_eq!(to_js_string(-(2.0_f64.powi(-24))), "-5.960464477539063e-8");
+}
+
 #[test]
 fn blank_is_what_trim_leaves_empty() {
     assert!(is_blank(""));
