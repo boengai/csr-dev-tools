@@ -25,16 +25,18 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     if first_char == Some('[') || first_char == Some('{') {
         let mut parser = FlowParser::new(document, 0);
         let value = parse_flow_value(&mut parser)?;
-        // Nothing but whitespace, comments and document markers may follow.
+        // Only whitespace and comments may follow, up to a document marker:
+        // `---` starts the next document and `...` ends this one, so what comes
+        // after either belongs to a later document, which is not returned.
         loop {
             parser.skip_whitespace();
             let rest = parser.remaining();
-            if rest.is_empty() {
+            if rest.is_empty() || is_document_marker(first_line(rest)) {
                 break;
             }
             let line_len = rest.find('\n').unwrap_or(rest.len());
             let line = &rest[..line_len];
-            if line.starts_with('#') || is_document_marker(line) {
+            if line.starts_with('#') {
                 parser.advance(line_len);
             } else {
                 return Err(format!(

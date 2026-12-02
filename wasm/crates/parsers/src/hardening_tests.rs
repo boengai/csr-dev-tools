@@ -389,8 +389,31 @@ fn a_yaml_flow_collection_may_be_followed_by_document_markers() {
         yaml::parser::yaml_to_value("[1, 2]\n...").unwrap(),
         serde_json::json!([1, 2])
     );
-    for source in ["[1]\n... x", "[1]\n...x", "[1]\n...\nb: 2", "[1]\n--- x"] {
+    for source in [
+        "[1]\n... x",
+        "[1]\n...x",
+        "[1]\n--- x",
+        "[1]\nb: 2\n---\n[2]",
+    ] {
         assert!(yaml::parser::yaml_to_value(source).is_err(), "{source:?}");
+    }
+}
+
+#[test]
+fn a_later_yaml_document_does_not_block_the_first() {
+    // `---` starts the next document and `...` ends this one: whatever follows
+    // either is a later document, and the converter returns the first.
+    for source in [
+        "[1]\n---\n[2]",
+        "[1]\n---\nb: 2",
+        "[1]\n...\nb: 2",
+        "[1]\n# c\n---\n{x: [}",
+    ] {
+        assert_eq!(
+            yaml::parser::yaml_to_value(source).unwrap(),
+            serde_json::json!([1]),
+            "{source:?}"
+        );
     }
 }
 
