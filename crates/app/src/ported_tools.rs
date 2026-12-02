@@ -58,6 +58,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_html_entity_converter::ENTRY.later() }
         }
     };
+    ("http-status-codes") => {
+        rsx! {
+            LazyTool { entry: tool_http_status_codes::ENTRY.later() }
+        }
+    };
     ("image-to-base64") => {
         rsx! {
             LazyTool { entry: tool_image_to_base64::ENTRY.later() }
@@ -122,6 +127,7 @@ ported_tools![
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",
+    "http-status-codes",
     "image-to-base64",
     "json-formatter",
     "password-generator",
