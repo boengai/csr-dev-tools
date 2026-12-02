@@ -260,20 +260,12 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
                         if let Some(close_start) =
                             find_pattern_ci(&lower_chars, next_idx, &close_pattern)
                         {
-                            // Find the > after closing tag
-                            let mut j = close_start + close_pattern.len();
-                            while j < len && chars[j] != '>' {
-                                j += 1;
-                            }
-                            i = if j < len { j + 1 } else { len };
+                            // Skip the rest of the closing tag
+                            i = tag_end(&chars, close_start + close_pattern.len());
                             continue;
                         } else {
                             // No closing tag — strip to end of opening tag
-                            let mut j = next_idx;
-                            while j < len && chars[j] != '>' {
-                                j += 1;
-                            }
-                            i = if j < len { j + 1 } else { len };
+                            i = tag_end(&chars, next_idx);
                             continue;
                         }
                     }
@@ -328,12 +320,8 @@ fn strip_self_closing_tag(input: &str, tag: &str) -> String {
                         || lower_chars[next] == '>'
                         || is_html_space(lower_chars[next]))
                 {
-                    // Skip to closing >
-                    let mut j = next;
-                    while j < len && chars[j] != '>' {
-                        j += 1;
-                    }
-                    i = if j < len { j + 1 } else { len };
+                    // Skip the whole tag; a `>` inside a quoted value does not end it.
+                    i = tag_end(&chars, next);
                     continue;
                 }
             }
@@ -361,11 +349,7 @@ fn strip_tag_any_form(input: &str, tag: &str) -> String {
         if i + pat_len <= len {
             let slice: String = lower_chars[i..i + pat_len].iter().collect();
             if slice == close_pattern {
-                let mut j = i + pat_len;
-                while j < len && chars[j] != '>' {
-                    j += 1;
-                }
-                i = if j < len { j + 1 } else { len };
+                i = tag_end(&chars, i + pat_len);
                 continue;
             }
         }
@@ -388,15 +372,190 @@ enum AttrEdit {
     NeuterValue,
 }
 
+/// The value of an attribute, as char indices into the scanned text.
+struct AttrValue {
+    /// First char of the value (after the opening quote, if any).
+    start: usize,
+    /// One past the last char of the value (the closing quote, if any, is at `end`).
+    end: usize,
+    quote: Option<char>,
+    /// A quoted value that reached the end of the text without its closing quote.
+    closed: bool,
+}
+
+/// One attribute of a tag: `start..name_end` is the name, `end` is one past
+/// the whole attribute (name, `=`, spacing and value).
+struct Attr {
+    start: usize,
+    name_end: usize,
+    end: usize,
+    value: Option<AttrValue>,
+}
+
+/// Scan the body of a start or end tag, from `i` (just after the tag name) to
+/// the `>` that closes it. Returns the attributes, the index one past the `>`
+/// (or `chars.len()` if the tag never closes) and whether it closed.
+///
+/// This follows the HTML tokenizer's attribute states, which is what the
+/// browser that later parses our output does, so the two never disagree about
+/// where a tag ends: a quote only opens a value right after `=`, a quoted
+/// value runs to its matching quote (a `>` inside it does not end the tag),
+/// and the first char of a name is always part of the name (so `=` can be
+/// one). Every loop turn consumes at least one char, so the scan is linear.
+fn scan_tag(chars: &[char], mut i: usize) -> (Vec<Attr>, usize, bool) {
+    let len = chars.len();
+    let mut attrs = Vec::new();
+    while i < len {
+        if is_html_space(chars[i]) || chars[i] == '/' {
+            i += 1;
+            continue;
+        }
+        if chars[i] == '>' {
+            return (attrs, i + 1, true);
+        }
+
+        let start = i;
+        i += 1; // the first char is part of the name even if it is `=`
+        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '=' | '>') {
+            i += 1;
+        }
+        let name_end = i;
+
+        // Optional `= value`, with whitespace allowed around the `=`.
+        let mut k = i;
+        while k < len && is_html_space(chars[k]) {
+            k += 1;
+        }
+        let mut end = name_end;
+        let mut value = None;
+        if k < len && chars[k] == '=' {
+            k += 1;
+            while k < len && is_html_space(chars[k]) {
+                k += 1;
+            }
+            if k < len && matches!(chars[k], '"' | '\'') {
+                let quote = chars[k];
+                let vstart = k + 1;
+                let mut vend = vstart;
+                while vend < len && chars[vend] != quote {
+                    vend += 1;
+                }
+                let closed = vend < len;
+                end = if closed { vend + 1 } else { vend };
+                value = Some(AttrValue {
+                    start: vstart,
+                    end: vend,
+                    quote: Some(quote),
+                    closed,
+                });
+            } else {
+                let mut vend = k;
+                while vend < len && !is_html_space(chars[vend]) && chars[vend] != '>' {
+                    vend += 1;
+                }
+                end = vend;
+                value = Some(AttrValue {
+                    start: k,
+                    end: vend,
+                    quote: None,
+                    closed: true,
+                });
+            }
+        }
+        attrs.push(Attr {
+            start,
+            name_end,
+            end,
+            value,
+        });
+        i = end;
+    }
+    (attrs, len, false)
+}
+
+/// Index one past the `>` that closes the tag whose name ends at `i`.
+fn tag_end(chars: &[char], i: usize) -> usize {
+    scan_tag(chars, i).1
+}
+
+/// Elements whose content the HTML tokenizer reads as text, not markup,
+/// until the matching close tag (RCDATA, RAWTEXT, script data, plaintext).
+const TEXT_ELEMENTS: [&str; 10] = [
+    "iframe",
+    "noembed",
+    "noframes",
+    "noscript",
+    "plaintext",
+    "script",
+    "style",
+    "textarea",
+    "title",
+    "xmp",
+];
+
+/// Does `chars[at..]` start with `pattern` (lower-case ASCII), ignoring ASCII case?
+fn starts_with_ci(chars: &[char], at: usize, pattern: &str) -> bool {
+    let mut k = at;
+    for p in pattern.chars() {
+        if k >= chars.len() || chars[k].to_ascii_lowercase() != p {
+            return false;
+        }
+        k += 1;
+    }
+    true
+}
+
+/// One past the end of the comment that starts with `<!--` at `i`, or `None`
+/// if it never closes. Per the HTML tokenizer a comment ends at `-->` or
+/// `--!>`, and `<!-->` / `<!--->` are complete comments.
+fn comment_end(chars: &[char], i: usize) -> Option<usize> {
+    let start = i + 4;
+    if start < chars.len() && chars[start] == '>' {
+        return Some(start + 1);
+    }
+    if start + 1 < chars.len() && chars[start] == '-' && chars[start + 1] == '>' {
+        return Some(start + 2);
+    }
+    let mut j = start;
+    while j + 2 < chars.len() {
+        if chars[j] == '-' && chars[j + 1] == '-' {
+            if chars[j + 2] == '>' {
+                return Some(j + 3);
+            }
+            if chars[j + 2] == '!' && j + 3 < chars.len() && chars[j + 3] == '>' {
+                return Some(j + 4);
+            }
+        }
+        j += 1;
+    }
+    None
+}
+
 /// Walk every tag in `input` and rewrite its attributes.
 ///
-/// This is a small tokenizer, not a substring search: text outside a tag is
-/// copied untouched, and inside a tag a quoted value is consumed whole, so
-/// `title="a only"` or `alt="x src=y"` are never mistaken for attributes.
-/// `decide(name, value)` sees the ASCII-lower-cased attribute name and its
-/// value (quotes removed) and returns the edit. Everything else is copied
-/// from the original chars, so nothing is ever re-derived from a case-mapped
-/// copy (issue #328).
+/// This is a small HTML tokenizer, not a substring search, and it is built so
+/// that nothing it reads can be hidden from it by what came before:
+///
+/// * Text is copied untouched. `<` + letter, or `</` + letter, opens a tag
+///   whose attributes go through [`scan_tag`]; `decide(name, value)` sees the
+///   ASCII-lower-cased attribute name and its value (quotes removed) and
+///   returns the edit. A tag that never closes is dropped (a browser drops it
+///   at the end of the input too), so a half-open quote cannot carry over into
+///   whatever is concatenated after this fragment.
+/// * Quote state only exists inside a tag. A real comment (`<!-- ... -->`) is
+///   copied verbatim and ends where the HTML tokenizer ends it; an unclosed
+///   one is dropped. The other constructs that start with `<` and are not
+///   tags (`<!DOCTYPE>`, `<![CDATA[`, `<?...?>`, `</ ...>`) are deleted up to
+///   their first `>`. They are never kept, so their end cannot differ between
+///   us and a browser (CDATA, for one, ends at `]]>` only inside `<math>`).
+/// * The content of `<style>`, `<textarea>`, `<title>` and the other text
+///   elements is text to an HTML parser but live markup inside `<math>`, which
+///   is decided by tree-building state we do not have. Its `<` is written as
+///   `&lt;` up to the close tag, so it is inert either way (and a literal
+///   `<img src="data:...">` typed into a `<textarea>` shows as typed).
+///
+/// Everything is copied from the original chars, never re-derived from a
+/// case-mapped copy (issue #328).
 fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEdit) -> String {
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
@@ -404,112 +563,123 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
     let mut i = 0;
 
     while i < len {
-        let starts_tag = chars[i] == '<'
-            && i + 1 < len
-            && (chars[i + 1].is_ascii_alphabetic() || matches!(chars[i + 1], '/' | '!' | '?'));
-        if !starts_tag {
+        if chars[i] != '<' || i + 1 >= len {
             result.push(chars[i]);
             i += 1;
             continue;
         }
 
-        // Tag name: copied as is.
-        result.push('<');
-        i += 1;
-        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '>') {
-            result.push(chars[i]);
-            i += 1;
+        let next = chars[i + 1];
+        let is_end_tag = next == '/' && i + 2 < len && chars[i + 2].is_ascii_alphabetic();
+        if !(next.is_ascii_alphabetic() || is_end_tag) {
+            if next == '!' && i + 3 < len && chars[i + 2] == '-' && chars[i + 3] == '-' {
+                // Comment: verbatim, or gone if it never closes.
+                if let Some(end) = comment_end(&chars, i) {
+                    result.extend(&chars[i..end]);
+                    i = end;
+                } else {
+                    i = len;
+                }
+            } else if matches!(next, '!' | '?' | '/') {
+                // Doctype, CDATA, processing instruction, bogus comment,
+                // `</ x>`: deleted through the first `>`.
+                i += 2;
+                while i < len && chars[i] != '>' {
+                    i += 1;
+                }
+                i = (i + 1).min(len);
+            } else {
+                result.push('<');
+                i += 1;
+            }
+            continue;
         }
 
-        // Attributes, until the closing `>`.
-        while i < len {
-            if is_html_space(chars[i]) || chars[i] == '/' {
-                result.push(chars[i]);
-                i += 1;
-                continue;
-            }
-            if chars[i] == '>' {
-                result.push('>');
-                i += 1;
-                break;
-            }
+        // Tag name: copied as is.
+        let name_start = i;
+        i += if is_end_tag { 2 } else { 1 };
+        let tag_name_start = i;
+        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '>') {
+            i += 1;
+        }
+        let tag_name: String = chars[tag_name_start..i]
+            .iter()
+            .collect::<String>()
+            .to_ascii_lowercase();
 
-            let attr_start = i;
-            while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '=' | '>') {
-                i += 1;
-            }
-            let name: String = chars[attr_start..i]
+        let (attrs, end, closed) = scan_tag(&chars, i);
+        if !closed {
+            break;
+        }
+        result.extend(&chars[name_start..i]);
+        let mut cursor = i;
+        for attr in &attrs {
+            result.extend(&chars[cursor..attr.start]);
+            let name: String = chars[attr.start..attr.name_end]
                 .iter()
                 .collect::<String>()
                 .to_ascii_lowercase();
-            // Optional `= value`, with whitespace allowed around the `=`.
-            let mut k = i;
-            while k < len && is_html_space(chars[k]) {
-                k += 1;
-            }
-            let mut value: Option<(usize, usize, Option<char>, bool)> = None; // start, end, quote, closed
-            let mut attr_end = i;
-            if k < len && chars[k] == '=' {
-                k += 1;
-                while k < len && is_html_space(chars[k]) {
-                    k += 1;
-                }
-                if k < len && (chars[k] == '"' || chars[k] == '\'') {
-                    let quote = chars[k];
-                    let start = k + 1;
-                    let mut end = start;
-                    while end < len && chars[end] != quote {
-                        end += 1;
-                    }
-                    let closed = end < len;
-                    value = Some((start, end, Some(quote), closed));
-                    attr_end = if closed { end + 1 } else { end };
-                } else {
-                    let start = k;
-                    let mut end = start;
-                    while end < len && !is_html_space(chars[end]) && chars[end] != '>' {
-                        end += 1;
-                    }
-                    value = Some((start, end, None, true));
-                    attr_end = end;
-                }
-            }
-
-            let value_text: Option<String> = value.map(|(s, e, _, _)| chars[s..e].iter().collect());
-            if i == attr_start {
-                // A stray `=` with no name: copy it so the scan always advances.
-                result.push(chars[i]);
-                i += 1;
-                continue;
-            }
+            let value_text: Option<String> = attr
+                .value
+                .as_ref()
+                .map(|v| chars[v.start..v.end].iter().collect());
+            cursor = attr.end;
             match decide(&name, value_text.as_deref()) {
-                AttrEdit::Keep => result.extend(&chars[attr_start..attr_end]),
+                AttrEdit::Keep => result.extend(&chars[attr.start..attr.end]),
                 AttrEdit::Drop => {
                     // Take the whitespace after a dropped attribute with it.
-                    while attr_end < len && chars[attr_end] == ' ' {
-                        attr_end += 1;
+                    while cursor < len && chars[cursor] == ' ' {
+                        cursor += 1;
                     }
                 }
-                AttrEdit::NeuterValue => match value {
-                    Some((vs, _, quote, closed)) => {
+                AttrEdit::NeuterValue => match &attr.value {
+                    Some(v) => {
                         // Name, `=` and any whitespace around it, then the new value.
-                        let lead_end = if quote.is_some() { vs - 1 } else { vs };
-                        result.extend(&chars[attr_start..lead_end]);
-                        match quote {
+                        let lead_end = if v.quote.is_some() {
+                            v.start - 1
+                        } else {
+                            v.start
+                        };
+                        result.extend(&chars[attr.start..lead_end]);
+                        match v.quote {
                             Some(q) => {
                                 result.push(q);
                                 result.push('#');
-                                if closed {
+                                if v.closed {
                                     result.push(q);
                                 }
                             }
                             None => result.push('#'),
                         }
                     }
-                    None => result.extend(&chars[attr_start..attr_end]),
+                    None => result.extend(&chars[attr.start..attr.end]),
                 },
             }
-            i = attr_end;
+        }
+        result.extend(&chars[cursor..end]);
+        i = end;
+
+        // A text element's content, up to its close tag, as inert text.
+        if !is_end_tag && TEXT_ELEMENTS.contains(&tag_name.as_str()) {
+            let closer = format!("</{tag_name}");
+            let mut j = i;
+            while j < len {
+                if chars[j] == '<'
+                    && starts_with_ci(&chars, j, &closer)
+                    && j + closer.len() < len
+                    && (is_html_space(chars[j + closer.len()])
+                        || matches!(chars[j + closer.len()], '/' | '>'))
+                {
+                    break;
+                }
+                if chars[j] == '<' {
+                    result.push_str("&lt;");
+                } else {
+                    result.push(chars[j]);
+                }
+                j += 1;
+            }
+            i = j;
         }
     }
     result
@@ -533,7 +703,8 @@ fn neuter_dangerous_uris(input: &str) -> String {
         let Some(value) = value else {
             return AttrEdit::Keep;
         };
-        if !(name.ends_with("href") || name.ends_with("src")) {
+        // Exact names: `data-src` or `srcset` are not URL attributes.
+        if !matches!(name, "href" | "src" | "xlink:href") {
             return AttrEdit::Keep;
         }
         let lower = value.to_ascii_lowercase();
@@ -548,8 +719,8 @@ fn neuter_dangerous_uris(input: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use crate::block::parse_blocks;
     use super::blocks_to_html;
+    use crate::block::parse_blocks;
 
     #[test]
     fn test_heading_rendering() {
@@ -896,5 +1067,258 @@ mod tests {
         let blocks = parse_blocks("<base href=\"https://evil.com\">");
         let html = blocks_to_html(&blocks);
         assert!(!html.contains("<base"));
+    }
+
+    // Devin finding (security, fail-open): a comment containing a quote left
+    // the scanner inside a quoted value, so attributes on every later element
+    // went unsanitized. No construct before an element may change what is
+    // done to it.
+    #[test]
+    fn test_issue_328_no_construct_hides_a_following_element() {
+        let prefixes = [
+            // Comments, with every quote shape and odd terminators.
+            "<!-- \" -->",
+            "<!-- ' -->",
+            "<!--\" -->",
+            "<!--\"-->",
+            "<!-- \"",
+            "<!-->",
+            "<!--->",
+            "<!-- -- > \" -->",
+            "<!-- > ' -->",
+            "<!-- <a title=\" -->",
+            "<!-- <a title=\" --><!-- \" -->",
+            "<!--x--!>\"",
+            // Unbalanced quotes in text.
+            "\"",
+            "'",
+            "a \" b ' c",
+            "x = \"1",
+            "<",
+            "<<\"",
+            "< \"",
+            // CDATA, processing instructions, doctypes, bogus comments.
+            "<![CDATA[ \" ]]>",
+            "<![CDATA[ ' > ]]>",
+            "<?php \" ?>",
+            "<? ' >",
+            "<?xml version=\"1.0 ?>",
+            "<!x \">",
+            "<!DOCTYPE html \"x>",
+            "<!DOCTYPE \"a>",
+            "<!>\"",
+            "<!\">",
+            // End tags and malformed end tags.
+            "</x \">",
+            "</x '>",
+            "</ \">",
+            "</\">",
+            "</>\"",
+            "</x a=b \">",
+            // Tags whose quotes are balanced.
+            "<a title=\"x\">",
+            "<p title='\">'>",
+            "<p title=\">\">\"",
+            // Raw-text elements: the browser ends them at their close tag,
+            // whatever `<!--` they hold.
+            "<style><!--</style>",
+            "<style>\"</style>",
+            "<textarea><!--</textarea>",
+            "<title><!--</title>",
+            "<xmp><!--</xmp>",
+            "<noscript><!--</noscript>",
+            "<math><style><!--</style>",
+        ];
+        let payload = "<img src=x onerror=alert(1)>\
+                       <a href=\"javascript:alert(1)\">x</a>\
+                       <a href='JaVaScRiPt:alert(1)'>x</a>\
+                       <img src=data:text/html,x onload=alert(2)>\
+                       <img src=\"data:text/html,x\" ONCLICK = \"alert(3)\">";
+        let mut failures = Vec::new();
+        for prefix in prefixes {
+            for (label, input) in [
+                ("bare", format!("{prefix}{payload}")),
+                ("nested", format!("<div>{prefix}{payload}</div>")),
+                ("repeated", format!("{prefix}{prefix}{payload}")),
+                ("suffix", format!("{prefix}{payload}{prefix}{payload}")),
+            ] {
+                // Only a `<div>` makes the input an HTML block; anything else
+                // is a paragraph, where the markup is escaped text.
+                let mut outs = vec![("sanitize", super::sanitize_html(&input))];
+                if label == "nested" {
+                    outs.push(("pipeline", markdown_to_html_via_blocks(&input)));
+                }
+                for (stage, out) in outs {
+                    let lower = out.to_ascii_lowercase();
+                    if ["onerror", "onload", "onclick", "javascript:", "data:"]
+                        .iter()
+                        .any(|b| lower.contains(b))
+                    {
+                        failures.push(format!("{stage}/{label} {prefix:?} -> {out:?}"));
+                    }
+                }
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} leaks, first 5:\n{}",
+            failures.len(),
+            failures
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+
+    // A construct before an element must not disturb it: comments stay,
+    // the other non-tag constructs are deleted, and a following benign
+    // element is left byte for byte.
+    #[test]
+    fn test_issue_328_constructs_do_not_disturb_following_markup() {
+        let after = "<p title=\"a only\" class=b>t</p>";
+        for comment in ["<!-- \" -->", "<!-->", "<!--->", "<!---->", "<!-- a --!>"] {
+            assert_eq!(
+                super::sanitize_html(&format!("{comment}{after}")),
+                format!("{comment}{after}")
+            );
+        }
+        for gone in [
+            "<![CDATA[ ' ]]>",
+            "<?x \" ?>",
+            "<!x \">",
+            "</x \">",
+            "<!DOCTYPE html>",
+            "</>",
+            "</ x>",
+        ] {
+            let out = super::sanitize_html(&format!("{gone}{after}"));
+            assert!(out.ends_with(after), "{gone:?} -> {out:?}");
+            assert!(
+                !out.contains("<!") && !out.contains("<?"),
+                "{gone:?} -> {out:?}"
+            );
+        }
+        // An unclosed comment or tag is dropped, never carried into what
+        // is concatenated after this fragment.
+        assert_eq!(super::sanitize_html("a<!-- \" b"), "a");
+        assert_eq!(super::sanitize_html("a<b title=\"x"), "a");
+        assert_eq!(super::sanitize_html("a<b title=x"), "a");
+        assert_eq!(super::sanitize_html("a</b title=\"x"), "a");
+    }
+
+    // The content of text elements is read as markup by `<math>`, so its `<`
+    // is escaped: a quote opened inside it cannot hide a tag after it, in
+    // either reading.
+    #[test]
+    fn test_issue_328_text_elements_cannot_hide_a_following_tag() {
+        let cases = [
+            (
+                "<style><a title=\"</style><img src=x onerror=alert(1)> \"></style>",
+                "<style>&lt;a title=\"</style><img src=x > \"></style>",
+            ),
+            (
+                "<math><style><a t=\" </style> \" onerror=alert(1)>",
+                "<math><style>&lt;a t=\" </style> \" onerror=alert(1)>",
+            ),
+            (
+                "<style><!--</style><img src=x onerror=alert(1)>-->",
+                "<style>&lt;!--</style><img src=x >-->",
+            ),
+            (
+                "<TEXTAREA><img src = \"data:x\"></TeXtArEa >",
+                "<TEXTAREA>&lt;img src = \"data:x\"></TeXtArEa >",
+            ),
+            (
+                "<title></titlex><b onclick=x></title/><b onclick=x>",
+                "<title>&lt;/titlex>&lt;b onclick=x></title/><b >",
+            ),
+            ("<xmp><i onclick=x>", "<xmp>&lt;i onclick=x>"),
+        ];
+        for (input, want) in cases {
+            assert_eq!(super::sanitize_html(input), want, "{input:?}");
+        }
+        // The text of a textarea reads back exactly as typed.
+        assert_eq!(
+            super::sanitize_html("<textarea><img src = \"data:x\"></textarea>"),
+            "<textarea>&lt;img src = \"data:x\"></textarea>"
+        );
+    }
+
+    // Devin finding: consecutive `=` at an attribute boundary was rescanned
+    // and copied once per char (quadratic).
+    #[test]
+    fn test_issue_328_stray_equals_signs_are_linear() {
+        let n = 100_000;
+        let eq = "=".repeat(n);
+        let inputs = [
+            format!("<a {eq}>x</a>"),
+            format!("<a b{eq}>x</a>"),
+            format!("<a {eq}\"{eq}>x</a>"),
+            format!("<a b = {eq} c>x</a>"),
+            format!("<a {}>x</a>", "= ".repeat(n)),
+            format!("<a {}>x</a>", "a=".repeat(n)),
+            format!("<svg {eq}>x</svg>"),
+            format!("<embed {eq}>"),
+        ];
+        let start = std::time::Instant::now();
+        for input in &inputs {
+            let out = super::sanitize_html(input);
+            assert!(out.len() <= input.len());
+        }
+        let took = start.elapsed();
+        assert!(took.as_secs() < 10, "took {took:?}");
+    }
+
+    // Devin finding: `data-src = "data:..."` had its value replaced with `#`.
+    #[test]
+    fn test_issue_328_only_exact_url_attributes_are_neutered() {
+        let same = [
+            "<img data-src = \"data:image/gif;base64,AAAA\">",
+            "<img data-src=\"data:image/gif;base64,AAAA\">",
+            "<a data-href = javascript:x>",
+            "<img srcset=\"data:x 1x\" nosrc=data:x>",
+            "<div data-src\t=\t'data:x'>",
+        ];
+        for s in same {
+            assert_eq!(super::sanitize_html(s), s);
+        }
+        let neutered = [
+            (
+                "<img src = \"data:image/gif;base64,AAAA\">",
+                "<img src = \"#\">",
+            ),
+            ("<a HREF\n=\n' javascript:x'>", "<a HREF\n=\n'#'>"),
+            (
+                "<img data-src = \"data:x\" SRC = data:y>",
+                "<img data-src = \"data:x\" SRC = #>",
+            ),
+        ];
+        for (input, want) in neutered {
+            assert_eq!(super::sanitize_html(input), want);
+        }
+    }
+
+    // Devin finding: a multiline `<embed>` with `>` in a quoted value left
+    // part of the tag behind as text.
+    #[test]
+    fn test_issue_328_quoted_gt_does_not_end_a_stripped_tag() {
+        let cases = [
+            ("<embed\n src=\"/manual.pdf\" title=\"Pages > 10\">", ""),
+            ("a<embed\tsrc='x' title='>'/>b", "ab"),
+            ("a<meta\r\ncontent=\"a>b\" http-equiv=refresh>b", "ab"),
+            ("a<base href=\">\">b", "ab"),
+            ("a<svg\n title=\"x>y\" onload=alert(1)>b", "ab"),
+            ("a<embed title=\">\"></embed title=\">\">b", "ab"),
+        ];
+        for (input, want) in cases {
+            assert_eq!(super::sanitize_html(input), want, "{input:?}");
+        }
+        let html = markdown_to_html_via_blocks(
+            "<div>\n<embed\n src=\"/m.pdf\" title=\"Pages > 10\">\n</div>",
+        );
+        assert!(!html.contains("10\""), "got: {html}");
+        assert!(!html.contains("embed"), "got: {html}");
     }
 }
