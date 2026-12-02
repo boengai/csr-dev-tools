@@ -1,7 +1,6 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Built so far: the `text`, `textarea` and `code` sources, and the
-//! `fields` and `text` outputs. Each other kind lands in its own `ui(transformer)` PR
+//! type. Each output kind and source lands in its own `ui(transformer)` PR
 //! (ADR-0038 §3).
 //!
 //! A Tool's module holds only the source and the output it uses (each Tool's
@@ -24,6 +23,7 @@ mod saved;
 mod source;
 mod source_button;
 mod tool;
+mod zones;
 
 use std::rc::Rc;
 
@@ -46,6 +46,7 @@ pub use self::tool::{
     TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerOptionsShellProps,
     TransformerProps, TransformerShellProps, TransformerTextShellProps,
 };
+pub use self::zones::{Chosen, TransformerZonesShellProps, Zone, Zones};
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};

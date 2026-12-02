@@ -27,6 +27,9 @@ pub enum Compute {
     /// A `text` output of a Tool with a choice: `compute` takes the source
     /// and the option chosen.
     Chosen(fn(&str, &str) -> Result<String, String>),
+    /// A `fields` output of a Tool with a choice: `compute` takes the source
+    /// and the option chosen.
+    ChosenFields(fn(&str, &str) -> Result<Vec<Field>, String>),
     /// A `text` output of a Tool with a key and a pair of choices: `compute`
     /// takes the source, the key and the two options chosen.
     Keyed(fn(&str, &str, [&str; 2]) -> Result<String, String>),
@@ -48,6 +51,7 @@ impl Compute {
             Self::Chosen(compute) => {
                 compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
             }
+            Self::ChosenFields(compute) => compute(source, choice).map(Rc::from),
             Self::Keyed(compute) => {
                 compute(source, key, pair(choice)).map(|text| Rc::from([Field::new("", text)]))
             }
@@ -62,6 +66,7 @@ impl PartialEq for Compute {
             (Self::Fields(a), Self::Fields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Text(a), Self::Text(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Chosen(a), Self::Chosen(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::ChosenFields(a), Self::ChosenFields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Keyed(a), Self::Keyed(b)) => std::ptr::fn_addr_eq(*a, *b),
             _ => false,
         }

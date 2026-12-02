@@ -10,6 +10,7 @@ pub mod copy_button;
 pub mod field_list;
 pub(crate) mod icons;
 pub mod noto_emoji;
+pub mod search_picker;
 pub(crate) mod split_panel;
 pub mod text_field;
 pub(crate) mod textarea_field;
