@@ -326,40 +326,43 @@ fn sanitize_with_limit(html: &str, max_passes: usize) -> String {
     current.replace('<', "&lt;")
 }
 
+/// Elements stripped together with their content: script, iframe, object,
+/// form, svg, and the raw-text elements (style, xmp, noembed, noframes,
+/// noscript, plaintext). Browsers do not decode entities in the raw-text ones,
+/// so their `<` cannot be escaped safely; they go whole, like the others.
+const STRIP_WITH_CONTENT: [&str; 11] = [
+    "script",
+    "iframe",
+    "object",
+    "form",
+    "svg",
+    "style",
+    "xmp",
+    "noembed",
+    "noframes",
+    "noscript",
+    "plaintext",
+];
+
+/// Void / self-closing elements stripped in any form: embed, base, meta.
+const STRIP_ANY_FORM: [&str; 3] = ["embed", "base", "meta"];
+
 /// One round of stripping forbidden elements, event handlers and URI schemes.
+///
+/// Every stripper takes and returns the owned text and gives it back as is
+/// when it holds nothing to strip, so a block with no forbidden element costs
+/// a few byte scans per name, not a copy and a tokenizer walk each.
 fn sanitize_pass(html: &str) -> String {
     let mut result = html.to_string();
 
-    // Strip tags with content: script, iframe, object, form, svg, and the
-    // raw-text elements (style, xmp, noembed, noframes, noscript, plaintext).
-    // Browsers do not decode entities in those, so their `<` cannot be
-    // escaped safely; they go whole, like the others.
-    let strip_with_content = [
-        "script",
-        "iframe",
-        "object",
-        "form",
-        "svg",
-        "style",
-        "xmp",
-        "noembed",
-        "noframes",
-        "noscript",
-        "plaintext",
-    ];
-    for tag in &strip_with_content {
-        // Case-insensitive removal of <tag ...>...</tag> including self-closing variants
-        let re_open_close = build_strip_regex_with_content(tag);
-        result = re_open_close(&result);
-
-        // Also strip self-closing variants like <svg/onload=...>
-        result = strip_self_closing_tag(&result, tag);
+    for tag in STRIP_WITH_CONTENT {
+        // `<tag ...>...</tag>`, then the self-closing variants like `<svg/onload=...>`.
+        result = strip_element_with_content(result, tag);
+        result = strip_self_closing_tag(result, tag);
     }
 
-    // Strip self-closing / void tags: embed, base, meta
-    let strip_self = ["embed", "base", "meta"];
-    for tag in &strip_self {
-        result = strip_tag_any_form(&result, tag);
+    for tag in STRIP_ANY_FORM {
+        result = strip_tag_any_form(result, tag);
     }
 
     // Strip on* event handler attributes
@@ -371,112 +374,112 @@ fn sanitize_pass(html: &str) -> String {
     result
 }
 
-/// Remove `<tag ...>...</tag>` blocks (case-insensitive).
-fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
-    let tag = tag.to_string();
-    move |input: &str| {
-        let mut result = String::new();
-        let lower = input.to_ascii_lowercase();
-        let open_pattern = format!("<{}", tag);
-        let close_pattern = format!("</{}", tag);
-
-        let mut i = 0;
-        let chars: Vec<char> = input.chars().collect();
-        let lower_chars: Vec<char> = lower.chars().collect();
-        let len = chars.len();
-        let real = real_tag_starts(&chars);
-        // Once a search finds no closer, none exists after any later opener
-        // either; remember that instead of scanning to the end again each time.
-        let mut no_closer_left = false;
-
-        while i < len {
-            // Check for opening tag (only where a browser reads one)
-            if real[i] && i + open_pattern.len() <= len {
-                let slice: String = lower_chars[i..i + open_pattern.len()].iter().collect();
-                if slice == open_pattern {
-                    // Check that it's actually a tag (followed by space, >, /, or end)
-                    let next_idx = i + open_pattern.len();
-                    if next_idx >= len
-                        || lower_chars[next_idx] == '>'
-                        || lower_chars[next_idx] == '/'
-                        || is_html_space(lower_chars[next_idx])
-                    {
-                        // Find closing tag
-                        let found = if no_closer_left {
-                            None
-                        } else {
-                            find_pattern_ci(&lower_chars, next_idx, &close_pattern)
-                        };
-                        if found.is_none() {
-                            no_closer_left = true;
-                        }
-                        if let Some(close_start) = found {
-                            // Skip the rest of the closing tag
-                            i = tag_end(&chars, close_start + close_pattern.len());
-                            continue;
-                        } else {
-                            // No closing tag — strip to end of opening tag
-                            i = tag_end(&chars, next_idx);
-                            continue;
-                        }
-                    }
-                }
-            }
-            result.push(chars[i]);
-            i += 1;
-        }
-        result
-    }
+/// Can `bytes[at..]` be the end of a tag name: end of text, HTML whitespace,
+/// `/` or `>`? (A name that goes on, as in `</stylesheet`, is another name.)
+fn name_boundary_byte(bytes: &[u8], at: usize) -> bool {
+    bytes
+        .get(at)
+        .is_none_or(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0c | b'/' | b'>'))
 }
 
-fn find_pattern_ci(lower_chars: &[char], from: usize, pattern: &str) -> Option<usize> {
-    let pat_chars: Vec<char> = pattern.chars().collect();
-    let pat_len = pat_chars.len();
-    let len = lower_chars.len();
-    let mut i = from;
-    while i + pat_len <= len {
-        let mut matches = true;
-        for (k, &pc) in pat_chars.iter().enumerate() {
-            if lower_chars[i + k] != pc {
-                matches = false;
-                break;
-            }
+/// Does `input` hold `<name` (or `</name` when `closing`) as a whole tag name,
+/// ASCII-case-insensitively? A byte scan with no allocation; it is a necessary
+/// condition for the strippers below to match anything, so they skip text that
+/// fails it. `name` is lower-case ASCII.
+fn mentions_tag_ci(input: &str, name: &str, closing: bool) -> bool {
+    let bytes = input.as_bytes();
+    let name = name.as_bytes();
+    let skip = if closing { 2 } else { 1 };
+    for (lt, _) in input.match_indices('<') {
+        let at = lt + skip;
+        if closing && bytes.get(lt + 1) != Some(&b'/') {
+            continue;
         }
-        if matches {
-            return Some(i);
+        if bytes.len() >= at + name.len()
+            && bytes[at..at + name.len()].eq_ignore_ascii_case(name)
+            && name_boundary_byte(bytes, at + name.len())
+        {
+            return true;
         }
-        i += 1;
     }
-    None
+    false
 }
 
-/// Strip self-closing tag variants like `<tag/...>` or `<tag .../>`.
-fn strip_self_closing_tag(input: &str, tag: &str) -> String {
-    let mut result = String::new();
-    let lower = input.to_ascii_lowercase();
-    let lower_chars: Vec<char> = lower.chars().collect();
+/// Does the whole tag name `name` (lower-case ASCII) start at `chars[at]`,
+/// ignoring ASCII case? "Whole" means the next char ends a tag name
+/// (see [`name_boundary_byte`]), so `<styles` is not `<style` and
+/// `</stylesheet` does not close it. Compares in place, no allocation.
+fn name_at(chars: &[char], at: usize, name: &str) -> bool {
+    starts_with_ci(chars, at, name)
+        && chars
+            .get(at + name.len())
+            .is_none_or(|&c| is_html_space(c) || matches!(c, '/' | '>'))
+}
+
+/// Index of the next `</name` at or after `from` that ends there (see
+/// [`name_at`]), if any.
+fn find_closing_tag(chars: &[char], from: usize, name: &str) -> Option<usize> {
+    (from..chars.len())
+        .find(|&j| chars[j] == '<' && chars.get(j + 1) == Some(&'/') && name_at(chars, j + 2, name))
+}
+
+/// Remove `<tag ...>...</tag>` blocks (case-insensitive, whole tag names only).
+fn strip_element_with_content(input: String, tag: &str) -> String {
+    if !mentions_tag_ci(&input, tag, false) {
+        return input;
+    }
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
     let real = real_tag_starts(&chars);
-    let pattern = format!("<{}", tag);
-    let pat_len = pattern.len();
+    let mut result = String::with_capacity(input.len());
+    // Once a search finds no closer, none exists after any later opener
+    // either; remember that instead of scanning to the end again each time.
+    let mut no_closer_left = false;
 
     let mut i = 0;
     while i < len {
-        if real[i] && i + pat_len <= len {
-            let slice: String = lower_chars[i..i + pat_len].iter().collect();
-            if slice == pattern {
-                let next = i + pat_len;
-                if next < len
-                    && (lower_chars[next] == '/'
-                        || lower_chars[next] == '>'
-                        || is_html_space(lower_chars[next]))
-                {
-                    // Skip the whole tag; a `>` inside a quoted value does not end it.
-                    i = tag_end(&chars, next);
-                    continue;
-                }
+        // An opening tag, only where a browser reads one.
+        if real[i] && name_at(&chars, i + 1, tag) {
+            let next_idx = i + 1 + tag.len();
+            let found = if no_closer_left {
+                None
+            } else {
+                find_closing_tag(&chars, next_idx, tag)
+            };
+            if found.is_none() {
+                no_closer_left = true;
             }
+            if let Some(close_start) = found {
+                // Skip the rest of the closing tag
+                i = tag_end(&chars, close_start + 2 + tag.len());
+            } else {
+                // No closing tag — strip to end of opening tag
+                i = tag_end(&chars, next_idx);
+            }
+            continue;
+        }
+        result.push(chars[i]);
+        i += 1;
+    }
+    result
+}
+
+/// Strip self-closing tag variants like `<tag/...>` or `<tag .../>`.
+fn strip_self_closing_tag(input: String, tag: &str) -> String {
+    if !mentions_tag_ci(&input, tag, false) {
+        return input;
+    }
+    let chars: Vec<char> = input.chars().collect();
+    let len = chars.len();
+    let real = real_tag_starts(&chars);
+    let mut result = String::with_capacity(input.len());
+
+    let mut i = 0;
+    while i < len {
+        if real[i] && i + 1 + tag.len() < len && name_at(&chars, i + 1, tag) {
+            // Skip the whole tag; a `>` inside a quoted value does not end it.
+            i = tag_end(&chars, i + 1 + tag.len());
+            continue;
         }
         result.push(chars[i]);
         i += 1;
@@ -485,26 +488,22 @@ fn strip_self_closing_tag(input: &str, tag: &str) -> String {
 }
 
 /// Strip any form of a tag (opening, closing, self-closing).
-fn strip_tag_any_form(input: &str, tag: &str) -> String {
+fn strip_tag_any_form(input: String, tag: &str) -> String {
     let after_open = strip_self_closing_tag(input, tag);
     // Also strip closing tags
-    let mut result = String::new();
-    let lower = after_open.to_ascii_lowercase();
-    let lower_chars: Vec<char> = lower.chars().collect();
+    if !mentions_tag_ci(&after_open, tag, true) {
+        return after_open;
+    }
     let chars: Vec<char> = after_open.chars().collect();
     let len = chars.len();
     let real = real_tag_starts(&chars);
-    let close_pattern = format!("</{}", tag);
-    let pat_len = close_pattern.len();
+    let mut result = String::with_capacity(after_open.len());
 
     let mut i = 0;
     while i < len {
-        if real[i] && i + pat_len <= len {
-            let slice: String = lower_chars[i..i + pat_len].iter().collect();
-            if slice == close_pattern {
-                i = tag_end(&chars, i + pat_len);
-                continue;
-            }
+        if real[i] && chars.get(i + 1) == Some(&'/') && name_at(&chars, i + 2, tag) {
+            i = tag_end(&chars, i + 2 + tag.len());
+            continue;
         }
         result.push(chars[i]);
         i += 1;
@@ -2116,5 +2115,128 @@ mod tests {
         ] {
             assert_eq!(super::sanitize_url(url), url, "{url:?}");
         }
+    }
+
+    // Devin finding "Style removal stops at prefixes": a tag name ends at
+    // whitespace, `/` or `>`. `</stylesheet>` does not close `<style>`, and
+    // `<styles>` / `</basement>` are other elements that must be left alone.
+    #[test]
+    fn test_issue_328_tag_names_match_whole_names_only() {
+        for name in FORBIDDEN_ELEMENTS {
+            let with_content = !matches!(name, "embed" | "base" | "meta");
+            for suffix in ["sheet", "x", "-a", "9", "\u{e9}"] {
+                // A longer closer name is text in the element's content.
+                if with_content {
+                    for end in [">", " >", "/>", "\t>", "\n>"] {
+                        let input = format!("<{name}>a</{name}{suffix}>b</{name}{end}after");
+                        assert_eq!(super::sanitize_html(&input), "after", "{input:?}");
+                    }
+                    // Another element's opener is not ours.
+                    let other = format!("<{name}{suffix}>keep</{name}{suffix}>");
+                    assert_eq!(super::sanitize_html(&other), other, "{other:?}");
+                } else {
+                    let other = format!("<p>a</{name}{suffix}>b<{name}{suffix}>c</p>");
+                    assert_eq!(super::sanitize_html(&other), other, "{other:?}");
+                }
+            }
+        }
+        // Same through the whole pipeline, with Markdown after the element.
+        let md = "<style>\na{}\n</stylesheet>\nb{}\n</style>\n\nafter *x*";
+        let html = markdown_to_html_via_blocks(md);
+        assert!(!html.contains("a{}") && !html.contains("b{}"), "{html}");
+        assert!(html.contains("<em>x</em>"), "{html}");
+        // An unterminated closer at the end of the text still closes the element.
+        assert_eq!(super::sanitize_html("<style>a{}</style"), "");
+        assert_eq!(super::sanitize_html("<p>x</p></base"), "<p>x</p>");
+    }
+
+    // Devin finding "Literal textarea content deleted": text typed into a
+    // textarea or title is text, even when it looks like a forbidden element.
+    #[test]
+    fn test_issue_328_forbidden_looking_text_in_text_elements_is_kept() {
+        for host in ["textarea", "title"] {
+            for inner in [
+                "<style>a{}</style>",
+                "<script>x</script>",
+                "<iframe src=x></iframe>",
+                "<base href=x>",
+                "</meta>",
+                "<svg/onload=x>",
+            ] {
+                let input = format!("<{host}>{inner}</{host}>");
+                let want = format!("<{host}>{}</{host}>", inner.replace('<', "&lt;"));
+                assert_eq!(super::sanitize_html(&input), want, "{input:?}");
+                assert!(unsafe_reason(&super::sanitize_html(&input)).is_none());
+            }
+        }
+        assert_eq!(
+            super::sanitize_html("<textarea><style>a{}</style></textarea><style>b{}</style>c"),
+            "<textarea>&lt;style>a{}&lt;/style></textarea>c"
+        );
+    }
+
+    // Devin finding "Blank lines expose stylesheet text": a `<style>`, `<script>`
+    // or `<pre>` HTML block ends at its closing tag, not at a blank line
+    // (CommonMark HTML block type 1), so the sanitizer sees the element whole.
+    #[test]
+    fn test_issue_328_raw_text_blocks_may_contain_blank_lines() {
+        for name in ["style", "script"] {
+            let md = format!(
+                "<{name}>\np {{ color: red; }}\n\n\n  a {{ color: blue; }}\n</{name}>\nafter *x*"
+            );
+            let html = markdown_to_html_via_blocks(&md);
+            assert!(!html.contains("color"), "{name}: {html}");
+            assert!(html.contains("<em>x</em>"), "{name}: {html}");
+            assert!(unsafe_reason(&html).is_none(), "{name}: {html}");
+        }
+        // Closer on the first line, blank line, then Markdown: one block ends
+        // at the closer line.
+        let html = markdown_to_html_via_blocks("<style>a{}</style>\n\n**b**");
+        assert_eq!(html, "<p><strong>b</strong></p>\n");
+        // `<pre>` keeps its blank lines in one block as well.
+        let html = markdown_to_html_via_blocks("<pre>\none\n\ntwo\n</pre>\n\n**b**");
+        assert!(html.contains("one\n\ntwo"), "{html}");
+        assert!(html.ends_with("<p><strong>b</strong></p>\n"), "{html}");
+        // Nothing the block holds can hide a forbidden element that follows it.
+        let html = markdown_to_html_via_blocks(
+            "<style>\na{}\n\n</style>\n<img src=x onerror=alert(1)>\n\n<iframe src=x></iframe>",
+        );
+        assert!(unsafe_reason(&html).is_none(), "{html}");
+        // Without a closer the block runs to the end of the text and is
+        // sanitized as a whole.
+        let html = markdown_to_html_via_blocks(
+            "<style>\na{}\n\n<script>alert(1)</script><img src=x onerror=alert(1)>",
+        );
+        assert!(unsafe_reason(&html).is_none(), "{html}");
+        // A different tag that merely starts the same way is not a raw-text block.
+        let html = markdown_to_html_via_blocks("<pre-x>\nA\n\n**b**");
+        assert!(html.contains("<strong>b</strong>"), "{html}");
+        let html = markdown_to_html_via_blocks("<styles>\nA\n\n**b**");
+        assert!(html.contains("<strong>b</strong>"), "{html}");
+    }
+
+    // Devin finding "Per-character allocations": a big block with nothing to
+    // strip must not cost an allocation per character or tag. 1 MB of benign
+    // HTML, with confusable (but benign) names thrown in.
+    #[test]
+    fn test_issue_328_large_benign_block_is_fast() {
+        let unit = "<div class=\"box\" data-src=\"x\"><p>text <a href=\"https://e.x/a?b=1&amp;c=2\">link</a> \
+                    <img src=\"a.png\" alt=\"x\"> <b>b</b> <styles>s</styles> <basement>q</basement></p>\
+                    <!-- c --><textarea>a &lt; b</textarea></div>\n";
+        let input = unit.repeat(1_000_000 / unit.len() + 1);
+        assert!(input.len() >= 1_000_000);
+        let start = std::time::Instant::now();
+        let out = super::sanitize_html(&input);
+        let took = start.elapsed();
+        eprintln!("sanitize_html of {} bytes took {took:?}", input.len());
+        assert_eq!(out, input);
+        assert!(took.as_secs() < 5, "took {took:?}");
+        // The whole pipeline, as one HTML block.
+        let start = std::time::Instant::now();
+        let html = markdown_to_html_via_blocks(&input);
+        let took = start.elapsed();
+        eprintln!("markdown_to_html of {} bytes took {took:?}", input.len());
+        assert!(html.len() >= input.len() / 2);
+        assert!(took.as_secs() < 5, "took {took:?}");
     }
 }

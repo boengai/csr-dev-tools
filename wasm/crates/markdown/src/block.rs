@@ -237,13 +237,53 @@ fn is_html_block_start(line: &str) -> bool {
     tags.iter().any(|tag| trimmed.starts_with(tag))
 }
 
+/// The raw-text tag a line opens (`script`, `pre`, `style`): CommonMark HTML
+/// block type 1, which does not end at a blank line but at a line holding the
+/// matching closing tag (or at the end of the document). `<styles>` and
+/// `<pre-x>` are other elements and use the blank-line rule.
+fn raw_text_block_tag(line: &str) -> Option<&'static str> {
+    let bytes = line.trim_start().as_bytes();
+    ["script", "pre", "style"].into_iter().find(|name| {
+        let n = name.len();
+        bytes.first() == Some(&b'<')
+            && bytes.len() > n
+            && bytes[1..=n].eq_ignore_ascii_case(name.as_bytes())
+            && tag_name_ends_at(bytes, n + 1)
+    })
+}
+
+/// Can a tag name end at `bytes[at]`: end of line, HTML whitespace, `/` or `>`?
+/// Same rule as the sanitizer's, so a block never ends at a closer it ignores.
+fn tag_name_ends_at(bytes: &[u8], at: usize) -> bool {
+    bytes
+        .get(at)
+        .is_none_or(|b| matches!(b, b' ' | b'\t' | b'\r' | 0x0c | b'/' | b'>'))
+}
+
+/// Does `line` hold `</name` as a whole tag name?
+fn line_closes_raw_text(line: &str, name: &str) -> bool {
+    let bytes = line.as_bytes();
+    let n = name.len();
+    line.match_indices("</").any(|(at, _)| {
+        bytes.len() >= at + 2 + n
+            && bytes[at + 2..at + 2 + n].eq_ignore_ascii_case(name.as_bytes())
+            && tag_name_ends_at(bytes, at + 2 + n)
+    })
+}
+
 fn parse_html_block(lines: &[&str], start: usize) -> (Block, usize) {
     let mut html_lines: Vec<&str> = Vec::new();
+    let raw_text_tag = raw_text_block_tag(lines[start]);
     let mut i = start;
     while i < lines.len() {
         html_lines.push(lines[i]);
         i += 1;
-        if i < lines.len() && lines[i].trim().is_empty() {
+        if let Some(name) = raw_text_tag {
+            // Blank lines belong to the element; it ends on its closer's line.
+            if line_closes_raw_text(lines[i - 1], name) {
+                break;
+            }
+        } else if i < lines.len() && lines[i].trim().is_empty() {
             break;
         }
     }
