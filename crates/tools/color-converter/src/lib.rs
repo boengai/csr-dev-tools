@@ -23,8 +23,8 @@ fn ColorConverterEntry((): ()) -> ToolView<Custom> {
     ToolView::frame(ToolFrameProps {
         title: ToolKey::ColorConverter.tool().name.to_owned(),
         description: Some(ToolKey::ColorConverter.tool().description.to_owned()),
-        size: DialogSize::Screen,
         triggers: vec!["Convert"],
+        size: DialogSize::Screen,
         on_trigger: None,
         on_reset: None,
         children: rsx! {
