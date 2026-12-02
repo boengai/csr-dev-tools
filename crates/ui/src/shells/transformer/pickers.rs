@@ -104,7 +104,7 @@ fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
         on_time: use_callback(move |value: String| {
             pick_in(transform, pickers.time.write, &value, time_drawn);
         }),
-        on_now: use_callback(move |()| press(transform, pickers.now)),
+        on_now: use_callback(move |()| press_in(transform, pickers.now, [date_drawn, time_drawn])),
         date_drawn,
         time_drawn,
     }
@@ -139,12 +139,25 @@ fn picker_field(
     }
 }
 
-/// A press of the button: the source it gives, or the source as it is when
-/// there is none.
-fn press(mut transform: Transform, button: SourceButton) {
-    if let Some(source) = (button.source)() {
-        transform.replace(source);
+/// A press of the button, which `press` takes or not. A source it gives is
+/// shown in both fields, drawn anew: a field the user cleared would otherwise
+/// stay blank where the source shows what it showed before.
+fn press_in(transform: Transform, button: SourceButton, fields: [Signal<u32>; 2]) {
+    if press(transform, button) {
+        for mut drawn in fields {
+            drawn += 1;
+        }
     }
+}
+
+/// A press of the button: the source it gives, or the source as it is when
+/// there is none. It says whether it gave one.
+fn press(mut transform: Transform, button: SourceButton) -> bool {
+    let Some(source) = (button.source)() else {
+        return false;
+    };
+    transform.replace(source);
+    true
 }
 
 /// A pick, which `pick` takes or not. A value that makes no source, but is one

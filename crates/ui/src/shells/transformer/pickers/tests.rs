@@ -172,7 +172,7 @@ fn an_empty_pick_writes_nothing() {
 fn the_button_sets_the_source_it_gives() {
     let button = ROW.pickers.now;
     assert_eq!(
-        after(|transform| press(transform, ROW.pickers.now)),
+        after(|transform| assert!(press(transform, ROW.pickers.now))),
         "1700000000"
     );
     assert_eq!(button.label, "Now");
@@ -182,13 +182,13 @@ fn the_button_sets_the_source_it_gives() {
 fn a_button_with_no_source_leaves_it() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        press(
+        assert!(!press(
             transform,
             SourceButton {
                 label: "Now",
                 source: no_now,
             },
-        );
+        ));
     });
     assert_eq!(source, "a");
 }
@@ -208,7 +208,7 @@ fn a_pick_and_a_press_run_the_tool() {
         assert!(pick(transform, bang, "x"));
         assert_eq!(rows(&transform), ["x!"]);
         transform.replace(String::new());
-        press(transform, ROW.pickers.now);
+        assert!(press(transform, ROW.pickers.now));
         assert_eq!(rows(&transform), ["1700000000"]);
         rsx! {}
     });
@@ -238,7 +238,8 @@ fn the_rows_handlers_write_the_source() {
 }
 
 /// A value that is no moment is taken back: the field is drawn anew, with the
-/// source's own text. A cleared field is left as it is.
+/// source's own text. A cleared field is left as it is, until Now gives the
+/// source: it draws both anew.
 #[test]
 fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
     use std::cell::Cell;
@@ -273,4 +274,10 @@ fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
         drawn_anew(&mut vdom),
         "a value that is no moment is taken back"
     );
+    // Now over the source it gave before changes no text, and still draws both
+    // fields anew, which is how a field the user cleared shows it again.
+    vdom.in_runtime(|| handlers.on_now.call(()));
+    drawn_anew(&mut vdom);
+    vdom.in_runtime(|| handlers.on_now.call(()));
+    assert!(drawn_anew(&mut vdom), "Now draws the fields anew");
 }
