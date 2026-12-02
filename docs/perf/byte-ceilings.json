@@ -55,7 +55,7 @@
   "wasm:NumberBaseConverterEntry": 54272,
   "wasm:OgPreviewEntry": 115712,
   "wasm:PasswordGeneratorEntry": 101376,
-  "wasm:PxToRemEntry": 70656,
+  "wasm:PxToRemEntry": 72704,
   "wasm:StringEscapeUnescapeEntry": 119808,
   "wasm:TextCaseConverterEntry": 94208,
   "wasm:TextSortDedupeEntry": 128000,
