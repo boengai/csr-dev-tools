@@ -11,11 +11,7 @@ pub(super) struct Page {
 
 fn app(form: Form) -> Element {
     rsx! {
-        Screen {
-            form,
-            on_query: move |_| {},
-            on_category: move |_| {},
-        }
+        Screen { form, on_query: move |_| {}, on_category: move |_| {} }
     }
 }
 

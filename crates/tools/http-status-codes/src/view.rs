@@ -24,7 +24,10 @@ pub(crate) fn Screen(
                 value: form.query().to_owned(),
                 on_input: move |value| on_query.call(value),
             }
-            Filters { selected: form.category(), on_pick: move |category| on_category.call(category) }
+            Filters {
+                selected: form.category(),
+                on_pick: move |category| on_category.call(category),
+            }
             Rows { rows: form.rows(), sectioned: form.category().is_none() }
         }
     }
@@ -75,7 +78,9 @@ fn Rows(rows: Vec<&'static Status>, sectioned: bool) -> Element {
             }
             for (at, row) in rows.iter().enumerate() {
                 div { key: "{row.code}",
-                    if sectioned && at.checked_sub(1).is_none_or(|before| rows[before].category != row.category) {
+                    if sectioned
+                        && at.checked_sub(1).is_none_or(|before| rows[before].category != row.category)
+                    {
                         Heading { category: row.category, spaced: at > 0 }
                     }
                     Card { row: *row }
@@ -113,7 +118,9 @@ fn Card(row: &'static Status) -> Element {
     rsx! {
         div { class: "rounded border border-gray-800 bg-gray-950 p-3",
             div { class: "flex items-baseline gap-2",
-                span { class: "font-mono text-body-lg font-bold {tint(row.category)}", "{row.code}" }
+                span { class: "font-mono text-body-lg font-bold {tint(row.category)}",
+                    "{row.code}"
+                }
                 span { class: "text-body-sm font-medium text-gray-200", "{row.name}" }
             }
             p { class: "mt-1 text-body-xs text-gray-400", "{row.description}" }
