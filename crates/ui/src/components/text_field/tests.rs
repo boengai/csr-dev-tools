@@ -109,3 +109,62 @@ fn a_label_extra_alone_follows_the_label_text() {
     }
     assert_eq!(placed(app), [at("locked", [0, 1]), at("Height", [0, 0])]);
 }
+
+/// The `type` the input is given, from its first `SetAttribute`.
+fn input_type(app: fn() -> Element) -> String {
+    VirtualDom::new(app)
+        .rebuild_to_vec()
+        .edits
+        .into_iter()
+        .find_map(|edit| match edit {
+            Mutation::SetAttribute {
+                name: "type",
+                value: dioxus::core::AttributeValue::Text(value),
+                ..
+            } => Some(value),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_field_is_text_unless_it_says_otherwise() {
+    fn plain() -> Element {
+        rsx! {
+            TextField {
+                label: "Octal",
+                name: "octal",
+                placeholder: "755",
+                value: "",
+                on_input: move |_| {},
+            }
+        }
+    }
+    fn date() -> Element {
+        rsx! {
+            TextField {
+                label: "Date",
+                name: "date",
+                placeholder: "",
+                value: "",
+                field_type: FieldType::Date,
+                on_input: move |_| {},
+            }
+        }
+    }
+    fn time() -> Element {
+        rsx! {
+            TextField {
+                label: "Time",
+                name: "time",
+                placeholder: "",
+                value: "",
+                field_type: FieldType::Time,
+                on_input: move |_| {},
+            }
+        }
+    }
+    assert_eq!(input_type(plain), "text");
+    assert_eq!(input_type(date), "date");
+    assert_eq!(input_type(time), "time");
+}
