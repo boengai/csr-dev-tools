@@ -84,6 +84,15 @@ impl LayoutMarker for Codec {
     const LAYOUT: Layout = Layout::Codec;
 }
 
+/// The marker of [`FileProcessorShell`](crate::shells::file_processor)'s view.
+pub struct FileProcessor;
+
+impl sealed::Sealed for FileProcessor {}
+
+impl LayoutMarker for FileProcessor {
+    const LAYOUT: Layout = Layout::FileProcessor;
+}
+
 /// The marker of [`GeneratorShell`](crate::shells::generator)'s view.
 pub struct Generator;
 

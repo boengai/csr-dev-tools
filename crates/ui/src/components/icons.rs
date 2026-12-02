@@ -64,3 +64,23 @@ pub(crate) fn ChevronIcon(#[props(default = 16)] size: u32) -> Element {
         }
     }
 }
+
+#[component]
+pub(crate) fn UploadIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            path { d: "M12 3v12" }
+            path { d: "m17 8-5-5-5 5" }
+            path { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }
+        }
+    }
+}

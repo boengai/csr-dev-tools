@@ -62,6 +62,7 @@ dependencies = [
  "tool-hash-generator",
  "tool-hmac-generator",
  "tool-html-entity-converter",
+ "tool-image-to-base64",
  "tool-json-formatter",
  "tool-password-generator",
  "tool-px-to-rem",
@@ -3031,6 +3032,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-image-base64"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-json-tools"
 version = "0.0.0"
 dependencies = [
@@ -5238,6 +5247,16 @@ name = "tool-html-entity-converter"
 version = "0.0.0"
 dependencies = [
  "logic-html-entity",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-image-to-base64"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-image-base64",
  "registry",
  "ui",
 ]
