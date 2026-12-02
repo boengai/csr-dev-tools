@@ -5,6 +5,7 @@ mod fake;
 mod javascript;
 mod list;
 mod moments;
+mod reading;
 mod tool;
 
 use fake::{Fake, utc_fields};
