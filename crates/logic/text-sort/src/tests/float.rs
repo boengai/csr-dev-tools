@@ -99,7 +99,7 @@ fn a_long_mantissa_and_a_long_exponent_offset_each_other() {
         ("2.4703282292062328e-324".to_owned(), 5e-324),
     ];
     for (text, want) in cases {
-        assert_eq!(parse_float(&text), Some(want), "{:.20}", text);
+        assert_eq!(parse_float(&text), Some(want), "{text:.20}");
     }
 }
 
