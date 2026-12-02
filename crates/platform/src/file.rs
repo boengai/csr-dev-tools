@@ -9,8 +9,10 @@ use dioxus::html::{FileData, HasFileData};
 use crate::Error;
 
 /// A file the browser holds: its name, size and type are known at once, and its
-/// bytes are read when asked for. Cloning it clones the handle.
-#[derive(Clone, Debug, PartialEq)]
+/// bytes are read when asked for. Cloning it clones the handle. There is no
+/// `PartialEq`: Dioxus compares a file by name, size, time and path, so two files
+/// of different bytes could be equal.
+#[derive(Clone, Debug)]
 pub struct FileRef {
     file: FileData,
 }
@@ -49,6 +51,10 @@ impl FileRef {
 
     /// The file's bytes (`Blob.arrayBuffer()`). The browser failing to read it is
     /// [`Error::Browser`]; the host is [`Error::Unsupported`].
+    ///
+    /// The browser starts reading when this is called, not when the future is
+    /// first polled, and holds the bytes until it is: a caller with several files
+    /// calls `read` for one at a time, to hold one file's bytes and not all of them.
     pub fn read(&self) -> impl Future<Output = Result<Vec<u8>, Error>> + use<> {
         #[cfg(target_arch = "wasm32")]
         {
