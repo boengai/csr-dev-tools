@@ -30,6 +30,14 @@ describe('formatter wasm bridge', () => {
     })
   })
 
+  describe('formatCss @supports', () => {
+    it('should keep pseudo-class colons inside selector()', async () => {
+      expect(await formatCss('@supports selector(a:hover){b{c:d}}')).toBe(
+        '@supports selector(a:hover) {\n  b {\n    c: d\n  }\n}\n',
+      )
+    })
+  })
+
   describe('minifyCss', () => {
     it('should minify CSS', async () => {
       const result = await minifyCss('body {\n  color: red;\n  margin: 0;\n}')
@@ -147,6 +155,26 @@ describe('formatter wasm bridge', () => {
 
     it('should keep a kept block nested in another whole', async () => {
       expect(await minifyHtml('<code><pre> a </pre></code>')).toBe('<code><pre> a </pre></code>')
+    })
+  })
+
+  describe('minifyHtml raw-text elements and end tags', () => {
+    it('should accept a space before > in an end tag', async () => {
+      const input = '<textarea>x</textarea ><script>const s = "</textarea>  x";</script>'
+      expect(await minifyHtml(input)).toBe(input)
+    })
+
+    it('should treat <title> content as text', async () => {
+      const quote = '<title>What does <a href=" mean?</title><pre>first\nsecond</pre>'
+      expect(await minifyHtml(quote)).toBe(quote)
+      const comment = '<title><!--</title><script>const s = "-->  x";</script>'
+      expect(await minifyHtml(comment)).toBe(comment)
+    })
+
+    it('should treat a quote in an unquoted attribute value as a character', async () => {
+      expect(await minifyHtml('<p data-x=a=">  hi  <pre>  x\n y  </pre>')).toBe(
+        '<p data-x=a="> hi <pre>  x\n y  </pre>',
+      )
     })
   })
 

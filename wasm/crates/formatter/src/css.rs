@@ -62,6 +62,29 @@ fn unquoted_url_end(chars: &[char], i: usize) -> Option<usize> {
     Some(chars.len())
 }
 
+/// The paren depth that counts for a feature colon: 0 inside a `selector(...)` test.
+fn feature_parens(parens: usize, selector_parens: usize) -> usize {
+    if selector_parens > 0 && parens >= selector_parens {
+        0
+    } else {
+        parens
+    }
+}
+
+/// Whether `text` ends in the function name `selector` (the `@supports selector(...)` test).
+fn ends_with_selector_name(text: &str) -> bool {
+    let before = match text.len().checked_sub("selector".len()) {
+        Some(at) if text.is_char_boundary(at) => (&text[..at], &text[at..]),
+        _ => return false,
+    };
+    before.1.eq_ignore_ascii_case("selector")
+        && !before
+            .0
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || c == '-' || c == '_')
+}
+
 fn starts_url(chars: &[char], i: usize) -> bool {
     chars.len() >= i + 4
         && chars[i..i + 4]
@@ -94,6 +117,9 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
     let mut stmt_started = false;
     let mut stmt_at_rule = false;
     let mut parens = 0usize;
+    // The paren depth of an open `selector(` in this at-rule (0: none). Its colons are
+    // pseudo-class colons, not feature colons.
+    let mut selector_parens = 0usize;
     // A declaration's first colon has been spaced; later ones are part of the value.
     let mut decl_colon_seen = false;
     // `(end, is_selector)`: the statement that ends at `end` is a selector (`{` ends it).
@@ -179,8 +205,13 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 // Peek at next char - don't emit space before { } ; or a property's colon
                 if i < len {
                     let next = chars[i];
-                    let before_colon =
-                        next == ':' && spaced_colon(i, stmt_at_rule, parens, decl_colon_seen);
+                    let before_colon = next == ':'
+                        && spaced_colon(
+                            i,
+                            stmt_at_rule,
+                            feature_parens(parens, selector_parens),
+                            decl_colon_seen,
+                        );
                     if next != '{' && next != '}' && next != ';' && !before_colon {
                         result.push(' ');
                     }
@@ -220,6 +251,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 stmt_started = false;
                 decl_colon_seen = false;
                 parens = 0;
+                selector_parens = 0;
             }
             '}' => {
                 // Trim trailing whitespace
@@ -242,6 +274,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 stmt_started = false;
                 decl_colon_seen = false;
                 parens = 0;
+                selector_parens = 0;
             }
             ';' => {
                 result.push_str(";\n");
@@ -252,9 +285,15 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 stmt_started = false;
                 decl_colon_seen = false;
                 parens = 0;
+                selector_parens = 0;
             }
             ':' => {
-                if spaced_colon(i, stmt_at_rule, parens, decl_colon_seen) {
+                if spaced_colon(
+                    i,
+                    stmt_at_rule,
+                    feature_parens(parens, selector_parens),
+                    decl_colon_seen,
+                ) {
                     // Property context: emit ": " (the whitespace after it is skipped)
                     result.push_str(": ");
                     decl_colon_seen = true;
@@ -267,10 +306,16 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
             }
             '(' => {
                 parens += 1;
+                if selector_parens == 0 && ends_with_selector_name(&result) {
+                    selector_parens = parens;
+                }
                 result.push(c);
             }
             ')' => {
                 parens = parens.saturating_sub(1);
+                if parens < selector_parens {
+                    selector_parens = 0;
+                }
                 result.push(c);
             }
             _ => {
@@ -478,6 +523,23 @@ mod tests {
     #[test]
     fn format_keeps_the_space_before_a_descendant_pseudo_class() {
         assert_eq!(format("a :hover{b:c}", 2, false), "a :hover {\n  b: c\n}\n");
+    }
+
+    #[test]
+    fn format_supports_selector_function_keeps_pseudo_class_colons() {
+        assert_eq!(
+            format("@supports selector(a:hover){b{c:d}}", 2, false),
+            "@supports selector(a:hover) {\n  b {\n    c: d\n  }\n}\n"
+        );
+        // a feature colon next to a selector() test is still spaced
+        assert_eq!(
+            format(
+                "@supports (a:b) and selector(c:focus-within){d{e:f}}",
+                2,
+                false
+            ),
+            "@supports (a: b) and selector(c:focus-within) {\n  d {\n    e: f\n  }\n}\n"
+        );
     }
 
     #[test]

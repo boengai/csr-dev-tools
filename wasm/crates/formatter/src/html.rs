@@ -216,6 +216,23 @@ fn find_ignore_ascii_case(hay: &[u8], from: usize, needle: &str) -> Option<usize
     (from..=last).find(|&i| matches_at(hay, i, needle))
 }
 
+/// The end (just past the `>`) of the first end tag `</name` + ASCII whitespace* + `>` at or
+/// after `from`, name matched in any ASCII case.
+fn find_end_tag(hay: &[u8], from: usize, name: &str) -> Option<usize> {
+    let mut at = from;
+    loop {
+        let open = find_ignore_ascii_case(hay, at, &format!("</{name}"))?;
+        let mut j = open + 2 + name.len();
+        while hay.get(j).is_some_and(u8::is_ascii_whitespace) {
+            j += 1;
+        }
+        if hay.get(j) == Some(&b'>') {
+            return Some(j + 1);
+        }
+        at = open + 1;
+    }
+}
+
 /// A char that is not in `input`, to build placeholders that input text can't collide with.
 fn pick_sentinel(input: &str) -> Option<char> {
     ('\u{0}'..='\u{8}')
@@ -228,12 +245,22 @@ fn pick_sentinel(input: &str) -> Option<char> {
 fn start_tag_end(bytes: &[u8], from: usize) -> usize {
     let mut quote: Option<u8> = None;
     let mut after_eq = false;
+    // Inside an unquoted value: a quote there is a character; whitespace or `>` ends it.
+    let mut unquoted = false;
     for (i, &b) in bytes.iter().enumerate().skip(from) {
         match quote {
             Some(q) if b == q => quote = None,
             Some(_) => {}
             None if b == b'>' => return i + 1,
-            None if after_eq && (b == b'"' || b == b'\'') => quote = Some(b),
+            None if unquoted => unquoted = !b.is_ascii_whitespace(),
+            None if after_eq && (b == b'"' || b == b'\'') => {
+                quote = Some(b);
+                after_eq = false;
+            }
+            None if after_eq && !b.is_ascii_whitespace() => {
+                after_eq = false;
+                unquoted = true;
+            }
             None => {
                 if !b.is_ascii_whitespace() {
                     after_eq = b == b'=';
@@ -256,6 +283,7 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
     let mut no_gt_left = false;
     // The same for a comment's `-->`.
     let mut no_comment_close_left = false;
+    let mut no_title_close_left = false;
     let mut no_close_left = [false; WHITESPACE_SENSITIVE_TAGS.len()];
     let mut copied = 0;
     let mut i = 0;
@@ -297,12 +325,10 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
                 no_gt_left = true;
                 continue;
             };
-            let close_tag = format!("</{}>", tag);
-            let Some(close) = find_ignore_ascii_case(bytes, name_end + gt + 1, &close_tag) else {
+            let Some(block_end) = find_end_tag(bytes, name_end + gt + 1, tag) else {
                 no_close_left[k] = true;
                 continue;
             };
-            let block_end = close + close_tag.len();
             out.push_str(&input[copied..i]);
             out.push(sentinel);
             out.push_str(&blocks.len().to_string());
@@ -315,6 +341,23 @@ fn extract_blocks(input: &str, sentinel: char) -> (String, Vec<&str>) {
         }
         if taken {
             continue;
+        }
+        // `<title>` holds text only: tags and comment openers in it are characters.
+        if matches_at(bytes, i + 1, "title")
+            && matches!(
+                bytes.get(i + 6),
+                Some(b'>' | b'/' | b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
+            )
+            && !no_title_close_left
+        {
+            let content = start_tag_end(bytes, i + 6);
+            match find_end_tag(bytes, content, "title") {
+                Some(end) => {
+                    i = end;
+                    continue;
+                }
+                None => no_title_close_left = true,
+            }
         }
         // Any other start tag: its attribute values are text, not markup.
         i = if bytes.get(i + 1).is_some_and(u8::is_ascii_alphabetic) {
@@ -700,6 +743,49 @@ mod tests {
         }
         walk(&pieces, &mut stack, &mut seen);
         assert!(seen > 500_000);
+    }
+
+    #[test]
+    fn minify_end_tag_with_space_before_gt_closes_the_block() {
+        let input = "<textarea>x</textarea ><script>const s = \"</textarea>  x\";</script>";
+        assert_eq!(minify(input), input);
+        let input = "<pre>  a  </PRE\n><i>  b  </i>";
+        assert_eq!(minify(input), "<pre>  a  </PRE\n><i> b </i>");
+        // not an end tag: `</pre x>` has an attribute-like tail
+        let input = "<pre>  a  </pre x>  b  </pre>";
+        assert_eq!(minify(input), input);
+    }
+
+    #[test]
+    fn minify_title_text_is_not_markup() {
+        // a partial tag with an open quote must not hide the `<pre>` after the title
+        let input = "<title>What does <a href=\" mean?</title><pre>first\nsecond</pre>";
+        assert_eq!(minify(input), input);
+        // a comment opener in the title must not eat the title's end tag
+        let input = "<title><!--</title><script>const s = \"-->  x\";</script>";
+        assert_eq!(minify(input), input);
+        // an unclosed title is ordinary markup
+        assert_eq!(
+            minify("<title>  a  <pre>  b  </pre>"),
+            "<title> a <pre>  b  </pre>"
+        );
+    }
+
+    #[test]
+    fn minify_quote_in_unquoted_attribute_value_is_a_character() {
+        assert_eq!(
+            minify("<p data-x=a=\">  hi  <pre>  x\n y  </pre>"),
+            "<p data-x=a=\"> hi <pre>  x\n y  </pre>"
+        );
+        // (the attribute-space pass after extraction is unaware of this; the block is what matters)
+        assert!(
+            minify("<p data-x=a\"b y=\"1  2\">  <pre>  x  </pre>").ends_with("<pre>  x  </pre>")
+        );
+        // a quoted value after `=` and spaces is still quoted
+        assert_eq!(
+            minify("<p a= \"x>y\">  <pre>  x  </pre>"),
+            "<p a= \"x>y\"> <pre>  x  </pre>"
+        );
     }
 
     #[test]
