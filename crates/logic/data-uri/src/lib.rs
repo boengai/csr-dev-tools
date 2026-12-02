@@ -212,27 +212,29 @@ pub fn file_bytes(uri: &str) -> Option<Vec<u8>> {
 /// `percent-decode`: each `%` and two hex digits as the byte, the rest as it
 /// was.
 fn percent_decoded(text: &str) -> Vec<u8> {
-    let bytes = text.as_bytes();
-    let mut decoded = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while let Some(&byte) = bytes.get(at) {
-        let pair = bytes.get(at + 1..at + 3).and_then(hex_pair);
-        if let (b'%', Some(value)) = (byte, pair) {
+    let mut bytes = text.bytes();
+    let mut decoded = Vec::with_capacity(text.len());
+    while let Some(byte) = bytes.next() {
+        let mut ahead = bytes.clone();
+        let pair = if byte == b'%' {
+            hex_pair(ahead.next(), ahead.next())
+        } else {
+            None
+        };
+        if let Some(value) = pair {
             decoded.push(value);
-            at += 3;
+            bytes = ahead;
         } else {
             decoded.push(byte);
-            at += 1;
         }
     }
     decoded
 }
 
 /// The byte of two hex digits.
-fn hex_pair(digits: &[u8]) -> Option<u8> {
-    let [high, low] = digits else { return None };
-    let high = char::from(*high).to_digit(16)?;
-    let low = char::from(*low).to_digit(16)?;
+fn hex_pair(high: Option<u8>, low: Option<u8>) -> Option<u8> {
+    let high = char::from(high?).to_digit(16)?;
+    let low = char::from(low?).to_digit(16)?;
     u8::try_from(high * 16 + low).ok()
 }
 
