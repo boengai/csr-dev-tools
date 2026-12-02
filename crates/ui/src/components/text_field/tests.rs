@@ -164,7 +164,20 @@ fn a_field_is_text_unless_it_says_otherwise() {
             }
         }
     }
+    fn password() -> Element {
+        rsx! {
+            TextField {
+                label: "Password",
+                name: "password",
+                placeholder: "",
+                value: "",
+                field_type: FieldType::Password,
+                on_input: move |_| {},
+            }
+        }
+    }
     assert_eq!(input_type(plain), "text");
     assert_eq!(input_type(date), "date");
     assert_eq!(input_type(time), "time");
+    assert_eq!(input_type(password), "password");
 }

@@ -66,6 +66,7 @@
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --font-mono: "Space Mono", monospace;
     --spacing: .25rem;
+    --container-sm: 24rem;
     --font-weight-medium: 500;
     --font-weight-bold: 700;
     --tracking-normal: 0em;
@@ -1987,6 +1988,10 @@
 
     .tablet\:w-\[95dvw\] {
       width: 95dvw;
+    }
+
+    .tablet\:max-w-sm {
+      max-width: var(--container-sm);
     }
 
     .tablet\:flex-1 {

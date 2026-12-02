@@ -3,6 +3,8 @@
 mod checkbox;
 mod controls;
 mod drawing;
+mod later;
+mod password;
 mod pipeline;
 mod switching;
 

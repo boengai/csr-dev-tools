@@ -2,7 +2,7 @@
 //! `docs/ux/codec.md`): input converted in one of several directions, output
 //! as you type. Built so far: the `code` source, the `text` output, a Tool
 //! that saves its mode and each mode's source, or only its mode, and the
-//! controls row with a select or a checkbox. Each other kind lands in its own `ui(codec)` PR
+//! controls row with a select, a checkbox or a password. Each other kind lands in its own `ui(codec)` PR
 //! (ADR-0038 §3).
 //!
 //! The shell is the one thing every Codec Tool shares, and a Tool is its
@@ -20,12 +20,15 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 pub use self::controls::{
-    CHECKED, CodecCheckbox, CodecCheckboxProps, CodecSelect, CodecSelectProps, SelectChoice,
-    UNCHECKED,
+    CHECKED, CodecCheckbox, CodecCheckboxProps, CodecPassword, CodecPasswordProps, CodecSelect,
+    CodecSelectProps, SelectChoice, UNCHECKED,
 };
 use self::controls::{Controls, Row};
-pub use self::mode::{ChosenMode, CodecMode, CodecProps, Convert, ConvertWith, Convertible, Mode};
-use self::run::use_codec;
+pub use self::mode::{
+    AsyncMode, ChosenMode, CodecMode, CodecProps, Convert, ConvertAsync, ConvertWith, Convertible,
+    Mode, Run, Waiting,
+};
+use self::run::use_codec_with;
 use self::saved::{Open, open_local};
 use crate::components::code_field::CodeField;
 use crate::components::split_panel::SplitPanel;
@@ -83,6 +86,19 @@ impl ToolView<CodecLayout> {
             CodecShell::<ConvertWith> { tool: tool.tool(), open: open_local as Open, controls }
         })
     }
+
+    /// [`codec_select`](Self::codec_select) for a Tool with a password, `main`'s
+    /// `sourceToolbarSlot` with a password `FieldForm`: the value typed reaches
+    /// the open mode's conversion as text, and the conversion waits for the
+    /// browser, as AES's does for `crypto.subtle`. A change runs the Tool once
+    /// the user pauses, the password is dropped when the Tool resets, and it
+    /// is never saved.
+    pub fn codec_password(tool: CodecPasswordProps) -> Self {
+        let controls = Controls(tool.password);
+        Self::new(rsx! {
+            CodecShell::<ConvertAsync> { tool: tool.tool(), open: open_local as Open, controls }
+        })
+    }
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
@@ -92,7 +108,12 @@ fn CodecShell<F: Convertible + Row>(props: ShellProps<F>) -> Element {
         open,
         controls,
     } = props;
-    let mut codec = use_codec(tool, open, controls.map_or("", |row| row.initial()));
+    let mut codec = use_codec_with(
+        tool,
+        open,
+        controls.map_or("", |row| row.initial()),
+        controls.map_or_default(|row| row.behaviour()),
+    );
     let on_input = use_callback(move |source: String| codec.input(source));
     let on_switch = use_callback(move |place: usize| codec.switch(place));
     let on_fault = use_callback(move |message: String| codec.fail(message));
