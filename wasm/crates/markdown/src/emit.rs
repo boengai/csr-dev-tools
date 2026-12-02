@@ -257,9 +257,13 @@ fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
 ///
 /// Looks at the value the way the browser does before it reads the scheme:
 /// character references decoded (only for an attribute value, `decode_refs`),
-/// ASCII tab/LF/CR removed anywhere, leading C0 controls and spaces skipped
-/// (WHATWG URL parsing; Unicode whitespace is skipped too, as before), then
-/// ASCII-lower-cased. Only this decision uses the normalised copy; the caller
+/// ASCII tab/LF/CR removed anywhere, leading C0 controls and U+0020 skipped
+/// (WHATWG URL parsing: "remove any leading and trailing C0 control or space",
+/// "remove all ASCII tab or newline"), then ASCII-lower-cased. Unicode
+/// whitespace such as U+00A0 is *not* skipped: the scheme-start state needs an
+/// ASCII letter first, so `\u{a0}data:x` has no scheme and is a relative path,
+/// and treating it as `data:` would break a safe link. Only this decision uses
+/// the normalised copy; the caller
 /// keeps the original text when the value is benign. Reads just enough of the
 /// value to see the longest scheme, so it is linear in the worst case.
 fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
@@ -277,7 +281,7 @@ fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
         if matches!(c, '\t' | '\n' | '\r') {
             continue;
         }
-        if head.is_empty() && (c <= ' ' || c.is_whitespace()) {
+        if head.is_empty() && c <= ' ' {
             continue;
         }
         head.push(c.to_ascii_lowercase());
@@ -380,13 +384,14 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
         let chars: Vec<char> = input.chars().collect();
         let lower_chars: Vec<char> = lower.chars().collect();
         let len = chars.len();
+        let real = real_tag_starts(&chars);
         // Once a search finds no closer, none exists after any later opener
         // either; remember that instead of scanning to the end again each time.
         let mut no_closer_left = false;
 
         while i < len {
-            // Check for opening tag
-            if i + open_pattern.len() <= len {
+            // Check for opening tag (only where a browser reads one)
+            if real[i] && i + open_pattern.len() <= len {
                 let slice: String = lower_chars[i..i + open_pattern.len()].iter().collect();
                 if slice == open_pattern {
                     // Check that it's actually a tag (followed by space, >, /, or end)
@@ -452,12 +457,13 @@ fn strip_self_closing_tag(input: &str, tag: &str) -> String {
     let lower_chars: Vec<char> = lower.chars().collect();
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
+    let real = real_tag_starts(&chars);
     let pattern = format!("<{}", tag);
     let pat_len = pattern.len();
 
     let mut i = 0;
     while i < len {
-        if i + pat_len <= len {
+        if real[i] && i + pat_len <= len {
             let slice: String = lower_chars[i..i + pat_len].iter().collect();
             if slice == pattern {
                 let next = i + pat_len;
@@ -487,12 +493,13 @@ fn strip_tag_any_form(input: &str, tag: &str) -> String {
     let lower_chars: Vec<char> = lower.chars().collect();
     let chars: Vec<char> = after_open.chars().collect();
     let len = chars.len();
+    let real = real_tag_starts(&chars);
     let close_pattern = format!("</{}", tag);
     let pat_len = close_pattern.len();
 
     let mut i = 0;
     while i < len {
-        if i + pat_len <= len {
+        if real[i] && i + pat_len <= len {
             let slice: String = lower_chars[i..i + pat_len].iter().collect();
             if slice == close_pattern {
                 i = tag_end(&chars, i + pat_len);
@@ -669,6 +676,132 @@ fn comment_end(chars: &[char], i: usize) -> Option<usize> {
     None
 }
 
+/// Elements whose content a browser reads as raw text up to the matching
+/// close tag (no markup, no references). `plaintext` has no close tag.
+const RAW_TEXT_ELEMENTS: [&str; 8] = [
+    "script",
+    "iframe",
+    "style",
+    "xmp",
+    "noembed",
+    "noframes",
+    "noscript",
+    "plaintext",
+];
+
+/// Index of the `</name` that ends the text-element content starting at
+/// `from` (a close tag needs a space, `/` or `>` after the name), or `chars.len()`.
+fn find_closer(chars: &[char], from: usize, name: &str) -> usize {
+    let closer = format!("</{name}");
+    let mut j = from;
+    while j < chars.len() {
+        if chars[j] == '<'
+            && starts_with_ci(chars, j, &closer)
+            && j + closer.len() < chars.len()
+            && (is_html_space(chars[j + closer.len()])
+                || matches!(chars[j + closer.len()], '/' | '>'))
+        {
+            return j;
+        }
+        j += 1;
+    }
+    chars.len()
+}
+
+/// Which `<` in `chars` start a real tag, as a browser tokenizes the text?
+///
+/// The strippers look for `<script`, `<base` and the like by substring, but
+/// that text is only markup where a browser would read markup: not inside a
+/// quoted attribute value (`<p title="<base href='">`), a comment, or the
+/// content of a raw-text or text element. Matching it there changes (or, with
+/// an unmatched quote, truncates) markup that was safe. This walk follows the
+/// same rules as [`rewrite_attributes`] (tags through [`scan_tag`], comments,
+/// bogus `<!`/`<?`/`</ ` constructs up to their first `>`) and, like a
+/// browser, treats the content of raw-text and text elements as text up to
+/// the close tag (when there is none, the strippers drop only the open tag and
+/// the content becomes markup, so it is walked as markup). The walk stops at a tag that never closes (the rest is
+/// inside it, and a browser drops it). Linear: every step moves forward.
+fn real_tag_starts(chars: &[char]) -> Vec<bool> {
+    let len = chars.len();
+    let mut starts = vec![false; len];
+    let mut no_closer: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < len {
+        if chars[i] != '<' || i + 1 >= len {
+            i += 1;
+            continue;
+        }
+        let next = chars[i + 1];
+        let is_end_tag = next == '/' && i + 2 < len && chars[i + 2].is_ascii_alphabetic();
+        if !(next.is_ascii_alphabetic() || is_end_tag) {
+            if next == '!' && i + 3 < len && chars[i + 2] == '-' && chars[i + 3] == '-' {
+                i = comment_end(chars, i).unwrap_or(len);
+            } else if matches!(next, '!' | '?' | '/') {
+                i += 2;
+                while i < len && chars[i] != '>' {
+                    i += 1;
+                }
+                i = (i + 1).min(len);
+            } else {
+                i += 1;
+            }
+            continue;
+        }
+        starts[i] = true;
+        let name_start = i + if is_end_tag { 2 } else { 1 };
+        let mut name_end = name_start;
+        while name_end < len
+            && !is_html_space(chars[name_end])
+            && !matches!(chars[name_end], '/' | '>')
+        {
+            name_end += 1;
+        }
+        let name: String = chars[name_start..name_end]
+            .iter()
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let (attrs, end, closed) = scan_tag(chars, name_end);
+        if !closed {
+            break;
+        }
+        // A `<` in the tag name or among the attribute names is not markup to
+        // a browser either, but stripping it removes text that would join into
+        // a tag once its surroundings go (`<scr<script>q</script>ipt ...>`),
+        // so those stay visible to the strippers. Only quoted values are
+        // hidden: text there stays text, whatever is removed around it.
+        for (k, c) in chars.iter().enumerate().take(end).skip(name_start) {
+            if *c == '<' {
+                starts[k] = true;
+            }
+        }
+        for attr in &attrs {
+            if let Some(v) = &attr.value
+                && v.quote.is_some()
+            {
+                starts[v.start..v.end].fill(false);
+            }
+        }
+        i = end;
+        if !is_end_tag
+            && (RAW_TEXT_ELEMENTS.contains(&name.as_str())
+                || TEXT_ELEMENTS.contains(&name.as_str()))
+            && !no_closer.contains(&name)
+        {
+            let stop = find_closer(chars, i, &name);
+            if stop == len {
+                // No close tag: the strippers drop just this open tag, and
+                // what follows becomes markup, so keep walking it as markup
+                // (over-marking only strips more). Later ones have no closer
+                // either; do not search to the end again for each.
+                no_closer.push(name);
+            } else {
+                i = stop;
+            }
+        }
+    }
+    starts
+}
+
 /// Walk every tag in `input` and rewrite its attributes.
 ///
 /// This is a small HTML tokenizer, not a substring search, and it is built so
@@ -807,25 +940,15 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
 
         // A text element's content, up to its close tag, as inert text.
         if !is_end_tag && TEXT_ELEMENTS.contains(&tag_name.as_str()) {
-            let closer = format!("</{tag_name}");
-            let mut j = i;
-            while j < len {
-                if chars[j] == '<'
-                    && starts_with_ci(&chars, j, &closer)
-                    && j + closer.len() < len
-                    && (is_html_space(chars[j + closer.len()])
-                        || matches!(chars[j + closer.len()], '/' | '>'))
-                {
-                    break;
-                }
-                if chars[j] == '<' {
+            let stop = find_closer(&chars, i, &tag_name);
+            for &c in &chars[i..stop] {
+                if c == '<' {
                     result.push_str("&lt;");
                 } else {
-                    result.push(chars[j]);
+                    result.push(c);
                 }
-                j += 1;
             }
-            i = j;
+            i = stop;
         }
     }
     result
@@ -1677,6 +1800,135 @@ mod tests {
         assert!(!html.contains("embed"), "got: {html}");
     }
 
+    const STRIPPED_NAMES: [&str; 14] = [
+        "script",
+        "iframe",
+        "object",
+        "form",
+        "svg",
+        "style",
+        "xmp",
+        "noembed",
+        "noframes",
+        "noscript",
+        "plaintext",
+        "embed",
+        "base",
+        "meta",
+    ];
+
+    // Devin finding: `<p title="<base href='">after</p>` lost everything after
+    // the `<base`, because the strippers matched `<name` inside a quoted
+    // attribute value of another tag and then ran its (quote-aware) end
+    // search from inside the value, into the unmatched inner quote. Text in an
+    // attribute value is not markup: such input is safe and must come back
+    // byte for byte, with everything after it.
+    #[test]
+    fn test_issue_328_tag_like_text_in_attribute_values_is_not_stripped() {
+        for name in STRIPPED_NAMES {
+            // Inner texts that look like an opening, closing or self-closing
+            // tag of a stripped element; those with a quote leave it unmatched.
+            // `q` is the host attribute's quote, the inner quote is the other.
+            for (q, other) in [('"', '\''), ('\'', '"')] {
+                let inners = [
+                    format!("<{name}>"),
+                    format!("<{name} x>"),
+                    format!("<{name}/>"),
+                    format!("</{name}>"),
+                    format!("<{name} x={other}"),
+                    format!("<{name} x={other}y"),
+                    format!("<{name}/x={other}"),
+                    format!("</{name} x={other}"),
+                    format!("<{name} a=b x={other}>"),
+                    format!("<{name}\n x={other}\n"),
+                    format!("<{name} x={other}> <{name}"),
+                    format!("<{name}></{name}"),
+                ];
+                for inner in &inners {
+                    let hosts = [
+                        format!("<p title={q}{inner}{q}>after</p>"),
+                        format!("<a title={q}{inner}{q} href=\"/x\">link <b>b</b></a> tail"),
+                        format!("<div class=k alt={q}{inner}{q} id=i>x <i>y</i></div><br>z"),
+                        format!("<p title={q}{inner}{q}>a</p><p title={q}{inner}{q}>b</p>"),
+                    ];
+                    for input in hosts {
+                        assert_eq!(super::sanitize_html(&input), input, "{input:?}");
+                        let html = markdown_to_html_via_blocks(&format!("<div>\n{input}\n</div>"));
+                        assert!(html.contains(&input), "pipeline {input:?} -> {html:?}");
+                    }
+                }
+            }
+        }
+
+        // Real elements next to such text are still stripped, and only they.
+        for name in STRIPPED_NAMES {
+            let host = format!("<p title=\"<{name} x='\">a</p>");
+            let real = if matches!(name, "embed" | "base" | "meta") {
+                format!("<{name} href=\"/x\">")
+            } else {
+                format!("<{name}>evil</{name}>")
+            };
+            for input in [
+                format!("{host}{real}b"),
+                format!("{real}{host}b"),
+                format!("{host}{real}{host}b"),
+            ] {
+                let want = input.replace(&real, "");
+                assert_eq!(super::sanitize_html(&input), want, "{input:?}");
+            }
+        }
+
+        // A comment is not markup either; it is kept as is.
+        for input in [
+            "<!-- <script x=' --><p>after</p>",
+            "<!-- </base x=\" --><p>after</p>",
+        ] {
+            assert_eq!(super::sanitize_html(input), input, "{input:?}");
+        }
+    }
+
+    // A tokenizer that hides nothing: where a browser sees a real forbidden
+    // element (after a raw-text or text element, after a comment, after many
+    // blocks that each confuse a naive scan), it must be removed too.
+    #[test]
+    fn test_issue_328_real_elements_are_still_found_after_confusing_text() {
+        let tail = "<iframe src=x></iframe><script>alert(1)</script><base href=x><svg onload=a><form><object></object>";
+        let confusing = [
+            "<textarea><p title=\"</textarea>",
+            "<title><p title='</title>",
+            "<style>a{content:\"<b x='\"}</style>",
+            "<script>var a=\"<b x='\";</script>",
+            "<xmp><b x='</xmp>",
+            "<noscript><b x=\"</noscript>",
+            "<iframe><b x='</iframe>",
+            "<!-- <b x=' -->",
+            "<p title=\"<b x='\">t</p>",
+            "<p title='<b x=\"'>t</p>",
+        ];
+        for c in confusing {
+            let out = super::sanitize_html(&format!("{c}{tail}after"));
+            if let Some(why) = unsafe_reason(&out) {
+                panic!("{c:?}: {why}: {out:?}");
+            }
+            assert!(out.ends_with("after"), "{c:?} -> {out:?}");
+            let lower = out.to_ascii_lowercase();
+            for name in STRIPPED_NAMES {
+                assert!(
+                    !lower.contains(&format!("<{name}")),
+                    "{c:?} left <{name}: {out:?}"
+                );
+            }
+        }
+
+        // Many blocks that each hide what follows from a naive scan must not
+        // run into the pass limit (which would escape the whole input).
+        let many = "<script>\"<b x='</script>".repeat(40);
+        assert_eq!(
+            super::sanitize_html(&format!("{many}<i>ok</i>")),
+            "<i>ok</i>"
+        );
+    }
+
     // Obfuscated schemes: a browser decodes character references in an
     // attribute value and drops tab/LF/CR and leading C0 controls/spaces when
     // it resolves a URL, so the check must see the value the same way.
@@ -1715,6 +1967,12 @@ mod tests {
         "vbscript:msgbox(1)",
         "&#x76;bscript&colon;msgbox(1)",
         "&#9;&#32;&#x64;ata&colon;text/html,<b>x</b>",
+        // Encoded C0 controls and spaces are skipped too (Devin finding: only
+        // these, not Unicode whitespace; see the benign table).
+        "&#32;javascript:alert(1)",
+        "&#x20;&#x1;data:text/html,x",
+        "&#x1f;javascript:alert(1)",
+        "&#9;&#10;&#13;&#1;&#32;vbscript:x",
     ];
 
     // Benign values must come through byte for byte.
@@ -1741,6 +1999,19 @@ mod tests {
         "datax:y",
         "https://e.test/a?b=c#d",
         "",
+        // A browser strips only C0 controls and U+0020 before the scheme, so
+        // a leading U+00A0 or other Unicode space makes these relative paths
+        // (the scheme-start state needs an ASCII letter first). Devin finding:
+        // `&#160;data:notes.html` was replaced by `#`.
+        "&#160;data:notes.html",
+        "&#xA0;data:notes.html",
+        "&#xa0;javascript:x",
+        "\u{a0}javascript:x",
+        "\u{a0}data:notes.html",
+        "\u{2003}vbscript:x",
+        "\u{85}javascript:x",
+        "&#x2028;javascript:x",
+        "&#8195;data:x",
     ];
 
     // Unquoted values end at whitespace or `>` and cannot hold quotes.
@@ -1840,6 +2111,8 @@ mod tests {
             "/data:x",
             "mailto:a@b.c",
             "a&#106;b",
+            "\u{a0}data:notes.html",
+            "\u{2028}javascript:x",
         ] {
             assert_eq!(super::sanitize_url(url), url, "{url:?}");
         }
