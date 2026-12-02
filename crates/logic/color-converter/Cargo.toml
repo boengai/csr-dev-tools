@@ -1,0 +1,18 @@
+[package]
+name = "logic-color-converter"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Color Converter's state: the six boxes, what typing and picking do to them, and the errors (`main`'s `ColorConvertor.tsx`)."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+logic-color = { path = "../color" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
