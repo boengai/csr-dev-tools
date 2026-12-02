@@ -250,32 +250,33 @@ fn is_html_block_start(line: &str) -> bool {
         return false;
     }
     let trimmed = line.trim_start().to_ascii_lowercase();
-    let tags = [
-        "<script",
-        "<pre",
-        "<style",
-        "<textarea",
-        "<div",
-        "<table",
-        "<form",
-        "<iframe",
-        "<object",
-        "<svg",
-        "<embed",
-        "<base",
-        "<meta",
-        "<img ",
-        "<img>",
-        "<img/",
-        "<!--",
-        "</div",
-        "</table",
-        "</form",
-        "</iframe",
-        "</object",
-        "</svg",
+    if trimmed.starts_with("<!--") {
+        return true;
+    }
+    // The tag name must end at whitespace, `>`, `/` or the end of the line
+    // (CommonMark types 1 and 6): `<div-widget>` and `</div-widget>` are other
+    // elements and are not block starts.
+    let openers = [
+        "script", "pre", "style", "textarea", "div", "table", "form", "iframe", "object", "svg",
+        "embed", "base", "meta", "img",
     ];
-    tags.iter().any(|tag| trimmed.starts_with(tag))
+    let closers = ["div", "table", "form", "iframe", "object", "svg"];
+    let name_ends_at = |rest: &str| {
+        rest.bytes()
+            .next()
+            .is_none_or(|b| b.is_ascii_whitespace() || b == b'>' || b == b'/')
+    };
+    let opens = trimmed.strip_prefix('<').is_some_and(|rest| {
+        openers
+            .iter()
+            .any(|name| rest.strip_prefix(name).is_some_and(name_ends_at))
+    });
+    let closes = trimmed.strip_prefix("</").is_some_and(|rest| {
+        closers
+            .iter()
+            .any(|name| rest.strip_prefix(name).is_some_and(name_ends_at))
+    });
+    opens || closes
 }
 
 /// The raw-text tag a line opens (`script`, `pre`, `style`, `textarea`):
@@ -527,6 +528,42 @@ fn parse_paragraph(lines: &[&str], start: usize) -> (Block, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_block_start_needs_the_whole_tag_name() {
+        for line in [
+            "<div>",
+            "<div class=\"a\">",
+            "<DIV",
+            "</div>",
+            "</table >",
+            "<pre>",
+            "<textarea\tx>",
+            "<img src=a>",
+            "<img/>",
+            "<br-x>",
+            "<!-- c -->",
+            "<svg/>",
+            "</form",
+        ] {
+            let expected = !line.starts_with("<br-x");
+            assert_eq!(is_html_block_start(line), expected, "{line:?}");
+        }
+        for line in [
+            "<div-widget>",
+            "</div-widget>",
+            "<textarea-widget>",
+            "<prefix>",
+            "<divx>",
+            "</tables>",
+            "<imgx>",
+            "<style-guide>",
+            "<formula>",
+            "</svgs>",
+        ] {
+            assert!(!is_html_block_start(line), "{line:?}");
+        }
+    }
 
     #[test]
     fn test_parse_heading() {
