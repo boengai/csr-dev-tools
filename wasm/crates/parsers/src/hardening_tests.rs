@@ -397,9 +397,32 @@ fn a_yaml_flow_collection_may_be_followed_by_document_markers() {
         "[1]\n...x",
         "[1]\nb: 2\n---\n[2]",
         "[1]\r... x",
+        "[1]--- x",
+        "[1] ---\n[2]",
+        "{a: 1}...",
     ] {
         assert!(yaml::parser::yaml_to_value(source).is_err(), "{source:?}");
     }
+}
+
+#[test]
+fn a_second_marker_after_the_first_makes_an_empty_first_document() {
+    for source in [
+        "---\n---\n[1]",
+        "---\n--- [1]",
+        "---\n---\na: 1",
+        "# c\n---\n--- x",
+    ] {
+        assert_eq!(
+            yaml::parser::yaml_to_value(source).unwrap(),
+            serde_json::Value::Null,
+            "{source:?}"
+        );
+    }
+    assert_eq!(
+        yaml::parser::yaml_to_value("---\n[1]").unwrap(),
+        serde_json::json!([1])
+    );
 }
 
 #[test]

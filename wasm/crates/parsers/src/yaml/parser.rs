@@ -16,9 +16,10 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     let document = skip_leading_markers(trimmed, 1);
     // A second `---` ends an empty first document: the value is null, and the
     // documents after it are not this one's to return.
-    if is_document_marker(first_line(document))
-        && skip_leading_markers(document, usize::MAX).starts_with(['[', '{'])
-    {
+    // This holds for `---\n--- [1]` and `---\n---\na: 1` too.
+    let skipped_a_marker = skip_leading_markers(trimmed, 0).len() != document.len();
+    let line = first_line(document);
+    if skipped_a_marker && line.starts_with("---") && ends_document(line) {
         return Ok(Value::Null);
     }
     let first_char = document.chars().next();
@@ -28,10 +29,14 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         // Only whitespace and comments may follow, up to a document marker:
         // `---` starts the next document and `...` ends this one, so what comes
         // after either belongs to a later document, which is not returned.
+        // A marker counts only at the start of a line: `[1]--- x` on one line
+        // is not a second document, and is reported rather than dropped.
         loop {
+            let before = parser.remaining();
             parser.skip_whitespace();
             let rest = parser.remaining();
-            if rest.is_empty() || ends_document(first_line(rest)) {
+            let at_line_start = before[..before.len() - rest.len()].contains(['\n', '\r']);
+            if rest.is_empty() || (at_line_start && ends_document(first_line(rest))) {
                 break;
             }
             let line_len = first_line(rest).len();
