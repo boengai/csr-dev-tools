@@ -164,15 +164,20 @@ impl Parser {
         Ok(name)
     }
 
-    /// Skips to the next `;`, past it.
+    /// Skips to the next `;`, past it. It reads each token at most once, so a
+    /// statement that never ends is an error and cannot spin.
     fn skip_statement(&mut self) -> Result<(), String> {
-        while !matches!(self.peek(), Token::Semicolon | Token::Eof) {
-            self.advance();
+        for _ in 0..self.tokens.len() {
+            if self.advance() == Token::Semicolon {
+                return Ok(());
+            }
         }
-        self.expect(&Token::Semicolon)
+        Err(self.unexpected_end())
     }
 
-    /// Skips past the `close` that ends a block whose `open` has been read.
+    /// Skips past the `close` that ends a block whose `open` has been read. It
+    /// reads each token at most once, so a block that never ends is an error
+    /// and cannot spin.
     fn skip_block(
         &mut self,
         open: &Token,
@@ -180,14 +185,50 @@ impl Parser {
         unterminated: &str,
     ) -> Result<(), String> {
         let mut depth = 1;
-        while depth > 0 {
-            match self.advance() {
-                Token::Eof => return Err(unterminated.into()),
-                token if token == *open => depth += 1,
-                token if token == *close => depth -= 1,
-                _ => {}
+        for _ in 0..self.tokens.len() {
+            let token = self.advance();
+            if token == *open {
+                depth += 1;
+            } else if token == *close {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok(());
+                }
             }
         }
-        Ok(())
+        Err(unterminated.into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokens_that_do_not_end_in_eof_get_one_on_their_last_line() {
+        assert_eq!(
+            parse(vec![(Token::Message, 7)]).err().as_deref(),
+            Some("Unexpected end of input at line 7")
+        );
+        assert_eq!(
+            parse(vec![(Token::Option, 4), (Token::Ident("x".into()), 5)])
+                .err()
+                .as_deref(),
+            Some("Unexpected end of input at line 5")
+        );
+        let empty = parse(Vec::new()).map(|schema| schema.messages.len());
+        assert_eq!(empty, Ok(0));
+    }
+
+    #[test]
+    fn eof_is_never_moved_past() {
+        let mut parser = Parser {
+            tokens: VecDeque::from([(Token::Eof, 3)]),
+            depth: 0,
+        };
+        assert_eq!(parser.advance(), Token::Eof);
+        assert_eq!(parser.advance(), Token::Eof);
+        assert_eq!(parser.line(), 3);
+        assert_eq!(parser.unexpected_end(), "Unexpected end of input at line 3");
     }
 }
