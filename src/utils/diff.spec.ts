@@ -113,6 +113,18 @@ describe('diff utilities', () => {
       const result = await createUnifiedDiff('', '')
       expect(result).not.toContain('@@')
     })
+
+    // GNU diff/patch convention (#318): an empty range names the line before
+    // the change (0 at the top of the file); a count of 1 is omitted.
+    it('should number an empty old range as 0,0 and omit a count of 1', async () => {
+      const result = await createUnifiedDiff('', 'a\n')
+      expect(result).toContain('@@ -0,0 +1 @@')
+    })
+
+    it('should number an empty new range as 0,0', async () => {
+      const result = await createUnifiedDiff('a\n', '')
+      expect(result).toContain('@@ -1 +0,0 @@')
+    })
   })
 
   describe('computeSideBySideDiff', () => {
