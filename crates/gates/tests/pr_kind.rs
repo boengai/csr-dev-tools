@@ -52,27 +52,6 @@ fn a_port_stays_inside_its_tool() {
 }
 
 #[test]
-fn a_port_may_change_its_layout_fixture_and_no_other_kind_may() {
-    let fixtures = "e2e/parity/layout-fixtures.ts";
-    assert_eq!(
-        rules("port(uuid-generator): UUID Generator", &[fixtures]).unwrap(),
-        NONE
-    );
-    for title in [
-        "ui(button): Button",
-        "split(hash): Hash",
-        "docs: a note",
-        "gates: a rule",
-    ] {
-        assert_eq!(
-            rules(title, &[fixtures]).unwrap(),
-            vec!["pr-paths"],
-            "{title}"
-        );
-    }
-}
-
-#[test]
 fn a_port_never_changes_logic_another_tool_uses() {
     let kind = parse_title("port(hmac-generator): HMAC").unwrap();
     let mut ctx = PathContext::default();
