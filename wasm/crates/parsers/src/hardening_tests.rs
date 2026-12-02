@@ -19,6 +19,9 @@ fn on_wasm_sized_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static
 }
 
 const DEEP: usize = 10_000;
+/// Depth for indented block fixtures, whose size grows with the square of the
+/// depth: well past the 128-level limit (and twice it) while staying a few MB.
+const DEEP_INDENTED: usize = 2_000;
 
 fn schema_error(source: &str) -> Option<String> {
     let json = parse_protobuf_schema(source).ok()?;
@@ -155,7 +158,7 @@ fn deeply_nested_yaml_blocks_are_an_error() {
     on_wasm_sized_stack(|| {
         let mut maps = String::new();
         let mut seqs = String::new();
-        for level in 0..DEEP {
+        for level in 0..DEEP_INDENTED {
             maps.push_str(&" ".repeat(level));
             maps.push_str("a:\n");
             seqs.push_str(&" ".repeat(level));
@@ -669,7 +672,7 @@ fn the_worst_case_yaml_sequence_item_nesting_stays_bounded() {
         }
         let _ = yaml::parser::yaml_to_value(&source);
         let mut source = String::new();
-        for level in 0..DEEP {
+        for level in 0..DEEP_INDENTED {
             source.push_str(&" ".repeat(level * 4));
             source.push_str("- key:\n");
         }
