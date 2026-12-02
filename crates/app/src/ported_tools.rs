@@ -43,6 +43,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_chmod_calculator::ENTRY.later() }
         }
     };
+    ("escaped-json-stringifier") => {
+        rsx! {
+            LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
+        }
+    };
     ("hash-generator") => {
         rsx! {
             LazyTool { entry: tool_hash_generator::ENTRY.later() }
@@ -73,6 +78,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
         }
     };
+    ("og-preview") => {
+        rsx! {
+            LazyTool { entry: tool_og_preview::ENTRY.later() }
+        }
+    };
     ("password-generator") => {
         rsx! {
             LazyTool { entry: tool_password_generator::ENTRY.later() }
@@ -96,6 +106,11 @@ macro_rules! entry_view {
     ("text-sort-dedupe") => {
         rsx! {
             LazyTool { entry: tool_text_sort_dedupe::ENTRY.later() }
+        }
+    };
+    ("unix-timestamp") => {
+        rsx! {
+            LazyTool { entry: tool_unix_timestamp::ENTRY.later() }
         }
     };
     ("url-encoder-decoder") => {
@@ -124,17 +139,20 @@ ported_tools![
     "aspect-ratio-calculator",
     "base64-codec",
     "chmod-calculator",
+    "escaped-json-stringifier",
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",
     "http-status-codes",
     "image-to-base64",
     "json-formatter",
+    "og-preview",
     "password-generator",
     "px-to-rem",
     "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",
+    "unix-timestamp",
     "url-encoder-decoder",
     "url-parser",
     "user-agent-parser",

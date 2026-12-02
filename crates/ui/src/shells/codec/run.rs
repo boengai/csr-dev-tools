@@ -9,7 +9,8 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
 
-use super::mode::{CodecProps, Convert, Convertible, Mode};
+use super::mode::{CodecProps, Convert, Convertible, Mode, Run};
+use super::runs::Runs;
 use super::saved::{Open, Saving};
 use crate::text::trim_js;
 
@@ -31,6 +32,10 @@ pub(super) struct Codec<F: Convertible = Convert> {
     /// held for as long as the Tool is open, over a mode switch and a reset.
     control: Signal<String>,
     output: Signal<Output>,
+    /// The runs, and what makes one stale.
+    runs: Runs,
+    /// How the Tool's control behaves.
+    behaviour: Behaviour,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
     /// The source cannot be edited: what the status slot says is the only
@@ -44,29 +49,68 @@ impl<F: Convertible> PartialEq for Codec<F> {
     fn eq(&self, other: &Self) -> bool {
         (self.mode, self.source, self.control, self.output)
             == (other.mode, other.source, other.control, other.output)
+            && (self.runs, self.behaviour) == (other.runs, other.behaviour)
             && (self.pending, self.failed, self.run, self.saving)
                 == (other.pending, other.failed, other.run, other.saving)
             && std::ptr::eq(self.modes, other.modes)
     }
 }
 
+/// How a Tool's control behaves, beyond holding a value.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Behaviour {
+    /// A change runs the Tool once the user pauses, as a source does, and
+    /// not at once.
+    pub(super) after_pause: bool,
+    /// The value is dropped when the Tool resets, and not kept for as long
+    /// as the Tool is open.
+    pub(super) clears_on_reset: bool,
+}
+
 /// What a source runs to in `mode`, given the control's value. A blank one is
 /// the empty state.
-fn output_of<F: Convertible>(mode: &Mode<F>, source: &str, control: &str) -> Output {
+fn run_of<F: Convertible>(mode: &Mode<F>, source: &str, control: &str) -> Run {
     if trim_js(source).is_empty() {
-        Ok(Rc::from(""))
+        Run::Ready(Ok(String::new()))
     } else {
-        mode.convert.run(source, control).map(Rc::from)
+        mode.convert.run(source, control)
+    }
+}
+
+/// Runs the source of the open mode, and shows what it ran to, now or when it
+/// arrives. It makes every earlier run stale.
+fn start<F: Convertible>(
+    modes: &'static [Mode<F>],
+    (mode, source, control): (Signal<usize>, Signal<String>, Signal<String>),
+    runs: Runs,
+    mut output: Signal<Output>,
+) {
+    let ticket = runs.next();
+    match run_of(&modes[*mode.peek()], &source.peek(), &control.peek()) {
+        Run::Ready(result) => output.set(result.map(Rc::from)),
+        Run::Waiting(wait) if F::WAITS => runs.show_later(wait, ticket, output),
+        Run::Waiting(_) => {}
     }
 }
 
 /// A Tool's pipeline. It opens in the mode saved, with the source saved for
 /// it, and a source that is not blank runs on the first render, so there is no
 /// flash of the empty state. A Tool with a control starts on `control`.
+#[cfg(test)]
 pub(super) fn use_codec<F: Convertible>(
     props: CodecProps<F>,
     open: Open,
     control: &str,
+) -> Codec<F> {
+    use_codec_with(props, open, control, Behaviour::default())
+}
+
+/// [`use_codec`] for a Tool whose control behaves as `behaviour` says.
+pub(super) fn use_codec_with<F: Convertible>(
+    props: CodecProps<F>,
+    open: Open,
+    control: &str,
+    behaviour: Behaviour,
 ) -> Codec<F> {
     let CodecProps {
         mode_key, modes, ..
@@ -79,22 +123,33 @@ pub(super) fn use_codec<F: Convertible>(
     });
     let (saving, place) = (opened.0.clone(), opened.1);
     let control = use_signal(|| control.to_owned());
-    let mut output = use_signal(|| output_of(&modes[place], &opened.2.borrow(), &control.peek()));
+    let mut waiting = None;
+    let output = use_signal(|| {
+        match run_of(&modes[place], &opened.2.borrow(), &control.peek()) {
+            Run::Ready(result) => result.map(Rc::from),
+            // The first render cannot wait: it shows the empty state, and
+            // the result is shown when it arrives.
+            Run::Waiting(wait) => {
+                waiting = Some(wait);
+                Ok(Rc::from(""))
+            }
+        }
+    });
+    let runs = Runs::new();
+    if let Some(wait) = waiting.filter(|_| F::WAITS) {
+        runs.show_later(wait, *runs.latest.peek(), output);
+    }
     let source = use_signal(|| opened.2.take());
     let mode = use_signal(|| place);
-    let run = use_callback(move |()| {
-        output.set(output_of(
-            &modes[*mode.peek()],
-            &source.peek(),
-            &control.peek(),
-        ));
-    });
+    let run = use_callback(move |()| start(modes, (mode, source, control), runs, output));
     Codec {
         modes,
         mode,
         source,
         control,
         output,
+        runs,
+        behaviour,
         pending: use_signal(|| None),
         failed: use_signal(|| false),
         run,
@@ -119,17 +174,39 @@ impl<F: Convertible> Codec<F> {
         self.control.cloned()
     }
 
-    /// The control's value is `value`: the source runs under it at once, and
-    /// any run still pending is dropped, `main`'s `recompute`. A blank source
-    /// stays the empty state, and a source that cannot be edited keeps the
-    /// status that says so.
+    /// Every run asked for so far is stale.
+    fn invalidate(&mut self) {
+        self.runs.next();
+    }
+
+    /// Runs the open mode once the user pauses, and only the last of a burst
+    /// of changes runs.
+    fn run_after_pause(&mut self) {
+        self.invalidate();
+        let run = self.run;
+        match Timeout::start(DEBOUNCE, move || run.call(())) {
+            Ok(timeout) => self.pending.set(Some(timeout)),
+            // The host has no timers, so it runs at once.
+            Err(_) => run.call(()),
+        }
+    }
+
+    /// The control's value is `value`: the source runs under it at once, or
+    /// once the user pauses where the control says so (`main`'s `recompute`),
+    /// and any run still pending is dropped. A blank source stays the empty
+    /// state, and a source that cannot be edited keeps the status that says
+    /// so.
     pub(super) fn choose(&mut self, value: String) {
         self.control.set(value);
         if *self.failed.peek() {
             return;
         }
         self.pending.set(None);
-        self.run.call(());
+        if self.behaviour.after_pause {
+            self.run_after_pause();
+        } else {
+            self.run.call(());
+        }
     }
 
     /// A source typed is saved at once. A blank one shows the empty state at
@@ -142,20 +219,17 @@ impl<F: Convertible> Codec<F> {
         self.failed.set(false);
         self.pending.set(None);
         if blank {
+            self.invalidate();
             self.output.set(Ok(Rc::from("")));
             return;
         }
-        let run = self.run;
-        match Timeout::start(DEBOUNCE, move || run.call(())) {
-            Ok(timeout) => self.pending.set(Some(timeout)),
-            // The host has no timers, so it runs at once.
-            Err(_) => run.call(()),
-        }
+        self.run_after_pause();
     }
 
     /// Opens the mode at `place`: it is saved as the open one, its own saved
     /// source comes back, and the Tool runs at once, `main`'s
-    /// `setFieldsImmediate`.
+    /// `setFieldsImmediate`. What the other mode made is not shown while this
+    /// one is awaited.
     pub(super) fn switch(&mut self, place: usize) {
         if place == *self.mode.peek() {
             return;
@@ -166,19 +240,24 @@ impl<F: Convertible> Codec<F> {
         self.failed.set(false);
         self.pending.set(None);
         self.mode.set(place);
-        let source = saving.read_source(place);
-        self.output
-            .set(output_of(&self.modes[place], &source, &self.control.peek()));
-        self.source.set(source);
+        self.source.set(saving.read_source(place));
+        self.output.set(Ok(Rc::from("")));
+        self.run.call(());
     }
 
     /// The reset the frame runs: the source cleared, and the empty state. The
     /// mode stays, and so does what is saved: the next time the Tool opens it
-    /// shows what was saved, as on `main`.
+    /// shows what was saved, as on `main`. A run still awaited is dropped, and
+    /// so is the control's value where it is not to outlive the Tool's use
+    /// (a password).
     pub(super) fn reset(&mut self) {
         self.pending.set(None);
+        self.invalidate();
         self.source.set(String::new());
         self.output.set(Ok(Rc::from("")));
+        if self.behaviour.clears_on_reset {
+            self.control.set(String::new());
+        }
     }
 
     /// The source cannot be edited, which is no input error but is why there
@@ -186,6 +265,7 @@ impl<F: Convertible> Codec<F> {
     pub(super) fn fail(&mut self, message: String) {
         self.failed.set(true);
         self.pending.set(None);
+        self.invalidate();
         self.output.set(Err(message));
     }
 }

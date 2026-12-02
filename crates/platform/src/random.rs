@@ -15,7 +15,7 @@ const MOST_PER_CALL: usize = 65_536;
 pub fn fill(bytes: &mut [u8]) -> Result<(), Error> {
     #[cfg(target_arch = "wasm32")]
     {
-        let crypto = crypto()?;
+        let crypto = crate::globals::crypto()?;
         in_calls(bytes, |part| {
             crypto
                 .get_random_values_with_u8_array(part)
@@ -28,18 +28,6 @@ pub fn fill(bytes: &mut [u8]) -> Result<(), Error> {
         let _ = bytes;
         Err(Error::Unsupported)
     }
-}
-
-/// `window.crypto`. web-sys types it as always there, so a page without one
-/// would be called through `undefined` and throw, as `navigator.clipboard` would.
-#[cfg(target_arch = "wasm32")]
-fn crypto() -> Result<web_sys::Crypto, Error> {
-    use wasm_bindgen::JsCast;
-    let window = crate::globals::window()?;
-    js_sys::Reflect::get(&window, &"crypto".into())
-        .ok()
-        .and_then(|crypto| crypto.dyn_into().ok())
-        .ok_or(Error::Unsupported)
 }
 
 /// Hands `bytes` to `call` in parts of at most [`MOST_PER_CALL`], and stops at

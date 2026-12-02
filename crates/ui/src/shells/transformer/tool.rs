@@ -5,6 +5,7 @@ use super::controls::ControlSet;
 use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
 use super::options::{Options, OptionsRow};
+use super::pickers::{Pickers, PickersRow};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
@@ -159,6 +160,21 @@ impl Tool {
                 button,
                 draw: source_button_control,
             }),
+            ..self
+        }
+    }
+}
+
+impl Tool {
+    /// This Tool with a [`Pickers`] row above its status slot, which names the
+    /// output as the Tool does.
+    pub(super) fn with_pickers(self, pickers: Pickers) -> Self {
+        let row = PickersRow {
+            pickers,
+            result_label: self.result_label.clone(),
+        };
+        Self {
+            controls: Some(ControlSet::new(row)),
             ..self
         }
     }

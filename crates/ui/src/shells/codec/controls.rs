@@ -3,18 +3,23 @@
 //! value reaches the conversion as text ([`ConvertWith`](super::ConvertWith)),
 //! and a change runs the Tool at once, as `main`'s `recompute` does.
 //!
-//! A select and a checkbox are built. AES's password adds a constructor with
-//! the spec of its own control, and a [`Control`] that draws it, when it is
-//! ported, so a Tool already ported never changes. The row is reached through
-//! a [`Control`], whose code only the Tools that build one hold, as the
-//! transformer's choice row is, so a Tool without a control holds none of it.
+//! A select, a checkbox and a password are built, the password in
+//! [`password`]. Each has a constructor with the spec of its own control, and a
+//! [`Control`] that draws it, so a Tool already ported never changes. The row
+//! is reached through a [`Control`], whose code only the Tools that build one
+//! hold, as the transformer's choice row is, so a Tool without a control holds
+//! none of it.
 
 use dioxus::prelude::*;
 
-use super::mode::{ChosenMode, CodecProps, Convert, ConvertWith, Convertible};
-use super::run::Codec;
+pub use self::password::{CodecPassword, CodecPasswordProps};
+
+use super::mode::{ChosenMode, CodecProps, Convert, ConvertAsync, ConvertWith, Convertible};
+use super::run::{Behaviour, Codec};
 use crate::primitives::checkbox::Checkbox;
 use crate::primitives::select::{Select, SelectOption};
+
+mod password;
 
 /// One option of a select: `value` is what the conversion is handed, `label`
 /// what the user reads.
@@ -121,6 +126,12 @@ pub(super) trait Control {
     /// Draws it, showing the value chosen, and calling `on_choose` with what a
     /// choice makes the value.
     fn draw(&self, chosen: &str, on_choose: Callback<String>) -> Element;
+    /// How the control behaves beyond holding a value. A select and a checkbox
+    /// run the Tool at once and keep their choice for as long as the Tool is
+    /// open.
+    fn behaviour(&self) -> Behaviour {
+        Behaviour::default()
+    }
 }
 
 impl Control for CodecSelect {
@@ -198,6 +209,10 @@ impl Controls {
         self.0.initial()
     }
 
+    pub(super) fn behaviour(&self) -> Behaviour {
+        self.0.behaviour()
+    }
+
     /// Whether the row shows in the mode with key `mode`.
     pub(super) fn shows_in(&self, mode: &str) -> bool {
         self.0.only_in().is_none_or(|only| only == mode)
@@ -219,11 +234,26 @@ impl Row for Convert {
 
 impl Row for ConvertWith {
     fn row(codec: &Codec<Self>, controls: Option<Controls>, mode: &str) -> Element {
-        let mut codec = *codec;
-        let on_choose = use_callback(move |value: String| codec.choose(value));
-        match controls.filter(|row| row.shows_in(mode)) {
-            Some(row) => row.0.draw(&codec.control(), on_choose),
-            None => VNode::empty(),
-        }
+        control_row(codec, controls, mode)
+    }
+}
+
+impl Row for ConvertAsync {
+    fn row(codec: &Codec<Self>, controls: Option<Controls>, mode: &str) -> Element {
+        control_row(codec, controls, mode)
+    }
+}
+
+/// Draws the control, if the Tool has one for the open mode.
+fn control_row<F: Convertible>(
+    codec: &Codec<F>,
+    controls: Option<Controls>,
+    mode: &str,
+) -> Element {
+    let mut codec = *codec;
+    let on_choose = use_callback(move |value: String| codec.choose(value));
+    match controls.filter(|row| row.shows_in(mode)) {
+        Some(row) => row.0.draw(&codec.control(), on_choose),
+        None => VNode::empty(),
     }
 }

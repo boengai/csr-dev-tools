@@ -17,6 +17,7 @@ mod keyed;
 mod kind;
 mod options;
 mod output;
+mod pickers;
 mod run;
 mod saved;
 mod source;
@@ -32,6 +33,7 @@ pub use self::choice::Choice;
 pub use self::keyed::KeyField;
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
 pub use self::options::{Options, OptionsSelect, Picked};
+pub use self::pickers::{Picker, Pickers};
 use self::run::{Open, use_transform};
 pub use self::saved::Stored;
 use self::saved::{Fields as SourceOnly, open_local};
@@ -156,6 +158,14 @@ impl ToolView<Transformer> {
             code_source,
             Some(saved::<SourceOnly>(storage_key)),
         )
+    }
+
+    /// A Transformer Tool's view with a [`Pickers`] row above the status slot,
+    /// `main`'s `renderControls` for Unix Timestamp: two fields that show the
+    /// source and write it, and a button that sets it. Its source is a one-line
+    /// `text` field and its output is `fields`, and it saves nothing.
+    pub fn transformer_pickers(tool: TransformerShellProps, pickers: Pickers) -> Self {
+        Self::shell(Tool::from(tool).with_pickers(pickers), text_source, None)
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose

@@ -172,9 +172,22 @@ jobs:
         if: ${{ !cancelled() }}
         run: jscpd --config .jscpd.json
 
-      # 7. Mutation testing on the changed lines.
-      - name: cargo-mutants --in-diff
+      # 7. Mutation testing on the changed lines. A `sync` PR that merges
+      # `main` into the base skips it: its code was reviewed on `main`, and
+      # its mutants debt is tracked per crate (docs/quality/gates.md →
+      # "Mutation testing"). The title's kind and the merge must both hold.
+      # If the step cannot tell, `sync` stays unset and the mutants run.
+      - name: Is this a sync PR
+        id: kind
         if: ${{ !cancelled() }}
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GATES_PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          GATES_BASE_REF="origin/$BASE_REF" GATES_OUTPUT="$GITHUB_OUTPUT" \
+            cargo test -p gates --test pr -- --ignored --exact pr_skips_mutants --nocapture
+      - name: cargo-mutants --in-diff
+        if: ${{ !cancelled() && steps.kind.outputs.sync != 'true' }}
         run: crates/gates/scripts/mutants.sh "$MERGE_BASE" HEAD^2
 
       # 8. oxlint and oxfmt over crates/bridges/js and scripts/dioxus, and the

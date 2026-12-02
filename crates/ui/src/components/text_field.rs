@@ -9,9 +9,40 @@ use dioxus::prelude::*;
 /// field draws from it too: two kinds on a page must not both be `field-0`.
 pub(super) static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 
+/// What a [`TextField`]'s input takes, `main`'s `FieldForm` `type`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FieldType {
+    /// Any text.
+    #[default]
+    Text,
+    /// A day, which the browser gives as `YYYY-MM-DD`, or `""` while it is
+    /// incomplete.
+    Date,
+    /// A time of day, which the browser gives as `HH:MM`, or `""` while it is
+    /// incomplete.
+    Time,
+    /// A secret: what is typed shows as dots (`type="password"`).
+    Password,
+}
+
+impl FieldType {
+    /// The `type` of the `<input>`.
+    fn input_type(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Date => "date",
+            Self::Time => "time",
+            Self::Password => "password",
+        }
+    }
+}
+
 /// A labelled one-line field. A shell draws its source with it, and a `custom`
 /// Tool, which has no shell, draws each of its inputs with it. It takes no
 /// class (ADR-0034 §5): a width or a font is set on the element around it.
+///
+/// `field_type` is the input's `type`, `text` unless it is a date, a time or a
+/// password.
 ///
 /// `label_extra` is drawn in the label after its text, and `suffix` in the
 /// field's box after the input: `main`'s `label` as a node, and its `suffix`.
@@ -41,6 +72,7 @@ pub fn TextField(
     placeholder: String,
     value: String,
     on_input: EventHandler<String>,
+    #[props(default)] field_type: FieldType,
     label_extra: Option<Element>,
     suffix: Option<Element>,
 ) -> Element {
@@ -59,7 +91,7 @@ pub fn TextField(
                     class: "w-full grow",
                     id: "{id}",
                     name,
-                    r#type: "text",
+                    r#type: field_type.input_type(),
                     autocomplete: "off",
                     autocorrect: "off",
                     spellcheck: "false",

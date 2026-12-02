@@ -726,6 +726,42 @@ stands".
 - **Not proven:** the entry under a real `dx --wasm-split` build, since no
   Tool invokes the macro yet. That stays ADR-0035 §7's first-port check.
 
+## Amended when a sync skipped mutation testing
+
+On 2026-12-02 a `sync` PR stopped running `cargo-mutants --in-diff` (§9).
+This overrides §9's "cargo-mutants runs `--in-diff` on every changed logic
+crate and on `persist`" for that one kind.
+
+- **Why.** [#510](https://github.com/boengai/csr-dev-tools/pull/510) syncs
+  ten `main` fixes into `develop`. `main` never ran the mutation gate, and
+  porting the fixes into `develop`'s split `crates/logic/*` crates rewrote
+  whole files, so `--in-diff` judged all of that code as new. `logic-formatter`
+  alone had 100 missed mutants and 31 timeouts out of 362, and the script
+  stops at the first failing crate, so the markdown, parsers, pdf,
+  pdf-decrypt and qrcode crates were never reached. The maintainer decided
+  that a sync's code, already reviewed on `main`, is not judged again.
+- **What the exemption is.** The `dioxus` job runs the step unless the PR's
+  title kind is `sync` **and** its head merges `main` into the base, the
+  ancestry rule `pr-body` uses for a sync from a branch
+  (`pr_source::merges_main`). Neither alone is enough: a topic branch can
+  borrow the title, and a merge of `main` under another kind is no sync.
+  A git error runs the mutants. Every other kind keeps the gate unchanged.
+- **Where the debt goes.** The sync's author files one issue per logic crate
+  (or for `persist`) with surviving or untested mutants, `mutants debt: logic-<crate> from
+  sync #<PR>`, and links it from the port issues of the Tools that use the
+  crate. Each port PR clears it before merging, by killing each mutant or
+  marking it `#[mutants::skip]` with a reason. The exemption moves the
+  mutants to the ports; it does not drop them.
+- **What is lost.** Between the sync and those ports, the synced lines have
+  no mutation proof, and nothing but the issues tracks them. The exemption
+  covers the whole PR, including a topic commit added to the sync branch
+  and a title edited after the run (an edit does not rerun `dioxus`), since
+  a sync's own commits are the ports and conflict resolutions the gate
+  would judge. The maintainer merges every `sync` and reads it.
+- **Proof.** `tests/pr_source.rs` holds the decision's cases (a sync that
+  merges main skips; the title alone, and a merge under another kind, do
+  not), and `tests/sync_ancestry.rs` already holds the ancestry's.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the

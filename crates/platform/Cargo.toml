@@ -15,11 +15,14 @@ dioxus = { workspace = true }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = [
+  "AesDerivedKeyParams",
+  "AesGcmParams",
   "Blob",
   "BlobPropertyBag",
   "CanvasRenderingContext2d",
   "Clipboard",
   "Crypto",
+  "CryptoKey",
   "CssStyleDeclaration",
   "Document",
   "DomException",
@@ -41,8 +44,10 @@ web-sys = { workspace = true, features = [
   "Navigator",
   "Node",
   "NodeList",
+  "Pbkdf2Params",
   "Performance",
   "Storage",
+  "SubtleCrypto",
   "TextMetrics",
   "TransitionEvent",
   "Url",
