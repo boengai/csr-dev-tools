@@ -418,9 +418,12 @@ fn name_at(chars: &[char], at: usize, name: &str) -> bool {
 
 /// Index of the next `</name` at or after `from` that ends there (see
 /// [`name_at`]), if any.
-fn find_closing_tag(chars: &[char], from: usize, name: &str) -> Option<usize> {
-    (from..chars.len())
-        .find(|&j| chars[j] == '<' && chars.get(j + 1) == Some(&'/') && name_at(chars, j + 2, name))
+///
+/// Only a `</` that `genuine` marks counts (see [`TagStarts`]): one inside a
+/// comment, a quoted or unquoted attribute value, or the text of a raw-text
+/// or text element is text to a browser, not the end of the element.
+fn find_closing_tag(chars: &[char], genuine: &[bool], from: usize, name: &str) -> Option<usize> {
+    (from..chars.len()).find(|&j| genuine[j] && name_at(chars, j + 2, name))
 }
 
 /// Remove `<tag ...>...</tag>` blocks (case-insensitive, whole tag names only).
@@ -430,7 +433,10 @@ fn strip_element_with_content(input: String, tag: &str) -> String {
     }
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
-    let real = real_tag_starts(&chars);
+    let TagStarts {
+        visible: real,
+        genuine,
+    } = real_tag_starts(&chars);
     let mut result = String::with_capacity(input.len());
     // Once a search finds no closer, none exists after any later opener
     // either; remember that instead of scanning to the end again each time.
@@ -441,10 +447,13 @@ fn strip_element_with_content(input: String, tag: &str) -> String {
         // An opening tag, only where a browser reads one.
         if real[i] && name_at(&chars, i + 1, tag) {
             let next_idx = i + 1 + tag.len();
+            // The content starts after the opening tag, so a `</tag` inside
+            // its attribute values (`<form a=</form>`) is not a closer.
+            let open_end = tag_end(&chars, next_idx);
             let found = if no_closer_left {
                 None
             } else {
-                find_closing_tag(&chars, next_idx, tag)
+                find_closing_tag(&chars, &genuine, open_end, tag)
             };
             if found.is_none() {
                 no_closer_left = true;
@@ -454,7 +463,7 @@ fn strip_element_with_content(input: String, tag: &str) -> String {
                 i = tag_end(&chars, close_start + 2 + tag.len());
             } else {
                 // No closing tag — strip to end of opening tag
-                i = tag_end(&chars, next_idx);
+                i = open_end;
             }
             continue;
         }
@@ -471,7 +480,7 @@ fn strip_self_closing_tag(input: String, tag: &str) -> String {
     }
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
-    let real = real_tag_starts(&chars);
+    let real = real_tag_starts(&chars).visible;
     let mut result = String::with_capacity(input.len());
 
     let mut i = 0;
@@ -496,7 +505,7 @@ fn strip_tag_any_form(input: String, tag: &str) -> String {
     }
     let chars: Vec<char> = after_open.chars().collect();
     let len = chars.len();
-    let real = real_tag_starts(&chars);
+    let real = real_tag_starts(&chars).visible;
     let mut result = String::with_capacity(after_open.len());
 
     let mut i = 0;
@@ -707,6 +716,17 @@ fn find_closer(chars: &[char], from: usize, name: &str) -> usize {
     chars.len()
 }
 
+/// Where tags start in a text, in two strengths (see [`real_tag_starts`]).
+struct TagStarts {
+    /// `<` that the strippers must see: real tag starts, plus a `<` inside a
+    /// tag name or among attribute names or unquoted values, which is not
+    /// markup to a browser but may join into a tag once its surroundings go.
+    visible: Vec<bool>,
+    /// Only the `<` a browser reads as the start of a tag. A `</name` here is
+    /// a real end tag, so it can close a stripped element.
+    genuine: Vec<bool>,
+}
+
 /// Which `<` in `chars` start a real tag, as a browser tokenizes the text?
 ///
 /// The strippers look for `<script`, `<base` and the like by substring, but
@@ -720,9 +740,10 @@ fn find_closer(chars: &[char], from: usize, name: &str) -> usize {
 /// the close tag (when there is none, the strippers drop only the open tag and
 /// the content becomes markup, so it is walked as markup). The walk stops at a tag that never closes (the rest is
 /// inside it, and a browser drops it). Linear: every step moves forward.
-fn real_tag_starts(chars: &[char]) -> Vec<bool> {
+fn real_tag_starts(chars: &[char]) -> TagStarts {
     let len = chars.len();
     let mut starts = vec![false; len];
+    let mut genuine = vec![false; len];
     let mut no_closer: Vec<String> = Vec::new();
     let mut i = 0;
     while i < len {
@@ -747,6 +768,7 @@ fn real_tag_starts(chars: &[char]) -> Vec<bool> {
             continue;
         }
         starts[i] = true;
+        genuine[i] = true;
         let name_start = i + if is_end_tag { 2 } else { 1 };
         let mut name_end = name_start;
         while name_end < len
@@ -798,7 +820,10 @@ fn real_tag_starts(chars: &[char]) -> Vec<bool> {
             }
         }
     }
-    starts
+    TagStarts {
+        visible: starts,
+        genuine,
+    }
 }
 
 /// Walk every tag in `input` and rewrite its attributes.
@@ -1720,6 +1745,63 @@ mod tests {
         assert_eq!(
             super::sanitize_html("<textarea>1 < 2</textarea><title>a<b</title>"),
             "<textarea>1 &lt; 2</textarea><title>a&lt;b</title>"
+        );
+    }
+
+    // Devin finding: a closer the browser does not read as markup (inside a
+    // comment, a quoted attribute value, a text element, a raw-text child, or
+    // an unquoted attribute value) was taken as the end of a stripped element,
+    // so the content after it was left behind.
+    #[test]
+    fn test_issue_328_fake_closers_do_not_end_stripped_elements() {
+        // Elements whose content is markup: a fake closer can hide anywhere in it.
+        for name in ["form", "object", "svg"] {
+            let fakes = [
+                format!("<!-- </{name}> -->"),
+                format!("<!-- <script>x</{name}>y</script> -->"),
+                format!("<!--x--!></{name}-->"),
+                format!("<i title=\"</{name}>\">k</i>"),
+                format!("<i title='</{name}>'>k</i>"),
+                format!("<i a=</{name}>>k</i>"),
+                format!("<textarea></{name}></textarea>"),
+                format!("<title></{name}></title>"),
+                format!("<TEXTAREA></{}></TEXTAREA>", name.to_uppercase()),
+            ];
+            for fake in &fakes {
+                for opener in [
+                    format!("<{name}>"),
+                    format!("<{name} data-x=\"</{name}>\">"),
+                    format!("<{name} data-x='</{name}>'>"),
+                    format!("<{name} data-x=</{name}>>"),
+                ] {
+                    let input = format!("a{opener}{fake}LEAK<b>LEAK</b></{name}>c");
+                    assert_eq!(super::sanitize_html(&input), "ac", "{input:?}");
+                    let input = format!("a{opener}x{fake}LEAK</{name} >c<p>ok</p>");
+                    assert_eq!(super::sanitize_html(&input), "ac<p>ok</p>", "{input:?}");
+                }
+            }
+        }
+        // Raw-text children of a form/object hold their closers as text.
+        for name in ["form", "object"] {
+            for child in ["style", "xmp", "noembed", "noframes", "noscript"] {
+                let input = format!("a<{name}><{child}></{name}>LEAK</{child}>LEAK</{name}>c");
+                assert_eq!(super::sanitize_html(&input), "ac", "{input:?}");
+            }
+        }
+        // Raw-text elements end at their own closer, not at another one.
+        for name in [
+            "script", "iframe", "style", "xmp", "noembed", "noframes", "noscript",
+        ] {
+            let input = format!("a<{name}></p></form></svg>LEAK</{name}>c");
+            assert_eq!(super::sanitize_html(&input), "ac", "{input:?}");
+        }
+        // A real closer after a fake one still ends the element, and nothing
+        // past it is touched.
+        assert_eq!(
+            super::sanitize_html(
+                "<form><!-- </form> -->x</form><p>keep &amp; <!-- </form> --></p>"
+            ),
+            "<p>keep &amp; <!-- </form> --></p>"
         );
     }
 
