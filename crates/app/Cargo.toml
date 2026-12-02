@@ -14,6 +14,7 @@ tool-aes-encrypt-decrypt = { path = "../tools/aes-encrypt-decrypt" }
 tool-aspect-ratio-calculator = { path = "../tools/aspect-ratio-calculator" }
 tool-base64-codec = { path = "../tools/base64-codec" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
+tool-color-converter = { path = "../tools/color-converter" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
 tool-escaped-json-stringifier = { path = "../tools/escaped-json-stringifier" }
 tool-hash-generator = { path = "../tools/hash-generator" }
