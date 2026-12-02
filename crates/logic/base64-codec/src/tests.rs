@@ -173,3 +173,37 @@ fn padding_is_at_most_two_and_only_at_the_end() {
     assert!(is_valid("AB=="));
     assert!(is_valid("ABC="));
 }
+
+// --- the bytes under encode and decode ---
+
+#[test]
+fn btoa_writes_any_byte_not_only_utf8() {
+    assert_eq!(btoa(&[0xff]), "/w==");
+    assert_eq!(btoa(&[0x00, 0x01, 0xfe, 0xff]), "AAH+/w==");
+    assert_eq!(btoa(&[]), "");
+    assert_eq!(btoa("fo".as_bytes()), encode("fo"));
+}
+
+#[test]
+fn atob_gives_the_bytes_whatever_they_hold() {
+    assert_eq!(atob("/w=="), Ok(vec![0xff]));
+    assert_eq!(atob("AAH+/w=="), Ok(vec![0x00, 0x01, 0xfe, 0xff]));
+    assert_eq!(atob(""), Ok(vec![]));
+}
+
+#[test]
+fn atob_is_forgiving_and_rejects_what_atob_rejects() {
+    assert_eq!(atob(" /w\n=\t="), Ok(vec![0xff]));
+    assert_eq!(atob("/w"), Ok(vec![0xff]));
+    assert_eq!(atob("/"), Err(InvalidBase64));
+    assert_eq!(atob("/w=*"), Err(InvalidBase64));
+}
+
+#[test]
+fn text_of_reads_utf8_replaces_the_ill_formed_and_drops_one_byte_order_mark() {
+    assert_eq!(text_of("héllo".as_bytes()), "héllo");
+    assert_eq!(text_of(&[0x61, 0xff, 0x62]), "a\u{fffd}b");
+    assert_eq!(text_of(&[0xef, 0xbb, 0xbf, 0x61]), "a");
+    assert_eq!(text_of(&[0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf]), "\u{feff}");
+    assert_eq!(text_of(&[]), "");
+}
