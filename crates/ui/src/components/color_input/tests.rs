@@ -1,0 +1,56 @@
+use dioxus::core::AttributeValue;
+
+use super::*;
+use crate::test_support::{attributes, text};
+
+fn class(app: fn() -> Element) -> String {
+    match attributes(app).get("class") {
+        Some(AttributeValue::Text(class)) => class.clone(),
+        other => panic!("no class: {other:?}"),
+    }
+}
+
+#[test]
+fn it_is_a_colour_input_named_by_its_aria_label_and_holding_its_value() {
+    fn app() -> Element {
+        rsx! {
+            ColorInput {
+                aria_label: "Color picker",
+                value: "#3b82f6",
+                on_input: move |_| {},
+            }
+        }
+    }
+    let set = attributes(app);
+    assert_eq!(set.get("aria-label"), Some(&text("Color picker")));
+    assert_eq!(set.get("value"), Some(&text("#3b82f6")));
+}
+
+#[test]
+fn it_is_a_swatch_unless_it_says_otherwise() {
+    fn app() -> Element {
+        rsx! {
+            ColorInput { aria_label: "Fill", value: "#000000", on_input: move |_| {} }
+        }
+    }
+    let class = class(app);
+    assert!(class.contains("h-8") && class.contains("w-12"));
+    assert!(!class.contains("w-full"));
+}
+
+#[test]
+fn the_full_size_is_a_bar_as_wide_as_its_container() {
+    fn app() -> Element {
+        rsx! {
+            ColorInput {
+                aria_label: "Color picker",
+                size: ColorInputSize::Full,
+                value: "#000000",
+                on_input: move |_| {},
+            }
+        }
+    }
+    let class = class(app);
+    assert!(class.contains("h-10") && class.contains("w-full"));
+    assert!(!class.contains("w-12"));
+}
