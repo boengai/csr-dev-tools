@@ -43,6 +43,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_chmod_calculator::ENTRY.later() }
         }
     };
+    ("escaped-json-stringifier") => {
+        rsx! {
+            LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
+        }
+    };
     ("hash-generator") => {
         rsx! {
             LazyTool { entry: tool_hash_generator::ENTRY.later() }
@@ -124,6 +129,7 @@ ported_tools![
     "aspect-ratio-calculator",
     "base64-codec",
     "chmod-calculator",
+    "escaped-json-stringifier",
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",

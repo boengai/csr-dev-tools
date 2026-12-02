@@ -18,6 +18,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'aspect-ratio-calculator': { grep: /Aspect Ratio Calculator/, testMatch: ['aspect-ratio-calculator.spec.ts'] },
   'base64-codec': { grep: /Base64 Codec/, testMatch: ['encoding-tools.spec.ts'] },
   'chmod-calculator': { grep: /Chmod Calculator/, testMatch: ['chmod-calculator.spec.ts', 'checkbox-focus.spec.ts'] },
+  'escaped-json-stringifier': { grep: /Escaped JSON Stringifier/, testMatch: ['escaped-json-stringifier.spec.ts'] },
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'html-entity-converter': { grep: /HTML Entity Converter/, testMatch: ['html-entity-converter.spec.ts'] },
