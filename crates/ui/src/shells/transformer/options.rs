@@ -130,7 +130,7 @@ impl Controls for OptionsRow {
                     }
                 }
                 div { class: "flex flex-wrap items-center gap-2",
-                    for (index , label) in toggles.iter().copied().enumerate() {
+                    for (index, label) in toggles.iter().copied().enumerate() {
                         ToggleButton {
                             key: "{label}",
                             pressed: picked.is_on(index),
