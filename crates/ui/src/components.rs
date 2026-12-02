@@ -12,6 +12,6 @@ pub(crate) mod icons;
 pub mod noto_emoji;
 pub(crate) mod split_panel;
 pub mod text_field;
-pub(crate) mod textarea_field;
+pub mod textarea_field;
 pub mod toggle_button;
 pub mod tool_status;

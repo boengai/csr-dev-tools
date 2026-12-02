@@ -21,9 +21,9 @@ fn article(noun: &str) -> &'static str {
 
 /// A button that opens the file picker of a hidden `<input type="file">`, and
 /// hands the files picked to `on_files`. The input is emptied after a pick, so
-/// that picking the same file again is a pick again.
+/// that picking the same file again is a pick again. `main`'s `UploadInput`.
 #[component]
-pub(super) fn Picker(
+pub fn Picker(
     label: String,
     name: String,
     accept: &'static str,
@@ -71,7 +71,7 @@ pub(super) fn Picker(
 /// The empty state of a File Processor: it takes a pick or a drop, and hands
 /// the files to `on_files`, which holds both to the Tool's `accept`.
 #[component]
-pub(super) fn UploadArea(
+pub fn UploadArea(
     label: &'static str,
     noun: &'static str,
     accept: &'static str,

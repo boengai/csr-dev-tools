@@ -2002,6 +2002,14 @@
     color: var(--color-gray-400);
   }
 
+  .data-\[disabled\=true\]\:cursor-not-allowed[data-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  .data-\[disabled\=true\]\:opacity-50[data-disabled="true"] {
+    opacity: .5;
+  }
+
   .data-\[state\=active\]\:border-primary[data-state="active"] {
     border-color: var(--color-primary);
   }
