@@ -36,7 +36,12 @@ pub fn ToolStatus(error: Option<String>, #[props(default)] notices: Vec<String>)
                 }
             } else {
                 for notice in notices {
-                    p { key: "{notice}", class: "text-body-xs text-warning", role: "status", "{notice}" }
+                    p {
+                        key: "{notice}",
+                        class: "text-body-xs text-warning",
+                        role: "status",
+                        "{notice}"
+                    }
                 }
             }
         }
