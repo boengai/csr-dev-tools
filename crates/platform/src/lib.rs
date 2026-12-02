@@ -14,6 +14,7 @@ pub mod clock;
 pub mod crypto;
 pub mod date;
 pub mod dialog;
+pub mod download;
 mod element;
 mod error;
 pub mod events;
