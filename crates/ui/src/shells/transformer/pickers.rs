@@ -99,20 +99,19 @@ fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
     let time_drawn = use_signal(|| 0);
     Handlers {
         on_date: use_callback(move |value: String| {
-            pick_in(transform, pickers.date.write, &value, date_drawn);
+            pick_in(transform, pickers.date, &value, date_drawn);
         }),
         on_time: use_callback(move |value: String| {
-            pick_in(transform, pickers.time.write, &value, time_drawn);
+            pick_in(transform, pickers.time, &value, time_drawn);
         }),
-        on_now: use_callback(move |()| press_in(transform, pickers.now, [date_drawn, time_drawn])),
+        on_now: use_callback(move |()| press(transform, pickers.now)),
         date_drawn,
         time_drawn,
     }
 }
 
 /// One field, showing the source as it is now. A new key has the page draw it
-/// anew, which is how a value the field has been given and the source does not
-/// hold is taken back.
+/// anew, which is how what the user left in it is taken back.
 fn picker_field(
     picker: Picker,
     transform: Transform,
@@ -139,53 +138,36 @@ fn picker_field(
     }
 }
 
-/// A press of the button, which `press` takes or not. A source it gives is
-/// shown in both fields, drawn anew: a field the user cleared would otherwise
-/// stay blank where the source shows what it showed before.
-fn press_in(transform: Transform, button: SourceButton, fields: [Signal<u32>; 2]) {
-    if press(transform, button) {
-        for mut drawn in fields {
-            drawn += 1;
-        }
+/// A press of the button: the source it gives, or the source as it is when
+/// there is none.
+fn press(mut transform: Transform, button: SourceButton) {
+    if let Some(source) = (button.source)() {
+        transform.replace(source);
     }
 }
 
-/// A press of the button: the source it gives, or the source as it is when
-/// there is none. It says whether it gave one.
-fn press(mut transform: Transform, button: SourceButton) -> bool {
-    let Some(source) = (button.source)() else {
-        return false;
-    };
-    transform.replace(source);
-    true
-}
-
-/// A pick, which `pick` takes or not. A value that makes no source, but is one
-/// (a date `Date` cannot hold) is not left in the field: the field is drawn
-/// anew, showing the source's own text. A cleared field is left as it is, for
-/// it is a date or a time being typed, which the browser keeps in segments.
-fn pick_in(
-    transform: Transform,
-    write: fn(&str, &str) -> Option<String>,
-    value: &str,
-    mut drawn: Signal<u32>,
-) {
-    if !pick(transform, write, value) && !value.is_empty() {
+/// A pick, and then the field as the user left it. Where the source does not
+/// show what they left (a value that is no moment, a cleared field, a value the
+/// source makes into another) the field is drawn anew, with the source's own
+/// text: the page does not write a value that has not changed, so the field
+/// would otherwise go on showing the edit. A field `main` draws from its source
+/// does the same.
+fn pick_in(transform: Transform, picker: Picker, value: &str, mut drawn: Signal<u32>) {
+    pick(transform, picker.write, value);
+    if (picker.show)(&transform.source()) != value {
         drawn += 1;
     }
 }
 
 /// A pick: it writes over the source as it is now, not as it was when the field
-/// was drawn. It says whether it wrote one.
-fn pick(mut transform: Transform, write: fn(&str, &str) -> Option<String>, value: &str) -> bool {
+/// was drawn. A cleared field writes nothing.
+fn pick(mut transform: Transform, write: fn(&str, &str) -> Option<String>, value: &str) {
     if value.is_empty() {
-        return false;
+        return;
     }
-    let Some(source) = write(&transform.source(), value) else {
-        return false;
-    };
-    transform.replace(source);
-    true
+    if let Some(source) = write(&transform.source(), value) {
+        transform.replace(source);
+    }
 }
 
 #[cfg(test)]

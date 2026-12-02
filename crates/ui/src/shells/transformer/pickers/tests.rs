@@ -18,8 +18,8 @@ fn nothing(_: &str, _: &str) -> Option<String> {
     None
 }
 
-fn question(_: &str, value: &str) -> Option<String> {
-    (value != "stop").then(|| format!("{value}?"))
+fn same(_: &str, value: &str) -> Option<String> {
+    (value != "stop").then(|| value.to_owned())
 }
 
 fn kept(source: &str, value: &str) -> Option<String> {
@@ -51,8 +51,8 @@ const ROW: PickersRow = PickersRow {
             label: "Time (local)",
             name: "unix-time",
             field_type: FieldType::Time,
-            show: |_| String::new(),
-            write: question,
+            show: shown,
+            write: same,
         },
         now: SourceButton {
             label: "Now",
@@ -134,12 +134,12 @@ fn the_row_is_a_date_field_a_time_field_and_a_button_in_that_order() {
 #[test]
 fn a_field_shows_what_its_picker_makes_of_the_source() {
     let (attributes, _) = row_edits("abc");
-    assert_eq!(in_row_order(of(&attributes, "value")), ["ABC", ""]);
+    assert_eq!(in_row_order(of(&attributes, "value")), ["ABC", "ABC"]);
 }
 
 #[test]
 fn a_pick_writes_the_source_it_makes() {
-    assert_eq!(after(|transform| assert!(pick(transform, bang, "x"))), "x!");
+    assert_eq!(after(|transform| pick(transform, bang, "x")), "x!");
 }
 
 /// A pick writes over the source as it is when it is made.
@@ -147,8 +147,8 @@ fn a_pick_writes_the_source_it_makes() {
 fn a_pick_writes_over_the_source_as_it_is() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        assert!(pick(transform, kept, "b"));
-        assert!(pick(transform, kept, "c"));
+        pick(transform, kept, "b");
+        pick(transform, kept, "c");
     });
     assert_eq!(source, "a+b+c");
 }
@@ -157,7 +157,7 @@ fn a_pick_writes_over_the_source_as_it_is() {
 fn a_pick_that_makes_no_source_leaves_it() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        assert!(!pick(transform, nothing, "b"));
+        pick(transform, nothing, "b");
     });
     assert_eq!(source, "a");
 }
@@ -167,7 +167,7 @@ fn a_pick_that_makes_no_source_leaves_it() {
 fn an_empty_pick_writes_nothing() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        assert!(!pick(transform, bang, ""));
+        pick(transform, bang, "");
     });
     assert_eq!(source, "a");
 }
@@ -176,7 +176,7 @@ fn an_empty_pick_writes_nothing() {
 fn the_button_sets_the_source_it_gives() {
     let button = ROW.pickers.now;
     assert_eq!(
-        after(|transform| assert!(press(transform, ROW.pickers.now))),
+        after(|transform| press(transform, ROW.pickers.now)),
         "1700000000"
     );
     assert_eq!(button.label, "Now");
@@ -186,13 +186,13 @@ fn the_button_sets_the_source_it_gives() {
 fn a_button_with_no_source_leaves_it() {
     let source = after(|mut transform| {
         transform.replace("a".to_owned());
-        assert!(!press(
+        press(
             transform,
             SourceButton {
                 label: "Now",
                 source: no_now,
             },
-        ));
+        );
     });
     assert_eq!(source, "a");
 }
@@ -209,10 +209,10 @@ fn a_pick_and_a_press_run_the_tool() {
             "",
             None,
         );
-        assert!(pick(transform, bang, "x"));
+        pick(transform, bang, "x");
         assert_eq!(rows(&transform), ["x!"]);
         transform.replace(String::new());
-        assert!(press(transform, ROW.pickers.now));
+        press(transform, ROW.pickers.now);
         assert_eq!(rows(&transform), ["1700000000"]);
         rsx! {}
     });
@@ -235,19 +235,20 @@ fn the_rows_handlers_write_the_source() {
         assert_eq!(transform.source(), "a!");
         // Each field writes what its own picker makes.
         handlers.on_time.call("b".to_owned());
-        assert_eq!(transform.source(), "b?");
+        assert_eq!(transform.source(), "b");
         handlers.on_time.call("stop".to_owned());
-        assert_eq!(transform.source(), "b?");
+        assert_eq!(transform.source(), "b");
         handlers.on_now.call(());
     });
     assert_eq!(source, "1700000000");
 }
 
-/// A value that is no moment is taken back: the field is drawn anew, with the
-/// source's own text. A cleared field is left as it is, until Now gives the
-/// source: it draws both anew.
+/// Where the source does not show what the user left in a field, it is drawn
+/// anew: a value that is no moment, a cleared field, a value the source makes
+/// into another. Where it does, it is left, or the field would lose focus on
+/// each key.
 #[test]
-fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
+fn a_field_the_source_does_not_show_as_left_is_drawn_anew() {
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -265,25 +266,33 @@ fn a_value_that_makes_no_source_is_taken_back_and_a_cleared_field_is_left() {
     vdom.rebuild_in_place();
     let handlers = kept.0.get().unwrap();
     // Whether the page is told to create elements, which a new key makes it do.
-    let drawn_anew = |vdom: &mut VirtualDom| {
+    let drawn_anew = |call: &dyn Fn(), vdom: &mut VirtualDom| {
+        vdom.in_runtime(call);
         let edits = vdom.render_immediate_to_vec().edits;
         edits
             .iter()
             .any(|edit| matches!(edit, dioxus::core::Mutation::CreateTextNode { .. }))
     };
-    assert!(!drawn_anew(&mut vdom));
-    vdom.in_runtime(|| handlers.on_time.call(String::new()));
-    assert!(!drawn_anew(&mut vdom), "a cleared field is left");
-    vdom.in_runtime(|| handlers.on_time.call("stop".to_owned()));
-
+    let on_time = |value: &'static str| move || handlers.on_time.call(value.to_owned());
+    let on_date = |value: &'static str| move || handlers.on_date.call(value.to_owned());
     assert!(
-        drawn_anew(&mut vdom),
-        "a value that is no moment is taken back"
+        !drawn_anew(&on_time(""), &mut vdom),
+        "a blank source shows a cleared field"
     );
-    // Now over the source it gave before changes no text, and still draws both
-    // fields anew, which is how a field the user cleared shows it again.
-    vdom.in_runtime(|| handlers.on_now.call(()));
-    drawn_anew(&mut vdom);
-    vdom.in_runtime(|| handlers.on_now.call(()));
-    assert!(drawn_anew(&mut vdom), "Now draws the fields anew");
+    assert!(
+        !drawn_anew(&on_time("Y"), &mut vdom),
+        "a source that shows what was left"
+    );
+    assert!(
+        drawn_anew(&on_time("stop"), &mut vdom),
+        "a value that is no moment"
+    );
+    assert!(
+        drawn_anew(&on_time(""), &mut vdom),
+        "a cleared field over a source"
+    );
+    assert!(
+        drawn_anew(&on_date("x"), &mut vdom),
+        "a value the source makes into another"
+    );
 }
