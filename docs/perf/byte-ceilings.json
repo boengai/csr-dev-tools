@@ -27,7 +27,7 @@
   "wasm:Base64CodecEntry": 93184,
   "wasm:ChmodCalculatorEntry": 58368,
   "wasm:HashGeneratorEntry": 61440,
-  "wasm:HmacGeneratorEntry": 63488,
+  "wasm:HmacGeneratorEntry": 65536,
   "wasm:HtmlEntityConverterEntry": 122880,
   "wasm:HttpStatusCodesEntry": 60416,
   "wasm:ImageToBase64Entry": 66560,
