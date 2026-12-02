@@ -1165,7 +1165,7 @@ mod tests {
     fn lists_translate_exactly() {
         assert_translates(&[
             ("- a\n- b", "- a\n- b\n\n"),
-            ("5. a\n6. b", "+ a\n+ b\n\n"),
+            ("5. a\n6. b", "5. a\n+ b\n\n"),
             ("- a\n\n- b", "- a\n\n- b\n\n\n"),
             ("- [x] done", "- done\n\n"),
         ]);
@@ -1176,8 +1176,8 @@ mod tests {
     #[test]
     fn nested_lists_translate_exactly() {
         assert_translates(&[
-            ("- a\n  1. b\n- c", "- a\n  + b\n- c\n\n"),
-            ("1. a\n   - b\n2. c", "+ a\n  - b\n+ c\n\n"),
+            ("- a\n  1. b\n- c", "- a\n  1. b\n- c\n\n"),
+            ("1. a\n   - b\n2. c", "1. a\n  - b\n+ c\n\n"),
             ("- a\n  - b\n    - c\n- d", "- a\n  - b\n    - c\n- d\n\n"),
             ("- a\n  - b\n\n  - c\n- d", "- a\n  - b\n\n  - c\n- d\n\n"),
         ]);
@@ -1217,15 +1217,15 @@ mod tests {
         )]);
     }
 
-    // Kept from develop: an image drops its text, but not the marks or code in
-    // its alt text, nor what follows an image inside that alt text.
+    // An image drops its alt text whole, marks, code and inner images included
+    // (#350).
     #[test]
     fn images_and_html_translate_exactly() {
         assert_translates(&[
             ("a ![alt](u.png) b", "a  b\n\n"),
-            ("![*x*](u.png)", "#emph[]\n\n"),
-            ("![`x`](u.png)", "#raw(\"x\", block: false)\n\n"),
-            ("![a ![b](u.png) c](v.png) d", " c d\n\n"),
+            ("![*x*](u.png)", "\n\n"),
+            ("![`x`](u.png)", "\n\n"),
+            ("![a ![b](u.png) c](v.png) d", " d\n\n"),
             ("a <b>x</b>", "a x\n\n"),
             ("<div>\nx\n</div>", ""),
         ]);

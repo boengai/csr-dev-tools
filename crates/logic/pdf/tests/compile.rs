@@ -173,13 +173,6 @@ fn blank_input_has_no_pages_and_no_pdf() {
     }
 }
 
-fn refusal(md: &str) -> String {
-    match compile_markdown(md) {
-        Ok(_) => format!("{md:?} compiled"),
-        Err(error) => error.to_string(),
-    }
-}
-
 /// A list nested `depth` levels deep, one item a level.
 fn nested_list(depth: usize) -> String {
     (0..depth)
@@ -187,14 +180,13 @@ fn nested_list(depth: usize) -> String {
         .collect()
 }
 
-// Strong text inside a word compiles since #350, so a list nested past
-// Typst's show-rule depth is what it still refuses. Each message is a line
-// of its own (`compile.rs`'s `each_message_is_a_line_of_its_own`).
+// Strong text inside a word and a list nested past Typst's show-rule depth both
+// compile since #350: the translator stops nesting past a cap. What Typst
+// refuses is reported a line to a message (`compile.rs`'s
+// `each_message_is_a_line_of_its_own`).
 #[test]
-fn a_refused_document_reports_typst_message() {
-    assert_eq!(refusal("**API**s"), "\"**API**s\" compiled");
-    assert_eq!(
-        refusal(&nested_list(40)),
-        "Typst compile failed: maximum show rule depth exceeded"
-    );
+fn documents_typst_used_to_refuse_compile() {
+    assert!(compile_markdown("**API**s").is_ok());
+    assert!(compile_markdown(&nested_list(40)).is_ok());
+    assert!(compile_markdown(&nested_list(600)).is_ok());
 }
