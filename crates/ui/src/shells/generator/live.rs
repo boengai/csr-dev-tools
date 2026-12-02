@@ -4,8 +4,6 @@
 //! option already generates (`Generator::set_options`), and opening runs the
 //! Tool once.
 
-use std::rc::Rc;
-
 use dioxus::prelude::*;
 
 use super::frame::GeneratorFrame;
@@ -32,12 +30,7 @@ pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> 
     let mut generator = use_generator(tool.generate, tool.storage_key, open);
     let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
     let generate = use_callback(move |()| generator.generate());
-    let (text, error) = match generator.output() {
-        Some(Ok(text)) => (text, None),
-        // A stale output beside an error would read as valid.
-        Some(Err(error)) => (Rc::default(), Some(error)),
-        None => (Rc::default(), None),
-    };
+    let (text, error) = generator.shown();
     let label = tool.output.label;
     rsx! {
         GeneratorFrame {

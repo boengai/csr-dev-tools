@@ -16,8 +16,6 @@ mod props;
 mod run;
 mod saved;
 
-use std::rc::Rc;
-
 use dioxus::prelude::*;
 
 use self::action::GenerateAction;
@@ -49,12 +47,7 @@ fn GeneratorShell<O: Options>(props: ShellProps<GeneratorProps<O>>) -> Element {
     let mut generator = use_generator(tool.generate, tool.storage_key, open);
     let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
     let generate = use_callback(move |()| generator.generate());
-    let (values, error) = match generator.output() {
-        Some(Ok(values)) => (values, None),
-        // A stale output beside an error would read as valid.
-        Some(Err(error)) => (Rc::default(), Some(error)),
-        None => (Rc::default(), None),
-    };
+    let (values, error) = generator.shown();
     rsx! {
         GeneratorFrame {
             title: tool.title.clone(),

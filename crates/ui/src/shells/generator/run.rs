@@ -69,6 +69,19 @@ impl<O: Options, T: 'static> Generator<O, T> {
         self.output.cloned()
     }
 
+    /// What to draw: the output, or the reason there is none. An error is never
+    /// drawn beside a stale output, which would read as valid.
+    pub(super) fn shown(&self) -> (Rc<T>, Option<String>)
+    where
+        T: Default,
+    {
+        match self.output() {
+            Some(Ok(output)) => (output, None),
+            Some(Err(error)) => (Rc::default(), Some(error)),
+            None => (Rc::default(), None),
+        }
+    }
+
     /// Generates from the options now, whatever came before: the dialog
     /// opening and Generate. `peek`: running must not come to subscribe to the
     /// options.
