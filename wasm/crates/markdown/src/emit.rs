@@ -252,14 +252,14 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
                     // Check that it's actually a tag (followed by space, >, /, or end)
                     let next_idx = i + open_pattern.len();
                     if next_idx >= len
-                        || lower_chars[next_idx] == ' '
                         || lower_chars[next_idx] == '>'
                         || lower_chars[next_idx] == '/'
-                        || lower_chars[next_idx] == '\t'
-                        || lower_chars[next_idx] == '\n'
+                        || is_html_space(lower_chars[next_idx])
                     {
                         // Find closing tag
-                        if let Some(close_start) = find_pattern_ci(&lower_chars, next_idx, &close_pattern) {
+                        if let Some(close_start) =
+                            find_pattern_ci(&lower_chars, next_idx, &close_pattern)
+                        {
                             // Find the > after closing tag
                             let mut j = close_start + close_pattern.len();
                             while j < len && chars[j] != '>' {
@@ -323,7 +323,11 @@ fn strip_self_closing_tag(input: &str, tag: &str) -> String {
             let slice: String = lower_chars[i..i + pat_len].iter().collect();
             if slice == pattern {
                 let next = i + pat_len;
-                if next < len && (lower_chars[next] == '/' || lower_chars[next] == ' ' || lower_chars[next] == '>') {
+                if next < len
+                    && (lower_chars[next] == '/'
+                        || lower_chars[next] == '>'
+                        || is_html_space(lower_chars[next]))
+                {
                     // Skip to closing >
                     let mut j = next;
                     while j < len && chars[j] != '>' {
@@ -371,130 +375,175 @@ fn strip_tag_any_form(input: &str, tag: &str) -> String {
     result
 }
 
-/// Remove on* event handler attributes from HTML tags.
-fn strip_event_handlers(input: &str) -> String {
-    let mut result = String::new();
+/// HTML whitespace (the chars that separate a tag name from its attributes).
+fn is_html_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')
+}
+
+/// What to do with one attribute found by [`rewrite_attributes`].
+enum AttrEdit {
+    Keep,
+    Drop,
+    /// Keep the attribute but replace its value with `#`.
+    NeuterValue,
+}
+
+/// Walk every tag in `input` and rewrite its attributes.
+///
+/// This is a small tokenizer, not a substring search: text outside a tag is
+/// copied untouched, and inside a tag a quoted value is consumed whole, so
+/// `title="a only"` or `alt="x src=y"` are never mistaken for attributes.
+/// `decide(name, value)` sees the ASCII-lower-cased attribute name and its
+/// value (quotes removed) and returns the edit. Everything else is copied
+/// from the original chars, so nothing is ever re-derived from a case-mapped
+/// copy (issue #328).
+fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEdit) -> String {
     let chars: Vec<char> = input.chars().collect();
-    let lower: Vec<char> = input.to_ascii_lowercase().chars().collect();
     let len = chars.len();
+    let mut result = String::with_capacity(input.len());
     let mut i = 0;
-    let mut in_tag = false;
 
     while i < len {
-        if chars[i] == '<' && !in_tag {
-            in_tag = true;
+        let starts_tag = chars[i] == '<'
+            && i + 1 < len
+            && (chars[i + 1].is_ascii_alphabetic() || matches!(chars[i + 1], '/' | '!' | '?'));
+        if !starts_tag {
             result.push(chars[i]);
             i += 1;
             continue;
         }
-        if in_tag && chars[i] == '>' {
-            in_tag = false;
+
+        // Tag name: copied as is.
+        result.push('<');
+        i += 1;
+        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '>') {
             result.push(chars[i]);
             i += 1;
-            continue;
         }
-        if in_tag && i + 2 < len && lower[i] == 'o' && lower[i + 1] == 'n' && lower[i + 2].is_ascii_alphabetic() {
-            // This looks like an on* attribute — skip it
-            let mut j = i;
-            // Skip attribute name
-            while j < len && chars[j] != '=' && chars[j] != ' ' && chars[j] != '>' {
-                j += 1;
+
+        // Attributes, until the closing `>`.
+        while i < len {
+            if is_html_space(chars[i]) || chars[i] == '/' {
+                result.push(chars[i]);
+                i += 1;
+                continue;
             }
-            if j < len && chars[j] == '=' {
-                j += 1;
-                // Skip attribute value
-                if j < len && (chars[j] == '"' || chars[j] == '\'') {
-                    let quote = chars[j];
-                    j += 1;
-                    while j < len && chars[j] != quote {
-                        j += 1;
+            if chars[i] == '>' {
+                result.push('>');
+                i += 1;
+                break;
+            }
+
+            let attr_start = i;
+            while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '=' | '>') {
+                i += 1;
+            }
+            let name: String = chars[attr_start..i]
+                .iter()
+                .collect::<String>()
+                .to_ascii_lowercase();
+            // Optional `= value`, with whitespace allowed around the `=`.
+            let mut k = i;
+            while k < len && is_html_space(chars[k]) {
+                k += 1;
+            }
+            let mut value: Option<(usize, usize, Option<char>, bool)> = None; // start, end, quote, closed
+            let mut attr_end = i;
+            if k < len && chars[k] == '=' {
+                k += 1;
+                while k < len && is_html_space(chars[k]) {
+                    k += 1;
+                }
+                if k < len && (chars[k] == '"' || chars[k] == '\'') {
+                    let quote = chars[k];
+                    let start = k + 1;
+                    let mut end = start;
+                    while end < len && chars[end] != quote {
+                        end += 1;
                     }
-                    if j < len {
-                        j += 1; // skip closing quote
-                    }
+                    let closed = end < len;
+                    value = Some((start, end, Some(quote), closed));
+                    attr_end = if closed { end + 1 } else { end };
                 } else {
-                    // Unquoted value — skip to space or >
-                    while j < len && chars[j] != ' ' && chars[j] != '>' {
-                        j += 1;
+                    let start = k;
+                    let mut end = start;
+                    while end < len && !is_html_space(chars[end]) && chars[end] != '>' {
+                        end += 1;
                     }
+                    value = Some((start, end, None, true));
+                    attr_end = end;
                 }
             }
-            // Skip trailing whitespace
-            while j < len && chars[j] == ' ' {
-                j += 1;
+
+            let value_text: Option<String> = value.map(|(s, e, _, _)| chars[s..e].iter().collect());
+            if i == attr_start {
+                // A stray `=` with no name: copy it so the scan always advances.
+                result.push(chars[i]);
+                i += 1;
+                continue;
             }
-            i = j;
-            continue;
+            match decide(&name, value_text.as_deref()) {
+                AttrEdit::Keep => result.extend(&chars[attr_start..attr_end]),
+                AttrEdit::Drop => {
+                    // Take the whitespace after a dropped attribute with it.
+                    while attr_end < len && chars[attr_end] == ' ' {
+                        attr_end += 1;
+                    }
+                }
+                AttrEdit::NeuterValue => match value {
+                    Some((vs, _, quote, closed)) => {
+                        // Name, `=` and any whitespace around it, then the new value.
+                        let lead_end = if quote.is_some() { vs - 1 } else { vs };
+                        result.extend(&chars[attr_start..lead_end]);
+                        match quote {
+                            Some(q) => {
+                                result.push(q);
+                                result.push('#');
+                                if closed {
+                                    result.push(q);
+                                }
+                            }
+                            None => result.push('#'),
+                        }
+                    }
+                    None => result.extend(&chars[attr_start..attr_end]),
+                },
+            }
+            i = attr_end;
         }
-        result.push(chars[i]);
-        i += 1;
     }
     result
 }
 
+/// Remove on* event handler attributes from HTML tags.
+fn strip_event_handlers(input: &str) -> String {
+    rewrite_attributes(input, |name, _| {
+        let b = name.as_bytes();
+        if b.len() > 2 && b.starts_with(b"on") && b[2].is_ascii_alphabetic() {
+            AttrEdit::Drop
+        } else {
+            AttrEdit::Keep
+        }
+    })
+}
+
 /// Replace javascript: and data: URIs in href/src attributes with #.
 fn neuter_dangerous_uris(input: &str) -> String {
-    let mut result = String::new();
-    let chars: Vec<char> = input.chars().collect();
-    let lower: Vec<char> = input.to_ascii_lowercase().chars().collect();
-    let len = chars.len();
-    let mut i = 0;
-
-    while i < len {
-        // Look for href=" or src="
-        let check_attrs = ["href=", "src="];
-        let mut matched_attr = false;
-
-        for attr in &check_attrs {
-            let attr_len = attr.len();
-            if i + attr_len < len {
-                let slice: String = lower[i..i + attr_len].iter().collect();
-                if slice == *attr {
-                    // Push the attr name and =
-                    for ch in &chars[i..i + attr_len] {
-                        result.push(*ch);
-                    }
-                    let mut j = i + attr_len;
-
-                    if j < len && (chars[j] == '"' || chars[j] == '\'') {
-                        let quote = chars[j];
-                        result.push(quote);
-                        j += 1;
-
-                        // Read the URI value
-                        let uri_start = j;
-                        while j < len && chars[j] != quote {
-                            j += 1;
-                        }
-                        let uri: String = chars[uri_start..j].iter().collect();
-                        let uri_lower = uri.to_ascii_lowercase();
-
-                        if uri_lower.trim_start().starts_with("javascript:")
-                            || uri_lower.trim_start().starts_with("data:")
-                        {
-                            result.push('#');
-                        } else {
-                            result.push_str(&uri);
-                        }
-
-                        if j < len {
-                            result.push(quote);
-                            j += 1;
-                        }
-                        i = j;
-                        matched_attr = true;
-                        break;
-                    }
-                }
-            }
+    rewrite_attributes(input, |name, value| {
+        let Some(value) = value else {
+            return AttrEdit::Keep;
+        };
+        if !(name.ends_with("href") || name.ends_with("src")) {
+            return AttrEdit::Keep;
         }
-
-        if !matched_attr {
-            result.push(chars[i]);
-            i += 1;
+        let lower = value.to_ascii_lowercase();
+        let lower = lower.trim_start();
+        if lower.starts_with("javascript:") || lower.starts_with("data:") {
+            AttrEdit::NeuterValue
+        } else {
+            AttrEdit::Keep
         }
-    }
-    result
+    })
 }
 
 #[cfg(test)]
@@ -672,6 +721,174 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join("\n")
         );
+    }
+
+    /// Run `check(prefix)` for every case-shifting char repeated 1, 4 and 8
+    /// times (the counts the PR 493 review found offsets drifting at), and
+    /// collect the failures it reports.
+    fn for_each_shifting_prefix(what: &str, check: impl Fn(&str) -> Option<String>) {
+        let mut failures = Vec::new();
+        for c in case_shifting_chars() {
+            for n in [1usize, 4, 8] {
+                let p = c.to_string().repeat(n);
+                if let Some(msg) = check(&p) {
+                    failures.push(format!("U+{:04X} x{n}: {msg}", c as u32));
+                }
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{what}: {} failures, first 5:\n{}",
+            failures.len(),
+            failures
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+
+    /// `sanitize_html(input)` must equal `expected` exactly (no dropped or
+    /// duplicated text, no mangled attribute).
+    fn exact(input: &str, expected: &str) -> Option<String> {
+        let out = super::sanitize_html(input);
+        (out != expected).then(|| format!("{input:?} -> {out:?}, want {expected:?}"))
+    }
+
+    // Devin finding 1: an unquoted `src=`/`href=` value was emitted twice
+    // (`src=src=map>`) once the scan reached it.
+    #[test]
+    fn test_issue_328_unquoted_and_quoted_uris_after_shifting_chars() {
+        for_each_shifting_prefix("uri attributes", |p| {
+            let cases = [
+                // Safe values survive byte for byte, quoted or not.
+                (
+                    format!("<img alt=\"{p}\" src=map>"),
+                    format!("<img alt=\"{p}\" src=map>"),
+                ),
+                (
+                    format!("<img alt=\"{p}\" src=\"map\">"),
+                    format!("<img alt=\"{p}\" src=\"map\">"),
+                ),
+                (
+                    format!("<img alt='{p}' src='map'>"),
+                    format!("<img alt='{p}' src='map'>"),
+                ),
+                (
+                    format!("<a href=/x?{p}>{p}</a>"),
+                    format!("<a href=/x?{p}>{p}</a>"),
+                ),
+                (
+                    format!("{p}<a href=https://e.test/>{p}</a>{p}"),
+                    format!("{p}<a href=https://e.test/>{p}</a>{p}"),
+                ),
+                // Dangerous values are neutered, in both value forms.
+                (
+                    format!("<img alt=\"{p}\" src=javascript:alert(1)>"),
+                    format!("<img alt=\"{p}\" src=#>"),
+                ),
+                (
+                    format!("<a href=\"JavaScript:alert(1)\">{p}</a>"),
+                    format!("<a href=\"#\">{p}</a>"),
+                ),
+                (
+                    format!("<a href='  data:text/html,x' title=\"{p}\">{p}</a>"),
+                    format!("<a href='#' title=\"{p}\">{p}</a>"),
+                ),
+                (
+                    format!("<img src=data:image/png;base64,AA alt=\"{p}\">"),
+                    format!("<img src=# alt=\"{p}\">"),
+                ),
+            ];
+            cases.iter().find_map(|(i, e)| exact(i, e))
+        });
+    }
+
+    // Devin finding 2: `strip_event_handlers` read text inside a quoted value
+    // as an attribute name, so `title="... only"` lost `only` and its quote.
+    #[test]
+    fn test_issue_328_quoted_values_are_not_read_as_attribute_names() {
+        for_each_shifting_prefix("event handlers", |p| {
+            let cases = [
+                (
+                    format!("<p title=\"{p} only\">{p}</p>"),
+                    format!("<p title=\"{p} only\">{p}</p>"),
+                ),
+                (
+                    format!("<input value=\"{p} online\">"),
+                    format!("<input value=\"{p} online\">"),
+                ),
+                (
+                    format!("<img alt='{p} onerror=x' src=a>"),
+                    format!("<img alt='{p} onerror=x' src=a>"),
+                ),
+                (
+                    format!("<p class=\"{p} onfoo\" id=online>{p} onclick=x</p>"),
+                    format!("<p class=\"{p} onfoo\" id=online>{p} onclick=x</p>"),
+                ),
+                // Real handlers are still removed, whatever precedes them.
+                (
+                    format!("<div title=\"{p} only\" onclick=\"x()\">{p}</div>"),
+                    format!("<div title=\"{p} only\" >{p}</div>"),
+                ),
+                (
+                    format!("<img src=x onerror=alert(1) alt=\"{p}\">"),
+                    format!("<img src=x alt=\"{p}\">"),
+                ),
+                (
+                    format!("<img alt=\"{p}\"/onerror=alert(1)>"),
+                    format!("<img alt=\"{p}\"/>"),
+                ),
+                (
+                    format!("<img alt=\"{p}\"\nonerror=alert(1)>"),
+                    format!("<img alt=\"{p}\"\n>"),
+                ),
+                (
+                    format!("{p} a < b onclick=x {p}"),
+                    format!("{p} a < b onclick=x {p}"),
+                ),
+            ];
+            cases.iter().find_map(|(i, e)| exact(i, e))
+        });
+    }
+
+    // Devin finding 3: no fixture put a void/self-closing tag after a
+    // case-shifting char, so `strip_self_closing_tag` / `strip_tag_any_form`
+    // could drift unnoticed.
+    #[test]
+    fn test_issue_328_void_tags_after_shifting_chars() {
+        for_each_shifting_prefix("void tags", |p| {
+            let cases = [
+                // Stripped void tags leave exactly the surrounding text.
+                (format!("{p}<base href=\"x\">{p}"), format!("{p}{p}")),
+                (format!("{p}<BASE/>{p}"), format!("{p}{p}")),
+                (
+                    format!("{p}<meta\thttp-equiv=refresh content=\"0;url=x\">{p}"),
+                    format!("{p}{p}"),
+                ),
+                (
+                    format!("{p}<embed src=x/>{p}</embed>{p}"),
+                    format!("{p}{p}{p}"),
+                ),
+                (format!("{p}<svg/onload=alert(1)>{p}"), format!("{p}{p}")),
+                (format!("{p}<svg onload=alert(1)/>{p}"), format!("{p}{p}")),
+                // Harmless void tags are kept untouched.
+                (
+                    format!("{p}<br>{p}<br/>{p}<br />{p}"),
+                    format!("{p}<br>{p}<br/>{p}<br />{p}"),
+                ),
+                (
+                    format!("{p}<img>{p}<img/>{p}<img src=\"a\"/>{p}"),
+                    format!("{p}<img>{p}<img/>{p}<img src=\"a\"/>{p}"),
+                ),
+                (
+                    format!("{p}<input>{p}<input value={p}/>{p}<input value=\"{p}\" disabled>"),
+                    format!("{p}<input>{p}<input value={p}/>{p}<input value=\"{p}\" disabled>"),
+                ),
+            ];
+            cases.iter().find_map(|(i, e)| exact(i, e))
+        });
     }
 
     #[test]
