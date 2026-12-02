@@ -5289,7 +5289,6 @@ name = "tool-text-sort-dedupe"
 version = "0.0.0"
 dependencies = [
  "logic-text-sort",
- "persist",
  "platform",
  "registry",
  "serde",

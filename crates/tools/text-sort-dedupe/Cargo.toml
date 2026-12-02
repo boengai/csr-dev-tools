@@ -14,7 +14,6 @@ serde = { workspace = true }
 ui = { path = "../../ui" }
 
 [dev-dependencies]
-persist = { path = "../../persist" }
 serde_json = { workspace = true }
 
 [lints]

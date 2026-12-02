@@ -1,11 +1,7 @@
 //! What `main`'s `TextSortDedupe.tsx` builds from `sortAndProcessText`, and
 //! what it saves.
 
-use persist::{MemoryStore, Saved, Store};
-
 use super::*;
-
-const KEY: &str = "csr-dev-tools-text-sort-dedupe";
 
 /// What the row holds: the sort, then Dedupe, No Empty and Trim.
 fn chosen(sort: &str, [dedupe, empty, trim]: [bool; 3]) -> String {
@@ -70,81 +66,61 @@ fn the_note_counts_the_lines_before_and_after() {
     assert_eq!(note("a", "a"), "1 → 1 lines");
 }
 
-fn saved(text: &str) -> (Saved<Fields>, Fields, MemoryStore) {
-    let store = MemoryStore::default();
-    store.set(KEY, text).unwrap();
-    let (saved, fields) = Saved::<Fields>::read(&store, KEY);
-    (saved, fields, store)
-}
-
 /// What `main` wrote, byte for byte, comes back as the controls and the source
-/// it held (`e2e/stored-values/golden.json`, `…/current`).
+/// it held (`e2e/stored-values/golden.json`, `…/current`), and what the Tool
+/// saves from them is that text again, in `main`'s order.
 #[test]
 fn what_main_saved_is_restored_and_written_back_as_it_was() {
     let text = r#"{"removeDuplicates":true,"removeEmpty":false,"sortMode":"za","source":"b\na\na","trimLines":false}"#;
-    let (mut saved, fields, store) = saved(text);
+    let fields: Fields = serde_json::from_str(text).unwrap();
     let (source, choice) = fields.restored();
     assert_eq!(source, "b\na\na");
-    assert_eq!(
-        choice.as_deref(),
-        Some(chosen("za", [true, false, false]).as_str())
-    );
-    let again = Fields::of(&source, &choice.unwrap());
-    saved.write(&store, &again).unwrap();
-    assert_eq!(store.snapshot()[KEY], text);
+    let choice = choice.unwrap();
+    assert_eq!(choice, chosen("za", [true, false, false]));
+    let again = Fields::of(&source, &choice);
+    assert_eq!(serde_json::to_string(&again).unwrap(), text);
 }
 
-/// ADR-0032 §4, strict by type: a sort the Tool does not have is the default
-/// one, and the fields it lacks take theirs.
+/// Every control reaches the fields it is saved in, and comes back out of them.
 #[test]
-fn a_sort_that_is_none_of_the_five_restores_as_a_to_z() {
-    let (_, fields, store) = saved(r#"{"source":"b","sortMode":"zzz"}"#);
-    let (source, choice) = fields.restored();
-    assert_eq!(source, "b");
-    assert_eq!(choice.as_deref(), Some(chosen("az", [false; 3]).as_str()));
-    // Reading writes nothing.
-    assert_eq!(store.snapshot()[KEY], r#"{"source":"b","sortMode":"zzz"}"#);
+fn each_control_is_saved_in_its_own_field() {
+    for (sort, mode) in [
+        ("az", SortMode::Az),
+        ("za", SortMode::Za),
+        ("length-asc", SortMode::LengthAsc),
+        ("length-desc", SortMode::LengthDesc),
+        ("numeric", SortMode::Numeric),
+    ] {
+        let fields = Fields::of("x", &chosen(sort, [false; 3]));
+        assert_eq!(fields.sort_mode, mode);
+        assert_eq!(fields.restored().1.unwrap(), chosen(sort, [false; 3]));
+    }
+    let fields = Fields::of("x", &chosen("az", [true, false, false]));
+    assert!(fields.remove_duplicates && !fields.remove_empty && !fields.trim_lines);
+    let fields = Fields::of("x", &chosen("az", [false, true, false]));
+    assert!(!fields.remove_duplicates && fields.remove_empty && !fields.trim_lines);
+    let fields = Fields::of("x", &chosen("az", [false, false, true]));
+    assert!(!fields.remove_duplicates && !fields.remove_empty && fields.trim_lines);
 }
 
+/// A value the type does not hold takes its default (ADR-0032 §4): `persist`
+/// reads each field on its own, and a `sortMode` that is none of the five is
+/// one it cannot read, so the fields start from `az`. (The restore itself is
+/// `persist`'s, held to the goldens by its tests and by the persistence
+/// journey.)
 #[test]
-fn nothing_saved_restores_the_defaults() {
-    let store = MemoryStore::default();
-    let (_, fields) = Saved::<Fields>::read(&store, KEY);
-    let (source, choice) = fields.restored();
+fn a_sort_the_tool_does_not_have_is_not_one_it_reads_and_the_default_is_a_to_z() {
+    assert!(serde_json::from_str::<SortMode>("\"zzz\"").is_err());
+    let (source, choice) = Fields::default().restored();
     assert_eq!(source, "");
     assert_eq!(choice.as_deref(), Some(chosen("az", [false; 3]).as_str()));
-    assert!(store.snapshot().is_empty());
 }
 
-/// A field the Tool does not name is kept, and a write keeps `main`'s order.
-#[test]
-fn a_write_keeps_the_fields_the_tool_does_not_name() {
-    let (mut saved, _, store) = saved(r#"{"other":[1],"source":"a"}"#);
-    let fields = Fields::of("b\na", &chosen("length-asc", [false, true, false]));
-    saved.write(&store, &fields).unwrap();
-    let written: serde_json::Value = serde_json::from_str(&store.snapshot()[KEY]).unwrap();
-    assert_eq!(
-        written,
-        serde_json::json!({
-            "other": [1],
-            "removeDuplicates": false,
-            "removeEmpty": true,
-            "sortMode": "length-asc",
-            "source": "b\na",
-            "trimLines": false,
-        })
-    );
-}
-
-/// Written with nothing before it, the fields are `main`'s default value, in
-/// its order.
+/// The fields are `main`'s default value, in its key order.
 #[test]
 fn the_fields_are_written_in_the_order_main_writes_them() {
-    let store = MemoryStore::default();
-    let (mut saved, fields) = Saved::<Fields>::read(&store, KEY);
-    saved.write(&store, &fields).unwrap();
     assert_eq!(
-        store.snapshot()[KEY],
+        serde_json::to_string(&Fields::default()).unwrap(),
         r#"{"removeDuplicates":false,"removeEmpty":false,"sortMode":"az","source":"","trimLines":false}"#
     );
 }
