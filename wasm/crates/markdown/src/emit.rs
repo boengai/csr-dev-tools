@@ -185,7 +185,7 @@ fn escape_attr(s: &str) -> String {
 
 /// Sanitize a URL: neuter javascript: and data: URIs.
 fn sanitize_url(url: &str) -> String {
-    let lower = url.trim().to_lowercase();
+    let lower = url.trim().to_ascii_lowercase();
     if lower.starts_with("javascript:") || lower.starts_with("data:") {
         "#".to_string()
     } else {
@@ -194,6 +194,13 @@ fn sanitize_url(url: &str) -> String {
 }
 
 /// Sanitize HTML content by stripping dangerous tags and attributes.
+///
+/// Every scan below walks the original text by `char` index while reading a
+/// lower-cased copy, so the copy must keep the same chars at the same
+/// positions: it is lowered with `to_ascii_lowercase()`, never `to_lowercase()`
+/// (`İ` lowercases to two chars and shifts every later index; issue #328).
+/// HTML tag and attribute names are ASCII-case-insensitive, so ASCII-only
+/// folding is also what a browser does.
 fn sanitize_html(html: &str) -> String {
     let mut result = html.to_string();
 
@@ -228,7 +235,7 @@ fn build_strip_regex_with_content(tag: &str) -> impl Fn(&str) -> String {
     let tag = tag.to_string();
     move |input: &str| {
         let mut result = String::new();
-        let lower = input.to_lowercase();
+        let lower = input.to_ascii_lowercase();
         let open_pattern = format!("<{}", tag);
         let close_pattern = format!("</{}", tag);
 
@@ -303,7 +310,7 @@ fn find_pattern_ci(lower_chars: &[char], from: usize, pattern: &str) -> Option<u
 /// Strip self-closing tag variants like `<tag/...>` or `<tag .../>`.
 fn strip_self_closing_tag(input: &str, tag: &str) -> String {
     let mut result = String::new();
-    let lower = input.to_lowercase();
+    let lower = input.to_ascii_lowercase();
     let lower_chars: Vec<char> = lower.chars().collect();
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
@@ -338,7 +345,7 @@ fn strip_tag_any_form(input: &str, tag: &str) -> String {
     let after_open = strip_self_closing_tag(input, tag);
     // Also strip closing tags
     let mut result = String::new();
-    let lower = after_open.to_lowercase();
+    let lower = after_open.to_ascii_lowercase();
     let lower_chars: Vec<char> = lower.chars().collect();
     let chars: Vec<char> = after_open.chars().collect();
     let len = chars.len();
@@ -368,7 +375,7 @@ fn strip_tag_any_form(input: &str, tag: &str) -> String {
 fn strip_event_handlers(input: &str) -> String {
     let mut result = String::new();
     let chars: Vec<char> = input.chars().collect();
-    let lower: Vec<char> = input.to_lowercase().chars().collect();
+    let lower: Vec<char> = input.to_ascii_lowercase().chars().collect();
     let len = chars.len();
     let mut i = 0;
     let mut in_tag = false;
@@ -429,7 +436,7 @@ fn strip_event_handlers(input: &str) -> String {
 fn neuter_dangerous_uris(input: &str) -> String {
     let mut result = String::new();
     let chars: Vec<char> = input.chars().collect();
-    let lower: Vec<char> = input.to_lowercase().chars().collect();
+    let lower: Vec<char> = input.to_ascii_lowercase().chars().collect();
     let len = chars.len();
     let mut i = 0;
 
@@ -460,7 +467,7 @@ fn neuter_dangerous_uris(input: &str) -> String {
                             j += 1;
                         }
                         let uri: String = chars[uri_start..j].iter().collect();
-                        let uri_lower = uri.to_lowercase();
+                        let uri_lower = uri.to_ascii_lowercase();
 
                         if uri_lower.trim_start().starts_with("javascript:")
                             || uri_lower.trim_start().starts_with("data:")
@@ -566,6 +573,105 @@ mod tests {
         let blocks = parse_blocks("<form action=\"https://evil.com\"><input></form>");
         let html = blocks_to_html(&blocks);
         assert!(!html.contains("<form"));
+    }
+
+    // Issue #328: the sanitizer scanned the original text by char index while
+    // reading a `to_lowercase()` copy. `İ` (U+0130) lowercases to two chars, so
+    // every later index drifted and a following tag slipped through.
+    #[test]
+    fn test_issue_328_dotted_capital_i_before_script() {
+        let html = markdown_to_html_via_blocks("<div>\u{130}<script>alert(1)</script></div>");
+        assert!(!html.to_lowercase().contains("<script"), "got: {html}");
+        assert!(!html.contains("alert"), "got: {html}");
+    }
+
+    /// Every char whose lower/upper-case mapping changes its char count or UTF-8 length.
+    fn case_shifting_chars() -> Vec<char> {
+        (0..=0x10FFFFu32)
+            .filter_map(char::from_u32)
+            .filter(|c| {
+                let lo: String = c.to_lowercase().collect();
+                let up: String = c.to_uppercase().collect();
+                let s = c.to_string();
+                lo.chars().count() != 1
+                    || up.chars().count() != 1
+                    || lo.len() != s.len()
+                    || up.len() != s.len()
+            })
+            .collect()
+    }
+
+    fn markdown_to_html_via_blocks(md: &str) -> String {
+        blocks_to_html(&parse_blocks(md))
+    }
+
+    #[test]
+    fn test_issue_328_case_shifting_chars_do_not_hide_dangerous_markup() {
+        let chars = case_shifting_chars();
+        // Sanity: the class contains the known offenders.
+        for known in ['\u{130}', '\u{1E9E}', '\u{23A}', '\u{131}', '\u{212A}'] {
+            assert!(chars.contains(&known), "missing {known:?}");
+        }
+        let payloads: [(&str, &[&str]); 4] = [
+            ("<script>alert(1)</script>", &["<script", "alert(1)"]),
+            (
+                "<iframe src=\"https://evil.example\"></iframe>",
+                &["<iframe", "evil.example"],
+            ),
+            (
+                "<img src=\"x.png\" onerror=\"alert(1)\">",
+                &["onerror", "alert(1)"],
+            ),
+            (
+                "<a href=\"javascript:alert(1)\">x</a>",
+                &["javascript:", "alert(1)"],
+            ),
+        ];
+        let mut failures = Vec::new();
+        for &c in &chars {
+            for (payload, banned) in payloads {
+                // One, three and many shifting chars before the payload, plus
+                // the same chars inside the sanitizer input (not just a block start).
+                let prefixes = [
+                    c.to_string(),
+                    c.to_string().repeat(3),
+                    c.to_string().repeat(8),
+                    c.to_string().repeat(40),
+                ];
+                for prefix in &prefixes {
+                    let input = format!("{prefix}{payload}");
+                    let out = super::sanitize_html(&input).to_lowercase();
+                    if banned.iter().any(|b| out.contains(b)) {
+                        failures.push(format!(
+                            "U+{:04X} x{} {payload:?} -> {out:?}",
+                            c as u32,
+                            prefix.chars().count()
+                        ));
+                    }
+                    // Whole pipeline: the chars sit inside a raw HTML block before the payload.
+                    let md = format!("<div>{prefix}{payload}</div>");
+                    let out = markdown_to_html_via_blocks(&md).to_lowercase();
+                    if banned.iter().any(|b| out.contains(b)) {
+                        failures.push(format!(
+                            "pipeline U+{:04X} x{} {payload:?} -> {out:?}",
+                            c as u32,
+                            prefix.chars().count()
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} leaks, first 5:\n{}",
+            failures.len(),
+            failures
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
     }
 
     #[test]

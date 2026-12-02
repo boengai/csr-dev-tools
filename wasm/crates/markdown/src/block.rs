@@ -228,7 +228,7 @@ fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
 }
 
 fn is_html_block_start(line: &str) -> bool {
-    let trimmed = line.trim_start().to_lowercase();
+    let trimmed = line.trim_start().to_ascii_lowercase();
     let tags = [
         "<script", "<pre", "<style", "<div", "<table", "<form", "<iframe", "<object", "<svg",
         "<embed", "<base", "<meta", "<img ", "<img>", "<img/",
