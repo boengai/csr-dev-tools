@@ -266,10 +266,14 @@ fn is_html_block_start(line: &str) -> bool {
             .next()
             .is_none_or(|b| b.is_ascii_whitespace() || b == b'>' || b == b'/')
     };
+    // `<img` alone at the end of a line is a multi-line inline image, not a
+    // block start (as before this change, which required `<img `, `<img>` or
+    // `<img/`).
     let opens = trimmed.strip_prefix('<').is_some_and(|rest| {
-        openers
-            .iter()
-            .any(|name| rest.strip_prefix(name).is_some_and(name_ends_at))
+        openers.iter().any(|name| {
+            rest.strip_prefix(name)
+                .is_some_and(|after| name_ends_at(after) && !(*name == "img" && after.is_empty()))
+        })
     });
     let closes = trimmed.strip_prefix("</").is_some_and(|rest| {
         closers
@@ -557,6 +561,7 @@ mod tests {
             "<divx>",
             "</tables>",
             "<imgx>",
+            "<img",
             "<style-guide>",
             "<formula>",
             "</svgs>",
