@@ -36,19 +36,15 @@ fn UnixTimestampEntry((): ()) -> ToolView<Transformer> {
                 label: "Date (local)",
                 name: "unix-date",
                 field_type: FieldType::Date,
-                show: |source| logic_unix_timestamp::date_shown(trim_js(source), &Browser),
-                write: |source, date| {
-                    logic_unix_timestamp::pick_date(trim_js(source), date, &Browser)
-                },
+                show: |source| date_shown(source, &Browser),
+                write: |source, date| pick_date(source, date, &Browser),
             },
             time: Picker {
                 label: "Time (local)",
                 name: "unix-time",
                 field_type: FieldType::Time,
-                show: |source| logic_unix_timestamp::time_shown(trim_js(source), &Browser),
-                write: |source, time| {
-                    logic_unix_timestamp::pick_time(trim_js(source), time, &Browser)
-                },
+                show: |source| time_shown(source, &Browser),
+                write: |source, time| pick_time(source, time, &Browser),
             },
             now: SourceButton {
                 label: "Now",
@@ -94,6 +90,23 @@ impl Zone for Browser {
     fn local_string(&self, ms: i64) -> Option<String> {
         platform::date::local_string(ms).ok()
     }
+}
+
+/// The fields over a source, which `main` trims before it reads it.
+fn date_shown(source: &str, zone: &impl Zone) -> String {
+    logic_unix_timestamp::date_shown(trim_js(source), zone)
+}
+
+fn time_shown(source: &str, zone: &impl Zone) -> String {
+    logic_unix_timestamp::time_shown(trim_js(source), zone)
+}
+
+fn pick_date(source: &str, date: &str, zone: &impl Zone) -> Option<String> {
+    logic_unix_timestamp::pick_date(trim_js(source), date, zone)
+}
+
+fn pick_time(source: &str, time: &str, zone: &impl Zone) -> Option<String> {
+    logic_unix_timestamp::pick_time(trim_js(source), time, zone)
 }
 
 /// The current time in seconds, which Now writes into the source. There is none
