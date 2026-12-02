@@ -155,8 +155,16 @@ pub fn round(value: f64) -> f64 {
 }
 
 /// `value.toString()`: no exponent from 1e-6 up to 1e21, and `e+21` and the
-/// like beyond; `-0` is `0`.
+/// like beyond; `-0` is `0`. A number that is exactly halfway between two
+/// texts of the shortest length, both of which read back as it, is written
+/// with the even last digit, as V8 does.
 pub fn to_js_string(value: f64) -> String {
+    even_at_a_tie(value, shortest(value))
+}
+
+/// The shortest text that reads back as `value`, as Rust writes it, laid out
+/// as `toString` lays it out.
+fn shortest(value: f64) -> String {
     if value.is_nan() {
         return "NaN".to_owned();
     }
@@ -179,5 +187,37 @@ pub fn to_js_string(value: f64) -> String {
     match shown.split_once('e') {
         Some((digits, exponent)) if !exponent.starts_with('-') => format!("{digits}e+{exponent}"),
         _ => shown,
+    }
+}
+
+/// Rust writes a tie with the digit rounded up, and JavaScript with the even
+/// one. A float is halfway between two texts of `places` decimal places when
+/// it is an odd whole number of the 2^-(`places` + 1) (scaling by a power of 2
+/// loses nothing). So when `text` ends on an odd digit, `value` is a tie if
+/// that holds and the text with that digit one less reads back as `value` too.
+fn even_at_a_tie(value: f64, text: String) -> String {
+    let (mantissa, exponent) = text.split_once('e').unwrap_or((text.as_str(), "0"));
+    let Some(at) = mantissa.rfind(|c: char| matches!(c, '1'..='9')) else {
+        return text;
+    };
+    let Some(last) = mantissa.as_bytes().get(at).copied() else {
+        return text;
+    };
+    let fraction = mantissa
+        .split_once('.')
+        .map_or(0, |(_, digits)| digits.len());
+    let places =
+        i64::try_from(fraction).unwrap_or_default() - exponent.parse::<i64>().unwrap_or_default();
+    let scaled = value.abs() * 2.0_f64.powi(i32::try_from(places + 1).unwrap_or(i32::MAX));
+    let odd_whole = scaled.fract() == 0.0 && scaled % 2.0 > 0.0;
+    if !odd_whole || !matches!(last, b'1' | b'3' | b'5' | b'7' | b'9') {
+        return text;
+    }
+    let mut lower = text.clone();
+    lower.replace_range(at..=at, &char::from(last - 1).to_string());
+    if lower.parse::<f64>() == Ok(value) {
+        lower
+    } else {
+        text
     }
 }

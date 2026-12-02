@@ -88,6 +88,19 @@ for (const [prefix, radix, size] of [['0x', 16, 4], ['0o', 8, 3], ['0b', 2, 1]])
     numberTexts.push(`${prefix}${digits}`)
   }
 }
+// Doubles halfway between two shortest texts, which JavaScript writes with the even last digit: a whole
+// number and an odd number of 128ths, where the spacing of floats passes 1e-6, and small numbers with few binary places.
+for (const power of [31, 33, 36, 40, 44, 46]) {
+  for (const k of [1, 3, 5, 7, 9, 25, 63, 127]) {
+    numberTexts.push(String(2 ** power + k / 128), String(-(2 ** power) - k / 128))
+  }
+}
+for (const bits of [21, 23, 24, 25, 27, 30, 33, 40, 45]) {
+  for (const k of [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31]) numberTexts.push(String(k / 2 ** bits))
+}
+for (const power of [54, 56, 60, 64, 70, 80]) {
+  for (const k of [1, 3, 5, 7, 9, 11]) numberTexts.push(String(k * 2 ** power + 2 ** (power - 1)))
+}
 const numbers = numberTexts.map((input) => ({ input, value: show(Number(input)), negativeZero: Object.is(Number(input), -0) }))
 
 // `Math.round(x).toString()`, over numbers, halves, the floating-point edge and the exponent form.
