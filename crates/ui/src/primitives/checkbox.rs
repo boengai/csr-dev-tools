@@ -79,4 +79,4 @@ pub fn Checkbox(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

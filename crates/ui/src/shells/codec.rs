@@ -2,7 +2,7 @@
 //! `docs/ux/codec.md`): input converted in one of several directions, output
 //! as you type. Built so far: the `code` source, the `text` output, a Tool
 //! that saves its mode and each mode's source, or only its mode, and the
-//! controls row with a select. Each other kind lands in its own `ui(codec)` PR
+//! controls row with a select or a checkbox. Each other kind lands in its own `ui(codec)` PR
 //! (ADR-0038 §3).
 //!
 //! The shell is the one thing every Codec Tool shares, and a Tool is its
@@ -19,8 +19,11 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-pub use self::controls::{CodecSelect, CodecSelectProps, SelectChoice};
-use self::controls::{Controls, Row, select_controls};
+pub use self::controls::{
+    CHECKED, CodecCheckbox, CodecCheckboxProps, CodecSelect, CodecSelectProps, SelectChoice,
+    UNCHECKED,
+};
+use self::controls::{Controls, Row};
 pub use self::mode::{ChosenMode, CodecMode, CodecProps, Convert, ConvertWith, Convertible, Mode};
 use self::run::use_codec;
 use self::saved::{Open, open_local};
@@ -64,10 +67,18 @@ impl ToolView<CodecLayout> {
     /// buttons and the status slot, the value chosen goes to the open mode's
     /// conversion, and a choice runs the Tool at once. The choice is not saved.
     pub fn codec_select(tool: CodecSelectProps) -> Self {
-        let controls = Controls {
-            select: tool.select,
-            draw: select_controls,
-        };
+        let controls = Controls(tool.select);
+        Self::new(rsx! {
+            CodecShell::<ConvertWith> { tool: tool.tool(), open: open_local as Open, controls }
+        })
+    }
+
+    /// [`codec_select`](Self::codec_select) for a Tool with a checkbox, `main`'s
+    /// `sourceToolbarSlot` with a `CheckboxInput`: the conversion is handed
+    /// [`CHECKED`] or [`UNCHECKED`], and a change runs the Tool at once. The
+    /// state is not saved.
+    pub fn codec_checkbox(tool: CodecCheckboxProps) -> Self {
+        let controls = Controls(tool.checkbox);
         Self::new(rsx! {
             CodecShell::<ConvertWith> { tool: tool.tool(), open: open_local as Open, controls }
         })

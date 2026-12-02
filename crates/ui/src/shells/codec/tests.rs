@@ -1,5 +1,6 @@
 //! The pipeline a Codec Tool runs, and what the shell draws for its modes.
 
+mod checkbox;
 mod controls;
 mod drawing;
 mod pipeline;

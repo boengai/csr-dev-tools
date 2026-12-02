@@ -13,7 +13,7 @@ use dioxus::html::*;
 use crate::test_support::EVENT_CONVERTER;
 
 /// The elements of the rendered tree that listen for `name`, in document order.
-pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
+pub(crate) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
     dom.rebuild_to_vec()
         .edits
         .into_iter()
@@ -26,7 +26,7 @@ pub(super) fn listeners(dom: &mut VirtualDom, name: &str) -> Vec<ElementId> {
 
 /// Sends a change to `id`, as the browser does after a click or Space: its
 /// form value is `"true"` or `"false"`, the state the input now has.
-pub(super) fn send(dom: &VirtualDom, id: ElementId, state: &str) {
+pub(crate) fn send(dom: &VirtualDom, id: ElementId, state: &str) {
     let _sending = EVENT_CONVERTER
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
