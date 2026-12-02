@@ -12,33 +12,61 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Ok(Value::Null);
     }
 
-    // Check if it starts with flow syntax
-    let first_char = trimmed.chars().next();
+    // Check if it starts with flow syntax (after any `---` or comment lines)
+    let document = skip_leading_markers(trimmed);
+    let first_char = document.chars().next();
     if first_char == Some('[') || first_char == Some('{') {
-        let mut parser = FlowParser::new(trimmed);
+        let mut parser = FlowParser::new(document, 0);
         let value = parse_flow_value(&mut parser)?;
-        // Nothing but whitespace and comments may follow the collection.
+        // Nothing but whitespace, comments and document markers may follow.
         loop {
             parser.skip_whitespace();
-            match parser.peek() {
-                None => break,
-                Some('#') => {
-                    let rest = parser.remaining();
-                    let line_len = rest.find('\n').unwrap_or(rest.len());
-                    parser.advance(line_len);
-                }
-                Some(_) => {
-                    return Err(format!(
-                        "Unexpected content after the flow collection: {:?}",
-                        parser.remaining().lines().next().unwrap_or_default()
-                    ));
-                }
+            let rest = parser.remaining();
+            if rest.is_empty() {
+                break;
+            }
+            let line_len = rest.find('\n').unwrap_or(rest.len());
+            let line = &rest[..line_len];
+            if line.starts_with('#') || is_document_marker(line) {
+                parser.advance(line_len);
+            } else {
+                return Err(format!(
+                    "Unexpected content after the flow collection: {:?}",
+                    line.trim_end()
+                ));
             }
         }
         return Ok(value);
     }
 
     parse_block(&lines, 0, 0, 0).map(|(val, _)| val)
+}
+
+/// A `---` or `...` line, which may carry a comment after a space.
+fn is_document_marker(line: &str) -> bool {
+    let Some(rest) = line
+        .strip_prefix("---")
+        .or_else(|| line.strip_prefix("..."))
+    else {
+        return false;
+    };
+    let rest = rest.trim();
+    rest.is_empty() || (line[3..].starts_with([' ', '\t']) && rest.starts_with('#'))
+}
+
+/// The text after any leading blank, comment and `---` lines.
+fn skip_leading_markers(input: &str) -> &str {
+    let mut rest = input;
+    loop {
+        let trimmed = rest.trim_start();
+        let line_len = trimmed.find('\n').unwrap_or(trimmed.len());
+        let line = &trimmed[..line_len];
+        if line.starts_with('#') || (line.starts_with("---") && is_document_marker(line)) {
+            rest = &trimmed[line_len..];
+        } else {
+            return trimmed;
+        }
+    }
 }
 
 // --- Line-based block parser ---
@@ -156,11 +184,11 @@ fn parse_map(
             pos = new_pos;
         } else if value_trimmed.starts_with('[') {
             // Flow sequence inline
-            let val = parse_flow_sequence(&mut FlowParser::new(value_trimmed))?;
+            let val = parse_flow_sequence(&mut FlowParser::new(value_trimmed, depth + 1))?;
             map.insert(key.to_string(), val);
             pos += 1;
         } else if value_trimmed.starts_with('{') {
-            let val = parse_flow_map(&mut FlowParser::new(value_trimmed))?;
+            let val = parse_flow_map(&mut FlowParser::new(value_trimmed, depth + 1))?;
             map.insert(key.to_string(), val);
             pos += 1;
         } else {
@@ -373,11 +401,13 @@ struct FlowParser<'a> {
 }
 
 impl<'a> FlowParser<'a> {
-    fn new(input: &'a str) -> Self {
+    /// `depth` is how many levels of nesting enclose `input` already, so a flow
+    /// collection inside block mappings counts those too.
+    fn new(input: &'a str, depth: usize) -> Self {
         Self {
             input,
             pos: 0,
-            depth: 0,
+            depth,
         }
     }
 

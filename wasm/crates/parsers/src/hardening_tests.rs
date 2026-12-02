@@ -352,3 +352,216 @@ fn a_lone_quote_is_not_a_trap() {
     assert!(yaml::parser::yaml_to_value("- '").is_ok());
     assert!(toml_parser::parser::toml_to_value("[\"]\na = 1").is_ok());
 }
+
+// -- review round: regressions and gaps found by review of the first fix --
+
+#[test]
+fn an_empty_or_single_line_triple_quoted_toml_string_parses() {
+    for (source, expected) in [
+        ("a = \"\"\"\"\"\"", ""),
+        ("a = ''''''", ""),
+        ("a = \"\"\"x\"\"\"", "x"),
+        ("a = '''x'''", "x"),
+        ("a = \"\"\"x\\ty\"\"\" # note", "x\ty"),
+        ("a = '''x\\ty'''", "x\\ty"),
+    ] {
+        let value = toml_parser::parser::toml_to_value(source)
+            .unwrap_or_else(|e| panic!("{source:?}: {e}"));
+        assert_eq!(value["a"], expected, "{source:?}");
+    }
+    assert!(toml_parser::parser::toml_to_value("a = \"\"\"\"\"\" junk").is_err());
+    assert!(toml_parser::parser::toml_to_value("a = '''x'' junk").is_err());
+}
+
+#[test]
+fn a_yaml_flow_collection_may_be_followed_by_document_markers() {
+    for source in [
+        "[1, 2]\n...",
+        "{a: 1}\n...\n",
+        "[1]\n\n# c\n...  # end\n",
+        "---\n[1]",
+        "[1]\n---",
+    ] {
+        let result = yaml::parser::yaml_to_value(source);
+        assert!(result.is_ok(), "{source:?}: {result:?}");
+    }
+    assert_eq!(
+        yaml::parser::yaml_to_value("[1, 2]\n...").unwrap(),
+        serde_json::json!([1, 2])
+    );
+    for source in ["[1]\n... x", "[1]\n...x", "[1]\n...\nb: 2", "[1]\n--- x"] {
+        assert!(yaml::parser::yaml_to_value(source).is_err(), "{source:?}");
+    }
+}
+
+mod peak {
+    //! Counts the bytes live on the calling thread and the most it ever held.
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::cell::Cell;
+
+    pub struct Counting;
+
+    thread_local! {
+        static LIVE: Cell<usize> = const { Cell::new(0) };
+        static PEAK: Cell<usize> = const { Cell::new(0) };
+    }
+
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            note(layout.size() as isize);
+            unsafe { System.alloc(layout) }
+        }
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            note(-(layout.size() as isize));
+            unsafe { System.dealloc(ptr, layout) }
+        }
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+            note(new_size as isize - layout.size() as isize);
+            unsafe { System.realloc(ptr, layout, new_size) }
+        }
+    }
+
+    fn note(delta: isize) {
+        let _ = LIVE.try_with(|live| {
+            let now = (live.get() as isize + delta).max(0) as usize;
+            live.set(now);
+            let _ = PEAK.try_with(|peak| peak.set(peak.get().max(now)));
+        });
+    }
+
+    /// The most extra memory `f` held at once, on this thread.
+    pub fn of<T>(f: impl FnOnce() -> T) -> (T, usize) {
+        let base = LIVE.with(Cell::get);
+        PEAK.with(|peak| peak.set(base));
+        let out = f();
+        (out, PEAK.with(Cell::get) - base)
+    }
+}
+
+#[global_allocator]
+static COUNTING: peak::Counting = peak::Counting;
+
+#[test]
+fn base64_decoding_does_not_buffer_four_bytes_per_character() {
+    // 12 MiB of input decodes to 9 MiB. The only big allocation is the output;
+    // a per-character scratch buffer of u32 would add 48 MiB.
+    let input = "QUJD".repeat(3 * 1024 * 1024);
+    let (bytes, extra) = peak::of(|| base64_decode(&input).unwrap());
+    assert_eq!(bytes.len(), 9 * 1024 * 1024);
+    assert_eq!(&bytes[..6], b"ABCABC");
+    assert!(
+        extra <= bytes.len() + 4096,
+        "peak extra memory was {extra} bytes for a {} byte output",
+        bytes.len()
+    );
+}
+
+#[test]
+fn a_toml_quoted_key_with_an_escaped_quote_is_unescaped() {
+    let value = toml_parser::parser::toml_to_value(r#""a\"b" = 1"#).unwrap();
+    assert_eq!(
+        value.as_object().unwrap().keys().collect::<Vec<_>>(),
+        ["a\"b"]
+    );
+    let value = toml_parser::parser::toml_to_value("[\"x\\ty\"]\nk = 1").unwrap();
+    assert_eq!(value["x\ty"]["k"], 1);
+    // literal keys keep their content raw
+    let value = toml_parser::parser::toml_to_value(r"'a\b' = 1").unwrap();
+    assert_eq!(value[r"a\b"], 1);
+}
+
+#[test]
+fn deeply_nested_toml_keys_are_an_error() {
+    on_wasm_sized_stack(|| {
+        let path = vec!["a"; DEEP].join(".");
+        for source in [
+            format!("{path} = 1"),
+            format!("[{path}]"),
+            format!("[[{path}]]"),
+            format!("a = {{ {path} = 1 }}"),
+        ] {
+            let error = toml_parser::parser::toml_to_value(&source).unwrap_err();
+            assert!(error.to_lowercase().contains("deep"), "{error}");
+        }
+        // a header and a dotted key that are each under the limit, but not together
+        let half = vec!["a"; 100].join(".");
+        let error =
+            toml_parser::parser::toml_to_value(&format!("[{half}]\n{half} = 1")).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+        let ok = vec!["a"; 100].join(".");
+        assert!(toml_parser::parser::toml_to_value(&format!("{ok} = 1")).is_ok());
+        assert!(toml_parser::parser::toml_to_value(&format!("[{ok}]\nb = 1")).is_ok());
+    });
+}
+
+#[test]
+fn deeply_mixed_yaml_block_and_flow_nesting_is_an_error() {
+    on_wasm_sized_stack(|| {
+        let levels = 100;
+        let mut source = String::new();
+        for level in 0..levels {
+            source.push_str(&" ".repeat(level));
+            source.push_str("a:\n");
+        }
+        source.push_str(&" ".repeat(levels));
+        source.push_str(&format!("k: {}1{}", "[".repeat(levels), "]".repeat(levels)));
+        let error = yaml::parser::yaml_to_value(&source).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+
+        let mut source = String::new();
+        for level in 0..levels {
+            source.push_str(&" ".repeat(level));
+            source.push_str("a:\n");
+        }
+        source.push_str(&" ".repeat(levels));
+        source.push_str(&format!(
+            "k: {}1{}",
+            "{a: ".repeat(levels),
+            "}".repeat(levels)
+        ));
+        let error = yaml::parser::yaml_to_value(&source).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+
+        // a few of each is fine
+        assert!(yaml::parser::yaml_to_value("a:\n  b:\n    c: [[1], {d: 2}]").is_ok());
+    });
+}
+
+#[test]
+fn base64_padding_must_match_the_final_group() {
+    for ok in ["Cg==", "CgA=", "Cg", "CgA", "CgAB", "QUJD"] {
+        assert!(base64_decode(ok).is_ok(), "{ok:?}");
+    }
+    for bad in [
+        "CgA==", "Cg=", "CgAB=", "CgAB==", "C=", "C==", "=", "==", "Cg===",
+    ] {
+        assert!(base64_decode(bad).is_err(), "{bad:?}");
+    }
+    assert_eq!(
+        base64_decode("CgA=").unwrap(),
+        base64_decode("CgA").unwrap()
+    );
+}
+
+#[test]
+fn toml_unicode_escapes_need_exact_hex_digits_and_a_scalar_value() {
+    let ok = |s: &str| toml_parser::parser::toml_to_value(s).unwrap();
+    assert_eq!(ok(r#"a = "\u00e9""#)["a"], "é");
+    assert_eq!(ok(r#"a = "\U0001F600""#)["a"], "😀");
+    for bad in [
+        r#"a = "\u""#,
+        r#"a = "\u12""#,
+        r#"a = "\u+123""#,
+        r#"a = "\u-123""#,
+        r#"a = "\u\n123""#,
+        r#"a = "\uD800""#,
+        r#"a = "\U00110000""#,
+        r#"a = "\U0000123""#,
+        r#"a = "\u12 4""#,
+    ] {
+        assert!(
+            toml_parser::parser::toml_to_value(bad).is_err(),
+            "{bad:?} should be an error"
+        );
+    }
+}

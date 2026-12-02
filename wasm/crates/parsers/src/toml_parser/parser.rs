@@ -56,7 +56,7 @@ pub fn toml_to_value(input: &str) -> Result<Value, String> {
         }
 
         // Key-value pair
-        let (key_path, value) = parse_key_value(trimmed_line, line_num, 0)?;
+        let (key_path, value) = parse_key_value(trimmed_line, line_num, current_table.len())?;
         let target = get_current_table_mut(&mut root, &current_table)?;
         set_dotted_key(target, &key_path, value)?;
     }
@@ -65,17 +65,24 @@ pub fn toml_to_value(input: &str) -> Result<Value, String> {
 }
 
 fn parse_table_key(key_str: &str) -> Result<Vec<String>, String> {
-    key_str
+    let keys = key_str
         .split('.')
         .map(|part| {
             let trimmed = part.trim();
             if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
+                // Basic keys decode escapes like basic strings do.
+                unescape_basic_string(&trimmed[1..trimmed.len() - 1])
+            } else if trimmed.len() >= 2 && trimmed.starts_with('\'') && trimmed.ends_with('\'') {
+                // Literal keys are taken as written.
                 Ok(trimmed[1..trimmed.len() - 1].to_string())
             } else {
                 Ok(trimmed.to_string())
             }
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()?;
+    // A dotted key is that many levels of tables.
+    limits::check_depth(keys.len())?;
+    Ok(keys)
 }
 
 fn ensure_table_path(root: &mut Map<String, Value>, path: &[String]) -> Result<(), String> {
@@ -181,6 +188,9 @@ fn parse_key_value(
     let value_str = strip_value_comment(value_str);
 
     let key_path = parse_dotted_key(key_str)?;
+    // `a.b.c = v` puts `v` two levels deeper than `a = v`.
+    let depth = depth + key_path.len().saturating_sub(1);
+    limits::check_depth(depth)?;
     let value = parse_toml_value(value_str, line_num, depth)?;
 
     Ok((key_path, value))
@@ -240,6 +250,18 @@ fn parse_toml_value(s: &str, _line_num: usize, depth: usize) -> Result<Value, St
 
     if trimmed.is_empty() {
         return Err("Empty value".into());
+    }
+
+    // Triple-quoted strings, when the whole value is on this line.
+    if let Some(inner) = trimmed.strip_prefix("\"\"\"") {
+        let end = find_triple_end(inner, true).ok_or("Unterminated string")?;
+        check_after_string(&inner[end + 3..])?;
+        return Ok(Value::String(unescape_basic_string(&inner[..end])?));
+    }
+    if let Some(inner) = trimmed.strip_prefix("'''") {
+        let end = find_triple_end(inner, false).ok_or("Unterminated literal string")?;
+        check_after_string(&inner[end + 3..])?;
+        return Ok(Value::String(inner[..end].to_string()));
     }
 
     // String
@@ -315,6 +337,31 @@ fn find_basic_string_end(inner: &str) -> (usize, bool) {
     (inner.len(), false)
 }
 
+/// Where a triple-quoted string ends in `inner` (the text after the opening
+/// delimiter): the index of the closing delimiter. One or two quotes right
+/// before the delimiter belong to the string, so the run of quotes is taken
+/// whole and the last three are the delimiter.
+fn find_triple_end(inner: &str, basic: bool) -> Option<usize> {
+    let quote = if basic { b'"' } else { b'\'' };
+    let bytes = inner.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if basic && bytes[i] == b'\\' {
+            i += 2;
+        } else if bytes[i] == quote {
+            let run = bytes[i..].iter().take_while(|&&b| b == quote).count();
+            if run >= 3 {
+                // at most two extra quotes may be content
+                return Some(i + (run - 3).min(2));
+            }
+            i += run;
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
 /// Only whitespace or a comment may follow a string's closing quote; anything
 /// else would be dropped without a word.
 fn check_after_string(rest: &str) -> Result<(), String> {
@@ -345,20 +392,20 @@ fn unescape_basic_string(raw: &str) -> Result<String, String> {
             Some('"') => out.push('"'),
             Some('\\') => out.push('\\'),
             Some(marker @ ('u' | 'U')) => {
+                // Exactly 4 (`\u`) or 8 (`\U`) hex digits, no sign, naming a
+                // Unicode scalar value.
                 let width = if marker == 'u' { 4 } else { 8 };
-                let hex: String = chars.by_ref().take(width).collect();
-                let decoded = u32::from_str_radix(&hex, 16)
-                    .ok()
-                    .filter(|_| hex.len() == width)
-                    .and_then(char::from_u32);
-                match decoded {
-                    Some(c) => out.push(c),
-                    None => {
-                        out.push('\\');
-                        out.push(marker);
-                        out.push_str(&hex);
-                    }
-                }
+                let hex: String = chars.clone().take(width).collect();
+                let decoded = if hex.len() == width && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
+                } else {
+                    None
+                };
+                let Some(c) = decoded else {
+                    return Err(format!("Invalid \\{marker} escape in string"));
+                };
+                chars.by_ref().take(width).for_each(drop);
+                out.push(c);
             }
             Some(other) => {
                 out.push('\\');

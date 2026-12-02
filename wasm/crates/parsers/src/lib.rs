@@ -403,40 +403,39 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
         table
     };
 
-    // Up to two `=` of padding are allowed, and only at the end. Unpadded input
-    // is accepted too.
+    // Padding is optional, but when present it has to complete the final group
+    // of four: `==` after two data characters, `=` after three.
     let trimmed = input.trim();
-    let unpadded = trimmed
-        .strip_suffix("==")
-        .or_else(|| trimmed.strip_suffix('='))
-        .unwrap_or(trimmed);
+    let (unpadded, padding) = if let Some(rest) = trimmed.strip_suffix("==") {
+        (rest, 2)
+    } else if let Some(rest) = trimmed.strip_suffix('=') {
+        (rest, 1)
+    } else {
+        (trimmed, 0)
+    };
 
-    let mut sextets = Vec::with_capacity(unpadded.len());
+    // Decode as the characters stream by, so the only buffer is the output.
+    let mut bytes = Vec::with_capacity(unpadded.len() / 4 * 3 + 2);
+    let mut acc = 0u32;
+    let mut bits = 0u32;
     for byte in unpadded.bytes() {
-        match DECODE.get(byte as usize) {
-            Some(&v) if v >= 0 => sextets.push(v as u32),
+        let value = match DECODE.get(byte as usize) {
+            Some(&v) if v >= 0 => v as u32,
             _ => return Err("Invalid base64 character".into()),
+        };
+        acc = (acc << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
         }
     }
-    if sextets.len() % 4 == 1 {
-        return Err("Invalid base64 length".into());
+    match (unpadded.len() % 4, padding) {
+        (1, _) => Err("Invalid base64 length".into()),
+        (_, 0) | (2, 2) | (3, 1) => Ok(bytes),
+        _ => Err("Invalid base64 padding".into()),
     }
-
-    let mut bytes = Vec::with_capacity(sextets.len() / 4 * 3 + 2);
-    for group in sextets.chunks(4) {
-        let n = group
-            .iter()
-            .enumerate()
-            .fold(0u32, |acc, (i, v)| acc | (v << (18 - 6 * i)));
-        bytes.push((n >> 16) as u8);
-        if group.len() > 2 {
-            bytes.push((n >> 8) as u8);
-        }
-        if group.len() > 3 {
-            bytes.push(n as u8);
-        }
-    }
-    Ok(bytes)
 }
 
 fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
