@@ -97,6 +97,12 @@ struct Handlers {
 fn use_handlers(transform: Transform, pickers: Pickers) -> Handlers {
     let date = Redraw::new();
     let time = Redraw::new();
+    // Whatever changes the source: a keystroke in it, or a pick in the other field.
+    use_effect(move || {
+        let source = transform.source();
+        date.refresh(&source);
+        time.refresh(&source);
+    });
     Handlers {
         on_date: use_callback(move |value: String| pick_in(transform, pickers.date, &value, date)),
         on_time: use_callback(move |value: String| pick_in(transform, pickers.time, &value, time)),
@@ -115,7 +121,7 @@ struct Redraw {
     drawn: Signal<u32>,
     /// The source as it was when the user cleared the field, which is left as
     /// it is to be finished. Once the source is another, the field no longer
-    /// holds what the source shows, and is drawn anew.
+    /// holds what the source shows, and is drawn anew ([`refresh`](Self::refresh)).
     cleared_at: Signal<Option<String>>,
 }
 
@@ -127,18 +133,16 @@ impl Redraw {
         }
     }
 
-    /// The field's key over the source it is drawn for.
-    fn key(self, source: &str) -> String {
+    /// A field left cleared is drawn anew once the source is another.
+    fn refresh(mut self, source: &str) {
         let stale = self
             .cleared_at
-            .read()
+            .peek()
             .as_deref()
             .is_some_and(|cleared_at| cleared_at != source);
-        let drawn = self.drawn;
         if stale {
-            format!("{drawn}-{source}")
-        } else {
-            format!("{drawn}")
+            self.cleared_at.set(None);
+            self.drawn += 1;
         }
     }
 
@@ -164,7 +168,7 @@ fn picker_field(
     let source = transform.source();
     rsx! {
         TextField {
-            key: "{redraw.key(&source)}",
+            key: "{redraw.drawn}",
             label,
             name,
             placeholder: String::new(),

@@ -26,10 +26,13 @@ fn mounted(pickers: Pickers) -> (VirtualDom, Handlers) {
 }
 
 /// Whether the page is told to create elements after `call`, which a new key
-/// makes it do.
+/// makes it do: in the render the call asks for, or in the one an effect it
+/// starts asks for.
 fn drawn_anew(call: &dyn Fn(), vdom: &mut VirtualDom) -> bool {
     vdom.in_runtime(call);
-    let edits = vdom.render_immediate_to_vec().edits;
+    let mut edits = vdom.render_immediate_to_vec().edits;
+    vdom.process_events();
+    edits.extend(vdom.render_immediate_to_vec().edits);
     edits
         .iter()
         .any(|edit| matches!(edit, dioxus::core::Mutation::CreateTextNode { .. }))
@@ -96,4 +99,10 @@ fn a_cleared_field_is_drawn_anew_when_the_source_changes_under_it() {
         drawn_anew(&on_date("Z"), &mut vdom),
         "the source is another"
     );
+    // Drawn anew once: the next edit in it does not take its focus again.
+    assert!(
+        !drawn_anew(&on_time(""), &mut vdom),
+        "cleared again, and left"
+    );
+    assert!(!drawn_anew(&on_time("Z"), &mut vdom), "finished");
 }
