@@ -1,0 +1,16 @@
+[package]
+name = "tool-cron-expression-parser"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Cron Parser: a cron expression in words and its next runs (`main`'s `CronExpressionParser.tsx`)."
+
+[dependencies]
+logic-cron-parser = { path = "../../logic/cron-parser" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

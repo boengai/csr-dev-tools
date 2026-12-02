@@ -32,6 +32,8 @@ impl StorageKey {
     /// AES Encrypt/Decrypt's open mode (`"encrypt"` or `"decrypt"`). Its text
     /// and its password are secrets and have no key.
     pub const AES_MODE: Self = Self("csr-dev-tools-aes-encrypt-decrypt-mode");
+    /// Cron Parser's source (`{"source": …}`).
+    pub const CRON_EXPRESSION_PARSER: Self = Self("csr-dev-tools-cron-expression-parser");
     /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
     pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
     /// Escaped JSON Stringifier's source in Stringify mode (a string).
@@ -69,11 +71,12 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 22] = [
+pub const STORAGE_KEYS: [StorageKey; 23] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
+    StorageKey::CRON_EXPRESSION_PARSER,
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,
