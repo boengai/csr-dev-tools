@@ -72,6 +72,8 @@ impl StorageKey {
     pub const URL_ENCODER_DECODE_SOURCE: Self = Self("csr-dev-tools-url-encoder-decode-source");
     /// User Agent Parser's source (`{"source": …}`).
     pub const USER_AGENT_PARSER: Self = Self("csr-dev-tools-user-agent-parser");
+    /// UUID Generator's count (`{"count": …}`).
+    pub const UUID_GENERATOR: Self = Self("csr-dev-tools-uuid-generator");
     /// Word Counter's source (`{"source": …}`).
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
@@ -103,5 +105,6 @@ pub const STORAGE_KEYS: [StorageKey; 26] = [
     StorageKey::URL_ENCODER_ENCODE_SOURCE,
     StorageKey::URL_ENCODER_DECODE_SOURCE,
     StorageKey::USER_AGENT_PARSER,
+    StorageKey::UUID_GENERATOR,
     StorageKey::WORD_COUNTER,
 ];
