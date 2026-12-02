@@ -140,10 +140,12 @@ impl Transform {
 
     /// A choice runs at once, not after the pause a keystroke waits for, and
     /// takes any run still pending with it. A blank source stays the empty
-    /// state. A Tool that saves its choice has it saved after the pause.
+    /// state. A Tool that saves its choice has it saved at once, as `main`'s
+    /// `setFieldsImmediate` does: a control is not typed, so there is no burst
+    /// of changes to wait out.
     pub(super) fn choose(&mut self, choice: String) {
         self.choice.set(choice);
-        self.save_later();
+        self.save_now();
         if trim_js(&self.source.peek()).is_empty() {
             return;
         }
@@ -223,10 +225,12 @@ impl Transform {
         self.save_now();
     }
 
-    /// Writes what is held, without waiting for the pause.
+    /// Writes the source and the choice as they are, without waiting for the
+    /// pause.
     fn save_now(&mut self) {
         self.writing.set(None);
         if let Some(saving) = self.saving.peek().as_ref() {
+            saving.hold(self.source.peek().clone(), self.choice.peek().clone());
             saving.flush();
         }
     }
