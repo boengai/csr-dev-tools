@@ -1,4 +1,5 @@
 use super::wire::*;
+use crate::limits;
 use crate::proto_schema::types::*;
 use serde_json::{Map, Value};
 
@@ -8,6 +9,19 @@ pub fn decode_message(
     all_messages: &[ProtobufMessageInfo],
     all_enums: &[ProtobufEnumInfo],
 ) -> Result<Value, String> {
+    decode_message_at(data, message, all_messages, all_enums, 0)
+}
+
+// A message type that contains itself lets the bytes, not the schema, set how
+// deep the decode goes, so the depth is bounded here.
+fn decode_message_at(
+    data: &[u8],
+    message: &ProtobufMessageInfo,
+    all_messages: &[ProtobufMessageInfo],
+    all_enums: &[ProtobufEnumInfo],
+    depth: usize,
+) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let mut reader = WireReader::new(data);
     let mut result = Map::new();
 
@@ -23,8 +37,14 @@ pub fn decode_message(
         let field = message.fields.iter().find(|f| f.id == field_number);
 
         if let Some(field) = field {
-            let value =
-                decode_field_value(&mut reader, wire_type, field, all_messages, all_enums)?;
+            let value = decode_field_value(
+                &mut reader,
+                wire_type,
+                field,
+                all_messages,
+                all_enums,
+                depth,
+            )?;
 
             if field.rule.as_deref() == Some("repeated") {
                 let entry = result
@@ -50,12 +70,13 @@ fn decode_field_value(
     field: &ProtobufFieldInfo,
     all_messages: &[ProtobufMessageInfo],
     all_enums: &[ProtobufEnumInfo],
+    depth: usize,
 ) -> Result<Value, String> {
     if field.resolved_kind == "message" {
         let data = reader.read_bytes()?;
         let msg = find_message(all_messages, field.resolved_type_name.as_deref());
         if let Some(msg) = msg {
-            return decode_message(data, msg, all_messages, all_enums);
+            return decode_message_at(data, msg, all_messages, all_enums, depth + 1);
         }
         return Ok(Value::Object(Map::new()));
     }

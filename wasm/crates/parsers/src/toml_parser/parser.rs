@@ -1,3 +1,4 @@
+use crate::limits;
 use serde_json::{Map, Value};
 
 pub fn toml_to_value(input: &str) -> Result<Value, String> {
@@ -55,7 +56,7 @@ pub fn toml_to_value(input: &str) -> Result<Value, String> {
         }
 
         // Key-value pair
-        let (key_path, value) = parse_key_value(trimmed_line, line_num)?;
+        let (key_path, value) = parse_key_value(trimmed_line, line_num, 0)?;
         let target = get_current_table_mut(&mut root, &current_table)?;
         set_dotted_key(target, &key_path, value)?;
     }
@@ -68,7 +69,7 @@ fn parse_table_key(key_str: &str) -> Result<Vec<String>, String> {
         .split('.')
         .map(|part| {
             let trimmed = part.trim();
-            if trimmed.starts_with('"') && trimmed.ends_with('"') {
+            if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
                 Ok(trimmed[1..trimmed.len() - 1].to_string())
             } else {
                 Ok(trimmed.to_string())
@@ -164,7 +165,11 @@ fn set_dotted_key(
     }
 }
 
-fn parse_key_value(line: &str, line_num: usize) -> Result<(Vec<String>, Value), String> {
+fn parse_key_value(
+    line: &str,
+    line_num: usize,
+    depth: usize,
+) -> Result<(Vec<String>, Value), String> {
     // Find the '=' separator (not inside quotes)
     let eq_pos = find_equals(line)
         .ok_or_else(|| format!("Line {}: expected '=' in key-value pair", line_num + 1))?;
@@ -176,7 +181,7 @@ fn parse_key_value(line: &str, line_num: usize) -> Result<(Vec<String>, Value), 
     let value_str = strip_value_comment(value_str);
 
     let key_path = parse_dotted_key(key_str)?;
-    let value = parse_toml_value(value_str, line_num)?;
+    let value = parse_toml_value(value_str, line_num, depth)?;
 
     Ok((key_path, value))
 }
@@ -184,9 +189,14 @@ fn parse_key_value(line: &str, line_num: usize) -> Result<(Vec<String>, Value), 
 fn find_equals(line: &str) -> Option<usize> {
     let mut in_quote = false;
     let mut quote_char = ' ';
+    let mut escaped = false;
     for (i, ch) in line.char_indices() {
         if in_quote {
-            if ch == quote_char {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' && quote_char == '"' {
+                escaped = true;
+            } else if ch == quote_char {
                 in_quote = false;
             }
             continue;
@@ -224,7 +234,8 @@ fn parse_dotted_key(key_str: &str) -> Result<Vec<String>, String> {
     parse_table_key(key_str)
 }
 
-fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
+fn parse_toml_value(s: &str, _line_num: usize, depth: usize) -> Result<Value, String> {
+    limits::check_depth(depth)?;
     let trimmed = s.trim();
 
     if trimmed.is_empty() {
@@ -232,22 +243,18 @@ fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
     }
 
     // String
-    if trimmed.starts_with('"') {
-        let inner = &trimmed[1..];
-        if let Some(end) = inner.find('"') {
-            let val = inner[..end]
-                .replace("\\n", "\n")
-                .replace("\\t", "\t")
-                .replace("\\\\", "\\")
-                .replace("\\\"", "\"");
-            return Ok(Value::String(val));
+    if let Some(inner) = trimmed.strip_prefix('"') {
+        let (end, closed) = find_basic_string_end(inner);
+        if !closed {
+            return Err("Unterminated string".into());
         }
-        return Err("Unterminated string".into());
+        check_after_string(&inner[end + 1..])?;
+        return Ok(Value::String(unescape_basic_string(&inner[..end])?));
     }
 
-    if trimmed.starts_with('\'') {
-        let inner = &trimmed[1..];
+    if let Some(inner) = trimmed.strip_prefix('\'') {
         if let Some(end) = inner.find('\'') {
+            check_after_string(&inner[end + 1..])?;
             return Ok(Value::String(inner[..end].to_string()));
         }
         return Err("Unterminated literal string".into());
@@ -263,12 +270,12 @@ fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
 
     // Array
     if trimmed.starts_with('[') {
-        return parse_toml_array(trimmed);
+        return parse_toml_array(trimmed, depth);
     }
 
     // Inline table
     if trimmed.starts_with('{') {
-        return parse_toml_inline_table(trimmed);
+        return parse_toml_inline_table(trimmed, depth);
     }
 
     // Integer (may have underscores)
@@ -292,7 +299,78 @@ fn parse_toml_value(s: &str, _line_num: usize) -> Result<Value, String> {
     Ok(Value::String(trimmed.to_string()))
 }
 
-fn parse_toml_array(s: &str) -> Result<Value, String> {
+/// Where a basic string ends: the index of the first `"` that a backslash does
+/// not escape, in `inner` (the text after the opening quote).
+fn find_basic_string_end(inner: &str) -> (usize, bool) {
+    let mut chars = inner.char_indices();
+    while let Some((i, ch)) = chars.next() {
+        match ch {
+            '\\' => {
+                chars.next();
+            }
+            '"' => return (i, true),
+            _ => {}
+        }
+    }
+    (inner.len(), false)
+}
+
+/// Only whitespace or a comment may follow a string's closing quote; anything
+/// else would be dropped without a word.
+fn check_after_string(rest: &str) -> Result<(), String> {
+    let rest = rest.trim();
+    if rest.is_empty() || rest.starts_with('#') {
+        Ok(())
+    } else {
+        Err(format!("Unexpected text after string: {rest:?}"))
+    }
+}
+
+/// Unknown escapes are kept as written (backslash and character), as they were
+/// before, so a Windows path in a basic string is not rejected.
+fn unescape_basic_string(raw: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some('b') => out.push('\u{8}'),
+            Some('f') => out.push('\u{c}'),
+            Some('"') => out.push('"'),
+            Some('\\') => out.push('\\'),
+            Some(marker @ ('u' | 'U')) => {
+                let width = if marker == 'u' { 4 } else { 8 };
+                let hex: String = chars.by_ref().take(width).collect();
+                let decoded = u32::from_str_radix(&hex, 16)
+                    .ok()
+                    .filter(|_| hex.len() == width)
+                    .and_then(char::from_u32);
+                match decoded {
+                    Some(c) => out.push(c),
+                    None => {
+                        out.push('\\');
+                        out.push(marker);
+                        out.push_str(&hex);
+                    }
+                }
+            }
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    Ok(out)
+}
+
+fn parse_toml_array(s: &str, depth: usize) -> Result<Value, String> {
     if !s.starts_with('[') || !s.ends_with(']') {
         return Err("Invalid array".into());
     }
@@ -307,12 +385,12 @@ fn parse_toml_array(s: &str) -> Result<Value, String> {
         if trimmed.is_empty() {
             continue;
         }
-        arr.push(parse_toml_value(trimmed, 0)?);
+        arr.push(parse_toml_value(trimmed, 0, depth + 1)?);
     }
     Ok(Value::Array(arr))
 }
 
-fn parse_toml_inline_table(s: &str) -> Result<Value, String> {
+fn parse_toml_inline_table(s: &str, depth: usize) -> Result<Value, String> {
     if !s.starts_with('{') || !s.ends_with('}') {
         return Err("Invalid inline table".into());
     }
@@ -327,7 +405,7 @@ fn parse_toml_inline_table(s: &str) -> Result<Value, String> {
         if trimmed.is_empty() {
             continue;
         }
-        let (key_path, value) = parse_key_value(trimmed, 0)?;
+        let (key_path, value) = parse_key_value(trimmed, 0, depth + 1)?;
         set_dotted_key(&mut map, &key_path, value)?;
     }
     Ok(Value::Object(map))
@@ -338,11 +416,16 @@ fn split_top_level(input: &str, delimiter: char) -> Vec<&str> {
     let mut depth = 0;
     let mut in_string = false;
     let mut string_char = ' ';
+    let mut escaped = false;
     let mut start = 0;
 
     for (i, ch) in input.char_indices() {
         if in_string {
-            if ch == string_char {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' && string_char == '"' {
+                escaped = true;
+            } else if ch == string_char {
                 in_string = false;
             }
             continue;

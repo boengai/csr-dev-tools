@@ -1,0 +1,354 @@
+//! Regression tests for issue #329: traps on truncated / deeply nested input,
+//! unbounded indent, silently wrong base64, and silently dropped text.
+//!
+//! The wasm-bindgen entry points build a `JsError` on failure, which cannot be
+//! constructed natively, so the tests go through the plain-`String` inner
+//! functions (or the entry points that report errors in their JSON payload).
+
+use super::*;
+
+/// The wasm stack is 1 MiB by default; running the deep-nesting cases on a
+/// thread of the same size proves the depth limit is reached before it.
+fn on_wasm_sized_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(1024 * 1024)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+const DEEP: usize = 10_000;
+
+fn schema_error(source: &str) -> Option<String> {
+    let json = parse_protobuf_schema(source).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    if value["success"] == true {
+        None
+    } else {
+        Some(value["error"].as_str().unwrap_or_default().to_string())
+    }
+}
+
+fn codec_error(json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    if value["success"] == true {
+        None
+    } else {
+        Some(value["error"].as_str().unwrap_or_default().to_string())
+    }
+}
+
+// -- 1. a .proto that stops partway through a statement --
+
+const TRUNCATED_STATEMENTS: &[&str] = &[
+    "message",
+    "syntax =",
+    "package a.",
+    "message A { int32 a =",
+    "message A { map<",
+    "enum E { A =",
+    "import",
+    "service",
+];
+
+#[test]
+fn a_schema_that_stops_in_a_statement_is_an_error() {
+    for source in TRUNCATED_STATEMENTS {
+        assert!(
+            schema_error(source).is_some(),
+            "parse_protobuf_schema({source:?}) should report an error"
+        );
+        let encoded = encode_protobuf(source, "A", "{}", "hex");
+        assert!(
+            codec_error(&encoded).is_some(),
+            "encode_protobuf({source:?}) should report an error"
+        );
+        let decoded = decode_protobuf(source, "A", "00", "hex");
+        assert!(
+            codec_error(&decoded).is_some(),
+            "decode_protobuf({source:?}) should report an error"
+        );
+    }
+}
+
+const VALID_SCHEMAS: &[&str] = &[
+    r#"syntax = "proto3";
+package example.v1;
+import "other.proto";
+option java_package = "com.example";
+
+message Person {
+  string name = 1;
+  int32 id = 2 [deprecated = true];
+  repeated string emails = 3;
+  map<string, int32> scores = 4;
+  reserved 9, 10 to 12;
+  oneof contact {
+    string phone = 5;
+    string fax = 6;
+  }
+  enum Kind { UNKNOWN = 0; HOME = 1; }
+  message Inner { optional bool flag = 1; }
+  Kind kind = 7;
+  .example.v1.Person.Inner inner = 8;
+}
+
+enum Status { OK = 0; FAILED = 1; }
+
+service Greeter {
+  rpc Hello (Person) returns (Person);
+}
+"#,
+    "syntax = \"proto3\";\nmessage M { bytes b = 1; uint64 n = 2; }\n",
+];
+
+#[test]
+fn every_prefix_of_a_valid_schema_returns_without_panicking() {
+    for source in VALID_SCHEMAS {
+        let mut cuts: Vec<usize> = source.char_indices().map(|(i, _)| i).collect();
+        cuts.push(source.len());
+        for cut in cuts {
+            let prefix = &source[..cut];
+            for (what, call) in [("parse", 0), ("encode", 1), ("decode", 2)] {
+                let outcome = std::panic::catch_unwind(|| match call {
+                    0 => {
+                        let _ = parse_protobuf_schema(prefix);
+                    }
+                    1 => {
+                        let _ = encode_protobuf(prefix, "Person", "{}", "hex");
+                    }
+                    _ => {
+                        let _ = decode_protobuf(prefix, "Person", "0a00", "hex");
+                    }
+                });
+                assert!(outcome.is_ok(), "{what} panicked on prefix {prefix:?}");
+            }
+        }
+    }
+}
+
+// -- 2. nesting depth --
+
+#[test]
+fn deeply_nested_proto_messages_are_an_error() {
+    on_wasm_sized_stack(|| {
+        let source = "message A { ".repeat(DEEP);
+        let error = schema_error(&source).expect("an error");
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+    });
+}
+
+#[test]
+fn deeply_nested_yaml_flow_collections_are_an_error() {
+    on_wasm_sized_stack(|| {
+        for (open, close) in [("[", "]"), ("{a: ", "}")] {
+            let source = format!("{}1{}", open.repeat(DEEP), close.repeat(DEEP));
+            let error = yaml::parser::yaml_to_value(&source).unwrap_err();
+            assert!(error.to_lowercase().contains("deep"), "{error}");
+        }
+    });
+}
+
+#[test]
+fn deeply_nested_yaml_blocks_are_an_error() {
+    on_wasm_sized_stack(|| {
+        let mut maps = String::new();
+        let mut seqs = String::new();
+        for level in 0..DEEP {
+            maps.push_str(&" ".repeat(level));
+            maps.push_str("a:\n");
+            seqs.push_str(&" ".repeat(level));
+            seqs.push_str("-\n");
+        }
+        for source in [maps, seqs] {
+            let error = yaml::parser::yaml_to_value(&source).unwrap_err();
+            assert!(error.to_lowercase().contains("deep"), "{error}");
+        }
+    });
+}
+
+#[test]
+fn deeply_nested_toml_values_are_an_error() {
+    on_wasm_sized_stack(|| {
+        let arrays = format!("a = {}1{}", "[".repeat(DEEP), "]".repeat(DEEP));
+        let tables = format!("a = {}1{}", "{a = ".repeat(DEEP), "}".repeat(DEEP));
+        for source in [arrays, tables] {
+            let error = toml_parser::parser::toml_to_value(&source).unwrap_err();
+            assert!(error.to_lowercase().contains("deep"), "{error}");
+        }
+    });
+}
+
+#[test]
+fn deeply_nested_xml_is_an_error() {
+    on_wasm_sized_stack(|| {
+        let source = format!("{}x{}", "<a>".repeat(DEEP), "</a>".repeat(DEEP));
+        let error = xml::parser::xml_to_json(&source).unwrap_err();
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+    });
+}
+
+#[test]
+fn deeply_nested_protobuf_wire_data_is_an_error() {
+    on_wasm_sized_stack(|| {
+        // message A { A a = 1; } with each level wrapped in a length-delimited field
+        let mut payload: Vec<u8> = Vec::new();
+        for _ in 0..DEEP {
+            let mut wrapped = vec![0x0a];
+            let mut len = payload.len() as u64;
+            loop {
+                let byte = (len & 0x7f) as u8;
+                len >>= 7;
+                if len == 0 {
+                    wrapped.push(byte);
+                    break;
+                }
+                wrapped.push(byte | 0x80);
+            }
+            wrapped.extend_from_slice(&payload);
+            payload = wrapped;
+        }
+        let hex: String = payload.iter().map(|b| format!("{b:02x}")).collect();
+        let result = decode_protobuf("message A { A a = 1; }", "A", &hex, "hex");
+        let error = codec_error(&result).expect("an error");
+        assert!(error.to_lowercase().contains("deep"), "{error}");
+    });
+}
+
+#[test]
+fn nesting_up_to_the_limit_still_parses() {
+    on_wasm_sized_stack(|| {
+        let depth = 100;
+        let flow = format!("{}1{}", "[".repeat(depth), "]".repeat(depth));
+        assert!(yaml::parser::yaml_to_value(&flow).is_ok());
+        let toml = format!("a = {}1{}", "[".repeat(depth), "]".repeat(depth));
+        assert!(toml_parser::parser::toml_to_value(&toml).is_ok());
+        let xml = format!("{}x{}", "<a>".repeat(depth), "</a>".repeat(depth));
+        assert!(xml::parser::xml_to_json(&xml).is_ok());
+        let proto = format!("{}{}", "message A { ".repeat(depth), "} ".repeat(depth));
+        let parsed = parse_protobuf_schema(&proto).ok().unwrap();
+        assert!(parsed.contains("\"success\":true"), "{parsed}");
+    });
+}
+
+// -- 3. YAML indent --
+
+#[test]
+fn a_huge_yaml_indent_is_an_error() {
+    assert!(yaml_to_json_inner("a: 1", u32::MAX).is_err());
+    assert!(format_yaml_inner("a: 1", u32::MAX, false).is_err());
+}
+
+#[test]
+fn a_normal_yaml_indent_still_works() {
+    assert_eq!(yaml_to_json_inner("a: 1", 2).unwrap(), "{\n  \"a\": 1\n}");
+    assert_eq!(yaml_to_json_inner("a: 1", 0).unwrap(), "{\n\"a\": 1\n}");
+    assert!(format_yaml_inner("a:\n  b: 1", 4, false).is_ok());
+}
+
+// -- 4. base64 --
+
+#[test]
+fn base64_with_an_unknown_character_in_any_place_is_an_error() {
+    let schema = "message M { bytes b = 1; }";
+    for input in [
+        "CgNBQU!=",
+        "CgNBQ!E=",
+        "CgNB!UE=",
+        "Cg!BQUE=",
+        "!gNBQUE=",
+        "CgNBQUE=\u{e9}",
+    ] {
+        let result = decode_protobuf(schema, "M", input, "base64");
+        assert!(
+            codec_error(&result).is_some(),
+            "{input:?} decoded without an error: {result}"
+        );
+    }
+}
+
+#[test]
+fn base64_padding_in_the_middle_is_an_error() {
+    let result = decode_protobuf("message M { bytes b = 1; }", "M", "Cg=NBQUE=", "base64");
+    assert!(codec_error(&result).is_some(), "{result}");
+}
+
+#[test]
+fn valid_base64_still_decodes() {
+    let schema = "message M { bytes b = 1; }";
+    let encoded = encode_protobuf(schema, "M", r#"{"b":"QUFB"}"#, "base64");
+    let value: serde_json::Value = serde_json::from_str(&encoded).unwrap();
+    let base64 = value["output"].as_str().unwrap().to_string();
+    let decoded = decode_protobuf(schema, "M", &base64, "base64");
+    let value: serde_json::Value = serde_json::from_str(&decoded).unwrap();
+    assert_eq!(value["success"], true, "{decoded}");
+    // the encoder stores the string "QUFB" as is, and the decoder shows those bytes in base64
+    assert!(
+        value["output"].as_str().unwrap().contains("UVVGQg=="),
+        "{decoded}"
+    );
+    // unpadded input was accepted before and stays accepted
+    assert_eq!(base64_decode("QUJD").unwrap(), b"ABC");
+    assert_eq!(base64_decode("QUI=").unwrap(), b"AB");
+    assert_eq!(base64_decode("QUI").unwrap(), b"AB");
+}
+
+// -- 5. silently dropped text --
+
+#[test]
+fn a_toml_string_keeps_its_escaped_quote() {
+    let value = toml_parser::parser::toml_to_value(r#"a = "x\"y""#).unwrap();
+    assert_eq!(value["a"], "x\"y");
+}
+
+#[test]
+fn a_toml_string_ending_in_an_escaped_backslash_ends_there() {
+    let value = toml_parser::parser::toml_to_value(r#"a = "x\\""#).unwrap();
+    assert_eq!(value["a"], "x\\");
+    let value = toml_parser::parser::toml_to_value(r#"a = "\\n""#).unwrap();
+    assert_eq!(value["a"], "\\n");
+}
+
+#[test]
+fn a_toml_string_in_an_array_keeps_its_escaped_quote() {
+    let value = toml_parser::parser::toml_to_value(r#"a = ["x\"y", "z"]"#).unwrap();
+    assert_eq!(value["a"][0], "x\"y");
+    assert_eq!(value["a"][1], "z");
+}
+
+#[test]
+fn text_after_a_toml_string_is_an_error_not_dropped() {
+    assert!(toml_parser::parser::toml_to_value(r#"a = "x" junk"#).is_err());
+    assert!(toml_parser::parser::toml_to_value("a = 'x' junk").is_err());
+    let value = toml_parser::parser::toml_to_value("a = \"x\" # note").unwrap();
+    assert_eq!(value["a"], "x");
+}
+
+#[test]
+fn a_yaml_document_starting_with_a_flow_collection_rejects_trailing_text() {
+    assert!(yaml::parser::yaml_to_value("[1] dropped").is_err());
+    assert!(yaml::parser::yaml_to_value("{a: 1} dropped").is_err());
+    assert!(yaml::parser::yaml_to_value("[1]\nb: 2").is_err());
+}
+
+#[test]
+fn a_yaml_flow_collection_may_be_followed_by_a_comment() {
+    assert_eq!(
+        yaml::parser::yaml_to_value("[1] # one").unwrap(),
+        serde_json::json!([1])
+    );
+    assert_eq!(
+        yaml::parser::yaml_to_value("[1,\n 2]\n# end").unwrap(),
+        serde_json::json!([1, 2])
+    );
+}
+
+// -- adjacent slicing traps found while reading the same parsers --
+
+#[test]
+fn a_lone_quote_is_not_a_trap() {
+    assert!(yaml::parser::yaml_to_value("a: \"").is_ok());
+    assert!(yaml::parser::yaml_to_value("- '").is_ok());
+    assert!(toml_parser::parser::toml_to_value("[\"]\na = 1").is_ok());
+}
