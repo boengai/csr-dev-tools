@@ -51,7 +51,7 @@
   "wasm:PxToRemEntry": 70656,
   "wasm:StringEscapeUnescapeEntry": 119808,
   "wasm:TextCaseConverterEntry": 92160,
-  "wasm:TextSortDedupeEntry": 124928,
+  "wasm:TextSortDedupeEntry": 128000,
   "wasm:UnixTimestampEntry": 65536,
   "wasm:UrlEncoderDecoderEntry": 95232,
   "wasm:UrlParserEntry": 119808,
