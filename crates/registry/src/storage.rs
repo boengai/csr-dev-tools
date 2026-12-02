@@ -58,6 +58,12 @@ impl StorageKey {
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
     /// "unit": …}`).
     pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
+    /// JSON ↔ TOML's open mode (`"toml-to-json"` or `"json-to-toml"`).
+    pub const JSON_TO_TOML_MODE: Self = Self("csr-dev-tools-json-to-toml-mode");
+    /// JSON ↔ TOML's source in TOML → JSON mode (a string).
+    pub const TOML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-toml-to-json-source");
+    /// JSON ↔ TOML's source in JSON → TOML mode (a string).
+    pub const JSON_TO_TOML_SOURCE: Self = Self("csr-dev-tools-json-to-toml-source");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
@@ -93,7 +99,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 33] = [
+pub const STORAGE_KEYS: [StorageKey; 36] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -113,6 +119,9 @@ pub const STORAGE_KEYS: [StorageKey; 33] = [
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
     StorageKey::LOREM_IPSUM_GENERATOR,
+    StorageKey::JSON_TO_TOML_MODE,
+    StorageKey::TOML_TO_JSON_SOURCE,
+    StorageKey::JSON_TO_TOML_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,

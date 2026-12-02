@@ -113,6 +113,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_to_csv_converter::ENTRY.later() }
         }
     };
+    ("json-to-toml-converter") => {
+        rsx! {
+            LazyTool { entry: tool_json_to_toml_converter::ENTRY.later() }
+        }
+    };
     ("json-to-yaml-converter") => {
         rsx! {
             LazyTool { entry: tool_json_to_yaml_converter::ENTRY.later() }
@@ -213,6 +218,7 @@ ported_tools![
     "ip-subnet-calculator",
     "json-formatter",
     "json-to-csv-converter",
+    "json-to-toml-converter",
     "json-to-yaml-converter",
     "lorem-ipsum-generator",
     "number-base-converter",
