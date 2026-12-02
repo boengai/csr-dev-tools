@@ -2,6 +2,8 @@
 
 use dioxus::core::{AttributeValue, Mutation};
 
+use super::super::kind::Compute;
+use super::super::run::use_transform;
 use super::*;
 
 const ALGORITHMS: Choice = Choice {
@@ -41,6 +43,25 @@ pub(in crate::shells::transformer) fn of<'a>(
         .filter(|(set, _)| *set == name)
         .map(|(_, value)| value.as_str())
         .collect()
+}
+
+/// Runs `body` with a `Transform` in a mounted component, and says what the
+/// source was after it.
+pub(in crate::shells::transformer) fn after(body: fn(Transform)) -> String {
+    thread_local! {
+        static SOURCE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+    }
+    let mut vdom = VirtualDom::new_with_props(
+        |body: fn(Transform)| {
+            let transform = use_transform(Compute::Fields(|_| Ok(Vec::new())), "", None);
+            body(transform);
+            SOURCE.with(|source| *source.borrow_mut() = transform.source());
+            rsx! {}
+        },
+        body,
+    );
+    vdom.rebuild_in_place();
+    SOURCE.with(|source| source.borrow().clone())
 }
 
 /// What drawing the control with `chosen` pressed sets.

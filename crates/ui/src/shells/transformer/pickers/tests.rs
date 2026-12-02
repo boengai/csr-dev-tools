@@ -1,6 +1,6 @@
 //! What the pickers row draws, and what a pick or a press does to the source.
 
-use super::super::choice::tests::{Drawn, drawn, of};
+use super::super::choice::tests::{Drawn, after, drawn, of};
 use super::super::kind::Compute;
 use super::super::run::use_transform;
 use super::*;
@@ -83,25 +83,6 @@ fn row_edits(source: &'static str) -> Drawn {
         .rebuild_to_vec()
         .edits,
     )
-}
-
-/// Runs `body` with a `Transform` in a mounted component, and says what the
-/// source was after it.
-fn after(body: fn(Transform)) -> String {
-    thread_local! {
-        static SOURCE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
-    }
-    let mut vdom = VirtualDom::new_with_props(
-        |body: fn(Transform)| {
-            let transform = use_transform(echo(), "", None);
-            body(transform);
-            SOURCE.with(|source| *source.borrow_mut() = transform.source());
-            rsx! {}
-        },
-        body,
-    );
-    vdom.rebuild_in_place();
-    SOURCE.with(|source| source.borrow().clone())
 }
 
 #[test]
