@@ -12,6 +12,10 @@ pub(super) struct Fake;
 // forward and back in 2024.
 const NEW_YORK_FORWARD: i64 = 1_710_054_000_000;
 const NEW_YORK_BACK: i64 = 1_730_613_600_000;
+// 2024-03-31 01:00 UTC and 2024-10-27 01:00 UTC: when London's clocks went
+// forward and back in 2024.
+const LONDON_FORWARD: i64 = 1_711_846_800_000;
+const LONDON_BACK: i64 = 1_729_990_800_000;
 
 // The offset of a zone at `ms`, in minutes, or `None` for one that does not
 // exist. New York is on summer time from its clocks going forward in 2024 to
@@ -19,7 +23,12 @@ const NEW_YORK_BACK: i64 = 1_730_613_600_000;
 // rule for other years and is all the tests ask.
 fn offset(zone: &str, ms: i64) -> Option<i64> {
     match zone {
-        "UTC" | "Europe/London" => Some(0),
+        "UTC" => Some(0),
+        "Europe/London" => Some(if (LONDON_FORWARD..LONDON_BACK).contains(&ms) {
+            60
+        } else {
+            0
+        }),
         "Asia/Tokyo" => Some(540),
         "Asia/Kolkata" => Some(330),
         "America/New_York" => Some(if (NEW_YORK_FORWARD..NEW_YORK_BACK).contains(&ms) {

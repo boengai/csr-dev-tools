@@ -43,12 +43,14 @@ pub fn convert(ms: i64, target: &str, zones: &impl Zones) -> Result<Conversion, 
 /// zone the browser does not know is an error, once the text is read. So is a
 /// moment the zone reads as before the year 1.
 ///
-/// Two differences from `main`, which answers wrongly: it reads the zone's
+/// Three differences from `main`, which answers wrongly: it reads the zone's
 /// offset at the clock taken as a UTC moment, so for the hours after a change
-/// the offset it uses is the old one and the answer is that much off; and it
-/// does not read the seconds. Here the offset is found at the moment the clock
-/// names (the guess is corrected until the zone agrees), and the seconds are
-/// read. The zone's own year is read as it is too, not as `Date.UTC` reads a
+/// the offset it uses is the old one and the answer is that much off; it
+/// takes the second of two moments for a repeated clock when that is the one
+/// its probe lands in; and it does not read the seconds. Here the offsets a
+/// day before and a day after the clock are the ones that can apply, each is
+/// kept if the zone has it at the moment it gives, and the earliest moment is
+/// taken. The zone's own year is read as it is too, not as `Date.UTC` reads a
 /// year from 0 to 99.
 pub fn parse_date_time(
     date: &str,
@@ -60,21 +62,18 @@ pub fn parse_date_time(
         return Ok(None);
     };
     let clock = utc_ms(fields);
-    let first = offset(zone, clock, zones)?;
-    let guess = clock - first;
-    let second = offset(zone, guess, zones)?;
-    if second == first {
-        return Ok(Some(guess));
+    let before = offset(zone, clock - MS_PER_DAY, zones)?;
+    let after = offset(zone, clock + MS_PER_DAY, zones)?;
+    let mut moments = Vec::new();
+    for candidate in [before, after] {
+        let moment = clock - candidate;
+        if offset(zone, moment, zones)? == candidate {
+            moments.push(moment);
+        }
     }
-    let corrected = clock - second;
-    let third = offset(zone, corrected, zones)?;
     // A clock the zone skips has no moment: it is read with the offset from
-    // before the change.
-    Ok(Some(if third == second {
-        corrected
-    } else {
-        clock - second.min(third)
-    }))
+    // before the change, which puts it after the change.
+    Ok(Some(moments.into_iter().min().unwrap_or(clock - before)))
 }
 
 /// How far `zone`'s clock is ahead of UTC at `ms`, in milliseconds.

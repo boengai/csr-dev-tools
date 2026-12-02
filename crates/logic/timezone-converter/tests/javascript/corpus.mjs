@@ -62,12 +62,15 @@ const message = (run) => {
 // Where `main` answers wrongly, the answer this port gives instead, from a
 // reference written here. `parseDateTimeInput` reads the zone's offset at the
 // clock taken as a UTC moment, so for the hours after a change of clocks it
-// uses the old offset and is an hour off; it does not read the seconds; it
+// uses the old offset and is an hour off, or takes the later of two moments
+// for a repeated clock; it does not read the seconds; it
 // reads the zone's own year 99 as 1999 (`Date.UTC`), so a moment in the year
 // 100 west of UTC is some 1,900 years off; and a clock before the year 1 is
 // shown as a positive year. The reference finds the offset at the moment the
-// clock names (the guess is corrected until the zone agrees; a clock that
-// happens twice is the first, one that does not happen goes forward), reads
+// clock names (the offsets a day before and after are the ones that can apply,
+// each is kept if the zone has it at the moment it gives, and the earliest
+// moment is taken: a clock that happens twice is the first, one that does not
+// happen is read with the offset from before and goes forward), reads
 // the seconds and the zone's year as they are, and says so for a clock before
 // the year 1. Each row where the two differ has the reference as `fixed`.
 const exactMs = (year, month, day, hour, minute, second) => {
@@ -92,18 +95,16 @@ const parseFixed = (date, time, zone) => {
   if (react.parseDateTimeInput(date, time.split(':').slice(0, 2).join(':'), zone) === null || sec > 59 || Number.isNaN(sec)) return { value: null }
   const clock = Date.UTC(y, mo - 1, d, h, mi, sec)
   try {
-    const first = offsetAt(zone, clock)
-    const guess = clock - first
-    const second = offsetAt(zone, guess)
-    if (second === first) return { value: guess }
-    const corrected = clock - second
-    const third = offsetAt(zone, corrected)
-    return { value: third === second ? corrected : clock - Math.min(second, third) }
+    const before = offsetAt(zone, clock - DAY)
+    const after = offsetAt(zone, clock + DAY)
+    const moments = [before, after].map((candidate) => [clock - candidate, candidate]).filter(([moment, candidate]) => offsetAt(zone, moment) === candidate).map(([moment]) => moment)
+    return { value: moments.length > 0 ? Math.min(...moments) : clock - before }
   } catch (error) {
     if (error === NO_CLOCK) return beforeYearOne(zone)
     throw error
   }
 }
+const DAY = 86_400_000
 const INVALID = 'Enter a date and time as YYYY-MM-DD HH:mm (e.g. 2026-11-10 14:30)'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const rowsOf = (ms, targets) => {

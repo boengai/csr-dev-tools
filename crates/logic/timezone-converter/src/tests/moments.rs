@@ -228,6 +228,23 @@ mod reading {
         assert_eq!(utc_fields(at("2024-03-10", "01:59")), (2024, 3, 10, 6, 59));
     }
 
+    // London's clocks went back at 01:00 UTC on 2024-10-27: 01:30 happened at
+    // 00:30 UTC (summer time) and again at 01:30 UTC, and the first is taken.
+    // The offsets a day before and after are not the one that matters.
+    #[test]
+    fn a_repeated_clock_is_the_first_whichever_offset_the_clock_as_utc_has() {
+        let at = |date, time| read(date, time, "Europe/London").unwrap().unwrap();
+        assert_eq!(utc_fields(at("2024-10-27", "01:30")), (2024, 10, 27, 0, 30));
+        assert_eq!(
+            utc_fields(at("2024-10-27", "00:30")),
+            (2024, 10, 26, 23, 30)
+        );
+        assert_eq!(utc_fields(at("2024-10-27", "02:30")), (2024, 10, 27, 2, 30));
+        assert_eq!(utc_fields(at("2024-03-31", "00:30")), (2024, 3, 31, 0, 30));
+        assert_eq!(utc_fields(at("2024-03-31", "01:30")), (2024, 3, 31, 1, 30));
+        assert_eq!(utc_fields(at("2024-03-31", "02:30")), (2024, 3, 31, 1, 30));
+    }
+
     // The seconds are read, as the output shows them.
     #[test]
     fn the_seconds_are_part_of_the_moment() {
