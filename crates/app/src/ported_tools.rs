@@ -158,6 +158,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_user_agent_parser::ENTRY.later() }
         }
     };
+    ("uuid-generator") => {
+        rsx! {
+            LazyTool { entry: tool_uuid_generator::ENTRY.later() }
+        }
+    };
     ("word-counter") => {
         rsx! {
             LazyTool { entry: tool_word_counter::ENTRY.later() }
@@ -192,6 +197,7 @@ ported_tools![
     "url-encoder-decoder",
     "url-parser",
     "user-agent-parser",
+    "uuid-generator",
     "word-counter"
 ];
 

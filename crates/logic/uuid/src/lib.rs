@@ -30,6 +30,21 @@ pub fn uuid_v4(mut bytes: [u8; 16]) -> String {
     format_uuid(&bytes)
 }
 
+/// The range a number of UUIDs is held to.
+pub const COUNT: (u8, u8) = (1, 100);
+
+/// How many UUIDs `count` asks for, as `main`'s `generateBulkUuids` holds it:
+/// `Math.max(1, Math.min(100, Math.floor(count) || 1))`. A count that is not a
+/// number is 1, and one past a float's range is as good as the last.
+pub fn count(count: f64) -> usize {
+    let whole = count.floor();
+    if whole.is_nan() {
+        return usize::from(COUNT.0);
+    }
+    let held = (COUNT.0..=COUNT.1).find(|n| f64::from(*n) >= whole);
+    usize::from(held.unwrap_or(COUNT.1))
+}
+
 /// Make multiple UUID v4 strings, calling `random_bytes` once for each. Count is
 /// clamped to 1-100.
 pub fn uuid_v4_bulk(count: i32, mut random_bytes: impl FnMut() -> [u8; 16]) -> Vec<String> {
@@ -81,6 +96,35 @@ mod tests {
             ]),
             "10325476-98ba-4cfe-9ab4-c3d2e1f0a569"
         );
+    }
+
+    // `main`'s `uuid.spec.ts` › generateBulkUuids, for the numbers it holds a
+    // count to: 1, 10, 100, 0, 150, -1, 5.7 and NaN.
+    #[test]
+    fn a_count_is_held_to_1_through_100() {
+        for (asked, made) in [(1.0, 1), (10.0, 10), (100.0, 100), (0.0, 1), (150.0, 100)] {
+            assert_eq!(count(asked), made, "count {asked}");
+        }
+        for asked in [-1.0, -0.0, f64::MIN, f64::NEG_INFINITY, 0.5, 0.99, 1.0] {
+            assert_eq!(count(asked), 1, "count {asked}");
+        }
+        for asked in [100.0, 100.5, 101.0, 1e21, f64::MAX, f64::INFINITY] {
+            assert_eq!(count(asked), 100, "count {asked}");
+        }
+    }
+
+    #[test]
+    fn a_fractional_count_is_floored() {
+        assert_eq!(count(5.7), 5);
+        assert_eq!(count(2.0), 2);
+        assert_eq!(count(2.999), 2);
+        assert_eq!(count(99.9), 99);
+        assert_eq!(count(-0.5), 1);
+    }
+
+    #[test]
+    fn a_count_that_is_not_a_number_is_1() {
+        assert_eq!(count(f64::NAN), 1);
     }
 
     #[test]

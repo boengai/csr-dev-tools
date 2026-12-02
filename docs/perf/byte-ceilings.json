@@ -31,6 +31,7 @@
   "page:/tools/url-encoder-decoder": 300032,
   "page:/tools/url-parser": 300032,
   "page:/tools/user-agent-parser": 300032,
+  "page:/tools/uuid-generator": 301056,
   "page:/tools/word-counter": 300032,
   "wasm:AesEncryptDecryptEntry": 104448,
   "wasm:AspectRatioCalculatorEntry": 75776,
@@ -58,6 +59,7 @@
   "wasm:UrlEncoderDecoderEntry": 95232,
   "wasm:UrlParserEntry": 122880,
   "wasm:UserAgentParserEntry": 87040,
+  "wasm:UuidGeneratorEntry": 97280,
   "wasm:WordCounterEntry": 84992,
   "wasm:chunks": 1024,
   "wasm:main": 268288

@@ -36,6 +36,7 @@ tool-unix-timestamp = { path = "../tools/unix-timestamp" }
 tool-url-encoder-decoder = { path = "../tools/url-encoder-decoder" }
 tool-url-parser = { path = "../tools/url-parser" }
 tool-user-agent-parser = { path = "../tools/user-agent-parser" }
+tool-uuid-generator = { path = "../tools/uuid-generator" }
 tool-word-counter = { path = "../tools/word-counter" }
 ui = { path = "../ui" }
 

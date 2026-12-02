@@ -82,6 +82,7 @@ dependencies = [
  "tool-url-encoder-decoder",
  "tool-url-parser",
  "tool-user-agent-parser",
+ "tool-uuid-generator",
  "tool-word-counter",
  "ui",
 ]
@@ -3254,6 +3255,10 @@ dependencies = [
 [[package]]
 name = "logic-uuid"
 version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "logic-word-counter"
@@ -5551,6 +5556,19 @@ dependencies = [
  "logic-user-agent-parser",
  "platform",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-uuid-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-uuid",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

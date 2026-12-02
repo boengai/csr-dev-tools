@@ -6,5 +6,9 @@ license.workspace = true
 publish = false
 description = "UUID v4 strings from random bytes the caller supplies, for the UUID Generator (ADR-0035 §5)."
 
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
 [lints]
 workspace = true
