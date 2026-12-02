@@ -6,6 +6,8 @@
 //! and Tools build and run native tests. Browser behaviour is checked by
 //! the Playwright suites.
 
+#[cfg(target_arch = "wasm32")]
+mod blob;
 pub mod bridges;
 pub mod clipboard;
 pub mod clock;
@@ -21,6 +23,7 @@ pub mod head;
 pub mod image;
 pub mod locale;
 pub mod navigator;
+pub mod object_url;
 pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
