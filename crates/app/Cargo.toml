@@ -20,6 +20,7 @@ tool-json-formatter = { path = "../tools/json-formatter" }
 tool-password-generator = { path = "../tools/password-generator" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }
+tool-text-sort-dedupe = { path = "../tools/text-sort-dedupe" }
 tool-url-encoder-decoder = { path = "../tools/url-encoder-decoder" }
 tool-url-parser = { path = "../tools/url-parser" }
 tool-user-agent-parser = { path = "../tools/user-agent-parser" }

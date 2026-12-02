@@ -78,6 +78,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
         }
     };
+    ("text-sort-dedupe") => {
+        rsx! {
+            LazyTool { entry: tool_text_sort_dedupe::ENTRY.later() }
+        }
+    };
     ("url-encoder-decoder") => {
         rsx! {
             LazyTool { entry: tool_url_encoder_decoder::ENTRY.later() }
@@ -111,6 +116,7 @@ ported_tools![
     "password-generator",
     "px-to-rem",
     "text-case-converter",
+    "text-sort-dedupe",
     "url-encoder-decoder",
     "url-parser",
     "user-agent-parser",

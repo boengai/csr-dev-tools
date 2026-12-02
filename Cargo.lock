@@ -66,6 +66,7 @@ dependencies = [
  "tool-password-generator",
  "tool-px-to-rem",
  "tool-text-case-converter",
+ "tool-text-sort-dedupe",
  "tool-url-encoder-decoder",
  "tool-url-parser",
  "tool-user-agent-parser",
@@ -3114,6 +3115,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-text-sort"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-url"
 version = "0.0.0"
 dependencies = [
@@ -5272,6 +5281,18 @@ version = "0.0.0"
 dependencies = [
  "logic-text-case",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-text-sort-dedupe"
+version = "0.0.0"
+dependencies = [
+ "logic-text-sort",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
