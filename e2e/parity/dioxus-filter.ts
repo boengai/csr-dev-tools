@@ -31,10 +31,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
   'json-to-csv-converter': { grep: /JSON to CSV/, testMatch: ['data-tools-extended.spec.ts'] },
-  'json-to-yaml-converter': {
-    grep: /JSON to YAML|Codec journey \(JSON ↔ YAML\) converts/,
-    testMatch: ['data-tools-extended.spec.ts', 'layout-journeys.spec.ts'],
-  },
+  'json-to-yaml-converter': { grep: /JSON to YAML|\(JSON ↔ YAML\) converts/, testMatch: ['data-tools-extended.spec.ts', 'layout-journeys.spec.ts'] },
   'number-base-converter': { grep: /Number Base Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
