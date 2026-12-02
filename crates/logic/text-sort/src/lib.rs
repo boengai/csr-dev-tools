@@ -114,13 +114,17 @@ fn split(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// A line and the number it starts with, `None` for `NaN`: read once, not on
+/// every comparison.
+type Keyed = (Option<f64>, String);
+
 /// How the numeric order places `a` against `b`: by the number each starts
 /// with, a line that does not start with one after those that do, and two such
 /// lines by `locale_compare`. Two numbers `a - b` calls equal ("1" and "1.0",
 /// two infinities) keep their order.
-fn numeric(a: &str, b: &str, locale_compare: &impl Fn(&str, &str) -> Ordering) -> Ordering {
-    match (parse_float(a), parse_float(b)) {
-        (None, None) => locale_compare(a, b),
+fn numeric(a: &Keyed, b: &Keyed, locale_compare: &impl Fn(&str, &str) -> Ordering) -> Ordering {
+    match (a.0, b.0) {
+        (None, None) => locale_compare(&a.1, &b.1),
         (None, Some(_)) => Ordering::Greater,
         (Some(_), None) => Ordering::Less,
         (Some(a), Some(b)) => a.partial_cmp(&b).unwrap_or(Ordering::Equal),
@@ -154,9 +158,18 @@ pub fn sort_and_process_text(
     match options.sort_mode {
         SortMode::Az => lines.sort_by(|a, b| locale_compare(a, b)),
         SortMode::Za => lines.sort_by(|a, b| locale_compare(b, a)),
-        SortMode::LengthAsc => lines.sort_by_key(|line| length(line)),
-        SortMode::LengthDesc => lines.sort_by_key(|line| std::cmp::Reverse(length(line))),
-        SortMode::Numeric => lines.sort_by(|a, b| numeric(a, b, &locale_compare)),
+        SortMode::LengthAsc => lines.sort_by_cached_key(|line| length(line)),
+        SortMode::LengthDesc => {
+            lines.sort_by_cached_key(|line| std::cmp::Reverse(length(line)));
+        }
+        SortMode::Numeric => {
+            let mut keyed: Vec<Keyed> = lines
+                .drain(..)
+                .map(|line| (parse_float(&line), line))
+                .collect();
+            keyed.sort_by(|a, b| numeric(a, b, &locale_compare));
+            lines = keyed.into_iter().map(|(_, line)| line).collect();
+        }
     }
     Sorted {
         line_count_after: lines.len(),
@@ -166,9 +179,10 @@ pub fn sort_and_process_text(
 }
 
 /// How many lines `text` has, as the Tool counts them for its note:
-/// `text.replace(/\r\n/g, '\n').split('\n').length`.
+/// `text.replace(/\r\n/g, '\n').split('\n').length`. A `\r\n` holds one `\n`,
+/// so the count is the line feeds and one, with no copy of the text.
 pub fn count_lines(text: &str) -> usize {
-    text.replace("\r\n", "\n").split('\n').count()
+    text.bytes().filter(|&byte| byte == b'\n').count() + 1
 }
 
 #[cfg(test)]

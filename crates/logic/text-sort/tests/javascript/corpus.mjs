@@ -1,11 +1,18 @@
 // The answers of `main`'s `src/utils/text-sort.ts` that logic-text-sort is held
 // to (tests/javascript.rs). Regenerate the corpus with Node:
-//   node crates/logic/text-sort/tests/javascript/corpus.mjs > crates/logic/text-sort/tests/javascript/corpus.json
+//   LC_ALL=en_US.UTF-8 node crates/logic/text-sort/tests/javascript/corpus.mjs > crates/logic/text-sort/tests/javascript/corpus.json
 //
 // `localeCompare` is the browser's, so the corpus records what it answered: a
 // rank for every line a case can sort (equal ranks are lines it calls equal),
-// which the Rust test hands the logic as its comparison.
+// which the Rust test hands the logic as its comparison. The ranks are those of
+// the runtime's default locale, so it is written in an English one (the test
+// holds a few pairs of English order): the script stops in any other.
 import { sortAndProcessText } from '../../../../../src/utils/text-sort.ts'
+
+const locale = new Intl.Collator().resolvedOptions().locale
+if (!locale.startsWith('en')) {
+  throw new Error(`the corpus is written in an English locale, not ${locale}: run with LC_ALL=en_US.UTF-8`)
+}
 
 const MODES = ['az', 'za', 'length-asc', 'length-desc', 'numeric']
 // Bit 0 dedupe, bit 1 no empty, bit 2 trim; the sort mode is flags >> 3.
