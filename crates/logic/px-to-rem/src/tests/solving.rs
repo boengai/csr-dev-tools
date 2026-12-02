@@ -204,3 +204,17 @@ fn the_messages_are_mains() {
     assert_eq!(Error::Px.message(), "Enter a valid PX value (e.g., 16)");
     assert_eq!(Error::Rem.message(), "Enter a valid REM value (e.g., 1)");
 }
+
+/// 2^33 and a 128th is halfway between two texts of 6 places, and they read
+/// back as it, so it is written with the even digit, as Node 24 writes it.
+#[test]
+fn a_rounded_tie_past_2_pow_33_is_written_with_the_even_digit() {
+    let given = Input {
+        base: "1".to_owned(),
+        ..input(Source::Px, "8589934592.0078125", "")
+    };
+    assert_eq!(
+        solve(&given),
+        Ok(output("8589934592.0078125", "8589934592.007812", "1"))
+    );
+}
