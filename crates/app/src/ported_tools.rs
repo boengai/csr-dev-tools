@@ -51,6 +51,8 @@ macro_rules! entry_view {
     ("color-converter") => {
         rsx! {
             LazyTool { entry: tool_color_converter::ENTRY.later() }
+        }
+    };
     ("cron-expression-parser") => {
         rsx! {
             LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
