@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::Finding;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
-    PORTED_LIST, STORAGE_TABLE, follows_code, is_gate_file, is_generated, logic_name, tool_key,
+    LAYOUT_FIXTURES, PORTED_LIST, STORAGE_TABLE, follows_code, is_gate_file, is_generated,
+    logic_name, tool_key,
 };
 
 /// Above this many changed lines a PR gets a warning, never a failure.
@@ -220,6 +221,7 @@ fn in_port_set(key: &str, path: &str, ctx: &PathContext) -> bool {
         STORAGE_TABLE,
         GOLDENS,
         DIOXUS_SPEC_FILTER,
+        LAYOUT_FIXTURES,
     ]
     .contains(&path)
         || follows_code(path)

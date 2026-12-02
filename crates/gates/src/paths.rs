@@ -15,6 +15,9 @@ pub const APP_MANIFEST: &str = "crates/app/Cargo.toml";
 pub const CEILING_FILE: &str = "docs/perf/byte-ceilings.json";
 /// The stored-value goldens (#38).
 pub const GOLDENS: &str = "e2e/stored-values/golden.json";
+/// The bad-input fixtures the layout contract and axe read: a `port` PR sets its
+/// Tool's entry (`docs/ux/README.md`, step 3).
+pub const LAYOUT_FIXTURES: &str = "e2e/parity/layout-fixtures.ts";
 /// The a11y baseline (#41).
 pub const A11Y_BASELINE: &str = "e2e/parity/a11y-baseline.json";
 /// The Dioxus spec filter, the one part of the Dioxus run a `port` PR changes.
