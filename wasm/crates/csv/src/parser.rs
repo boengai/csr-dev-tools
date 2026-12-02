@@ -1,7 +1,18 @@
 /// RFC 4180 state machine CSV parser.
 
+/// Error message for input that ends inside a quoted field.
+pub const UNTERMINATED_QUOTE_ERROR: &str = "Unterminated quoted field";
+
 /// Parse CSV text into a vector of rows, each row being a vector of field strings.
 pub fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
+    parse_csv_rows_checked(input).0
+}
+
+/// Like `parse_csv_rows`, but also reports whether the input ended while still
+/// inside a quoted field. In that case the last field swallowed the rest of the
+/// input, so callers that must not lose data can reject it from this single pass
+/// instead of scanning the input a second time with `validate_csv`.
+pub fn parse_csv_rows_checked(input: &str) -> (Vec<Vec<String>>, bool) {
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut current_row: Vec<String> = Vec::new();
     let mut current_field = String::new();
@@ -70,7 +81,7 @@ pub fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
         rows.push(current_row);
     }
 
-    rows
+    (rows, in_quotes)
 }
 
 /// Validate CSV syntax. Returns None if valid, or an error message string.
@@ -115,8 +126,45 @@ pub fn validate_csv(input: &str) -> Option<String> {
     }
 
     if in_quotes {
-        return Some("Unterminated quoted field".to_string());
+        return Some(UNTERMINATED_QUOTE_ERROR.to_string());
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checked_reports_unterminated_quote() {
+        let (rows, unterminated) = parse_csv_rows_checked("a\n\"b");
+        assert!(unterminated);
+        assert_eq!(rows, vec![vec!["a".to_string()], vec!["b".to_string()]]);
+    }
+
+    #[test]
+    fn checked_reports_unterminated_quote_after_escaped_quote() {
+        let (_, unterminated) = parse_csv_rows_checked("\"a\"\"b");
+        assert!(unterminated);
+    }
+
+    #[test]
+    fn checked_does_not_flag_terminated_quote_at_eof() {
+        let (rows, unterminated) = parse_csv_rows_checked("a\n\"b\"");
+        assert!(!unterminated);
+        assert_eq!(rows, vec![vec!["a".to_string()], vec!["b".to_string()]]);
+    }
+
+    #[test]
+    fn checked_does_not_flag_mid_field_quote() {
+        let (_, unterminated) = parse_csv_rows_checked("a\nfoo\"bar");
+        assert!(!unterminated);
+    }
+
+    #[test]
+    fn parse_csv_rows_matches_checked_rows() {
+        let input = "a,b\n\"x,y\",\"z";
+        assert_eq!(parse_csv_rows(input), parse_csv_rows_checked(input).0);
+    }
 }

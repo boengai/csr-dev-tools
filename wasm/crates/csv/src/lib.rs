@@ -264,6 +264,67 @@ mod tests {
         assert!(name_pos < age_pos, "name should appear before age in output");
     }
 
+    // ── data-loss regressions (#313) ──
+
+    #[test]
+    fn csv_to_json_unterminated_quote_is_an_error() {
+        let err = csv_to_json("a\n\"b", 2).unwrap_err();
+        assert_eq!(err, "Unterminated quoted field");
+    }
+
+    #[test]
+    fn csv_to_json_unterminated_quote_in_header_is_an_error() {
+        let err = csv_to_json("\"a,b\n1,2", 2).unwrap_err();
+        assert_eq!(err, "Unterminated quoted field");
+    }
+
+    #[test]
+    fn csv_to_json_terminated_quote_at_eof_still_converts() {
+        let result = csv_to_json("a\n\"b\"", 2).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
+        assert_eq!(parsed[0]["a"], "b");
+    }
+
+    #[test]
+    fn json_to_csv_colliding_flattened_keys_is_an_error() {
+        let err = json_to_csv(r#"[{"a.b":1,"a":{"b":2}}]"#).unwrap_err();
+        assert_eq!(
+            err,
+            "Key \"a.b\" is produced by more than one path in the same object, so one value would be lost. Rename one of the keys."
+        );
+    }
+
+    #[test]
+    fn json_to_csv_colliding_keys_in_a_later_row_is_an_error() {
+        let err = json_to_csv(r#"[{"x":1},{"a.b":1,"a":{"b":2}}]"#).unwrap_err();
+        assert!(err.contains("\"a.b\""));
+    }
+
+    #[test]
+    fn json_to_csv_same_dotted_key_in_different_rows_is_fine() {
+        let result = json_to_csv(r#"[{"a.b":1},{"a":{"b":2}}]"#).unwrap();
+        assert_eq!(result, "a.b\n1\n2");
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_headers_is_an_error() {
+        let err = csv_to_json("a,a\n1,2", 2).unwrap_err();
+        assert_eq!(
+            err,
+            "Duplicate CSV header \"a\": columns with the same name cannot all be kept. Rename one of them."
+        );
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_headers_with_no_rows_is_an_error() {
+        assert!(csv_to_json("a,b,a", 2).is_err());
+    }
+
+    #[test]
+    fn csv_to_json_duplicate_empty_headers_is_an_error() {
+        assert!(csv_to_json(",\n1,2", 2).is_err());
+    }
+
     // ── validate_csv tests ──
 
     #[test]

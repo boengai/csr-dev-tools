@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use serde_json::Value;
+use std::collections::{BTreeSet, HashSet};
 
 /// Flatten a JSON object using dot-notation for nested keys.
 /// Keys are sorted at each level. Arrays are JSON-stringified.
@@ -84,7 +84,16 @@ pub fn json_to_csv(input: &str) -> Result<String, String> {
     for item in &arr {
         let obj = item.as_object().unwrap();
         let flat = flatten_object(obj, "");
+        // Two paths can flatten to one name (`{"a.b":1,"a":{"b":2}}`). Rather than
+        // silently keep one value, refuse the input and say which key collided.
+        let mut seen: HashSet<&str> = HashSet::new();
         for (key, _) in &flat {
+            if !seen.insert(key.as_str()) {
+                return Err(format!(
+                    "Key \"{}\" is produced by more than one path in the same object, so one value would be lost. Rename one of the keys.",
+                    key
+                ));
+            }
             all_keys.insert(key.clone());
         }
         flat_rows.push(flat);
@@ -116,13 +125,29 @@ pub fn csv_to_json(input: &str, indent: u32) -> Result<String, String> {
         return Err("Empty input".to_string());
     }
 
-    let rows = crate::parser::parse_csv_rows(input);
+    let (rows, unterminated_quote) = crate::parser::parse_csv_rows_checked(input);
+    // An unterminated quote swallows the rest of the input into one field.
+    if unterminated_quote {
+        return Err(crate::parser::UNTERMINATED_QUOTE_ERROR.to_string());
+    }
     if rows.is_empty() {
         return Err("Empty input".to_string());
     }
 
     let headers = &rows[0];
     let data_rows = &rows[1..];
+
+    // JSON object keys are unique, so a repeated header would overwrite the
+    // earlier column's values. Refuse rather than drop data.
+    let mut seen_headers: HashSet<&str> = HashSet::new();
+    for header in headers {
+        if !seen_headers.insert(header.as_str()) {
+            return Err(format!(
+                "Duplicate CSV header \"{}\": columns with the same name cannot all be kept. Rename one of them.",
+                header
+            ));
+        }
+    }
 
     let mut objects: Vec<Value> = Vec::new();
     for row in data_rows {
