@@ -108,6 +108,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_text_sort_dedupe::ENTRY.later() }
         }
     };
+    ("unix-timestamp") => {
+        rsx! {
+            LazyTool { entry: tool_unix_timestamp::ENTRY.later() }
+        }
+    };
     ("url-encoder-decoder") => {
         rsx! {
             LazyTool { entry: tool_url_encoder_decoder::ENTRY.later() }
@@ -147,6 +152,7 @@ ported_tools![
     "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",
+    "unix-timestamp",
     "url-encoder-decoder",
     "url-parser",
     "user-agent-parser",

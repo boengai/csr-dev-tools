@@ -72,6 +72,7 @@ dependencies = [
  "tool-string-escape-unescape",
  "tool-text-case-converter",
  "tool-text-sort-dedupe",
+ "tool-unix-timestamp",
  "tool-url-encoder-decoder",
  "tool-url-parser",
  "tool-user-agent-parser",
@@ -3175,6 +3176,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-unix-timestamp"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-url"
 version = "0.0.0"
 dependencies = [
@@ -5393,6 +5402,16 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-unix-timestamp"
+version = "0.0.0"
+dependencies = [
+ "logic-unix-timestamp",
+ "platform",
+ "registry",
  "ui",
 ]
 
