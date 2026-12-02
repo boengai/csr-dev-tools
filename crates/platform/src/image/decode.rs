@@ -58,10 +58,10 @@ pub fn decode(bytes: &[u8], mime_type: &str) -> impl Future<Output = Result<Imag
 
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use js_sys::{Array, Promise, Uint8Array};
+    use js_sys::Promise;
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen::{JsCast, JsValue};
-    use web_sys::{Blob, BlobPropertyBag, HtmlImageElement, Url};
+    use web_sys::{HtmlImageElement, Url};
 
     use super::Image;
     use crate::Error;
@@ -71,11 +71,7 @@ mod web {
         mime_type: &str,
     ) -> Result<impl Future<Output = Result<Image, Error>> + use<>, Error> {
         let document = crate::globals::document()?;
-        let parts = Array::of1(&Uint8Array::from(bytes));
-        let options = BlobPropertyBag::new();
-        options.set_type(mime_type);
-        let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)
-            .map_err(Error::thrown("Blob"))?;
+        let blob = crate::blob::from_bytes(bytes, mime_type)?;
         let element: HtmlImageElement = document
             .create_element("img")
             .map_err(Error::thrown("Document.createElement"))?
