@@ -50,3 +50,16 @@ fn an_error_leaves_no_notice_beside_it() {
     }
     assert_eq!(texts(app), ["Invalid data URI format"]);
 }
+
+#[test]
+fn two_notices_that_say_the_same_are_both_said() {
+    fn app() -> Element {
+        rsx! {
+            ToolStatus {
+                error: None,
+                notices: vec!["Same".to_owned(), "Same".to_owned()],
+            }
+        }
+    }
+    assert_eq!(texts(app), ["Same", "Same"]);
+}

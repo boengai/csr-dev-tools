@@ -35,9 +35,10 @@ pub fn ToolStatus(error: Option<String>, #[props(default)] notices: Vec<String>)
                     "{error}"
                 }
             } else {
-                for notice in notices {
+                // By place: two notices may say the same, and a key must be one's own.
+                for (place, notice) in notices.into_iter().enumerate() {
                     p {
-                        key: "{notice}",
+                        key: "{place}",
                         class: "text-body-xs text-warning",
                         role: "status",
                         "{notice}"
