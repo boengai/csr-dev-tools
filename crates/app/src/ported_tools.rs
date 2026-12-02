@@ -73,6 +73,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_px_to_rem::ENTRY.later() }
         }
     };
+    ("string-escape-unescape") => {
+        rsx! {
+            LazyTool { entry: tool_string_escape_unescape::ENTRY.later() }
+        }
+    };
     ("text-case-converter") => {
         rsx! {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
@@ -115,6 +120,7 @@ ported_tools![
     "json-formatter",
     "password-generator",
     "px-to-rem",
+    "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",
     "url-encoder-decoder",
