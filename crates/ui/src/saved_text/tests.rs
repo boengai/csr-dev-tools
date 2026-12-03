@@ -4,9 +4,10 @@
 
 use std::cell::Cell;
 
-use persist::{MemoryStore, ReadFailed, WriteFailed};
+use persist::MemoryStore;
 
 use super::*;
+use crate::test_support::stores::{Closed, Flaky};
 
 const KEY: &str = "csr-dev-tools-test";
 
@@ -109,29 +110,7 @@ fn a_flush_writes_the_held_text_once() {
 /// unmount or `pagehide` writes it once the store works again.
 #[test]
 fn a_failed_write_is_tried_again_by_the_next_flush() {
-    struct Flaky {
-        inner: MemoryStore,
-        failing: Cell<bool>,
-    }
-    impl Store for Flaky {
-        fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
-            self.inner.get(key)
-        }
-        fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
-            if self.failing.get() {
-                Err(WriteFailed)
-            } else {
-                self.inner.set(key, text)
-            }
-        }
-        fn remove(&self, key: &str) {
-            self.inner.remove(key);
-        }
-    }
-    let flaky = Rc::new(Flaky {
-        inner: MemoryStore::default(),
-        failing: Cell::new(true),
-    });
+    let flaky = Rc::new(Flaky::failing());
     let (saving, _) = Saving::open(flaky.clone(), KEY);
     saving.hold("kept".to_owned());
     saving.flush();
@@ -144,16 +123,6 @@ fn a_failed_write_is_tried_again_by_the_next_flush() {
 /// Storage that cannot be read starts the Tool on an empty text.
 #[test]
 fn unreadable_storage_starts_on_an_empty_text() {
-    struct Closed;
-    impl Store for Closed {
-        fn get(&self, _: &str) -> Result<Option<String>, ReadFailed> {
-            Err(ReadFailed)
-        }
-        fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
-            Err(WriteFailed)
-        }
-        fn remove(&self, _: &str) {}
-    }
     let (saving, text) = Saving::open(Rc::new(Closed), KEY);
     assert_eq!(text, "");
     saving.hold("x".to_owned());
