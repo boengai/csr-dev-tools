@@ -14,8 +14,11 @@ use dioxus::prelude::*;
 
 pub use self::password::{CodecPassword, CodecPasswordProps};
 
-use super::mode::{ChosenMode, CodecProps, Convert, ConvertAsync, ConvertWith, Convertible};
+use super::mode::{
+    ChosenMode, CodecProps, Convert, ConvertAsync, ConvertNoted, ConvertWith, Convertible,
+};
 use super::run::{Behaviour, Codec};
+use crate::components::tool_status::ToolStatus;
 use crate::primitives::checkbox::Checkbox;
 use crate::primitives::select::{Select, SelectOption};
 
@@ -224,11 +227,32 @@ impl Controls {
 /// is in the module of a Tool with a [`ConvertWith`] only.
 pub(super) trait Row: Convertible {
     fn row(codec: &Codec<Self>, controls: Option<Controls>, mode: &str) -> Element;
+
+    /// The status slot: the error, and for a Tool that warns, the notices
+    /// beside the output. The one that says no more than the error is every
+    /// other Tool's, so only a [`ConvertNoted`] holds the code that shows them.
+    fn status(_codec: &Codec<Self>, error: Option<String>) -> Element {
+        rsx! {
+            ToolStatus { error }
+        }
+    }
 }
 
 impl Row for Convert {
     fn row(_codec: &Codec<Self>, _controls: Option<Controls>, _mode: &str) -> Element {
         VNode::empty()
+    }
+}
+
+impl Row for ConvertNoted {
+    fn row(_codec: &Codec<Self>, _controls: Option<Controls>, _mode: &str) -> Element {
+        VNode::empty()
+    }
+
+    fn status(codec: &Codec<Self>, error: Option<String>) -> Element {
+        rsx! {
+            ToolStatus { error, notices: codec.notices() }
+        }
     }
 }
 

@@ -2,13 +2,16 @@
 //! `docs/ux/codec.md`): input converted in one of several directions, output
 //! as you type. Built so far: the `code` source, the `text` output, a Tool
 //! that saves its mode and each mode's source, or only its mode, and the
-//! controls row with a select, a checkbox or a password. Each other kind lands in its own `ui(codec)` PR
-//! (ADR-0038 §3).
+//! controls row with a select, a checkbox or a password, and a conversion that
+//! warns, its notices beside the output. Each other kind lands in its own
+//! `ui(codec)` PR (ADR-0038 §3).
 //!
 //! The shell is the one thing every Codec Tool shares, and a Tool is its
 //! [`CodecMode`]s: each has its own labels, its own saved source and its own
 //! conversion, so no Tool matches on a mode. A Tool with a control has
-//! [`ChosenMode`]s, whose conversion is also handed the control's value.
+//! [`ChosenMode`]s, whose conversion is also handed the control's value, and a
+//! Tool whose conversion warns has [`NotedMode`]s, whose conversion also
+//! returns its [`Noted`] notices.
 
 mod controls;
 mod mode;
@@ -26,15 +29,14 @@ pub use self::controls::{
 };
 use self::controls::{Controls, Row};
 pub use self::mode::{
-    AsyncMode, ChosenMode, CodecMode, CodecProps, Convert, ConvertAsync, ConvertWith, Convertible,
-    Mode, Run, Waiting,
+    AsyncMode, ChosenMode, CodecMode, CodecProps, Convert, ConvertAsync, ConvertNoted, ConvertWith,
+    Convertible, Mode, Noted, NotedMode, Run, Waiting,
 };
 use self::run::use_codec_with;
 use self::saved::{Open, open_local};
 use crate::components::code_field::CodeField;
 use crate::components::split_panel::SplitPanel;
 use crate::components::toggle_button::ToggleButton;
-use crate::components::tool_status::ToolStatus;
 use crate::entry::{Codec as CodecLayout, ToolView};
 use crate::frame::tool_frame::ToolFrame;
 use crate::shells::text_output::text_block;
@@ -65,6 +67,17 @@ impl ToolView<CodecLayout> {
     pub fn codec(tool: CodecProps) -> Self {
         Self::new(rsx! {
             CodecShell::<Convert> { tool, open: open_local as Open, controls: None }
+        })
+    }
+
+    /// [`codec`](Self::codec) for a Tool whose conversion warns, `main`'s
+    /// `notices`: what the conversion says of the source shows in the status
+    /// slot beside the output, as a status for assistive technology, and never
+    /// beside an error. It is shown at the same time as the output, and goes
+    /// with it.
+    pub fn codec_noted(tool: CodecProps<ConvertNoted>) -> Self {
+        Self::new(rsx! {
+            CodecShell::<ConvertNoted> { tool, open: open_local as Open, controls: None }
         })
     }
 
@@ -142,7 +155,7 @@ fn CodecShell<F: Convertible + Row>(props: ShellProps<F>) -> Element {
                     }
                 }
                 {F::row(&codec, controls, active.key)}
-                ToolStatus { error }
+                {F::status(&codec, error)}
                 SplitPanel {
                     input: rsx! {
                         // One editor for each mode: its undo history, which
