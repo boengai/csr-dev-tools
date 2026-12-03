@@ -63,6 +63,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
         }
     };
+    ("css-border-radius-generator") => {
+        rsx! {
+            LazyTool { entry: tool_css_border_radius_generator::ENTRY.later() }
+        }
+    };
     ("data-uri-generator") => {
         rsx! {
             LazyTool { entry: tool_data_uri_generator::ENTRY.later() }
@@ -208,6 +213,7 @@ ported_tools![
     "chmod-calculator",
     "color-converter",
     "cron-expression-parser",
+    "css-border-radius-generator",
     "data-uri-generator",
     "escaped-json-stringifier",
     "hash-generator",
