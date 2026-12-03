@@ -118,6 +118,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
         }
     };
+    ("graphql-schema-viewer") => {
+        rsx! {
+            LazyTool { entry: tool_graphql_schema_viewer::ENTRY.later() }
+        }
+    };
     ("hash-generator") => {
         rsx! {
             LazyTool { entry: tool_hash_generator::ENTRY.later() }
@@ -294,6 +299,7 @@ ported_tools![
     "data-uri-generator",
     "env-file-converter",
     "escaped-json-stringifier",
+    "graphql-schema-viewer",
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",
