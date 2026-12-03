@@ -138,6 +138,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_http_status_codes::ENTRY.later() }
         }
     };
+    ("image-color-picker") => {
+        rsx! {
+            LazyTool { entry: tool_image_color_picker::ENTRY.later() }
+        }
+    };
     ("image-to-base64") => {
         rsx! {
             LazyTool { entry: tool_image_to_base64::ENTRY.later() }
@@ -278,6 +283,7 @@ ported_tools![
     "html-entity-converter",
     "html-to-markdown-converter",
     "http-status-codes",
+    "image-color-picker",
     "image-to-base64",
     "ip-subnet-calculator",
     "json-formatter",

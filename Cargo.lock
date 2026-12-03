@@ -78,6 +78,7 @@ dependencies = [
  "tool-html-entity-converter",
  "tool-html-to-markdown-converter",
  "tool-http-status-codes",
+ "tool-image-color-picker",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
  "tool-json-formatter",
@@ -3066,6 +3067,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-color-picker"
+version = "0.0.0"
+dependencies = [
+ "logic-color",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-cron-parser"
 version = "0.0.0"
 dependencies = [
@@ -5655,6 +5665,17 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-http-status-codes",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-image-color-picker"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-color-picker",
+ "platform",
  "registry",
  "ui",
 ]

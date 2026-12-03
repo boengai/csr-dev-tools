@@ -32,6 +32,7 @@ tool-hmac-generator = { path = "../tools/hmac-generator" }
 tool-html-entity-converter = { path = "../tools/html-entity-converter" }
 tool-html-to-markdown-converter = { path = "../tools/html-to-markdown-converter" }
 tool-http-status-codes = { path = "../tools/http-status-codes" }
+tool-image-color-picker = { path = "../tools/image-color-picker" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
 tool-json-formatter = { path = "../tools/json-formatter" }
