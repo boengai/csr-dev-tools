@@ -27,6 +27,7 @@ pub mod head;
 pub mod image;
 pub mod intl;
 pub mod locale;
+pub mod location;
 pub mod navigator;
 pub mod object_url;
 pub mod popup;
