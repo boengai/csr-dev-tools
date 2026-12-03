@@ -58,11 +58,17 @@ impl PictureDownload {
         }
     }
 
+    /// Builds the file now. A press does it, and so does a Tool's test.
+    pub fn file(&self) -> impl Future<Output = Result<PictureFile, String>> + use<> {
+        (self.build)()
+    }
+
     /// Builds the file and hands it to `save`, which says whether the browser
     /// took it. Either failing is [`Pressed::Failed`]: `main` shows one toast
     /// for both.
     pub(super) async fn press(&self, save: impl FnOnce(&[u8], &str, &str) -> bool) -> Pressed {
-        let file = (self.build)()
+        let file = self
+            .file()
             .await
             .inspect_err(|error| warn!("{} could not be built: {error}", self.filename));
         match file {
