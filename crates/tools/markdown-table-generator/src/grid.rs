@@ -35,7 +35,7 @@ pub(crate) fn draw(
                     least: ROWS.0,
                     greatest: ROWS.1,
                     value: table.rows,
-                    on_input: move |text: String| {
+                    on_change: move |text: String| {
                         set.call(Box::new(move |table: &mut Table| table.change_rows(&text)));
                     },
                 }
@@ -47,7 +47,7 @@ pub(crate) fn draw(
                     least: COLS.0,
                     greatest: COLS.1,
                     value: table.cols,
-                    on_input: move |text: String| {
+                    on_change: move |text: String| {
                         set.call(Box::new(move |table: &mut Table| table.change_cols(&text)));
                     },
                 }

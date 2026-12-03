@@ -36,12 +36,14 @@ pub(crate) fn Cell(
     }
 }
 
-/// A labelled number box from `least` to `greatest`. `main`'s box is
-/// controlled, so a count it holds to the range (25 is 20) shows as the range
-/// as soon as it is typed. Here the page keeps the text while the count it
-/// makes is the one it already shows, so the box is drawn again, from the
-/// count, when it loses focus: not on `change`, which a number box's arrow
-/// keys fire at once, and the box would lose focus with them.
+/// A labelled number box from `least` to `greatest`. A count is taken when the
+/// box is committed (`change`: Enter, losing focus, or a step of an arrow key),
+/// not on each key: `main` takes the first digit of `15` as a count of 1, which
+/// is 2, and cuts the table down to it before the second digit arrives, so the
+/// cells it cut are gone. A count it holds to the range (25 is 20) shows as the
+/// range once it is taken, and the box is drawn again from the count when it
+/// loses focus, whatever was typed (`05`); not on `change`, which an arrow key
+/// fires at once, and the box would lose focus with it.
 #[component]
 pub(crate) fn NumberField(
     label: &'static str,
@@ -49,7 +51,7 @@ pub(crate) fn NumberField(
     least: u32,
     greatest: u32,
     value: u32,
-    on_input: EventHandler<String>,
+    on_change: EventHandler<String>,
 ) -> Element {
     let mut redrawn = use_signal(|| 0_u32);
     rsx! {
@@ -73,7 +75,7 @@ pub(crate) fn NumberField(
                         min: "{least}",
                         name,
                         onblur: move |_| redrawn += 1,
-                        oninput: move |event| on_input.call(event.value()),
+                        onchange: move |event| on_change.call(event.value()),
                         spellcheck: "false",
                         r#type: "number",
                         value: "{value}",

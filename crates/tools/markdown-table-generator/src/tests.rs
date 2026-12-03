@@ -30,6 +30,7 @@ fn drawn(table: Table) -> Vec<(String, String)> {
                 ..
             } => Some((name.to_owned(), text)),
             Mutation::CreateTextNode { value, .. } => Some(("#text".to_owned(), value)),
+            Mutation::NewEventListener { name, .. } => Some(("#listener".to_owned(), name.clone())),
             _ => None,
         })
         .collect()
@@ -166,4 +167,18 @@ fn an_alignment_button_names_the_alignment_and_shows_its_icon() {
     for icon in ["≡←", "≡", "→≡"] {
         assert!(texts.contains(&icon), "{icon}: {texts:?}");
     }
+}
+
+/// A cell is typed in and takes each key; a count is taken when its box is
+/// committed, not on each key, or the first digit of `15` would cut the table
+/// to 2 rows and lose the cells (Devin's finding on `main`'s own behaviour).
+#[test]
+fn a_cell_takes_each_key_and_a_count_is_taken_when_its_box_is_committed() {
+    let shown = drawn(Table::default());
+    let listeners = values(&shown, "#listener");
+    let count = |name: &str| listeners.iter().filter(|heard| **heard == name).count();
+    assert_eq!(count("input"), 9, "each cell, and nothing else");
+    assert_eq!(count("change"), 2, "the two number boxes");
+    assert_eq!(count("blur"), 2, "the two number boxes redraw on blur");
+    assert_eq!(count("click"), 3, "an alignment button for each column");
 }
