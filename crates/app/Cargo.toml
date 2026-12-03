@@ -13,6 +13,7 @@ registry = { path = "../registry" }
 tool-aes-encrypt-decrypt = { path = "../tools/aes-encrypt-decrypt" }
 tool-aspect-ratio-calculator = { path = "../tools/aspect-ratio-calculator" }
 tool-base64-codec = { path = "../tools/base64-codec" }
+tool-box-shadow-generator = { path = "../tools/box-shadow-generator" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-color-converter = { path = "../tools/color-converter" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
