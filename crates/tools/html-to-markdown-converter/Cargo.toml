@@ -1,0 +1,19 @@
+[package]
+name = "tool-html-to-markdown-converter"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "HTML ↔ Markdown: HTML as Markdown, and Markdown as HTML (`main`'s `HtmlToMarkdownConverter.tsx`)."
+
+[dependencies]
+logic-markdown = { path = "../../logic/markdown" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

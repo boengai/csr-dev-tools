@@ -76,6 +76,7 @@ dependencies = [
  "tool-hash-generator",
  "tool-hmac-generator",
  "tool-html-entity-converter",
+ "tool-html-to-markdown-converter",
  "tool-http-status-codes",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
@@ -5634,6 +5635,17 @@ version = "0.0.0"
 dependencies = [
  "logic-html-entity",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-html-to-markdown-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-markdown",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

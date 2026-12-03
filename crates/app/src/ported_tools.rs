@@ -128,6 +128,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_html_entity_converter::ENTRY.later() }
         }
     };
+    ("html-to-markdown-converter") => {
+        rsx! {
+            LazyTool { entry: tool_html_to_markdown_converter::ENTRY.later() }
+        }
+    };
     ("http-status-codes") => {
         rsx! {
             LazyTool { entry: tool_http_status_codes::ENTRY.later() }
@@ -271,6 +276,7 @@ ported_tools![
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",
+    "html-to-markdown-converter",
     "http-status-codes",
     "image-to-base64",
     "ip-subnet-calculator",
