@@ -46,6 +46,7 @@ tool-markdown-table-generator = { path = "../tools/markdown-table-generator" }
 tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }
+tool-placeholder-image-generator = { path = "../tools/placeholder-image-generator" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }

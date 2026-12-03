@@ -100,6 +100,9 @@ impl StorageKey {
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
+    /// Placeholder Image Generator's boxes (`{"bgColor": …, "bgHexInput": …,
+    /// "height": …, "text": …, "textColor": …, "textHexInput": …, "width": …}`).
+    pub const PLACEHOLDER_IMAGE_GENERATOR: Self = Self("csr-dev-tools-placeholder-image-generator");
     /// String Escape/Unescape's open mode (`"escape"` or `"unescape"`).
     pub const STRING_ESCAPE_MODE: Self = Self("csr-dev-tools-string-escape-unescape-mode");
     /// String Escape/Unescape's source in Escape mode (a string).
@@ -171,6 +174,7 @@ pub const STORAGE_KEYS: [StorageKey; 51] = [
     StorageKey::HTML_TO_MARKDOWN_SOURCE,
     StorageKey::MARKDOWN_TO_HTML_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
+    StorageKey::PLACEHOLDER_IMAGE_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
     StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,

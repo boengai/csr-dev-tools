@@ -1,0 +1,21 @@
+[package]
+name = "tool-placeholder-image-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Placeholder Image Generator: an image of a size, two colours and some text, as a preview and a PNG or SVG download (`main`'s `PlaceholderImageGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-placeholder-image = { path = "../../logic/placeholder-image" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+serde = { workspace = true }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
