@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 
-use super::props::{Draw, LiveProps, Options};
+use super::props::{Draw, GeneratorProps, LiveProps, Options};
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
 use crate::frame::tool_frame::ToolFrame;
@@ -36,6 +36,33 @@ pub(super) fn GeneratorFrame(
                 ToolStatus { error }
                 SplitPanel { input, output }
             }
+        }
+    }
+}
+
+/// A `random` Tool's frame: the `options` it drew with the `action` that
+/// generates again under them, and the `output`.
+pub(super) fn random_frame<O: Options, G, Out>(
+    tool: &GeneratorProps<O, G, Out>,
+    error: Option<String>,
+    (generate, on_reset): (Callback<()>, EventHandler<()>),
+    (options, action, output): (Element, Element, Element),
+) -> Element {
+    rsx! {
+        GeneratorFrame {
+            title: tool.title.clone(),
+            description: tool.description.clone(),
+            trigger_label: tool.trigger_label,
+            on_reset,
+            generate,
+            error,
+            input: rsx! {
+                div { class: "flex flex-col gap-4",
+                    div { class: "flex flex-col gap-4", {options} }
+                    {action}
+                }
+            },
+            output,
         }
     }
 }

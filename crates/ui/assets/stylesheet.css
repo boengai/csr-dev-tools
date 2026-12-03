@@ -78,6 +78,7 @@
     --ease-in: cubic-bezier(.4, 0, 1, 1);
     --ease-out: cubic-bezier(0, 0, .2, 1);
     --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+    --animate-spin: spin 1s linear infinite;
     --blur-sm: 8px;
     --aspect-video: 16 / 9;
     --default-transition-duration: .15s;
@@ -900,6 +901,10 @@
     animation: .6s ease-in-out toast-icon-turn, .6s ease-in-out toast-icon-grow;
   }
 
+  .animate-spin {
+    animation: var(--animate-spin);
+  }
+
   .cursor-crosshair {
     cursor: crosshair;
   }
@@ -1152,6 +1157,20 @@
 
   .border-warning {
     border-color: var(--color-warning);
+  }
+
+  .border-white\/30 {
+    border-color: #f7f8fc4d;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-white\/30 {
+      border-color: color-mix(in oklab, var(--color-white) 30%, transparent);
+    }
+  }
+
+  .border-t-white {
+    border-top-color: var(--color-white);
   }
 
   .bg-black\/0 {
@@ -3093,4 +3112,10 @@
   syntax: "*";
   inherits: false;
   initial-value: "";
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

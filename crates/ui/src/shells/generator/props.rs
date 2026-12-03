@@ -1,5 +1,7 @@
 //! What a Generator Tool hands its shell.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::rc::Rc;
 
 use dioxus::prelude::*;
@@ -35,7 +37,7 @@ pub type DrawOptions<O> = fn(&O, Callback<Edit<O>>) -> Element;
 /// change made in the meantime, to either, takes the pause's work with it.
 pub type DrawTypedOptions<O> = fn(&O, Callback<Edit<O>>, Callback<Edit<O>>) -> Element;
 
-/// A function that draws a Tool's options, told from another by its address.
+/// A function a Tool hands its shell, told from another by its address.
 pub trait Draw: Copy + 'static {
     /// Whether `other` is the same function.
     fn is(self, other: Self) -> bool;
@@ -57,6 +59,16 @@ impl<O: Options> Draw for DrawTypedOptions<O> {
 /// status slot, never in a toast.
 pub type Generate<O> = fn(&O) -> Result<Vec<String>, String>;
 
+impl<O: Options> Draw for Generate<O> {
+    fn is(self, other: Self) -> bool {
+        std::ptr::fn_addr_eq(self, other)
+    }
+}
+
+/// What a conversion that waits for the browser gives: the output for options,
+/// or why there is none, some time later.
+pub type Making<T> = Pin<Box<dyn Future<Output = Result<T, String>>>>;
+
 /// A `list` output, `main`'s `kind: 'list'`: one value to a row. Its label
 /// holds a Copy for all of them, and each row has its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,10 +82,11 @@ pub struct ListOutput {
     pub placeholder: &'static str,
 }
 
-/// What a Generator Tool hands its shell, for a `random` run and a `list`
-/// output.
+/// What a Generator Tool hands its shell, for a `random` run: `G` is how it
+/// generates and `Out` how that is drawn. The default is a `list` output that
+/// is made at once: Password and UUID. See [`FilesProps`].
 #[derive(Clone)]
-pub struct GeneratorProps<O: Options> {
+pub struct GeneratorProps<O: Options, G = Generate<O>, Out = ListOutput> {
     pub title: String,
     pub description: Option<String>,
     /// The tile's button that opens the Tool.
@@ -81,16 +94,16 @@ pub struct GeneratorProps<O: Options> {
     /// Where the options are saved, `main`'s `storageKey`. The output never is.
     pub storage_key: StorageKey,
     pub options: DrawOptions<O>,
-    pub generate: Generate<O>,
+    pub generate: G,
     /// The label of the button under the options, which runs `generate` again.
     pub generate_label: &'static str,
-    pub output: ListOutput,
+    pub output: Out,
 }
 
 /// Two Tools never share a `generate`, so its address tells them apart.
-impl<O: Options> PartialEq for GeneratorProps<O> {
+impl<O: Options, G: Draw, Out: PartialEq> PartialEq for GeneratorProps<O, G, Out> {
     fn eq(&self, other: &Self) -> bool {
-        std::ptr::fn_addr_eq(self.generate, other.generate)
+        self.generate.is(other.generate)
             && std::ptr::fn_addr_eq(self.options, other.options)
             && self.storage_key == other.storage_key
             && self.output == other.output

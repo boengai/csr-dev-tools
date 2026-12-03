@@ -10,8 +10,9 @@ use dioxus::prelude::*;
 use platform::timers::Timeout;
 
 use super::mode::{CodecProps, Convert, Convertible, Mode, Run};
-use super::runs::{Runs, run_of, start};
+use super::runs::{run_of, start};
 use super::saved::{Open, Saving};
+use crate::shells::runs::Runs;
 use crate::text::trim_js;
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -112,7 +113,7 @@ pub(super) fn use_codec_with<F: Convertible>(
     let control = use_signal(|| control.to_owned());
     let mut waiting = None;
     let notices = F::NOTES.then(|| use_signal(Vec::new));
-    let output = use_signal(|| {
+    let mut output = use_signal(|| {
         match run_of(
             &modes[place],
             (&opened.2.borrow(), &control.peek()),
@@ -129,7 +130,8 @@ pub(super) fn use_codec_with<F: Convertible>(
     });
     let runs = Runs::new();
     if let Some(wait) = waiting.filter(|_| F::WAITS) {
-        runs.show_later(wait, *runs.latest.peek(), output);
+        let ticket = *runs.latest.peek();
+        runs.show_later(wait, ticket, move |result| output.set(result.map(Rc::from)));
     }
     let source = use_signal(|| opened.2.take());
     let mode = use_signal(|| place);
