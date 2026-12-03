@@ -34,7 +34,11 @@ pub(crate) fn Screen(
                 }
                 for corner in Corner::ALL {
                     div { key: "{corner.name()}", class: "flex flex-col gap-1",
-                        CornerSliders { radius: radius.clone(), corner, on_field }
+                        CornerSliders {
+                            radius: radius.clone(),
+                            corner,
+                            on_field,
+                        }
                     }
                 }
             }
