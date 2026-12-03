@@ -8,10 +8,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use persist::{Saved, Store};
+use registry::StorageKey;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use super::run::{Opened, SavedSource};
+use super::run::{Open, Opened, SavedSource};
 use crate::shells::local_store::LocalStore;
 
 /// What a Tool saves under its key. A field the stored value has besides the
@@ -95,8 +96,32 @@ impl<F: Stored> SavedSource for Saving<F> {
     }
 }
 
+/// A Tool's key, and the opener of what is saved under it. The opener is a
+/// function pointer so that `persist` stays out of the module of a Tool that
+/// does not name it.
+#[derive(Clone, Copy)]
+pub(super) struct Storage {
+    pub(super) key: StorageKey,
+    pub(super) open: Open,
+}
+
+impl PartialEq for Storage {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key && std::ptr::fn_addr_eq(self.open, other.open)
+    }
+}
+
+/// Where a Tool saves its source: `storage_key`, in `localStorage`. `F` is
+/// what it saves there.
+pub(super) fn saved<F: Stored>(storage_key: StorageKey) -> Storage {
+    Storage {
+        key: storage_key,
+        open: open_local::<F>,
+    }
+}
+
 /// Opens the fields saved in `localStorage` under `key`.
-pub(super) fn open_local<F: Stored>(key: &'static str) -> Opened {
+fn open_local<F: Stored>(key: &'static str) -> Opened {
     let (saving, source, choice) = Saving::<F>::open(Rc::new(LocalStore), key);
     (saving, source, choice)
 }

@@ -155,7 +155,7 @@ impl Controls for OptionsRow {
 }
 
 /// The toggles of `chosen`, `count` of them.
-fn toggles_of(chosen: &str, count: usize) -> Vec<bool> {
+pub(super) fn toggles_of(chosen: &str, count: usize) -> Vec<bool> {
     let picked = Picked::of(chosen);
     (0..count).map(|index| picked.is_on(index)).collect()
 }
