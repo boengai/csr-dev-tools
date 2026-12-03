@@ -4,7 +4,7 @@
 pub mod button;
 pub mod card;
 pub(crate) mod close_dot;
-pub(crate) mod code_field;
+pub mod code_field;
 pub mod color_input;
 pub mod copy_button;
 pub mod css_output_cell;

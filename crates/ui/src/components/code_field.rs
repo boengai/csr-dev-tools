@@ -19,6 +19,28 @@ use super::text_field::NEXT_ID;
 /// none downloads none of it. It is the plain bundle, with no language: the
 /// code field of every shell highlights nothing.
 ///
+/// A `custom` Tool draws it too, in its own layout. The label is drawn above the
+/// field: a Tool whose editor has no label on `main` (an `aria-label` only) hides
+/// it on the element around the field, which is where ADR-0034 §5 has a layout
+/// tweak go, and the editor is still named by it.
+///
+/// ```no_run
+/// # use dioxus::prelude::*;
+/// # use ui::components::code_field::CodeField;
+/// fn editor(sdl: String) -> Element {
+///     rsx! {
+///         CodeField {
+///             label: "GraphQL SDL input",
+///             name: "graphql-sdl-input",
+///             placeholder: "Paste your schema here...",
+///             value: sdl,
+///             on_input: move |_| {},
+///             on_fault: move |_| {},
+///         }
+///     }
+/// }
+/// ```
+///
 /// The editor is the box that holds `data-testid="code-input-{name}"`, where
 /// `main`'s specs find it. Its textbox is named by the label, through
 /// `aria-labelledby`, as `CodeMirror`'s `contenteditable` is no labelable
@@ -29,7 +51,7 @@ use super::text_field::NEXT_ID;
 /// `on_input` hears only what the user typed. A bridge that cannot load or
 /// draw the editor is `on_fault`, for the Tool's status slot.
 #[component]
-pub(crate) fn CodeField(
+pub fn CodeField(
     label: String,
     /// The `data-testid` suffix, which the specs find the editor by.
     name: &'static str,
