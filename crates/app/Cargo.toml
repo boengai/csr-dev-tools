@@ -38,6 +38,7 @@ tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-json-to-csv-converter = { path = "../tools/json-to-csv-converter" }
 tool-json-to-toml-converter = { path = "../tools/json-to-toml-converter" }
+tool-json-to-typescript = { path = "../tools/json-to-typescript" }
 tool-json-to-xml-converter = { path = "../tools/json-to-xml-converter" }
 tool-json-to-yaml-converter = { path = "../tools/json-to-yaml-converter" }
 tool-lorem-ipsum-generator = { path = "../tools/lorem-ipsum-generator" }
