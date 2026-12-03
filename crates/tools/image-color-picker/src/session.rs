@@ -113,7 +113,7 @@ impl Session {
         // From the body's own scope, which outlives the picker that is on the
         // page while the image is read.
         spawn(async move {
-            let loaded = load(&file).await;
+            let loaded = load(&file, || session.is_latest(ticket)).await;
             session.arrived(ticket, loaded);
         });
     }
@@ -128,6 +128,8 @@ impl Session {
             Ok(shown) => {
                 self.shown.set(Some(Rc::new(shown)));
                 self.palette.write().clear();
+                // The colour under the pointer was read from the image before.
+                self.hover.set(None);
             }
             Err(failure) => {
                 if let Failure::Unreadable(error) = &failure {

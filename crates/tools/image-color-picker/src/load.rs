@@ -1,7 +1,7 @@
 //! An image added, read: its bytes decoded by the browser, drawn once on a
 //! canvas that is not on the page, and shown by an object URL of its bytes.
 
-use logic_color_picker::{can_draw, color_of, has_pixels};
+use logic_color_picker::{can_draw, canvas_size, color_of, has_pixels};
 use platform::Error;
 use platform::file::FileRef;
 use platform::image::{Canvas, Rect, decode};
@@ -17,6 +17,8 @@ pub(crate) enum Failure {
     Unreadable(Error),
     /// It has no pixels, or more than the Tool draws.
     Size { too_large: bool },
+    /// Another file was asked for while this one was read: nothing is said.
+    Superseded,
 }
 
 impl Failure {
@@ -24,7 +26,7 @@ impl Failure {
     pub(crate) fn message(&self) -> &'static str {
         match self {
             Self::Size { too_large: true } => TOO_LARGE,
-            Self::Unreadable(_) | Self::Size { too_large: false } => FAILED,
+            Self::Unreadable(_) | Self::Size { too_large: false } | Self::Superseded => FAILED,
         }
     }
 }
@@ -54,12 +56,20 @@ impl Source {
     }
 }
 
-/// Reads `file`, which is an image of a size the Tool takes, and draws it at
-/// its own size on a canvas the browser keeps its pixels where they are cheap
-/// to read (`willReadFrequently`).
-pub(crate) async fn load(file: &FileRef) -> Result<Shown, Failure> {
+/// Reads `file`, which is an image of a size the Tool takes, and draws it on a
+/// canvas the browser keeps its pixels where they are cheap to read
+/// (`willReadFrequently`), at its own size, or scaled to the size a canvas
+/// safely holds. `wanted` says whether the file is still the one asked for,
+/// and is asked before each step that costs, so a superseded file stops there.
+pub(crate) async fn load(file: &FileRef, wanted: impl Fn() -> bool) -> Result<Shown, Failure> {
     let (bytes, mime_type) = (file.read().await?, file.mime_type());
+    if !wanted() {
+        return Err(Failure::Superseded);
+    }
     let image = decode(&bytes, &mime_type).await?;
+    if !wanted() {
+        return Err(Failure::Superseded);
+    }
     let (width, height) = (image.width(), image.height());
     if !has_pixels(width, height) {
         return Err(Failure::Size { too_large: false });
@@ -67,14 +77,15 @@ pub(crate) async fn load(file: &FileRef) -> Result<Shown, Failure> {
     if !can_draw(width, height) {
         return Err(Failure::Size { too_large: true });
     }
-    let canvas = Canvas::new_readable(width, height)?;
+    let (canvas_width, canvas_height) = canvas_size(width, height);
+    let canvas = Canvas::new_readable(canvas_width, canvas_height)?;
     canvas.draw_image(
         &image,
         Rect {
             x: 0.0,
             y: 0.0,
-            width: f64::from(width),
-            height: f64::from(height),
+            width: f64::from(canvas_width),
+            height: f64::from(canvas_height),
         },
     )?;
     let url = ObjectUrl::new(&bytes, &mime_type)?;
@@ -82,7 +93,7 @@ pub(crate) async fn load(file: &FileRef) -> Result<Shown, Failure> {
     let source = Source { canvas, _url: url };
     Ok(Shown::new(
         shown_by,
-        (width, height),
+        (canvas_width, canvas_height),
         Box::new(move |column, row| source.read(column, row)),
     ))
 }

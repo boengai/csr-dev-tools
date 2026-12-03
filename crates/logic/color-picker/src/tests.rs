@@ -201,6 +201,41 @@ mod files {
     }
 }
 
+mod canvas {
+    use super::*;
+
+    #[test]
+    fn an_image_that_fits_is_drawn_at_its_own_size() {
+        assert_eq!(canvas_size(1, 1), (1, 1));
+        assert_eq!(canvas_size(4096, 4096), (4096, 4096));
+        assert_eq!(canvas_size(16_384, 1024), (16_384, 1024));
+    }
+
+    #[test]
+    fn a_larger_image_is_scaled_down_to_the_same_shape_within_the_limit() {
+        // A 6000 by 4000 photo, 24 million pixels.
+        let (width, height) = canvas_size(6000, 4000);
+        assert!(u64::from(width) * u64::from(height) <= MAX_CANVAS_PIXELS);
+        assert_eq!((width, height), (5016, 3344));
+        // Each side is the largest that keeps to the limit, so the shape holds.
+        assert_eq!(canvas_size(4097, 4096), (4096, 4095));
+    }
+
+    #[test]
+    fn a_long_image_is_scaled_to_the_longest_side() {
+        assert_eq!(canvas_size(16_384, 1000), (16_384, 1000));
+        assert_eq!(canvas_size(16_385, 1000), (16_384, 999));
+        // Too many pixels as well as too long: the smaller scale holds.
+        assert_eq!(canvas_size(32_768, 10_000), (7414, 2262));
+    }
+
+    #[test]
+    fn a_side_never_scales_to_nothing() {
+        assert_eq!(canvas_size(134_217_728, 1), (16_384, 1));
+        assert_eq!(canvas_size(1, 134_217_728), (1, 16_384));
+    }
+}
+
 mod palette {
     use super::*;
 

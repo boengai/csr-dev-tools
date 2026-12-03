@@ -113,6 +113,34 @@ pub fn can_draw(width: u32, height: u32) -> bool {
     u64::from(width) * u64::from(height) <= MAX_PIXELS
 }
 
+/// The most pixels the Tool's canvas holds, 2^24, and the longest side it has,
+/// 16,384: iOS Safari draws nothing on a canvas of more or longer, and says
+/// nothing (`docs/adr/0025`).
+pub const MAX_CANVAS_PIXELS: u64 = 16_777_216;
+pub const MAX_CANVAS_SIDE: u32 = 16_384;
+
+/// The size of the canvas an image is drawn on: its own, or when it is larger
+/// than a canvas safely holds, the same shape scaled down to hold no more, so
+/// that a pixel is read from a drawing and never from a blank canvas. A colour
+/// of such an image is that of the scaled pixel.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "the sides are below 2^32 and the pixel counts below 2^53, the scale only needs to be near, and the scaled sides are rounded down from sides no larger than their own"
+)]
+pub fn canvas_size(width: u32, height: u32) -> (u32, u32) {
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels <= MAX_CANVAS_PIXELS && width.max(height) <= MAX_CANVAS_SIDE {
+        return (width, height);
+    }
+    let by_pixels = (MAX_CANVAS_PIXELS as f64 / pixels as f64).sqrt();
+    let by_side = f64::from(MAX_CANVAS_SIDE) / f64::from(width.max(height));
+    let scale = by_pixels.min(by_side);
+    let side = |side: u32| ((f64::from(side) * scale).floor() as u32).max(1);
+    (side(width), side(height))
+}
+
 /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from
 /// the top left of the shown image, is in the image's own pixels. The image is
 /// shown scaled to `shown` (width, height), so the point is scaled back and

@@ -199,6 +199,17 @@ mod adding {
     }
 
     #[test]
+    fn a_new_image_clears_the_colour_under_the_pointer() {
+        in_a_session(|mut session| {
+            with_image(&mut session);
+            session.look_at(at(10.0, 0.0));
+            assert!(session.hover().is_some());
+            with_image(&mut session);
+            assert_eq!(session.hover(), None);
+        });
+    }
+
+    #[test]
     fn an_image_that_fails_leaves_what_was_shown() {
         in_a_session(|mut session| {
             with_image(&mut session);
