@@ -23,6 +23,20 @@ pub(crate) fn attributes_of(edits: Vec<Mutation>) -> HashMap<&'static str, Attri
         .collect()
 }
 
+/// The text a render creates, in the order it creates it. A render places the
+/// nodes of a template from the last to the first.
+pub(crate) fn texts(app: fn() -> Element) -> Vec<String> {
+    VirtualDom::new(app)
+        .rebuild_to_vec()
+        .edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::CreateTextNode { value, .. } => Some(value),
+            _ => None,
+        })
+        .collect()
+}
+
 pub(crate) fn text(value: &str) -> AttributeValue {
     AttributeValue::Text(value.to_owned())
 }

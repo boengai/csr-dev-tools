@@ -2,22 +2,7 @@ use dioxus::core::{AttributeValue, Mutation};
 
 use super::*;
 use crate::test_support::templates::templates;
-use crate::test_support::{attributes, text};
-
-/// The text a render creates, in the order it creates it: a render places the
-/// nodes from the last to the first, so the suffix comes before the label's
-/// extra, and that before the label's text.
-fn placed(app: fn() -> Element) -> Vec<String> {
-    VirtualDom::new(app)
-        .rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::CreateTextNode { value, .. } => Some(value),
-            _ => None,
-        })
-        .collect()
-}
+use crate::test_support::{attributes, text, texts};
 
 #[test]
 fn a_field_with_neither_draws_only_its_label_text() {
@@ -32,7 +17,7 @@ fn a_field_with_neither_draws_only_its_label_text() {
             }
         }
     }
-    assert_eq!(placed(app), ["Octal"]);
+    assert_eq!(texts(app), ["Octal"]);
 }
 
 #[test]
@@ -54,7 +39,7 @@ fn the_label_extra_follows_the_label_text_and_the_suffix_follows_the_input() {
             }
         }
     }
-    assert_eq!(placed(app), ["copy", "locked", "Width"]);
+    assert_eq!(texts(app), ["copy", "locked", "Width"]);
 }
 
 #[test]
@@ -73,7 +58,7 @@ fn a_suffix_alone_follows_the_input_and_leaves_the_label_as_it_was() {
             }
         }
     }
-    assert_eq!(placed(app), ["copy", "Ratio"]);
+    assert_eq!(texts(app), ["copy", "Ratio"]);
 }
 
 #[test]
@@ -92,7 +77,7 @@ fn a_label_extra_alone_follows_the_label_text() {
             }
         }
     }
-    assert_eq!(placed(app), ["locked", "Height"]);
+    assert_eq!(texts(app), ["locked", "Height"]);
 }
 
 #[test]
@@ -114,7 +99,7 @@ fn a_field_with_no_label_text_draws_no_label_and_is_named_by_its_aria_label() {
     assert!(found.tags.contains(&"input"));
     let named = attributes(app);
     assert_eq!(named["aria-label"], text("Background hex value"));
-    assert_eq!(placed(app), Vec::<String>::new());
+    assert_eq!(texts(app), Vec::<String>::new());
 }
 
 #[test]
