@@ -66,6 +66,12 @@ impl StorageKey {
     pub const TOML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-toml-to-json-source");
     /// JSON ↔ TOML's source in JSON → TOML mode (a string).
     pub const JSON_TO_TOML_SOURCE: Self = Self("csr-dev-tools-json-to-toml-source");
+    /// JSON ↔ XML's open mode (`"xml-to-json"` or `"json-to-xml"`).
+    pub const JSON_TO_XML_MODE: Self = Self("csr-dev-tools-json-to-xml-mode");
+    /// JSON ↔ XML's source in XML → JSON mode (a string).
+    pub const XML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-xml-to-json-source");
+    /// JSON ↔ XML's source in JSON → XML mode (a string).
+    pub const JSON_TO_XML_SOURCE: Self = Self("csr-dev-tools-json-to-xml-source");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
@@ -101,7 +107,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 37] = [
+pub const STORAGE_KEYS: [StorageKey; 40] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -125,6 +131,9 @@ pub const STORAGE_KEYS: [StorageKey; 37] = [
     StorageKey::JSON_TO_TOML_MODE,
     StorageKey::TOML_TO_JSON_SOURCE,
     StorageKey::JSON_TO_TOML_SOURCE,
+    StorageKey::JSON_TO_XML_MODE,
+    StorageKey::XML_TO_JSON_SOURCE,
+    StorageKey::JSON_TO_XML_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
