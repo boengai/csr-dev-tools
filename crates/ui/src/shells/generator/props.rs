@@ -145,6 +145,10 @@ pub type LiveTypedTextProps<O> = LiveProps<O, String, TextOutput, DrawTypedOptio
 /// A `live` run with a `fields` output: Crontab.
 pub type LiveFieldsProps<O> = LiveProps<O, Rc<[Field]>, FieldsOutput>;
 
+/// A `live` run with a `swatches` output and an option that is typed: Color
+/// Palette.
+pub type LiveTypedSwatchesProps<O> = LiveProps<O, Swatches, SwatchesOutput, DrawTypedOptions<O>>;
+
 /// Two Tools never share a `generate`, so its address tells them apart.
 impl<O: Options, T, Out: PartialEq, D: Draw> PartialEq for LiveProps<O, T, Out, D> {
     fn eq(&self, other: &Self) -> bool {
@@ -164,6 +168,41 @@ impl<O: Options, T, Out: PartialEq, D: Draw> PartialEq for LiveProps<O, T, Out, 
 pub struct FieldsOutput {
     /// Names the region ("Cron expression"). It is not drawn.
     pub label: &'static str,
+    /// The empty state, phrased as an instruction.
+    pub placeholder: &'static str,
+}
+
+/// One swatch of a `swatches` output, `main`'s `GeneratorSwatch`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Swatch {
+    /// The colour it is filled with, as CSS reads it ("#3b82f6").
+    pub color: String,
+    /// What pressing it copies, and what its Copy is named for.
+    pub value: String,
+    /// What it says, shown while the swatch is hovered or focused.
+    pub details: Vec<String>,
+}
+
+/// What a Tool makes for a `swatches` output, `main`'s `GeneratorSwatches`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Swatches {
+    /// What the label's Copy takes: the whole palette, as text.
+    pub copy_all: String,
+    pub swatches: Vec<Swatch>,
+}
+
+/// A `swatches` output, `main`'s `kind: 'swatches'`: a Copy all in the label,
+/// and a grid of swatches that each copy their own value when pressed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SwatchesOutput {
+    /// Names the output ("Palette").
+    pub label: &'static str,
+    /// Names the label's Copy ("palette as CSS" is "Copy palette as CSS to
+    /// clipboard").
+    pub copy_all_label: &'static str,
+    /// Names a swatch's Copy, with its value after it ("color" is "Copy color
+    /// #3b82f6 to clipboard").
+    pub item_label: &'static str,
     /// The empty state, phrased as an instruction.
     pub placeholder: &'static str,
 }
