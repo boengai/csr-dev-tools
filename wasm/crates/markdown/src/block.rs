@@ -19,8 +19,19 @@ pub struct ListItem {
     pub children: Vec<Block>,
 }
 
+/// How many quotes may nest. A line past it that starts with `>` is text: the
+/// blocks stay this deep, so parsing, rendering and dropping them cannot use up
+/// the call stack (the wasm module runs on a stack of about 1 MiB, and a trap
+/// there leaves the module broken for every later call).
+pub const MAX_DEPTH: usize = crate::inline::MAX_DEPTH;
+
 /// Parse markdown text into a sequence of block-level AST nodes.
 pub fn parse_blocks(input: &str) -> Vec<Block> {
+    parse_blocks_in(input, 0)
+}
+
+/// [`parse_blocks`] for the content of a quote that `depth` quotes enclose.
+fn parse_blocks_in(input: &str, depth: usize) -> Vec<Block> {
     let mut blocks: Vec<Block> = Vec::new();
     let lines: Vec<&str> = input.lines().collect();
     let len = lines.len();
@@ -58,8 +69,8 @@ pub fn parse_blocks(input: &str) -> Vec<Block> {
         }
 
         // Blockquote
-        if line.trim_start().starts_with("> ") || line.trim_start() == ">" {
-            let (block, next) = parse_blockquote(&lines, i);
+        if depth < MAX_DEPTH && (line.trim_start().starts_with("> ") || line.trim_start() == ">") {
+            let (block, next) = parse_blockquote(&lines, i, depth);
             blocks.push(block);
             i = next;
             continue;
@@ -202,7 +213,7 @@ fn parse_atx_heading(line: &str) -> Option<Block> {
     })
 }
 
-fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
+fn parse_blockquote(lines: &[&str], start: usize, depth: usize) -> (Block, usize) {
     let mut quote_lines: Vec<String> = Vec::new();
     let mut i = start;
     while i < lines.len() {
@@ -223,7 +234,7 @@ fn parse_blockquote(lines: &[&str], start: usize) -> (Block, usize) {
         }
     }
     let inner = quote_lines.join("\n");
-    let children = parse_blocks(&inner);
+    let children = parse_blocks_in(&inner, depth + 1);
     (Block::Blockquote { children }, i)
 }
 

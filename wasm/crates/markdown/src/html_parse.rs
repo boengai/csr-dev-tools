@@ -50,18 +50,52 @@ const VOID_ELEMENTS: &[&str] = &[
     "link", "meta", "param", "source", "track", "wbr",
 ];
 
+/// How many elements may be open at once. A deeper one is left out, with its
+/// closing tag, and what is in it goes to the element that was open: the tree
+/// stays this deep, so parsing, walking and dropping it cannot use up the call
+/// stack (the wasm module runs on a stack of about 1 MiB, and a trap there
+/// leaves the module broken for every later call).
+pub const MAX_DEPTH: usize = 256;
+
+/// What an element that is not void or self-closing is read as.
+enum Read {
+    Node(HtmlNode),
+    /// Too deep to open: its tag is dropped and its closing tag, which is yet
+    /// to come, is to be skipped.
+    LeftOut,
+}
+
 /// Parse an HTML string into a list of HtmlNode trees.
 pub fn parse_html(input: &str) -> Vec<HtmlNode> {
     let mut pos = 0;
-    parse_nodes(input, &mut pos, None)
+    // The elements left out for being too deep, whose closing tags are to come.
+    let mut left_out = 0_usize;
+    parse_nodes(input, &mut pos, None, 0, &mut left_out)
 }
 
-fn parse_nodes(input: &str, pos: &mut usize, end_tag: Option<&str>) -> Vec<HtmlNode> {
+fn parse_nodes(
+    input: &str,
+    pos: &mut usize,
+    end_tag: Option<&str>,
+    depth: usize,
+    left_out: &mut usize,
+) -> Vec<HtmlNode> {
     let mut nodes = Vec::new();
     let bytes = input.as_bytes();
     let len = bytes.len();
 
     while *pos < len {
+        // The closing tag of an element that was left out
+        if *left_out > 0 && input[*pos..].starts_with("</") {
+            *left_out -= 1;
+            if let Some(gt) = input[*pos..].find('>') {
+                *pos += gt + 1;
+            } else {
+                *pos = len;
+            }
+            continue;
+        }
+
         // Check for end tag
         if let Some(et) = end_tag {
             if input[*pos..].starts_with("</") {
@@ -110,8 +144,11 @@ fn parse_nodes(input: &str, pos: &mut usize, end_tag: Option<&str>) -> Vec<HtmlN
             }
 
             // Opening tag
-            if let Some(node) = parse_element(input, pos) {
-                nodes.push(node);
+            let read = parse_element(input, pos, depth, left_out);
+            if let Some(read) = read {
+                if let Read::Node(node) = read {
+                    nodes.push(node);
+                }
             } else {
                 // Not a valid tag, treat '<' as text
                 let mut text = String::new();
@@ -143,7 +180,12 @@ fn parse_nodes(input: &str, pos: &mut usize, end_tag: Option<&str>) -> Vec<HtmlN
     nodes
 }
 
-fn parse_element(input: &str, pos: &mut usize) -> Option<HtmlNode> {
+fn parse_element(
+    input: &str,
+    pos: &mut usize,
+    depth: usize,
+    left_out: &mut usize,
+) -> Option<Read> {
     let len = input.len();
     if *pos >= len || input.as_bytes()[*pos] != b'<' {
         return None;
@@ -187,18 +229,21 @@ fn parse_element(input: &str, pos: &mut usize) -> Option<HtmlNode> {
     let is_void = VOID_ELEMENTS.contains(&tag.as_str());
 
     if self_closing || is_void {
-        Some(HtmlNode::Element {
+        Some(Read::Node(HtmlNode::Element {
             tag,
             attrs,
             children: Vec::new(),
-        })
+        }))
+    } else if depth >= MAX_DEPTH {
+        *left_out += 1;
+        Some(Read::LeftOut)
     } else {
-        let children = parse_nodes(input, pos, Some(&tag));
-        Some(HtmlNode::Element {
+        let children = parse_nodes(input, pos, Some(&tag), depth + 1, left_out);
+        Some(Read::Node(HtmlNode::Element {
             tag,
             attrs,
             children,
-        })
+        }))
     }
 }
 
