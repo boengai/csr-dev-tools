@@ -14,12 +14,12 @@ pub(crate) fn push_indent(out: &mut String, unit: &str, depth: usize) {
     out.extend(std::iter::repeat_n(unit, depth));
 }
 
-/// How many characters at the start of `chars` match.
-pub(crate) fn run_len(chars: &[char], matches: impl Fn(char) -> bool) -> usize {
-    chars
+/// How many of `items` at the start match.
+pub(crate) fn run_len<T: Copy>(items: &[T], matches: impl Fn(T) -> bool) -> usize {
+    items
         .iter()
-        .position(|&c| !matches(c))
-        .unwrap_or(chars.len())
+        .position(|&item| !matches(item))
+        .unwrap_or(items.len())
 }
 
 pub(crate) fn skip_whitespace(chars: &[char]) -> &[char] {

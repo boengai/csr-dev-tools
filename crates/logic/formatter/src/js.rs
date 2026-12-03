@@ -35,56 +35,45 @@ enum Mode {
 /// literal. It holds its own stack, so the nesting is bounded by memory, not by
 /// the call stack. A literal that never closes takes everything.
 fn template_len(body: &[char]) -> usize {
-    let len = body.len();
     let mut stack = vec![Mode::Text];
-    let mut i = 0;
-    while i < len {
-        let Some(&mode) = stack.last() else {
-            break;
-        };
-        let c = body[i];
-        let next = body.get(i + 1);
-        match (mode, c) {
-            (Mode::Text, '\\') => i += 2,
-            (Mode::Text, '`') => {
+    let mut rest = body;
+    while let (Some(&mode), [c, tail @ ..]) = (stack.last(), rest) {
+        rest = match (mode, *c, tail) {
+            // An escaped character is never structural.
+            (Mode::Text, '\\', [_, after @ ..]) => after,
+            (Mode::Text, '`', _) => {
                 stack.pop();
-                i += 1;
+                tail
             }
-            (Mode::Text, '$') if next == Some(&'{') => {
+            (Mode::Text, '$', ['{', after @ ..]) => {
                 stack.push(Mode::Hole(1));
-                i += 2;
+                after
             }
-            (Mode::Hole(depth), '{') => {
+            (Mode::Hole(depth), '{', _) => {
                 stack.pop();
                 stack.push(Mode::Hole(depth + 1));
-                i += 1;
+                tail
             }
-            (Mode::Hole(depth), '}') => {
+            (Mode::Hole(depth), '}', _) => {
                 stack.pop();
                 if depth > 1 {
                     stack.push(Mode::Hole(depth - 1));
                 }
-                i += 1;
+                tail
             }
-            (Mode::Hole(_), '`') => {
+            (Mode::Hole(_), '`', _) => {
                 stack.push(Mode::Text);
-                i += 1;
+                tail
             }
-            (Mode::Hole(_), quote @ ('\'' | '"')) => {
-                let after = body.get(i + 1..).unwrap_or_default();
-                i += 1 + literal_len(after, quote);
+            (Mode::Hole(_), quote @ ('\'' | '"'), _) => &tail[literal_len(tail, quote)..],
+            (Mode::Hole(_), '/', ['/', ..]) => &rest[run_len(rest, is_not_line_terminator)..],
+            (Mode::Hole(_), '/', ['*', after @ ..]) => {
+                &after[comment_len(after).unwrap_or(after.len())..]
             }
-            (Mode::Hole(_), '/') if next == Some(&'/') => {
-                i += run_len(&body[i..], is_not_line_terminator);
-            }
-            (Mode::Hole(_), '/') if next == Some(&'*') => {
-                let after = body.get(i + 2..).unwrap_or_default();
-                i += 2 + comment_len(after).unwrap_or(after.len() + 2);
-            }
-            _ => i += 1,
-        }
+            _ => tail,
+        };
     }
-    i.min(len)
+    body.len() - rest.len()
 }
 
 /// How many of `body` belong to the literal that `quote` opened.
