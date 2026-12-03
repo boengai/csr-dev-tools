@@ -1,0 +1,17 @@
+[package]
+name = "logic-border-radius"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Border Radius Generator's CSS: eight corner radii as a `border-radius` value, and what a number typed into one of its boxes does to them (`main`'s `src/utils/border-radius.ts`)."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

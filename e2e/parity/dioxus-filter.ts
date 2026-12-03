@@ -22,6 +22,8 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'chmod-calculator': { grep: /Chmod Calculator/, testMatch: ['chmod-calculator.spec.ts', 'checkbox-focus.spec.ts'] },
   'color-converter': { grep: /Color Converter/, testMatch: ['color-converter.spec.ts'] },
   'cron-expression-parser': { grep: /Cron Expression Parser/, testMatch: ['time-tools.spec.ts'] },
+  'crontab-generator': { grep: /Crontab Generator/, testMatch: ['time-tools.spec.ts'] },
+  'css-border-radius-generator': { grep: /Border Radius Generator/, testMatch: ['css-tools.spec.ts'] },
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },
   'escaped-json-stringifier': { grep: /Escaped JSON Stringifier/, testMatch: ['escaped-json-stringifier.spec.ts'] },
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
