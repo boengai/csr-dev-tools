@@ -26,7 +26,12 @@ pub(crate) fn draw(config: &Config, set: Callback<Edit<Config>>) -> Element {
     rsx! {
         div { class: "flex flex-col gap-4",
             for index in 0..FIELDS.len() {
-                FieldEditor { key: "{index}", index, field: field_ref(config, index).clone(), set }
+                FieldEditor {
+                    key: "{index}",
+                    index,
+                    field: field_ref(config, index).clone(),
+                    set,
+                }
             }
         }
     }
@@ -44,7 +49,7 @@ fn FieldEditor(index: usize, field: Field, set: Callback<Edit<Config>>) -> Eleme
                     "{meta.label} ({min}–{max})"
                 }
                 div { class: "flex flex-wrap gap-1",
-                    for (mode , name) in MODES {
+                    for (mode, name) in MODES {
                         ToggleButton {
                             key: "{name}",
                             pressed: field.mode == mode,
@@ -104,7 +109,7 @@ fn Specific(index: usize, field: Field, set: Callback<Edit<Config>>) -> Element 
     };
     rsx! {
         div { class: "ml-32 flex flex-wrap gap-1",
-            for (place , name) in names.iter().enumerate() {
+            for (place, name) in names.iter().enumerate() {
                 ToggleButton {
                     key: "{name}",
                     variant: ToggleVariant::Subtle,
