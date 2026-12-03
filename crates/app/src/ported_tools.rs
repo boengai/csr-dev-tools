@@ -78,6 +78,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_css_gradient_generator::ENTRY.later() }
         }
     };
+    ("css-grid-playground") => {
+        rsx! {
+            LazyTool { entry: tool_css_grid_playground::ENTRY.later() }
+        }
+    };
     ("data-uri-generator") => {
         rsx! {
             LazyTool { entry: tool_data_uri_generator::ENTRY.later() }
@@ -226,6 +231,7 @@ ported_tools![
     "crontab-generator",
     "css-border-radius-generator",
     "css-gradient-generator",
+    "css-grid-playground",
     "data-uri-generator",
     "escaped-json-stringifier",
     "hash-generator",
