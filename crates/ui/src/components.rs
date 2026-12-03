@@ -11,6 +11,7 @@ pub mod css_output_cell;
 pub mod field_list;
 pub(crate) mod icons;
 pub mod noto_emoji;
+pub mod schema_browser;
 pub mod search_picker;
 pub(crate) mod split_panel;
 pub mod text_field;

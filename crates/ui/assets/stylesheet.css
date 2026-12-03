@@ -641,6 +641,10 @@
     height: calc(var(--spacing) * 4);
   }
 
+  .h-6 {
+    height: calc(var(--spacing) * 6);
+  }
+
   .h-8 {
     height: calc(var(--spacing) * 8);
   }
@@ -753,6 +757,10 @@
     min-height: calc(var(--spacing) * 60);
   }
 
+  .min-h-\[44px\] {
+    min-height: 44px;
+  }
+
   .min-h-\[60px\] {
     min-height: 60px;
   }
@@ -767,6 +775,10 @@
 
   .w-2\.5 {
     width: calc(var(--spacing) * 2.5);
+  }
+
+  .w-6 {
+    width: calc(var(--spacing) * 6);
   }
 
   .w-12 {
@@ -1165,6 +1177,16 @@
     background-color: var(--color-gray-800);
   }
 
+  .bg-gray-800\/50 {
+    background-color: #20212680;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-gray-800\/50 {
+      background-color: color-mix(in oklab, var(--color-gray-800) 50%, transparent);
+    }
+  }
+
   .bg-gray-900 {
     background-color: var(--color-gray-900);
   }
@@ -1297,6 +1319,10 @@
     padding-block: calc(var(--spacing) * 3);
   }
 
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
+  }
+
   .py-\[0\.1rem\] {
     padding-block: .1rem;
   }
@@ -1376,6 +1402,10 @@
 
   .text-\[1rem\] {
     font-size: 1rem;
+  }
+
+  .text-\[10px\] {
+    font-size: 10px;
   }
 
   .text-\[14px\] {
@@ -2241,6 +2271,10 @@
     background-color: var(--color-gray-700);
   }
 
+  .data-\[state\=active\]\:bg-gray-800[data-state="active"] {
+    background-color: var(--color-gray-800);
+  }
+
   .data-\[state\=active\]\:bg-primary\/20[data-state="active"] {
     background-color: #983ace33;
   }
@@ -2298,6 +2332,14 @@
       background-color: var(--color-gray-800);
     }
 
+    .data-\[state\=inactive\]\:hover\:bg-gray-900[data-state="inactive"]:hover {
+      background-color: var(--color-gray-900);
+    }
+
+    .data-\[state\=inactive\]\:hover\:text-gray-200[data-state="inactive"]:hover {
+      color: var(--color-gray-200);
+    }
+
     .data-\[state\=inactive\]\:hover\:text-gray-300[data-state="inactive"]:hover {
       color: var(--color-gray-300);
     }
@@ -2324,6 +2366,10 @@
 
     .tablet\:w-1\/2 {
       width: 50%;
+    }
+
+    .tablet\:w-64 {
+      width: calc(var(--spacing) * 64);
     }
 
     .tablet\:w-72 {
