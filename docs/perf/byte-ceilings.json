@@ -65,7 +65,7 @@
   "wasm:OgPreviewEntry": 115712,
   "wasm:PasswordGeneratorEntry": 101376,
   "wasm:PxToRemEntry": 72704,
-  "wasm:StringEscapeUnescapeEntry": 119808,
+  "wasm:StringEscapeUnescapeEntry": 122880,
   "wasm:TextCaseConverterEntry": 94208,
   "wasm:TextSortDedupeEntry": 128000,
   "wasm:TimezoneConverterEntry": 123904,
