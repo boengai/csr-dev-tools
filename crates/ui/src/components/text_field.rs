@@ -48,6 +48,10 @@ impl FieldType {
 /// field's box after the input: `main`'s `label` as a node, and its `suffix`.
 /// A field with neither draws what it drew before.
 ///
+/// A field with no label text and no `label_extra` draws no label, as `main`'s
+/// `FieldForm` draws none for a falsy `label`, and `aria_label` names its input
+/// instead.
+///
 /// ```no_run
 /// # use dioxus::prelude::*;
 /// # use ui::components::text_field::TextField;
@@ -75,22 +79,28 @@ pub fn TextField(
     #[props(default)] field_type: FieldType,
     label_extra: Option<Element>,
     suffix: Option<Element>,
+    /// The input's `aria-label`, for a field whose label is not drawn.
+    aria_label: Option<String>,
 ) -> Element {
     let id = use_hook(|| format!("field-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed)));
+    let labelled = !label.is_empty() || label_extra.is_some();
     rsx! {
         fieldset { class: "flex w-full flex-col gap-1",
-            label {
-                class: "flex min-h-8 shrink-0 items-center pl-2 text-gray-100",
-                r#for: "{id}",
-                id: "{id}-label",
-                "{label}"
-                {label_extra}
+            if labelled {
+                label {
+                    class: "flex min-h-8 shrink-0 items-center pl-2 text-gray-100",
+                    r#for: "{id}",
+                    id: "{id}-label",
+                    "{label}"
+                    {label_extra}
+                }
             }
             div { class: "flex w-full grow cursor-pointer items-center justify-between gap-2 rounded-sm border border-gray-700 bg-gray-950 px-4 py-2 text-gray-200 transition-colors focus-within:border-primary focus-within:shadow-[0_0_0_2px_oklch(0.55_0.22_310/0.15)]",
                 input {
                     class: "w-full grow",
                     id: "{id}",
                     name,
+                    "aria-label": aria_label,
                     r#type: field_type.input_type(),
                     autocomplete: "off",
                     autocorrect: "off",
