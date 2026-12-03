@@ -5,6 +5,12 @@
 /// applies to JSON it parses, so every format here accepts the same depth.
 const MAX_DEPTH: usize = 128;
 
+/// How many bytes of XML `json_to_xml` writes before it stops, in MiB. A key
+/// is written twice for each item of an array under it, so a small document
+/// (a long key over a long array) asks for output that grows with the square of
+/// its size.
+const MAX_OUTPUT_MIB: usize = 64;
+
 /// The widest indent `yaml_to_json` and `format_yaml` accept, in spaces.
 const MAX_INDENT: u32 = 16;
 
@@ -12,6 +18,17 @@ pub(crate) fn check_depth(depth: usize) -> Result<(), String> {
     if depth > MAX_DEPTH {
         Err(format!(
             "Nesting is too deep (more than {MAX_DEPTH} levels)"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// `written` bytes of output so far: an error once it is more than the limit.
+pub(crate) fn check_output(written: usize) -> Result<(), String> {
+    if written > MAX_OUTPUT_MIB * 1024 * 1024 {
+        Err(format!(
+            "Output is too large (more than {MAX_OUTPUT_MIB} MiB)"
         ))
     } else {
         Ok(())
@@ -38,6 +55,16 @@ mod tests {
         assert_eq!(
             check_depth(MAX_DEPTH + 1),
             Err("Nesting is too deep (more than 128 levels)".to_string())
+        );
+    }
+
+    #[test]
+    fn output_up_to_the_limit_is_fine() {
+        assert_eq!(check_output(0), Ok(()));
+        assert_eq!(check_output(64 * 1024 * 1024), Ok(()));
+        assert_eq!(
+            check_output(64 * 1024 * 1024 + 1),
+            Err("Output is too large (more than 64 MiB)".to_string())
         );
     }
 
