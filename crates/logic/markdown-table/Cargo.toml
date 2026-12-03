@@ -1,0 +1,16 @@
+[package]
+name = "logic-markdown-table"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Markdown Table Generator's table from a grid of cells, and the grid editor's edits (`main`'s `src/utils/markdown-table.ts` and `MarkdownTableGenerator.tsx`)."
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
