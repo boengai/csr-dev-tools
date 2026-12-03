@@ -80,7 +80,7 @@ fn parse_chars(mut rest: &[char], scan: &Scan, depth: usize) -> Vec<Inline> {
         } else if first == ' ' {
             // No line break ends this run of spaces at its first, so none ends
             // it at any other: the scan from each would stop at the same char.
-            let run = rest.iter().take_while(|&&c| c == ' ').count();
+            let run = rest.iter().take_while(|&&c| c == ' ').count().max(1);
             let (spaces, after) = rest.split_at_checked(run).unwrap_or((rest, &[]));
             text.extend(spaces);
             rest = after;
