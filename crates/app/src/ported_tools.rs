@@ -88,6 +88,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_css_flexbox_playground::ENTRY.later() }
         }
     };
+    ("css-formatter") => {
+        rsx! {
+            LazyTool { entry: tool_css_formatter::ENTRY.later() }
+        }
+    };
     ("css-gradient-generator") => {
         rsx! {
             LazyTool { entry: tool_css_gradient_generator::ENTRY.later() }
@@ -283,6 +288,7 @@ ported_tools![
     "css-animation-builder",
     "css-border-radius-generator",
     "css-flexbox-playground",
+    "css-formatter",
     "css-gradient-generator",
     "css-grid-playground",
     "data-uri-generator",

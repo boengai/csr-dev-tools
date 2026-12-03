@@ -34,6 +34,9 @@ impl StorageKey {
     pub const AES_MODE: Self = Self("csr-dev-tools-aes-encrypt-decrypt-mode");
     /// Cron Parser's source (`{"source": …}`).
     pub const CRON_EXPRESSION_PARSER: Self = Self("csr-dev-tools-cron-expression-parser");
+    /// CSS Formatter's source, mode and indent
+    /// (`{"source": …, "mode": …, "indent": …}`).
+    pub const CSS_FORMATTER: Self = Self("csr-dev-tools-css-formatter");
     /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
     pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
     /// Escaped JSON Stringifier's source in Stringify mode (a string).
@@ -143,6 +146,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
     StorageKey::CRON_EXPRESSION_PARSER,
+    StorageKey::CSS_FORMATTER,
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,

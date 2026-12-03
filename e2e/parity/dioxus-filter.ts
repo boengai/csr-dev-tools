@@ -27,6 +27,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'css-animation-builder': { grep: /CSS Animation Builder/, testMatch: ['css-tools-extended.spec.ts'] },
   'css-border-radius-generator': { grep: /Border Radius Generator/, testMatch: ['css-tools.spec.ts'] },
   'css-flexbox-playground': { grep: /CSS Flexbox Playground/, testMatch: ['css-tools-extended.spec.ts'] },
+  'css-formatter': { grep: /CSS Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'css-gradient-generator': { grep: /Gradient Generator/, testMatch: ['css-tools.spec.ts'] },
   'css-grid-playground': { grep: /CSS Grid Playground/, testMatch: ['css-tools-extended.spec.ts'] },
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },
