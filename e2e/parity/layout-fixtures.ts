@@ -89,15 +89,8 @@ export const LAYOUT_ERROR_FIXTURES: Record<ShellLayout, LayoutErrorFixtures> = {
       },
     },
     'crontab-generator': {
-      storage: {
-        'csr-dev-tools-crontab-generator': {
-          dayOfMonth: { mode: 'specific', values: 'mondays' },
-          dayOfWeek: { mode: 'every' },
-          hour: { mode: 'sometimes' },
-          minute: { mode: 'every' },
-          month: { mode: 'every' },
-        },
-      },
+      never:
+        'a saved mode that is none of the four, or a value that is text, takes its default on read (ADR-0032 decision 4), and the editors cannot build an invalid field, so no option is rejected',
     },
     'lorem-ipsum-generator': {
       never:

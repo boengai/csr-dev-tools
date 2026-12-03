@@ -63,6 +63,7 @@ dependencies = [
  "tool-chmod-calculator",
  "tool-color-converter",
  "tool-cron-expression-parser",
+ "tool-crontab-generator",
  "tool-css-border-radius-generator",
  "tool-data-uri-generator",
  "tool-escaped-json-stringifier",
@@ -3054,6 +3055,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-crontab"
+version = "0.0.0"
+dependencies = [
+ "logic-cron-parser",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-csv"
 version = "0.0.0"
 dependencies = [
@@ -5418,6 +5428,18 @@ dependencies = [
  "logic-cron-parser",
  "platform",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-crontab-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-crontab",
+ "platform",
+ "registry",
+ "serde_json",
  "ui",
 ]
 
