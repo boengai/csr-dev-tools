@@ -43,8 +43,17 @@ pub(crate) struct ListItem {
     pub(crate) content: String,
 }
 
+/// How many quotes may nest. A line past it that starts with `>` is text: the
+/// blocks stay this deep, so rendering them cannot use up the call stack.
+const MAX_DEPTH: usize = 256;
+
 /// Parses Markdown into its blocks.
 pub(crate) fn parse_blocks(input: &str) -> Vec<Block> {
+    parse_blocks_in(input, 0)
+}
+
+/// [`parse_blocks`] for the content of a quote that `depth` quotes enclose.
+fn parse_blocks_in(input: &str, depth: usize) -> Vec<Block> {
     let lines: Vec<&str> = input.lines().collect();
     let mut rest = lines.as_slice();
     let mut blocks = Vec::new();
@@ -57,7 +66,7 @@ pub(crate) fn parse_blocks(input: &str) -> Vec<Block> {
             rest = tail;
             continue;
         }
-        let (block, after) = next_block(first, rest);
+        let (block, after) = next_block(first, rest, depth);
         blocks.push(block);
         rest = after;
     }
@@ -66,7 +75,7 @@ pub(crate) fn parse_blocks(input: &str) -> Vec<Block> {
 
 /// The block that starts on `first`, the first of `lines`, and the lines after
 /// it. The order of the checks decides what an ambiguous line is.
-fn next_block<'a>(first: &str, lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
+fn next_block<'a>(first: &str, lines: &'a [&'a str], depth: usize) -> (Block, &'a [&'a str]) {
     let one_line = |block| (block, lines.get(1..).unwrap_or_default());
     if let Some(fence) = code::detect_fence(first) {
         return code::parse_fenced(lines, &fence);
@@ -78,8 +87,8 @@ fn next_block<'a>(first: &str, lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
     if let Some(heading) = parse_atx_heading(first) {
         return one_line(heading);
     }
-    if quoted::is_blockquote_start(first) {
-        return quoted::parse_blockquote(lines);
+    if depth < MAX_DEPTH && quoted::is_blockquote_start(first) {
+        return quoted::parse_blockquote(lines, depth);
     }
     if is_html_block_start(first) {
         return parse_html_block(lines);

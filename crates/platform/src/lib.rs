@@ -37,6 +37,7 @@ pub mod random;
 pub mod scroll;
 pub mod scroll_lock;
 pub mod storage;
+pub mod stylesheet;
 pub mod timers;
 
 pub use element::ElementRef;
