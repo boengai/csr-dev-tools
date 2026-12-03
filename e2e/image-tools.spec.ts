@@ -76,13 +76,23 @@ test.describe('Image Color Picker', () => {
       await image.hover({ position: at(0.3) })
       await expect(dialog.getByText('#ff0000')).toBeVisible({ timeout: 500 })
     }).toPass({ timeout: 5000 })
+    // And it follows the pointer to the other half: a preview stuck on red would not show blue.
+    await image.hover({ position: at(0.7) })
+    await image.hover({ position: at(0.8) })
+    await expect(dialog.getByText('#0000ff')).toBeVisible()
 
     await image.click({ position: at(0.25) })
     await image.click({ position: at(0.75) })
     await expect(dialog.getByText('Palette (2/10)')).toBeVisible()
     await expect(dialog.getByText(/^rgb\(/)).toHaveText(['rgb(0, 0, 255)', 'rgb(255, 0, 0)'])
     await expect(dialog.getByText(/^hsl\(/)).toHaveText(['hsl(240 100% 50%)', 'hsl(0 100% 50%)'])
-    await expect(dialog.getByRole('button', { name: 'Copy HEX to clipboard' })).toHaveCount(2)
+    // The HEX of each row is what its button copies (the text of a row can repeat the preview's).
+    const copyHex = dialog.getByRole('button', { name: 'Copy HEX to clipboard' })
+    await expect(copyHex).toHaveCount(2)
+    for (const [index, hex] of ['#0000ff', '#ff0000'].entries()) {
+      await copyHex.nth(index).click()
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(hex)
+    }
 
     await dialog.getByRole('button', { name: 'Clear Palette' }).click()
     await expect(dialog.getByText('Palette (0/10)')).toBeVisible()
