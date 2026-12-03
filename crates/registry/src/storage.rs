@@ -142,15 +142,12 @@ pub const STORAGE_KEYS: [StorageKey; 47] = [
     StorageKey::JSON_TO_YAML_MODE,
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
-<<<<<<< HEAD
     StorageKey::COLOR_PALETTE_GENERATOR,
-=======
     StorageKey::ENV_FILE_CONVERTER_MODE,
     StorageKey::ENV_TO_JSON_SOURCE,
     StorageKey::ENV_TO_YAML_SOURCE,
     StorageKey::JSON_TO_ENV_SOURCE,
     StorageKey::YAML_TO_ENV_SOURCE,
->>>>>>> 619413d6 (port(env-file-converter): ENV File Converter (#147))
     StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::MARKDOWN_TABLE_GENERATOR,
