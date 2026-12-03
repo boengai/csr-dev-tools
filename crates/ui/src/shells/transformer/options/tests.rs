@@ -1,8 +1,9 @@
 //! What the options row draws, and how what it chose is held.
 
-use super::super::choice::tests::{Drawn, drawn, of};
-use super::super::kind::Compute;
-use super::super::run::use_transform;
+use super::super::choice::{
+    self,
+    tests::{Drawn, of},
+};
 use super::*;
 
 const SORTS: &[SelectChoice] = &[
@@ -29,22 +30,8 @@ const ROW: OptionsRow = OptionsRow {
     result_label: "Sorted lines",
 };
 
-/// What drawing the row sets, over a Tool that was typed `source` and has
-/// chosen `chosen`. The host has no timers, so the source runs at once.
 fn row_edits(chosen: &'static str, source: &'static str) -> Drawn {
-    drawn(
-        VirtualDom::new_with_props(
-            |(chosen, source): (&'static str, &'static str)| {
-                let compute = Compute::Chosen(|source, _| Ok(source.to_uppercase()));
-                let mut transform = use_transform(compute, chosen, None);
-                transform.input(source.to_owned());
-                ROW.draw(transform)
-            },
-            (chosen, source),
-        )
-        .rebuild_to_vec()
-        .edits,
-    )
+    choice::tests::row_edits(&ROW, chosen, source)
 }
 
 #[test]

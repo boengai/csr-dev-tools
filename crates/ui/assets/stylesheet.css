@@ -833,6 +833,10 @@
     min-width: 0;
   }
 
+  .min-w-40 {
+    min-width: calc(var(--spacing) * 40);
+  }
+
   .min-w-90 {
     min-width: calc(var(--spacing) * 90);
   }

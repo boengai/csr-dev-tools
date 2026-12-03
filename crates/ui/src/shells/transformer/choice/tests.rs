@@ -45,6 +45,28 @@ pub(in crate::shells::transformer) fn of<'a>(
         .collect()
 }
 
+/// What drawing `row` sets, over a Tool that was typed `source` and has chosen
+/// `chosen`. The host has no timers, so the source runs at once.
+pub(in crate::shells::transformer) fn row_edits(
+    row: &'static dyn Controls,
+    chosen: &'static str,
+    source: &'static str,
+) -> Drawn {
+    drawn(
+        VirtualDom::new_with_props(
+            |(row, chosen, source): (&'static dyn Controls, &'static str, &'static str)| {
+                let compute = Compute::Chosen(|source, _| Ok(source.to_uppercase()));
+                let mut transform = use_transform(compute, chosen, None);
+                transform.input(source.to_owned());
+                row.draw(transform)
+            },
+            (row, chosen, source),
+        )
+        .rebuild_to_vec()
+        .edits,
+    )
+}
+
 /// Runs `body` with a `Transform` in a mounted component, and says what the
 /// source was after it.
 pub(in crate::shells::transformer) fn after(body: fn(Transform)) -> String {
