@@ -1,0 +1,3578 @@
+[
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with +\n@@ -10,17 +10,17 @@\n use logic_color::convert::rgb_to_hex;\n use logic_color::format::format_rgb;\n use logic_color::parse::Rgb;\n \n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n-pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n+pub const MAX_FILE_BYTES: u64 = 64 * 1024 + /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:18:43: replace * with +",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 18
+      },
+      "start": {
+        "column": 43,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with /\n@@ -10,17 +10,17 @@\n use logic_color::convert::rgb_to_hex;\n use logic_color::format::format_rgb;\n use logic_color::parse::Rgb;\n \n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n-pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n+pub const MAX_FILE_BYTES: u64 = 64 * 1024 / /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:18:43: replace * with /",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 18
+      },
+      "start": {
+        "column": 43,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with +\n@@ -10,17 +10,17 @@\n use logic_color::convert::rgb_to_hex;\n use logic_color::format::format_rgb;\n use logic_color::parse::Rgb;\n \n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n-pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n+pub const MAX_FILE_BYTES: u64 = 64 + /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:18:36: replace * with +",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 18
+      },
+      "start": {
+        "column": 36,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with /\n@@ -10,17 +10,17 @@\n use logic_color::convert::rgb_to_hex;\n use logic_color::format::format_rgb;\n use logic_color::parse::Rgb;\n \n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n-pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n+pub const MAX_FILE_BYTES: u64 = 64 / /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:18:36: replace * with /",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 18
+      },
+      "start": {
+        "column": 36,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with +\n@@ -14,17 +14,17 @@\n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n-pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n+pub const MAX_PIXELS: u64 = 128 * 1024 + /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n     pub hex: String,\n     pub rgb: String,\n     pub hsl: String,\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:22:40: replace * with +",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 41,
+        "line": 22
+      },
+      "start": {
+        "column": 40,
+        "line": 22
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with /\n@@ -14,17 +14,17 @@\n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n-pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n+pub const MAX_PIXELS: u64 = 128 * 1024 / /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n     pub hex: String,\n     pub rgb: String,\n     pub hsl: String,\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:22:40: replace * with /",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 41,
+        "line": 22
+      },
+      "start": {
+        "column": 40,
+        "line": 22
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with +\n@@ -14,17 +14,17 @@\n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n-pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n+pub const MAX_PIXELS: u64 = 128 + /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n     pub hex: String,\n     pub rgb: String,\n     pub hsl: String,\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:22:33: replace * with +",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 34,
+        "line": 22
+      },
+      "start": {
+        "column": 33,
+        "line": 22
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with /\n@@ -14,17 +14,17 @@\n pub use palette::{PALETTE_LIMIT, Palette, Swatch};\n \n /// The largest image the Tool reads, in bytes of the file. `main` has no limit,\n /// and the module holds the bytes of the file while the browser decodes it.\n pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;\n \n /// The most pixels an image may have, 128 million: the browser holds four bytes\n /// of a canvas for each, and one image of 20 000 by 20 000 would take 1.6 GB.\n-pub const MAX_PIXELS: u64 = 128 * 1024 * 1024;\n+pub const MAX_PIXELS: u64 = 128 / /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// A colour written the three ways the Tool shows it.\n #[derive(Clone, Debug, PartialEq, Eq)]\n pub struct PickedColor {\n     pub hex: String,\n     pub rgb: String,\n     pub hsl: String,\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:22:33: replace * with /",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 34,
+        "line": 22
+      },
+      "start": {
+        "column": 33,
+        "line": 22
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_to_color -> PickedColor with Default::default()\n@@ -26,22 +26,17 @@\n pub struct PickedColor {\n     pub hex: String,\n     pub rgb: String,\n     pub hsl: String,\n }\n \n /// `pixelToColor`: `#3b82f6`, `rgb(59, 130, 246)` and `hsl(217 91% 60%)`.\n pub fn pixel_to_color(r: u8, g: u8, b: u8) -> PickedColor {\n-    let rgb = Rgb { r, g, b };\n-    PickedColor {\n-        hex: rgb_to_hex(rgb),\n-        rgb: format_rgb(rgb),\n-        hsl: hsl(rgb),\n-    }\n+    Default::default() /* ~ changed by cargo-mutants ~ */\n }\n \n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_to_color",
+      "return_type": "-> PickedColor",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 32
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:34:5: replace pixel_to_color -> PickedColor with Default::default()",
+    "package": "logic-color-picker",
+    "replacement": "Default::default()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 34
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace hsl -> String with String::new()\n@@ -40,50 +40,17 @@\n }\n \n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n-    let (r, g, b) = (\n-        f64::from(rgb.r) / 255.0,\n-        f64::from(rgb.g) / 255.0,\n-        f64::from(rgb.b) / 255.0,\n-    );\n-    let max = r.max(g).max(b);\n-    let min = r.min(g).min(b);\n-    // The channels are compared as bytes: their floats are equal exactly when\n-    // the bytes are.\n-    let top = rgb.r.max(rgb.g).max(rgb.b);\n-    let lightness = f64::midpoint(max, min);\n-    let (mut hue, mut saturation) = (0.0, 0.0);\n-    if top != rgb.r.min(rgb.g).min(rgb.b) {\n-        let spread = max - min;\n-        saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n-        } else {\n-            spread / (max + min)\n-        };\n-        // The first of red, green and blue that is the largest.\n-        hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n-        } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n-        } else {\n-            (r - g) / spread + 4.0\n-        } / 6.0;\n-    }\n-    format!(\n-        \"hsl({} {}% {}%)\",\n-        (hue * 360.0).round(),\n-        (saturation * 100.0).round(),\n-        (lightness * 100.0).round()\n-    )\n+    String::new() /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n     mime_type.starts_with(\"image/\")\n }\n \n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:48:5: replace hsl -> String with String::new()",
+    "package": "logic-color-picker",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 81
+      },
+      "start": {
+        "column": 5,
+        "line": 48
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace hsl -> String with \"xyzzy\".into()\n@@ -40,50 +40,17 @@\n }\n \n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n-    let (r, g, b) = (\n-        f64::from(rgb.r) / 255.0,\n-        f64::from(rgb.g) / 255.0,\n-        f64::from(rgb.b) / 255.0,\n-    );\n-    let max = r.max(g).max(b);\n-    let min = r.min(g).min(b);\n-    // The channels are compared as bytes: their floats are equal exactly when\n-    // the bytes are.\n-    let top = rgb.r.max(rgb.g).max(rgb.b);\n-    let lightness = f64::midpoint(max, min);\n-    let (mut hue, mut saturation) = (0.0, 0.0);\n-    if top != rgb.r.min(rgb.g).min(rgb.b) {\n-        let spread = max - min;\n-        saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n-        } else {\n-            spread / (max + min)\n-        };\n-        // The first of red, green and blue that is the largest.\n-        hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n-        } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n-        } else {\n-            (r - g) / spread + 4.0\n-        } / 6.0;\n-    }\n-    format!(\n-        \"hsl({} {}% {}%)\",\n-        (hue * 360.0).round(),\n-        (saturation * 100.0).round(),\n-        (lightness * 100.0).round()\n-    )\n+    \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n     mime_type.starts_with(\"image/\")\n }\n \n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:48:5: replace hsl -> String with \"xyzzy\".into()",
+    "package": "logic-color-picker",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 81
+      },
+      "start": {
+        "column": 5,
+        "line": 48
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -41,17 +41,17 @@\n \n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n-        f64::from(rgb.r) / 255.0,\n+        f64::from(rgb.r) % /* ~ changed by cargo-mutants ~ */ 255.0,\n         f64::from(rgb.g) / 255.0,\n         f64::from(rgb.b) / 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:49:26: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 49
+      },
+      "start": {
+        "column": 26,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -41,17 +41,17 @@\n \n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n-        f64::from(rgb.r) / 255.0,\n+        f64::from(rgb.r) * /* ~ changed by cargo-mutants ~ */ 255.0,\n         f64::from(rgb.g) / 255.0,\n         f64::from(rgb.b) / 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:49:26: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 49
+      },
+      "start": {
+        "column": 26,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -42,17 +42,17 @@\n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n         f64::from(rgb.r) / 255.0,\n-        f64::from(rgb.g) / 255.0,\n+        f64::from(rgb.g) % /* ~ changed by cargo-mutants ~ */ 255.0,\n         f64::from(rgb.b) / 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:50:26: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 50
+      },
+      "start": {
+        "column": 26,
+        "line": 50
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -42,17 +42,17 @@\n /// `rgbToHsl`: each of the three is rounded, half up, from the exact value.\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n         f64::from(rgb.r) / 255.0,\n-        f64::from(rgb.g) / 255.0,\n+        f64::from(rgb.g) * /* ~ changed by cargo-mutants ~ */ 255.0,\n         f64::from(rgb.b) / 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:50:26: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 50
+      },
+      "start": {
+        "column": 26,
+        "line": 50
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -43,17 +43,17 @@\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n         f64::from(rgb.r) / 255.0,\n         f64::from(rgb.g) / 255.0,\n-        f64::from(rgb.b) / 255.0,\n+        f64::from(rgb.b) % /* ~ changed by cargo-mutants ~ */ 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:51:26: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 51
+      },
+      "start": {
+        "column": 26,
+        "line": 51
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -43,17 +43,17 @@\n /// It is not `logic-color`'s `rgb_to_hsl`, which takes the hue by other steps\n /// that come to the same number but for the last bit, and that bit is what\n /// the rounding of a hue that ends in one half goes by: 198, 171, 158 is\n /// `hsl(19 …)` here, as on `main`, and `hsl(20 …)` there.\n fn hsl(rgb: Rgb) -> String {\n     let (r, g, b) = (\n         f64::from(rgb.r) / 255.0,\n         f64::from(rgb.g) / 255.0,\n-        f64::from(rgb.b) / 255.0,\n+        f64::from(rgb.b) * /* ~ changed by cargo-mutants ~ */ 255.0,\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:51:26: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 51
+      },
+      "start": {
+        "column": 26,
+        "line": 51
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace != with == in hsl\n@@ -52,17 +52,17 @@\n     );\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n-    if top != rgb.r.min(rgb.g).min(rgb.b) {\n+    if top == /* ~ changed by cargo-mutants ~ */ rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:60:12: replace != with == in hsl",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 14,
+        "line": 60
+      },
+      "start": {
+        "column": 12,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -53,17 +53,17 @@\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n-        let spread = max - min;\n+        let spread = max + /* ~ changed by cargo-mutants ~ */ min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:61:26: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 61
+      },
+      "start": {
+        "column": 26,
+        "line": 61
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -53,17 +53,17 @@\n     let max = r.max(g).max(b);\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n-        let spread = max - min;\n+        let spread = max / /* ~ changed by cargo-mutants ~ */ min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:61:26: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 61
+      },
+      "start": {
+        "column": 26,
+        "line": 61
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with == in hsl\n@@ -54,17 +54,17 @@\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n-        saturation = if lightness > 0.5 {\n+        saturation = if lightness == /* ~ changed by cargo-mutants ~ */ 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:62:35: replace > with == in hsl",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 62
+      },
+      "start": {
+        "column": 35,
+        "line": 62
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with < in hsl\n@@ -54,17 +54,17 @@\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n-        saturation = if lightness > 0.5 {\n+        saturation = if lightness < /* ~ changed by cargo-mutants ~ */ 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:62:35: replace > with < in hsl",
+    "package": "logic-color-picker",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 62
+      },
+      "start": {
+        "column": 35,
+        "line": 62
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with >= in hsl\n@@ -54,17 +54,17 @@\n     let min = r.min(g).min(b);\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n-        saturation = if lightness > 0.5 {\n+        saturation = if lightness >= /* ~ changed by cargo-mutants ~ */ 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:62:35: replace > with >= in hsl",
+    "package": "logic-color-picker",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 62
+      },
+      "start": {
+        "column": 35,
+        "line": 62
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread % /* ~ changed by cargo-mutants ~ */ (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:20: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 63
+      },
+      "start": {
+        "column": 20,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread * /* ~ changed by cargo-mutants ~ */ (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:20: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 63
+      },
+      "start": {
+        "column": 20,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread / (2.0 - max + /* ~ changed by cargo-mutants ~ */ min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:33: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 34,
+        "line": 63
+      },
+      "start": {
+        "column": 33,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread / (2.0 - max / /* ~ changed by cargo-mutants ~ */ min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:33: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 34,
+        "line": 63
+      },
+      "start": {
+        "column": 33,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread / (2.0 + /* ~ changed by cargo-mutants ~ */ max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:27: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 63
+      },
+      "start": {
+        "column": 27,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -55,17 +55,17 @@\n     // The channels are compared as bytes: their floats are equal exactly when\n     // the bytes are.\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n-            spread / (2.0 - max - min)\n+            spread / (2.0 / /* ~ changed by cargo-mutants ~ */ max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:63:27: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 63
+      },
+      "start": {
+        "column": 27,
+        "line": 63
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -57,17 +57,17 @@\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n-            spread / (max + min)\n+            spread % /* ~ changed by cargo-mutants ~ */ (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:65:20: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 65
+      },
+      "start": {
+        "column": 20,
+        "line": 65
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -57,17 +57,17 @@\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n-            spread / (max + min)\n+            spread * /* ~ changed by cargo-mutants ~ */ (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:65:20: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 65
+      },
+      "start": {
+        "column": 20,
+        "line": 65
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with - in hsl\n@@ -57,17 +57,17 @@\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n-            spread / (max + min)\n+            spread / (max - /* ~ changed by cargo-mutants ~ */ min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:65:27: replace + with - in hsl",
+    "package": "logic-color-picker",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 65
+      },
+      "start": {
+        "column": 27,
+        "line": 65
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with * in hsl\n@@ -57,17 +57,17 @@\n     let top = rgb.r.max(rgb.g).max(rgb.b);\n     let lightness = f64::midpoint(max, min);\n     let (mut hue, mut saturation) = (0.0, 0.0);\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n-            spread / (max + min)\n+            spread / (max * /* ~ changed by cargo-mutants ~ */ min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:65:27: replace + with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 65
+      },
+      "start": {
+        "column": 27,
+        "line": 65
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -66,17 +66,17 @@\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n-        } / 6.0;\n+        } % /* ~ changed by cargo-mutants ~ */ 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:74:11: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 74
+      },
+      "start": {
+        "column": 11,
+        "line": 74
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -66,17 +66,17 @@\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n-        } / 6.0;\n+        } * /* ~ changed by cargo-mutants ~ */ 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:74:11: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 74
+      },
+      "start": {
+        "column": 11,
+        "line": 74
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace == with != in hsl\n@@ -60,17 +60,17 @@\n     if top != rgb.r.min(rgb.g).min(rgb.b) {\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n-        hue = if top == rgb.r {\n+        hue = if top != /* ~ changed by cargo-mutants ~ */ rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:68:22: replace == with != in hsl",
+    "package": "logic-color-picker",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 24,
+        "line": 68
+      },
+      "start": {
+        "column": 22,
+        "line": 68
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with - in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) / spread - /* ~ changed by cargo-mutants ~ */ if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:30: replace + with - in hsl",
+    "package": "logic-color-picker",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 69
+      },
+      "start": {
+        "column": 30,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with * in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) / spread * /* ~ changed by cargo-mutants ~ */ if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:30: replace + with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 69
+      },
+      "start": {
+        "column": 30,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) % /* ~ changed by cargo-mutants ~ */ spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:21: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 69
+      },
+      "start": {
+        "column": 21,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) * /* ~ changed by cargo-mutants ~ */ spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:21: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 69
+      },
+      "start": {
+        "column": 21,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g + /* ~ changed by cargo-mutants ~ */ b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:16: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 69
+      },
+      "start": {
+        "column": 16,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g / /* ~ changed by cargo-mutants ~ */ b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:16: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 69
+      },
+      "start": {
+        "column": 16,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace < with == in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) / spread + if g == /* ~ changed by cargo-mutants ~ */ b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:37: replace < with == in hsl",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 69
+      },
+      "start": {
+        "column": 37,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace < with > in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) / spread + if g > /* ~ changed by cargo-mutants ~ */ b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:37: replace < with > in hsl",
+    "package": "logic-color-picker",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 69
+      },
+      "start": {
+        "column": 37,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace < with <= in hsl\n@@ -61,17 +61,17 @@\n         let spread = max - min;\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n-            (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n+            (g - b) / spread + if g <= /* ~ changed by cargo-mutants ~ */ b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:69:37: replace < with <= in hsl",
+    "package": "logic-color-picker",
+    "replacement": "<=",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 69
+      },
+      "start": {
+        "column": 37,
+        "line": 69
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace == with != in hsl\n@@ -62,17 +62,17 @@\n         saturation = if lightness > 0.5 {\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n-        } else if top == rgb.g {\n+        } else if top != /* ~ changed by cargo-mutants ~ */ rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:70:23: replace == with != in hsl",
+    "package": "logic-color-picker",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 25,
+        "line": 70
+      },
+      "start": {
+        "column": 23,
+        "line": 70
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with - in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b - r) / spread - /* ~ changed by cargo-mutants ~ */ 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:30: replace + with - in hsl",
+    "package": "logic-color-picker",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 71
+      },
+      "start": {
+        "column": 30,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with * in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b - r) / spread * /* ~ changed by cargo-mutants ~ */ 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:30: replace + with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 71
+      },
+      "start": {
+        "column": 30,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b - r) % /* ~ changed by cargo-mutants ~ */ spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:21: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 71
+      },
+      "start": {
+        "column": 21,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b - r) * /* ~ changed by cargo-mutants ~ */ spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:21: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 71
+      },
+      "start": {
+        "column": 21,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b + /* ~ changed by cargo-mutants ~ */ r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:16: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 71
+      },
+      "start": {
+        "column": 16,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -63,17 +63,17 @@\n             spread / (2.0 - max - min)\n         } else {\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n-            (b - r) / spread + 2.0\n+            (b / /* ~ changed by cargo-mutants ~ */ r) / spread + 2.0\n         } else {\n             (r - g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:71:16: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 71
+      },
+      "start": {
+        "column": 16,
+        "line": 71
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with - in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r - g) / spread - /* ~ changed by cargo-mutants ~ */ 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:30: replace + with - in hsl",
+    "package": "logic-color-picker",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 73
+      },
+      "start": {
+        "column": 30,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace + with * in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r - g) / spread * /* ~ changed by cargo-mutants ~ */ 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:30: replace + with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 73
+      },
+      "start": {
+        "column": 30,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r - g) % /* ~ changed by cargo-mutants ~ */ spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:21: replace / with % in hsl",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 73
+      },
+      "start": {
+        "column": 21,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r - g) * /* ~ changed by cargo-mutants ~ */ spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:21: replace / with * in hsl",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 73
+      },
+      "start": {
+        "column": 21,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r + /* ~ changed by cargo-mutants ~ */ g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:16: replace - with + in hsl",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 73
+      },
+      "start": {
+        "column": 16,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in hsl\n@@ -65,17 +65,17 @@\n             spread / (max + min)\n         };\n         // The first of red, green and blue that is the largest.\n         hue = if top == rgb.r {\n             (g - b) / spread + if g < b { 6.0 } else { 0.0 }\n         } else if top == rgb.g {\n             (b - r) / spread + 2.0\n         } else {\n-            (r - g) / spread + 4.0\n+            (r / /* ~ changed by cargo-mutants ~ */ g) / spread + 4.0\n         } / 6.0;\n     }\n     format!(\n         \"hsl({} {}% {}%)\",\n         (hue * 360.0).round(),\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "hsl",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 82
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:73:16: replace - with / in hsl",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 73
+      },
+      "start": {
+        "column": 16,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace is_image -> bool with true\n@@ -79,17 +79,17 @@\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n }\n \n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n-    mime_type.starts_with(\"image/\")\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n     size <= MAX_FILE_BYTES\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "is_image",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 88
+        },
+        "start": {
+          "column": 1,
+          "line": 84
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:87:5: replace is_image -> bool with true",
+    "package": "logic-color-picker",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 87
+      },
+      "start": {
+        "column": 5,
+        "line": 87
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace is_image -> bool with false\n@@ -79,17 +79,17 @@\n         (saturation * 100.0).round(),\n         (lightness * 100.0).round()\n     )\n }\n \n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n-    mime_type.starts_with(\"image/\")\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n     size <= MAX_FILE_BYTES\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "is_image",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 88
+        },
+        "start": {
+          "column": 1,
+          "line": 84
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:87:5: replace is_image -> bool with false",
+    "package": "logic-color-picker",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 87
+      },
+      "start": {
+        "column": 5,
+        "line": 87
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace can_read -> bool with true\n@@ -84,17 +84,17 @@\n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n     mime_type.starts_with(\"image/\")\n }\n \n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n-    size <= MAX_FILE_BYTES\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n /// a read that gave less than three bytes is black, and the alpha is not used.\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_read",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 93
+        },
+        "start": {
+          "column": 1,
+          "line": 90
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:92:5: replace can_read -> bool with true",
+    "package": "logic-color-picker",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 92
+      },
+      "start": {
+        "column": 5,
+        "line": 92
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace can_read -> bool with false\n@@ -84,17 +84,17 @@\n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n     mime_type.starts_with(\"image/\")\n }\n \n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n-    size <= MAX_FILE_BYTES\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n /// a read that gave less than three bytes is black, and the alpha is not used.\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_read",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 93
+        },
+        "start": {
+          "column": 1,
+          "line": 90
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:92:5: replace can_read -> bool with false",
+    "package": "logic-color-picker",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 27,
+        "line": 92
+      },
+      "start": {
+        "column": 5,
+        "line": 92
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace <= with > in can_read\n@@ -84,17 +84,17 @@\n /// Whether a file is an image, by its type: `file.type.startsWith('image/')`,\n /// which `main` asks before it reads a file, and which is case sensitive.\n pub fn is_image(mime_type: &str) -> bool {\n     mime_type.starts_with(\"image/\")\n }\n \n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n-    size <= MAX_FILE_BYTES\n+    size > /* ~ changed by cargo-mutants ~ */ MAX_FILE_BYTES\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n /// a read that gave less than three bytes is black, and the alpha is not used.\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_read",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 93
+        },
+        "start": {
+          "column": 1,
+          "line": 90
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:92:10: replace <= with > in can_read",
+    "package": "logic-color-picker",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 92
+      },
+      "start": {
+        "column": 10,
+        "line": 92
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace color_of -> PickedColor with Default::default()\n@@ -90,18 +90,17 @@\n /// Whether a file of `size` bytes is one to read: not larger than [`MAX_FILE_BYTES`].\n pub fn can_read(size: u64) -> bool {\n     size <= MAX_FILE_BYTES\n }\n \n /// What the pixels of a read are: `getImageData`'s `[r = 0, g = 0, b = 0]`, so\n /// a read that gave less than three bytes is black, and the alpha is not used.\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n-    let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n-    pixel_to_color(channel(0), channel(1), channel(2))\n+    Default::default() /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "color_of",
+      "return_type": "-> PickedColor",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 100
+        },
+        "start": {
+          "column": 1,
+          "line": 95
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:98:5: replace color_of -> PickedColor with Default::default()",
+    "package": "logic-color-picker",
+    "replacement": "Default::default()",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 99
+      },
+      "start": {
+        "column": 5,
+        "line": 98
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace has_pixels -> bool with true\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:105:5: replace has_pixels -> bool with true",
+    "package": "logic-color-picker",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 105
+      },
+      "start": {
+        "column": 5,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace has_pixels -> bool with false\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:105:5: replace has_pixels -> bool with false",
+    "package": "logic-color-picker",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 105
+      },
+      "start": {
+        "column": 5,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace && with || in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width > 0 || /* ~ changed by cargo-mutants ~ */ height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:15: replace && with || in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 105
+      },
+      "start": {
+        "column": 15,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with == in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width == /* ~ changed by cargo-mutants ~ */ 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:11: replace > with == in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 105
+      },
+      "start": {
+        "column": 11,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with < in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width < /* ~ changed by cargo-mutants ~ */ 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:11: replace > with < in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 105
+      },
+      "start": {
+        "column": 11,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with >= in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width >= /* ~ changed by cargo-mutants ~ */ 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:11: replace > with >= in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 105
+      },
+      "start": {
+        "column": 11,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with == in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width > 0 && height == /* ~ changed by cargo-mutants ~ */ 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:25: replace > with == in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 105
+      },
+      "start": {
+        "column": 25,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with < in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width > 0 && height < /* ~ changed by cargo-mutants ~ */ 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:25: replace > with < in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 105
+      },
+      "start": {
+        "column": 25,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with >= in has_pixels\n@@ -97,17 +97,17 @@\n pub fn color_of(rgba: &[u8]) -> PickedColor {\n     let channel = |index: usize| rgba.get(index).copied().unwrap_or(0);\n     pixel_to_color(channel(0), channel(1), channel(2))\n }\n \n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n-    width > 0 && height > 0\n+    width > 0 && height >= /* ~ changed by cargo-mutants ~ */ 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "has_pixels",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 106
+        },
+        "start": {
+          "column": 1,
+          "line": 102
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:105:25: replace > with >= in has_pixels",
+    "package": "logic-color-picker",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 105
+      },
+      "start": {
+        "column": 25,
+        "line": 105
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace can_draw -> bool with true\n@@ -102,17 +102,17 @@\n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n-    u64::from(width) * u64::from(height) <= MAX_PIXELS\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_draw",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 111
+        },
+        "start": {
+          "column": 1,
+          "line": 108
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:110:5: replace can_draw -> bool with true",
+    "package": "logic-color-picker",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 110
+      },
+      "start": {
+        "column": 5,
+        "line": 110
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace can_draw -> bool with false\n@@ -102,17 +102,17 @@\n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n-    u64::from(width) * u64::from(height) <= MAX_PIXELS\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_draw",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 111
+        },
+        "start": {
+          "column": 1,
+          "line": 108
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:110:5: replace can_draw -> bool with false",
+    "package": "logic-color-picker",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 110
+      },
+      "start": {
+        "column": 5,
+        "line": 110
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace <= with > in can_draw\n@@ -102,17 +102,17 @@\n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n-    u64::from(width) * u64::from(height) <= MAX_PIXELS\n+    u64::from(width) * u64::from(height) > /* ~ changed by cargo-mutants ~ */ MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_draw",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 111
+        },
+        "start": {
+          "column": 1,
+          "line": 108
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:110:42: replace <= with > in can_draw",
+    "package": "logic-color-picker",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 110
+      },
+      "start": {
+        "column": 42,
+        "line": 110
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with + in can_draw\n@@ -102,17 +102,17 @@\n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n-    u64::from(width) * u64::from(height) <= MAX_PIXELS\n+    u64::from(width) + /* ~ changed by cargo-mutants ~ */ u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_draw",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 111
+        },
+        "start": {
+          "column": 1,
+          "line": 108
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:110:22: replace * with + in can_draw",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 110
+      },
+      "start": {
+        "column": 22,
+        "line": 110
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with / in can_draw\n@@ -102,17 +102,17 @@\n /// Whether an image of this size has any pixels. An SVG with no size of its\n /// own may have none, and then there is nothing to read.\n pub fn has_pixels(width: u32, height: u32) -> bool {\n     width > 0 && height > 0\n }\n \n /// Whether an image of this size is one to draw: not more than [`MAX_PIXELS`].\n pub fn can_draw(width: u32, height: u32) -> bool {\n-    u64::from(width) * u64::from(height) <= MAX_PIXELS\n+    u64::from(width) / /* ~ changed by cargo-mutants ~ */ u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "can_draw",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 111
+        },
+        "start": {
+          "column": 1,
+          "line": 108
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:110:22: replace * with / in can_draw",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 110
+      },
+      "start": {
+        "column": 22,
+        "line": 110
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_under -> Option<(u32, u32)> with None\n@@ -110,26 +110,17 @@\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n-    let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n-        return None;\n-    }\n-    let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n-    Some((\n-        pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n-    ))\n+    None /* ~ changed by cargo-mutants ~ */\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:118:5: replace pixel_under -> Option<(u32, u32)> with None",
+    "package": "logic-color-picker",
+    "replacement": "None",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 127
+      },
+      "start": {
+        "column": 5,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_under -> Option<(u32, u32)> with Some((0, 0))\n@@ -110,26 +110,17 @@\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n-    let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n-        return None;\n-    }\n-    let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n-    Some((\n-        pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n-    ))\n+    Some((0, 0)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:118:5: replace pixel_under -> Option<(u32, u32)> with Some((0, 0))",
+    "package": "logic-color-picker",
+    "replacement": "Some((0, 0))",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 127
+      },
+      "start": {
+        "column": 5,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_under -> Option<(u32, u32)> with Some((0, 1))\n@@ -110,26 +110,17 @@\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n-    let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n-        return None;\n-    }\n-    let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n-    Some((\n-        pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n-    ))\n+    Some((0, 1)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:118:5: replace pixel_under -> Option<(u32, u32)> with Some((0, 1))",
+    "package": "logic-color-picker",
+    "replacement": "Some((0, 1))",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 127
+      },
+      "start": {
+        "column": 5,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_under -> Option<(u32, u32)> with Some((1, 0))\n@@ -110,26 +110,17 @@\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n-    let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n-        return None;\n-    }\n-    let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n-    Some((\n-        pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n-    ))\n+    Some((1, 0)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:118:5: replace pixel_under -> Option<(u32, u32)> with Some((1, 0))",
+    "package": "logic-color-picker",
+    "replacement": "Some((1, 0))",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 127
+      },
+      "start": {
+        "column": 5,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel_under -> Option<(u32, u32)> with Some((1, 1))\n@@ -110,26 +110,17 @@\n     u64::from(width) * u64::from(height) <= MAX_PIXELS\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n-    let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n-        return None;\n-    }\n-    let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n-    Some((\n-        pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n-    ))\n+    Some((1, 1)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:118:5: replace pixel_under -> Option<(u32, u32)> with Some((1, 1))",
+    "package": "logic-color-picker",
+    "replacement": "Some((1, 1))",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 127
+      },
+      "start": {
+        "column": 5,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace || with && in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 && /* ~ changed by cargo-mutants ~ */ !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:34: replace || with && in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 36,
+        "line": 119
+      },
+      "start": {
+        "column": 34,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace || with && in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 && /* ~ changed by cargo-mutants ~ */ height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:19: replace || with && in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 119
+      },
+      "start": {
+        "column": 19,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace == with != in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width != /* ~ changed by cargo-mutants ~ */ 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:14: replace == with != in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 16,
+        "line": 119
+      },
+      "start": {
+        "column": 14,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace == with != in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height != /* ~ changed by cargo-mutants ~ */ 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:29: replace == with != in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 119
+      },
+      "start": {
+        "column": 29,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ delete ! in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 ||  /* ~ changed by cargo-mutants ~ */(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "UnaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:37: delete ! in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 119
+      },
+      "start": {
+        "column": 37,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace && with || in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 > 0.0 || /* ~ changed by cargo-mutants ~ */ shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:53: replace && with || in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 119
+      },
+      "start": {
+        "column": 53,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with == in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 == /* ~ changed by cargo-mutants ~ */ 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:47: replace > with == in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 48,
+        "line": 119
+      },
+      "start": {
+        "column": 47,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with < in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 < /* ~ changed by cargo-mutants ~ */ 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:47: replace > with < in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 48,
+        "line": 119
+      },
+      "start": {
+        "column": 47,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with >= in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 >= /* ~ changed by cargo-mutants ~ */ 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:47: replace > with >= in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 48,
+        "line": 119
+      },
+      "start": {
+        "column": 47,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with == in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 == /* ~ changed by cargo-mutants ~ */ 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:64: replace > with == in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 65,
+        "line": 119
+      },
+      "start": {
+        "column": 64,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with < in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 < /* ~ changed by cargo-mutants ~ */ 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:64: replace > with < in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 65,
+        "line": 119
+      },
+      "start": {
+        "column": 64,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace > with >= in pixel_under\n@@ -111,17 +111,17 @@\n }\n \n /// `readCanvasColorAt`'s pixel: where a point on the image as it is shown, from\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n-    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n+    if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 >= /* ~ changed by cargo-mutants ~ */ 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:119:64: replace > with >= in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 65,
+        "line": 119
+      },
+      "start": {
+        "column": 64,
+        "line": 119
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in pixel_under\n@@ -114,17 +114,17 @@\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n-    let scale_x = f64::from(width) / shown.0;\n+    let scale_x = f64::from(width) % /* ~ changed by cargo-mutants ~ */ shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:122:36: replace / with % in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 122
+      },
+      "start": {
+        "column": 36,
+        "line": 122
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in pixel_under\n@@ -114,17 +114,17 @@\n /// the top left of the shown image, is in the image's own pixels. The image is\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n-    let scale_x = f64::from(width) / shown.0;\n+    let scale_x = f64::from(width) * /* ~ changed by cargo-mutants ~ */ shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:122:36: replace / with * in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 122
+      },
+      "start": {
+        "column": 36,
+        "line": 122
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with % in pixel_under\n@@ -115,17 +115,17 @@\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n+    let scale_y = f64::from(height) % /* ~ changed by cargo-mutants ~ */ shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:123:37: replace / with % in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "%",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 123
+      },
+      "start": {
+        "column": 37,
+        "line": 123
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace / with * in pixel_under\n@@ -115,17 +115,17 @@\n /// shown scaled to `shown` (width, height), so the point is scaled back and\n /// floored, and kept inside the image. A shown size of no area is `None`.\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n-    let scale_y = f64::from(height) / shown.1;\n+    let scale_y = f64::from(height) * /* ~ changed by cargo-mutants ~ */ shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:123:37: replace / with * in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 123
+      },
+      "start": {
+        "column": 37,
+        "line": 123
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with + in pixel_under\n@@ -117,17 +117,17 @@\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n-        pixel(point.0 * scale_x, width),\n+        pixel(point.0 + /* ~ changed by cargo-mutants ~ */ scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:125:23: replace * with + in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 24,
+        "line": 125
+      },
+      "start": {
+        "column": 23,
+        "line": 125
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with / in pixel_under\n@@ -117,17 +117,17 @@\n pub fn pixel_under(point: (f64, f64), shown: (f64, f64), image: (u32, u32)) -> Option<(u32, u32)> {\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n-        pixel(point.0 * scale_x, width),\n+        pixel(point.0 / /* ~ changed by cargo-mutants ~ */ scale_x, width),\n         pixel(point.1 * scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:125:23: replace * with / in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 24,
+        "line": 125
+      },
+      "start": {
+        "column": 23,
+        "line": 125
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with + in pixel_under\n@@ -118,17 +118,17 @@\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n+        pixel(point.1 + /* ~ changed by cargo-mutants ~ */ scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:126:23: replace * with + in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 24,
+        "line": 126
+      },
+      "start": {
+        "column": 23,
+        "line": 126
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace * with / in pixel_under\n@@ -118,17 +118,17 @@\n     let (width, height) = image;\n     if width == 0 || height == 0 || !(shown.0 > 0.0 && shown.1 > 0.0) {\n         return None;\n     }\n     let scale_x = f64::from(width) / shown.0;\n     let scale_y = f64::from(height) / shown.1;\n     Some((\n         pixel(point.0 * scale_x, width),\n-        pixel(point.1 * scale_y, height),\n+        pixel(point.1 / /* ~ changed by cargo-mutants ~ */ scale_y, height),\n     ))\n }\n \n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel_under",
+      "return_type": "-> Option<(u32, u32)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 128
+        },
+        "start": {
+          "column": 1,
+          "line": 113
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:126:23: replace * with / in pixel_under",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 24,
+        "line": 126
+      },
+      "start": {
+        "column": 23,
+        "line": 126
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel -> u32 with 0\n@@ -130,13 +130,13 @@\n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n )]\n fn pixel(position: f64, size: u32) -> u32 {\n-    (position.floor() as u32).min(size - 1)\n+    0 /* ~ changed by cargo-mutants ~ */\n }\n \n #[cfg(test)]\n mod tests;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel",
+      "return_type": "-> u32",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 139
+        },
+        "start": {
+          "column": 1,
+          "line": 130
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:138:5: replace pixel -> u32 with 0",
+    "package": "logic-color-picker",
+    "replacement": "0",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 138
+      },
+      "start": {
+        "column": 5,
+        "line": 138
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace pixel -> u32 with 1\n@@ -130,13 +130,13 @@\n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n )]\n fn pixel(position: f64, size: u32) -> u32 {\n-    (position.floor() as u32).min(size - 1)\n+    1 /* ~ changed by cargo-mutants ~ */\n }\n \n #[cfg(test)]\n mod tests;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel",
+      "return_type": "-> u32",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 139
+        },
+        "start": {
+          "column": 1,
+          "line": 130
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/lib.rs:138:5: replace pixel -> u32 with 1",
+    "package": "logic-color-picker",
+    "replacement": "1",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 138
+      },
+      "start": {
+        "column": 5,
+        "line": 138
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with + in pixel\n@@ -130,13 +130,13 @@\n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n )]\n fn pixel(position: f64, size: u32) -> u32 {\n-    (position.floor() as u32).min(size - 1)\n+    (position.floor() as u32).min(size + /* ~ changed by cargo-mutants ~ */ 1)\n }\n \n #[cfg(test)]\n mod tests;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel",
+      "return_type": "-> u32",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 139
+        },
+        "start": {
+          "column": 1,
+          "line": 130
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:138:40: replace - with + in pixel",
+    "package": "logic-color-picker",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 41,
+        "line": 138
+      },
+      "start": {
+        "column": 40,
+        "line": 138
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/lib.rs\n+++ replace - with / in pixel\n@@ -130,13 +130,13 @@\n /// The pixel of a row or column of `size` that a position falls in, which is\n /// the first or the last when it is outside.\n #[expect(\n     clippy::cast_possible_truncation,\n     clippy::cast_sign_loss,\n     reason = \"the cast saturates, so a position below 0 is 0 and one beyond u32 is the largest, and both are then kept inside the image\"\n )]\n fn pixel(position: f64, size: u32) -> u32 {\n-    (position.floor() as u32).min(size - 1)\n+    (position.floor() as u32).min(size / /* ~ changed by cargo-mutants ~ */ 1)\n }\n \n #[cfg(test)]\n mod tests;\n",
+    "file": "crates/logic/color-picker/src/lib.rs",
+    "function": {
+      "function_name": "pixel",
+      "return_type": "-> u32",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 139
+        },
+        "start": {
+          "column": 1,
+          "line": 130
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/color-picker/src/lib.rs:138:40: replace - with / in pixel",
+    "package": "logic-color-picker",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 41,
+        "line": 138
+      },
+      "start": {
+        "column": 40,
+        "line": 138
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::swatches -> &[Swatch] with Vec::leak(Vec::new())\n@@ -19,17 +19,17 @@\n pub struct Palette {\n     swatches: Vec<Swatch>,\n     next_id: u32,\n }\n \n impl Palette {\n     /// The swatches, newest first.\n     pub fn swatches(&self) -> &[Swatch] {\n-        &self.swatches\n+        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn len(&self) -> usize {\n         self.swatches.len()\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.swatches.is_empty()\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::swatches",
+      "return_type": "-> &[Swatch]",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 28
+        },
+        "start": {
+          "column": 5,
+          "line": 25
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:27:9: replace Palette::swatches -> &[Swatch] with Vec::leak(Vec::new())",
+    "package": "logic-color-picker",
+    "replacement": "Vec::leak(Vec::new())",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 27
+      },
+      "start": {
+        "column": 9,
+        "line": 27
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::swatches -> &[Swatch] with Vec::leak(vec![Default::default()])\n@@ -19,17 +19,17 @@\n pub struct Palette {\n     swatches: Vec<Swatch>,\n     next_id: u32,\n }\n \n impl Palette {\n     /// The swatches, newest first.\n     pub fn swatches(&self) -> &[Swatch] {\n-        &self.swatches\n+        Vec::leak(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn len(&self) -> usize {\n         self.swatches.len()\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.swatches.is_empty()\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::swatches",
+      "return_type": "-> &[Swatch]",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 28
+        },
+        "start": {
+          "column": 5,
+          "line": 25
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:27:9: replace Palette::swatches -> &[Swatch] with Vec::leak(vec![Default::default()])",
+    "package": "logic-color-picker",
+    "replacement": "Vec::leak(vec![Default::default()])",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 27
+      },
+      "start": {
+        "column": 9,
+        "line": 27
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::len -> usize with 0\n@@ -23,17 +23,17 @@\n \n impl Palette {\n     /// The swatches, newest first.\n     pub fn swatches(&self) -> &[Swatch] {\n         &self.swatches\n     }\n \n     pub fn len(&self) -> usize {\n-        self.swatches.len()\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.swatches.is_empty()\n     }\n \n     /// A pick: the colour goes first, and the eleventh is dropped.\n     pub fn pick(&mut self, color: PickedColor) {\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::len",
+      "return_type": "-> usize",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 32
+        },
+        "start": {
+          "column": 5,
+          "line": 30
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:31:9: replace Palette::len -> usize with 0",
+    "package": "logic-color-picker",
+    "replacement": "0",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 31
+      },
+      "start": {
+        "column": 9,
+        "line": 31
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::len -> usize with 1\n@@ -23,17 +23,17 @@\n \n impl Palette {\n     /// The swatches, newest first.\n     pub fn swatches(&self) -> &[Swatch] {\n         &self.swatches\n     }\n \n     pub fn len(&self) -> usize {\n-        self.swatches.len()\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.swatches.is_empty()\n     }\n \n     /// A pick: the colour goes first, and the eleventh is dropped.\n     pub fn pick(&mut self, color: PickedColor) {\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::len",
+      "return_type": "-> usize",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 32
+        },
+        "start": {
+          "column": 5,
+          "line": 30
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:31:9: replace Palette::len -> usize with 1",
+    "package": "logic-color-picker",
+    "replacement": "1",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 31
+      },
+      "start": {
+        "column": 9,
+        "line": 31
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::is_empty -> bool with true\n@@ -27,17 +27,17 @@\n         &self.swatches\n     }\n \n     pub fn len(&self) -> usize {\n         self.swatches.len()\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.swatches.is_empty()\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A pick: the colour goes first, and the eleventh is dropped.\n     pub fn pick(&mut self, color: PickedColor) {\n         self.swatches.insert(\n             0,\n             Swatch {\n                 id: self.next_id,\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::is_empty",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 36
+        },
+        "start": {
+          "column": 5,
+          "line": 34
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:35:9: replace Palette::is_empty -> bool with true",
+    "package": "logic-color-picker",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 35
+      },
+      "start": {
+        "column": 9,
+        "line": 35
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::is_empty -> bool with false\n@@ -27,17 +27,17 @@\n         &self.swatches\n     }\n \n     pub fn len(&self) -> usize {\n         self.swatches.len()\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.swatches.is_empty()\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A pick: the colour goes first, and the eleventh is dropped.\n     pub fn pick(&mut self, color: PickedColor) {\n         self.swatches.insert(\n             0,\n             Swatch {\n                 id: self.next_id,\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::is_empty",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 36
+        },
+        "start": {
+          "column": 5,
+          "line": 34
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:35:9: replace Palette::is_empty -> bool with false",
+    "package": "logic-color-picker",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 35
+      },
+      "start": {
+        "column": 9,
+        "line": 35
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::pick with ()\n@@ -32,25 +32,17 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.swatches.is_empty()\n     }\n \n     /// A pick: the colour goes first, and the eleventh is dropped.\n     pub fn pick(&mut self, color: PickedColor) {\n-        self.swatches.insert(\n-            0,\n-            Swatch {\n-                id: self.next_id,\n-                color,\n-            },\n-        );\n-        self.swatches.truncate(PALETTE_LIMIT);\n-        self.next_id = self.next_id.wrapping_add(1);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Clear Palette, and a new image: no colours. The numbers go on from where\n     /// they were, as `main`'s counter does, so a swatch is never mistaken for\n     /// one that was cleared.\n     pub fn clear(&mut self) {\n         self.swatches.clear();\n     }\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::pick",
+      "return_type": "",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 49
+        },
+        "start": {
+          "column": 5,
+          "line": 38
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:40:9: replace Palette::pick with ()",
+    "package": "logic-color-picker",
+    "replacement": "()",
+    "span": {
+      "end": {
+        "column": 53,
+        "line": 48
+      },
+      "start": {
+        "column": 9,
+        "line": 40
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/color-picker/src/palette.rs\n+++ replace Palette::clear with ()\n@@ -47,11 +47,11 @@\n         self.swatches.truncate(PALETTE_LIMIT);\n         self.next_id = self.next_id.wrapping_add(1);\n     }\n \n     /// Clear Palette, and a new image: no colours. The numbers go on from where\n     /// they were, as `main`'s counter does, so a swatch is never mistaken for\n     /// one that was cleared.\n     pub fn clear(&mut self) {\n-        self.swatches.clear();\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n }\n",
+    "file": "crates/logic/color-picker/src/palette.rs",
+    "function": {
+      "function_name": "Palette::clear",
+      "return_type": "",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 56
+        },
+        "start": {
+          "column": 5,
+          "line": 51
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/color-picker/src/palette.rs:55:9: replace Palette::clear with ()",
+    "package": "logic-color-picker",
+    "replacement": "()",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 55
+      },
+      "start": {
+        "column": 9,
+        "line": 55
+      }
+    }
+  }
+]

@@ -1,0 +1,21 @@
+--- crates/logic/color-picker/src/lib.rs
++++ replace - with + in hsl
+@@ -55,17 +55,17 @@
+     // The channels are compared as bytes: their floats are equal exactly when
+     // the bytes are.
+     let top = rgb.r.max(rgb.g).max(rgb.b);
+     let lightness = f64::midpoint(max, min);
+     let (mut hue, mut saturation) = (0.0, 0.0);
+     if top != rgb.r.min(rgb.g).min(rgb.b) {
+         let spread = max - min;
+         saturation = if lightness > 0.5 {
+-            spread / (2.0 - max - min)
++            spread / (2.0 + /* ~ changed by cargo-mutants ~ */ max - min)
+         } else {
+             spread / (max + min)
+         };
+         // The first of red, green and blue that is the largest.
+         hue = if top == rgb.r {
+             (g - b) / spread + if g < b { 6.0 } else { 0.0 }
+         } else if top == rgb.g {
+             (b - r) / spread + 2.0

@@ -1,0 +1,21 @@
+--- crates/logic/color-picker/src/palette.rs
++++ replace Palette::is_empty -> bool with true
+@@ -27,17 +27,17 @@
+         &self.swatches
+     }
+ 
+     pub fn len(&self) -> usize {
+         self.swatches.len()
+     }
+ 
+     pub fn is_empty(&self) -> bool {
+-        self.swatches.is_empty()
++        true /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// A pick: the colour goes first, and the eleventh is dropped.
+     pub fn pick(&mut self, color: PickedColor) {
+         self.swatches.insert(
+             0,
+             Swatch {
+                 id: self.next_id,

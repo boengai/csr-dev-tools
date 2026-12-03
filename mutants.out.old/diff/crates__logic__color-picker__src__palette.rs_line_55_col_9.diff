@@ -1,0 +1,15 @@
+--- crates/logic/color-picker/src/palette.rs
++++ replace Palette::clear with ()
+@@ -47,11 +47,11 @@
+         self.swatches.truncate(PALETTE_LIMIT);
+         self.next_id = self.next_id.wrapping_add(1);
+     }
+ 
+     /// Clear Palette, and a new image: no colours. The numbers go on from where
+     /// they were, as `main`'s counter does, so a swatch is never mistaken for
+     /// one that was cleared.
+     pub fn clear(&mut self) {
+-        self.swatches.clear();
++        () /* ~ changed by cargo-mutants ~ */
+     }
+ }

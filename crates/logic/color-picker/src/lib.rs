@@ -7,6 +7,8 @@
 
 mod palette;
 
+use std::cmp::Ordering;
+
 use logic_color::convert::rgb_to_hex;
 use logic_color::format::format_rgb;
 use logic_color::parse::Rgb;
@@ -59,10 +61,11 @@ fn hsl(rgb: Rgb) -> String {
     let (mut hue, mut saturation) = (0.0, 0.0);
     if top != rgb.r.min(rgb.g).min(rgb.b) {
         let spread = max - min;
-        saturation = if lightness > 0.5 {
-            spread / (2.0 - max - min)
-        } else {
-            spread / (max + min)
+        // Above one half the sum is taken from two, and at one half the two
+        // give the same whole number for every colour, so the case is not a boundary.
+        saturation = match lightness.total_cmp(&0.5) {
+            Ordering::Greater => spread / (2.0 - max - min),
+            Ordering::Less | Ordering::Equal => spread / (max + min),
         };
         // The first of red, green and blue that is the largest.
         hue = if top == rgb.r {

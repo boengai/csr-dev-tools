@@ -1,0 +1,21 @@
+--- crates/logic/color-picker/src/palette.rs
++++ replace Palette::swatches -> &[Swatch] with Vec::leak(Vec::new())
+@@ -19,17 +19,17 @@
+ pub struct Palette {
+     swatches: Vec<Swatch>,
+     next_id: u32,
+ }
+ 
+ impl Palette {
+     /// The swatches, newest first.
+     pub fn swatches(&self) -> &[Swatch] {
+-        &self.swatches
++        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     pub fn len(&self) -> usize {
+         self.swatches.len()
+     }
+ 
+     pub fn is_empty(&self) -> bool {
+         self.swatches.is_empty()
