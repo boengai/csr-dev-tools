@@ -10,6 +10,9 @@ pub enum Error {
     /// The element is not the kind the call works on, for example
     /// `show_modal` on something other than a `<dialog>`.
     WrongElement { expected: &'static str },
+    /// A part of the call was refused before the browser saw it, for example
+    /// a name that is not a plain identifier. `what` says which.
+    Invalid { what: &'static str },
     /// The browser threw. `call` names the Web API, `message` is the
     /// exception's name and message.
     Browser { call: &'static str, message: String },
@@ -20,6 +23,7 @@ impl fmt::Display for Error {
         match self {
             Self::Unsupported => f.write_str("no browser to call"),
             Self::WrongElement { expected } => write!(f, "expected {expected}"),
+            Self::Invalid { what } => write!(f, "refused {what}"),
             Self::Browser { call, message } => write!(f, "{call} threw: {message}"),
         }
     }
@@ -55,6 +59,10 @@ mod tests {
             }
             .to_string(),
             "expected a <dialog>"
+        );
+        assert_eq!(
+            Error::Invalid { what: "a bad name" }.to_string(),
+            "refused a bad name"
         );
         assert_eq!(
             Error::Browser {
