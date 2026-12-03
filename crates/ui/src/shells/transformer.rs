@@ -14,6 +14,7 @@ mod choice;
 mod controls;
 mod keyed;
 mod kind;
+mod name_toggles;
 mod options;
 mod output;
 mod pickers;
@@ -33,12 +34,15 @@ use registry::StorageKey;
 pub use self::choice::Choice;
 pub use self::keyed::KeyField;
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
+pub use self::name_toggles::{
+    NameField, NameToggles, Press, Toggle, TransformerNameTogglesShellProps,
+};
 pub use self::options::{Options, OptionsSelect, Picked};
 pub use self::pickers::{Picker, Pickers};
 pub use self::presets::{Preset, Presets};
-use self::run::{Open, use_transform};
+use self::run::use_transform;
 pub use self::saved::Stored;
-use self::saved::{Fields as SourceOnly, open_local};
+use self::saved::{Fields as SourceOnly, Storage, saved};
 use self::source::{Source, code_source, text_source, textarea_source};
 pub use self::source_button::SourceButton;
 use self::tool::Tool;
@@ -59,21 +63,6 @@ struct ShellProps {
     source: Source,
     /// Where the source is saved, for a Tool that saves it.
     storage: Option<Storage>,
-}
-
-/// A Tool's key, and the opener of what is saved under it. The opener is a
-/// function pointer so that `persist` stays out of the module of a Tool that
-/// does not name it.
-#[derive(Clone, Copy)]
-struct Storage {
-    key: StorageKey,
-    open: Open,
-}
-
-impl PartialEq for Storage {
-    fn eq(&self, other: &Self) -> bool {
-        self.key == other.key && std::ptr::fn_addr_eq(self.open, other.open)
-    }
 }
 
 impl PartialEq for ShellProps {
@@ -205,15 +194,6 @@ impl ToolView<Transformer> {
         Self::new(rsx! {
             TransformerShell { tool, source, storage }
         })
-    }
-}
-
-/// Where a Tool saves its source: `storage_key`, in `localStorage`. `F` is
-/// what it saves there.
-fn saved<F: Stored>(storage_key: StorageKey) -> Storage {
-    Storage {
-        key: storage_key,
-        open: open_local::<F>,
     }
 }
 

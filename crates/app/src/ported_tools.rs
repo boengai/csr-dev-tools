@@ -73,6 +73,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_crontab_generator::ENTRY.later() }
         }
     };
+    ("css-animation-builder") => {
+        rsx! {
+            LazyTool { entry: tool_css_animation_builder::ENTRY.later() }
+        }
+    };
     ("css-border-radius-generator") => {
         rsx! {
             LazyTool { entry: tool_css_border_radius_generator::ENTRY.later() }
@@ -255,6 +260,7 @@ ported_tools![
     "color-palette-generator",
     "cron-expression-parser",
     "crontab-generator",
+    "css-animation-builder",
     "css-border-radius-generator",
     "css-flexbox-playground",
     "css-gradient-generator",

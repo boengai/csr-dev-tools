@@ -19,6 +19,7 @@ tool-color-converter = { path = "../tools/color-converter" }
 tool-color-palette-generator = { path = "../tools/color-palette-generator" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
 tool-crontab-generator = { path = "../tools/crontab-generator" }
+tool-css-animation-builder = { path = "../tools/css-animation-builder" }
 tool-css-border-radius-generator = { path = "../tools/css-border-radius-generator" }
 tool-css-flexbox-playground = { path = "../tools/css-flexbox-playground" }
 tool-css-gradient-generator = { path = "../tools/css-gradient-generator" }

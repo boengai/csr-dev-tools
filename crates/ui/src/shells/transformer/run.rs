@@ -153,6 +153,18 @@ impl Transform {
         self.run.call(());
     }
 
+    /// A choice that is typed, as `main`'s `setFields` sets one: it runs and is
+    /// saved once the user pauses, and only the last of a burst of keystrokes
+    /// does. A blank source stays the empty state.
+    pub(super) fn choose_later(&mut self, choice: String) {
+        self.choice.set(choice);
+        self.save_later();
+        if !trim_js(&self.source.peek()).is_empty() {
+            self.pending.set(None);
+            self.run_later();
+        }
+    }
+
     /// A blank source shows the empty state at once. Any other runs once the
     /// user pauses, and only the last of a burst of keystrokes runs.
     pub(super) fn input(&mut self, source: String) {
@@ -648,6 +660,29 @@ mod tests {
         });
     }
 
+    /// The host has no timers, so a typed choice runs at once, as a typed
+    /// source does.
+    #[test]
+    fn a_typed_choice_runs_the_source_and_keeps_the_choice() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            transform.input("x".to_owned());
+            transform.choose_later("c".to_owned());
+            assert_eq!(transform.choice(), "c");
+            assert_eq!(transform.output().unwrap()[0].value, "x:c");
+        });
+    }
+
+    #[test]
+    fn a_typed_choice_over_a_blank_source_changes_only_the_choice() {
+        let (vdom, mut transform) = tagged();
+        vdom.in_runtime(|| {
+            transform.choose_later("c".to_owned());
+            assert_eq!(transform.choice(), "c");
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
     #[test]
     fn reset_clears_the_source_and_keeps_the_choice() {
         let (vdom, mut transform) = tagged();
@@ -777,6 +812,15 @@ mod tests {
         let (vdom, mut transform) = mount_sorted();
         vdom.in_runtime(|| transform.input("b\na".to_owned()));
         assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":"b\na"}"#);
+    }
+
+    /// A typed choice is saved with the source, over a blank one too.
+    #[test]
+    fn a_typed_choice_is_saved_with_the_source() {
+        let store = saved_in(&[(KEY, r#"{"sort":"az","source":"x"}"#)]);
+        let (vdom, mut transform) = mount_sorted();
+        vdom.in_runtime(|| transform.choose_later("za".to_owned()));
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"za","source":"x"}"#);
     }
 
     /// Reset clears the source and keeps the choice, in storage as on screen.
