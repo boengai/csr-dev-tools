@@ -67,3 +67,25 @@ fn a_run_of_backticks_is_not_read_again_from_each_of_its_chars() {
         paragraph("a<code>x</code>b")
     );
 }
+
+#[test]
+fn a_long_run_of_spaces_is_text_and_does_not_hide_what_follows() {
+    for spaces in [1, 2, 3, 100, 1_000, 5_000] {
+        let gap = " ".repeat(spaces);
+        assert_eq!(
+            markdown_to_html(&format!("a{gap}b [x](u)")),
+            paragraph(&format!("a{gap}b <a href=\"u\">x</a>")),
+            "{spaces}"
+        );
+    }
+    // A run that ends the line is still a break, whatever its length.
+    for spaces in [2, 3, 1_000] {
+        let gap = " ".repeat(spaces);
+        assert_eq!(
+            markdown_to_html(&format!("a{gap}\nb")),
+            paragraph("a<br />\nb"),
+            "{spaces}"
+        );
+    }
+    assert_eq!(markdown_to_html("a \nb"), paragraph("a \nb"));
+}
