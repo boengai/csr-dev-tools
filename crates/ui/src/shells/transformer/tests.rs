@@ -28,7 +28,8 @@ fn draw(source: Source) -> Element {
 fn the_text_source_is_a_one_line_input() {
     assert_eq!(
         tags(|| draw(text_source)),
-        ["fieldset", "label", "div", "input"]
+        // The label is a template of its own, loaded after the field's.
+        ["fieldset", "div", "input", "label"]
     );
 }
 

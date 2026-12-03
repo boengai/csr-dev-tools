@@ -1,19 +1,5 @@
-use dioxus::core::Mutation;
-
 use super::*;
-
-/// The text a render creates, in the order it creates it.
-fn texts(app: fn() -> Element) -> Vec<String> {
-    VirtualDom::new(app)
-        .rebuild_to_vec()
-        .edits
-        .into_iter()
-        .filter_map(|edit| match edit {
-            Mutation::CreateTextNode { value, .. } => Some(value),
-            _ => None,
-        })
-        .collect()
-}
+use crate::test_support::texts;
 
 #[test]
 fn an_empty_slot_says_nothing() {

@@ -1,31 +1,8 @@
-use dioxus::core::Mutation;
+use dioxus::core::{AttributeValue, Mutation};
 
 use super::*;
-
-/// The text a render creates and where it places it, as a path from the
-/// field's `fieldset`, whose first child is the label and whose second is the
-/// box: `[0, 0]` is the label's first child, its text, `[0, 1]` the next one
-/// in the label, and `[1, 1]` the box's second child, after the input at
-/// `[1, 0]`. A render places them from the last to the first, and an empty
-/// slot has no text to place.
-fn placed(app: fn() -> Element) -> Vec<(String, Vec<u8>)> {
-    let mut last_text = None;
-    let mut placed = Vec::new();
-    for edit in VirtualDom::new(app).rebuild_to_vec().edits {
-        match edit {
-            Mutation::CreateTextNode { value, .. } => last_text = Some(value),
-            Mutation::ReplacePlaceholder { path, .. } if path.len() == 2 => {
-                placed.extend(last_text.take().map(|text| (text, path.to_vec())));
-            }
-            _ => {}
-        }
-    }
-    placed
-}
-
-fn at(text: &str, path: [u8; 2]) -> (String, Vec<u8>) {
-    (text.to_owned(), path.to_vec())
-}
+use crate::test_support::templates::templates;
+use crate::test_support::{attributes, text, texts};
 
 #[test]
 fn a_field_with_neither_draws_only_its_label_text() {
@@ -40,7 +17,7 @@ fn a_field_with_neither_draws_only_its_label_text() {
             }
         }
     }
-    assert_eq!(placed(app), [at("Octal", [0, 0])]);
+    assert_eq!(texts(app), ["Octal"]);
 }
 
 #[test]
@@ -62,14 +39,7 @@ fn the_label_extra_follows_the_label_text_and_the_suffix_follows_the_input() {
             }
         }
     }
-    assert_eq!(
-        placed(app),
-        [
-            at("copy", [1, 1]),
-            at("locked", [0, 1]),
-            at("Width", [0, 0])
-        ]
-    );
+    assert_eq!(texts(app), ["copy", "locked", "Width"]);
 }
 
 #[test]
@@ -88,7 +58,7 @@ fn a_suffix_alone_follows_the_input_and_leaves_the_label_as_it_was() {
             }
         }
     }
-    assert_eq!(placed(app), [at("copy", [1, 1]), at("Ratio", [0, 0])]);
+    assert_eq!(texts(app), ["copy", "Ratio"]);
 }
 
 #[test]
@@ -107,7 +77,82 @@ fn a_label_extra_alone_follows_the_label_text() {
             }
         }
     }
-    assert_eq!(placed(app), [at("locked", [0, 1]), at("Height", [0, 0])]);
+    assert_eq!(texts(app), ["locked", "Height"]);
+}
+
+#[test]
+fn a_field_with_no_label_text_draws_no_label_and_is_named_by_its_aria_label() {
+    fn app() -> Element {
+        rsx! {
+            TextField {
+                label: "",
+                name: "hex",
+                placeholder: "#cccccc",
+                value: "",
+                on_input: move |_| {},
+                aria_label: "Background hex value",
+            }
+        }
+    }
+    let found = templates(app);
+    assert!(!found.tags.contains(&"label"), "{:?}", found.tags);
+    assert!(found.tags.contains(&"input"));
+    let named = attributes(app);
+    assert_eq!(named["aria-label"], text("Background hex value"));
+    assert_eq!(texts(app), Vec::<String>::new());
+}
+
+#[test]
+fn a_label_extra_with_no_label_text_still_draws_the_label() {
+    fn app() -> Element {
+        rsx! {
+            TextField {
+                label: "",
+                name: "hex",
+                placeholder: "",
+                value: "",
+                on_input: move |_| {},
+                label_extra: rsx! {
+                    span { "{\"extra\"}" }
+                },
+            }
+        }
+    }
+    assert!(templates(app).tags.contains(&"label"));
+}
+
+#[test]
+fn a_labelled_field_draws_its_label_and_no_aria_label_unless_given() {
+    fn plain() -> Element {
+        rsx! {
+            TextField {
+                label: "Octal",
+                name: "octal",
+                placeholder: "755",
+                value: "",
+                on_input: move |_| {},
+            }
+        }
+    }
+    fn named() -> Element {
+        rsx! {
+            TextField {
+                label: "Octal",
+                name: "octal",
+                placeholder: "755",
+                value: "",
+                on_input: move |_| {},
+                aria_label: "Mode",
+            }
+        }
+    }
+    assert!(templates(plain).tags.contains(&"label"));
+    assert!(matches!(
+        attributes(plain).get("aria-label"),
+        None | Some(AttributeValue::None)
+    ));
+    assert!(templates(named).tags.contains(&"label"));
+    assert_eq!(attributes(named)["aria-label"], text("Mode"));
 }
 
 /// The `type` the input is given, from its first `SetAttribute`.
