@@ -80,5 +80,5 @@
   "wasm:UuidGeneratorEntry": 97280,
   "wasm:WordCounterEntry": 84992,
   "wasm:chunks": 1024,
-  "wasm:main": 268288
+  "wasm:main": 274432
 }
