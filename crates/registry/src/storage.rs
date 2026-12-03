@@ -88,6 +88,12 @@ impl StorageKey {
     pub const XML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-xml-to-json-source");
     /// JSON ↔ XML's source in JSON → XML mode (a string).
     pub const JSON_TO_XML_SOURCE: Self = Self("csr-dev-tools-json-to-xml-source");
+    /// HTML ↔ Markdown's open mode (`"html-to-markdown"` or `"markdown-to-html"`).
+    pub const HTML_TO_MARKDOWN_MODE: Self = Self("csr-dev-tools-html-to-markdown-mode");
+    /// HTML ↔ Markdown's source in HTML → Markdown mode (a string).
+    pub const HTML_TO_MARKDOWN_SOURCE: Self = Self("csr-dev-tools-html-to-markdown-source");
+    /// HTML ↔ Markdown's source in Markdown → HTML mode (a string).
+    pub const MARKDOWN_TO_HTML_SOURCE: Self = Self("csr-dev-tools-markdown-to-html-source");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
@@ -123,7 +129,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 47] = [
+pub const STORAGE_KEYS: [StorageKey; 50] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -157,6 +163,9 @@ pub const STORAGE_KEYS: [StorageKey; 47] = [
     StorageKey::JSON_TO_XML_MODE,
     StorageKey::XML_TO_JSON_SOURCE,
     StorageKey::JSON_TO_XML_SOURCE,
+    StorageKey::HTML_TO_MARKDOWN_MODE,
+    StorageKey::HTML_TO_MARKDOWN_SOURCE,
+    StorageKey::MARKDOWN_TO_HTML_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
