@@ -56,6 +56,11 @@ pub(crate) fn build(template: &str, n: usize) -> String {
             "type A {{ a({}): Int }}",
             join(n, |i| format!("x{i}: Int = {i}"), ", ")
         ),
+        "manyDirectiveArgs" => format!(
+            "directive @d({}) on OBJECT\ntype A @d({}) {{ a: Int }}",
+            join(n, |i| format!("a{i}: Int"), ", "),
+            join(n, |i| format!("a{i}: {i}"), ", ")
+        ),
         "manyDirectives" => format!(
             "directive @d repeatable on OBJECT\ntype A {}{{ a: Int }}",
             repeat("@d ", n)

@@ -85,6 +85,7 @@ const TEMPLATES = {
   longDescription: (n) => `type A { "${'x'.repeat(n)}" a: Int }`,
   longList: (n) => `type A { a(x: [Int] = [${Array.from({ length: n }, (_, i) => i).join(', ')}]): Int }`,
   manyArgs: (n) => `type A { a(${Array.from({ length: n }, (_, i) => `x${i}: Int = ${i}`).join(', ')}): Int }`,
+  manyDirectiveArgs: (n) => `directive @d(${Array.from({ length: n }, (_, i) => `a${i}: Int`).join(', ')}) on OBJECT\ntype A @d(${Array.from({ length: n }, (_, i) => `a${i}: ${i}`).join(', ')}) { a: Int }`,
   manyDirectives: (n) => `directive @d repeatable on OBJECT\ntype A ${'@d '.repeat(n)}{ a: Int }`,
   manyEnumValues: (n) => `enum E { ${Array.from({ length: n }, (_, i) => `V${i}`).join(' ')} }`,
   manyExtensions: (n) => 'type A { a: Int }\n' + Array.from({ length: n }, (_, i) => `extend type A { e${i}: Int }`).join('\n'),
@@ -95,7 +96,7 @@ const BIG = []
 for (const n of [10, 100, 400, 480, 520, 1000, 5000]) {
   for (const template of ['deepFragments', 'deepList', 'deepObject', 'deepSelection', 'deepType']) BIG.push([template, n])
 }
-BIG.push(['manyFields', 5000], ['manyArgs', 3000], ['manyEnumValues', 5000], ['manyExtensions', 1500], ['manyDirectives', 3000])
+BIG.push(['manyDirectiveArgs', 4000], ['manyFields', 5000], ['manyArgs', 3000], ['manyEnumValues', 5000], ['manyExtensions', 1500], ['manyDirectives', 3000])
 BIG.push(['longList', 20000], ['longDescription', 200000], ['manyTypes', 600])
 
 // Mutations of schemas that read: a character taken out or put in, a name

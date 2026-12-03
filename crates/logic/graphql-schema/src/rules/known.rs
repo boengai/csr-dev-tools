@@ -8,7 +8,7 @@ use apollo_compiler::ast::{Definition, DirectiveLocation, Document, InputValueDe
 
 /// What the rules ask of a directive.
 pub(super) struct DirectiveInfo<'a> {
-    pub(super) args: Vec<&'a str>,
+    pub(super) args: HashSet<&'a str>,
     pub(super) locations: Vec<DirectiveLocation>,
     pub(super) repeatable: bool,
     pub(super) required: Vec<&'a str>,
@@ -79,7 +79,7 @@ fn specified<'a>() -> HashMap<&'a str, DirectiveInfo<'a>> {
     };
     let info =
         |args: &[&'a str], required: &[&'a str], locations: &[DirectiveLocation]| DirectiveInfo {
-            args: args.to_vec(),
+            args: args.iter().copied().collect(),
             locations: locations.to_vec(),
             repeatable: false,
             required: required.to_vec(),

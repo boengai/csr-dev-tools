@@ -222,7 +222,7 @@ fn directives<'a>(
             .collect();
         let fine = info.locations.contains(&at)
             && arguments_fine(&directive.arguments)
-            && given.iter().all(|arg| info.args.contains(arg))
+            && given.iter().all(|arg| info.args.contains(*arg))
             && info.required.iter().all(|arg| given.contains(arg))
             && (info.repeatable || seen.insert(directive.name.as_str()));
         if !fine {

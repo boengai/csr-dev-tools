@@ -251,3 +251,21 @@ fn it_preserves_the_formatted_type() {
         .unwrap();
     assert_eq!(limit.formatted_type, "Int");
 }
+
+/// A directive with thirty thousand arguments is checked against thirty
+/// thousand declared ones in one pass: a scan of the list for each would be nearly a
+/// billion steps.
+#[test]
+fn a_directive_with_many_arguments_is_checked_in_linear_time() {
+    let count = 30_000;
+    let declared: Vec<String> = (0..count).map(|i| format!("a{i}: Int")).collect();
+    let given: Vec<String> = (0..count).map(|i| format!("a{i}: {i}")).collect();
+    let sdl = format!(
+        "directive @d({}) on OBJECT type A @d({}) {{ a: Int }}",
+        declared.join(", "),
+        given.join(", ")
+    );
+    assert_eq!(parse(&sdl).types.len(), 1);
+    let wrong = sdl.replace("@d(a0: 0", "@d(b0: 0");
+    assert_eq!(parse_schema(&wrong, by_bytes), Err(ParseError::Invalid));
+}
