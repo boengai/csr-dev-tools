@@ -26,7 +26,9 @@ impl ColorInputSize {
     }
 }
 
-/// A colour picker. It has no label to name it, so `aria_label` does. `value`
+/// A colour picker. It has no label to name it, so `aria_label` does. A caption
+/// drawn beside it names it too, when it is a `<label for>` of its `id`: pressing
+/// the caption then opens the picker, as on `main`. `value`
 /// must be `#rrggbb`, the only form `<input type="color">` takes: anything else
 /// makes the browser warn and show black. `on_input` gets `#rrggbb`, lowercase,
 /// each time the visitor changes the colour.
@@ -52,11 +54,14 @@ pub fn ColorInput(
     value: String,
     on_input: EventHandler<String>,
     #[props(default)] size: ColorInputSize,
+    /// The input's `id`, which a `<label for>` names it by.
+    id: Option<String>,
 ) -> Element {
     rsx! {
         input {
             class: size.class(),
             r#type: "color",
+            id,
             "aria-label": aria_label,
             value,
             oninput: move |event| on_input.call(event.value()),
