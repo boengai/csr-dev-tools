@@ -10,8 +10,13 @@ pub(crate) fn indent_unit(width: u32, use_tabs: bool) -> String {
     }
 }
 
+/// The most levels a line is indented by. Nesting deeper is still read, and its
+/// lines go no further in: the output would otherwise grow with the square of
+/// the depth.
+pub(crate) const MAX_INDENT_DEPTH: usize = 64;
+
 pub(crate) fn push_indent(out: &mut String, unit: &str, depth: usize) {
-    out.extend(std::iter::repeat_n(unit, depth));
+    out.extend(std::iter::repeat_n(unit, depth.min(MAX_INDENT_DEPTH)));
 }
 
 /// How many of `items` at the start match.

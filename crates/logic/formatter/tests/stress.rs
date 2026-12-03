@@ -3,6 +3,7 @@
 //! reaches them (and one they cannot kill is not hidden behind a timeout).
 
 use logic_formatter::html::minify;
+use logic_formatter::{css, html, js};
 
 // Before the split, the earlier `</pre>` made the minifier trap. The twenty `İ`
 // are each a byte longer in lowercase, more than the block's length, so offsets
@@ -72,4 +73,36 @@ fn minify_never_traps_or_leaks_a_placeholder_on_tag_soup() {
     let mut seen = 0;
     walk(&mut Vec::new(), &mut seen);
     assert!(seen > 500_000);
+}
+
+/// 64 levels of two spaces and a few bytes of text for each opener.
+#[test]
+fn a_deep_input_makes_output_in_proportion_to_its_length() {
+    let n = 32_000;
+    for (input, out) in [
+        ("a{".repeat(n), css::format(&"a{".repeat(n), 2, false)),
+        (
+            "<div>".repeat(n),
+            html::format(&"<div>".repeat(n), 2, false),
+        ),
+        ("{".repeat(n), js::format(&"{".repeat(n), 2, false)),
+    ] {
+        assert!(
+            out.len() < 140 * input.len(),
+            "{} for {}",
+            out.len(),
+            input.len()
+        );
+    }
+}
+
+/// A `<` that nothing closes is read once, not once from every `<` before it.
+#[test]
+fn marks_that_nothing_closes_are_read_once() {
+    let k = 200_000;
+    assert_eq!(html::format(&"<".repeat(k), 2, false).len(), 2 * k - 1);
+    let k = 50_000;
+    assert_eq!(html::format(&"<!--".repeat(k), 2, false).len(), 6 * k - 1);
+    assert_eq!(html::format(&"<a '".repeat(k), 2, false).len(), 6 * k - 1);
+    assert_eq!(html::format(&"<a ".repeat(k), 2, false).len(), 4 * k - 1);
 }
