@@ -58,6 +58,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_color_converter::ENTRY.later() }
         }
     };
+    ("color-palette-generator") => {
+        rsx! {
+            LazyTool { entry: tool_color_palette_generator::ENTRY.later() }
+        }
+    };
     ("cron-expression-parser") => {
         rsx! {
             LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
@@ -242,6 +247,7 @@ ported_tools![
     "box-shadow-generator",
     "chmod-calculator",
     "color-converter",
+    "color-palette-generator",
     "cron-expression-parser",
     "crontab-generator",
     "css-border-radius-generator",
