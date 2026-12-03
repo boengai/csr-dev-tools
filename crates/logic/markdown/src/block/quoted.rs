@@ -1,6 +1,6 @@
 //! The blocks marked out by a character on their lines: quotes and tables.
 
-use super::{Block, parse_blocks, split_block};
+use super::{Block, parse_blocks_in, split_block};
 
 pub(super) fn is_blockquote_start(line: &str) -> bool {
     let trimmed = line.trim_start();
@@ -18,10 +18,10 @@ fn quoted_text(line: &str) -> &str {
 }
 
 /// A quote runs to the next blank line, and its text is parsed as Markdown.
-pub(super) fn parse_blockquote<'a>(lines: &'a [&'a str]) -> (Block, &'a [&'a str]) {
+pub(super) fn parse_blockquote<'a>(lines: &'a [&'a str], depth: usize) -> (Block, &'a [&'a str]) {
     let (block, rest) = split_block(lines, |line| line.trim().is_empty());
     let inner: Vec<&str> = block.iter().map(|line| quoted_text(line)).collect();
-    let children = parse_blocks(&inner.join("\n"));
+    let children = parse_blocks_in(&inner.join("\n"), depth + 1);
     (Block::Blockquote { children }, rest)
 }
 
