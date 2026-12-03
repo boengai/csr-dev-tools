@@ -27,6 +27,30 @@ fn it_is_a_colour_input_named_by_its_aria_label_and_holding_its_value() {
 }
 
 #[test]
+fn it_takes_an_id_for_a_label_to_name_it_by() {
+    fn named() -> Element {
+        rsx! {
+            ColorInput {
+                aria_label: "Background Color",
+                id: "bg-color",
+                value: "#000000",
+                on_input: move |_| {},
+            }
+        }
+    }
+    fn anonymous() -> Element {
+        rsx! {
+            ColorInput { aria_label: "Fill", value: "#000000", on_input: move |_| {} }
+        }
+    }
+    assert_eq!(attributes(named).get("id"), Some(&text("bg-color")));
+    assert!(matches!(
+        attributes(anonymous).get("id"),
+        None | Some(AttributeValue::None)
+    ));
+}
+
+#[test]
 fn it_is_a_swatch_unless_it_says_otherwise() {
     fn app() -> Element {
         rsx! {
