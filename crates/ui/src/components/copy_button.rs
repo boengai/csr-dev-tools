@@ -13,6 +13,25 @@ use crate::primitives::toast;
 /// How long the check shows after a copy.
 const COPIED_FOR: Duration = Duration::from_secs(2);
 
+/// Copies `value` and toasts whether the clipboard took it, for a press that
+/// is not a [`CopyButton`]'s (a swatch is its own Copy).
+///
+/// The browser writes whether or not the button is still there, so the toast
+/// must say how it went even after its Tool has closed, as the awaited promise
+/// does on `main`: the task outlives the button.
+pub(crate) fn copy_text(value: &str) {
+    let write = platform::clipboard::write_text(value);
+    spawn_forever(async move {
+        match write.await {
+            Ok(()) => toast::success("Copied to clipboard"),
+            Err(error) => {
+                warn!("the clipboard refused a copy: {error}");
+                toast::error("Failed to copy to clipboard");
+            }
+        }
+    });
+}
+
 /// Copies `value`, and toasts whether the clipboard took it. It is named
 /// "Copy `label` to clipboard", and disabled, so it cannot be pressed, while
 /// `value` is empty.
@@ -27,19 +46,7 @@ pub fn CopyButton(label: String, value: String) -> Element {
     let done = use_callback(move |()| copied.set(false));
     let empty = value.is_empty();
     let copy = move |_| {
-        let write = platform::clipboard::write_text(&value);
-        // The browser writes whether or not the button is still there, so the
-        // toast must say how it went even after its Tool has closed, as the
-        // awaited promise does on `main`: the task outlives the button.
-        spawn_forever(async move {
-            match write.await {
-                Ok(()) => toast::success("Copied to clipboard"),
-                Err(error) => {
-                    warn!("the clipboard refused a copy: {error}");
-                    toast::error("Failed to copy to clipboard");
-                }
-            }
-        });
+        copy_text(&value);
         copied.set(true);
         // Replacing the timer cancels the one before it.
         showing.set(Timeout::start(COPIED_FOR, move || done.call(())).ok());
