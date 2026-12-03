@@ -2,24 +2,28 @@
 
 use serde_json::{Map, Value};
 
+use crate::limits;
+
 /// Each key of a root object is a root element. Any other root writes nothing.
-pub(super) fn build(root: &Value) -> String {
+/// The output is bounded: it is refused past `limits`' size.
+pub(super) fn build(root: &Value) -> Result<String, String> {
     let mut out = String::new();
     if let Value::Object(map) = root {
         for (tag, value) in map {
-            element(&mut out, tag, value, 0);
+            element(&mut out, tag, value, 0)?;
         }
     }
-    out
+    Ok(out)
 }
 
 /// An array is one element per item, all with the same tag.
-fn element(out: &mut String, tag: &str, value: &Value, depth: usize) {
+fn element(out: &mut String, tag: &str, value: &Value, depth: usize) -> Result<(), String> {
+    limits::check_output(out.len())?;
     match value {
-        Value::Object(map) => object_element(out, tag, map, depth),
+        Value::Object(map) => object_element(out, tag, map, depth)?,
         Value::Array(items) => {
             for item in items {
-                element(out, tag, item, depth);
+                element(out, tag, item, depth)?;
             }
         }
         _ => {
@@ -29,11 +33,17 @@ fn element(out: &mut String, tag: &str, value: &Value, depth: usize) {
             close_tag(out, tag);
         }
     }
+    Ok(())
 }
 
 /// `@_` keys are attributes, `#text` is the text, and the other keys are
 /// child elements.
-fn object_element(out: &mut String, tag: &str, map: &Map<String, Value>, depth: usize) {
+fn object_element(
+    out: &mut String,
+    tag: &str,
+    map: &Map<String, Value>,
+    depth: usize,
+) -> Result<(), String> {
     let mut children = Vec::new();
     let mut text = None;
 
@@ -54,7 +64,7 @@ fn object_element(out: &mut String, tag: &str, map: &Map<String, Value>, depth: 
 
     if children.is_empty() && text.is_none() {
         out.push_str("/>\n");
-        return;
+        return Ok(());
     }
     out.push('>');
 
@@ -64,7 +74,7 @@ fn object_element(out: &mut String, tag: &str, map: &Map<String, Value>, depth: 
     } else {
         out.push('\n');
         for (child_tag, child) in children {
-            element(out, child_tag, child, depth + 1);
+            element(out, child_tag, child, depth + 1)?;
         }
         if let Some(text) = text {
             out.push_str(&indent(depth + 1));
@@ -74,6 +84,7 @@ fn object_element(out: &mut String, tag: &str, map: &Map<String, Value>, depth: 
         out.push_str(&indent(depth));
     }
     close_tag(out, tag);
+    Ok(())
 }
 
 fn indent(depth: usize) -> String {
@@ -140,5 +151,47 @@ mod tests {
             json_to_xml("{invalid}"),
             Err("key must be a string at line 1 column 2".to_string())
         );
+    }
+
+    /// A key of 1 MiB, written for each of the `items` of an array under it.
+    fn under_a_long_key(items: usize, item: &str, wrap: &str) -> String {
+        let key = "k".repeat(1 << 20);
+        let run = vec![item; items].join(",");
+        wrap.replace("KEY", &key).replace("RUN", &run)
+    }
+
+    const TOO_LARGE: &str = "Output is too large (more than 64 MiB)";
+
+    #[test]
+    fn a_long_key_over_a_long_array_is_refused_not_written() {
+        // 1 MiB of input, and the key twice for each of its items: ~140 MiB.
+        let json = under_a_long_key(70, "1", r#"{"KEY":[RUN]}"#);
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn a_long_key_over_many_empty_objects_is_refused() {
+        let json = under_a_long_key(70, "{}", r#"{"KEY":[RUN]}"#);
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn the_same_in_a_child_element_is_refused() {
+        let json = under_a_long_key(70, "1", r#"{"a":{"KEY":[RUN]}}"#);
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn the_same_in_nested_arrays_is_refused() {
+        let json = under_a_long_key(35, "[1,1]", r#"{"KEY":[RUN]}"#);
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn output_under_the_limit_is_written_whole() {
+        // 20 items of 2 MiB and a bit.
+        let json = under_a_long_key(20, "1", r#"{"KEY":[RUN]}"#);
+        let xml = json_to_xml(&json).unwrap();
+        assert_eq!(xml.len(), 20 * (2 * (1 << 20) + "<>1</>\n".len()));
     }
 }
