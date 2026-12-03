@@ -5,7 +5,8 @@ use serde_json::{Map, Value};
 use crate::limits;
 
 /// Each key of a root object is a root element. Any other root writes nothing.
-/// The output is bounded: it is refused past `limits`' size.
+/// The output is bounded: it is refused past `limits`' size, even when the last
+/// element is the one that crosses it.
 pub(super) fn build(root: &Value) -> Result<String, String> {
     let mut out = String::new();
     if let Value::Object(map) = root {
@@ -13,6 +14,7 @@ pub(super) fn build(root: &Value) -> Result<String, String> {
             element(&mut out, tag, value, 0)?;
         }
     }
+    limits::check_output(out.len())?;
     Ok(out)
 }
 
@@ -185,6 +187,16 @@ mod tests {
     fn the_same_in_nested_arrays_is_refused() {
         let json = under_a_long_key(35, "[1,1]", r#"{"KEY":[RUN]}"#);
         assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn the_element_that_crosses_the_limit_is_refused_too() {
+        // 32 items of 2 MiB and a bit are 64 MiB and a few bytes: each one
+        // starts under the limit, and only the last one ends over it.
+        let json = under_a_long_key(32, "1", r#"{"KEY":[RUN]}"#);
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+        let json = under_a_long_key(31, "1", r#"{"KEY":[RUN]}"#);
+        assert!(json_to_xml(&json).is_ok());
     }
 
     #[test]
