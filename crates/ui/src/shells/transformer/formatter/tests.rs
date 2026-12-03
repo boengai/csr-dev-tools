@@ -115,3 +115,43 @@ fn a_choice_that_is_none_of_the_options_is_saved_as_the_default() {
         r#"{"source":"x","mode":"minify","indent":2}"#
     );
 }
+
+/// What `persist` restores from a damaged value, through the fields: the
+/// stored-value contract's seeds (`e2e/stored-values/seeds.ts`) and the case
+/// of `TransformerShell.dom.spec.tsx`, where a saved tab indent still formats
+/// beside a bad mode.
+#[test]
+fn a_damaged_value_restores_part_by_part() {
+    use persist::{MemoryStore, Saved};
+
+    for (stored, mode, indent, source) in [
+        (r#"{"source":"a{}"}"#, "beautify", "2", "a{}"),
+        (
+            r#"{"source":"a{}","mode":"zzz","indent":"9"}"#,
+            "beautify",
+            "2",
+            "a{}",
+        ),
+        (
+            r#"{"indent":"tab","mode":7,"source":"a{b:c}"}"#,
+            "beautify",
+            "tab",
+            "a{b:c}",
+        ),
+        (
+            r#"{"source":"a{}","mode":"minify","indent":4}"#,
+            "minify",
+            "4",
+            "a{}",
+        ),
+    ] {
+        let store: MemoryStore = [("key", stored)].into_iter().collect();
+        let (_, fields) = Saved::<Fields<BeautifyFirst>>::read(&store, "key");
+        let (restored, choice) = fields.restored();
+        assert_eq!(restored, source, "{stored}");
+        assert_eq!(choice.unwrap(), chosen(mode, indent), "{stored}");
+    }
+    let store: MemoryStore = [("key", r#"{"source":"a{}"}"#)].into_iter().collect();
+    let (_, fields) = Saved::<Fields<MinifyFirst>>::read(&store, "key");
+    assert_eq!(fields.restored().1.unwrap(), chosen("minify", "2"));
+}
