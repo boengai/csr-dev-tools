@@ -1,4 +1,5 @@
 use serde_json::Value;
+use std::borrow::Cow;
 
 use crate::limits;
 
@@ -17,9 +18,10 @@ pub fn json_to_xml(input: &str) -> Result<String, String> {
     Ok(output)
 }
 
-/// The output is bounded: each element checks the size so far before it writes,
-/// and `json_to_xml` checks the whole once more, so a document is refused even
-/// when its last element is the one that crosses the limit.
+/// The output is bounded: every append checks the length it would bring the
+/// text to before it writes, so the buffer never passes the limit, and one
+/// element that expands a lot (a long string of `'`) is refused before its
+/// escaped form is built.
 fn build_value(
     value: &Value,
     out: &mut String,
@@ -45,44 +47,42 @@ fn build_value(
                     }
                 }
 
-                let indent = "  ".repeat(depth);
-                out.push_str(&indent);
-                out.push('<');
-                out.push_str(tag_name);
+                put_indent(out, depth)?;
+                put(out, "<")?;
+                put(out, tag_name)?;
                 for (name, val) in &attrs {
-                    out.push(' ');
-                    out.push_str(name);
-                    out.push_str("=\"");
-                    out.push_str(&value_to_attr_string(val));
-                    out.push('"');
+                    put(out, " ")?;
+                    put(out, name)?;
+                    put(out, "=\"")?;
+                    put_attr_value(out, val)?;
+                    put(out, "\"")?;
                 }
 
                 if children.is_empty() && text.is_none() {
-                    out.push_str("/>\n");
+                    put(out, "/>\n")?;
                     return Ok(());
                 }
 
-                out.push('>');
+                put(out, ">")?;
 
                 if !children.is_empty() {
-                    out.push('\n');
+                    put(out, "\n")?;
                     for (child_name, child_val) in &children {
                         build_value(child_val, out, depth + 1, Some(child_name))?;
                     }
                     if let Some(t) = text {
-                        let indent_inner = "  ".repeat(depth + 1);
-                        out.push_str(&indent_inner);
-                        out.push_str(&value_to_text(t));
-                        out.push('\n');
+                        put_indent(out, depth + 1)?;
+                        put(out, &value_to_text(t))?;
+                        put(out, "\n")?;
                     }
-                    out.push_str(&indent);
+                    put_indent(out, depth)?;
                 } else if let Some(t) = text {
-                    out.push_str(&value_to_text(t));
+                    put(out, &value_to_text(t))?;
                 }
 
-                out.push_str("</");
-                out.push_str(tag_name);
-                out.push_str(">\n");
+                put(out, "</")?;
+                put(out, tag_name)?;
+                put(out, ">\n")?;
             } else {
                 // Top-level object: iterate keys as root elements
                 for (k, v) in map {
@@ -99,46 +99,82 @@ fn build_value(
         }
         _ => {
             if let Some(tag_name) = tag {
-                let indent = "  ".repeat(depth);
-                out.push_str(&indent);
-                out.push('<');
-                out.push_str(tag_name);
-                out.push('>');
-                out.push_str(&encode_xml_entities(&value_to_text(value)));
-                out.push_str("</");
-                out.push_str(tag_name);
-                out.push_str(">\n");
+                put_indent(out, depth)?;
+                put(out, "<")?;
+                put(out, tag_name)?;
+                put(out, ">")?;
+                put_escaped(out, &value_to_text(value))?;
+                put(out, "</")?;
+                put(out, tag_name)?;
+                put(out, ">\n")?;
             }
         }
     }
     Ok(())
 }
 
-fn value_to_text(v: &Value) -> String {
+/// Appends `s`, or refuses when the text would pass the output limit.
+fn put(out: &mut String, s: &str) -> Result<(), String> {
+    limits::check_output(out.len().saturating_add(s.len()))?;
+    out.push_str(s);
+    Ok(())
+}
+
+fn put_indent(out: &mut String, depth: usize) -> Result<(), String> {
+    limits::check_output(out.len().saturating_add(depth.saturating_mul(2)))?;
+    for _ in 0..depth {
+        out.push_str("  ");
+    }
+    Ok(())
+}
+
+fn value_to_text(v: &Value) -> Cow<'_, str> {
     match v {
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
-        Value::Null => "".into(),
-        _ => serde_json::to_string(v).unwrap_or_default(),
+        Value::String(s) => Cow::Borrowed(s),
+        Value::Number(n) => Cow::Owned(n.to_string()),
+        Value::Bool(b) => Cow::Owned(b.to_string()),
+        Value::Null => Cow::Borrowed(""),
+        _ => Cow::Owned(serde_json::to_string(v).unwrap_or_default()),
     }
 }
 
-fn value_to_attr_string(v: &Value) -> String {
+fn put_attr_value(out: &mut String, v: &Value) -> Result<(), String> {
     match v {
-        Value::String(s) => encode_xml_entities(s),
-        Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
-        _ => encode_xml_entities(&serde_json::to_string(v).unwrap_or_default()),
+        Value::String(s) => put_escaped(out, s),
+        Value::Number(n) => put(out, &n.to_string()),
+        Value::Bool(b) => put(out, &b.to_string()),
+        _ => put_escaped(out, &serde_json::to_string(v).unwrap_or_default()),
     }
 }
 
-fn encode_xml_entities(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+/// The entity a character is written as, if it has one.
+fn entity(c: char) -> Option<&'static str> {
+    match c {
+        '&' => Some("&amp;"),
+        '<' => Some("&lt;"),
+        '>' => Some("&gt;"),
+        '"' => Some("&quot;"),
+        '\'' => Some("&apos;"),
+        _ => None,
+    }
+}
+
+/// Appends `s` with its XML entities encoded. The escaped length is counted
+/// first, so a string that would pass the limit is refused without building it.
+fn put_escaped(out: &mut String, s: &str) -> Result<(), String> {
+    let len: usize = s
+        .chars()
+        .map(|c| entity(c).map_or(c.len_utf8(), str::len))
+        .sum();
+    limits::check_output(out.len().saturating_add(len))?;
+    out.reserve(len);
+    for c in s.chars() {
+        match entity(c) {
+            Some(e) => out.push_str(e),
+            None => out.push(c),
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -218,6 +254,48 @@ mod tests {
         assert_eq!(
             json_to_xml(r##"{"a":{"@_id":"1","b":[1,{}],"#text":"t"}}"##).unwrap(),
             "<a id=\"1\">\n  <b>1</b>\n  <b/>\n  t\n</a>\n"
+        );
+    }
+
+    #[test]
+    fn one_huge_expanding_scalar_is_refused_before_it_is_escaped() {
+        // 12 MiB of `'` is 72 MiB as `&apos;`: refused before any of it is written.
+        let value = Value::String("'".repeat(12 << 20));
+        let mut out = String::new();
+        assert_eq!(
+            build_value(&value, &mut out, 0, Some("a")),
+            Err(TOO_LARGE.to_string())
+        );
+        assert!(
+            out.capacity() < (1 << 20),
+            "buffer grew to {}",
+            out.capacity()
+        );
+        let json = format!(r#"{{"a":"{}"}}"#, "'".repeat(12 << 20));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn a_huge_expanding_attribute_is_refused_before_it_is_escaped() {
+        let json = format!(r#"{{"a":{{"@_x":"{}"}}}}"#, "<".repeat(20 << 20));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn a_text_that_fills_the_limit_is_written_and_one_over_is_not() {
+        // `<a>` + text + `</a>\n` is 8 bytes around the text.
+        let fits = 64 * 1024 * 1024 - 8;
+        let json = format!(r#"{{"a":"{}"}}"#, "x".repeat(fits));
+        assert_eq!(json_to_xml(&json).unwrap().len(), 64 * 1024 * 1024);
+        let json = format!(r#"{{"a":"{}"}}"#, "x".repeat(fits + 1));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn entities_are_encoded_as_before() {
+        assert_eq!(
+            json_to_xml(r##"{"a":{"@_t":"&<>\"'","#text":"q"},"b":"é&<>\"'"}"##).unwrap(),
+            "<a t=\"&amp;&lt;&gt;&quot;&apos;\">q</a>\n<b>é&amp;&lt;&gt;&quot;&apos;</b>\n"
         );
     }
 }

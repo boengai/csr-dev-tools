@@ -169,7 +169,8 @@ pub fn generate_sample_json_from_schema(
         .ok_or_else(|| JsError::new(&format!("Message '{}' not found", message_name)))?;
 
     let sample =
-        proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums);
+        proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums)
+            .map_err(|e| JsError::new(&e))?;
     limits::to_pretty(&sample).map_err(|e| JsError::new(&e))
 }
 

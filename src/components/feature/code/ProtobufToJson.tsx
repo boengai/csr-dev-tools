@@ -135,7 +135,11 @@ export const ProtobufToJson = ({ autoOpen, onAfterClose }: ToolComponentProps) =
         const json = await generateSampleJson(selectedMessage, schemaInfo.messages, schemaInfo.enums)
         session.ifFresh(() => setSample({ json, message: selectedMessage, schema: schemaInfo }))
       } catch {
-        session.ifFresh(() => showError('Failed to generate JSON'))
+        session.ifFresh(() => {
+          // The sample of an earlier schema must not stay copyable once this one failed.
+          setSample(null)
+          showError('Failed to generate JSON')
+        })
       }
     })()
   }, [newSession, schemaInfo, selectedMessage, showError])
