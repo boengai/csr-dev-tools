@@ -3,9 +3,7 @@
 mod lookahead;
 
 use crate::scan::{comment_len, copy, indent_unit, literal_len, push_indent, skip_whitespace};
-use lookahead::{
-    ends_with_selector_name, feature_parens, starts_url, statement_end, unquoted_url_end,
-};
+use lookahead::{after_unquoted_url, ends_with_selector_name, feature_parens, statement_len};
 
 /// What is known about the statement since the last `{`, `}` or `;`.
 #[derive(Default)]
@@ -33,15 +31,15 @@ struct Sheet<'a> {
     out: String,
     unit: String,
     depth: usize,
-    /// No space is added at the start of a line.
-    at_line_start: bool,
     statement: Statement,
 }
 
 impl Sheet<'_> {
     /// A run of whitespace, before the character at `next`.
     fn space(&mut self, next: usize) {
-        if self.at_line_start || self.out.is_empty() || self.out.ends_with(char::is_whitespace) {
+        // No space is added at the start of a line, which is where the output
+        // ends in whitespace.
+        if self.out.is_empty() || self.out.ends_with(char::is_whitespace) {
             return;
         }
         let Some(&c) = self.chars.get(next) else {
@@ -65,9 +63,12 @@ impl Sheet<'_> {
             return false;
         }
         let (end, is_selector) = match self.statement.end {
-            Some(known @ (end, _)) if at < end => known,
+            // Still before the end it was read to (`at < end`). A colon is never
+            // on `end`, so `<=` would do as well, and a test of it could not
+            // tell them apart: `checked_sub` has no operator to swap.
+            Some(known @ (end, _)) if at.checked_sub(end).is_none() => known,
             _ => {
-                let end = statement_end(self.chars, at + 1);
+                let end = at + 1 + statement_len(&self.chars[at + 1..]);
                 (end, self.chars.get(end) == Some(&'{'))
             }
         };
@@ -78,7 +79,6 @@ impl Sheet<'_> {
     /// A character outside strings, comments and whitespace, which was at
     /// `at`. Whether the whitespace after it is to be skipped.
     fn code(&mut self, c: char, at: usize) -> bool {
-        self.at_line_start = matches!(c, '{' | '}' | ';');
         if !self.statement.started {
             self.statement.started = true;
             self.statement.at_rule = c == '@';
@@ -174,7 +174,6 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
         out: String::with_capacity(input.len() * 2),
         unit: indent_unit(indent, use_tabs),
         depth: 0,
-        at_line_start: true,
         statement: Statement::default(),
     };
     let mut rest = chars.as_slice();
@@ -184,7 +183,6 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
         rest = match (*first, tail) {
             ('/', ['*', body @ ..]) => after_comment(body),
             (quote @ ('"' | '\''), _) => {
-                sheet.at_line_start = false;
                 sheet.statement.started = true;
                 sheet.out.push(quote);
                 copy(&mut sheet.out, tail, literal_len(tail, quote))
@@ -194,16 +192,12 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 sheet.space(chars.len() - after.len());
                 after
             }
-            (c, _) => match starts_url(&chars, at)
-                .then(|| unquoted_url_end(&chars, at))
-                .flatten()
-            {
+            (c, _) => match after_unquoted_url(&chars, at) {
                 // An unquoted `url(...)` is one token: it can hold `:`, `;` and `//`.
-                Some(end) => {
-                    sheet.at_line_start = false;
+                Some(after) => {
                     sheet.statement.started = true;
-                    sheet.out.extend(&chars[at..end]);
-                    &chars[end..]
+                    // At least the `u`, so that the turn takes a character.
+                    copy(&mut sheet.out, rest, (rest.len() - after.len()).max(1))
                 }
                 None if sheet.code(c, at) => skip_whitespace(tail),
                 None => tail,
