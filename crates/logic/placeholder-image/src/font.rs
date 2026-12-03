@@ -23,15 +23,24 @@ pub fn css_font(size: f64) -> String {
 /// width `measure` gives for it fits, and never below 10. `measure` is given
 /// the size and says how wide the text is in it (the canvas sets the font, then
 /// measures). An error from it is the answer.
+///
+/// A text that is too wide at the smallest size is too wide at every size, so
+/// it is measured there once, and that is the answer: `main` measures it again
+/// at each of the (up to 502) sizes between, and a long text makes each of them
+/// slow.
 pub fn canvas_font_size<E>(
     width: u32,
     height: u32,
     mut measure: impl FnMut(f64) -> Result<f64, E>,
 ) -> Result<f64, E> {
+    let limit = f64::from(width) * FITS;
     let mut size = f64::from(width.min(height)) / 8.0;
     let mut measured = measure(size)?;
+    if measured > limit && size > SMALLEST && measure(SMALLEST)? > limit {
+        return Ok(SMALLEST);
+    }
     for _ in 0..SHRINKS {
-        let too_wide = measured > f64::from(width) * FITS;
+        let too_wide = measured > limit;
         if !too_wide || size <= SMALLEST {
             break;
         }

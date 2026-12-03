@@ -107,18 +107,33 @@ fn the_boxes_make_the_image_main_makes() {
 
 /// The fonts the canvas is set to: one for each measure, then the one the text
 /// is drawn in. The canvas of the corpus makes a text a `0.55` share of the
-/// font wide for each UTF-16 unit.
+/// font wide for each UTF-16 unit. `main` measures at every size down to the one
+/// that fits. The port also measures once at 10 when the first size is too wide,
+/// and a text that is too wide there is made 10 at once: the sequence is `main`'s
+/// with that measure taken out, or ends in the same font in two steps.
 fn check_fonts(image: &logic_placeholder_image::Placeholder, expected: &Fonts, at: &str) {
     let units = image.display_text().encode_utf16().count();
     let units = f64::from(u32::try_from(units).unwrap_or(u32::MAX));
-    let mut fonts = Vec::new();
+    let mut asked = Vec::new();
     let Ok(size) = canvas_font_size::<Infallible>(image.width, image.height, |size| {
-        fonts.push(css_font(size));
+        asked.push(size);
         Ok(units * size * 0.55)
     });
-    fonts.push(css_font(size));
+    let last = css_font(size);
+    assert_eq!(last, expected.last, "{at}");
+    let limit = f64::from(image.width) * 0.8;
+    let first_too_wide = asked[0] > 10.0 && units * asked[0] * 0.55 > limit;
+    if first_too_wide {
+        if asked.len() == 2 {
+            assert!(units * 10.0 * 0.55 > limit, "{at}");
+            assert_eq!(size.to_bits(), 10.0_f64.to_bits(), "{at}");
+            return;
+        }
+        asked.remove(1);
+    }
+    let mut fonts: Vec<_> = asked.into_iter().map(css_font).collect();
+    fonts.push(last);
     assert_eq!(fonts.len(), expected.count, "{at}");
-    assert_eq!(fonts.last(), Some(&expected.last), "{at}");
     assert_eq!(hash_text(&fonts.join("\n")), expected.hash, "{at}");
 }
 
