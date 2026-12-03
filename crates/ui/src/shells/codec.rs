@@ -59,7 +59,9 @@ impl ToolView<CodecLayout> {
     /// A Codec Tool's view. It saves the open mode under
     /// [`CodecProps::mode_key`], and each mode's source under the mode's
     /// `source_key`, at once as it changes. Opening it reads them, and writes
-    /// nothing.
+    /// nothing. A page whose URL has `?mode=<mode>`, a mode of the Tool, opens
+    /// it in that mode over the saved one, as `main` does, for that opening
+    /// alone.
     pub fn codec(tool: CodecProps) -> Self {
         Self::new(rsx! {
             CodecShell::<Convert> { tool, open: open_local as Open, controls: None }
