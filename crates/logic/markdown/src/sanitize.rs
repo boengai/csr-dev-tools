@@ -50,17 +50,21 @@ fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
     let lone = ('&', i + 1);
     let at = |k: usize| chars.get(k).copied();
     if at(i + 1) == Some('#') {
-        let (radix, mut k) = if matches!(at(i + 2), Some('x' | 'X')) {
+        let (radix, mut k): (u32, usize) = if matches!(at(i + 2), Some('x' | 'X')) {
             (16, i + 3)
         } else {
             (10, i + 2)
         };
         let digits_start = k;
-        let mut value: u32 = 0;
-        while let Some(d) = at(k).and_then(|c| c.to_digit(radix)) {
-            value = value.saturating_mul(radix).saturating_add(d);
-            k += 1;
-        }
+        let (value, count) = chars
+            .get(k..)
+            .unwrap_or_default()
+            .iter()
+            .map_while(|c| c.to_digit(radix))
+            .fold((0_u32, 0_usize), |(value, count), digit| {
+                (value.saturating_mul(radix).saturating_add(digit), count + 1)
+            });
+        k += count;
         if k == digits_start {
             return lone;
         }
@@ -74,10 +78,15 @@ fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
         return (c, k);
     }
 
-    let mut k = i + 1;
-    while k - i <= 9 && at(k).is_some_and(|c| c.is_ascii_alphanumeric()) {
-        k += 1;
-    }
+    // A name is given up on after nine characters.
+    let named = chars.get(i + 1..).unwrap_or_default();
+    let k = i
+        + 1
+        + named
+            .iter()
+            .take(9)
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .count();
     let name: String = chars[i + 1..k].iter().collect();
     if at(k) == Some(';') {
         let c = match name.as_str() {
@@ -114,23 +123,26 @@ fn decode_char_ref(chars: &[char], i: usize) -> (char, usize) {
 fn has_dangerous_scheme(value: &str, decode_refs: bool) -> bool {
     const SCHEMES: [&str; 3] = ["javascript:", "vbscript:", "data:"];
     let chars: Vec<char> = value.chars().collect();
-    let mut head = String::new();
     let mut i = 0;
-    while i < chars.len() && head.len() < "javascript:".len() {
-        let (c, next) = if decode_refs && chars[i] == '&' {
+    // Every char read takes at least one of `chars`.
+    let decoded = std::iter::from_fn(|| {
+        let c = *chars.get(i)?;
+        let (c, next) = if decode_refs && c == '&' {
             decode_char_ref(&chars, i)
         } else {
-            (chars[i], i + 1)
+            (c, i + 1)
         };
         i = next;
-        if matches!(c, '\t' | '\n' | '\r') {
-            continue;
-        }
-        if head.is_empty() && c <= ' ' {
-            continue;
-        }
-        head.push(c.to_ascii_lowercase());
-    }
+        Some(c)
+    })
+    .take(chars.len());
+    // Only the longest scheme's worth of chars matters.
+    let head: String = decoded
+        .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
+        .skip_while(|&c| c <= ' ')
+        .take("javascript:".len())
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
     SCHEMES.iter().any(|scheme| head.starts_with(scheme))
 }
 
@@ -157,18 +169,39 @@ const MAX_SANITIZE_PASSES: usize = 8;
 /// forbidden elements were stripped. Sanitizing is only done when one more
 /// pass changes nothing: then the output is, by construction, what the passes
 /// accept. Each pass is linear, so the loop is bounded by `max_passes`; if the
-/// text is still changing after that, it is not trusted and every `<` is
-/// escaped, which makes whatever is left inert text.
+/// text is still changing after that, or has grown past [`MAX_GROWTH`], it is
+/// not trusted and every `<` is escaped, which makes whatever is left inert
+/// text.
 fn sanitize_with_limit(html: &str, max_passes: usize) -> String {
+    settle(html, max_passes, sanitize_pass)
+}
+
+/// [`sanitize_with_limit`] for any `pass`, which the tests give one that never
+/// settles or that grows the text.
+fn settle(html: &str, max_passes: usize, pass: impl Fn(&str) -> String) -> String {
     let mut current = html.to_string();
     for _ in 0..max_passes {
-        let next = sanitize_pass(&current);
+        let next = pass(&current);
         if next == current {
             return current;
+        }
+        if grew_too_much(html.len(), next.len()) {
+            break;
         }
         current = next;
     }
     current.replace('<', "&lt;")
+}
+
+/// How many times as long as its input the sanitized text may be. The passes
+/// only remove text, except for a `<` that becomes `&lt;`, which is four chars
+/// for one.
+const MAX_GROWTH: usize = 4;
+
+/// Whether `output_len` is more than the passes can make of `input_len`. It
+/// never is, so a pass that does this is wrong, and what it made is not kept.
+fn grew_too_much(input_len: usize, output_len: usize) -> bool {
+    output_len > input_len.saturating_mul(MAX_GROWTH)
 }
 
 /// Elements stripped together with their content: script, iframe, object,

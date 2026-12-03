@@ -12,17 +12,25 @@ pub(super) struct AttrValue {
     /// One past the last char of the value (the closing quote, if any, is at `end`).
     pub(super) end: usize,
     pub(super) quote: Option<char>,
-    /// A quoted value that reached the end of the text without its closing quote.
-    pub(super) closed: bool,
 }
 
 /// One attribute of a tag: `start..name_end` is the name, `end` is one past
-/// the whole attribute (name, `=`, spacing and value).
+/// the whole attribute (name, `=`, spacing and value). A quoted value that
+/// never closes runs to the end of the text, and so does its tag: the tag is
+/// not closed, and its attributes are not used.
 pub(super) struct Attr {
     pub(super) start: usize,
     pub(super) name_end: usize,
     pub(super) end: usize,
     pub(super) value: Option<AttrValue>,
+}
+
+/// The first index at or after `from` whose char fails `keep`, or the end of
+/// `chars`. A scan that ends at its first miss, so it cannot spin.
+pub(super) fn skip_while(chars: &[char], from: usize, keep: impl Fn(char) -> bool) -> usize {
+    chars.get(from..).map_or(from, |tail| {
+        from + tail.iter().take_while(|&&c| keep(c)).count()
+    })
 }
 
 /// Scan the body of a start or end tag, from `i` (just after the tag name) to
@@ -34,64 +42,48 @@ pub(super) struct Attr {
 /// where a tag ends: a quote only opens a value right after `=`, a quoted
 /// value runs to its matching quote (a `>` inside it does not end the tag),
 /// and the first char of a name is always part of the name (so `=` can be
-/// one). Every loop turn consumes at least one char, so the scan is linear.
+/// one). Every turn consumes at least one char, so there are no more turns
+/// than chars and the scan is linear.
 pub(super) fn scan_tag(chars: &[char], mut i: usize) -> (Vec<Attr>, usize, bool) {
     let len = chars.len();
     let mut attrs = Vec::new();
-    while i < len {
-        if is_html_space(chars[i]) || chars[i] == '/' {
-            i += 1;
-            continue;
-        }
-        if chars[i] == '>' {
+    for _ in 0..len {
+        i = skip_while(chars, i, |c| is_html_space(c) || c == '/');
+        let Some(&first) = chars.get(i) else {
+            break;
+        };
+        if first == '>' {
             return (attrs, i + 1, true);
         }
 
         let start = i;
-        i += 1; // the first char is part of the name even if it is `=`
-        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '=' | '>') {
-            i += 1;
-        }
-        let name_end = i;
+        // The first char is part of the name even if it is `=`.
+        let name_end = skip_while(chars, i + 1, |c| {
+            !is_html_space(c) && !matches!(c, '/' | '=' | '>')
+        });
 
         // Optional `= value`, with whitespace allowed around the `=`.
-        let mut k = i;
-        while k < len && is_html_space(chars[k]) {
-            k += 1;
-        }
+        let k = skip_while(chars, name_end, is_html_space);
         let mut end = name_end;
         let mut value = None;
-        if k < len && chars[k] == '=' {
-            k += 1;
-            while k < len && is_html_space(chars[k]) {
-                k += 1;
-            }
-            if k < len && matches!(chars[k], '"' | '\'') {
-                let quote = chars[k];
+        if chars.get(k) == Some(&'=') {
+            let k = skip_while(chars, k + 1, is_html_space);
+            if let Some(&quote @ ('"' | '\'')) = chars.get(k) {
                 let vstart = k + 1;
-                let mut vend = vstart;
-                while vend < len && chars[vend] != quote {
-                    vend += 1;
-                }
-                let closed = vend < len;
-                end = if closed { vend + 1 } else { vend };
+                let vend = skip_while(chars, vstart, |c| c != quote);
+                end = (vend + 1).min(len);
                 value = Some(AttrValue {
                     start: vstart,
                     end: vend,
                     quote: Some(quote),
-                    closed,
                 });
             } else {
-                let mut vend = k;
-                while vend < len && !is_html_space(chars[vend]) && chars[vend] != '>' {
-                    vend += 1;
-                }
+                let vend = skip_while(chars, k, |c| !is_html_space(c) && c != '>');
                 end = vend;
                 value = Some(AttrValue {
                     start: k,
                     end: vend,
                     quote: None,
-                    closed: true,
                 });
             }
         }
@@ -132,25 +124,24 @@ pub(super) fn starts_with_ci(chars: &[char], at: usize, pattern: &str) -> bool {
 /// `--!>`, and `<!-->` / `<!--->` are complete comments.
 pub(super) fn comment_end(chars: &[char], i: usize) -> Option<usize> {
     let start = i + 4;
-    if start < chars.len() && chars[start] == '>' {
+    if chars.get(start) == Some(&'>') {
         return Some(start + 1);
     }
-    if start + 1 < chars.len() && chars[start] == '-' && chars[start + 1] == '>' {
+    if chars.get(start..start + 2) == Some(&['-', '>'][..]) {
         return Some(start + 2);
     }
-    let mut j = start;
-    while j + 2 < chars.len() {
-        if chars[j] == '-' && chars[j + 1] == '-' {
-            if chars[j + 2] == '>' {
-                return Some(j + 3);
+    chars
+        .get(start..)?
+        .windows(3)
+        .enumerate()
+        .find_map(|(offset, window)| {
+            let at = start + offset;
+            match window {
+                ['-', '-', '>'] => Some(at + 3),
+                ['-', '-', '!'] if chars.get(at + 3) == Some(&'>') => Some(at + 4),
+                _ => None,
             }
-            if chars[j + 2] == '!' && j + 3 < chars.len() && chars[j + 3] == '>' {
-                return Some(j + 4);
-            }
-        }
-        j += 1;
-    }
-    None
+        })
 }
 
 /// Elements whose content a browser reads as raw text up to the matching
@@ -170,19 +161,15 @@ pub(super) const RAW_TEXT_ELEMENTS: [&str; 8] = [
 /// `from` (a close tag needs a space, `/` or `>` after the name), or `chars.len()`.
 pub(super) fn find_closer(chars: &[char], from: usize, name: &str) -> usize {
     let closer = format!("</{name}");
-    let mut j = from;
-    while j < chars.len() {
-        if chars[j] == '<'
-            && starts_with_ci(chars, j, &closer)
-            && j + closer.len() < chars.len()
-            && (is_html_space(chars[j + closer.len()])
-                || matches!(chars[j + closer.len()], '/' | '>'))
-        {
-            return j;
-        }
-        j += 1;
-    }
-    chars.len()
+    (from..chars.len())
+        .find(|&j| {
+            chars[j] == '<'
+                && starts_with_ci(chars, j, &closer)
+                && chars
+                    .get(j + closer.len())
+                    .is_some_and(|&c| is_html_space(c) || matches!(c, '/' | '>'))
+        })
+        .unwrap_or(chars.len())
 }
 
 /// Where tags start in a text, in two strengths (see [`real_tag_starts`]).
@@ -194,6 +181,15 @@ pub(super) struct TagStarts {
     /// Only the `<` a browser reads as the start of a tag. A `</name` here is
     /// a real end tag, so it can close a stripped element.
     pub(super) genuine: Vec<bool>,
+}
+
+/// One past the first `>` after the two chars that open a bogus construct
+/// (`<!`, `<?`, `</ `) at `at`, or the end of the text.
+pub(super) fn bogus_end(chars: &[char], at: usize) -> usize {
+    chars
+        .get(at + 2..)
+        .and_then(|tail| tail.iter().position(|&c| c == '>'))
+        .map_or(chars.len(), |found| at + 2 + found + 1)
 }
 
 /// Which `<` in `chars` start a real tag, as a browser tokenizes the text?
@@ -215,22 +211,21 @@ pub(super) fn real_tag_starts(chars: &[char]) -> TagStarts {
     let mut genuine = vec![false; len];
     let mut no_closer: Vec<String> = Vec::new();
     let mut i = 0;
-    while i < len {
-        if chars[i] != '<' || i + 1 >= len {
+    // Every turn moves forward, so there are no more turns than chars.
+    for _ in 0..len {
+        let Some(&here) = chars.get(i) else {
+            break;
+        };
+        let ('<', Some(&next)) = (here, chars.get(i + 1)) else {
             i += 1;
             continue;
-        }
-        let next = chars[i + 1];
-        let is_end_tag = next == '/' && i + 2 < len && chars[i + 2].is_ascii_alphabetic();
+        };
+        let is_end_tag = next == '/' && chars.get(i + 2).is_some_and(char::is_ascii_alphabetic);
         if !(next.is_ascii_alphabetic() || is_end_tag) {
-            if next == '!' && i + 3 < len && chars[i + 2] == '-' && chars[i + 3] == '-' {
+            if next == '!' && chars.get(i + 2..i + 4) == Some(&['-', '-'][..]) {
                 i = comment_end(chars, i).unwrap_or(len);
             } else if matches!(next, '!' | '?' | '/') {
-                i += 2;
-                while i < len && chars[i] != '>' {
-                    i += 1;
-                }
-                i = (i + 1).min(len);
+                i = bogus_end(chars, i);
             } else {
                 i += 1;
             }
@@ -239,13 +234,9 @@ pub(super) fn real_tag_starts(chars: &[char]) -> TagStarts {
         starts[i] = true;
         genuine[i] = true;
         let name_start = i + if is_end_tag { 2 } else { 1 };
-        let mut name_end = name_start;
-        while name_end < len
-            && !is_html_space(chars[name_end])
-            && !matches!(chars[name_end], '/' | '>')
-        {
-            name_end += 1;
-        }
+        let name_end = skip_while(chars, name_start, |c| {
+            !is_html_space(c) && !matches!(c, '/' | '>')
+        });
         let name: String = chars[name_start..name_end]
             .iter()
             .collect::<String>()
