@@ -55,6 +55,8 @@ impl StorageKey {
     pub const JSON_TO_YAML_SOURCE: Self = Self("csr-dev-tools-json-to-yaml-source");
     /// JSON ↔ YAML's source in YAML → JSON mode (a string).
     pub const YAML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-yaml-to-json-source");
+    /// Color Palette Generator's colour and harmony (`{"harmony": …, "hex": …}`).
+    pub const COLOR_PALETTE_GENERATOR: Self = Self("csr-dev-tools-color-palette-generator");
     /// Crontab Generator's choices for each field (`{"dayOfMonth": {"mode": …}, …}`).
     pub const CRONTAB_GENERATOR: Self = Self("csr-dev-tools-crontab-generator");
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
@@ -110,7 +112,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 41] = [
+pub const STORAGE_KEYS: [StorageKey; 42] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -129,6 +131,7 @@ pub const STORAGE_KEYS: [StorageKey; 41] = [
     StorageKey::JSON_TO_YAML_MODE,
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
+    StorageKey::COLOR_PALETTE_GENERATOR,
     StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::MARKDOWN_TABLE_GENERATOR,

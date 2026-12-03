@@ -1,0 +1,20 @@
+[package]
+name = "tool-color-palette-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Color Palette Generator: a palette of five colours from a base colour by colour theory (`main`'s `ColorPaletteGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-color-palette = { path = "../../logic/color-palette" }
+registry = { path = "../../registry" }
+serde = { workspace = true }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
