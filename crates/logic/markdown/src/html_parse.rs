@@ -67,11 +67,11 @@ fn after_tag_end(rest: &str) -> &str {
     rest.split_once('>').map_or("", |(_, after)| after)
 }
 
-/// Whether `rest` starts with the closing tag of `tag`.
-fn closes(rest: &str, tag: &str) -> bool {
-    rest.strip_prefix("</").is_some_and(|name| {
+/// The name that the closing tag at the start of `rest` names, in lower case.
+fn closing_name(rest: &str) -> Option<String> {
+    rest.strip_prefix("</").map(|name| {
         let end = |c: char| c == '>' || c.is_ascii_whitespace();
-        name.split(end).next().unwrap_or(name).to_lowercase() == tag
+        name.split(end).next().unwrap_or(name).to_lowercase()
     })
 }
 
@@ -96,8 +96,9 @@ fn close(open: Open, parents: &mut [Open], top: &mut Vec<HtmlNode>) {
 /// Ends the open elements, innermost first, through the one that the closing
 /// tag at `rest` names. A tag that names none of them ends them all.
 fn close_through(rest: &str, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
+    let name = closing_name(rest);
     while let Some(ended) = open.pop() {
-        let named = closes(rest, &ended.tag);
+        let named = name.as_deref() == Some(ended.tag.as_str());
         close(ended, open, top);
         if named {
             break;
@@ -105,29 +106,43 @@ fn close_through(rest: &str, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
     }
 }
 
+/// How many elements may be open at once. A deeper one is left out, with its
+/// closing tag, and what is in it goes to the element that was open: the tree
+/// stays this deep, so walking and dropping it cannot use up the call stack (the
+/// Tool runs on a stack of about 1 MiB).
+const MAX_DEPTH: usize = 256;
+
 /// Reads a document into its top-level nodes. The open elements are kept on a
 /// stack here, not on the call stack, which deep nesting would use up.
 pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
     let mut top = Vec::new();
     let mut open: Vec<Open> = Vec::new();
+    // The elements left out for being too deep, whose closing tags are to come.
+    let mut left_out = 0_usize;
     // Every turn reads at least one byte, so there are no more turns than bytes.
     for _ in 0..rest.len() {
         if rest.is_empty() {
             break;
         }
+        let depth = open.len();
         let nodes = open
             .last_mut()
             .map_or(&mut top, |element| &mut element.children);
         rest = if let Some(comment) = rest.strip_prefix("<!--") {
             comment.split_once("-->").map_or("", |(_, after)| after)
         } else if rest.starts_with("</") {
-            close_through(rest, &mut open, &mut top);
+            if left_out > 0 {
+                left_out -= 1;
+            } else {
+                close_through(rest, &mut open, &mut top);
+            }
             after_tag_end(rest)
         } else if let Some(tag) = rest.strip_prefix('<') {
             let (read, after) = element::parse(tag);
             match read {
                 element::Read::Node(node) => nodes.push(node),
-                element::Read::Open(element) => open.push(element),
+                element::Read::Open(element) if depth < MAX_DEPTH => open.push(element),
+                element::Read::Open(_) => left_out += 1,
             }
             after
         } else {
