@@ -39,6 +39,34 @@ const expectValue = async (page: Page, name: string, expected: number): Promise<
   await expect(numberBox(page, name), `the ${name} number box shows ${expected}`).toHaveValue(String(expected))
 }
 
+/**
+ * Resolves once `control` has held the same box for a few frames in a row.
+ *
+ * The Tool opens in a dialog that scales and slides into place over 200 ms, and
+ * under load that runs long: the slider is visible, and its box still moving.
+ * `locator.click()` waits for that; a click at coordinates read from
+ * `boundingBox()` does not, and lands off the track it was measured on.
+ */
+const settled = (control: Locator): Promise<void> =>
+  control.evaluate(
+    (el) =>
+      new Promise<void>((resolve, reject) => {
+        const give = setTimeout(() => reject(new Error('the box never held still for five frames')), 10_000)
+        const sample = (r: DOMRect): Array<number> => [r.x, r.y, r.width, r.height]
+        let last = sample(el.getBoundingClientRect())
+        let still = 0
+        const frame = (): void => {
+          const now = sample(el.getBoundingClientRect())
+          still = now.every((v, i) => Math.abs(v - (last[i] ?? Number.NaN)) < 0.01) ? still + 1 : 0
+          last = now
+          if (still < 5) return void requestAnimationFrame(frame)
+          clearTimeout(give)
+          resolve()
+        }
+        requestAnimationFrame(frame)
+      }),
+  )
+
 /** Presses `key` with focus on the slider, and checks that focus is still there. */
 const press = async (page: Page, name: string, key: string): Promise<void> => {
   await page.keyboard.press(key)
@@ -173,6 +201,7 @@ test.describe('Slider keyboard and focus journey', () => {
   }) => {
     const box = numberBox(page, 'Length')
     const row = box.locator('xpath=..')
+    await settled(row)
     const rowBox = await row.boundingBox()
     const typed = await box.boundingBox()
     if (!rowBox || !typed) throw new Error('the row and its number box are on the page')
