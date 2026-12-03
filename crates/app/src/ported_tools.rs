@@ -138,6 +138,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_to_toml_converter::ENTRY.later() }
         }
     };
+    ("json-to-xml-converter") => {
+        rsx! {
+            LazyTool { entry: tool_json_to_xml_converter::ENTRY.later() }
+        }
+    };
     ("json-to-yaml-converter") => {
         rsx! {
             LazyTool { entry: tool_json_to_yaml_converter::ENTRY.later() }
@@ -243,6 +248,7 @@ ported_tools![
     "json-formatter",
     "json-to-csv-converter",
     "json-to-toml-converter",
+    "json-to-xml-converter",
     "json-to-yaml-converter",
     "lorem-ipsum-generator",
     "number-base-converter",

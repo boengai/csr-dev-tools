@@ -78,6 +78,7 @@ dependencies = [
  "tool-json-formatter",
  "tool-json-to-csv-converter",
  "tool-json-to-toml-converter",
+ "tool-json-to-xml-converter",
  "tool-json-to-yaml-converter",
  "tool-lorem-ipsum-generator",
  "tool-number-base-converter",
@@ -5594,6 +5595,18 @@ dependencies = [
 
 [[package]]
 name = "tool-json-to-toml-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-json-tools",
+ "logic-parsers",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-json-to-xml-converter"
 version = "0.0.0"
 dependencies = [
  "logic-json-tools",
