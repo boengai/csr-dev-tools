@@ -28,16 +28,20 @@ pub(crate) fn number_text(value: f64) -> String {
 /// `serde_json`'s, which breaks a tie between two shortest texts to the even
 /// last digit as JavaScript does, where Rust's own `{}` rounds it up.
 fn shortest(value: f64) -> (String, i32) {
-    let text = serde_json::Number::from_f64(value).map_or_else(String::new, |n| n.to_string());
-    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    let written = serde_json::Number::from_f64(value).map(|number| number.to_string());
+    let written = written.unwrap_or_default();
+    let (mantissa, power) = written.split_once('e').unwrap_or((&written, "0"));
     let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    let all = format!("{whole}{fraction}");
-    let significant = all.trim_start_matches('0');
+    let mut digits = format!("{whole}{fraction}");
+    // Zeros before the first digit are no digits, and move the point with them.
+    let zeros = digits.len() - digits.trim_start_matches('0').len();
+    digits.drain(..zeros);
+    digits.truncate(digits.trim_end_matches('0').len());
     // A text is never long enough for these lengths to saturate.
     let length = |text: &str| i32::try_from(text.len()).unwrap_or(i32::MAX);
-    let leading = length(&all) - length(significant);
-    let point = length(whole) - leading + exponent.parse::<i32>().unwrap_or(0);
-    (significant.trim_end_matches('0').to_owned(), point)
+    let point =
+        length(whole) - i32::try_from(zeros).unwrap_or(i32::MAX) + power.parse().unwrap_or(0);
+    (digits, point)
 }
 
 fn laid_out(digits: &str, point: i32) -> String {
