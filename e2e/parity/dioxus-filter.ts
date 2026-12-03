@@ -24,6 +24,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'cron-expression-parser': { grep: /Cron Expression Parser/, testMatch: ['time-tools.spec.ts'] },
   'crontab-generator': { grep: /Crontab Generator/, testMatch: ['time-tools.spec.ts'] },
   'css-border-radius-generator': { grep: /Border Radius Generator/, testMatch: ['css-tools.spec.ts'] },
+  'css-flexbox-playground': { grep: /CSS Flexbox Playground/, testMatch: ['css-tools-extended.spec.ts'] },
   'css-gradient-generator': { grep: /Gradient Generator/, testMatch: ['css-tools.spec.ts'] },
   'css-grid-playground': { grep: /CSS Grid Playground/, testMatch: ['css-tools-extended.spec.ts'] },
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },

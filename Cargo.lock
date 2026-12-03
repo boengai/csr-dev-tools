@@ -65,6 +65,7 @@ dependencies = [
  "tool-cron-expression-parser",
  "tool-crontab-generator",
  "tool-css-border-radius-generator",
+ "tool-css-flexbox-playground",
  "tool-css-gradient-generator",
  "tool-css-grid-playground",
  "tool-data-uri-generator",
@@ -3067,6 +3068,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-css-flexbox"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-css-grid"
 version = "0.0.0"
 dependencies = [
@@ -5470,6 +5480,17 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-border-radius",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-css-flexbox-playground"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-css-flexbox",
+ "logic-css-grid",
  "registry",
  "ui",
 ]

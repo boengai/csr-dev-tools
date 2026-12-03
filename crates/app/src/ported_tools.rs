@@ -73,6 +73,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_css_border_radius_generator::ENTRY.later() }
         }
     };
+    ("css-flexbox-playground") => {
+        rsx! {
+            LazyTool { entry: tool_css_flexbox_playground::ENTRY.later() }
+        }
+    };
     ("css-gradient-generator") => {
         rsx! {
             LazyTool { entry: tool_css_gradient_generator::ENTRY.later() }
@@ -235,6 +240,7 @@ ported_tools![
     "cron-expression-parser",
     "crontab-generator",
     "css-border-radius-generator",
+    "css-flexbox-playground",
     "css-gradient-generator",
     "css-grid-playground",
     "data-uri-generator",
