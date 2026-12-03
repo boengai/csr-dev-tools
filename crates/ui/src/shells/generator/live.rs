@@ -1,15 +1,16 @@
-//! The `live` run with a `text` output, `main`'s `run: { mode: 'live' }` and
-//! `kind: 'text'`: Lorem Ipsum, and Markdown Table once it has its typed cells.
-//! It is the random shell without the button and the key: a change to an
-//! option already generates (`Generator::set_options`), and opening runs the
-//! Tool once.
+//! The `live` run, `main`'s `run: { mode: 'live' }`: Lorem Ipsum with a `text`
+//! output, Crontab with a `fields` one. It is the random shell without the
+//! button and the key: a change to an option already generates
+//! (`Generator::set_options`), and opening runs the Tool once.
 
 use dioxus::prelude::*;
 
+use super::fields::fields_output;
 use super::frame::GeneratorFrame;
-use super::props::{LiveTextProps, Options};
+use super::props::{LiveFieldsProps, LiveProps, LiveTextProps, Options};
 use super::run::use_shell;
 use super::saved::{Open, ShellProps, open_local};
+use crate::components::field_list::Field;
 use crate::entry::{Generator as GeneratorLayout, ToolView};
 use crate::shells::text_output::text_block;
 
@@ -22,14 +23,42 @@ impl ToolView<GeneratorLayout> {
             LiveTextShell::<O> { tool, open: open_local as Open }
         })
     }
+
+    /// A Generator Tool's view for a `live` run and a `fields` output: saved,
+    /// run and dropped as `generator_live_text`'s is.
+    pub fn generator_live_fields<O: Options>(tool: LiveFieldsProps<O>) -> Self {
+        Self::new(rsx! {
+            LiveFieldsShell::<O> { tool, open: open_local as Open }
+        })
+    }
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
 pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> Element {
+    let label = props.tool.output.label;
+    let placeholder = props.tool.output.placeholder;
+    live(props, |text: &String| {
+        text_block(label, label, placeholder, text)
+    })
+}
+
+#[expect(non_snake_case, reason = "a component, named as one")]
+pub(super) fn LiveFieldsShell<O: Options>(props: ShellProps<LiveFieldsProps<O>>) -> Element {
+    let output = props.tool.output;
+    live(props, |rows: &Vec<Field>| {
+        fields_output(output.label, output.placeholder, rows)
+    })
+}
+
+/// The options and the output in the shell's frame, whatever the Tool makes:
+/// `draw` is the output kind's.
+fn live<O: Options, T: Clone + Default + 'static, Out: Clone + PartialEq + 'static>(
+    props: ShellProps<LiveProps<O, T, Out>>,
+    draw: impl FnOnce(&T) -> Element,
+) -> Element {
     let ShellProps { tool, open } = props;
     let (mut generator, set_options, generate) = use_shell(tool.generate, tool.storage_key, open);
-    let (text, error) = generator.shown();
-    let label = tool.output.label;
+    let (output, error) = generator.shown();
     rsx! {
         GeneratorFrame {
             error,
@@ -41,7 +70,7 @@ pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> 
             input: rsx! {
                 div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
             },
-            output: text_block(label, label, tool.output.placeholder, &text),
+            output: draw(&output),
         }
     }
 }
