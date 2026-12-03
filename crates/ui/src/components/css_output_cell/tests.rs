@@ -95,7 +95,11 @@ fn css_that_looks_like_markup_is_text() {
 
 fn scrollable() -> Element {
     rsx! {
-        CssOutputCell { copy_label: "CSS animation", value: "opacity: 1;", scrollable: true }
+        CssOutputCell {
+            copy_label: "CSS animation",
+            value: "opacity: 1;",
+            scrollable: true,
+        }
     }
 }
 
