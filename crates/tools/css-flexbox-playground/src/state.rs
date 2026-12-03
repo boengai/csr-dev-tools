@@ -9,8 +9,15 @@ use crate::view::{Handlers, Screen};
 /// its items and the one selected.
 #[component]
 pub(crate) fn Playground() -> Element {
-    let mut flexbox = use_signal(Flexbox::default);
-    let handlers = Handlers {
+    let flexbox = use_signal(Flexbox::default);
+    rsx! {
+        Screen { flexbox: flexbox(), handlers: handlers(flexbox) }
+    }
+}
+
+/// What each thing the visitor does does to the state.
+pub(crate) fn handlers(mut flexbox: Signal<Flexbox>) -> Handlers {
+    Handlers {
         direction: EventHandler::new(move |value: String| {
             if let Some(direction) = Direction::from_value(&value) {
                 flexbox.write().direction = direction;
@@ -38,8 +45,8 @@ pub(crate) fn Playground() -> Element {
         item: EventHandler::new(move |(index, field, text): (usize, Field, String)| {
             flexbox.write().set_item(index, field, &text);
         }),
-    };
-    rsx! {
-        Screen { flexbox: flexbox(), handlers }
     }
 }
+
+#[cfg(test)]
+mod tests;
