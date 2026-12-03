@@ -184,3 +184,21 @@ fn the_shell_gives_the_tool_both_setters() {
     assert_eq!(store.snapshot()[KEY], r#"{"shout":true,"times":3}"#);
     assert_eq!(RUNS.with(Cell::get), 3);
 }
+
+/// The page is left (`pagehide` saves what was typed) and comes back, and an
+/// instant change that changes nothing follows before the pause is over: the
+/// run that was waiting still happens, so the output is not left stale.
+#[test]
+fn a_run_waiting_for_the_pause_is_not_lost_when_the_page_saved_what_was_typed() {
+    let store = saved("{}");
+    let (vdom, mut typing) = mount_typing();
+    vdom.in_runtime(|| {
+        assert!(typing.hold(times(8)));
+        typing.expect_run();
+        typing.leave_page();
+        assert_eq!(RUNS.with(Cell::get), 0);
+        typing.set(times(8));
+        assert_eq!(RUNS.with(Cell::get), 1, "the waiting run was dropped");
+    });
+    assert_eq!(store.snapshot()[KEY], r#"{"shout":false,"times":8}"#);
+}

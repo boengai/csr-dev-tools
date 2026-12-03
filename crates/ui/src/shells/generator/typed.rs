@@ -5,7 +5,7 @@
 //! waits (`docs/ux/README.md` → "Run timing"). Only a Tool that types an
 //! option comes here, so the other Tools' modules hold none of it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -40,6 +40,9 @@ impl ToolView<GeneratorLayout> {
 struct Unsaved<O> {
     saving: Rc<Saving<O>>,
     options: RefCell<Option<O>>,
+    /// A run is waiting for the pause. Saving the options (the page being
+    /// left) does not end the wait: the output is still the old one.
+    waiting: Cell<bool>,
 }
 
 impl<O: Options> Unsaved<O> {
@@ -75,6 +78,7 @@ pub(super) fn use_typing<O: Options, T: 'static>(
         Rc::new(Unsaved {
             saving: generator.saving(),
             options: RefCell::new(None),
+            waiting: Cell::new(false),
         })
     });
     // The page being left runs no timer; the listener goes with the Tool.
@@ -120,8 +124,10 @@ impl<O: Options, T: 'static> Typing<O, T> {
     /// Saves and runs after the pause, and a keystroke before it replaces it.
     fn wait(&mut self) {
         let unsaved = self.unsaved.peek().clone();
+        unsaved.waiting.set(true);
         let generator = self.generator;
         let settle = move || {
+            unsaved.waiting.set(false);
             unsaved.flush();
             let mut generator = generator;
             generator.generate();
@@ -133,10 +139,24 @@ impl<O: Options, T: 'static> Typing<O, T> {
         }
     }
 
+    /// A run is waiting for the pause, as the timer's start leaves it. The host
+    /// has no timers, so a test says so by hand.
+    #[cfg(test)]
+    pub(super) fn expect_run(&self) {
+        self.unsaved.peek().waiting.set(true);
+    }
+
+    /// What `pagehide` does: saves what was typed.
+    #[cfg(test)]
+    pub(super) fn leave_page(&self) {
+        self.unsaved.peek().flush();
+    }
+
     /// `setOptionsImmediate`: saved and run at once, with what was typed, and
     /// the pause that waited for more ends.
     pub(super) fn set(&mut self, edit: Edit<O>) {
-        let waited = self.unsaved.peek().options.take().is_some();
+        let unsaved = self.unsaved.peek().clone();
+        let waited = unsaved.options.take().is_some() | unsaved.waiting.replace(false);
         self.pause.set(None);
         if self.generator.apply(edit) || waited {
             self.generator.commit();
@@ -147,6 +167,7 @@ impl<O: Options, T: 'static> Typing<O, T> {
     /// output goes.
     pub(super) fn close(&mut self) {
         self.pause.set(None);
+        self.unsaved.peek().waiting.set(false);
         self.unsaved.peek().flush();
         self.generator.clear();
     }
