@@ -104,19 +104,41 @@ impl<O: Options, T: 'static> Generator<O, T> {
     }
 
     /// Changes the options in use, `main`'s `setFieldsImmediate`: the result is
-    /// saved at once, and the Tool generates again. An edit that leaves the
-    /// options as they are changes nothing: a slider's number box sets the value
-    /// it already holds when it loses focus, and that must not replace what was
-    /// generated.
+    /// saved at once, and the Tool generates again.
     pub(super) fn set_options(&mut self, edit: Edit<O>) {
+        if self.apply(edit) {
+            self.commit();
+        }
+    }
+
+    /// Runs `edit` on the options in use, not on the ones that were drawn, and
+    /// says whether it changed them. An edit that leaves the options as they
+    /// are changes nothing: a slider's number box sets the value it already
+    /// holds when it loses focus, and that must not replace what was generated.
+    pub(super) fn apply(&mut self, edit: Edit<O>) -> bool {
         let mut options = self.options.peek().clone();
         edit(&mut options);
         if *self.options.peek() == options {
-            return;
+            return false;
         }
-        self.saving.peek().write(&options);
         self.options.set(options);
+        true
+    }
+
+    /// Saves the options in use and generates from them.
+    pub(super) fn commit(&mut self) {
+        self.saving.peek().write(&self.options.peek());
         self.generate();
+    }
+
+    /// The options in use, without coming to subscribe to them.
+    pub(super) fn peek_options(&self) -> O {
+        self.options.peek().clone()
+    }
+
+    /// Where the options are saved.
+    pub(super) fn saving(&self) -> Rc<Saving<O>> {
+        self.saving.peek().clone()
     }
 
     /// The dialog closing: the output goes, so reopening never shows it, and

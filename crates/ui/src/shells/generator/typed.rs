@@ -1,0 +1,178 @@
+//! The options a person types, `main`'s `setOptionsDebounced`: the live shell
+//! with a second setter. What is typed is in the options at once, so the box
+//! shows it and a change made before the pause composes with it. The save and
+//! the run wait 300 ms after the last keystroke, as `main`'s `useToolFields`
+//! waits (`docs/ux/README.md` → "Run timing"). Only a Tool that types an
+//! option comes here, so the other Tools' modules hold none of it.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use dioxus::prelude::*;
+use platform::events::on_page_hide;
+use platform::timers::Timeout;
+use registry::StorageKey;
+
+use super::frame::live_frame;
+use super::props::{Edit, LiveTypedTextProps, Options};
+use super::run::{Generator, use_generator};
+use super::saved::{Open, Saving, ShellProps, open_local};
+use crate::entry::{Generator as GeneratorLayout, ToolView};
+use crate::shells::text_output::text_block;
+
+const PAUSE: Duration = Duration::from_millis(300);
+
+impl ToolView<GeneratorLayout> {
+    /// A Generator Tool's view for a `live` run and a `text` output, with an
+    /// option that is typed. Saved, run and dropped as `generator_live_text`'s
+    /// is, except that a typed change saves and runs after the pause.
+    pub fn generator_live_typed_text<O: Options>(tool: LiveTypedTextProps<O>) -> Self {
+        Self::new(rsx! {
+            TypedTextShell::<O> { tool, open: open_local as Open }
+        })
+    }
+}
+
+/// The options typed and not yet saved. Dropping the page or the Tool, and
+/// closing the dialog, save them, as `main` flushes its write on unmount and
+/// `pagehide`: a pause that never ends loses nothing.
+struct Unsaved<O> {
+    saving: Rc<Saving<O>>,
+    options: RefCell<Option<O>>,
+}
+
+impl<O: Options> Unsaved<O> {
+    fn flush(&self) {
+        if let Some(options) = self.options.take() {
+            self.saving.write(&options);
+        }
+    }
+}
+
+/// The generator, the pause a typed change waits out, and what it has to save.
+pub(super) struct Typing<O: 'static, T: 'static> {
+    pub(super) generator: Generator<O, T>,
+    pause: Signal<Option<Timeout>>,
+    unsaved: Signal<Rc<Unsaved<O>>>,
+}
+
+impl<O: 'static, T: 'static> Clone for Typing<O, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<O: 'static, T: 'static> Copy for Typing<O, T> {}
+
+pub(super) fn use_typing<O: Options, T: 'static>(
+    generate: fn(&O) -> Result<T, String>,
+    key: StorageKey,
+    open: Open,
+) -> Typing<O, T> {
+    let generator = use_generator(generate, key, open);
+    let unsaved = use_hook(|| {
+        Rc::new(Unsaved {
+            saving: generator.saving(),
+            options: RefCell::new(None),
+        })
+    });
+    // The page being left runs no timer; the listener goes with the Tool.
+    use_hook(|| {
+        Rc::new(
+            on_page_hide({
+                let unsaved = unsaved.clone();
+                move || unsaved.flush()
+            })
+            .ok(),
+        )
+    });
+    use_drop({
+        let unsaved = unsaved.clone();
+        move || unsaved.flush()
+    });
+    Typing {
+        generator,
+        pause: use_signal(|| None),
+        unsaved: use_signal(|| unsaved),
+    }
+}
+
+impl<O: Options, T: 'static> Typing<O, T> {
+    /// `setOptionsDebounced`: the options change now, and are saved and run
+    /// once the user pauses.
+    pub(super) fn type_in(&mut self, edit: Edit<O>) {
+        if self.hold(edit) {
+            self.wait();
+        }
+    }
+
+    /// Takes the change into the options, and keeps them to be saved. Says
+    /// whether they changed.
+    pub(super) fn hold(&mut self, edit: Edit<O>) -> bool {
+        let held = self.generator.apply(edit);
+        if held {
+            *self.unsaved.peek().options.borrow_mut() = Some(self.generator.peek_options());
+        }
+        held
+    }
+
+    /// Saves and runs after the pause, and a keystroke before it replaces it.
+    fn wait(&mut self) {
+        let unsaved = self.unsaved.peek().clone();
+        let generator = self.generator;
+        let settle = move || {
+            unsaved.flush();
+            let mut generator = generator;
+            generator.generate();
+        };
+        match Timeout::start(PAUSE, settle.clone()) {
+            Ok(timeout) => self.pause.set(Some(timeout)),
+            // The host has no timers, so it settles at once.
+            Err(_) => settle(),
+        }
+    }
+
+    /// `setOptionsImmediate`: saved and run at once, with what was typed, and
+    /// the pause that waited for more ends.
+    pub(super) fn set(&mut self, edit: Edit<O>) {
+        let waited = self.unsaved.peek().options.take().is_some();
+        self.pause.set(None);
+        if self.generator.apply(edit) || waited {
+            self.generator.commit();
+        }
+    }
+
+    /// The dialog closing: what was typed is saved, nothing waits, and the
+    /// output goes.
+    pub(super) fn close(&mut self) {
+        self.pause.set(None);
+        self.unsaved.peek().flush();
+        self.generator.clear();
+    }
+}
+
+#[expect(non_snake_case, reason = "a component, named as one")]
+pub(super) fn TypedTextShell<O: Options>(props: ShellProps<LiveTypedTextProps<O>>) -> Element {
+    let ShellProps { tool, open } = props;
+    let mut typing = use_typing(tool.generate, tool.storage_key, open);
+    let set = use_callback(move |edit: Edit<O>| typing.set(edit));
+    let type_in = use_callback(move |edit: Edit<O>| typing.type_in(edit));
+    let generate = use_callback(move |()| typing.generator.generate());
+    let (text, error) = typing.generator.shown();
+    let input = (tool.options)(&typing.generator.options(), set, type_in);
+    let output = text_block(
+        tool.output.label,
+        tool.output.label,
+        tool.output.placeholder,
+        &text,
+    );
+    live_frame(
+        &tool,
+        error,
+        generate,
+        EventHandler::new(move |()| typing.close()),
+        input,
+        output,
+    )
+}

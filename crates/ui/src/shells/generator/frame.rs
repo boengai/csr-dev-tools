@@ -4,6 +4,7 @@
 
 use dioxus::prelude::*;
 
+use super::props::{Draw, LiveProps, Options};
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
 use crate::frame::tool_frame::ToolFrame;
@@ -35,6 +36,32 @@ pub(super) fn GeneratorFrame(
                 ToolStatus { error }
                 SplitPanel { input, output }
             }
+        }
+    }
+}
+
+/// A `live` Tool's frame: its title, trigger and description, the `error` and
+/// the `input` and `output` it drew.
+pub(super) fn live_frame<O: Options, T, Out, D: Draw>(
+    tool: &LiveProps<O, T, Out, D>,
+    error: Option<String>,
+    generate: Callback<()>,
+    on_reset: EventHandler<()>,
+    input: Element,
+    output: Element,
+) -> Element {
+    rsx! {
+        GeneratorFrame {
+            error,
+            generate,
+            on_reset,
+            title: tool.title.clone(),
+            description: tool.description.clone(),
+            trigger_label: tool.trigger_label,
+            input: rsx! {
+                div { class: "flex flex-col gap-4", {input} }
+            },
+            output,
         }
     }
 }
