@@ -2,6 +2,7 @@
 
 mod drawing;
 mod fields;
+mod image;
 mod live;
 mod pipeline;
 mod shell;

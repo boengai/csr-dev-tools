@@ -703,6 +703,10 @@
     max-height: 400px;
   }
 
+  .max-h-full {
+    max-height: 100%;
+  }
+
   .max-h-none {
     max-height: none;
   }
