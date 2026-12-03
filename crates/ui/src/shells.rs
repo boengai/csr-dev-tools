@@ -4,6 +4,6 @@
 pub mod codec;
 pub mod file_processor;
 pub mod generator;
-mod local_store;
+pub(crate) mod local_store;
 mod text_output;
 pub mod transformer;

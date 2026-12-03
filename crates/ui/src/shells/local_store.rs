@@ -4,7 +4,7 @@
 use persist::{ReadFailed, Store, WriteFailed};
 
 /// `localStorage`, through `platform`.
-pub(super) struct LocalStore;
+pub(crate) struct LocalStore;
 
 impl Store for LocalStore {
     fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {

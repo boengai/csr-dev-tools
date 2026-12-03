@@ -6,6 +6,7 @@ pub mod components;
 pub mod entry;
 pub mod frame;
 pub mod primitives;
+pub mod saved_text;
 pub mod shells;
 #[cfg(test)]
 mod test_support;
