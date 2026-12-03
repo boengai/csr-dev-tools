@@ -65,6 +65,7 @@ dependencies = [
  "tool-cron-expression-parser",
  "tool-crontab-generator",
  "tool-css-border-radius-generator",
+ "tool-css-gradient-generator",
  "tool-data-uri-generator",
  "tool-escaped-json-stringifier",
  "tool-hash-generator",
@@ -3104,6 +3105,15 @@ name = "logic-formatter"
 version = "0.0.0"
 
 [[package]]
+name = "logic-gradient"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-hash"
 version = "0.0.0"
 dependencies = [
@@ -5449,6 +5459,16 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-border-radius",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-css-gradient-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-gradient",
  "registry",
  "ui",
 ]
