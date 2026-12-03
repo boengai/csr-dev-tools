@@ -85,9 +85,12 @@ x509-parser = "0.16"
 # `SystemTime`, which traps on wasm32-unknown-unknown.
 zip = { version = "9.9", default-features = false }
 
-# GraphQL SDL parsing and validation, for the GraphQL Schema Viewer (ADR-0033
-# §1, replacing `graphql`).
+# GraphQL SDL parsing, for the GraphQL Schema Viewer (ADR-0033 §1, replacing
+# `graphql`). `apollo-parser` is apollo-compiler's own parser, already in its
+# tree: `logic-graphql-schema` reads its syntax tree for the syntax errors that
+# apollo-compiler's AST drops without a word.
 apollo-compiler = "1.33"
+apollo-parser = "0.8"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
