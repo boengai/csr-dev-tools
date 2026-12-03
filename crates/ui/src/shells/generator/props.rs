@@ -1,9 +1,13 @@
 //! What a Generator Tool hands its shell.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use registry::StorageKey;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+
+use crate::components::field_list::Field;
 
 /// A Tool's options, `main`'s `initial` and its `O`: what the shell saves
 /// under the Tool's key and hands back to the Tool to draw and to generate
@@ -85,12 +89,13 @@ pub struct TextOutput {
 /// slot, never in a toast.
 pub type GenerateText<O> = fn(&O) -> Result<String, String>;
 
-/// What a Generator Tool hands its shell, for a `live` run and a `text`
-/// output: the same options always give the same text, so it runs when the
-/// dialog opens and on every option change, and there is no button or key
-/// (`main`'s `run: { mode: 'live' }`).
+/// What a Generator Tool hands its shell, for a `live` run: the same options
+/// always give the same output, so it runs when the dialog opens and on every
+/// option change, and there is no button or key (`main`'s `run: { mode:
+/// 'live' }`). `T` is what the Tool makes and `Out` how it is drawn: see
+/// [`LiveTextProps`] and [`LiveFieldsProps`].
 #[derive(Clone)]
-pub struct LiveTextProps<O: Options> {
+pub struct LiveProps<O: Options, T, Out> {
     pub title: String,
     pub description: Option<String>,
     /// The tile's button that opens the Tool.
@@ -98,12 +103,20 @@ pub struct LiveTextProps<O: Options> {
     /// Where the options are saved, `main`'s `storageKey`. The output never is.
     pub storage_key: StorageKey,
     pub options: DrawOptions<O>,
-    pub generate: GenerateText<O>,
-    pub output: TextOutput,
+    /// The output for options, or why there is none. The reason shows in the
+    /// status slot, never in a toast.
+    pub generate: fn(&O) -> Result<T, String>,
+    pub output: Out,
 }
 
+/// A `live` run with a `text` output: Lorem Ipsum.
+pub type LiveTextProps<O> = LiveProps<O, String, TextOutput>;
+
+/// A `live` run with a `fields` output: Crontab.
+pub type LiveFieldsProps<O> = LiveProps<O, Rc<[Field]>, FieldsOutput>;
+
 /// Two Tools never share a `generate`, so its address tells them apart.
-impl<O: Options> PartialEq for LiveTextProps<O> {
+impl<O: Options, T, Out: PartialEq> PartialEq for LiveProps<O, T, Out> {
     fn eq(&self, other: &Self) -> bool {
         self.title == other.title
             && self.description == other.description
@@ -113,4 +126,14 @@ impl<O: Options> PartialEq for LiveTextProps<O> {
             && std::ptr::fn_addr_eq(self.options, other.options)
             && std::ptr::fn_addr_eq(self.generate, other.generate)
     }
+}
+
+/// A `fields` output, `main`'s `kind: 'fields'`: label/value rows, a Copy on
+/// each unless the Tool's row opts out of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FieldsOutput {
+    /// Names the region ("Cron expression"). It is not drawn.
+    pub label: &'static str,
+    /// The empty state, phrased as an instruction.
+    pub placeholder: &'static str,
 }

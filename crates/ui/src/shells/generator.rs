@@ -1,14 +1,15 @@
 //! `GeneratorShell`, `main`'s `src/components/common/generator/` (the spec,
 //! `docs/ux/generator.md`): options in, output out, with no source text.
 //! Built so far: the `random` run with the `list` output, and the `live` run
-//! with the `text` output. Each other run and each other output kind lands in
-//! its own `ui(generator)` PR (ADR-0038 §3).
+//! with the `text` and `fields` outputs. Each other run and each other output
+//! kind lands in its own `ui(generator)` PR (ADR-0038 §3).
 //!
 //! The Tool draws its options and generates its values; the shell owns the
 //! rest: the options saved under the Tool's key, the status slot, the
 //! Generate button and its key, the output and what closing the dialog does.
 
 mod action;
+mod fields;
 mod frame;
 mod list;
 mod live;
@@ -22,8 +23,8 @@ use self::action::GenerateAction;
 use self::frame::GeneratorFrame;
 use self::list::list_output;
 pub use self::props::{
-    DrawOptions, Edit, Generate, GenerateText, GeneratorProps, ListOutput, LiveTextProps, Options,
-    TextOutput,
+    DrawOptions, Edit, FieldsOutput, Generate, GenerateText, GeneratorProps, ListOutput,
+    LiveFieldsProps, LiveProps, LiveTextProps, Options, TextOutput,
 };
 use self::run::use_shell;
 use self::saved::{Open, ShellProps, open_local};

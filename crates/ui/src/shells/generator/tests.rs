@@ -1,6 +1,7 @@
 //! The pipeline a Generator Tool runs, and what the shell draws.
 
 mod drawing;
+mod fields;
 mod live;
 mod pipeline;
 mod shell;
