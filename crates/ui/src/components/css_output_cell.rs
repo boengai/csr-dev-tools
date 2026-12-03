@@ -23,12 +23,14 @@ use crate::components::copy_button::CopyButton;
 /// }
 /// ```
 ///
-/// `main`'s `scrollable` option comes with the first Tool that needs it.
+/// With `scrollable`, the CSS sits in a box at most 16 rem (`max-h-64`) tall
+/// that scrolls, for a Tool whose CSS can run long: `main`'s `scrollable`.
 #[component]
 pub fn CssOutputCell(
     copy_label: String,
     value: String,
     #[props(default)] size: CssOutputSize,
+    #[props(default)] scrollable: bool,
 ) -> Element {
     rsx! {
         div { class: "flex flex-col gap-2", "aria-live": "polite",
@@ -36,7 +38,13 @@ pub fn CssOutputCell(
                 span { class: size.label_class(), "{size.label()}" }
                 CopyButton { label: copy_label, value: value.clone() }
             }
-            pre { class: size.pre_class(), "{value}" }
+            if scrollable {
+                div { class: "max-h-64 overflow-auto",
+                    pre { class: size.pre_class(), "{value}" }
+                }
+            } else {
+                pre { class: size.pre_class(), "{value}" }
+            }
         }
     }
 }

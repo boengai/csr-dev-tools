@@ -15,9 +15,13 @@ use platform::timers::Timeout;
 use registry::StorageKey;
 
 use super::frame::live_frame;
-use super::props::{Edit, LiveTypedTextProps, Options};
+use super::props::{
+    DrawTypedOptions, Edit, LiveProps, LiveTypedSwatchesProps, LiveTypedTextProps, Options,
+    Swatches,
+};
 use super::run::{Generator, use_generator};
 use super::saved::{Open, Saving, ShellProps, open_local};
+use super::swatches::swatches_output;
 use crate::entry::{Generator as GeneratorLayout, ToolView};
 use crate::shells::text_output::text_block;
 
@@ -30,6 +34,15 @@ impl ToolView<GeneratorLayout> {
     pub fn generator_live_typed_text<O: Options>(tool: LiveTypedTextProps<O>) -> Self {
         Self::new(rsx! {
             TypedTextShell::<O> { tool, open: open_local as Open }
+        })
+    }
+
+    /// A Generator Tool's view for a `live` run and a `swatches` output, with
+    /// an option that is typed: saved, run and dropped as
+    /// `generator_live_typed_text`'s is.
+    pub fn generator_live_typed_swatches<O: Options>(tool: LiveTypedSwatchesProps<O>) -> Self {
+        Self::new(rsx! {
+            TypedSwatchesShell::<O> { tool, open: open_local as Open }
         })
     }
 }
@@ -175,25 +188,40 @@ impl<O: Options, T: 'static> Typing<O, T> {
 
 #[expect(non_snake_case, reason = "a component, named as one")]
 pub(super) fn TypedTextShell<O: Options>(props: ShellProps<LiveTypedTextProps<O>>) -> Element {
+    let label = props.tool.output.label;
+    let placeholder = props.tool.output.placeholder;
+    typed(props, |text: &String| {
+        text_block(label, label, placeholder, text)
+    })
+}
+
+#[expect(non_snake_case, reason = "a component, named as one")]
+pub(super) fn TypedSwatchesShell<O: Options>(
+    props: ShellProps<LiveTypedSwatchesProps<O>>,
+) -> Element {
+    let output = props.tool.output;
+    typed(props, |made: &Swatches| swatches_output(&output, made))
+}
+
+/// The options and the output in the shell's frame, whatever the Tool makes:
+/// `draw` is the output kind's.
+fn typed<O: Options, T: Clone + Default + 'static, Out: Clone + PartialEq + 'static>(
+    props: ShellProps<LiveProps<O, T, Out, DrawTypedOptions<O>>>,
+    draw: impl FnOnce(&T) -> Element,
+) -> Element {
     let ShellProps { tool, open } = props;
     let mut typing = use_typing(tool.generate, tool.storage_key, open);
     let set = use_callback(move |edit: Edit<O>| typing.set(edit));
     let type_in = use_callback(move |edit: Edit<O>| typing.type_in(edit));
     let generate = use_callback(move |()| typing.generator.generate());
-    let (text, error) = typing.generator.shown();
+    let (made, error) = typing.generator.shown();
     let input = (tool.options)(&typing.generator.options(), set, type_in);
-    let output = text_block(
-        tool.output.label,
-        tool.output.label,
-        tool.output.placeholder,
-        &text,
-    );
     live_frame(
         &tool,
         error,
         generate,
         EventHandler::new(move |()| typing.close()),
         input,
-        output,
+        draw(&made),
     )
 }

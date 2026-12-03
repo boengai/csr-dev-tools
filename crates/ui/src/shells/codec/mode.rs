@@ -4,6 +4,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use dioxus::prelude::*;
 use registry::StorageKey;
 
 /// A Tool's `compute` for one mode: the output for a source that is not
@@ -15,6 +16,23 @@ pub type Convert = fn(&str) -> Result<String, String>;
 /// takes the source, and the value of the control, as text. A select's is the
 /// `value` of the option chosen.
 pub type ConvertWith = fn(&str, &str) -> Result<String, String>;
+
+/// What a conversion that has notices gives: the output, and the warnings that
+/// go with it (`main`'s `notices`, from a result that holds them), which show
+/// in the status slot beside the output, never in place of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Noted {
+    pub text: String,
+    /// Each is a status for assistive technology, and none shows beside an
+    /// error, which says there is no output.
+    pub notices: Vec<String>,
+}
+
+/// [`Convert`] for a Tool whose conversion warns, as `.env`'s does of a line it
+/// cannot read: the output, and what to tell the user of the source. Only a
+/// conversion of this type holds the code that shows notices, so a Tool that
+/// does not warn never changes.
+pub type ConvertNoted = fn(&str) -> Result<Noted, String>;
 
 /// What a conversion that waits for the browser is: the output, or why there is
 /// none, some time later.
@@ -44,16 +62,25 @@ pub trait Convertible: Copy + 'static {
     /// leaves the shell code that waits for it out of the Tool's module.
     const WAITS: bool = false;
 
+    /// Whether the conversion may give notices, which only a [`ConvertNoted`]
+    /// does. A conversion that cannot leaves the code that holds them out of
+    /// the Tool's module.
+    const NOTES: bool = false;
+
     /// The output for `source`, given the value of the control (`""` for a
     /// Tool that has none).
-    fn run(self, source: &str, control: &str) -> Run;
+    ///
+    /// `notices` is where the conversion puts what it says of the source: the
+    /// shell gives it to a [`ConvertNoted`] only, and a conversion of any
+    /// other type takes none.
+    fn run(self, source: &str, control: &str, notices: Option<Signal<Vec<String>>>) -> Run;
 
     /// Whether `other` is the same function.
     fn same(self, other: Self) -> bool;
 }
 
 impl Convertible for Convert {
-    fn run(self, source: &str, _control: &str) -> Run {
+    fn run(self, source: &str, _control: &str, _notices: Option<Signal<Vec<String>>>) -> Run {
         Run::Ready(self(source))
     }
 
@@ -62,8 +89,27 @@ impl Convertible for Convert {
     }
 }
 
+impl Convertible for ConvertNoted {
+    const NOTES: bool = true;
+
+    fn run(self, source: &str, _control: &str, notices: Option<Signal<Vec<String>>>) -> Run {
+        let (result, notes) = match self(source) {
+            Ok(Noted { text, notices }) => (Ok(text), notices),
+            Err(error) => (Err(error), Vec::new()),
+        };
+        if let Some(mut notices) = notices {
+            notices.set(notes);
+        }
+        Run::Ready(result)
+    }
+
+    fn same(self, other: Self) -> bool {
+        std::ptr::fn_addr_eq(self, other)
+    }
+}
+
 impl Convertible for ConvertWith {
-    fn run(self, source: &str, control: &str) -> Run {
+    fn run(self, source: &str, control: &str, _notices: Option<Signal<Vec<String>>>) -> Run {
         Run::Ready(self(source, control))
     }
 
@@ -75,7 +121,7 @@ impl Convertible for ConvertWith {
 impl Convertible for ConvertAsync {
     const WAITS: bool = true;
 
-    fn run(self, source: &str, control: &str) -> Run {
+    fn run(self, source: &str, control: &str, _notices: Option<Signal<Vec<String>>>) -> Run {
         Run::Waiting(self(source.to_owned(), control.to_owned()))
     }
 
@@ -113,6 +159,9 @@ pub struct Mode<F = Convert> {
 
 /// A mode of a Tool with no control: the conversion takes the source.
 pub type CodecMode = Mode<Convert>;
+
+/// A mode of a Tool whose conversion warns: it takes the source.
+pub type NotedMode = Mode<ConvertNoted>;
 
 /// A mode of a Tool with a control: the conversion takes the source and the
 /// value of the control.

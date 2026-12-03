@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use platform::timers::Timeout;
 
 use super::mode::{CodecProps, Convert, Convertible, Mode, Run};
-use super::runs::Runs;
+use super::runs::{Runs, run_of, start};
 use super::saved::{Open, Saving};
 use crate::text::trim_js;
 
@@ -32,6 +32,9 @@ pub(super) struct Codec<F: Convertible = Convert> {
     /// held for as long as the Tool is open, over a mode switch and a reset.
     control: Signal<String>,
     output: Signal<Output>,
+    /// What the output is, but: the notices of a [`ConvertNoted`](super::ConvertNoted)
+    /// conversion, none for any other.
+    notices: Option<Signal<Vec<String>>>,
     /// The runs, and what makes one stale.
     runs: Runs,
     /// How the Tool's control behaves.
@@ -47,9 +50,19 @@ pub(super) struct Codec<F: Convertible = Convert> {
 
 impl<F: Convertible> PartialEq for Codec<F> {
     fn eq(&self, other: &Self) -> bool {
-        (self.mode, self.source, self.control, self.output)
-            == (other.mode, other.source, other.control, other.output)
-            && (self.runs, self.behaviour) == (other.runs, other.behaviour)
+        (
+            self.mode,
+            self.source,
+            self.control,
+            self.output,
+            self.notices,
+        ) == (
+            other.mode,
+            other.source,
+            other.control,
+            other.output,
+            other.notices,
+        ) && (self.runs, self.behaviour) == (other.runs, other.behaviour)
             && (self.pending, self.failed, self.run, self.saving)
                 == (other.pending, other.failed, other.run, other.saving)
             && std::ptr::eq(self.modes, other.modes)
@@ -65,32 +78,6 @@ pub(super) struct Behaviour {
     /// The value is dropped when the Tool resets, and not kept for as long
     /// as the Tool is open.
     pub(super) clears_on_reset: bool,
-}
-
-/// What a source runs to in `mode`, given the control's value. A blank one is
-/// the empty state.
-fn run_of<F: Convertible>(mode: &Mode<F>, source: &str, control: &str) -> Run {
-    if trim_js(source).is_empty() {
-        Run::Ready(Ok(String::new()))
-    } else {
-        mode.convert.run(source, control)
-    }
-}
-
-/// Runs the source of the open mode, and shows what it ran to, now or when it
-/// arrives. It makes every earlier run stale.
-fn start<F: Convertible>(
-    modes: &'static [Mode<F>],
-    (mode, source, control): (Signal<usize>, Signal<String>, Signal<String>),
-    runs: Runs,
-    mut output: Signal<Output>,
-) {
-    let ticket = runs.next();
-    match run_of(&modes[*mode.peek()], &source.peek(), &control.peek()) {
-        Run::Ready(result) => output.set(result.map(Rc::from)),
-        Run::Waiting(wait) if F::WAITS => runs.show_later(wait, ticket, output),
-        Run::Waiting(_) => {}
-    }
 }
 
 /// A Tool's pipeline. It opens in the mode saved, with the source saved for
@@ -124,8 +111,13 @@ pub(super) fn use_codec_with<F: Convertible>(
     let (saving, place) = (opened.0.clone(), opened.1);
     let control = use_signal(|| control.to_owned());
     let mut waiting = None;
+    let notices = F::NOTES.then(|| use_signal(Vec::new));
     let output = use_signal(|| {
-        match run_of(&modes[place], &opened.2.borrow(), &control.peek()) {
+        match run_of(
+            &modes[place],
+            (&opened.2.borrow(), &control.peek()),
+            notices,
+        ) {
             Run::Ready(result) => result.map(Rc::from),
             // The first render cannot wait: it shows the empty state, and
             // the result is shown when it arrives.
@@ -141,13 +133,15 @@ pub(super) fn use_codec_with<F: Convertible>(
     }
     let source = use_signal(|| opened.2.take());
     let mode = use_signal(|| place);
-    let run = use_callback(move |()| start(modes, (mode, source, control), runs, output));
+    let run =
+        use_callback(move |()| start(modes, (mode, source, control), runs, (output, notices)));
     Codec {
         modes,
         mode,
         source,
         control,
         output,
+        notices,
         runs,
         behaviour,
         pending: use_signal(|| None),
@@ -170,8 +164,22 @@ impl<F: Convertible> Codec<F> {
         self.output.cloned()
     }
 
+    /// What the output is, but: the notices of the conversion that gave it.
+    pub(super) fn notices(&self) -> Vec<String> {
+        self.notices
+            .map_or_else(Vec::new, |notices| notices.cloned())
+    }
+
     pub(super) fn control(&self) -> String {
         self.control.cloned()
+    }
+
+    /// The empty state: no output, and nothing beside it.
+    fn show_nothing(&mut self) {
+        self.output.set(Ok(Rc::from("")));
+        if let Some(mut notices) = self.notices {
+            notices.set(Vec::new());
+        }
     }
 
     /// Every run asked for so far is stale.
@@ -220,7 +228,7 @@ impl<F: Convertible> Codec<F> {
         self.pending.set(None);
         if blank {
             self.invalidate();
-            self.output.set(Ok(Rc::from("")));
+            self.show_nothing();
             return;
         }
         self.run_after_pause();
@@ -241,7 +249,7 @@ impl<F: Convertible> Codec<F> {
         self.pending.set(None);
         self.mode.set(place);
         self.source.set(saving.read_source(place));
-        self.output.set(Ok(Rc::from("")));
+        self.show_nothing();
         self.run.call(());
     }
 
@@ -254,7 +262,7 @@ impl<F: Convertible> Codec<F> {
         self.pending.set(None);
         self.invalidate();
         self.source.set(String::new());
-        self.output.set(Ok(Rc::from("")));
+        self.show_nothing();
         if self.behaviour.clears_on_reset {
             self.control.set(String::new());
         }

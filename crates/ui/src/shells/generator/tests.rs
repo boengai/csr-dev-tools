@@ -5,6 +5,7 @@ mod fields;
 mod live;
 mod pipeline;
 mod shell;
+mod swatches;
 mod typed;
 
 use std::cell::Cell;
