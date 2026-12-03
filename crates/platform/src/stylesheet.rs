@@ -18,6 +18,8 @@
 
 use std::rc::Rc;
 
+use std::fmt;
+
 use crate::Error;
 
 mod validate;
@@ -26,6 +28,22 @@ use validate::{name, offset, property, value};
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
+
+/// A part the call refused before the browser saw it, for example a name that
+/// is not a plain identifier. `what` says which. It is not an [`Error`], which
+/// is what the browser did not do: a refused part is the caller's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Invalid {
+    pub what: &'static str,
+}
+
+impl fmt::Display for Invalid {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "refused {}", self.what)
+    }
+}
+
+impl std::error::Error for Invalid {}
 
 /// The most frames one `@keyframes` rule takes.
 pub const MAX_FRAMES: usize = 256;
@@ -43,7 +61,7 @@ pub struct Declaration {
 impl Declaration {
     /// A declaration of `property`, which is lowercase letters and hyphens,
     /// and `value`, which is not blank and holds no `{`, `}`, `;` or `/*`.
-    pub fn new(property_name: &str, text: &str) -> Result<Self, Error> {
+    pub fn new(property_name: &str, text: &str) -> Result<Self, Invalid> {
         Ok(Self {
             property: property(property_name)?,
             value: value(text)?,
@@ -71,9 +89,9 @@ pub struct Frame {
 impl Frame {
     /// A frame at `percent`, a finite number from 0 to 100, with at most
     /// [`MAX_DECLARATIONS`] declarations.
-    pub fn new(percent: f64, declarations: Vec<Declaration>) -> Result<Self, Error> {
+    pub fn new(percent: f64, declarations: Vec<Declaration>) -> Result<Self, Invalid> {
         if declarations.len() > MAX_DECLARATIONS {
-            return Err(Error::Invalid {
+            return Err(Invalid {
                 what: "a frame with more declarations than the limit",
             });
         }
@@ -112,9 +130,9 @@ impl Keyframes {
     /// A rule named `name`, which is a plain identifier (an ASCII letter or `_`
     /// first, then letters, digits, `_` and `-`; a CSS-wide keyword, `none` and
     /// `default` are not names), with at most [`MAX_FRAMES`] frames.
-    pub fn new(rule_name: &str, frames: Vec<Frame>) -> Result<Self, Error> {
+    pub fn new(rule_name: &str, frames: Vec<Frame>) -> Result<Self, Invalid> {
         if frames.len() > MAX_FRAMES {
-            return Err(Error::Invalid {
+            return Err(Invalid {
                 what: "a keyframes rule with more frames than the limit",
             });
         }
