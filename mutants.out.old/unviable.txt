@@ -1,2 +1,0 @@
-crates/logic/color-picker/src/lib.rs:98:5: replace color_of -> PickedColor with Default::default()
-crates/logic/color-picker/src/palette.rs:27:9: replace Palette::swatches -> &[Swatch] with Vec::leak(vec![Default::default()])
