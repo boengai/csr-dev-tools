@@ -55,6 +55,8 @@ impl StorageKey {
     pub const JSON_TO_YAML_SOURCE: Self = Self("csr-dev-tools-json-to-yaml-source");
     /// JSON ↔ YAML's source in YAML → JSON mode (a string).
     pub const YAML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-yaml-to-json-source");
+    /// Crontab Generator's choices for each field (`{"dayOfMonth": {"mode": …}, …}`).
+    pub const CRONTAB_GENERATOR: Self = Self("csr-dev-tools-crontab-generator");
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
     /// "unit": …}`).
     pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
@@ -99,7 +101,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 36] = [
+pub const STORAGE_KEYS: [StorageKey; 37] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -118,6 +120,7 @@ pub const STORAGE_KEYS: [StorageKey; 36] = [
     StorageKey::JSON_TO_YAML_MODE,
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
+    StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::JSON_TO_TOML_MODE,
     StorageKey::TOML_TO_JSON_SOURCE,

@@ -54,10 +54,29 @@ fn parse_int_of_a_huge_number_is_a_float() {
 /// What `TextInput` hands on for a number box: whatever `Number` takes.
 #[test]
 fn a_number_box_takes_what_number_takes() {
-    for text in ["", " ", "5", "-5", "1.5", ".5", "5.", "1e3", " 7 "] {
+    for text in [
+        "",
+        " ",
+        "5",
+        "-5",
+        "1.5",
+        ".5",
+        "5.",
+        "1e3",
+        " 7 ",
+        "Infinity",
+        "-Infinity",
+        "0x1f",
+        "0XFF",
+        "0b101",
+        "0o17",
+    ] {
         assert!(is_number(text), "{text:?}");
     }
-    for text in ["abc", "nan", "5abc", "-", "1 2"] {
+    for text in [
+        "abc", "nan", "inf", "infinity", "5abc", "-", "1 2", "0x", "0b", "0o", "0xg", "0b2",
+        "-0x10",
+    ] {
         assert!(!is_number(text), "{text:?}");
     }
 }
