@@ -158,6 +158,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_lorem_ipsum_generator::ENTRY.later() }
         }
     };
+    ("markdown-table-generator") => {
+        rsx! {
+            LazyTool { entry: tool_markdown_table_generator::ENTRY.later() }
+        }
+    };
     ("number-base-converter") => {
         rsx! {
             LazyTool { entry: tool_number_base_converter::ENTRY.later() }
@@ -257,6 +262,7 @@ ported_tools![
     "json-to-xml-converter",
     "json-to-yaml-converter",
     "lorem-ipsum-generator",
+    "markdown-table-generator",
     "number-base-converter",
     "og-preview",
     "password-generator",
