@@ -1,0 +1,13 @@
+[package]
+name = "logic-env"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = ".env files as JSON objects and back, and the warnings of a .env source, for the ENV File Converter (`main`'s `src/utils/env.ts`)."
+
+[dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+
+[lints]
+workspace = true

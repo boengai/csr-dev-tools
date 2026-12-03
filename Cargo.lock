@@ -71,6 +71,7 @@ dependencies = [
  "tool-css-gradient-generator",
  "tool-css-grid-playground",
  "tool-data-uri-generator",
+ "tool-env-file-converter",
  "tool-escaped-json-stringifier",
  "tool-hash-generator",
  "tool-hmac-generator",
@@ -3133,6 +3134,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-env"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "logic-escaped-json"
 version = "0.0.0"
 dependencies = [
@@ -5577,6 +5585,19 @@ dependencies = [
  "logic-image-base64",
  "platform",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-env-file-converter"
+version = "0.0.0"
+dependencies = [
+ "logic-env",
+ "logic-json-tools",
+ "logic-parsers",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

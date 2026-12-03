@@ -12,8 +12,10 @@
 mod action;
 mod fields;
 mod frame;
+mod image;
 mod list;
 mod live;
+mod picture;
 mod props;
 mod run;
 mod saved;
@@ -24,6 +26,7 @@ use dioxus::prelude::*;
 
 use self::action::GenerateAction;
 use self::frame::GeneratorFrame;
+pub use self::image::{ImageOutput, LiveTypedImageProps, Picture, PictureDownload, PictureFile};
 use self::list::list_output;
 pub use self::props::{
     Draw, DrawOptions, DrawTypedOptions, Edit, FieldsOutput, Generate, GenerateText,

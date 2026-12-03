@@ -15,6 +15,8 @@ use platform::timers::Timeout;
 use registry::StorageKey;
 
 use super::frame::live_frame;
+use super::image::{LiveTypedImageProps, Picture};
+use super::picture::image_output;
 use super::props::{
     DrawTypedOptions, Edit, LiveProps, LiveTypedSwatchesProps, LiveTypedTextProps, Options,
     Swatches,
@@ -43,6 +45,16 @@ impl ToolView<GeneratorLayout> {
     pub fn generator_live_typed_swatches<O: Options>(tool: LiveTypedSwatchesProps<O>) -> Self {
         Self::new(rsx! {
             TypedSwatchesShell::<O> { tool, open: open_local as Open }
+        })
+    }
+
+    /// A Generator Tool's view for a `live` run and an `image` output, with an
+    /// option that is typed: saved, run and dropped as
+    /// `generator_live_typed_text`'s is. `generate` is not async: the files are
+    /// built when a Download is pressed.
+    pub fn generator_live_typed_image<O: Options>(tool: LiveTypedImageProps<O>) -> Self {
+        Self::new(rsx! {
+            TypedImageShell::<O> { tool, open: open_local as Open }
         })
     }
 }
@@ -201,6 +213,12 @@ pub(super) fn TypedSwatchesShell<O: Options>(
 ) -> Element {
     let output = props.tool.output;
     typed(props, |made: &Swatches| swatches_output(&output, made))
+}
+
+#[expect(non_snake_case, reason = "a component, named as one")]
+pub(super) fn TypedImageShell<O: Options>(props: ShellProps<LiveTypedImageProps<O>>) -> Element {
+    let output = props.tool.output;
+    typed(props, |made: &Picture| image_output(&output, made))
 }
 
 /// The options and the output in the shell's frame, whatever the Tool makes:

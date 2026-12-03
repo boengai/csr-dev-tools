@@ -30,6 +30,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'css-gradient-generator': { grep: /Gradient Generator/, testMatch: ['css-tools.spec.ts'] },
   'css-grid-playground': { grep: /CSS Grid Playground/, testMatch: ['css-tools-extended.spec.ts'] },
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },
+  'env-file-converter': { grep: /ENV File Converter/, testMatch: ['env-file-converter.spec.ts'] },
   'escaped-json-stringifier': { grep: /Escaped JSON Stringifier/, testMatch: ['escaped-json-stringifier.spec.ts'] },
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
