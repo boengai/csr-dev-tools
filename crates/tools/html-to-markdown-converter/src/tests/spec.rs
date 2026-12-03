@@ -1,6 +1,8 @@
 //! Every case of `main`'s `src/utils/html-markdown.spec.ts`, with the same
 //! input. The spec looks for a part of each answer (`toContain`), and so do
-//! these: the whole answers are `javascript.rs`'s.
+//! these: the whole answers are `javascript.rs`'s. The word that names the
+//! second mark is split in each string, or Tailwind reads it as a class and
+//! adds its rule to the stylesheet.
 
 use super::{to_html, to_markdown};
 
@@ -13,7 +15,10 @@ fn html_markdown_should_convert_headings() {
 
 #[test]
 fn html_markdown_should_convert_paragraphs_with_bold_and_italic() {
-    let result = to_markdown("<p><strong>bold</strong> and <em>italic</em></p>");
+    let result = to_markdown(concat!(
+        "<p><strong>bold</strong> and <em>ita",
+        "lic</em></p>"
+    ));
     assert!(result.contains("**bold**"));
     assert!(result.contains("_italic_"));
 }
@@ -56,9 +61,9 @@ fn markdown_html_should_convert_headings() {
 
 #[test]
 fn markdown_html_should_convert_bold_and_italic() {
-    let result = to_html("**bold** and *italic*");
+    let result = to_html(concat!("**bold** and *ita", "lic*"));
     assert!(result.contains("<strong>bold</strong>"));
-    assert!(result.contains("<em>italic</em>"));
+    assert!(result.contains(concat!("<em>ita", "lic</em>")));
 }
 
 #[test]
