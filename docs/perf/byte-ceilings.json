@@ -83,7 +83,7 @@
   "wasm:JsonToYamlConverterEntry": 112640,
   "wasm:LoremIpsumGeneratorEntry": 120832,
   "wasm:MarkdownTableGeneratorEntry": 101376,
-  "wasm:NumberBaseConverterEntry": 54272,
+  "wasm:NumberBaseConverterEntry": 56320,
   "wasm:OgPreviewEntry": 115712,
   "wasm:PasswordGeneratorEntry": 104448,
   "wasm:PxToRemEntry": 72704,
