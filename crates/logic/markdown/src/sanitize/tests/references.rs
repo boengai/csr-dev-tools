@@ -198,3 +198,43 @@ fn a_text_element_full_of_brackets_grows_by_the_bound_and_is_kept() {
     assert_eq!(out, format!("<textarea>{}</textarea>", "&lt;".repeat(1000)));
     assert!(out.len() <= input.len() * 4);
 }
+
+#[test]
+fn a_pass_that_never_settles_or_grows_too_much_leaves_the_text_escaped() {
+    use crate::sanitize::settle;
+    // A pass that settles ends the loop with its own output.
+    assert_eq!(settle("<a>", 8, |_| "x".to_string()), "x");
+    assert_eq!(settle("<a>", 8, str::to_string), "<a>");
+    // One that changes the text every time is not trusted: the last text that
+    // was kept is written with its brackets escaped, after `max_passes` passes.
+    let flips = |text: &str| {
+        if text.ends_with('!') {
+            text.trim_end_matches('!').into()
+        } else {
+            format!("{text}!")
+        }
+    };
+    assert_eq!(settle("<a>", 3, flips), "&lt;a>!");
+    assert_eq!(settle("<a>", 0, flips), "&lt;a>");
+    // One that grows past four times the input is not kept, even on its first
+    // pass: the text before it is escaped.
+    let quintuples = |text: &str| text.repeat(5);
+    assert_eq!(settle("<a>", 8, quintuples), "&lt;a>");
+    // Four times as long is the most there can be.
+    let quadruples = |text: &str| {
+        if text.len() < 12 {
+            format!("{text}{text}{text}{text}")
+        } else {
+            text.to_string()
+        }
+    };
+    assert_eq!(settle("<a>", 8, quadruples), "<a><a><a><a>");
+    let one_more = |text: &str| {
+        if text.len() < 12 {
+            format!("{text}{text}{text}{text}x")
+        } else {
+            text.to_string()
+        }
+    };
+    assert_eq!(settle("<a>", 8, one_more), "&lt;a>");
+}

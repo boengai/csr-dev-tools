@@ -173,9 +173,15 @@ const MAX_SANITIZE_PASSES: usize = 8;
 /// not trusted and every `<` is escaped, which makes whatever is left inert
 /// text.
 fn sanitize_with_limit(html: &str, max_passes: usize) -> String {
+    settle(html, max_passes, sanitize_pass)
+}
+
+/// [`sanitize_with_limit`] for any `pass`, which the tests give one that never
+/// settles or that grows the text.
+fn settle(html: &str, max_passes: usize, pass: impl Fn(&str) -> String) -> String {
     let mut current = html.to_string();
     for _ in 0..max_passes {
-        let next = sanitize_pass(&current);
+        let next = pass(&current);
         if next == current {
             return current;
         }
