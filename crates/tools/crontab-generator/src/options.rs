@@ -203,7 +203,8 @@ fn Interval(index: usize, field: Field, set: Callback<Edit<Config>>) -> Element 
 /// is controlled, so what is typed gives way to the value it makes (`5e1` is
 /// `5`, `0,x` is `0`) as soon as it is typed. Here the page keeps the text
 /// while the value it makes is the one it already shows, so the box is drawn
-/// again, from the value, when the change is committed.
+/// again, from the value, when the box loses focus: not on `change`, which a
+/// number box's arrow keys fire at once, and the box would lose focus with them.
 #[component]
 fn Input(
     label: String,
@@ -229,7 +230,7 @@ fn Input(
             for settled in [committed()] {
                 input {
                     key: "{settled}",
-                    onchange: move |_| committed += 1,
+                    onblur: move |_| committed += 1,
                     class: "w-full grow",
                     aria_label: label.clone(),
                     autocomplete: "off",
