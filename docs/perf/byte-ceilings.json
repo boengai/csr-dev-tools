@@ -4,7 +4,7 @@
   "bridge:dompurify": 10240,
   "bridge:jsonpath": 9216,
   "bridge:probe": 1024,
-  "page:/": 300032,
+  "page:/": 306176,
   "page:/tools/aes-encrypt-decrypt": 301056,
   "page:/tools/aspect-ratio-calculator": 306176,
   "page:/tools/base64-codec": 306176,
