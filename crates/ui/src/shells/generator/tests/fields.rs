@@ -20,16 +20,16 @@ const OUTPUT: FieldsOutput = FieldsOutput {
 
 /// A line that copies and a note that does not. None at all is an error, as a
 /// Tool's bad option is.
-fn rows(bag: &Bag) -> Result<Vec<Field>, String> {
+fn rows(bag: &Bag) -> Result<Rc<[Field]>, String> {
     RUNS.with(|runs| runs.set(runs.get() + 1));
     if bag.times == 0 {
         return Err("Say it at least once".to_owned());
     }
     let word = if bag.shout { "HI" } else { "hi" };
-    Ok(vec![
+    Ok(Rc::from([
         Field::new("Line", vec![word; bag.times as usize].join(" ")),
         Field::new("Note", "read only").without_copy(),
-    ])
+    ]))
 }
 
 fn live_tool() -> LiveFieldsProps<Bag> {
@@ -81,7 +81,7 @@ fn attribute(edits: &[Mutation], name: &str) -> Vec<String> {
 fn drawn(fields: &'static [(&'static str, bool)]) -> Vec<Mutation> {
     VirtualDom::new_with_props(
         |fields: &'static [(&'static str, bool)]| {
-            let fields: Vec<Field> = fields
+            let fields: Rc<[Field]> = fields
                 .iter()
                 .map(|&(label, copy)| {
                     let field = Field::new(label, "value");

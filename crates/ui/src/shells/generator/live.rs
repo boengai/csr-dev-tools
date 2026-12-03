@@ -3,6 +3,8 @@
 //! button and the key: a change to an option already generates
 //! (`Generator::set_options`), and opening runs the Tool once.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use super::fields::fields_output;
@@ -45,7 +47,7 @@ pub(super) fn LiveTextShell<O: Options>(props: ShellProps<LiveTextProps<O>>) -> 
 #[expect(non_snake_case, reason = "a component, named as one")]
 pub(super) fn LiveFieldsShell<O: Options>(props: ShellProps<LiveFieldsProps<O>>) -> Element {
     let output = props.tool.output;
-    live(props, |rows: &Vec<Field>| {
+    live(props, |rows: &Rc<[Field]>| {
         fields_output(output.label, output.placeholder, rows)
     })
 }

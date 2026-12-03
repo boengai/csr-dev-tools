@@ -1,5 +1,7 @@
 //! What a Generator Tool hands its shell.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use registry::StorageKey;
 use serde::Serialize;
@@ -111,7 +113,7 @@ pub struct LiveProps<O: Options, T, Out> {
 pub type LiveTextProps<O> = LiveProps<O, String, TextOutput>;
 
 /// A `live` run with a `fields` output: Crontab.
-pub type LiveFieldsProps<O> = LiveProps<O, Vec<Field>, FieldsOutput>;
+pub type LiveFieldsProps<O> = LiveProps<O, Rc<[Field]>, FieldsOutput>;
 
 /// Two Tools never share a `generate`, so its address tells them apart.
 impl<O: Options, T, Out: PartialEq> PartialEq for LiveProps<O, T, Out> {

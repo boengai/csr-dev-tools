@@ -10,7 +10,7 @@ use crate::components::field_list::{Field, FieldList};
 /// The output region (`data-slot="tool-output"`), named by `label` for the
 /// reader of the page and with no label drawn: the rows, or the placeholder in
 /// a box while there are none.
-pub(super) fn fields_output(label: &str, placeholder: &str, fields: &[Field]) -> Element {
+pub(super) fn fields_output(label: &str, placeholder: &str, fields: &Rc<[Field]>) -> Element {
     let empty = fields.is_empty();
     rsx! {
         div {
@@ -26,7 +26,7 @@ pub(super) fn fields_output(label: &str, placeholder: &str, fields: &[Field]) ->
                         span { class: "text-gray-600", "{placeholder}" }
                     }
                 } else {
-                    FieldList { fields: Rc::<[Field]>::from(fields) }
+                    FieldList { fields: Rc::clone(fields) }
                 }
             }
         }
