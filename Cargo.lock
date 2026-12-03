@@ -91,6 +91,7 @@ dependencies = [
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
+ "tool-placeholder-image-generator",
  "tool-px-to-rem",
  "tool-string-escape-unescape",
  "tool-text-case-converter",
@@ -3303,6 +3304,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-placeholder-image"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "logic-url-codec",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-px-to-rem"
 version = "0.0.0"
 dependencies = [
@@ -5807,6 +5818,19 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-password",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-placeholder-image-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-placeholder-image",
  "platform",
  "registry",
  "serde",

@@ -50,6 +50,10 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'number-base-converter': { grep: /Number Base Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
+  'placeholder-image-generator': {
+    grep: /Placeholder Image Generator/,
+    testMatch: ['placeholder-image-generator.spec.ts'],
+  },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
