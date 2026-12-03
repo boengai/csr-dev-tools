@@ -169,8 +169,10 @@ fn drawn(config: Config) -> (Vec<(String, String)>, Vec<String>) {
 }
 
 fn attribute<'a>(drawn: &'a [(String, String)], name: &str) -> Vec<&'a str> {
-    let set = drawn.iter().filter(|(attribute, _)| attribute == name);
-    set.map(|(_, value)| value.as_str()).collect()
+    drawn
+        .iter()
+        .filter_map(|(set, value)| (set == name).then_some(value.as_str()))
+        .collect()
 }
 
 /// The journeys click "Every" and "Interval" by name: each field has all four
