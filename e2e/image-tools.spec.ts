@@ -44,6 +44,52 @@ for (const tool of autoOpenDialogTools) {
   })
 }
 
+// Half red and half blue, 100 by 50: a click on either half has one answer on
+// any scale the image is shown at.
+const TWO_COLOURS = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+  <rect width="50" height="50" fill="#ff0000"/>
+  <rect x="50" width="50" height="50" fill="#0000ff"/>
+</svg>`
+
+test.describe('Image Color Picker', () => {
+  test('puts the colour under each click in the palette, newest first, and clears it', async ({ page }) => {
+    await page.goto('/tools/image-color-picker')
+    const dialog = toolSurface(page)
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+    await expect(dialog.getByText('Palette (0/10)')).toBeVisible()
+    await expect(dialog.getByText('Click on the image to pick colors')).toBeVisible()
+
+    await dialog
+      .locator('input[type="file"]')
+      .setInputFiles({ buffer: Buffer.from(TWO_COLOURS), mimeType: 'image/svg+xml', name: 'two-colours.svg' })
+    // `main` draws the image on a canvas, and this one shows it as an image.
+    const image = dialog.locator('canvas, img[alt="Image to pick colors from"]')
+    await expect(image).toBeVisible({ timeout: 5000 })
+    const box = await image.boundingBox()
+    if (!box) throw new Error('the image has no box')
+    const at = (fraction: number) => ({ x: box.width * fraction, y: box.height / 2 })
+
+    // The colour under the pointer is shown. `main` draws the canvas a moment after it shows it,
+    // so the pointer keeps moving until the drawing is read.
+    await expect(async () => {
+      await image.hover({ position: at(0.2) })
+      await image.hover({ position: at(0.3) })
+      await expect(dialog.getByText('#ff0000')).toBeVisible({ timeout: 500 })
+    }).toPass({ timeout: 5000 })
+
+    await image.click({ position: at(0.25) })
+    await image.click({ position: at(0.75) })
+    await expect(dialog.getByText('Palette (2/10)')).toBeVisible()
+    await expect(dialog.getByText(/^rgb\(/)).toHaveText(['rgb(0, 0, 255)', 'rgb(255, 0, 0)'])
+    await expect(dialog.getByText(/^hsl\(/)).toHaveText(['hsl(240 100% 50%)', 'hsl(0 100% 50%)'])
+    await expect(dialog.getByRole('button', { name: 'Copy HEX to clipboard' })).toHaveCount(2)
+
+    await dialog.getByRole('button', { name: 'Clear Palette' }).click()
+    await expect(dialog.getByText('Palette (0/10)')).toBeVisible()
+    await expect(dialog.getByText('Click on the image to pick colors')).toBeVisible()
+  })
+})
+
 test.describe('Base64 to Image', () => {
   test('shows the decoded image with its size as a notice', async ({ page }) => {
     await page.goto('/tools/base64-to-image')
