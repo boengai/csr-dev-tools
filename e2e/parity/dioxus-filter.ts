@@ -40,6 +40,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'json-to-xml-converter': { grep: /JSON to XML/, testMatch: ['data-tools-extended.spec.ts'] },
   'json-to-yaml-converter': { grep: /JSON to YAML|\(JSON ↔ YAML\)/, testMatch: ['data-tools-extended.spec.ts', 'layout-journeys.spec.ts'] },
   'lorem-ipsum-generator': { grep: /Lorem Ipsum Generator/, testMatch: ['utility-tools.spec.ts'] },
+  'markdown-table-generator': { grep: /Markdown Table Generator/, testMatch: ['code-tools.spec.ts'] },
   'number-base-converter': { grep: /Number Base Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },

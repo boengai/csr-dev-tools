@@ -81,6 +81,7 @@ dependencies = [
  "tool-json-to-xml-converter",
  "tool-json-to-yaml-converter",
  "tool-lorem-ipsum-generator",
+ "tool-markdown-table-generator",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -3193,6 +3194,14 @@ name = "logic-markdown"
 version = "0.0.0"
 
 [[package]]
+name = "logic-markdown-table"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-number-base"
 version = "0.0.0"
 dependencies = [
@@ -5637,6 +5646,17 @@ dependencies = [
  "logic-lorem-ipsum",
  "registry",
  "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-markdown-table-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-markdown-table",
+ "registry",
  "serde_json",
  "ui",
 ]
