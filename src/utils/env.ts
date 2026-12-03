@@ -84,7 +84,9 @@ export const yamlToEnv = async (input: string): Promise<string> => {
   let json: string
   try {
     json = await yamlToJson(input)
-  } catch {
+  } catch (error) {
+    // A mapping whose JSON is over the output limit is valid YAML: say what failed.
+    if (error instanceof Error && /too large/i.test(error.message)) throw error
     throw new Error('Input must be a YAML mapping')
   }
   const obj = JSON.parse(json)

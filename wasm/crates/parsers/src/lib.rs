@@ -13,8 +13,11 @@ mod yaml;
 
 #[wasm_bindgen]
 pub fn xml_to_json(input: &str) -> Result<String, JsError> {
-    let value = xml::parser::xml_to_json(input).map_err(|e| JsError::new(&e))?;
-    serde_json::to_string_pretty(&value).map_err(|e| JsError::new(&e.to_string()))
+    xml_to_json_inner(input).map_err(|e| JsError::new(&e))
+}
+
+fn xml_to_json_inner(input: &str) -> Result<String, String> {
+    limits::to_pretty(&xml::parser::xml_to_json(input)?)
 }
 
 #[wasm_bindgen]
@@ -32,7 +35,7 @@ pub fn get_xml_parse_error(input: &str) -> Option<String> {
 #[wasm_bindgen]
 pub fn toml_to_json(input: &str) -> Result<String, JsError> {
     let value = toml_parser::parser::toml_to_value(input).map_err(|e| JsError::new(&e))?;
-    serde_json::to_string_pretty(&value).map_err(|e| JsError::new(&e.to_string()))
+    limits::to_pretty(&value).map_err(|e| JsError::new(&e))
 }
 
 #[wasm_bindgen]
@@ -68,12 +71,7 @@ pub fn yaml_to_json(input: &str, indent: u32) -> Result<String, JsError> {
 fn yaml_to_json_inner(input: &str, indent: u32) -> Result<String, String> {
     limits::check_indent(indent)?;
     let value = yaml::parser::yaml_to_value(input)?;
-    let indent_str = " ".repeat(indent as usize);
-    let formatter = serde_json::ser::PrettyFormatter::with_indent(indent_str.as_bytes());
-    let mut buf = Vec::new();
-    let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-    serde::Serialize::serialize(&value, &mut ser).map_err(|e| e.to_string())?;
-    String::from_utf8(buf).map_err(|e| e.to_string())
+    limits::to_pretty_with(&value, &" ".repeat(indent as usize))
 }
 
 #[wasm_bindgen]
@@ -171,8 +169,9 @@ pub fn generate_sample_json_from_schema(
         .ok_or_else(|| JsError::new(&format!("Message '{}' not found", message_name)))?;
 
     let sample =
-        proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums);
-    serde_json::to_string_pretty(&sample).map_err(|e| JsError::new(&e.to_string()))
+        proto_schema::sample::generate_sample_json(msg, &schema.messages, &schema.enums)
+            .map_err(|e| JsError::new(&e))?;
+    limits::to_pretty(&sample).map_err(|e| JsError::new(&e))
 }
 
 fn extract_line_number(error: &str) -> Option<u32> {
@@ -339,9 +338,9 @@ fn decode_protobuf_inner(
 
     let all_enums = collect_all_flat_enums(&schema.messages, &schema.enums);
     match proto_codec::decode::decode_message(&bytes, msg, &schema.messages, &all_enums) {
-        Ok(value) => match serde_json::to_string_pretty(&value) {
+        Ok(value) => match limits::to_pretty(&value) {
             Ok(s) => CodecResultInternal::ok(s),
-            Err(e) => CodecResultInternal::err(e.to_string()),
+            Err(e) => CodecResultInternal::err(e),
         },
         Err(e) => CodecResultInternal::err(e),
     }

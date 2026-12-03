@@ -1,4 +1,5 @@
 use super::types::*;
+use crate::limits;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 
@@ -29,33 +30,55 @@ fn scalar_default(type_name: &str) -> Value {
     Value::Null
 }
 
+/// The sample of `message`, or `too_large` as soon as what has been generated
+/// is certain to print past the output limit. Nested messages are expanded in
+/// full, so a few messages that each hold many fields of the next one ask for a
+/// tree exponential in their number: the tree is counted while it is built.
 pub fn generate_sample_json(
     message: &ProtobufMessageInfo,
     all_messages: &[ProtobufMessageInfo],
     all_enums: &[ProtobufEnumInfo],
-) -> Value {
+) -> Result<Value, String> {
+    let ctx = Context {
+        messages: collect_all_messages(all_messages),
+        enums: collect_all_enums(all_messages, all_enums),
+    };
     let mut visited = HashSet::new();
-    generate_sample_inner(message, all_messages, all_enums, &mut visited)
+    let mut written = 0usize;
+    generate_sample_inner(message, &ctx, &mut visited, &mut written, 0)
+}
+
+struct Context<'a> {
+    messages: Vec<&'a ProtobufMessageInfo>,
+    enums: Vec<&'a ProtobufEnumInfo>,
+}
+
+/// The least a field takes when printed at `depth`: its indent, the quoted
+/// name, `: `, a value of one byte, and the comma and newline.
+fn field_bytes(name: &str, depth: usize) -> usize {
+    2 * (depth + 1) + name.len() + 2 + 2 + 1 + 2
 }
 
 fn generate_sample_inner(
     message: &ProtobufMessageInfo,
-    all_messages: &[ProtobufMessageInfo],
-    all_enums: &[ProtobufEnumInfo],
+    ctx: &Context,
     visited: &mut HashSet<String>,
-) -> Value {
+    written: &mut usize,
+    depth: usize,
+) -> Result<Value, String> {
     visited.insert(message.full_name.clone());
-
-    let flat_messages = collect_all_messages(all_messages);
-    let flat_enums = collect_all_enums(all_messages, all_enums);
 
     let mut result = Map::new();
 
     for field in &message.fields {
+        *written = written.saturating_add(field_bytes(&field.name, depth));
+        limits::check_output(*written)?;
+
         let value = if field.is_map {
             Value::Object(Map::new())
         } else if field.resolved_kind == "enum" {
-            if let Some(enum_info) = flat_enums
+            if let Some(enum_info) = ctx
+                .enums
                 .iter()
                 .find(|e| Some(&e.full_name) == field.resolved_type_name.as_ref())
             {
@@ -73,7 +96,8 @@ fn generate_sample_inner(
                 Value::String(String::new())
             }
         } else if field.resolved_kind == "message" {
-            if let Some(nested_msg) = flat_messages
+            if let Some(nested_msg) = ctx
+                .messages
                 .iter()
                 .find(|m| Some(&m.full_name) == field.resolved_type_name.as_ref())
             {
@@ -81,7 +105,7 @@ fn generate_sample_inner(
                     Value::Object(Map::new())
                 } else {
                     let mut new_visited = visited.clone();
-                    generate_sample_inner(nested_msg, all_messages, all_enums, &mut new_visited)
+                    generate_sample_inner(nested_msg, ctx, &mut new_visited, written, depth + 1)?
                 }
             } else {
                 Value::Object(Map::new())
@@ -99,7 +123,7 @@ fn generate_sample_inner(
         result.insert(field.name.clone(), final_value);
     }
 
-    Value::Object(result)
+    Ok(Value::Object(result))
 }
 
 fn collect_all_messages(messages: &[ProtobufMessageInfo]) -> Vec<&ProtobufMessageInfo> {
@@ -123,4 +147,82 @@ fn collect_all_enums<'a>(
         result.extend(collect_all_enums(&msg.nested_messages, &[]));
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn field(
+        name: &str,
+        kind: &str,
+        type_name: Option<&str>,
+        rule: Option<&str>,
+    ) -> ProtobufFieldInfo {
+        serde_json::from_value(json!({
+            "description": null,
+            "id": 1,
+            "isMap": false,
+            "name": name,
+            "resolvedKind": kind,
+            "resolvedTypeName": type_name,
+            "rule": rule,
+            "type": if kind == "message" { type_name.unwrap() } else { "string" },
+        }))
+        .unwrap()
+    }
+
+    fn message(name: &str, fields: Vec<ProtobufFieldInfo>) -> ProtobufMessageInfo {
+        ProtobufMessageInfo {
+            fields,
+            full_name: name.to_string(),
+            name: name.to_string(),
+            nested_enums: vec![],
+            nested_messages: vec![],
+            oneofs: vec![],
+        }
+    }
+
+    #[test]
+    fn a_small_schema_is_sampled_as_before() {
+        let inner = message("Inner", vec![field("s", "scalar", None, None)]);
+        let outer = message(
+            "Outer",
+            vec![
+                field("id", "scalar", None, None),
+                field("inner", "message", Some("Inner"), Some("repeated")),
+                field("self_ref", "message", Some("Outer"), None),
+            ],
+        );
+        let all = vec![inner, outer.clone()];
+        assert_eq!(
+            generate_sample_json(&outer, &all, &[]).unwrap(),
+            json!({"id": "", "inner": [{"s": ""}], "self_ref": {}})
+        );
+    }
+
+    #[test]
+    fn a_fan_out_of_messages_is_refused_before_the_tree_is_built() {
+        // M0 has 10 fields of M1, M1 has 10 of M2, ...: 10^12 leaves from 13
+        // small messages, with no cycle for `visited` to stop.
+        let depth = 12;
+        let mut all = Vec::new();
+        for level in 0..depth {
+            let next = format!("M{}", level + 1);
+            let fields = (0..10)
+                .map(|i| field(&format!("f{i}"), "message", Some(&next), None))
+                .collect();
+            all.push(message(&format!("M{level}"), fields));
+        }
+        all.push(message(
+            &format!("M{depth}"),
+            vec![field("leaf", "scalar", None, None)],
+        ));
+        let root = all[0].clone();
+        assert_eq!(
+            generate_sample_json(&root, &all, &[]),
+            Err("Output is too large (more than 64 MiB)".to_string())
+        );
+    }
 }
