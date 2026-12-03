@@ -727,3 +727,50 @@ fn the_worst_case_toml_array_table_nesting_stays_bounded() {
         assert!(error.to_lowercase().contains("deep"), "{error}");
     });
 }
+
+// -- 12. the JSON the converters write is bounded --
+
+const TOO_LARGE: &str = "Output is too large (more than 64 MiB)";
+
+/// `leaves` leaf elements at the deepest level (127 `<d>` ancestors under the
+/// root, so 128 levels): a leaf is 8 bytes of XML and about 260 of indented JSON.
+fn deep_leaf_xml(leaves: usize) -> String {
+    let depth = 126;
+    format!(
+        "<r>{}{}{}</r>",
+        "<d>".repeat(depth),
+        "<a>1</a>".repeat(leaves),
+        "</d>".repeat(depth)
+    )
+}
+
+#[test]
+fn a_leaf_heavy_deep_xml_document_is_too_large_as_json() {
+    // About 2 MB of XML, over 64 MiB of JSON.
+    let xml = deep_leaf_xml(300_000);
+    assert!(xml.len() < 3_000_000);
+    assert_eq!(xml_to_json_inner(&xml), Err(TOO_LARGE.to_string()));
+}
+
+#[test]
+fn a_leaf_heavy_deep_xml_document_under_the_limit_still_converts() {
+    let xml = deep_leaf_xml(1_000);
+    let json = xml_to_json_inner(&xml).unwrap();
+    let value = xml::parser::xml_to_json(&xml).unwrap();
+    assert_eq!(json, serde_json::to_string_pretty(&value).unwrap());
+    assert!(json.len() > 200_000);
+}
+
+#[test]
+fn yaml_to_json_is_bounded_too() {
+    // A flow list nested to the limit, with a leaf-heavy innermost list, at the
+    // widest indent: each leaf is indented by 128 levels of 16 spaces.
+    let yaml = format!(
+        "{}{}{}",
+        "[".repeat(120),
+        vec!["1"; 40_000].join(","),
+        "]".repeat(120)
+    );
+    assert_eq!(yaml_to_json_inner(&yaml, 16), Err(TOO_LARGE.to_string()));
+    assert!(yaml_to_json_inner("[1, 2]", 16).is_ok());
+}
