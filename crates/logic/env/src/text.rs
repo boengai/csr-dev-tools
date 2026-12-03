@@ -19,12 +19,25 @@ pub(crate) fn number_text(value: f64) -> String {
         return "0".to_owned();
     }
     let sign = if value.is_sign_negative() { "-" } else { "" };
-    let scientific = format!("{:e}", value.abs());
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    // Where the point falls, counted from the first digit.
-    let point = exponent.parse::<i32>().unwrap_or_default() + 1;
+    let (digits, point) = shortest(value.abs());
     format!("{sign}{}", laid_out(&digits, point))
+}
+
+/// The fewest digits that read back as a positive, finite `value`, and where
+/// the decimal point falls, counted from the first digit. They are
+/// `serde_json`'s, which breaks a tie between two shortest texts to the even
+/// last digit as JavaScript does, where Rust's own `{}` rounds it up.
+fn shortest(value: f64) -> (String, i32) {
+    let text = serde_json::Number::from_f64(value).map_or_else(String::new, |n| n.to_string());
+    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let all = format!("{whole}{fraction}");
+    let significant = all.trim_start_matches('0');
+    // A text is never long enough for these lengths to saturate.
+    let length = |text: &str| i32::try_from(text.len()).unwrap_or(i32::MAX);
+    let leading = length(&all) - length(significant);
+    let point = length(whole) - leading + exponent.parse::<i32>().unwrap_or(0);
+    (significant.trim_end_matches('0').to_owned(), point)
 }
 
 fn laid_out(digits: &str, point: i32) -> String {

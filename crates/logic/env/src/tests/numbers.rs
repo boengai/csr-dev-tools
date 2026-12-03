@@ -33,6 +33,13 @@ fn a_number_is_written_as_javascript_writes_it() {
         ("1.5e-7", "1.5e-7"),
         ("-2.5e-10", "-2.5e-10"),
         ("5e-324", "5e-324"),
+        // Two shortest texts are equally near: JavaScript writes the even one, and
+        // Rust's `{}` the other (Devin found the first).
+        ("8589934592.0078125", "8589934592.007812"),
+        ("0.000030517578125", "0.000030517578125"),
+        ("9007199254740993", "9007199254740992"),
+        ("2.5e-7", "2.5e-7"),
+        ("123456.789e3", "123456789"),
     ] {
         assert_eq!(number_text(read.parse().unwrap()), written, "{read}");
     }
