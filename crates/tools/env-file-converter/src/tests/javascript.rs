@@ -51,7 +51,12 @@ fn differs_on_purpose(case: &Case) -> bool {
     let range =
         case.mode == "json-to-env" && ["e999", "e309"].iter().any(|big| case.input.contains(big));
     // A YAML nested as deep as the JSON parser reads (127 levels).
-    let deep = case.mode == "yaml-to-env" && case.input.matches('[').count() > 100;
+    let deep = case.mode == "yaml-to-env"
+        && case.input.matches('[').count() > 100
+        && case
+            .text
+            .as_deref()
+            .is_some_and(|text| text.starts_with("Value for"));
     proto || range || deep
 }
 

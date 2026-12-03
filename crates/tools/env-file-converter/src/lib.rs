@@ -64,9 +64,11 @@ const MODES: &[NotedMode] = &[
     },
 ];
 
-/// What `main` indents the JSON it reads a YAML mapping as: the Tool has no
-/// control for it.
-const INDENT: u32 = 2;
+/// How far the JSON that a YAML mapping is read as is indented. `main` reads it
+/// back at once, so only its meaning counts, and any indent is the same to it;
+/// none keeps a deeply nested value from costing a level of spaces for each
+/// line it is on.
+const INDENT: u32 = 0;
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 fn EnvFileConverterEntry((): ()) -> ToolView<Codec> {
