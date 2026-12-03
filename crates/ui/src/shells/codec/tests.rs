@@ -5,6 +5,7 @@ mod controls;
 mod drawing;
 mod later;
 mod linked;
+mod noted;
 mod password;
 mod pipeline;
 mod stale;
