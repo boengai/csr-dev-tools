@@ -36,24 +36,35 @@ enum Line {
 /// No such place.
 const NONE: usize = usize::MAX;
 
-/// What a scan that starts at each place would find, worked out once from the
-/// end of the text. A `<` that nothing closes would otherwise read to the end
-/// of the text, and so would the next, and the next: the squares of the length.
+/// What a scan that starts at a `<` would find, worked out once from the end of
+/// the text. A `<` that nothing closes would otherwise read to the end of the
+/// text, and so would the next, and the next: the squares of the length. Only
+/// the `<` are kept, so the memory goes with how much markup there is, not with
+/// the length of the text.
 struct Ends {
-    /// The first `>` outside quotes. A scan starts outside quotes, in a
-    /// single quote or in a double quote: one entry for each.
-    tag: Vec<[usize; 3]>,
-    /// The start of the first `-->`.
-    comment: Vec<usize>,
+    /// One for each `<`, in the order they come.
+    lts: Vec<Lt>,
+}
+
+struct Lt {
+    at: usize,
+    /// The first `>` after it outside quotes.
+    tag: usize,
+    /// The start of the first `-->` after a `<!--` that it opens.
+    comment: usize,
 }
 
 impl Ends {
     fn of(chars: &[char]) -> Self {
-        let mut tag = vec![[NONE; 3]; chars.len() + 1];
-        let mut comment = vec![NONE; chars.len() + 1];
+        // What a scan that starts at the next place finds, if it starts outside
+        // quotes, in a single quote or in a double quote.
+        let mut scan = [NONE; 3];
+        // The start of the first `-->` at or after each of the next four places.
+        let mut dashes = [NONE; 4];
+        let mut lts = Vec::new();
         for (at, &c) in chars.iter().enumerate().rev() {
-            let [outside, single, double] = tag[at + 1];
-            tag[at] = [
+            let [outside, single, double] = scan;
+            scan = [
                 match c {
                     '>' => at,
                     '"' => double,
@@ -63,28 +74,43 @@ impl Ends {
                 if c == '\'' { outside } else { single },
                 if c == '"' { outside } else { double },
             ];
-            comment[at] = if chars[at..].starts_with(&['-', '-', '>']) {
+            if c == '<' {
+                // The `<` is no quote and no `>`, so a scan from it is one from the next.
+                lts.push(Lt {
+                    at,
+                    tag: scan[0],
+                    comment: dashes[3],
+                });
+            }
+            let here = if chars[at..].starts_with(&['-', '-', '>']) {
                 at
             } else {
-                comment[at + 1]
+                dashes[0]
             };
+            dashes = [here, dashes[0], dashes[1], dashes[2]];
         }
-        Self { tag, comment }
+        lts.reverse();
+        Self { lts }
+    }
+
+    /// The `<` at `at`.
+    fn lt(&self, at: usize) -> Option<&Lt> {
+        let found = self.lts.binary_search_by_key(&at, |lt| lt.at);
+        found.ok().map(|index| &self.lts[index])
     }
 
     /// How many of `chars` from the `<` at `at` run through the end of a
     /// comment, if one starts there.
     fn comment_len(&self, chars: &[char], at: usize) -> Option<usize> {
         let opens = chars.get(at + 1..at + 4) == Some(&['!', '-', '-']);
-        let end = if opens { self.comment[at + 4] } else { NONE };
-        (end != NONE).then(|| end - at + 2)
+        let end = self.lt(at)?.comment;
+        (opens && end != NONE).then(|| end - at + 2)
     }
 
     /// How many of `chars` after the `<` at `at` run through the `>` that
     /// closes the tag. A `>` inside quotes does not.
     fn tag_len(&self, at: usize) -> Option<usize> {
-        // The `<` is no quote and no `>`, so a scan from it is one from the next.
-        let end = self.tag[at][0];
+        let end = self.lt(at)?.tag;
         (end != NONE).then(|| end - at)
     }
 }

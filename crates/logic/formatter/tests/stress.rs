@@ -106,3 +106,12 @@ fn marks_that_nothing_closes_are_read_once() {
     assert_eq!(html::format(&"<a '".repeat(k), 2, false).len(), 6 * k - 1);
     assert_eq!(html::format(&"<a ".repeat(k), 2, false).len(), 4 * k - 1);
 }
+
+/// What the formatter keeps about the markup goes with the markup, not with the
+/// length of the text: one tag and 20 million characters of text.
+#[test]
+fn a_long_text_with_little_markup_is_read_without_a_table_for_each_character() {
+    let text = "a".repeat(20_000_000);
+    let out = html::format(&format!("<b>{text}"), 2, false);
+    assert_eq!(out.len(), "<b>\n  ".len() + text.len());
+}
