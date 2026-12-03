@@ -91,3 +91,42 @@ fn a_nan_position_does_not_panic_the_sort() {
     assert_eq!(css.matches("NaN%").count(), 2);
     assert_eq!(css.matches('#').count(), 4);
 }
+
+#[test]
+fn minus_zero_and_zero_tie_and_keep_the_order_they_were_given() {
+    let list = stops(&[("#aaa", 0.0), ("#bbb", -0.0), ("#ccc", 0.0), ("#ddd", -0.0)]);
+    assert_eq!(
+        gradient_css(GradientType::Radial, 0.0, &list),
+        "radial-gradient(circle, #aaa 0%, #bbb 0%, #ccc 0%, #ddd 0%)"
+    );
+}
+
+#[test]
+fn a_long_list_in_the_reverse_order_is_put_in_order() {
+    let list: Vec<Stop> = (0..20_000)
+        .map(|id| Stop {
+            id,
+            color: "#000".to_owned(),
+            position: f64::from(20_000 - id),
+        })
+        .collect();
+    let css = gradient_css(GradientType::Radial, 0.0, &list);
+    assert!(css.starts_with("radial-gradient(circle, #000 1%, #000 2%, #000 3%,"));
+    assert!(css.ends_with("#000 100%, #000 100%)"));
+}
+
+/// A NaN is equal to everything in the comparator `main` gives its sort, so a
+/// stop is never moved past one.
+#[test]
+fn a_nan_position_is_not_moved_past() {
+    let first = stops(&[("#aaa", 10.0), ("#bbb", f64::NAN)]);
+    assert_eq!(
+        gradient_css(GradientType::Radial, 0.0, &first),
+        "radial-gradient(circle, #aaa 10%, #bbb NaN%)"
+    );
+    let second = stops(&[("#aaa", f64::NAN), ("#bbb", 10.0)]);
+    assert_eq!(
+        gradient_css(GradientType::Radial, 0.0, &second),
+        "radial-gradient(circle, #aaa NaN%, #bbb 10%)"
+    );
+}

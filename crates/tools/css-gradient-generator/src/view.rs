@@ -24,6 +24,7 @@ pub(crate) fn Screen(
     on_add: EventHandler<()>,
     on_remove: EventHandler<usize>,
 ) -> Element {
+    let css = gradient.css();
     rsx! {
         div { class: "flex w-full grow flex-col gap-4",
             div { class: "flex shrink-0 flex-col gap-3",
@@ -48,9 +49,12 @@ pub(crate) fn Screen(
             div { class: "border-t-2 border-dashed border-gray-900" }
             div {
                 class: "flex h-48 items-center justify-center rounded-lg border border-gray-800",
-                background_image: "{gradient.css()}",
+                background_image: "{css}",
             }
-            CssOutputCell { copy_label: "CSS gradient", value: gradient.declaration() }
+            CssOutputCell {
+                copy_label: "CSS gradient",
+                value: Gradient::declaration_of(&css),
+            }
         }
     }
 }

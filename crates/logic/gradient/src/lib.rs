@@ -4,6 +4,8 @@
 //! them. `main` builds the text with JavaScript's number-to-string, so every
 //! number goes through `logic-aspect-ratio`'s `to_js_string`.
 
+use std::cmp::Ordering;
+
 use logic_aspect_ratio::{to_js_string, to_number};
 
 /// The two kinds of gradient `main` offers.
@@ -80,15 +82,26 @@ fn clamp(value: f64, high: f64) -> f64 {
 
 /// The stops ordered by position, those at the same position in the order
 /// they were given: `main`'s `[...stops].sort((a, b) => a.position - b.position)`.
-/// A NaN is not ordered against anything, as there; the sort is one that
-/// cannot panic on it.
+/// Positions that are numbers are ordered by the standard stable sort. A NaN
+/// is not ordered against anything, as there, and an order with one in it is
+/// not one a standard sort may be given (it can panic), so a list with a NaN
+/// is placed by insertion, which cannot.
 fn by_position(stops: &[Stop]) -> Vec<&Stop> {
     let mut sorted: Vec<&Stop> = Vec::with_capacity(stops.len());
-    for stop in stops {
-        let at = sorted.partition_point(|kept| {
-            kept.position.partial_cmp(&stop.position) != Some(std::cmp::Ordering::Greater)
+    if stops.iter().any(|stop| stop.position.is_nan()) {
+        for stop in stops {
+            let at = sorted.partition_point(|kept| {
+                kept.position.partial_cmp(&stop.position) != Some(Ordering::Greater)
+            });
+            sorted.insert(at, stop);
+        }
+    } else {
+        sorted.extend(stops);
+        sorted.sort_by(|a, b| {
+            a.position
+                .partial_cmp(&b.position)
+                .unwrap_or(Ordering::Equal)
         });
-        sorted.insert(at, stop);
     }
     sorted
 }
@@ -241,7 +254,13 @@ impl Gradient {
 
     /// The text of the output cell: the value as a declaration.
     pub fn declaration(&self) -> String {
-        format!("background: {};", self.css())
+        Self::declaration_of(&self.css())
+    }
+
+    /// The declaration of a value that [`Self::css`] already gave, for a caller
+    /// that needs both and would not sort the stops twice.
+    pub fn declaration_of(css: &str) -> String {
+        format!("background: {css};")
     }
 }
 
