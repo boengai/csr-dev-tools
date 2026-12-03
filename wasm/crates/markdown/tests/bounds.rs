@@ -104,6 +104,24 @@ fn deep_autolinks_and_marks_do_not_trap() {
     still_works();
 }
 
+#[test]
+fn an_autolink_past_the_depth_limit_is_text() {
+    // 256 links are open, so the autolink in the innermost is read as text.
+    // An autolink cannot hold another, so it is only in a link that it can be
+    // the one that goes past the limit.
+    for levels in [255, 256, 257] {
+        let md = format!("{}<http://x/>{}", "[".repeat(levels), "](u)".repeat(levels));
+        let html = markdown_to_html(&md);
+        let links = (levels + 1).min(256);
+        assert_eq!(count(&html, "<a href"), links, "{levels}: {html:.80}");
+        assert_eq!(
+            html.contains("&lt;http://x/&gt;"),
+            levels >= 256,
+            "{levels}"
+        );
+    }
+}
+
 // ---- md -> html: marks that never close -------------------------------------
 
 fn unclosed(name: &str, unit: &str, tail: &str) {
@@ -264,6 +282,68 @@ fn what_follows_an_element_that_was_left_out_is_still_in_the_right_place() {
         "</div>".repeat(300)
     );
     assert_eq!(html_to_markdown(&html), "abc\n");
+}
+
+#[test]
+fn a_closing_tag_ends_the_left_out_element_of_its_name() {
+    // The list is left out, and its `<li>` is never closed. `</ul>` ends both;
+    // `</blockquote>` is the quote's, not theirs, so `after` is outside it.
+    let html = format!(
+        "<blockquote>{}<ul><li>x</ul></blockquote>after",
+        "<div>".repeat(300)
+    );
+    let md = html_to_markdown(&html);
+    assert!(md.contains("x"), "{md}");
+    let after = md.lines().find(|l| l.contains("after")).expect("after");
+    assert!(!after.starts_with('>'), "{md}");
+    // A closing tag that is not for any left-out element goes to the parser:
+    // here it ends the quote, and the 300 divs with it.
+    let html = format!(
+        "<blockquote>{}x</blockquote>after<ul><li>y</li></ul>",
+        "<div>".repeat(300)
+    );
+    let md = html_to_markdown(&html);
+    let after = md.lines().find(|l| l.contains("after")).expect("after");
+    assert!(!after.starts_with('>'), "{md}");
+    assert!(md.contains("- y"), "{md}");
+}
+
+#[test]
+fn closing_tags_of_other_names_are_read_in_linear_time() {
+    // 100,000 left-out divs, then closing tags that are none of theirs.
+    let html = format!("{}x{}", "<div>".repeat(100_000), "</span>".repeat(100_000));
+    let md = within_limit("closing tags", || html_to_markdown(&html));
+    assert!(md.contains('x'));
+    still_works();
+}
+
+#[test]
+fn hidden_elements_stay_hidden_past_the_depth_limit() {
+    let hidden = "<script>alert(1)</script><style>x{color:red}</style>\
+                  <noscript>nojs</noscript>";
+    for levels in [10, 255, 256, 300, 5_000] {
+        let html = format!(
+            "{}a{hidden}<SCRIPT>x</Script >b{}",
+            "<div>".repeat(levels),
+            "</div>".repeat(levels)
+        );
+        let md = html_to_markdown(&html);
+        assert_eq!(md, "ab\n", "{levels}");
+    }
+    // Past the limit what is in the element is raw text: a `<` and a closing
+    // tag of another name are not read as tags.
+    let html = format!(
+        "{}a<script>if (a < b) {{ x = \"</p>\"; }}</script>b",
+        "<div>".repeat(300)
+    );
+    assert_eq!(html_to_markdown(&html), "ab\n");
+    // A hidden element that is never closed hides the rest, as it does when
+    // it is not deep.
+    let html = format!("{}a<script>b", "<div>".repeat(300));
+    assert_eq!(html_to_markdown(&html), "a\n");
+    let html = format!("{}a<style>b{}", "<div>".repeat(300), "</div>".repeat(300));
+    assert_eq!(html_to_markdown(&html), "a\n");
+    still_works();
 }
 
 #[test]
