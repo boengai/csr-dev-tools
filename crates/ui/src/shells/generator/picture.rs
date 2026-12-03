@@ -2,6 +2,7 @@
 //! button for each file.
 
 use crate::primitives::toast;
+use dioxus::core::spawn_forever;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 
@@ -58,7 +59,10 @@ fn DownloadButton(download: PictureDownload, primary: bool) -> Element {
     let label = download.label;
     let on_click = move |()| {
         let download = download.clone();
-        spawn(async move {
+        // Not the button's task: a live edit that renames the file or clears the
+        // preview replaces the button, and the file asked for is still saved, as
+        // on `main`, where the click's promise outlives the button.
+        spawn_forever(async move {
             let saved = |bytes: &[u8], mime_type: &str, name: &str| {
                 platform::download::save_bytes(bytes, mime_type, name)
                     .inspect_err(|error| warn!("a file could not be saved: {error}"))
