@@ -94,11 +94,13 @@ fn Preview(css: String, background: String, on_background: EventHandler<String>)
     }
 }
 
-/// The colour picker for the preview's background, named "BG".
+/// The colour picker for the preview's background, named "BG". The caption
+/// and the picker are one label, so a click on the caption opens the picker,
+/// as `main`'s `<label htmlFor>` does.
 #[component]
 fn BackgroundPicker(background: String, on_background: EventHandler<String>) -> Element {
     rsx! {
-        div { class: "absolute top-2 right-2 flex items-center gap-1.5",
+        label { class: "absolute top-2 right-2 flex items-center gap-1.5",
             span { class: "text-body-xs text-gray-500", "BG" }
             ColorInput {
                 aria_label: "BG",
