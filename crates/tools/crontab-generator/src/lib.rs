@@ -8,6 +8,8 @@
 mod fields;
 mod options;
 
+use std::rc::Rc;
+
 use logic_crontab::{Config, describe, next_runs};
 use registry::{StorageKey, ToolKey};
 use ui::components::field_list::Field;
@@ -33,7 +35,7 @@ fn CrontabGeneratorEntry((): ()) -> ToolView<Generator> {
         storage_key: StorageKey::CRONTAB_GENERATOR,
         options: draw,
         // A choice cannot be rejected, so there is never an error for the status slot.
-        generate: |config| Ok(rows(config, platform::date::now().ok())),
+        generate: |config| Ok(Rc::from(rows(config, platform::date::now().ok()))),
         output: FieldsOutput {
             label: "Cron expression",
             placeholder: "Pick a mode for each field to build an expression",
