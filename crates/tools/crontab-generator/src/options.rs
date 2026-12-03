@@ -199,7 +199,11 @@ fn Interval(index: usize, field: Field, set: Callback<Edit<Config>>) -> Element 
 
 /// A one-line box with no label drawn, `main`'s `TextInput` and its
 /// label-less `FieldForm`: a text box, or a number box with the least and the
-/// greatest it takes (the browser's own limits on its spinner).
+/// greatest it takes (the browser's own limits on its spinner). `main`'s box
+/// is controlled, so what is typed gives way to the value it makes (`5e1` is
+/// `5`, `0,x` is `0`) as soon as it is typed. Here the page keeps the text
+/// while the value it makes is the one it already shows, so the box is drawn
+/// again, from the value, when the change is committed.
 #[component]
 fn Input(
     label: String,
@@ -217,21 +221,28 @@ fn Input(
         ),
         None => ("text", None, None),
     };
+    let mut committed = use_signal(|| 0_u32);
     rsx! {
         div { class: BOX,
-            input {
-                class: "w-full grow",
-                aria_label: label,
-                autocomplete: "off",
-                autocorrect: "off",
-                max,
-                min,
-                name,
-                oninput: move |event| on_input.call(event.value()),
-                placeholder,
-                spellcheck: "false",
-                r#type: kind,
-                value,
+            // A list of one: Dioxus replaces an element when its key changes only
+            // among siblings.
+            for settled in [committed()] {
+                input {
+                    key: "{settled}",
+                    onchange: move |_| committed += 1,
+                    class: "w-full grow",
+                    aria_label: label.clone(),
+                    autocomplete: "off",
+                    autocorrect: "off",
+                    max: max.clone(),
+                    min: min.clone(),
+                    name: name.clone(),
+                    oninput: move |event| on_input.call(event.value()),
+                    placeholder: placeholder.clone(),
+                    spellcheck: "false",
+                    r#type: kind,
+                    value: value.clone(),
+                }
             }
         }
     }
