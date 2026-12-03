@@ -206,9 +206,15 @@ fn the_typed_shell_draws_the_swatches_and_both_setters_save_and_run() {
     let (instant, typed) = (listeners[1], listeners[2]);
     with_clicks(|| click(&mut dom, instant));
     assert_eq!(store.snapshot()[KEY], r#"{"shout":true,"times":2}"#);
-    with_clicks(|| click(&mut dom, typed));
+    let typed = with_clicks(|| click(&mut dom, typed));
     assert_eq!(store.snapshot()[KEY], r#"{"shout":true,"times":3}"#);
     assert_eq!(RUNS.with(Cell::get), 3);
+    // The palette on the page is the new one: the third swatch is added.
+    let added = names(&typed)
+        .iter()
+        .filter(|name| name.starts_with("Copy color"))
+        .count();
+    assert_eq!(added, 1, "the page kept the old palette");
 }
 
 /// A Tool that refuses its options draws the reason in the status slot and no
