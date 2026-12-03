@@ -108,7 +108,7 @@ fn near_misses_pass_every_rule() {
 }
 
 #[test]
-fn only_the_generated_registry_may_run_past_the_file_size() {
+fn only_a_file_with_a_row_per_tool_may_run_past_the_file_size() {
     let registry = FileContext {
         layer: Layer::Registry,
         crate_root: false,
@@ -119,8 +119,12 @@ fn only_the_generated_registry_may_run_past_the_file_size() {
         path: path.to_owned(),
         text: long.text.clone(),
     };
-    let generated = check_file(&registry, &long_file_at(gates::paths::REGISTRY_GENERATED));
-    assert_eq!(generated, vec![]);
-    let hand_written = check_file(&registry, &long_file_at("crates/registry/src/storage.rs"));
-    assert_eq!(rules(&hand_written), vec!["file-size"]);
+    for row_per_tool in [gates::paths::REGISTRY_GENERATED, gates::paths::PORTED_LIST] {
+        let found = check_file(&registry, &long_file_at(row_per_tool));
+        assert_eq!(found, vec![], "{row_per_tool}");
+    }
+    for hand_written in ["crates/registry/src/storage.rs", "crates/app/src/router.rs"] {
+        let found = check_file(&registry, &long_file_at(hand_written));
+        assert_eq!(rules(&found), vec!["file-size"], "{hand_written}");
+    }
 }

@@ -192,7 +192,7 @@ Each entry is proven by the Clippy fixture (`crates/gates/fixtures/clippy`), thr
 | No path from a Tool crate to `ui`'s app-only items (the dialog primitive, the modal frame): a Tool builds no dialog of its own | the React layout guard |
 | A custom Tool uses no off-theme red or yellow text class (`text-(red\|yellow)-NNN`) | the React layout guard |
 | A `#[component]` body is at most 80 lines | stands in for `too_many_lines`, which skips components |
-| A source file is at most 300 lines, not counting its `#[cfg(test)]` module. `crates/registry/src/generated.rs` is exempt: it holds a row per Tool and is never edited by hand | ADR-0031's 360-line component |
+| A source file is at most 300 lines, not counting its `#[cfg(test)]` module. `crates/registry/src/generated.rs` is exempt: it holds a row per Tool and is never edited by hand. So is the Ported Tool list (`crates/app/src/ported_tools.rs`), which holds five lines per ported Tool and so grows with every `port` PR | ADR-0031's 360-line component |
 | No commented-out code: a run of `//` lines that parses as Rust items or statements. Doc-comment examples are exempt | the map |
 | `TODO`, `FIXME`, `XXX` and `HACK` name an issue, as in `TODO(#123)` | the map |
 | No crate-level `#![expect]` in a Tool crate | "Exemptions" |

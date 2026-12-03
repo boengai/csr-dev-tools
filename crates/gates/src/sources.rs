@@ -3,7 +3,7 @@
 //! [`crate::syntax`] and `rsx!` rules in [`crate::rsx`].
 
 use crate::comments::{CommentKind, comments};
-use crate::paths::REGISTRY_GENERATED;
+use crate::paths::{PORTED_LIST, REGISTRY_GENERATED};
 use crate::workspace::Layer;
 use crate::{Finding, RuleHit};
 use crate::{rsx, syntax};
@@ -54,8 +54,10 @@ pub fn check_file(context: &FileContext, file: &SourceFile) -> Vec<Finding> {
     };
     let test_lines = syntax::test_module_lines(&parsed);
     let lines = file.text.lines().count().saturating_sub(test_lines);
-    // The generated registry holds one row per Tool, and no one edits it by hand.
-    if lines > MAX_FILE_LINES && file.path != REGISTRY_GENERATED {
+    // The generated registry and the Ported Tool list hold a row per Tool, so
+    // they grow with the number of Tools and not with what any one of them does.
+    let one_row_per_tool = file.path == REGISTRY_GENERATED || file.path == PORTED_LIST;
+    if lines > MAX_FILE_LINES && !one_row_per_tool {
         report(
             "file-size",
             0,
