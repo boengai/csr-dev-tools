@@ -4,7 +4,7 @@ use super::scan::{TagStarts, is_html_space, real_tag_starts, starts_with_ci, tag
 
 /// Can `bytes[at..]` be the end of a tag name: end of text, HTML whitespace,
 /// `/` or `>`? (A name that goes on, as in `</stylesheet`, is another name.)
-fn name_boundary_byte(bytes: &[u8], at: usize) -> bool {
+pub(super) fn name_boundary_byte(bytes: &[u8], at: usize) -> bool {
     bytes
         .get(at)
         .is_none_or(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0c | b'/' | b'>'))
@@ -14,7 +14,7 @@ fn name_boundary_byte(bytes: &[u8], at: usize) -> bool {
 /// ASCII-case-insensitively? A byte scan with no allocation; it is a necessary
 /// condition for the strippers below to match anything, so they skip text that
 /// fails it. `name` is lower-case ASCII.
-fn mentions_tag_ci(input: &str, name: &str, closing: bool) -> bool {
+pub(super) fn mentions_tag_ci(input: &str, name: &str, closing: bool) -> bool {
     let bytes = input.as_bytes();
     let name = name.as_bytes();
     let skip = if closing { 2 } else { 1 };
@@ -23,8 +23,9 @@ fn mentions_tag_ci(input: &str, name: &str, closing: bool) -> bool {
         if closing && bytes.get(lt + 1) != Some(&b'/') {
             continue;
         }
-        if bytes.len() >= at + name.len()
-            && bytes[at..at + name.len()].eq_ignore_ascii_case(name)
+        if bytes
+            .get(at..at + name.len())
+            .is_some_and(|found| found.eq_ignore_ascii_case(name))
             && name_boundary_byte(bytes, at + name.len())
         {
             return true;
@@ -33,28 +34,37 @@ fn mentions_tag_ci(input: &str, name: &str, closing: bool) -> bool {
     false
 }
 
-/// Does the whole tag name `name` (lower-case ASCII) start at `chars[at]`,
-/// ignoring ASCII case? "Whole" means the next char ends a tag name
-/// (see [`name_boundary_byte`]), so `<styles` is not `<style` and
+/// Where the tag name `name` (lower-case ASCII) that starts at `chars[at]` ends,
+/// if it is the whole name, ignoring ASCII case: the next char must end a tag
+/// name (see [`name_boundary_byte`]), so `<styles` is not `<style` and
 /// `</stylesheet` does not close it. Compares in place, no allocation.
-fn name_at(chars: &[char], at: usize, name: &str) -> bool {
-    starts_with_ci(chars, at, name)
+pub(super) fn name_end(chars: &[char], at: usize, name: &str) -> Option<usize> {
+    let end = at + name.len();
+    let whole = starts_with_ci(chars, at, name)
         && chars
-            .get(at + name.len())
-            .is_none_or(|&c| is_html_space(c) || matches!(c, '/' | '>'))
+            .get(end)
+            .is_none_or(|&c| is_html_space(c) || matches!(c, '/' | '>'));
+    whole.then_some(end)
 }
 
-/// Index of the next `</name` at or after `from` that ends there (see
-/// [`name_at`]), if any.
+/// Where the name of the next `</name` at or after `from` ends, if there is one
+/// (see [`name_end`]).
 ///
 /// Only a `</` that `genuine` marks counts (see [`TagStarts`]): one inside a
 /// comment, a quoted or unquoted attribute value, or the text of a raw-text
 /// or text element is text to a browser, not the end of the element. `genuine`
 /// also marks opening tags, so the `/` is checked here: `<xform>` is an opening
 /// tag whose name ends in `form`, not a `</form>`.
-fn find_closing_tag(chars: &[char], genuine: &[bool], from: usize, name: &str) -> Option<usize> {
-    (from..chars.len())
-        .find(|&j| genuine[j] && chars.get(j + 1) == Some(&'/') && name_at(chars, j + 2, name))
+pub(super) fn find_closing_tag(
+    chars: &[char],
+    genuine: &[bool],
+    from: usize,
+    name: &str,
+) -> Option<usize> {
+    (from..chars.len()).find_map(|j| {
+        let slash = genuine[j] && chars.get(j + 1) == Some(&'/');
+        slash.then(|| name_end(chars, j + 2, name)).flatten()
+    })
 }
 
 /// Remove `<tag ...>...</tag>` blocks (case-insensitive, whole tag names only).
@@ -74,13 +84,18 @@ pub(super) fn strip_element_with_content(input: String, tag: &str) -> String {
     let mut no_closer_left = false;
 
     let mut i = 0;
-    while i < len {
+    // Every turn moves forward, so there are no more turns than chars.
+    for _ in 0..len {
+        let Some(&here) = chars.get(i) else {
+            break;
+        };
         // An opening tag, only where a browser reads one.
-        if real[i] && name_at(&chars, i + 1, tag) {
-            let next_idx = i + 1 + tag.len();
+        if real[i]
+            && let Some(name_end) = name_end(&chars, i + 1, tag)
+        {
             // The content starts after the opening tag, so a `</tag` inside
             // its attribute values (`<form a=</form>`) is not a closer.
-            let open_end = tag_end(&chars, next_idx);
+            let open_end = tag_end(&chars, name_end);
             let found = if no_closer_left {
                 None
             } else {
@@ -89,16 +104,12 @@ pub(super) fn strip_element_with_content(input: String, tag: &str) -> String {
             if found.is_none() {
                 no_closer_left = true;
             }
-            if let Some(close_start) = found {
-                // Skip the rest of the closing tag
-                i = tag_end(&chars, close_start + 2 + tag.len());
-            } else {
-                // No closing tag — strip to end of opening tag
-                i = open_end;
-            }
+            // Skip the rest of the closing tag, or with no closing tag, strip
+            // to the end of the opening tag.
+            i = found.map_or(open_end, |close_name_end| tag_end(&chars, close_name_end));
             continue;
         }
-        result.push(chars[i]);
+        result.push(here);
         i += 1;
     }
     result
@@ -115,13 +126,19 @@ pub(super) fn strip_self_closing_tag(input: String, tag: &str) -> String {
     let mut result = String::with_capacity(input.len());
 
     let mut i = 0;
-    while i < len {
-        if real[i] && i + 1 + tag.len() < len && name_at(&chars, i + 1, tag) {
+    // Every turn moves forward, so there are no more turns than chars.
+    for _ in 0..len {
+        let Some(&here) = chars.get(i) else {
+            break;
+        };
+        if real[i]
+            && let Some(name_end) = name_end(&chars, i + 1, tag).filter(|&end| end < len)
+        {
             // Skip the whole tag; a `>` inside a quoted value does not end it.
-            i = tag_end(&chars, i + 1 + tag.len());
+            i = tag_end(&chars, name_end);
             continue;
         }
-        result.push(chars[i]);
+        result.push(here);
         i += 1;
     }
     result
@@ -140,12 +157,19 @@ pub(super) fn strip_tag_any_form(input: String, tag: &str) -> String {
     let mut result = String::with_capacity(after_open.len());
 
     let mut i = 0;
-    while i < len {
-        if real[i] && chars.get(i + 1) == Some(&'/') && name_at(&chars, i + 2, tag) {
-            i = tag_end(&chars, i + 2 + tag.len());
+    // Every turn moves forward, so there are no more turns than chars.
+    for _ in 0..len {
+        let Some(&here) = chars.get(i) else {
+            break;
+        };
+        if real[i]
+            && chars.get(i + 1) == Some(&'/')
+            && let Some(name_end) = name_end(&chars, i + 2, tag)
+        {
+            i = tag_end(&chars, name_end);
             continue;
         }
-        result.push(chars[i]);
+        result.push(here);
         i += 1;
     }
     result

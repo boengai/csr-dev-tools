@@ -136,18 +136,12 @@ fn parse_atx_heading(line: &str) -> Option<Block> {
     Some(Block::Heading { level, content })
 }
 
-/// Columns of leading spaces and tabs on `line`: a tab goes to the next
-/// multiple of 4, as in `CommonMark`.
-fn indent_width(line: &str) -> usize {
-    let mut width = 0;
-    for byte in line.bytes() {
-        match byte {
-            b' ' => width += 1,
-            b'\t' => width = (width / 4 + 1) * 4,
-            _ => break,
-        }
-    }
-    width
+/// Whether `line` is indented four columns or more, as in `CommonMark`: a tab
+/// goes to the next multiple of 4, so any tab among the leading spaces and tabs
+/// is enough on its own.
+fn is_indented(line: &str) -> bool {
+    let leading = line.split(|c| c != ' ' && c != '\t').next().unwrap_or("");
+    leading.len() >= 4 || leading.contains('\t')
 }
 
 /// The elements whose opening tag starts an HTML block.
@@ -164,7 +158,7 @@ const CLOSERS: [&str; 6] = ["div", "table", "form", "iframe", "object", "svg"];
 /// closing tag of one of the block elements below starts a block too (type 6:
 /// `<` or `</` and the name), so `</div>` after a `</pre>` block is not text.
 fn is_html_block_start(line: &str) -> bool {
-    if indent_width(line) >= 4 {
+    if is_indented(line) {
         return false;
     }
     let trimmed = line.trim_start().to_ascii_lowercase();
@@ -202,7 +196,7 @@ fn is_html_block_start(line: &str) -> bool {
 /// tab, `>` or the end of the line: `<styles>` and `<pre-x>` are other
 /// elements and use the blank-line rule.
 fn raw_text_block_tag(line: &str) -> Option<&'static str> {
-    if indent_width(line) >= 4 {
+    if is_indented(line) {
         return None;
     }
     let bytes = line.trim_start().as_bytes();

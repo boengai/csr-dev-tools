@@ -1,7 +1,9 @@
 //! The passes over attributes.
 
 use super::has_dangerous_scheme;
-use super::scan::{Attr, TEXT_ELEMENTS, comment_end, find_closer, is_html_space, scan_tag};
+use super::scan::{
+    Attr, TEXT_ELEMENTS, bogus_end, comment_end, find_closer, is_html_space, scan_tag, skip_while,
+};
 
 /// What to do with one attribute found by [`rewrite_attributes`].
 enum AttrEdit {
@@ -44,15 +46,17 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
     let mut result = String::with_capacity(input.len());
     let mut i = 0;
 
-    while i < len {
-        if chars[i] != '<' || i + 1 >= len {
-            result.push(chars[i]);
+    // Every turn moves forward, so there are no more turns than chars.
+    for _ in 0..len {
+        let Some(&here) = chars.get(i) else {
+            break;
+        };
+        let ('<', Some(&next)) = (here, chars.get(i + 1)) else {
+            result.push(here);
             i += 1;
             continue;
-        }
-
-        let next = chars[i + 1];
-        let is_end_tag = next == '/' && i + 2 < len && chars[i + 2].is_ascii_alphabetic();
+        };
+        let is_end_tag = next == '/' && chars.get(i + 2).is_some_and(char::is_ascii_alphabetic);
         if !(next.is_ascii_alphabetic() || is_end_tag) {
             i = copy_other_construct(&chars, i, &mut result);
             continue;
@@ -60,11 +64,10 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
 
         // Tag name: copied as is.
         let name_start = i;
-        i += if is_end_tag { 2 } else { 1 };
-        let tag_name_start = i;
-        while i < len && !is_html_space(chars[i]) && !matches!(chars[i], '/' | '>') {
-            i += 1;
-        }
+        let tag_name_start = i + if is_end_tag { 2 } else { 1 };
+        i = skip_while(&chars, tag_name_start, |c| {
+            !is_html_space(c) && !matches!(c, '/' | '>')
+        });
         let tag_name: String = chars[tag_name_start..i]
             .iter()
             .collect::<String>()
@@ -104,7 +107,7 @@ fn rewrite_attributes(input: &str, decide: impl Fn(&str, Option<&str>) -> AttrEd
 fn copy_other_construct(chars: &[char], at: usize, result: &mut String) -> usize {
     let len = chars.len();
     let next = chars[at + 1];
-    if next == '!' && at + 3 < len && chars[at + 2] == '-' && chars[at + 3] == '-' {
+    if next == '!' && chars.get(at + 2..at + 4) == Some(&['-', '-'][..]) {
         return match comment_end(chars, at) {
             Some(end) => {
                 result.extend(&chars[at..end]);
@@ -121,11 +124,7 @@ fn copy_other_construct(chars: &[char], at: usize, result: &mut String) -> usize
         result.pop();
         result.push_str("&lt;");
     }
-    let mut i = at + 2;
-    while i < len && chars[i] != '>' {
-        i += 1;
-    }
-    (i + 1).min(len)
+    bogus_end(chars, at)
 }
 
 /// Writes the attributes of one tag as `decide` says, from `cursor`. Returns
@@ -152,9 +151,7 @@ fn write_attributes(
             AttrEdit::Keep => result.extend(&chars[attr.start..attr.end]),
             AttrEdit::Drop => {
                 // Take the whitespace after a dropped attribute with it.
-                while cursor < chars.len() && chars[cursor] == ' ' {
-                    cursor += 1;
-                }
+                cursor = skip_while(chars, cursor, |c| c == ' ');
             }
             AttrEdit::NeuterValue => neuter_value(chars, attr, result),
         }
@@ -179,9 +176,7 @@ fn neuter_value(chars: &[char], attr: &Attr, result: &mut String) {
         Some(q) => {
             result.push(q);
             result.push('#');
-            if v.closed {
-                result.push(q);
-            }
+            result.push(q);
         }
         None => result.push('#'),
     }

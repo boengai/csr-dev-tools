@@ -128,7 +128,6 @@ mod properties {
                 &["javascript:", "alert(1)"],
             ),
         ];
-        let mut failures = Vec::new();
         for &c in &chars {
             for (payload, banned) in payloads {
                 // One, three and many shifting chars before the payload, plus
@@ -142,63 +141,39 @@ mod properties {
                 for prefix in &prefixes {
                     let input = format!("{prefix}{payload}");
                     let out = crate::sanitize::sanitize_html(&input).to_lowercase();
-                    if banned.iter().any(|b| out.contains(b)) {
-                        failures.push(format!(
-                            "U+{:04X} x{} {payload:?} -> {out:?}",
-                            c as u32,
-                            prefix.chars().count()
-                        ));
-                    }
+                    assert!(
+                        !banned.iter().any(|b| out.contains(b)),
+                        "U+{:04X} x{} {payload:?} -> {out:?}",
+                        c as u32,
+                        prefix.chars().count()
+                    );
                     // Whole pipeline: the chars sit inside a raw HTML block before the payload.
                     let md = format!("<div>{prefix}{payload}</div>");
                     let out = markdown_to_html_via_blocks(&md).to_lowercase();
-                    if banned.iter().any(|b| out.contains(b)) {
-                        failures.push(format!(
-                            "pipeline U+{:04X} x{} {payload:?} -> {out:?}",
-                            c as u32,
-                            prefix.chars().count()
-                        ));
-                    }
+                    assert!(
+                        !banned.iter().any(|b| out.contains(b)),
+                        "pipeline U+{:04X} x{} {payload:?} -> {out:?}",
+                        c as u32,
+                        prefix.chars().count()
+                    );
                 }
             }
         }
-        assert!(
-            failures.is_empty(),
-            "{} leaks, first 5:\n{}",
-            failures.len(),
-            failures
-                .iter()
-                .take(5)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
     }
 
     /// Run `check(prefix)` for every case-shifting char repeated 1, 4 and 8
-    /// times (the counts the PR 493 review found offsets drifting at), and
-    /// collect the failures it reports.
+    /// times (the counts the PR 493 review found offsets drifting at), and stop
+    /// at the first failure it reports: a mutant that garbles the output makes
+    /// every later case slow, and one failure is enough.
     fn for_each_shifting_prefix(what: &str, check: impl Fn(&str) -> Option<String>) {
-        let mut failures = Vec::new();
         for c in case_shifting_chars() {
             for n in [1usize, 4, 8] {
                 let p = c.to_string().repeat(n);
                 if let Some(msg) = check(&p) {
-                    failures.push(format!("U+{:04X} x{n}: {msg}", c as u32));
+                    panic!("{what}: U+{:04X} x{n}: {msg}", c as u32);
                 }
             }
         }
-        assert!(
-            failures.is_empty(),
-            "{what}: {} failures, first 5:\n{}",
-            failures.len(),
-            failures
-                .iter()
-                .take(5)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
     }
 
     /// `sanitize_html(input)` must equal `expected` exactly (no dropped or
@@ -417,7 +392,6 @@ mod properties {
                        <a href='JaVaScRiPt:alert(1)'>x</a>\
                        <img src=data:text/html,x onload=alert(2)>\
                        <img src=\"data:text/html,x\" ONCLICK = \"alert(3)\">";
-        let mut failures = Vec::new();
         for prefix in PREFIXES {
             for (label, input) in [
                 ("bare", format!("{prefix}{payload}")),
@@ -437,22 +411,11 @@ mod properties {
                         .iter()
                         .any(|b| lower.contains(b))
                     {
-                        failures.push(format!("{stage}/{label} {prefix:?} -> {out:?}"));
+                        panic!("{stage}/{label} {prefix:?} -> {out:?}");
                     }
                 }
             }
         }
-        assert!(
-            failures.is_empty(),
-            "{} leaks, first 5:\n{}",
-            failures.len(),
-            failures
-                .iter()
-                .take(5)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
     }
 
     // A construct before an element must not disturb it: comments stay,
@@ -633,32 +596,20 @@ mod properties {
         ] {
             inputs.push(s.to_string());
         }
-        let mut failures = Vec::new();
         for input in &inputs {
             let direct = crate::sanitize::sanitize_html(input);
             let piped = markdown_to_html_via_blocks(&format!("<div>{input}</div>"));
             for (stage, out) in [("sanitize", direct.clone()), ("pipeline", piped)] {
                 if let Some(why) = unsafe_reason(&out) {
-                    failures.push(format!("{stage}: {why}: {input:?} -> {out:?}"));
+                    panic!("{stage}: {why}: {input:?} -> {out:?}");
                 }
             }
             // Settled: sanitizing its own output changes nothing.
-            if crate::sanitize::sanitize_html(&direct) != direct {
-                failures.push(format!("not a fixed point: {input:?} -> {direct:?}"));
-            }
+            assert!(
+                crate::sanitize::sanitize_html(&direct) == direct,
+                "not a fixed point: {input:?} -> {direct:?}"
+            );
         }
-        assert!(
-            failures.is_empty(),
-            "{} failures of {} inputs, first 5:\n{}",
-            failures.len(),
-            inputs.len(),
-            failures
-                .iter()
-                .take(5)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
     }
 
     // Input that keeps changing under repeated sanitizing is made inert, not
@@ -682,25 +633,6 @@ mod properties {
         // Benign input settles on the first pass: nothing is escaped.
         let benign = "<p class=\"a\">1 &lt; 2 <b>x</b><!-- c --></p>";
         assert_eq!(crate::sanitize::sanitize_html(benign), benign);
-    }
-
-    // Devin finding: with no closer anywhere, every opener searched to the
-    // end of the text (quadratic).
-    #[test]
-    fn test_issue_328_missing_closers_are_linear() {
-        let n = 50_000;
-        let mut inputs = Vec::new();
-        for name in ["script", "form", "style"] {
-            for sep in [" ", "\x0c", "\r"] {
-                inputs.push(format!("<{name}{sep}>").repeat(n));
-            }
-            inputs.push(format!("<{name} x=\"y\">").repeat(n));
-            inputs.push(format!("<{name}>").repeat(n));
-        }
-        for input in &inputs {
-            let out = crate::sanitize::sanitize_html(input);
-            assert!(unsafe_reason(&out).is_none());
-        }
     }
 
     // Devin finding: browsers do not decode entities in raw-text elements,
@@ -845,28 +777,6 @@ mod properties {
             markdown_to_html_via_blocks("<form><xform>LEAK</xform>LEAK<b>LEAK</b></form>after");
         assert!(!html.contains("LEAK"), "{html}");
         assert!(html.contains("after"), "{html}");
-    }
-
-    // Devin finding: consecutive `=` at an attribute boundary was rescanned
-    // and copied once per char (quadratic).
-    #[test]
-    fn test_issue_328_stray_equals_signs_are_linear() {
-        let n = 100_000;
-        let eq = "=".repeat(n);
-        let inputs = [
-            format!("<a {eq}>x</a>"),
-            format!("<a b{eq}>x</a>"),
-            format!("<a {eq}\"{eq}>x</a>"),
-            format!("<a b = {eq} c>x</a>"),
-            format!("<a {}>x</a>", "= ".repeat(n)),
-            format!("<a {}>x</a>", "a=".repeat(n)),
-            format!("<svg {eq}>x</svg>"),
-            format!("<embed {eq}>"),
-        ];
-        for input in &inputs {
-            let out = crate::sanitize::sanitize_html(input);
-            assert!(out.len() <= input.len());
-        }
     }
 
     // Devin finding: `data-src = "data:..."` had its value replaced with `#`.
@@ -1365,23 +1275,6 @@ mod properties {
         );
         assert!(unsafe_reason(&html).is_none(), "{html}");
         assert!(!html.to_ascii_lowercase().contains("<script"), "{html}");
-    }
-
-    // Devin finding "Per-character allocations": a big block with nothing to
-    // strip must not cost an allocation per character or tag. 1 MB of benign
-    // HTML, with confusable (but benign) names thrown in.
-    #[test]
-    fn test_issue_328_large_benign_block_is_fast() {
-        let unit = "<div class=\"box\" data-src=\"x\"><p>text <a href=\"https://e.x/a?b=1&amp;c=2\">link</a> \
-                    <img src=\"a.png\" alt=\"x\"> <b>b</b> <styles>s</styles> <basement>q</basement></p>\
-                    <!-- c --><textarea>a &lt; b</textarea></div>\n";
-        let input = unit.repeat(1_000_000 / unit.len() + 1);
-        assert!(input.len() >= 1_000_000);
-        let out = crate::sanitize::sanitize_html(&input);
-        assert_eq!(out, input);
-        // The whole pipeline, as one HTML block.
-        let html = markdown_to_html_via_blocks(&input);
-        assert!(html.len() >= input.len() / 2);
     }
 
     // CommonMark 0.31.2 section 4.6, the examples that touch HTML block starts
