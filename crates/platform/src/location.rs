@@ -33,8 +33,8 @@ pub fn query_param(name: &str) -> Result<Option<String>, Error> {
 /// parser that `URLSearchParams` runs: `&` separates parameters and an empty
 /// one is skipped, the first `=` splits a name from its value, `+` is a space,
 /// and `%XX` is a byte, kept as typed when it is not a hex pair. The bytes are
-/// read as UTF-8 with each bad sequence a `U+FFFD`, and a leading byte-order
-/// mark dropped.
+/// read as UTF-8 with each bad sequence a `U+FFFD`, and a byte-order mark kept
+/// (the standard's "UTF-8 decode without BOM").
 #[cfg(any(target_arch = "wasm32", test))]
 fn param(search: &str, name: &str) -> Option<String> {
     let query = search.strip_prefix('?').unwrap_or(search);
@@ -70,8 +70,7 @@ fn decode(component: &str) -> String {
             _ => bytes.push(byte),
         }
     }
-    let text = String::from_utf8_lossy(&bytes);
-    text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned()
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
@@ -179,14 +178,19 @@ mod tests {
     }
 
     #[test]
-    fn a_leading_byte_order_mark_is_dropped() {
+    fn a_byte_order_mark_is_kept() {
         assert_eq!(
             param("?mode=%EF%BB%BFyaml", "mode").as_deref(),
-            Some("yaml")
+            Some("\u{feff}yaml")
         );
         assert_eq!(
-            param("?mode=a%EF%BB%BF", "mode").as_deref(),
-            Some("a\u{feff}")
+            param("?mode=%EF%BB%BF", "mode").as_deref(),
+            Some("\u{feff}")
+        );
+        // A mark at the start of a name makes it another name.
+        assert_eq!(
+            param("?%EF%BB%BFmode=a&mode=b", "mode").as_deref(),
+            Some("b")
         );
     }
 }
