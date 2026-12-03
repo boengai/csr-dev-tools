@@ -92,3 +92,30 @@ fn css_that_looks_like_markup_is_text() {
     assert_eq!(texts(app), ["<img src=x onerror=alert(1)>", "CSS Output"]);
     assert!(!attributes(app).contains_key("src"));
 }
+
+fn scrollable() -> Element {
+    rsx! {
+        CssOutputCell { copy_label: "CSS animation", value: "opacity: 1;", scrollable: true }
+    }
+}
+
+#[test]
+fn a_scrollable_cell_holds_the_css_in_a_box_that_scrolls() {
+    let found = templates(scrollable);
+    assert!(
+        found
+            .attributes
+            .contains(&("class", "max-h-64 overflow-auto"))
+    );
+    assert!(found.tags.contains(&"pre"));
+    assert_eq!(texts(scrollable), ["CSS Output", "opacity: 1;"]);
+}
+
+#[test]
+fn a_cell_that_is_not_scrollable_has_no_box() {
+    assert!(
+        !templates(cell)
+            .attributes
+            .contains(&("class", "max-h-64 overflow-auto"))
+    );
+}
