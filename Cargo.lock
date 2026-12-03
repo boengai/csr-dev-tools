@@ -65,6 +65,7 @@ dependencies = [
  "tool-color-palette-generator",
  "tool-cron-expression-parser",
  "tool-crontab-generator",
+ "tool-css-animation-builder",
  "tool-css-border-radius-generator",
  "tool-css-flexbox-playground",
  "tool-css-gradient-generator",
@@ -3081,6 +3082,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-css-animation"
+version = "0.0.0"
+dependencies = [
+ "logic-aspect-ratio",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-css-flexbox"
 version = "0.0.0"
 dependencies = [
@@ -5511,6 +5521,17 @@ dependencies = [
  "platform",
  "registry",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-css-animation-builder"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-css-animation",
+ "platform",
+ "registry",
  "ui",
 ]
 
