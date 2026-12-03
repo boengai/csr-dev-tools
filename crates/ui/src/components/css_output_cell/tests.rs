@@ -107,15 +107,21 @@ fn a_scrollable_cell_holds_the_css_in_a_box_that_scrolls() {
             .attributes
             .contains(&("class", "max-h-64 overflow-auto"))
     );
-    assert!(found.tags.contains(&"pre"));
+    assert!(
+        found.tags.windows(2).any(|pair| pair == ["div", "pre"]),
+        "the pre is inside the box: {:?}",
+        found.tags
+    );
     assert_eq!(texts(scrollable), ["CSS Output", "opacity: 1;"]);
 }
 
 #[test]
 fn a_cell_that_is_not_scrollable_has_no_box() {
+    let found = templates(cell);
     assert!(
-        !templates(cell)
+        !found
             .attributes
             .contains(&("class", "max-h-64 overflow-auto"))
     );
+    assert!(!found.tags.windows(2).any(|pair| pair == ["div", "pre"]));
 }

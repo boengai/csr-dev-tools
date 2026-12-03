@@ -32,9 +32,6 @@ pub fn CssOutputCell(
     #[props(default)] size: CssOutputSize,
     #[props(default)] scrollable: bool,
 ) -> Element {
-    let pre = rsx! {
-        pre { class: size.pre_class(), "{value}" }
-    };
     rsx! {
         div { class: "flex flex-col gap-2", "aria-live": "polite",
             div { class: "flex items-center gap-2",
@@ -42,9 +39,11 @@ pub fn CssOutputCell(
                 CopyButton { label: copy_label, value: value.clone() }
             }
             if scrollable {
-                div { class: "max-h-64 overflow-auto", {pre} }
+                div { class: "max-h-64 overflow-auto",
+                    pre { class: size.pre_class(), "{value}" }
+                }
             } else {
-                {pre}
+                pre { class: size.pre_class(), "{value}" }
             }
         }
     }
