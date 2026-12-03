@@ -543,6 +543,10 @@
     margin-left: calc(var(--spacing) * 2);
   }
 
+  .ml-32 {
+    margin-left: calc(var(--spacing) * 32);
+  }
+
   .line-clamp-2 {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -729,6 +733,10 @@
 
   .w-16 {
     width: calc(var(--spacing) * 16);
+  }
+
+  .w-32 {
+    width: calc(var(--spacing) * 32);
   }
 
   .w-48 {
