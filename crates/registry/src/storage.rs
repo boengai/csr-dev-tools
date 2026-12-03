@@ -60,6 +60,9 @@ impl StorageKey {
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
     /// "unit": …}`).
     pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
+    /// Markdown Table Generator's grid (`{"alignments": …, "cols": …, "data": …,
+    /// "rows": …}`).
+    pub const MARKDOWN_TABLE_GENERATOR: Self = Self("csr-dev-tools-markdown-table-generator");
     /// JSON ↔ TOML's open mode (`"toml-to-json"` or `"json-to-toml"`).
     pub const JSON_TO_TOML_MODE: Self = Self("csr-dev-tools-json-to-toml-mode");
     /// JSON ↔ TOML's source in TOML → JSON mode (a string).
@@ -107,7 +110,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 40] = [
+pub const STORAGE_KEYS: [StorageKey; 41] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -128,6 +131,7 @@ pub const STORAGE_KEYS: [StorageKey; 40] = [
     StorageKey::YAML_TO_JSON_SOURCE,
     StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
+    StorageKey::MARKDOWN_TABLE_GENERATOR,
     StorageKey::JSON_TO_TOML_MODE,
     StorageKey::TOML_TO_JSON_SOURCE,
     StorageKey::JSON_TO_TOML_SOURCE,
