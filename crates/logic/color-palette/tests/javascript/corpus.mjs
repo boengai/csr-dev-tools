@@ -92,6 +92,17 @@ for (const harmony of HARMONIES) {
   for (let i = 0; i < 90; i++) await spot(harmony, pick(hues), pick(values), pick(values))
   for (let i = 0; i < 60; i++) await spot(harmony, next(36000) / 100, next(10001) / 100, next(10001) / 100)
 }
+// Numbers that are exactly halfway at two decimals (the eighths): `toFixed(2)`
+// rounds them away from zero, where Rust's `{:.2}` rounds to the even digit.
+const ties = [0.125, 0.375, 0.625, 0.875, 8.125, 8.375, 8.625, 8.875, 33.625, 66.375, 91.125, 99.875]
+for (const harmony of HARMONIES) {
+  for (const tie of ties) {
+    await spot(harmony, 180, tie, 50)
+    await spot(harmony, 180, 50, tie)
+    await spot(harmony, tie, 50, 50)
+    await spot(harmony, 217.375, tie, 33.625)
+  }
+}
 for (const harmony of HARMONIES) {
   await spot(harmony, 217, 91.18, 59.8)
   await spot(harmony, 0, 0, 0)

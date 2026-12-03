@@ -112,10 +112,25 @@ pub fn hex_to_hsl(hex: &str) -> Result<Hsl, String> {
     parse_hsl(&convert_color(hex, "hex")?.hsl)
 }
 
+/// `value.toFixed(2)`. JavaScript rounds a number that is exactly halfway
+/// (`8.625`, which is an eighth) away from zero, where Rust's `{:.2}` rounds it
+/// to the even digit; anywhere else they write the same. A multiple of an
+/// eighth is moved one step away from zero first: a halfway number then rounds
+/// as JavaScript's does, and any other is written as it was.
+fn fixed(value: f64) -> String {
+    let eighth = (value * 8.0).fract().abs() <= 0.0;
+    let value = match (eighth, value.is_sign_negative()) {
+        (false, _) => value,
+        (true, false) => value.next_up(),
+        (true, true) => value.next_down(),
+    };
+    format!("{value:.2}")
+}
+
 /// `createPaletteColor`: the colour `hsl` is, written with two decimals and
 /// converted back. A hue that two decimals round up to 360 is not a colour.
 fn color(hsl: Hsl) -> Result<PaletteColor, String> {
-    let text = format!("hsl({:.2} {:.2}% {:.2}%)", hsl.h, hsl.s, hsl.l);
+    let text = format!("hsl({} {}% {}%)", fixed(hsl.h), fixed(hsl.s), fixed(hsl.l));
     let converted = convert_color(&text, "hsl")?;
     Ok(PaletteColor {
         hex: converted.hex,

@@ -29,17 +29,20 @@ impl Default for Palette {
 /// What the picker is given: `#rrggbb`, the only form it takes. A short hex is
 /// written out, and anything else is black, as `main`'s `toPickerHex`.
 pub(crate) fn picker_hex(hex: &str) -> String {
-    let Some(digits) = hex.strip_prefix('#') else {
-        return "#000000".to_owned();
+    let black = || "#000000".to_owned();
+    // Only three or six digits are a colour, so a longer text is not read.
+    let Some(digits) = hex.strip_prefix('#').filter(|d| matches!(d.len(), 3 | 6)) else {
+        return black();
     };
-    let digits: Vec<char> = digits.chars().collect();
-    if !digits.iter().all(char::is_ascii_hexdigit) {
-        return "#000000".to_owned();
+    if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return black();
     }
-    match digits[..] {
-        [_, _, _, _, _, _] => hex.to_owned(),
-        [r, g, b] => format!("#{r}{r}{g}{g}{b}{b}"),
-        _ => "#000000".to_owned(),
+    match digits.as_bytes() {
+        [r, g, b] => {
+            let (r, g, b) = (char::from(*r), char::from(*g), char::from(*b));
+            format!("#{r}{r}{g}{g}{b}{b}")
+        }
+        _ => hex.to_owned(),
     }
 }
 
