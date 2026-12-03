@@ -28,6 +28,31 @@ pub type Edit<O> = Box<dyn FnOnce(&mut O)>;
 /// reducer sets `Box::new(move |options| *options = reduced(options, action))`.
 pub type DrawOptions<O> = fn(&O, Callback<Edit<O>>) -> Element;
 
+/// [`DrawOptions`] for a Tool that types an option, `main`'s `renderOptions`
+/// with both `setOptions` and `setOptionsDebounced`. The first setter saves
+/// and generates at once. The second keeps what was typed in the options at
+/// once, and waits for a pause in the typing to save them and generate: a
+/// change made in the meantime, to either, takes the pause's work with it.
+pub type DrawTypedOptions<O> = fn(&O, Callback<Edit<O>>, Callback<Edit<O>>) -> Element;
+
+/// A function that draws a Tool's options, told from another by its address.
+pub trait Draw: Copy + 'static {
+    /// Whether `other` is the same function.
+    fn is(self, other: Self) -> bool;
+}
+
+impl<O: Options> Draw for DrawOptions<O> {
+    fn is(self, other: Self) -> bool {
+        std::ptr::fn_addr_eq(self, other)
+    }
+}
+
+impl<O: Options> Draw for DrawTypedOptions<O> {
+    fn is(self, other: Self) -> bool {
+        std::ptr::fn_addr_eq(self, other)
+    }
+}
+
 /// The values for options, or why there are none. The reason shows in the
 /// status slot, never in a toast.
 pub type Generate<O> = fn(&O) -> Result<Vec<String>, String>;
@@ -93,16 +118,17 @@ pub type GenerateText<O> = fn(&O) -> Result<String, String>;
 /// always give the same output, so it runs when the dialog opens and on every
 /// option change, and there is no button or key (`main`'s `run: { mode:
 /// 'live' }`). `T` is what the Tool makes and `Out` how it is drawn: see
-/// [`LiveTextProps`] and [`LiveFieldsProps`].
+/// [`LiveTextProps`] and [`LiveFieldsProps`]. `D` is how it draws its options:
+/// with the one setter, or with the typed one too ([`LiveTypedTextProps`]).
 #[derive(Clone)]
-pub struct LiveProps<O: Options, T, Out> {
+pub struct LiveProps<O: Options, T, Out, D: Draw = DrawOptions<O>> {
     pub title: String,
     pub description: Option<String>,
     /// The tile's button that opens the Tool.
     pub trigger_label: &'static str,
     /// Where the options are saved, `main`'s `storageKey`. The output never is.
     pub storage_key: StorageKey,
-    pub options: DrawOptions<O>,
+    pub options: D,
     /// The output for options, or why there is none. The reason shows in the
     /// status slot, never in a toast.
     pub generate: fn(&O) -> Result<T, String>,
@@ -112,18 +138,22 @@ pub struct LiveProps<O: Options, T, Out> {
 /// A `live` run with a `text` output: Lorem Ipsum.
 pub type LiveTextProps<O> = LiveProps<O, String, TextOutput>;
 
+/// A `live` run with a `text` output and an option that is typed: Markdown
+/// Table.
+pub type LiveTypedTextProps<O> = LiveProps<O, String, TextOutput, DrawTypedOptions<O>>;
+
 /// A `live` run with a `fields` output: Crontab.
 pub type LiveFieldsProps<O> = LiveProps<O, Rc<[Field]>, FieldsOutput>;
 
 /// Two Tools never share a `generate`, so its address tells them apart.
-impl<O: Options, T, Out: PartialEq> PartialEq for LiveProps<O, T, Out> {
+impl<O: Options, T, Out: PartialEq, D: Draw> PartialEq for LiveProps<O, T, Out, D> {
     fn eq(&self, other: &Self) -> bool {
         self.title == other.title
             && self.description == other.description
             && self.trigger_label == other.trigger_label
             && self.storage_key == other.storage_key
             && self.output == other.output
-            && std::ptr::fn_addr_eq(self.options, other.options)
+            && self.options.is(other.options)
             && std::ptr::fn_addr_eq(self.generate, other.generate)
     }
 }

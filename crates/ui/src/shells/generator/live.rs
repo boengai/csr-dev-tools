@@ -8,7 +8,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::fields::fields_output;
-use super::frame::GeneratorFrame;
+use super::frame::live_frame;
 use super::props::{LiveFieldsProps, LiveProps, LiveTextProps, Options};
 use super::run::use_shell;
 use super::saved::{Open, ShellProps, open_local};
@@ -61,18 +61,7 @@ fn live<O: Options, T: Clone + Default + 'static, Out: Clone + PartialEq + 'stat
     let ShellProps { tool, open } = props;
     let (mut generator, set_options, generate) = use_shell(tool.generate, tool.storage_key, open);
     let (output, error) = generator.shown();
-    rsx! {
-        GeneratorFrame {
-            error,
-            generate,
-            on_reset: move |()| generator.clear(),
-            title: tool.title.clone(),
-            description: tool.description.clone(),
-            trigger_label: tool.trigger_label,
-            input: rsx! {
-                div { class: "flex flex-col gap-4", {(tool.options)(&generator.options(), set_options)} }
-            },
-            output: draw(&output),
-        }
-    }
+    let input = (tool.options)(&generator.options(), set_options);
+    let on_reset = EventHandler::new(move |()| generator.clear());
+    live_frame(&tool, error, generate, on_reset, input, draw(&output))
 }
