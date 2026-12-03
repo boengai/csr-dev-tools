@@ -94,7 +94,7 @@
   "wasm:UnixTimestampEntry": 65536,
   "wasm:UrlEncoderDecoderEntry": 98304,
   "wasm:UrlParserEntry": 122880,
-  "wasm:UserAgentParserEntry": 87040,
+  "wasm:UserAgentParserEntry": 89088,
   "wasm:UuidGeneratorEntry": 97280,
   "wasm:WordCounterEntry": 84992,
   "wasm:chunks": 1024,
