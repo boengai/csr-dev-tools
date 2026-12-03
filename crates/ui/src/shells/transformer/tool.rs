@@ -6,6 +6,7 @@ use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
 use super::options::{Options, OptionsRow};
 use super::pickers::{Pickers, PickersRow};
+use super::selects::{Selects, SelectsRow};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
@@ -97,6 +98,27 @@ pub struct TransformerOptionsShellProps {
     pub result_label: &'static str,
     pub result_placeholder: String,
     pub options: Options,
+    /// The text for a source that is not blank and what the row has chosen, or
+    /// why there is none.
+    pub compute: fn(&str, &str) -> Result<String, String>,
+}
+
+/// The props of a `text` output with [`Selects`]: a row of selects above the
+/// status slot, `main`'s `renderControls` for CSS Formatter. Its `compute`
+/// takes the source and what the row has chosen, which
+/// [`Picks`](super::Picks) reads. A pick runs the Tool at once.
+pub struct TransformerSelectsShellProps {
+    pub title: String,
+    pub description: Option<String>,
+    /// The tile's button that opens the Tool.
+    pub trigger_label: &'static str,
+    pub source_label: String,
+    /// A sample input.
+    pub source_placeholder: String,
+    /// Names the output, and its Copy button.
+    pub result_label: &'static str,
+    pub result_placeholder: String,
+    pub selects: Selects,
     /// The text for a source that is not blank and what the row has chosen, or
     /// why there is none.
     pub compute: fn(&str, &str) -> Result<String, String>,
@@ -210,6 +232,16 @@ impl From<TransformerOptionsShellProps> for Tool {
     fn from(props: TransformerOptionsShellProps) -> Self {
         let row = OptionsRow {
             options: props.options,
+            result_label: props.result_label,
+        };
+        controlled_tool!(props, Compute::Chosen(props.compute), row)
+    }
+}
+
+impl From<TransformerSelectsShellProps> for Tool {
+    fn from(props: TransformerSelectsShellProps) -> Self {
+        let row = SelectsRow {
+            selects: props.selects,
             result_label: props.result_label,
         };
         controlled_tool!(props, Compute::Chosen(props.compute), row)

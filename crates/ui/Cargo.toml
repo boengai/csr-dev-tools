@@ -15,5 +15,8 @@ registry = { path = "../registry" }
 serde = { workspace = true }
 wasm-splitter = { workspace = true }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [lints]
 workspace = true

@@ -12,6 +12,7 @@
 
 mod choice;
 mod controls;
+mod formatter;
 mod keyed;
 mod kind;
 mod name_toggles;
@@ -21,6 +22,7 @@ mod pickers;
 mod presets;
 mod run;
 mod saved;
+mod selects;
 mod source;
 mod source_button;
 mod tool;
@@ -32,6 +34,9 @@ use dioxus::prelude::*;
 use registry::StorageKey;
 
 pub use self::choice::Choice;
+pub use self::formatter::{
+    BeautifyFirst, Format, MinifyFirst, Opens, TransformerFormatterShellProps,
+};
 pub use self::keyed::KeyField;
 pub use self::kind::{Compute, Draw, Fields, Kind, Text};
 pub use self::name_toggles::{
@@ -43,12 +48,14 @@ pub use self::presets::{Preset, Presets};
 use self::run::use_transform;
 pub use self::saved::Stored;
 use self::saved::{Fields as SourceOnly, Storage, saved};
+pub use self::selects::{Picks, RowSelect, Selects};
 use self::source::{Source, code_source, text_source, textarea_source};
 pub use self::source_button::SourceButton;
 use self::tool::Tool;
 pub use self::tool::{
     TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerOptionsShellProps,
-    TransformerProps, TransformerShellProps, TransformerTextShellProps,
+    TransformerProps, TransformerSelectsShellProps, TransformerShellProps,
+    TransformerTextShellProps,
 };
 pub use self::zones::{Chosen, TransformerZonesShellProps, Zone, Zones};
 use crate::components::split_panel::SplitPanel;
@@ -179,6 +186,18 @@ impl ToolView<Transformer> {
             textarea_source,
             Some(saved::<F>(storage_key)),
         )
+    }
+
+    /// A Transformer Tool's view whose source is code and whose `text` output
+    /// follows [`Selects`]: a row of selects, some of which show only while
+    /// another holds a value. What they hold is saved with the source under
+    /// `storage_key`, as the fields `F` the Tool names ([`Stored`]), and
+    /// restored on mount.
+    pub fn transformer_code_selects_saved<F: Stored>(
+        tool: TransformerSelectsShellProps,
+        storage_key: StorageKey,
+    ) -> Self {
+        Self::shell(Tool::from(tool), code_source, Some(saved::<F>(storage_key)))
     }
 
     /// A Transformer Tool's view whose source is a `textarea` and whose `text`
