@@ -3,6 +3,7 @@
 
 use dioxus::core::Mutation;
 
+use super::super::downloads::use_saver;
 use super::super::files::{FilesOutput, GeneratorFile, files_output};
 use super::*;
 
@@ -29,7 +30,10 @@ pub(super) const OUTPUT: FilesOutput = FilesOutput {
 
 fn drawn(files: Vec<GeneratorFile>) -> Vec<Mutation> {
     VirtualDom::new_with_props(
-        |files: Vec<GeneratorFile>| files_output(OUTPUT, &files),
+        |files: Vec<GeneratorFile>| {
+            let saver = use_saver();
+            files_output(OUTPUT, &files, &saver)
+        },
         files,
     )
     .rebuild_to_vec()

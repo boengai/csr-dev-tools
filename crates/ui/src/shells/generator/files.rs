@@ -2,19 +2,12 @@
 //! text blocks, each with a Copy in its label, and a Download for each file, and
 //! one for all of them, at the bottom. A key pair is the Tool that has it.
 
-use std::cell::RefCell;
 use std::fmt;
-use std::rc::Rc;
-use std::time::Duration;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use platform::timers::Timeout;
 
+use super::downloads::{Downloads, Saver};
 use super::props::{Draw, GeneratorProps, Making, Options};
-use crate::components::button::{Button, ButtonSize};
-use crate::components::icons::DownloadIcon;
-use crate::primitives::toast;
 use crate::shells::text_output::code_block;
 
 /// One file of a `files` output, `main`'s `GeneratorFile`: a block with a Copy,
@@ -62,13 +55,9 @@ impl<O: Options> Draw for GenerateFiles<O> {
     }
 }
 
-/// Browsers drop back-to-back programmatic downloads, so Download all spaces
-/// them, as `main`'s `DOWNLOAD_ALL_STAGGER_MS`.
-const STAGGER: Duration = Duration::from_millis(100);
-
 /// The output region (`data-slot="tool-output"`): a block for each file, then
 /// the Downloads, or the placeholder in a box while there are no files.
-pub(super) fn files_output(output: FilesOutput, files: &[GeneratorFile]) -> Element {
+pub(super) fn files_output(output: FilesOutput, files: &[GeneratorFile], saver: &Saver) -> Element {
     let placeholder = output.placeholder;
     rsx! {
         div {
@@ -89,70 +78,9 @@ pub(super) fn files_output(output: FilesOutput, files: &[GeneratorFile]) -> Elem
                             {code_block(&file.label, &file.label, placeholder, &file.value)}
                         }
                     }
-                    Downloads { files: files.to_vec() }
+                    Downloads { files: files.to_vec(), saver: saver.clone() }
                 }
             }
-        }
-    }
-}
-
-/// Saves `file`, and says how it went in a toast.
-fn save(file: &GeneratorFile) {
-    match platform::download::save_bytes(file.value.as_bytes(), file.mime_type, &file.filename) {
-        Ok(()) => toast::success(format!("Downloaded {}", file.filename)),
-        Err(error) => {
-            warn!("{} could not be saved: {error}", file.filename);
-            toast::error(format!("Failed to create {}", file.filename));
-        }
-    }
-}
-
-/// A Download for each file, and Download all when there are several.
-#[component]
-fn Downloads(files: Vec<GeneratorFile>) -> Element {
-    // Held so that Download all can ask again, and dropped with the output,
-    // which cancels the files that are still waiting.
-    let waiting = use_hook(|| Rc::new(RefCell::new(Vec::<Timeout>::new())));
-    let all = {
-        let files = files.clone();
-        move |()| {
-            let mut timers = waiting.borrow_mut();
-            timers.clear();
-            for (place, file) in (0_u32..).zip(&files) {
-                let file = file.clone();
-                timers.extend(Timeout::start(STAGGER * place, move || save(&file)).ok());
-            }
-        }
-    };
-    rsx! {
-        div { class: "flex flex-wrap gap-2",
-            for file in files.iter() {
-                DownloadButton {
-                    key: "{file.filename}",
-                    label: format!("Download {}", file.filename),
-                    on_click: {
-                        let file = file.clone();
-                        move |()| save(&file)
-                    },
-                }
-            }
-            if files.len() > 1 {
-                DownloadButton { label: "Download all", on_click: all }
-            }
-        }
-    }
-}
-
-#[component]
-fn DownloadButton(label: String, on_click: EventHandler<()>) -> Element {
-    rsx! {
-        Button {
-            size: ButtonSize::Small,
-            icon: rsx! {
-                DownloadIcon { size: 14 }
-            },
-            on_click,
-            "{label}"
         }
     }
 }

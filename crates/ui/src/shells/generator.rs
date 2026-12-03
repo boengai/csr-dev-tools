@@ -11,6 +11,7 @@
 //! Generate button and its key, the output and what closing the dialog does.
 
 mod action;
+mod downloads;
 mod fields;
 mod files;
 mod frame;
@@ -28,6 +29,7 @@ mod waits;
 use dioxus::prelude::*;
 
 use self::action::{GenerateAction, SlowAction};
+use self::downloads::use_saver;
 use self::files::files_output;
 pub use self::files::{FilesOutput, FilesProps, GenerateFiles, GeneratorFile};
 use self::frame::random_frame;
@@ -93,6 +95,7 @@ fn FilesShell<O: Options>(props: ShellProps<FilesProps<O>>) -> Element {
     let (mut generator, set_options, generate) = use_shell(waits, tool.storage_key, open);
     let (files, error) = generator.shown();
     let busy = generator.busy();
+    let saver = use_saver();
     // Generate and its key wait for the run in hand. An option, and opening,
     // start another and make it stale.
     let press = use_callback(move |()| {
@@ -111,7 +114,7 @@ fn FilesShell<O: Options>(props: ShellProps<FilesProps<O>>) -> Element {
         (
             (tool.options)(&generator.options(), set_options),
             action,
-            files_output(tool.output, &files),
+            files_output(tool.output, &files, &saver),
         ),
     )
 }
