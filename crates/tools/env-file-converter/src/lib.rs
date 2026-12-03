@@ -105,10 +105,21 @@ fn json_to_env_text(source: &str) -> Result<Noted, String> {
 /// The YAML mapping as `.env` text.
 fn yaml_to_env_text(source: &str) -> Result<Noted, String> {
     yaml_to_json(source, INDENT)
-        .map_err(|_| "Input must be a YAML mapping".to_owned())
+        .map_err(not_a_mapping)
         .and_then(|json| mapping_to_env(&json))
         .map(without_notices)
         .map_err(|error| narrate(get_yaml_parse_error(source), "YAML", error))
+}
+
+/// What `main` says when `yaml_to_json` fails: the source is not a mapping, but
+/// a mapping whose JSON is over the output limit is valid YAML, so that error is
+/// kept to say what failed.
+fn not_a_mapping(error: String) -> String {
+    if error.to_lowercase().contains("too large") {
+        error
+    } else {
+        "Input must be a YAML mapping".to_owned()
+    }
 }
 
 /// The warnings as `main` shows them: one notice, if there are any.

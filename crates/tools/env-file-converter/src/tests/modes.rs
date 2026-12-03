@@ -165,3 +165,13 @@ fn any_other_failure_flows_through_as_it_is() {
             .starts_with("Value for \"a\" is a nested object/array")
     );
 }
+
+#[test]
+fn a_size_error_of_a_valid_mapping_is_kept_and_any_other_is_not_a_mapping() {
+    let too_large = "Output is too large (more than 64 MiB)";
+    assert_eq!(not_a_mapping(too_large.to_owned()), too_large);
+    assert_eq!(
+        not_a_mapping("anything else".to_owned()),
+        "Input must be a YAML mapping"
+    );
+}
