@@ -2,6 +2,9 @@
 //! source. `main`'s `useInputLocalStorage` for the mode and `readSource` and
 //! `writeSource` for the sources, each a bare JSON string under its own key.
 //!
+//! The mode a page's `?mode=` names opens over the saved mode, and is saved
+//! only if the user switches to it.
+//!
 //! A Codec saves at once, with no pause for more keystrokes, and reads a
 //! mode's source again whenever that mode opens.
 
@@ -14,12 +17,23 @@ use registry::StorageKey;
 use super::mode::Mode;
 use crate::shells::local_store::LocalStore;
 
-/// Opens the store a Tool saves in.
-pub(super) type Open = fn() -> Rc<dyn Store>;
+/// What a Tool opens with: the store it saves in, and the mode its link names.
+pub(super) struct Opening {
+    pub(super) store: Rc<dyn Store>,
+    /// The `mode` parameter of the page's URL, if it has one.
+    pub(super) linked: Option<String>,
+}
 
-/// `localStorage`.
-pub(super) fn open_local() -> Rc<dyn Store> {
-    Rc::new(LocalStore)
+/// Opens the Tool: it is called once, as the Tool mounts.
+pub(super) type Open = fn() -> Opening;
+
+/// `localStorage`, and the query of the page's URL. A page with no URL to read
+/// names no mode.
+pub(super) fn open_local() -> Opening {
+    Opening {
+        store: Rc::new(LocalStore),
+        linked: platform::location::query_param("mode").ok().flatten(),
+    }
 }
 
 /// Where a Tool saves, and what it last read or wrote under each key.
@@ -36,11 +50,14 @@ pub(super) struct Saving<F: 'static> {
 }
 
 impl<F> Saving<F> {
-    /// The saving of a Tool, the place of the mode saved in `modes` and the
-    /// source saved for it. A mode that is absent, damaged or not one of the
-    /// Tool's opens the first. Reading never writes.
+    /// The saving of a Tool, the place of the mode it opens in and the source
+    /// saved for it. A mode the link names (`main`'s `?mode=`) wins over the
+    /// saved one, for this opening alone: it is not saved unless the user
+    /// switches to it. A link or a saved mode that is absent, damaged or not
+    /// one of the Tool's gives way to the next, and the first mode is last.
+    /// Reading never writes.
     pub(super) fn open(
-        store: Rc<dyn Store>,
+        Opening { store, linked }: Opening,
         mode_key: StorageKey,
         modes: &'static [Mode<F>],
     ) -> (Rc<Self>, usize, String) {
@@ -52,7 +69,12 @@ impl<F> Saving<F> {
             sources: RefCell::new(modes.iter().map(|_| None).collect()),
             refused: RefCell::new(modes.iter().map(|_| None).collect()),
         };
-        let place = modes.iter().position(|mode| mode.key == key).unwrap_or(0);
+        let named = |name: &str| modes.iter().position(|mode| mode.key == name);
+        let place = linked
+            .as_deref()
+            .and_then(named)
+            .or_else(|| named(&key))
+            .unwrap_or(0);
         let source = saving.read_source(place);
         (Rc::new(saving), place, source)
     }

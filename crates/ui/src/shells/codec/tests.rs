@@ -4,12 +4,13 @@ mod checkbox;
 mod controls;
 mod drawing;
 mod later;
+mod linked;
 mod password;
 mod pipeline;
 mod stale;
 mod switching;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use dioxus::prelude::*;
@@ -18,16 +19,21 @@ use registry::StorageKey;
 
 use super::mode::{CodecMode, CodecProps};
 use super::run::{Codec, use_codec};
-use super::saved::Open;
+use super::saved::{Open, Opening};
 
 thread_local! {
     /// The store a test's Tool saves in: each test runs on its own thread.
     pub(super) static STORE: Rc<MemoryStore> = Rc::default();
+    /// The mode the page's link names: none, unless the test says.
+    static LINKED: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// The store a test's Tool saves in.
-fn open_test() -> Rc<dyn Store> {
-    STORE.with(Rc::clone)
+/// What a test's Tool opens with.
+fn open_test() -> Opening {
+    Opening {
+        store: STORE.with(Rc::clone),
+        linked: LINKED.with_borrow(Clone::clone),
+    }
 }
 
 #[expect(
