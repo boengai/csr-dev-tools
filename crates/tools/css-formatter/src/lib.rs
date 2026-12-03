@@ -24,11 +24,15 @@ fn CssFormatterEntry((): ()) -> ToolView<Transformer> {
             result_label: "Result",
             result_placeholder: "Paste CSS to format or minify it".to_owned(),
             note: None,
-            compute: |source, chosen| Ok(format(source, chosen)),
+            compute: COMPUTE,
         },
         StorageKey::CSS_FORMATTER,
     )
 }
+
+/// What the entry runs: the source formatted as the selects say.
+const COMPUTE: fn(&str, &str) -> Result<String, String> =
+    |source, chosen| Ok(format(source, chosen));
 
 /// The source beautified or minified as the selects say. The formatter has no
 /// failure: any text is a stylesheet to it (`main`'s "Unable to format CSS"

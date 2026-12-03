@@ -144,6 +144,20 @@ fn a_deep_source_makes_bounded_output() {
     assert_eq!(minify(&source), source);
 }
 
+/// The entry runs `COMPUTE`: it beautifies or minifies as the Mode select says,
+/// with the Indent select's width, and not always the one.
+#[test]
+fn the_entry_formats_as_the_selects_say() {
+    assert_eq!(
+        COMPUTE("a{b:c}", &chosen("beautify", "4")),
+        Ok("a {\n    b: c\n}\n".to_owned())
+    );
+    assert_eq!(
+        COMPUTE("a { b: c }", &chosen("minify", "4")),
+        Ok("a{b:c}".to_owned())
+    );
+}
+
 #[test]
 fn the_entry_returns_the_transformer_shells_view() {
     assert!(CssFormatterEntry(()).into_element().is_ok());
