@@ -18,6 +18,7 @@ tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-color-converter = { path = "../tools/color-converter" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
 tool-crontab-generator = { path = "../tools/crontab-generator" }
+tool-css-border-radius-generator = { path = "../tools/css-border-radius-generator" }
 tool-data-uri-generator = { path = "../tools/data-uri-generator" }
 tool-escaped-json-stringifier = { path = "../tools/escaped-json-stringifier" }
 tool-hash-generator = { path = "../tools/hash-generator" }
