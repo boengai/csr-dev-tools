@@ -57,6 +57,17 @@ impl StorageKey {
     pub const YAML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-yaml-to-json-source");
     /// Color Palette Generator's colour and harmony (`{"harmony": …, "hex": …}`).
     pub const COLOR_PALETTE_GENERATOR: Self = Self("csr-dev-tools-color-palette-generator");
+    /// ENV File Converter's open mode (`"env-to-json"`, `"env-to-yaml"`,
+    /// `"json-to-env"` or `"yaml-to-env"`).
+    pub const ENV_FILE_CONVERTER_MODE: Self = Self("csr-dev-tools-env-file-converter-mode");
+    /// ENV File Converter's source in .env → JSON mode (a string).
+    pub const ENV_TO_JSON_SOURCE: Self = Self("csr-dev-tools-env-to-json-source");
+    /// ENV File Converter's source in .env → YAML mode (a string).
+    pub const ENV_TO_YAML_SOURCE: Self = Self("csr-dev-tools-env-to-yaml-source");
+    /// ENV File Converter's source in JSON → .env mode (a string).
+    pub const JSON_TO_ENV_SOURCE: Self = Self("csr-dev-tools-json-to-env-source");
+    /// ENV File Converter's source in YAML → .env mode (a string).
+    pub const YAML_TO_ENV_SOURCE: Self = Self("csr-dev-tools-yaml-to-env-source");
     /// Crontab Generator's choices for each field (`{"dayOfMonth": {"mode": …}, …}`).
     pub const CRONTAB_GENERATOR: Self = Self("csr-dev-tools-crontab-generator");
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
@@ -112,7 +123,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 42] = [
+pub const STORAGE_KEYS: [StorageKey; 47] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -131,7 +142,15 @@ pub const STORAGE_KEYS: [StorageKey; 42] = [
     StorageKey::JSON_TO_YAML_MODE,
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
+<<<<<<< HEAD
     StorageKey::COLOR_PALETTE_GENERATOR,
+=======
+    StorageKey::ENV_FILE_CONVERTER_MODE,
+    StorageKey::ENV_TO_JSON_SOURCE,
+    StorageKey::ENV_TO_YAML_SOURCE,
+    StorageKey::JSON_TO_ENV_SOURCE,
+    StorageKey::YAML_TO_ENV_SOURCE,
+>>>>>>> 619413d6 (port(env-file-converter): ENV File Converter (#147))
     StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::MARKDOWN_TABLE_GENERATOR,

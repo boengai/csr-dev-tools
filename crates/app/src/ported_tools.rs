@@ -98,6 +98,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_data_uri_generator::ENTRY.later() }
         }
     };
+    ("env-file-converter") => {
+        rsx! {
+            LazyTool { entry: tool_env_file_converter::ENTRY.later() }
+        }
+    };
     ("escaped-json-stringifier") => {
         rsx! {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
@@ -255,6 +260,7 @@ ported_tools![
     "css-gradient-generator",
     "css-grid-playground",
     "data-uri-generator",
+    "env-file-converter",
     "escaped-json-stringifier",
     "hash-generator",
     "hmac-generator",
