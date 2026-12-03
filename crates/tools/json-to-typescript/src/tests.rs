@@ -224,6 +224,19 @@ fn each_control_is_saved_in_its_own_field() {
     }
 }
 
+/// A name saved with the row's separator in it must not hand its tail to the
+/// flags: the flags come back as saved, and the name without the character.
+#[test]
+fn a_saved_name_holding_the_rows_separator_keeps_its_flags() {
+    let text = "{\"optionalProps\":true,\"rootName\":\"A\\u001f10\",\"source\":\"\",\"useInterface\":false}";
+    let fields: Fields = serde_json::from_str(text).unwrap();
+    let chosen = fields.restored().1.unwrap();
+    assert_eq!(chosen, Picked::encode("A10", &[false, true]));
+    let picked = Picked::of(&chosen);
+    assert_eq!(picked.option(), "A10");
+    assert!(!picked.is_on(0) && picked.is_on(1));
+}
+
 /// The fields are `main`'s `INITIAL`, in its key order: what a field the saved
 /// value lacks, or has of the wrong type, becomes (ADR-0032 §4).
 #[test]

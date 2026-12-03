@@ -21,6 +21,9 @@ pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
 const INTERFACE: usize = 0;
 const OPTIONAL: usize = 1;
 
+/// What the controls row joins the name to the flags with.
+const SEPARATOR: char = '\u{1f}';
+
 /// What `main` names the root when the field is blank.
 const ROOT: &str = "Root";
 
@@ -111,7 +114,14 @@ impl Default for Fields {
 impl Stored for Fields {
     fn restored(self) -> (String, Option<String>) {
         let on = [self.use_interface, self.optional_props];
-        (self.source, Some(Picked::encode(&self.root_name, &on)))
+        // The row joins the name to the flags with U+001F, so a saved name that
+        // holds one would hand its tail to the flags. A typed name has none.
+        let name: String = self
+            .root_name
+            .chars()
+            .filter(|&ch| ch != SEPARATOR)
+            .collect();
+        (self.source, Some(Picked::encode(&name, &on)))
     }
 
     fn of(source: &str, chosen: &str) -> Self {
