@@ -14,6 +14,10 @@ use std::fmt;
 
 use crate::Error;
 
+mod rsa;
+
+pub use self::rsa::{RsaKeyPair, generate_rsa_oaep_key_pair};
+
 /// A key derived from a password: AES-GCM, 256 bits, for encrypting and
 /// decrypting only. Cloning it clones the handle to the browser's key.
 #[derive(Clone)]
@@ -111,11 +115,11 @@ mod js {
     use crate::Error;
     use crate::promise::settle;
 
-    type Settled = Result<JsValue, JsValue>;
+    pub(super) type Settled = Result<JsValue, JsValue>;
 
     /// `crypto.subtle`, which only a secure page has. web-sys types it as
     /// always there, so calling through a missing one would throw.
-    fn subtle() -> Result<SubtleCrypto, Error> {
+    pub(super) fn subtle() -> Result<SubtleCrypto, Error> {
         let crypto = crate::globals::crypto()?;
         js_sys::Reflect::get(&crypto, &"subtle".into())
             .ok()
