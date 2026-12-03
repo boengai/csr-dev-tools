@@ -85,6 +85,10 @@ x509-parser = "0.16"
 # `SystemTime`, which traps on wasm32-unknown-unknown.
 zip = { version = "9.9", default-features = false }
 
+# GraphQL SDL parsing and validation, for the GraphQL Schema Viewer (ADR-0033
+# §1, replacing `graphql`).
+apollo-compiler = "1.33"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unreachable_pub = "deny"
