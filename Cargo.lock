@@ -74,6 +74,7 @@ dependencies = [
  "tool-json-formatter",
  "tool-json-to-csv-converter",
  "tool-json-to-yaml-converter",
+ "tool-lorem-ipsum-generator",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -3138,6 +3139,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-lorem-ipsum"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-markdown"
 version = "0.0.0"
 
@@ -5506,6 +5515,18 @@ version = "0.0.0"
 dependencies = [
  "logic-json-tools",
  "logic-parsers",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-lorem-ipsum-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-lorem-ipsum",
  "registry",
  "serde",
  "serde_json",

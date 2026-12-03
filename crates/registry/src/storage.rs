@@ -55,6 +55,9 @@ impl StorageKey {
     pub const JSON_TO_YAML_SOURCE: Self = Self("csr-dev-tools-json-to-yaml-source");
     /// JSON ↔ YAML's source in YAML → JSON mode (a string).
     pub const YAML_TO_JSON_SOURCE: Self = Self("csr-dev-tools-yaml-to-json-source");
+    /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
+    /// "unit": …}`).
+    pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
     /// Password Generator's options (`{"digits": …, "length": …, "lowercase": …,
     /// "symbols": …, "uppercase": …, "count": …}`).
     pub const PASSWORD_GENERATOR: Self = Self("csr-dev-tools-password-generator");
@@ -90,7 +93,7 @@ impl StorageKey {
 }
 
 /// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 32] = [
+pub const STORAGE_KEYS: [StorageKey; 33] = [
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
@@ -109,6 +112,7 @@ pub const STORAGE_KEYS: [StorageKey; 32] = [
     StorageKey::JSON_TO_YAML_MODE,
     StorageKey::JSON_TO_YAML_SOURCE,
     StorageKey::YAML_TO_JSON_SOURCE,
+    StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
