@@ -82,7 +82,7 @@ pub fn generate_sample_json_from_schema(
         message,
         &schema.messages,
         &schema.enums,
-    ))
+    )?)
 }
 
 #[cfg(test)]

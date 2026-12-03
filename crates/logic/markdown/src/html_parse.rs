@@ -3,6 +3,9 @@
 
 mod element;
 mod entities;
+mod left_out;
+
+use left_out::LeftOut;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum HtmlNode {
@@ -94,11 +97,10 @@ fn close(open: Open, parents: &mut [Open], top: &mut Vec<HtmlNode>) {
 }
 
 /// Ends the open elements, innermost first, through the one that the closing
-/// tag at `rest` names. A tag that names none of them ends them all.
-fn close_through(rest: &str, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
-    let name = closing_name(rest);
+/// tag called `name` names. A tag that names none of them ends them all.
+fn close_through(name: Option<&str>, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
     while let Some(ended) = open.pop() {
-        let named = name.as_deref() == Some(ended.tag.as_str());
+        let named = name == Some(ended.tag.as_str());
         close(ended, open, top);
         if named {
             break;
@@ -109,7 +111,9 @@ fn close_through(rest: &str, open: &mut Vec<Open>, top: &mut Vec<HtmlNode>) {
 /// How many elements may be open at once. A deeper one is left out, with its
 /// closing tag, and what is in it goes to the element that was open: the tree
 /// stays this deep, so walking and dropping it cannot use up the call stack (the
-/// Tool runs on a stack of about 1 MiB).
+/// Tool runs on a stack of about 1 MiB). A deeper `script`, `style` or
+/// `noscript` is skipped, with its content up to its closing tag, which
+/// `html_to_markdown` would not render.
 const MAX_DEPTH: usize = 256;
 
 /// Reads a document into its top-level nodes. The open elements are kept on a
@@ -118,7 +122,7 @@ pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
     let mut top = Vec::new();
     let mut open: Vec<Open> = Vec::new();
     // The elements left out for being too deep, whose closing tags are to come.
-    let mut left_out = 0_usize;
+    let mut left_out = LeftOut::default();
     // Every turn reads at least one byte, so there are no more turns than bytes.
     for _ in 0..rest.len() {
         if rest.is_empty() {
@@ -131,10 +135,11 @@ pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
         rest = if let Some(comment) = rest.strip_prefix("<!--") {
             comment.split_once("-->").map_or("", |(_, after)| after)
         } else if rest.starts_with("</") {
-            if left_out > 0 {
-                left_out -= 1;
-            } else {
-                close_through(rest, &mut open, &mut top);
+            // A closing tag is a left-out element's if one of its name is left
+            // out, and is the open elements' otherwise.
+            let name = closing_name(rest);
+            if !name.as_deref().is_some_and(|name| left_out.close(name)) {
+                close_through(name.as_deref(), &mut open, &mut top);
             }
             after_tag_end(rest)
         } else if let Some(tag) = rest.strip_prefix('<') {
@@ -142,7 +147,11 @@ pub(crate) fn parse_html(mut rest: &str) -> Vec<HtmlNode> {
             match read {
                 element::Read::Node(node) => nodes.push(node),
                 element::Read::Open(element) if depth < MAX_DEPTH => open.push(element),
-                element::Read::Open(_) => left_out += 1,
+                element::Read::Open(element) if left_out::is_hidden(&element.tag) => {
+                    rest = left_out::after_closing_tag(after, &element.tag);
+                    continue;
+                }
+                element::Read::Open(element) => left_out.push(element.tag),
             }
             after
         } else {

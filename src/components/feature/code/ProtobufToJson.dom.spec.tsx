@@ -212,6 +212,19 @@ describe('ProtobufToJson', () => {
     expect(screen.getByText(/"name": "Color"/)).toBeInTheDocument()
   })
 
+  it('drops the previous sample when regenerating it fails, so it cannot be copied', async () => {
+    await openTool()
+    fireEvent.click(screen.getByRole('button', { name: 'Person - Message type' }))
+    await flush()
+    await vi.waitFor(() => expect(screen.getByText(/"status": "UNKNOWN"/)).toBeInTheDocument())
+
+    vi.mocked(parsers.generateSampleJson).mockRejectedValueOnce(new Error('Output is too large (more than 64 MiB)'))
+    fireEvent.change(screen.getByLabelText('Proto definition input'), { target: { value: 'message Person { }' } })
+    await flush()
+
+    await vi.waitFor(() => expect(screen.queryByText(/"status": "UNKNOWN"/)).not.toBeInTheDocument())
+  })
+
   it('annotates enum fields in the view but copies plain, valid JSON', async () => {
     await openTool()
     fireEvent.click(screen.getByRole('button', { name: 'Person - Message type' }))

@@ -206,4 +206,35 @@ mod tests {
         let xml = json_to_xml(&json).unwrap();
         assert_eq!(xml.len(), 20 * (2 * (1 << 20) + "<>1</>\n".len()));
     }
+
+    #[test]
+    fn one_huge_expanding_scalar_is_refused() {
+        // 12 MiB of `'` is 72 MiB as `&apos;`.
+        let json = format!(r#"{{"a":"{}"}}"#, "'".repeat(12 << 20));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn a_huge_expanding_attribute_is_refused() {
+        let json = format!(r#"{{"a":{{"@_x":"{}"}}}}"#, "<".repeat(20 << 20));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn a_text_that_fills_the_limit_is_written_and_one_over_is_not() {
+        // `<a>` + text + `</a>\n` is 8 bytes around the text.
+        let fits = 64 * 1024 * 1024 - 8;
+        let json = format!(r#"{{"a":"{}"}}"#, "x".repeat(fits));
+        assert_eq!(json_to_xml(&json).unwrap().len(), 64 * 1024 * 1024);
+        let json = format!(r#"{{"a":"{}"}}"#, "x".repeat(fits + 1));
+        assert_eq!(json_to_xml(&json), Err(TOO_LARGE.to_string()));
+    }
+
+    #[test]
+    fn entities_are_encoded_and_a_small_document_is_written_as_before() {
+        assert_eq!(
+            json_to_xml(r##"{"a":{"@_t":"&<>\"'","#text":"q"},"b":"é&<>\"'"}"##).unwrap(),
+            "<a t=\"&amp;&lt;&gt;&quot;&apos;\">q</a>\n<b>é&amp;&lt;&gt;&quot;&apos;</b>\n"
+        );
+    }
 }
