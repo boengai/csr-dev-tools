@@ -16,6 +16,7 @@ tool-base64-codec = { path = "../tools/base64-codec" }
 tool-box-shadow-generator = { path = "../tools/box-shadow-generator" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-color-converter = { path = "../tools/color-converter" }
+tool-color-palette-generator = { path = "../tools/color-palette-generator" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
 tool-crontab-generator = { path = "../tools/crontab-generator" }
 tool-css-border-radius-generator = { path = "../tools/css-border-radius-generator" }
