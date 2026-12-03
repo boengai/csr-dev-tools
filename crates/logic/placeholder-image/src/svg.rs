@@ -66,10 +66,10 @@ impl Placeholder {
         ]
         .join("\n")
     }
+}
 
-    /// The preview's source: the SVG as a data URL, written as
-    /// `encodeURIComponent` writes it.
-    pub fn data_url(&self) -> String {
-        format!("data:image/svg+xml,{}", encode_component(&self.svg()))
-    }
+/// The preview's source: `svg` as a data URL, written as `encodeURIComponent`
+/// writes it.
+pub fn svg_data_url(svg: &str) -> String {
+    format!("data:image/svg+xml,{}", encode_component(svg))
 }

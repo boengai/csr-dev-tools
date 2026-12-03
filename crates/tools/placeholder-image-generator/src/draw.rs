@@ -102,6 +102,7 @@ fn Colors(
     rsx! {
         ColorRow {
             label: "Background Color",
+            id: "placeholder-bg-color",
             hex_label: "Background hex value",
             hex_name: "placeholder-bg-hex",
             hint: "#cccccc",
@@ -117,6 +118,7 @@ fn Colors(
         }
         ColorRow {
             label: "Text Color",
+            id: "placeholder-text-color",
             hex_label: "Text color hex value",
             hex_name: "placeholder-text-color-hex",
             hint: "#666666",
@@ -139,6 +141,7 @@ fn Colors(
 #[component]
 fn ColorRow(
     label: &'static str,
+    id: &'static str,
     hex_label: &'static str,
     hex_name: &'static str,
     hint: &'static str,
@@ -149,9 +152,10 @@ fn ColorRow(
 ) -> Element {
     rsx! {
         div { class: "flex flex-col gap-1",
-            span { class: "text-body-sm font-medium text-gray-400", "{label}" }
+            label { class: "text-body-sm font-medium text-gray-400", r#for: id, "{label}" }
             div { class: "flex items-center gap-2",
                 ColorInput {
+                    id,
                     aria_label: label,
                     value: picker_hex(&color),
                     on_input: on_pick,

@@ -10,6 +10,7 @@ mod svg;
 use logic_aspect_ratio::{round, to_number, trim_js};
 
 pub use font::{canvas_font_size, css_font};
+pub use svg::svg_data_url;
 
 /// The most pixels a side may have: a canvas past it is more than the browser
 /// can be asked for.

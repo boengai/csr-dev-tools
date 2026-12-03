@@ -221,6 +221,11 @@ fn the_boxes_and_pickers_are_named_and_show_the_options() {
     ] {
         assert!(drawn.has("aria-label", label), "{label}");
     }
+    // Each caption is the label of its picker, so pressing it opens the picker.
+    for id in ["placeholder-bg-color", "placeholder-text-color"] {
+        assert!(drawn.has("id", id), "{id}");
+        assert!(drawn.has("for", id), "{id}");
+    }
     assert!(drawn.has("value", "800") && drawn.has("value", "600"));
     assert!(drawn.has("value", "#cccccc") && drawn.has("value", "#666666"));
     assert!(drawn.has("placeholder", "800x600"));

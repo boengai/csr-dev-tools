@@ -13,7 +13,7 @@ mod png;
 
 use std::future::ready;
 
-use logic_placeholder_image::{Fields, Placeholder, placeholder};
+use logic_placeholder_image::{Fields, Placeholder, placeholder, svg_data_url};
 use registry::{StorageKey, ToolKey};
 use ui::entry::{Generator, ToolEntry, ToolView};
 use ui::shells::generator::{
@@ -61,13 +61,12 @@ fn picture(options: &Options) -> Result<Picture, String> {
         text_color: &options.text_color,
     })?;
     let stem = image.file_stem();
+    // Written once: the preview is made from it, and so is the SVG download.
+    let svg = image.svg();
     Ok(Picture {
         alt: image.alt(),
-        src: image.data_url(),
-        downloads: vec![
-            png_download(&stem, image.clone()),
-            svg_download(&stem, &image),
-        ],
+        src: svg_data_url(&svg),
+        downloads: vec![png_download(&stem, image), svg_download(&stem, svg)],
     })
 }
 
@@ -78,8 +77,7 @@ fn png_download(stem: &str, image: Placeholder) -> PictureDownload {
     })
 }
 
-fn svg_download(stem: &str, image: &Placeholder) -> PictureDownload {
-    let svg = image.svg();
+fn svg_download(stem: &str, svg: String) -> PictureDownload {
     PictureDownload::new("Download SVG", format!("{stem}.svg"), move || {
         ready(Ok(PictureFile {
             mime_type: "image/svg+xml".to_owned(),

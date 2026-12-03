@@ -11,7 +11,7 @@
 use std::convert::Infallible;
 
 use logic_placeholder_image::{
-    Fields, canvas_font_size, css_font, is_hex, picker_hex, placeholder,
+    Fields, canvas_font_size, css_font, is_hex, picker_hex, placeholder, svg_data_url,
 };
 use serde::Deserialize;
 
@@ -96,7 +96,7 @@ fn the_boxes_make_the_image_main_makes() {
         }
         assert_eq!(Some(hash_text(&svg)), case.svg_hash, "{at}");
         assert_eq!(
-            Some(hash_text(&image.data_url())),
+            Some(hash_text(&svg_data_url(&svg))),
             case.data_url_hash,
             "{at}"
         );

@@ -217,7 +217,7 @@ fn the_default_svg_is_what_main_builds() {
 
 #[test]
 fn the_preview_source_is_the_svg_as_encode_uri_component_writes_it() {
-    let url = default_options().data_url();
+    let url = svg_data_url(&default_options().svg());
     let (head, body) = url.split_once(',').unwrap();
     assert_eq!(head, "data:image/svg+xml");
     assert_eq!(
