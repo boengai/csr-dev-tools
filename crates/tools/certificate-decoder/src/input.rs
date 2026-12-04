@@ -28,7 +28,8 @@ pub(crate) fn checked(source: &str) -> Result<&str, String> {
 /// that may be one. The order is `main`'s: size, then a private key, then a
 /// PEM block that is not a certificate.
 pub(crate) fn check(input: &str) -> Result<(), String> {
-    if input.encode_utf16().count() > MAX_INPUT_LENGTH {
+    // Counts one past the limit and no further, so a paste of any size is answered at once.
+    if input.encode_utf16().take(MAX_INPUT_LENGTH + 1).count() > MAX_INPUT_LENGTH {
         return Err(TOO_LARGE.to_owned());
     }
     if has_private_key(input) {
