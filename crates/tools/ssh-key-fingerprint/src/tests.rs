@@ -38,6 +38,26 @@ fn a_key_has_a_row_for_each_thing_main_shows() {
     );
 }
 
+/// `main`'s journeys press each Copy and look for the toast, not the clipboard: the Copy of
+/// each row takes what the row shows.
+#[test]
+fn each_copy_takes_the_value_its_row_shows() {
+    let rows = key_rows(ED25519).unwrap();
+    assert_eq!(rows.len(), 5);
+    for row in &rows {
+        assert!(row.copy, "{}", row.label);
+        assert_eq!(row.copied(), row.value, "{}", row.label);
+    }
+    assert_eq!(
+        rows[3].copied(),
+        "SHA256:Kxyvd3F2U3kIp3JOSsiKwN38RBXo5Osm8qUh15q5jYs"
+    );
+    assert_eq!(
+        rows[4].copied(),
+        "86:d9:ae:20:a9:24:04:8a:52:08:3d:84:0b:04:7e:53"
+    );
+}
+
 #[test]
 fn a_key_with_no_comment_says_none_and_has_nothing_to_copy() {
     let bare: Vec<&str> = ED25519.split(' ').take(2).collect();

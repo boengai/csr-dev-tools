@@ -5,7 +5,7 @@
 // tool registry (the description), the util barrel (the one function the component takes) and the
 // JSX runtime. `atob`, `btoa`, `TextDecoder` and `crypto.subtle` are Node's own.
 import { existsSync } from 'node:fs'
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -53,6 +53,7 @@ export const loadMain = async (mainCheckout) => {
   const file = join(directory, 'main.mjs')
   await writeFile(file, `${code}\nexport { analyzeSshKey }\n`)
   const { SshKeyFingerprint, analyzeSshKey } = await import(pathToFileURL(file).href)
+  await rm(directory, { recursive: true, force: true })
   const { compute } = SshKeyFingerprint({}).props
   return { analyzeSshKey, compute }
 }

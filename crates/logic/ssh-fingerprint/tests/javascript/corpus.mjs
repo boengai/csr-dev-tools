@@ -10,7 +10,7 @@
 // value), or the message it failed with. `huge` holds the
 // sources too long to keep: `prefix` and then `unit` written `times` over.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -243,4 +243,6 @@ const cases = []
 for (const source of sources) cases.push({ source, ...(await answer(source)) })
 const longs = []
 for (const item of huge) longs.push({ ...item, ...(await answer(item.prefix + item.unit.repeat(item.times))) })
+// The keys `ssh-keygen` made have no passphrase: do not leave them behind.
+rmSync(directory, { recursive: true, force: true })
 process.stdout.write(`${JSON.stringify({ cases, huge: longs })}\n`)
