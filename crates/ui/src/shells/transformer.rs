@@ -1,7 +1,6 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
 //! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Each output kind and source lands in its own `ui(transformer)` PR
-//! (ADR-0038 §3).
+//! type. Each output kind and source lands in its own `ui(transformer)` PR (ADR-0038 §3).
 //!
 //! A Tool's module holds only the source and the output it uses (each Tool's
 //! module has a byte ceiling). The shell draws the source through a function
@@ -13,6 +12,7 @@
 mod choice;
 mod controls;
 mod formatter;
+mod image;
 mod keyed;
 mod kind;
 mod name_toggles;
@@ -37,8 +37,9 @@ pub use self::choice::Choice;
 pub use self::formatter::{
     BeautifyFirst, Format, MinifyFirst, Opens, TransformerFormatterShellProps,
 };
+pub use self::image::{TransformerImage, TransformerImageShellProps};
 pub use self::keyed::KeyField;
-pub use self::kind::{Compute, Draw, Fields, Kind, Text};
+pub use self::kind::{Compute, Draw, Fields, Image, ImageWithText, Kind, Text, TextForm};
 pub use self::name_toggles::{
     NameField, NameToggles, Press, Toggle, TransformerNameTogglesShellProps,
 };
@@ -80,9 +81,9 @@ impl PartialEq for ShellProps {
     }
 }
 
-/// A Transformer Tool's view takes its source from the constructor and its
-/// output from the props: [`TransformerShellProps`] for `fields`,
-/// [`TransformerTextShellProps`] for `text`.
+/// A Tool's view takes its source from the constructor, its output from the props:
+/// [`TransformerShellProps`] (`fields`), [`TransformerTextShellProps`] (`text`),
+/// [`TransformerImageShellProps`] (`image`).
 impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
