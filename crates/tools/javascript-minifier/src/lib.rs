@@ -19,19 +19,24 @@ pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 fn JavascriptMinifierEntry((): ()) -> ToolView<Transformer> {
     ToolView::transformer_code_formatter_saved::<MinifyFirst>(
-        TransformerFormatterShellProps {
-            title: ToolKey::JavascriptMinifier.tool().name.to_owned(),
-            description: Some(ToolKey::JavascriptMinifier.tool().description.to_owned()),
-            trigger_label: "Minify / Beautify",
-            source_label: "JavaScript Input".to_owned(),
-            source_placeholder: "function hello() { return 'world'; }".to_owned(),
-            result_label: "Result",
-            result_placeholder: "Paste JavaScript to minify or beautify it".to_owned(),
-            note: Some(savings::note),
-            compute: COMPUTE,
-        },
+        props(),
         StorageKey::JAVASCRIPT_MINIFIER,
     )
+}
+
+/// What the entry hands its shell: the labels, the `compute` and the note.
+fn props() -> TransformerFormatterShellProps {
+    TransformerFormatterShellProps {
+        title: ToolKey::JavascriptMinifier.tool().name.to_owned(),
+        description: Some(ToolKey::JavascriptMinifier.tool().description.to_owned()),
+        trigger_label: "Minify / Beautify",
+        source_label: "JavaScript Input".to_owned(),
+        source_placeholder: "function hello() { return 'world'; }".to_owned(),
+        result_label: "Result",
+        result_placeholder: "Paste JavaScript to minify or beautify it".to_owned(),
+        note: Some(savings::note),
+        compute: COMPUTE,
+    }
 }
 
 /// What the entry runs: the source minified or beautified as the selects say.

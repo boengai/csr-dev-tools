@@ -143,6 +143,22 @@ fn the_entry_processes_as_the_selects_say() {
     );
 }
 
+/// The entry's props carry the note beside the selects, which is the size
+/// note, and the `compute` that runs as the selects say: a note left out, or a
+/// `compute` that always minified, would pass the journeys, which only check
+/// that output appears.
+#[test]
+fn the_entry_shows_the_size_note_beside_the_selects() {
+    let props = props();
+    let note = props.note.unwrap();
+    assert_eq!(note("a  b", "a b"), "4 B → 3 B (25.0% savings)");
+    assert_eq!(
+        (props.compute)("a{b}", &chosen("beautify", "2")),
+        Ok("a {\n  b\n}".to_owned())
+    );
+    assert_eq!(props.trigger_label, "Minify / Beautify");
+}
+
 #[test]
 fn the_entry_returns_the_transformer_shells_view() {
     assert!(JavascriptMinifierEntry(()).into_element().is_ok());
