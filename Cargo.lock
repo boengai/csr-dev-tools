@@ -145,6 +145,7 @@ dependencies = [
  "tool-placeholder-image-generator",
  "tool-protobuf-to-json",
  "tool-px-to-rem",
+ "tool-qr-code-generator",
  "tool-rsa-key-generator",
  "tool-sql-formatter",
  "tool-string-escape-unescape",
@@ -6164,6 +6165,15 @@ dependencies = [
  "dioxus",
  "logic-px-to-rem",
  "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-qr-code-generator"
+version = "0.0.0"
+dependencies = [
+ "logic-qrcode",
  "registry",
  "ui",
 ]
