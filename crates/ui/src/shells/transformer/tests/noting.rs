@@ -173,3 +173,25 @@ fn a_tool_with_notices_differs_from_one_without() {
     assert!(noted == Tool::from(props()).with_notices(said_of_rows));
     assert!(noted != Tool::from(props()).with_notices(|_| Vec::new()));
 }
+
+/// The Tool `transformer_code_noted` builds has the notices, and no source
+/// button above its status slot: its source is only typed or pasted.
+#[test]
+fn a_noted_code_tool_has_notices_and_no_source_button() {
+    let props = TransformerShellProps {
+        title: "T".to_owned(),
+        description: None,
+        trigger_label: "Go",
+        source_label: "S".to_owned(),
+        source_placeholder: String::new(),
+        result_label: "R".to_owned(),
+        result_placeholder: String::new(),
+        compute: |source| Ok(vec![Field::new("Source", source)]),
+    };
+    let tool = super::super::noted::code_noted(props, said_of_rows);
+    assert!(tool.source_button.is_none());
+    assert!(
+        tool.notices
+            .is_some_and(|f| std::ptr::fn_addr_eq(f, said_of_rows as Notices))
+    );
+}
