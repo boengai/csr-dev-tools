@@ -64,7 +64,7 @@ impl<'a> Picks<'a> {
 }
 
 impl RowSelect {
-    fn is_shown(&self, picks: Picks) -> bool {
+    pub(super) fn is_shown(&self, picks: Picks) -> bool {
         self.only_while
             .is_none_or(|(index, value)| picks.value(index) == value)
     }
@@ -114,7 +114,7 @@ impl Controls for SelectsRow {
 
 /// One select under its label. A pick takes the values as they are when it is
 /// made, not as they were when the row was drawn.
-fn select_field(
+pub(super) fn select_field(
     select: RowSelect,
     index: usize,
     value: &str,
@@ -150,7 +150,7 @@ fn select_field(
 }
 
 /// `chosen` with `value` picked in the select at `index`.
-fn with_value(chosen: &str, index: usize, value: &str, count: usize) -> String {
+pub(super) fn with_value(chosen: &str, index: usize, value: &str, count: usize) -> String {
     let picks = Picks::of(chosen);
     let values: Vec<&str> = (0..count)
         .map(|at| if at == index { value } else { picks.value(at) })

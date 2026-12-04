@@ -29,6 +29,9 @@ pub enum Compute {
     Text(fn(&str) -> Result<String, String>),
     /// An `image` output: the image, in the rows the shell keeps for it.
     Image(fn(&str) -> Result<TransformerImage, String>),
+    /// An `image` output of a Tool with a controls row: `compute` takes the
+    /// source and what the row holds.
+    ChosenImage(fn(&str, &str) -> Result<TransformerImage, String>),
     /// A `text` output of a Tool with a choice: `compute` takes the source
     /// and the option chosen.
     Chosen(fn(&str, &str) -> Result<String, String>),
@@ -54,6 +57,7 @@ impl Compute {
             Self::Fields(compute) => compute(source).map(Rc::from),
             Self::Text(compute) => compute(source).map(|text| Rc::from([Field::new("", text)])),
             Self::Image(compute) => compute(source).map(TransformerImage::into_rows),
+            Self::ChosenImage(compute) => compute(source, choice).map(TransformerImage::into_rows),
             Self::Chosen(compute) => {
                 compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
             }
@@ -72,6 +76,7 @@ impl PartialEq for Compute {
             (Self::Fields(a), Self::Fields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Text(a), Self::Text(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Image(a), Self::Image(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::ChosenImage(a), Self::ChosenImage(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Chosen(a), Self::Chosen(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::ChosenFields(a), Self::ChosenFields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Keyed(a), Self::Keyed(b)) => std::ptr::fn_addr_eq(*a, *b),
@@ -160,6 +165,13 @@ impl<F: TextForm> Kind for ImageWithText<F> {
         Compute::Image(compute)
     }
 }
+
+/// An output kind that is an image, which a Tool with an
+/// [`Adjust`](super::Adjust) row names.
+pub trait ImageKind: Kind {}
+
+impl ImageKind for Image {}
+impl<F: TextForm> ImageKind for ImageWithText<F> {}
 
 mod sealed {
     pub trait Sealed {}

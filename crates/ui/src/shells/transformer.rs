@@ -9,6 +9,7 @@
 //! shell's type parameter, chosen by the props a Tool builds: the type of
 //! `compute` says which output kind it is, and no other is drawn.
 
+mod adjust;
 mod choice;
 mod controlled;
 mod controls;
@@ -35,6 +36,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use registry::StorageKey;
 
+pub use self::adjust::{Adjust, RowColor, RowRange, TransformerAdjustShellProps};
 pub use self::choice::Choice;
 pub use self::formatter::{
     BeautifyFirst, Format, MinifyFirst, Opens, TransformerFormatterShellProps,
@@ -106,8 +108,7 @@ impl ToolView<Transformer> {
     }
 
     /// [`transformer_saved`](Self::transformer_saved) with a [`SourceButton`]
-    /// above the status slot, `main`'s "Use my UA". A press sets the source,
-    /// runs the Tool and saves the source at once.
+    /// above the status slot, `main`'s "Use my UA": a press sets, runs and saves the source.
     pub fn transformer_saved_source_button<K: Kind>(
         tool: TransformerProps<K>,
         storage_key: StorageKey,
@@ -190,9 +191,8 @@ impl ToolView<Transformer> {
         Self::shell(Tool::from(tool), code_source, Some(saved::<F>(storage_key)))
     }
 
-    /// A Tool that does not save its source passes `None`: only a saved
-    /// Tool's constructor names [`saved`], so a Tool without one does not
-    /// carry the code that reads and writes the saved source.
+    /// Only a saved Tool's constructor names [`saved`], so a Tool that saves
+    /// nothing passes `None` and does not carry the code that reads and writes it.
     fn shell(tool: Tool, source: Source, storage: Option<Storage>) -> Self {
         Self::new(rsx! {
             TransformerShell { tool, source, storage }
