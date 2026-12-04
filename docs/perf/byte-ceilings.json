@@ -97,7 +97,7 @@
   "wasm:TextCaseConverterEntry": 94208,
   "wasm:TextSortDedupeEntry": 128000,
   "wasm:TimezoneConverterEntry": 123904,
-  "wasm:UnixTimestampEntry": 65536,
+  "wasm:UnixTimestampEntry": 67584,
   "wasm:UrlEncoderDecoderEntry": 98304,
   "wasm:UrlParserEntry": 122880,
   "wasm:UserAgentParserEntry": 89088,
