@@ -134,8 +134,10 @@ impl StorageKey {
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
-/// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 52] = [
+/// Every row of the table. ADR-0032's test compares it with the key list. A
+/// slice, not an array: a hand-written length is a line two ports both touch
+/// (#671), so two rows added apart would leave it wrong and `develop` uncompiled.
+pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
