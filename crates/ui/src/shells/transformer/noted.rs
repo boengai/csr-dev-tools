@@ -26,6 +26,19 @@ impl ToolView<Transformer> {
             None,
         )
     }
+
+    /// [`transformer_code_source_button_noted`](Self::transformer_code_source_button_noted)
+    /// with no source button, `main`'s Certificate Decoder: the source is only
+    /// ever typed or pasted. It saves nothing.
+    pub fn transformer_code_noted(tool: TransformerShellProps, notices: Notices) -> Self {
+        Self::shell(code_noted(tool, notices), code_source, None)
+    }
+}
+
+/// The Tool of [`ToolView::transformer_code_noted`]: its props, the notices
+/// for its status slot, and no source button.
+pub(super) fn code_noted(tool: TransformerShellProps, notices: Notices) -> Tool {
+    Tool::from(tool).with_notices(notices)
 }
 
 impl Tool {
