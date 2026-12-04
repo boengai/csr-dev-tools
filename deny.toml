@@ -34,6 +34,9 @@ allow = [
   "0BSD",
   "CC0-1.0",
   "Unicode-3.0",
+  # borrow-or-share, under fluent-uri, under jsonschema (ADR-0033 §1): public domain
+  # in all but name, with no attribution to carry.
+  "MIT-0",
 ]
 confidence-threshold = 0.93
 # Anything else, MPL-2.0 included, is a per-crate exception with a reason:
