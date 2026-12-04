@@ -12,8 +12,11 @@
 
 use std::rc::Rc;
 
+use std::marker::PhantomData;
+
 use dioxus::prelude::Element;
 
+use super::image::{TransformerImage, image_output, image_with_text_output};
 use super::keyed::pair;
 use super::output::{fields_output, text_output};
 use crate::components::field_list::Field;
@@ -24,6 +27,8 @@ use crate::text::trim_js;
 pub enum Compute {
     Fields(fn(&str) -> Result<Vec<Field>, String>),
     Text(fn(&str) -> Result<String, String>),
+    /// An `image` output: the image, in the rows the shell keeps for it.
+    Image(fn(&str) -> Result<TransformerImage, String>),
     /// A `text` output of a Tool with a choice: `compute` takes the source
     /// and the option chosen.
     Chosen(fn(&str, &str) -> Result<String, String>),
@@ -48,6 +53,7 @@ impl Compute {
         match self {
             Self::Fields(compute) => compute(source).map(Rc::from),
             Self::Text(compute) => compute(source).map(|text| Rc::from([Field::new("", text)])),
+            Self::Image(compute) => compute(source).map(TransformerImage::into_rows),
             Self::Chosen(compute) => {
                 compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
             }
@@ -65,6 +71,7 @@ impl PartialEq for Compute {
         match (self, other) {
             (Self::Fields(a), Self::Fields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Text(a), Self::Text(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::Image(a), Self::Image(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Chosen(a), Self::Chosen(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::ChosenFields(a), Self::ChosenFields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Keyed(a), Self::Keyed(b)) => std::ptr::fn_addr_eq(*a, *b),
@@ -116,8 +123,48 @@ impl Kind for Text {
     }
 }
 
+/// `main`'s `outputKind: 'image'`: a preview with a Download under it. Its
+/// `compute` returns a [`TransformerImage`].
+pub struct Image;
+
+/// What an image's text form is called, `main`'s `imageCopyLabel`: the name of
+/// the Copy that takes it ("SVG", for a QR code), so that its button is named
+/// "Copy SVG to clipboard", empty state included. Implement it on a type of
+/// your own for [`ImageWithText`].
+pub trait TextForm: 'static {
+    const LABEL: &'static str;
+}
+
+/// `main`'s `outputKind: 'image'` with an `imageCopyLabel`: for an image that
+/// also has a text form, which `compute` returns as
+/// [`TransformerImage::with_copy`]. Copy and Download, as an icon, both sit in the
+/// label, and nothing sits under the preview. `F` names the text form.
+pub struct ImageWithText<F: TextForm>(PhantomData<F>);
+
+impl Kind for Image {
+    type Compute = fn(&str) -> Result<TransformerImage, String>;
+
+    const DRAW: Draw = image_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Image(compute)
+    }
+}
+
+impl<F: TextForm> Kind for ImageWithText<F> {
+    type Compute = fn(&str) -> Result<TransformerImage, String>;
+
+    const DRAW: Draw = image_with_text_output::<F>;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Image(compute)
+    }
+}
+
 mod sealed {
     pub trait Sealed {}
     impl Sealed for super::Fields {}
     impl Sealed for super::Text {}
+    impl Sealed for super::Image {}
+    impl<F: super::TextForm> Sealed for super::ImageWithText<F> {}
 }

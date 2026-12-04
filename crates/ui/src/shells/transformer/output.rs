@@ -26,14 +26,22 @@ pub(super) fn fields_output(label: &str, placeholder: &str, fields: &Rc<[Field]>
                 span { "{label}" }
             }
             if empty {
-                div {
-                    class: "flex min-h-24 grow items-center justify-center rounded-sm border border-gray-800 bg-gray-950 p-4 text-body-sm text-gray-600",
-                    "data-slot": "output-placeholder",
-                    "{placeholder}"
-                }
+                {placeholder_box(placeholder)}
             } else {
                 FieldList { fields: Rc::clone(fields) }
             }
+        }
+    }
+}
+
+/// The empty state of an output that is not text: the Tool's placeholder in a
+/// box (`data-slot="output-placeholder"`), where the output would be.
+pub(super) fn placeholder_box(placeholder: &str) -> Element {
+    rsx! {
+        div {
+            class: "flex min-h-24 grow items-center justify-center rounded-sm border border-gray-800 bg-gray-950 p-4 text-body-sm text-gray-600",
+            "data-slot": "output-placeholder",
+            "{placeholder}"
         }
     }
 }
