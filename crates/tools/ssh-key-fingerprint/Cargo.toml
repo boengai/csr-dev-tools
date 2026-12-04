@@ -1,0 +1,19 @@
+[package]
+name = "tool-ssh-key-fingerprint"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "SSH Key Fingerprint: an SSH public key's type, size, comment and fingerprints (`main`'s `SshKeyFingerprint.tsx`)."
+
+[dependencies]
+logic-ssh-fingerprint = { path = "../../logic/ssh-fingerprint" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

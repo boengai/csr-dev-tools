@@ -268,6 +268,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_sql_formatter::ENTRY.later() }
         }
     };
+    ("ssh-key-fingerprint") => {
+        rsx! {
+            LazyTool { entry: tool_ssh_key_fingerprint::ENTRY.later() }
+        }
+    };
     ("string-escape-unescape") => {
         rsx! {
             LazyTool { entry: tool_string_escape_unescape::ENTRY.later() }
@@ -369,6 +374,7 @@ ported_tools![
     "qr-code-generator",
     "rsa-key-generator",
     "sql-formatter",
+    "ssh-key-fingerprint",
     "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",
