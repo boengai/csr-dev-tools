@@ -12,7 +12,11 @@ mod xml;
 mod yaml;
 
 pub use proto_codec::{decode_protobuf, detect_protobuf_format, encode_protobuf};
-pub use proto_schema::{generate_sample_json_from_schema, parse_protobuf_schema};
+pub use proto_schema::{
+    Detail, Entry, EntryKind, OneofInfo, ProtobufEnumInfo, ProtobufFieldInfo, ProtobufMessageInfo,
+    ProtobufSchemaInfo, SchemaError, detail, entries, generate_sample_json_from_schema, is_blank,
+    parse_protobuf_schema, read_schema,
+};
 pub use toml_parser::{get_toml_parse_error, json_to_toml, toml_to_json};
 pub use xml::{get_xml_parse_error, json_to_xml, xml_to_json};
 pub use yaml::{format_yaml, get_yaml_parse_error, json_to_yaml, yaml_to_json};
