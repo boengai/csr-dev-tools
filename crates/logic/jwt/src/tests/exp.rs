@@ -91,6 +91,12 @@ fn a_number_is_the_shortest_that_reads_back() {
         (f64::NEG_INFINITY, "-Infinity"),
         (f64::NAN, "NaN"),
         (0.1 + 0.2, "0.30000000000000004"),
+        // Halfway between two shortest candidates: the even one, as JavaScript writes it.
+        (1e14 + 0.125, "100000000000000.12"),
+        (1e14 + 0.375, "100000000000000.38"),
+        (1e14 + 0.625, "100000000000000.62"),
+        (1e14 + 0.875, "100000000000000.88"),
+        (562_949_953_421_312.5, "562949953421312.5"),
         (4_294_967_296.0, "4294967296"),
     ] {
         assert_eq!(js_number(number), text);

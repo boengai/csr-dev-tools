@@ -13,11 +13,33 @@ pub(crate) fn js_number(value: f64) -> String {
     if value.is_infinite() {
         return format!("{sign}Infinity");
     }
-    let scientific = format!("{:e}", value.abs());
+    let scientific = shortest(value.abs());
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
     let digits: String = mantissa.chars().filter(|digit| *digit != '.').collect();
     let exponent: i64 = exponent.parse().unwrap_or_default();
     format!("{sign}{}", place(&digits, exponent))
+}
+
+/// The shortest digits that read back as `value`, as `d.ddde-n`. Where `value`
+/// lies halfway between two such candidates (`100000000000000.125`),
+/// JavaScript takes the one with the even last digit and Rust the upper one, so
+/// the digits are rounded again, exactly and to even, to the same length, and
+/// kept when they read back as `value`.
+fn shortest(value: f64) -> String {
+    let shortest = format!("{value:e}");
+    let places = shortest.split_once('e').map_or(0, |(mantissa, _)| {
+        mantissa
+            .chars()
+            .filter(char::is_ascii_digit)
+            .count()
+            .saturating_sub(1)
+    });
+    let even = format!("{value:.places$e}");
+    if even.parse::<f64>().ok() == Some(value) {
+        even
+    } else {
+        shortest
+    }
 }
 
 /// The digits with their point placed, for a value of `digits` × 10^(`exponent`

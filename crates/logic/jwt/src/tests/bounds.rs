@@ -202,3 +202,40 @@ fn many_keys_are_read_in_one_pass() {
     let decoded = read(&token_of("{}", &payload)).unwrap();
     assert!(decoded.payload_json.contains("\"k0\": 40000"));
 }
+
+/// `{"a":"…"}` written is eleven bytes and the string when the closing line is
+/// asked for, so a limit is met or passed by the length of the string.
+#[test]
+fn the_output_limit_is_met_and_refused_one_byte_past() {
+    let object = |text: &str| match json::parse(&format!("{{\"a\":\"{text}\"}}")) {
+        Some(json::Value::Object(object)) => object,
+        _ => panic!("not an object"),
+    };
+    let limit = 40;
+    let at = "x".repeat(limit - 11);
+    let past = "x".repeat(limit - 10);
+    assert_eq!(
+        stringify::stringify(&object(&at), limit),
+        Some(format!("{{\n  \"a\": \"{at}\"\n}}"))
+    );
+    assert_eq!(stringify::stringify(&object(&past), limit), None);
+}
+
+#[test]
+fn a_wide_array_at_the_depth_limit_is_refused_and_not_written() {
+    let open = "[".repeat(MAX_DEPTH - 1);
+    let wide = format!(
+        "{{\"a\":{open}{}0{}}}",
+        "0,".repeat(200_000),
+        "]".repeat(MAX_DEPTH - 1)
+    );
+    let token = token_of("{}", &wide);
+    assert!(
+        token.len() < MAX_TOKEN_BYTES,
+        "the token is past its own bound"
+    );
+    assert_eq!(read(&token), Err(Error::Segments));
+    // The same elements, a few levels in, are written.
+    let shallow = format!("{{\"a\":[{}0]}}", "0,".repeat(20_000));
+    assert!(read(&token_of("{}", &shallow)).is_ok());
+}

@@ -3,9 +3,10 @@
 //! is, and what its `exp` says.
 //!
 //! The token is untrusted, so what it asks is bounded: a token over
-//! [`MAX_TOKEN_BYTES`], and JSON nested deeper than [`MAX_DEPTH`] (V8's parser
+//! [`MAX_TOKEN_BYTES`], JSON nested deeper than [`MAX_DEPTH`] (V8's parser
 //! stops at the depth of its own stack, which is not a number the page shares),
-//! are refused as a segment that cannot be decoded. Nothing here panics, and
+//! and a segment that would be written past 4 MiB (the indent grows with the
+//! depth), are refused as a segment that cannot be decoded. Nothing here panics, and
 //! nothing is read as markup: the result is text.
 
 mod annotate;
@@ -117,10 +118,15 @@ pub fn decode(token: &str, now_ms: Option<i64>, locale: Locale<'_>) -> Result<De
     let (Some(header), Some(payload)) = (object_of(head), object_of(body)) else {
         return Err(Error::Segments);
     };
-    let payload_json = stringify::stringify(&payload);
+    let (Some(header_json), Some(payload_json)) = (
+        stringify::stringify(&header, stringify::MAX_OUTPUT_BYTES),
+        stringify::stringify(&payload, stringify::MAX_OUTPUT_BYTES),
+    ) else {
+        return Err(Error::Segments);
+    };
     Ok(Decoded {
         expiry: expiry_of(&payload, now_ms, locale),
-        header: stringify::stringify(&header),
+        header: header_json,
         payload: annotate::annotate(&payload_json, &payload, locale),
         payload_json,
         signature: signature.to_owned(),
