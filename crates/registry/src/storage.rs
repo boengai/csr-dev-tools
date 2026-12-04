@@ -15,6 +15,8 @@ impl StorageKey {
     pub const BASE64_ENCODE_SOURCE: Self = Self("csr-dev-tools-base64-encode-source");
     /// Base64 Codec's source in Decode mode (a string).
     pub const BASE64_DECODE_SOURCE: Self = Self("csr-dev-tools-base64-decode-source");
+    /// GraphQL Schema Viewer's SDL (a string).
+    pub const GRAPHQL_SCHEMA_VIEWER: Self = Self("csr-dev-tools-graphql-schema-viewer-input");
     /// HTML Entity Converter's open mode (`"encode"` or `"decode"`).
     pub const HTML_ENTITY_MODE: Self = Self("csr-dev-tools-html-entity-mode");
     /// HTML Entity Converter's source in Encode mode (a string).
@@ -34,6 +36,9 @@ impl StorageKey {
     pub const AES_MODE: Self = Self("csr-dev-tools-aes-encrypt-decrypt-mode");
     /// Cron Parser's source (`{"source": …}`).
     pub const CRON_EXPRESSION_PARSER: Self = Self("csr-dev-tools-cron-expression-parser");
+    /// CSS Formatter's source, mode and indent
+    /// (`{"source": …, "mode": …, "indent": …}`).
+    pub const CSS_FORMATTER: Self = Self("csr-dev-tools-css-formatter");
     /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
     pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
     /// Escaped JSON Stringifier's source in Stringify mode (a string).
@@ -134,16 +139,20 @@ impl StorageKey {
     pub const WORD_COUNTER: Self = Self("csr-dev-tools-word-counter");
 }
 
-/// Every row of the table. ADR-0032's test compares it with the key list.
-pub const STORAGE_KEYS: [StorageKey; 52] = [
+/// Every row of the table. ADR-0032's test compares it with the key list. A
+/// slice, not an array: a hand-written length is a line two ports both touch
+/// (#671), so two rows added apart would leave it wrong and `develop` uncompiled.
+pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::AES_MODE,
     StorageKey::BASE64_MODE,
     StorageKey::BASE64_ENCODE_SOURCE,
     StorageKey::BASE64_DECODE_SOURCE,
     StorageKey::CRON_EXPRESSION_PARSER,
+    StorageKey::CSS_FORMATTER,
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,
+    StorageKey::GRAPHQL_SCHEMA_VIEWER,
     StorageKey::HTML_ENTITY_MODE,
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,

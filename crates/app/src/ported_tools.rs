@@ -88,6 +88,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_css_flexbox_playground::ENTRY.later() }
         }
     };
+    ("css-formatter") => {
+        rsx! {
+            LazyTool { entry: tool_css_formatter::ENTRY.later() }
+        }
+    };
     ("css-gradient-generator") => {
         rsx! {
             LazyTool { entry: tool_css_gradient_generator::ENTRY.later() }
@@ -111,6 +116,11 @@ macro_rules! entry_view {
     ("escaped-json-stringifier") => {
         rsx! {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
+        }
+    };
+    ("graphql-schema-viewer") => {
+        rsx! {
+            LazyTool { entry: tool_graphql_schema_viewer::ENTRY.later() }
         }
     };
     ("hash-generator") => {
@@ -283,11 +293,13 @@ ported_tools![
     "css-animation-builder",
     "css-border-radius-generator",
     "css-flexbox-playground",
+    "css-formatter",
     "css-gradient-generator",
     "css-grid-playground",
     "data-uri-generator",
     "env-file-converter",
     "escaped-json-stringifier",
+    "graphql-schema-viewer",
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",

@@ -1,0 +1,18 @@
+[package]
+name = "logic-graphql-schema"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "GraphQL Schema Viewer's logic: an SDL read into its types, fields, arguments and values (`main`'s `src/utils/graphql-schema-viewer.ts`, with `apollo-compiler` for `graphql`)."
+
+[dependencies]
+apollo-compiler = { workspace = true }
+apollo-parser = { workspace = true }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
