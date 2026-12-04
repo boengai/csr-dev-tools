@@ -58,6 +58,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'protobuf-to-json': { grep: /Protobuf to JSON|existing protobuf-to-json/, testMatch: ['protobuf-codec.spec.ts', 'protobuf-to-json.spec.ts'] },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
   'rsa-key-generator': { grep: /RSA Key Generator/, testMatch: ['rsa-key-generator.spec.ts'] },
+  'sql-formatter': { grep: /SQL Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'text-sort-dedupe': { grep: /Text Sort/, testMatch: ['text-tools.spec.ts'] },

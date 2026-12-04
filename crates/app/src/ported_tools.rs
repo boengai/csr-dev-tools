@@ -243,6 +243,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_rsa_key_generator::ENTRY.later() }
         }
     };
+    ("sql-formatter") => {
+        rsx! {
+            LazyTool { entry: tool_sql_formatter::ENTRY.later() }
+        }
+    };
     ("string-escape-unescape") => {
         rsx! {
             LazyTool { entry: tool_string_escape_unescape::ENTRY.later() }
@@ -339,6 +344,7 @@ ported_tools![
     "protobuf-to-json",
     "px-to-rem",
     "rsa-key-generator",
+    "sql-formatter",
     "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",
