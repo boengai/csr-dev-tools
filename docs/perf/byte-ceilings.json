@@ -62,6 +62,7 @@
   "page:/tools/user-agent-parser": 313344,
   "page:/tools/uuid-generator": 308224,
   "page:/tools/word-counter": 307200,
+  "page:/tools/yaml-formatter": 312320,
   "wasm:AesEncryptDecryptEntry": 107520,
   "wasm:AspectRatioCalculatorEntry": 77824,
   "wasm:Base64CodecEntry": 97280,
@@ -119,6 +120,7 @@
   "wasm:UserAgentParserEntry": 89088,
   "wasm:UuidGeneratorEntry": 99328,
   "wasm:WordCounterEntry": 87040,
+  "wasm:YamlFormatterEntry": 142336,
   "wasm:chunks": 1024,
   "wasm:main": 274432
 }

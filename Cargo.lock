@@ -157,6 +157,7 @@ dependencies = [
  "tool-user-agent-parser",
  "tool-uuid-generator",
  "tool-word-counter",
+ "tool-yaml-formatter",
  "ui",
 ]
 
@@ -6291,6 +6292,17 @@ version = "0.0.0"
 dependencies = [
  "logic-word-counter",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-yaml-formatter"
+version = "0.0.0"
+dependencies = [
+ "logic-parsers",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

@@ -121,6 +121,9 @@ impl StorageKey {
     /// SQL Formatter's source, dialect and indent
     /// (`{"source": …, "dialect": …, "indent": …}`).
     pub const SQL_FORMATTER: Self = Self("csr-dev-tools-sql-formatter");
+    /// YAML Formatter's source, indent and Sort Keys box
+    /// (`{"source": …, "indent": …, "sortKeys": …}`).
+    pub const YAML_FORMATTER: Self = Self("csr-dev-tools-yaml-formatter");
     /// String Escape/Unescape's open mode (`"escape"` or `"unescape"`).
     pub const STRING_ESCAPE_MODE: Self = Self("csr-dev-tools-string-escape-unescape-mode");
     /// String Escape/Unescape's source in Escape mode (a string).
@@ -202,6 +205,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::PROTOBUF_TO_JSON,
     StorageKey::RSA_KEY_GENERATOR,
     StorageKey::SQL_FORMATTER,
+    StorageKey::YAML_FORMATTER,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
     StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,
