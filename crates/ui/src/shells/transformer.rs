@@ -10,12 +10,14 @@
 //! `compute` says which output kind it is, and no other is drawn.
 
 mod choice;
+mod controlled;
 mod controls;
 mod formatter;
 mod image;
 mod keyed;
 mod kind;
 mod name_toggles;
+mod noted;
 mod options;
 mod output;
 mod pickers;
@@ -43,6 +45,7 @@ pub use self::kind::{Compute, Draw, Fields, Image, ImageWithText, Kind, Text, Te
 pub use self::name_toggles::{
     NameField, NameToggles, Press, Toggle, TransformerNameTogglesShellProps,
 };
+pub use self::noted::Notices;
 pub use self::options::{Options, OptionsSelect, Picked};
 pub use self::pickers::{Picker, Pickers};
 pub use self::presets::{Preset, Presets};
@@ -160,20 +163,6 @@ impl ToolView<Transformer> {
         )
     }
 
-    /// A Transformer Tool's view with a [`Pickers`] row above the status slot,
-    /// `main`'s `renderControls` for Unix Timestamp: two fields that show the
-    /// source and write it, and a button that sets it. Its source is a one-line
-    /// `text` field and its output is `fields`, and it saves nothing.
-    pub fn transformer_pickers(tool: TransformerShellProps, pickers: Pickers) -> Self {
-        Self::shell(Tool::from(tool).with_pickers(pickers), text_source, None)
-    }
-
-    /// A Transformer Tool's view whose source is a `textarea` and whose
-    /// `text` output follows a [`Choice`].
-    pub fn transformer_textarea_choice(tool: TransformerChoiceShellProps) -> Self {
-        Self::shell(Tool::from(tool), textarea_source, None)
-    }
-
     /// A Transformer Tool's view whose source is a `textarea` and whose `text`
     /// output follows [`Options`]: a select and a row of toggles. What they hold
     /// is saved with the source under `storage_key`, as the fields `F` the Tool
@@ -199,12 +188,6 @@ impl ToolView<Transformer> {
         storage_key: StorageKey,
     ) -> Self {
         Self::shell(Tool::from(tool), code_source, Some(saved::<F>(storage_key)))
-    }
-
-    /// A Transformer Tool's view whose source is a `textarea` and whose `text`
-    /// output follows a key and a pair of [`Choice`]s. It saves nothing.
-    pub fn transformer_textarea_keyed(tool: TransformerKeyedShellProps) -> Self {
-        Self::shell(Tool::from(tool), textarea_source, None)
     }
 
     /// A Tool that does not save its source passes `None`: only a saved
@@ -236,6 +219,7 @@ fn TransformerShell(props: ShellProps) -> Element {
         draw,
         controls,
         source_button,
+        notices,
     } = tool;
     let initial = controls
         .as_ref()
@@ -262,6 +246,10 @@ fn TransformerShell(props: ShellProps) -> Element {
         // A stale result beside an error would read as valid output.
         Err(error) => (Rc::from([]), Some(error)),
     };
+    // `main` asks for notices of a result, so not of an error or of no result.
+    let notices = notices
+        .filter(|_| error.is_none() && !rows.is_empty())
+        .map_or_else(Vec::new, |notices| notices(&rows));
     rsx! {
         ToolFrame {
             title,
@@ -276,7 +264,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                 if let Some(control) = &source_button {
                     {(control.draw)(&control.button, on_source_button)}
                 }
-                ToolStatus { error }
+                ToolStatus { error, notices }
                 SplitPanel {
                     input: rsx! {
                         {

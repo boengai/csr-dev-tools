@@ -216,5 +216,6 @@ fn a_code_source_whose_bridge_does_not_load_says_so_in_the_status_slot() {
     );
 }
 
+mod noting;
 mod pressing;
 mod source_button;
