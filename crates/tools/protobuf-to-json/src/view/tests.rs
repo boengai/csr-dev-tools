@@ -152,7 +152,8 @@ mod detail {
         let source = crate::tests::fan(30);
         let page = render(Args::reading(&source).picking(".M0"));
         assert_eq!(page.attrs("aria-current"), ["true"]);
-        assert!(page.says("Select a message from the list to view its JSON structure"));
+        assert!(page.says("Output is too large (more than 64 MiB)"));
+        assert!(!page.says("Select a message from the list to view its JSON structure"));
         assert!(
             !page.names("Copy Copy JSON to clipboard"),
             "nothing to copy"

@@ -74,6 +74,23 @@ pub(crate) fn read(source: &str) -> Reading {
     }
 }
 
+/// The most text of a sample the page shows, in bytes. A browser lays out a few
+/// MiB in a moment and tens of MiB it does not, and `logic-parsers` writes up to
+/// 64 MiB. `main` shows none past about 100,000 lines (its stack ends), so this
+/// is more than `main` ever showed.
+const MAX_SHOWN_BYTES: usize = 4 * 1024 * 1024;
+
+/// What the page shows of `detail`: all of it, or why not.
+pub(crate) fn shown(detail: Detail) -> Result<Rc<Detail>, String> {
+    if detail.display.len() > MAX_SHOWN_BYTES {
+        return Err(format!(
+            "Sample is too large to show (more than {} MiB)",
+            MAX_SHOWN_BYTES / (1024 * 1024)
+        ));
+    }
+    Ok(Rc::new(detail))
+}
+
 /// The entry picked, and what it shows.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Picked {
@@ -81,8 +98,7 @@ pub(crate) struct Picked {
     pub(crate) id: String,
     pub(crate) name: String,
     /// The sample or the values, or why there is none. A sample that cannot be
-    /// made leaves the entry picked: only the detail asks to pick one.
-    /// Shared, so that the page, which draws again on every keystroke, does not
+    /// made leaves the entry picked, and the detail says why. Shared, so that the page, which draws again on every keystroke, does not
     /// copy a sample of megabytes each time.
     pub(crate) detail: Result<Rc<Detail>, String>,
 }
@@ -98,6 +114,6 @@ pub(crate) fn pick(reading: &Reading, full_name: Option<&str>) -> Option<Picked>
     Some(Picked {
         id: entry.full_name.clone(),
         name: entry.name.clone(),
-        detail: detail(&schema.0.schema, entry)?.map(Rc::new),
+        detail: detail(&schema.0.schema, entry)?.and_then(shown),
     })
 }

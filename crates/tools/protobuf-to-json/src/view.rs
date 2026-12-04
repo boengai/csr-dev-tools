@@ -177,7 +177,10 @@ fn Browser(schema: Schema, picked: Option<Picked>, on_choose: EventHandler<Strin
                 Some(Picked { name, detail: Ok(shown), .. }) => rsx! {
                     Sample { name, shown }
                 },
-                _ => rsx! {
+                Some(Picked { detail: Err(reason), .. }) => rsx! {
+                    p { class: "py-8 text-center text-body-xs text-error", "{reason}" }
+                },
+                None => rsx! {
                     p { class: "py-8 text-center text-body-xs text-gray-500",
                         "Select a message from the list to view its JSON structure"
                     }

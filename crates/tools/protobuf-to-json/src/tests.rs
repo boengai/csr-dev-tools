@@ -149,4 +149,38 @@ mod reading_cases {
         };
         assert!(std::rc::Rc::ptr_eq(first, second));
     }
+
+    /// `main`'s dom spec: the sample of an earlier schema does not stay once
+    /// regenerating it fails, so it cannot be copied.
+    #[test]
+    fn a_reparse_that_fails_the_sample_drops_the_one_shown_before() {
+        let before = pick(&read(&fan(10)), Some(".M0")).unwrap();
+        assert!(before.detail.is_ok());
+        let after = pick(&read(&fan(30)), Some(".M0")).unwrap();
+        assert_eq!((after.id.as_str(), after.detail.is_err()), (".M0", true));
+    }
+
+    /// A sample is shown up to 4 MiB of text: more is a reason, not a page.
+    #[test]
+    fn a_sample_too_large_to_show_is_a_reason() {
+        let large = pick(&read(&fan(16)), Some(".M0")).unwrap();
+        assert_eq!(
+            large.detail,
+            Err("Sample is too large to show (more than 4 MiB)".to_owned())
+        );
+        // 2^12 leaves are far under the limit.
+        assert!(pick(&read(&fan(12)), Some(".M0")).unwrap().detail.is_ok());
+    }
+
+    #[test]
+    fn a_sample_is_shown_up_to_the_limit_and_not_past_it() {
+        use crate::reading::shown;
+        use logic_parsers::Detail;
+        let sample = |bytes: usize| Detail {
+            display: "x".repeat(bytes),
+            copy: String::new(),
+        };
+        assert!(shown(sample(4 * 1024 * 1024)).is_ok());
+        assert!(shown(sample(4 * 1024 * 1024 + 1)).is_err());
+    }
 }
