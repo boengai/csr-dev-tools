@@ -19,6 +19,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'aspect-ratio-calculator': { grep: /Aspect Ratio Calculator/, testMatch: ['aspect-ratio-calculator.spec.ts'] },
   'base64-codec': { grep: /Base64 Codec/, testMatch: ['encoding-tools.spec.ts'] },
   'box-shadow-generator': { grep: /Box Shadow Generator/, testMatch: ['css-tools.spec.ts'] },
+  'certificate-decoder': { grep: /Certificate Decoder/, testMatch: ['certificate-decoder.spec.ts'] },
   'chmod-calculator': { grep: /Chmod Calculator/, testMatch: ['chmod-calculator.spec.ts', 'checkbox-focus.spec.ts'] },
   'color-converter': { grep: /Color Converter/, testMatch: ['color-converter.spec.ts'] },
   'color-palette-generator': { grep: /Color Palette Generator/, testMatch: ['color-palette-generator.spec.ts'] },
