@@ -10,10 +10,11 @@ use super::*;
 
 /// What the future is ready with, or panics if it waits.
 fn ready<T>(future: impl Future<Output = T>) -> T {
-    match pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
-        Poll::Ready(value) => value,
-        Poll::Pending => unreachable!("the stand-in settles at once"),
-    }
+    let mut context = Context::from_waker(Waker::noop());
+    let Poll::Ready(value) = pin!(future).poll(&mut context) else {
+        unreachable!("the stand-in settles at once")
+    };
+    value
 }
 
 /// A pair of DER the browser did not make, which differs with `seed`.
@@ -48,6 +49,9 @@ fn a_pair_is_a_public_key_and_a_private_key_in_pem() {
     assert!(private.value.starts_with("-----BEGIN PRIVATE KEY-----\n"));
     assert!(private.value.ends_with("\n-----END PRIVATE KEY-----"));
     assert_ne!(public.value, private.value);
+    // Each block holds its own key's DER, not the other's.
+    assert_eq!(public.value, pem(&pair(7).public_spki, PUBLIC_LABEL));
+    assert_eq!(private.value, pem(&pair(7).private_pkcs8, PRIVATE_LABEL));
     assert!(
         files
             .iter()
@@ -164,29 +168,32 @@ fn a_pair_shows_nothing_of_a_key_when_logged() {
 }
 
 fn drawn(options: Options) -> Vec<Mutation> {
-    VirtualDom::new_with_props(
+    let mut dom = VirtualDom::new_with_props(
         |options: Options| {
-            let set = use_callback(|_: ui::shells::generator::Edit<Options>| {});
-            draw(&options, set)
+            draw(
+                &options,
+                use_callback(|_: ui::shells::generator::Edit<Options>| {}),
+            )
         },
         options,
-    )
-    .rebuild_to_vec()
-    .edits
+    );
+    dom.rebuild_to_vec().edits
 }
 
-fn attribute(edits: &[Mutation], name: &str) -> Vec<String> {
-    edits
-        .iter()
-        .filter_map(|edit| match edit {
-            Mutation::SetAttribute {
-                name: set,
-                value: AttributeValue::Text(text),
-                ..
-            } if *set == name => Some(text.clone()),
-            _ => None,
-        })
-        .collect()
+/// The `aria-pressed` of each size button, in the order they are drawn.
+fn pressed(edits: &[Mutation]) -> Vec<String> {
+    let mut found = Vec::new();
+    for edit in edits {
+        if let Mutation::SetAttribute {
+            name: "aria-pressed",
+            value: AttributeValue::Text(text),
+            ..
+        } = edit
+        {
+            found.push(text.clone());
+        }
+    }
+    found
 }
 
 fn texts(edits: &[Mutation]) -> Vec<String> {
@@ -206,13 +213,13 @@ fn texts(edits: &[Mutation]) -> Vec<String> {
 fn the_options_show_the_note_and_two_sizes_with_2048_pressed() {
     let edits = drawn(Options::default());
     assert_eq!(texts(&edits), ["2048 bits", "4096 bits"]);
-    assert_eq!(attribute(&edits, "aria-pressed"), ["true", "false"]);
+    assert_eq!(pressed(&edits), ["true", "false"]);
 }
 
 #[test]
 fn the_size_chosen_is_the_one_pressed() {
     let edits = drawn(Options { key_size: 4096.0 });
-    assert_eq!(attribute(&edits, "aria-pressed"), ["false", "true"]);
+    assert_eq!(pressed(&edits), ["false", "true"]);
     let odd = drawn(Options { key_size: 1024.0 });
-    assert_eq!(attribute(&odd, "aria-pressed"), ["false", "false"]);
+    assert_eq!(pressed(&odd), ["false", "false"]);
 }
