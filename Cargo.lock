@@ -148,6 +148,7 @@ dependencies = [
  "tool-qr-code-generator",
  "tool-rsa-key-generator",
  "tool-sql-formatter",
+ "tool-ssh-key-fingerprint",
  "tool-string-escape-unescape",
  "tool-text-case-converter",
  "tool-text-sort-dedupe",
@@ -3500,6 +3501,17 @@ name = "logic-shared"
 version = "0.0.0"
 
 [[package]]
+name = "logic-ssh-fingerprint"
+version = "0.0.0"
+dependencies = [
+ "logic-base64-codec",
+ "logic-hash",
+ "logic-shared",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-string-escape"
 version = "0.0.0"
 dependencies = [
@@ -6196,6 +6208,17 @@ name = "tool-sql-formatter"
 version = "0.0.0"
 dependencies = [
  "logic-formatter",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-ssh-key-fingerprint"
+version = "0.0.0"
+dependencies = [
+ "logic-ssh-fingerprint",
  "registry",
  "serde",
  "serde_json",
