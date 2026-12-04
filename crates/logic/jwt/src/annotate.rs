@@ -20,16 +20,19 @@ pub(crate) fn annotate(json: &str, payload: &Object, locale: Locale<'_>) -> Stri
     if claims.is_empty() {
         return json.to_owned();
     }
-    json.split('\n')
-        .map(|line| {
-            match claims
-                .iter()
-                .find(|(prefix, _)| line.starts_with(prefix.as_str()))
-            {
-                Some((_, seconds)) => format!("{line}  // {}", date_of(*seconds, locale)),
-                None => line.to_owned(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    let mut out = String::with_capacity(json.len());
+    for (place, line) in json.split('\n').enumerate() {
+        if place > 0 {
+            out.push('\n');
+        }
+        out.push_str(line);
+        if let Some((_, seconds)) = claims
+            .iter()
+            .find(|(prefix, _)| line.starts_with(prefix.as_str()))
+        {
+            out.push_str("  // ");
+            out.push_str(&date_of(*seconds, locale));
+        }
+    }
+    out
 }
