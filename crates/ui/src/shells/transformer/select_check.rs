@@ -11,10 +11,11 @@ use dioxus::prelude::*;
 use registry::StorageKey;
 
 use super::controls::Controls;
+use super::kind::{Compute, Kind, Text};
 use super::options::Picked;
 use super::run::Transform;
 use super::selects::{RowSelect, select_field, with_value};
-use super::tool::Tool;
+use super::tool::{Tool, controlled_tool};
 use super::{Stored, saved};
 use crate::entry::{ToolView, Transformer};
 use crate::primitives::checkbox::Checkbox;
@@ -58,9 +59,9 @@ pub struct TransformerSelectCheckShellProps {
 }
 
 /// The row with the label of the output it names.
-pub(super) struct SelectCheckRow {
-    pub(super) controls: SelectCheck,
-    pub(super) result_label: &'static str,
+struct SelectCheckRow {
+    controls: SelectCheck,
+    result_label: &'static str,
 }
 
 /// Where each value sits in what the row holds.
@@ -105,6 +106,16 @@ impl Controls for SelectCheckRow {
 /// How the row holds a box.
 fn flag(on: bool) -> &'static str {
     if on { "1" } else { "0" }
+}
+
+impl From<TransformerSelectCheckShellProps> for Tool {
+    fn from(props: TransformerSelectCheckShellProps) -> Self {
+        let row = SelectCheckRow {
+            controls: props.controls,
+            result_label: props.result_label,
+        };
+        controlled_tool!(props, Compute::Chosen(props.compute), row)
+    }
 }
 
 impl ToolView<Transformer> {

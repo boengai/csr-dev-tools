@@ -7,7 +7,6 @@ use super::kind::{Compute, Draw, Fields, Kind, Text};
 use super::noted::{self, Notices};
 use super::options::{Options, OptionsRow};
 use super::pickers::{Pickers, PickersRow};
-use super::select_check::{SelectCheckRow, TransformerSelectCheckShellProps};
 use super::selects::{Selects, SelectsRow};
 use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
 
@@ -189,9 +188,7 @@ impl Tool {
             ..self
         }
     }
-}
 
-impl Tool {
     /// This Tool with a [`Pickers`] row above its status slot, which names the
     /// output as the Tool does.
     pub(super) fn with_pickers(self, pickers: Pickers) -> Self {
@@ -227,6 +224,8 @@ macro_rules! controlled_tool {
     };
 }
 
+pub(super) use controlled_tool;
+
 impl From<TransformerChoiceShellProps> for Tool {
     fn from(props: TransformerChoiceShellProps) -> Self {
         controlled_tool!(props, Compute::Chosen(props.compute), Single(props.choice))
@@ -247,16 +246,6 @@ impl From<TransformerSelectsShellProps> for Tool {
     fn from(props: TransformerSelectsShellProps) -> Self {
         let row = SelectsRow {
             selects: props.selects,
-            result_label: props.result_label,
-        };
-        controlled_tool!(props, Compute::Chosen(props.compute), row)
-    }
-}
-
-impl From<TransformerSelectCheckShellProps> for Tool {
-    fn from(props: TransformerSelectCheckShellProps) -> Self {
-        let row = SelectCheckRow {
-            controls: props.controls,
             result_label: props.result_label,
         };
         controlled_tool!(props, Compute::Chosen(props.compute), row)
