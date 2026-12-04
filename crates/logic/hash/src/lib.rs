@@ -42,8 +42,12 @@ pub fn hash(text: &str, algorithm: Algorithm) -> String {
 
 /// Compute the MD5 hash of a UTF-8 string, returned as lowercase hex.
 pub fn md5(input: &str) -> String {
-    let digest = md5::compute(input.as_bytes());
-    logic_shared::bytes_to_hex(&digest)
+    logic_shared::bytes_to_hex(&md5_digest(input.as_bytes()))
+}
+
+/// The 16 bytes of the MD5 digest of `bytes`, which need not be text.
+pub fn md5_digest(bytes: &[u8]) -> [u8; 16] {
+    md5::compute(bytes)
 }
 
 #[cfg(test)]
@@ -79,6 +83,20 @@ mod tests {
     #[test]
     fn md5_abc() {
         assert_eq!(md5("abc"), "900150983cd24fb0d6963f7d28e17f72");
+    }
+
+    /// The digest of bytes that are not UTF-8: a lone 0xff is no text, and the
+    /// digest is of that byte, not of its replacement character.
+    #[test]
+    fn md5_digest_hashes_raw_bytes() {
+        assert_eq!(
+            logic_shared::bytes_to_hex(&md5_digest(&[0xff])),
+            "00594fd4f42ba43fc1ca0427a0576295"
+        );
+        assert_eq!(
+            logic_shared::bytes_to_hex(&md5_digest(b"abc")),
+            "900150983cd24fb0d6963f7d28e17f72"
+        );
     }
 
     /// The rest of the RFC 1321 §A.5 test suite.
