@@ -4,6 +4,7 @@ use super::choice::{Choice, Single};
 use super::controls::ControlSet;
 use super::keyed::{KeyField, Keyed};
 use super::kind::{Compute, Draw, Fields, Kind, Text};
+use super::noted::{self, Notices};
 use super::options::{Options, OptionsRow};
 use super::pickers::{Pickers, PickersRow};
 use super::selects::{Selects, SelectsRow};
@@ -159,6 +160,8 @@ pub(super) struct Tool {
     /// The source button, and how it is drawn. Only a Tool with one holds the
     /// drawing.
     pub(super) source_button: Option<SourceControl>,
+    /// What a valid result says in the status slot.
+    pub(super) notices: Option<Notices>,
 }
 
 /// A [`SourceButton`] and the function that draws it.
@@ -218,6 +221,7 @@ macro_rules! controlled_tool {
             draw: Text::DRAW,
             controls: Some(ControlSet::new($controls)),
             source_button: None,
+            notices: None,
         }
     };
 }
@@ -272,6 +276,7 @@ impl<K: Kind> From<TransformerProps<K>> for Tool {
             draw: K::DRAW,
             controls: None,
             source_button: None,
+            notices: None,
         }
     }
 }
@@ -283,6 +288,7 @@ impl PartialEq for Tool {
             && std::ptr::fn_addr_eq(self.draw, other.draw)
             && self.controls == other.controls
             && self.source_button == other.source_button
+            && noted::same(self.notices, other.notices)
             && (&self.title, &self.description, self.trigger_label)
                 == (&other.title, &other.description, other.trigger_label)
             && (&self.source_label, &self.source_placeholder)
