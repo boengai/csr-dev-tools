@@ -144,6 +144,7 @@ dependencies = [
  "tool-protobuf-to-json",
  "tool-px-to-rem",
  "tool-rsa-key-generator",
+ "tool-sql-formatter",
  "tool-string-escape-unescape",
  "tool-text-case-converter",
  "tool-text-sort-dedupe",
@@ -6140,6 +6141,17 @@ dependencies = [
  "dioxus",
  "logic-rsa",
  "platform",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-sql-formatter"
+version = "0.0.0"
+dependencies = [
+ "logic-formatter",
  "registry",
  "serde",
  "serde_json",

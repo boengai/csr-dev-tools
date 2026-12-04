@@ -118,6 +118,9 @@ impl StorageKey {
     pub const PROTOBUF_TO_JSON: Self = Self("csr-dev-tools-protobuf-to-json-input");
     /// RSA Key Generator's key size (`{"keySize": …}`). The keys are never saved.
     pub const RSA_KEY_GENERATOR: Self = Self("csr-dev-tools-rsa-key-generator");
+    /// SQL Formatter's source, dialect and indent
+    /// (`{"source": …, "dialect": …, "indent": …}`).
+    pub const SQL_FORMATTER: Self = Self("csr-dev-tools-sql-formatter");
     /// String Escape/Unescape's open mode (`"escape"` or `"unescape"`).
     pub const STRING_ESCAPE_MODE: Self = Self("csr-dev-tools-string-escape-unescape-mode");
     /// String Escape/Unescape's source in Escape mode (a string).
@@ -198,6 +201,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::PLACEHOLDER_IMAGE_GENERATOR,
     StorageKey::PROTOBUF_TO_JSON,
     StorageKey::RSA_KEY_GENERATOR,
+    StorageKey::SQL_FORMATTER,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
     StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,
