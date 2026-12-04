@@ -1,6 +1,8 @@
 //! Reads `.proto` source into a schema, and makes a sample JSON message from
 //! one.
 
+mod annotate;
+mod browse;
 mod lexer;
 mod parser;
 mod resolve;
@@ -8,9 +10,10 @@ mod sample;
 mod types;
 
 use crate::json;
+pub use browse::{Detail, Entry, EntryKind, detail, entries, is_blank};
 use types::ProtobufParseResult;
-pub(crate) use types::{
-    ProtobufEnumInfo, ProtobufFieldInfo, ProtobufMessageInfo, ProtobufSchemaInfo,
+pub use types::{
+    OneofInfo, ProtobufEnumInfo, ProtobufFieldInfo, ProtobufMessageInfo, ProtobufSchemaInfo,
 };
 
 pub(crate) fn parse(source: &str) -> Result<ProtobufSchemaInfo, String> {
@@ -37,24 +40,45 @@ pub(crate) fn flat_enums<'a>(
     top_enums.iter().chain(nested).collect()
 }
 
-/// The parse result as JSON: `{ schema, success }`, or `{ error, line,
-/// success }` for source that does not parse. Source that stops partway
-/// through a statement can still panic (kept from before the split).
-pub fn parse_protobuf_schema(input: &str) -> Result<String, String> {
-    let source = input.trim();
-    let result = if source.is_empty() {
-        ProtobufParseResult::err(
-            "Empty input \u{2014} paste a .proto definition to parse".into(),
-            None,
-        )
-    } else {
-        match parse(source) {
-            Ok(schema) => ProtobufParseResult::ok(schema),
-            Err(error) => {
-                let line = line_number(&error);
-                ProtobufParseResult::err(error, line)
-            }
+/// Why `.proto` source is not a schema: the parser's message, and the line it
+/// names, if it names one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SchemaError {
+    pub message: String,
+    pub line: Option<u32>,
+}
+
+impl std::fmt::Display for SchemaError {
+    /// How the page words it: `Syntax error at line 3: ...`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.line {
+            Some(line) => write!(f, "Syntax error at line {line}: {}", self.message),
+            None => f.write_str(&self.message),
         }
+    }
+}
+
+/// `input` read as a schema.
+pub fn read_schema(input: &str) -> Result<ProtobufSchemaInfo, SchemaError> {
+    let source = input.trim();
+    if source.is_empty() {
+        return Err(SchemaError {
+            message: "Empty input \u{2014} paste a .proto definition to parse".into(),
+            line: None,
+        });
+    }
+    parse(source).map_err(|message| SchemaError {
+        line: line_number(&message),
+        message,
+    })
+}
+
+/// The parse result as JSON: `{ schema, success }`, or `{ error, line,
+/// success }` for source that does not parse.
+pub fn parse_protobuf_schema(input: &str) -> Result<String, String> {
+    let result = match read_schema(input) {
+        Ok(schema) => ProtobufParseResult::ok(schema),
+        Err(error) => ProtobufParseResult::err(error.message, error.line),
     };
     serde_json::to_string(&result).map_err(|e| e.to_string())
 }

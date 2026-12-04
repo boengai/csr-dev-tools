@@ -17,7 +17,9 @@ struct Types<'a> {
 /// The sample of `message`, or `too_large` as soon as what has been generated
 /// is certain to print past the output limit. Nested messages are expanded in
 /// full, so a few messages that each hold many fields of the next one ask for a
-/// tree exponential in their number: the tree is counted while it is built.
+/// tree exponential in their number: the tree is counted while it is built. A
+/// chain of messages, each with a field of the next, is followed no deeper than
+/// the parsers' limit on nesting, so the recursion cannot run the stack out.
 pub(super) fn generate_sample_json(
     message: &ProtobufMessageInfo,
     all_messages: &[ProtobufMessageInfo],
@@ -96,7 +98,8 @@ fn sample_field(
         match inner {
             Some(m) => {
                 budget.depth += 1;
-                let value = sample_message(m, types, ancestors, budget);
+                let value = limits::check_depth(budget.depth)
+                    .and_then(|()| sample_message(m, types, ancestors, budget));
                 budget.depth -= 1;
                 value?
             }
