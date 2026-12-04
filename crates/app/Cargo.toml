@@ -51,6 +51,7 @@ tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }
 tool-placeholder-image-generator = { path = "../tools/placeholder-image-generator" }
+tool-protobuf-to-json = { path = "../tools/protobuf-to-json" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-rsa-key-generator = { path = "../tools/rsa-key-generator" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }

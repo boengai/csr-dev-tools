@@ -233,6 +233,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_placeholder_image_generator::ENTRY.later() }
         }
     };
+    ("protobuf-to-json") => {
+        rsx! {
+            LazyTool { entry: tool_protobuf_to_json::ENTRY.later() }
+        }
+    };
     ("px-to-rem") => {
         rsx! {
             LazyTool { entry: tool_px_to_rem::ENTRY.later() }
@@ -337,6 +342,7 @@ ported_tools![
     "og-preview",
     "password-generator",
     "placeholder-image-generator",
+    "protobuf-to-json",
     "px-to-rem",
     "rsa-key-generator",
     "string-escape-unescape",

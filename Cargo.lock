@@ -141,6 +141,7 @@ dependencies = [
  "tool-og-preview",
  "tool-password-generator",
  "tool-placeholder-image-generator",
+ "tool-protobuf-to-json",
  "tool-px-to-rem",
  "tool-rsa-key-generator",
  "tool-string-escape-unescape",
@@ -6107,6 +6108,17 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-protobuf-to-json"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-parsers",
+ "platform",
+ "registry",
  "ui",
 ]
 
