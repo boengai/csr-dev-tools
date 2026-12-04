@@ -56,6 +56,21 @@ fn a_schema_definition_needs_its_braces_and_an_extension_does_not() {
     assert!(missing("schema"));
 }
 
+#[test]
+fn a_schema_extension_with_empty_braces_is_refused() {
+    assert!(!missing("extend schema { query: Q }"));
+    for sdl in [
+        "extend schema @d {}",
+        "extend schema {}",
+        "extend schema @d { }",
+    ] {
+        assert!(missing(sdl), "{sdl}");
+    }
+    let sdl = "extend schema @d { # none\n }";
+    let at = missing_part(sdl).map(|problem| problem.offset);
+    assert_eq!(at, sdl.rfind('}'));
+}
+
 /// It is placed at the token after the part that is missing, which is where
 /// `graphql-js` blames.
 #[test]

@@ -509,6 +509,8 @@ input In { a: Int, b: [Int] }`],
   ['schema without braces', 'directive @d on SCHEMA schema @d'],
   ['schema extension without braces', 'directive @d on SCHEMA extend schema @d'],
   ['schema empty braces', 'schema { }'],
+  ['schema extension empty braces', 'directive @d on SCHEMA extend schema @d {}'],
+  ['schema extension only braces', 'extend schema { }'],
   ['query argument without colon', 'query { a(x) }'],
   // Places `graphql-js` is more lenient, or newer: its 17 reads descriptions
   // before an operation, a fragment and a variable, and directives on a directive.

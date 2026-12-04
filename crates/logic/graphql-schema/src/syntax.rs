@@ -8,7 +8,7 @@
 
 use apollo_compiler::parser::SourceSpan;
 use apollo_parser::cst::{
-    Argument, CstNode, ObjectField, RootOperationTypeDefinition, SchemaDefinition,
+    Argument, CstNode, ObjectField, RootOperationTypeDefinition, SchemaDefinition, SchemaExtension,
 };
 use apollo_parser::{Parser, SyntaxNode};
 
@@ -21,16 +21,34 @@ pub(crate) struct Problem {
 /// The first place a part is missing that `graphql-js` needs: the colon or the
 /// value after the name of an argument, an object field or a root operation, and
 /// the braces of a `schema`. It reports the token that follows, which is where
-/// the missing part should have been.
+/// the missing part should have been. Braces with no root operation in them
+/// are reported at the closing brace.
 pub(crate) fn missing_part(sdl: &str) -> Option<Problem> {
     let tree = Parser::new(sdl).parse();
     tree.document().syntax().descendants().find_map(|node| {
+        if let Some(open) = empty_braces(&node) {
+            return Some(Problem {
+                message: "Expected a root operation type between the braces".to_owned(),
+                offset: next_token(sdl, open),
+            });
+        }
         let end: u32 = node.text_range().end().into();
         incomplete(&node).then(|| Problem {
             message: "Expected a colon and a value, or the braces of a schema".to_owned(),
             offset: next_token(sdl, end as usize),
         })
     })
+}
+
+/// The end of the opening brace of a schema extension that has braces and no
+/// root operation in them: `apollo-parser` drops the braces without an error,
+/// and the directives before them are all that is left of the extension.
+fn empty_braces(node: &SyntaxNode) -> Option<usize> {
+    let extension = SchemaExtension::cast(node.clone())?;
+    let open = extension.l_curly_token()?;
+    let none = extension.root_operation_type_definitions().next().is_none();
+    let end: u32 = open.text_range().end().into();
+    none.then_some(end as usize)
 }
 
 /// Whether a node lacks one of its parts. Where `apollo-parser` reports the
