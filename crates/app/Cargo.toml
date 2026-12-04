@@ -46,6 +46,7 @@ tool-json-to-toml-converter = { path = "../tools/json-to-toml-converter" }
 tool-json-to-typescript = { path = "../tools/json-to-typescript" }
 tool-json-to-xml-converter = { path = "../tools/json-to-xml-converter" }
 tool-json-to-yaml-converter = { path = "../tools/json-to-yaml-converter" }
+tool-jwt-decoder = { path = "../tools/jwt-decoder" }
 tool-lorem-ipsum-generator = { path = "../tools/lorem-ipsum-generator" }
 tool-markdown-table-generator = { path = "../tools/markdown-table-generator" }
 tool-number-base-converter = { path = "../tools/number-base-converter" }

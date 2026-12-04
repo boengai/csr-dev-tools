@@ -208,6 +208,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_to_yaml_converter::ENTRY.later() }
         }
     };
+    ("jwt-decoder") => {
+        rsx! {
+            LazyTool { entry: tool_jwt_decoder::ENTRY.later() }
+        }
+    };
     ("lorem-ipsum-generator") => {
         rsx! {
             LazyTool { entry: tool_lorem_ipsum_generator::ENTRY.later() }
@@ -347,6 +352,7 @@ ported_tools![
     "json-to-typescript",
     "json-to-xml-converter",
     "json-to-yaml-converter",
+    "jwt-decoder",
     "lorem-ipsum-generator",
     "markdown-table-generator",
     "number-base-converter",
