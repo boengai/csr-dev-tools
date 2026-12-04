@@ -239,3 +239,20 @@ fn a_wide_array_at_the_depth_limit_is_refused_and_not_written() {
     let shallow = format!("{{\"a\":[{}0]}}", "0,".repeat(20_000));
     assert!(read(&token_of("{}", &shallow)).is_ok());
 }
+
+#[test]
+fn a_number_past_the_length_bound_is_refused_and_not_read_wrong() {
+    // `1.` and zeros and `1`: the number one, written in `length` characters.
+    let one = |length: usize| format!("{{\"a\":1.{}1}}", "0".repeat(length - 3));
+    assert_eq!(payload_of(&one(json::MAX_NUMBER_CHARS)), "{\n  \"a\": 1\n}");
+    assert_eq!(
+        read(&token_of("{}", &one(json::MAX_NUMBER_CHARS + 1))),
+        Err(Error::Segments)
+    );
+    // Digits that offset a large exponent: JavaScript reads this as 10000, and
+    // Rust's parser as 0.
+    let offset = format!("{{\"exp\":0.{}1e700005}}", "0".repeat(700_000));
+    assert_eq!(read(&token_of("{}", &offset)), Err(Error::Segments));
+    // The same number short is read as JavaScript reads it.
+    assert_eq!(payload_of(r#"{"a":0.0001e8}"#), "{\n  \"a\": 10000\n}");
+}

@@ -10,6 +10,13 @@ use crate::number::js_number;
 /// depth of its stack; this is a bound of ours, well inside the page's.
 pub const MAX_DEPTH: usize = 256;
 
+/// The longest a number may be written, in characters. Rust's float parser
+/// clamps the exponent it reads, so a number whose digits offset a large
+/// exponent (`0.` and 700,000 zeros and `1e700005`, which is 10000) is read as
+/// zero; JavaScript reads it right. No claim is that long, so a longer number
+/// is refused instead of read wrong.
+pub(crate) const MAX_NUMBER_CHARS: usize = 1024;
+
 pub(crate) type Utf16 = Vec<u16>;
 
 pub(crate) enum Value {
@@ -203,6 +210,9 @@ impl<'a> Parser<'a> {
             self.digits()?;
         }
         let text = std::str::from_utf8(&self.text[start..self.at]).ok()?;
+        if text.len() > MAX_NUMBER_CHARS {
+            return None;
+        }
         text.parse().ok().map(Value::Number)
     }
 
