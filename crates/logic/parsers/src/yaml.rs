@@ -3,9 +3,6 @@
 mod emitter;
 mod parser;
 
-use serde::Serialize;
-use serde_json::ser::{PrettyFormatter, Serializer};
-
 use crate::{json, limits};
 use emitter::EmitOptions;
 
@@ -13,13 +10,7 @@ use emitter::EmitOptions;
 pub fn yaml_to_json(input: &str, indent: u32) -> Result<String, String> {
     limits::check_indent(indent)?;
     let value = parser::yaml_to_value(input)?;
-    let indent = " ".repeat(indent as usize);
-    let formatter = PrettyFormatter::with_indent(indent.as_bytes());
-    let mut out = Vec::new();
-    value
-        .serialize(&mut Serializer::with_formatter(&mut out, formatter))
-        .map_err(|e| e.to_string())?;
-    String::from_utf8(out).map_err(|e| e.to_string())
+    json::to_pretty_with(&value, &" ".repeat(indent as usize))
 }
 
 pub fn json_to_yaml(input: &str) -> Result<String, String> {
