@@ -10,7 +10,7 @@
 use dioxus::prelude::*;
 use registry::StorageKey;
 
-use super::controls::Controls;
+use super::controls::{ControlSet, Controls};
 use super::kind::{Compute, Kind, Text};
 use super::options::Picked;
 use super::run::Transform;
