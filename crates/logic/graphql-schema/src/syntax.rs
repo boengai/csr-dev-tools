@@ -22,22 +22,28 @@ pub(crate) struct Problem {
 /// value after the name of an argument, an object field or a root operation, and
 /// the braces of a `schema`. It reports the token that follows, which is where
 /// the missing part should have been. Braces with no root operation in them
-/// are reported at the closing brace.
+/// are reported at the closing brace. Of all the parts missing it reports the
+/// first in the text: a schema extension is the parent of the arguments before
+/// its braces, so the tree's order is not the text's.
 pub(crate) fn missing_part(sdl: &str) -> Option<Problem> {
     let tree = Parser::new(sdl).parse();
-    tree.document().syntax().descendants().find_map(|node| {
-        if let Some(open) = empty_braces(&node) {
-            return Some(Problem {
-                message: "Expected a root operation type between the braces".to_owned(),
-                offset: next_token(sdl, open),
-            });
-        }
-        let end: u32 = node.text_range().end().into();
-        incomplete(&node).then(|| Problem {
-            message: "Expected a colon and a value, or the braces of a schema".to_owned(),
-            offset: next_token(sdl, end as usize),
+    tree.document()
+        .syntax()
+        .descendants()
+        .filter_map(|node| {
+            if let Some(open) = empty_braces(&node) {
+                return Some(Problem {
+                    message: "Expected a root operation type between the braces".to_owned(),
+                    offset: next_token(sdl, open),
+                });
+            }
+            let end: u32 = node.text_range().end().into();
+            incomplete(&node).then(|| Problem {
+                message: "Expected a colon and a value, or the braces of a schema".to_owned(),
+                offset: next_token(sdl, end as usize),
+            })
         })
-    })
+        .min_by_key(|problem| problem.offset)
 }
 
 /// The end of the opening brace of a schema extension that has braces and no

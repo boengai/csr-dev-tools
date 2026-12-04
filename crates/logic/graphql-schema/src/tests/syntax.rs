@@ -71,6 +71,15 @@ fn a_schema_extension_with_empty_braces_is_refused() {
     assert_eq!(at, sdl.rfind('}'));
 }
 
+/// A schema extension is the parent of the arguments in its directives, so the
+/// first part missing in the text is not the first one the tree shows.
+#[test]
+fn the_first_missing_part_in_the_text_is_the_one_reported() {
+    let sdl = "extend schema @d(x)\n{}";
+    let at = missing_part(sdl).map(|problem| problem.offset);
+    assert_eq!(at, sdl.find(')'));
+}
+
 /// It is placed at the token after the part that is missing, which is where
 /// `graphql-js` blames.
 #[test]
