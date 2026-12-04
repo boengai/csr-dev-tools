@@ -11,6 +11,7 @@ use crate::test_support::click::{click, click_listeners, with_clicks};
 
 thread_local! {
     static GIVEN: Cell<bool> = const { Cell::new(false) };
+    static ASKED: Cell<u32> = const { Cell::new(0) };
 }
 
 #[expect(
@@ -33,6 +34,7 @@ fn good() -> Option<String> {
 
 /// A notice for any rows, and for none when there are none.
 fn said_of_rows(rows: &[Field]) -> Vec<String> {
+    ASKED.with(|asked| asked.set(asked.get() + 1));
     rows.iter()
         .map(|row| format!("saw {}", row.label))
         .collect()
@@ -81,6 +83,7 @@ fn app(source: fn() -> Option<String>) -> Element {
 /// one of them gave the source.
 fn texts_after_pressing(app: fn() -> Element) -> (Vec<String>, bool) {
     GIVEN.with(|given| given.set(false));
+    ASKED.with(|asked| asked.set(0));
     let mut dom = VirtualDom::new(app);
     let listeners = click_listeners(&mut dom);
     assert!(!listeners.is_empty(), "the shell draws no button");
@@ -126,10 +129,12 @@ fn an_error_says_no_notice_beside_it() {
         !texts.iter().any(|text| text.starts_with("saw ")),
         "a notice stood beside an error: {texts:?}"
     );
+    assert_eq!(ASKED.with(Cell::get), 0, "notices were asked of an error");
 }
 
 #[test]
-fn a_blank_source_says_no_notice() {
+fn a_blank_source_says_no_notice_and_asks_for_none() {
+    ASKED.with(|asked| asked.set(0));
     let dom_texts: Vec<String> = VirtualDom::new(good_app)
         .rebuild_to_vec()
         .edits
@@ -143,6 +148,7 @@ fn a_blank_source_says_no_notice() {
         !dom_texts.iter().any(|text| text.starts_with("saw ")),
         "{dom_texts:?}"
     );
+    assert_eq!(ASKED.with(Cell::get), 0, "notices were asked of no result");
 }
 
 /// A Tool with notices is not one without, nor one with other notices, so the

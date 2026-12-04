@@ -246,7 +246,10 @@ fn TransformerShell(props: ShellProps) -> Element {
         // A stale result beside an error would read as valid output.
         Err(error) => (Rc::from([]), Some(error)),
     };
-    let notices = notices.map_or_else(Vec::new, |notices| notices(&rows));
+    // `main` asks for notices of a result, so not of an error or of no result.
+    let notices = notices
+        .filter(|_| error.is_none() && !rows.is_empty())
+        .map_or_else(Vec::new, |notices| notices(&rows));
     rsx! {
         ToolFrame {
             title,
