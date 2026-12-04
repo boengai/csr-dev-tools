@@ -8,7 +8,8 @@
 #[cfg(test)]
 mod output_limit_cases {
     use logic_parsers::{
-        generate_sample_json_from_schema, parse_protobuf_schema, xml_to_json, yaml_to_json,
+        format_yaml, generate_sample_json_from_schema, json_to_yaml, parse_protobuf_schema,
+        xml_to_json, yaml_to_json,
     };
     use serde_json::Value;
     use std::fmt::Write;
@@ -57,6 +58,43 @@ mod output_limit_cases {
         );
         assert_eq!(yaml_to_json(&yaml, 16), Err(TOO_LARGE.to_string()));
         assert!(yaml_to_json("[1, 2]", 16).is_ok());
+    }
+
+    /// A list nested 120 deep, with `leaves` ones in the innermost, as flow YAML
+    /// (the same text is JSON).
+    fn deep_list(leaves: usize) -> String {
+        format!(
+            "{}{}{}",
+            "[".repeat(120),
+            vec!["1"; leaves].join(","),
+            "]".repeat(120)
+        )
+    }
+
+    #[test]
+    fn format_yaml_is_bounded_too() {
+        // Each leaf is written as a dash indented by 120 levels of 16 spaces: 40,000 of
+        // them are about 77 MB from 80 KB of source.
+        let yaml = deep_list(40_000);
+        assert_eq!(format_yaml(&yaml, 16, false), Err(TOO_LARGE.to_string()));
+        assert_eq!(format_yaml(&yaml, 16, true), Err(TOO_LARGE.to_string()));
+        assert!(format_yaml("[1, 2]", 16, false).is_ok());
+    }
+
+    #[test]
+    fn format_yaml_under_the_limit_still_writes_every_line() {
+        let text = format_yaml(&deep_list(1_000), 2, false).unwrap();
+        assert_eq!(text.lines().count(), 120 + 1_000 - 1);
+        assert!(text.len() > 200_000);
+    }
+
+    #[test]
+    fn json_to_yaml_is_bounded_too() {
+        // 300,000 leaves under 120 levels of two spaces: about 72 MB from 600 KB of JSON.
+        let json = deep_list(300_000);
+        assert!(json.len() < 700_000);
+        assert_eq!(json_to_yaml(&json), Err(TOO_LARGE.to_string()));
+        assert!(json_to_yaml("[1, 2]").is_ok());
     }
 
     /// The schema of `levels` messages, each with `fan` fields of the next one: no

@@ -18,10 +18,7 @@ pub fn json_to_yaml(input: &str) -> Result<String, String> {
         indent: 2,
         sort_keys: false,
     };
-    Ok(emitter::value_to_yaml(
-        &json::parse_document(input)?,
-        &options,
-    ))
+    emitter::value_to_yaml(&json::parse_document(input)?, &options)
 }
 
 pub fn format_yaml(input: &str, indent: u32, sort_keys: bool) -> Result<String, String> {
@@ -30,10 +27,7 @@ pub fn format_yaml(input: &str, indent: u32, sort_keys: bool) -> Result<String, 
         indent: indent as usize,
         sort_keys,
     };
-    Ok(emitter::value_to_yaml(
-        &parser::yaml_to_value(input)?,
-        &options,
-    ))
+    emitter::value_to_yaml(&parser::yaml_to_value(input)?, &options)
 }
 
 pub fn get_yaml_parse_error(input: &str) -> Option<String> {
