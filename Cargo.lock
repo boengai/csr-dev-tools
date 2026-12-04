@@ -122,6 +122,7 @@ dependencies = [
  "tool-hash-generator",
  "tool-hmac-generator",
  "tool-html-entity-converter",
+ "tool-html-formatter",
  "tool-html-to-markdown-converter",
  "tool-http-status-codes",
  "tool-image-color-picker",
@@ -5884,6 +5885,17 @@ version = "0.0.0"
 dependencies = [
  "logic-html-entity",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-html-formatter"
+version = "0.0.0"
+dependencies = [
+ "logic-formatter",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
