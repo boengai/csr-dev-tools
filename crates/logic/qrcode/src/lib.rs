@@ -79,8 +79,17 @@ pub fn qr_png_data_url(
     Ok(format!("data:image/png;base64,{b64}"))
 }
 
+/// Whether `color` is `#` and six hexadecimal digits, the only text an SVG's
+/// `fill` attribute is given: a colour is written into markup as it is, so one
+/// that holds a quote or a bracket must never reach it.
+fn is_hex_color(color: &str) -> bool {
+    matches!(color.as_bytes(), [b'#', digits @ ..]
+        if digits.len() == 6 && digits.iter().all(u8::is_ascii_hexdigit))
+}
+
 /// A QR code of `data` as an SVG, about `size` pixels on a side. `fg` and `bg`
-/// are written into the `fill` attributes as they are.
+/// are `#RRGGBB` colours, written into the `fill` attributes as they are, so
+/// any other text is refused.
 pub fn qr_svg_string(
     data: &str,
     size: u32,
@@ -89,6 +98,9 @@ pub fn qr_svg_string(
     ec: &str,
 ) -> Result<String, String> {
     let symbol = symbol(data, ec)?;
+    if !is_hex_color(fg) || !is_hex_color(bg) {
+        return Err("Invalid color. Use #RRGGBB".into());
+    }
     let pixel_size = module_pixel_size(size, symbol.size, MARGIN);
 
     Ok(svg::build_svg(
@@ -134,11 +146,9 @@ mod tests {
         let long = "a".repeat(3000);
         let refused = |data: &str, color: &str, level: &str| {
             let error = qr_png_data_url(data, 64, color, "#ffffff", level).unwrap_err();
-            // Both outputs refuse alike, except that the SVG takes any colour.
-            if error != "Invalid color. Use #RRGGBB" {
-                let svg = qr_svg_string(data, 64, color, "#ffffff", level);
-                assert_eq!(svg, Err(error.clone()));
-            }
+            // Both outputs refuse alike.
+            let svg = qr_svg_string(data, 64, color, "#ffffff", level);
+            assert_eq!(svg, Err(error.clone()));
             error
         };
         assert_eq!(refused("", "#f", "X"), "Data must not be empty");
@@ -161,9 +171,43 @@ mod tests {
 
     #[test]
     fn the_svg_writes_colors_as_given() {
-        let svg = qr_svg_string("Hello", 64, "red", "rgb(0,0,0)", "M").unwrap();
-        assert!(svg.contains("fill=\"red\""));
-        assert!(svg.contains("fill=\"rgb(0,0,0)\""));
+        let svg = qr_svg_string("Hello", 64, "#Ff00aA", "#0123ef", "M").unwrap();
+        assert!(svg.contains("fill=\"#Ff00aA\""));
+        assert!(svg.contains("fill=\"#0123ef\""));
+    }
+
+    #[test]
+    fn the_svg_refuses_a_color_that_is_not_hash_and_six_hex_digits() {
+        let invalid = Err("Invalid color. Use #RRGGBB".to_owned());
+        let refused = [
+            "",
+            "#",
+            "#fff",
+            "#fffff",
+            "#fffffff",
+            "ffffff",
+            "##fffff",
+            "#fffffg",
+            "#ffffff ",
+            " #ffffff",
+            "red",
+            "rgb(0,0,0)",
+            "#ffffff\"/><script>alert(1)</script>",
+            "#ffffff\" onload=\"x",
+            "#ffffé",
+            "#ＡＡＡＡＡＡ",
+        ];
+        for color in refused {
+            assert_eq!(qr_svg_string("Hello", 64, color, "#ffffff", "M"), invalid);
+            assert_eq!(qr_svg_string("Hello", 64, "#000000", color, "M"), invalid);
+        }
+    }
+
+    #[test]
+    fn a_color_is_hash_and_six_hex_digits() {
+        for color in ["#000000", "#ffffff", "#FFFFFF", "#09afAF", "#a1B2c3"] {
+            assert!(is_hex_color(color), "{color}");
+        }
     }
 
     #[test]
