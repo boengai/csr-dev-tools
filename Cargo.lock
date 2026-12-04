@@ -104,6 +104,7 @@ dependencies = [
  "tool-aspect-ratio-calculator",
  "tool-base64-codec",
  "tool-box-shadow-generator",
+ "tool-certificate-decoder",
  "tool-chmod-calculator",
  "tool-color-converter",
  "tool-color-palette-generator",
@@ -5709,6 +5710,18 @@ dependencies = [
  "dioxus",
  "logic-box-shadow",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-certificate-decoder"
+version = "0.0.0"
+dependencies = [
+ "logic-certificate",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
