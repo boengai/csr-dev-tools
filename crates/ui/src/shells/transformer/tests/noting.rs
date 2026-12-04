@@ -195,3 +195,31 @@ fn a_noted_code_tool_has_notices_and_no_source_button() {
             .is_some_and(|f| std::ptr::fn_addr_eq(f, said_of_rows as Notices))
     );
 }
+
+/// The Tool `transformer_textarea_captioned` builds says the image's alt text,
+/// and nothing for no image.
+#[test]
+fn a_captioned_image_says_its_alt_text() {
+    let tool = super::super::noted::captioned(TransformerImageShellProps {
+        title: "T".to_owned(),
+        description: None,
+        trigger_label: "Go",
+        source_label: "S".to_owned(),
+        source_placeholder: String::new(),
+        result_label: "Image".to_owned(),
+        result_placeholder: String::new(),
+        compute: |source| {
+            Ok(TransformerImage::new(
+                format!("caption of {source}"),
+                "image.png",
+                "data:image/png;base64,AAAA",
+            ))
+        },
+    });
+    let notices = tool.notices.unwrap();
+    let image = TransformerImage::new("1\u{d7}1 PNG image", "image.png", "data:,").into_rows();
+    assert_eq!(notices(&image), ["1\u{d7}1 PNG image"]);
+    let none = Vec::<String>::new();
+    assert_eq!(notices(&[]), none);
+    assert_eq!(notices(&[Field::new("Row", "not an image")]), none);
+}
