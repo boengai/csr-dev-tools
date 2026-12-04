@@ -18,11 +18,11 @@ pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 fn JavascriptMinifierEntry((): ()) -> ToolView<Transformer> {
-    ToolView::transformer_code_formatter_saved::<MinifyFirst>(
-        props(),
-        StorageKey::JAVASCRIPT_MINIFIER,
-    )
+    ToolView::transformer_code_formatter_saved::<Opening>(props(), StorageKey::JAVASCRIPT_MINIFIER)
 }
+
+/// The mode the Tool opens in, which the Mode select lists first: Minify.
+type Opening = MinifyFirst;
 
 /// What the entry hands its shell: the labels, the `compute` and the note.
 fn props() -> TransformerFormatterShellProps {

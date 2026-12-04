@@ -1,7 +1,7 @@
 //! What `main`'s `JavaScriptMinifier.tsx`, `formatter.spec.ts` and the journeys
 //! do with the source, through the Tool's own `compute`.
 
-use ui::shells::transformer::Picks;
+use ui::shells::transformer::{Opens, Picks};
 
 use super::*;
 
@@ -157,6 +157,19 @@ fn the_entry_shows_the_size_note_beside_the_selects() {
         Ok("a {\n  b\n}".to_owned())
     );
     assert_eq!(props.trigger_label, "Minify / Beautify");
+}
+
+/// `main`'s Tool opens in Minify, listing it first, with Indent after it. The
+/// journeys cannot tell: the minify journey only checks that output appears, and
+/// the persistence journey starts from a saved mode.
+#[test]
+fn the_tool_opens_in_minify() {
+    let selects = <Opening as Opens>::SELECTS;
+    assert_eq!(selects[0].label, "Mode");
+    assert_eq!(selects[0].initial, "minify");
+    assert_eq!(selects[0].options[0].value, "minify");
+    assert_eq!(selects[1].label, "Indent");
+    assert_eq!(selects[1].only_while, Some((0, "beautify")));
 }
 
 #[test]
