@@ -1367,6 +1367,10 @@
     padding-bottom: var(--spacing);
   }
 
+  .pb-2 {
+    padding-bottom: calc(var(--spacing) * 2);
+  }
+
   .pb-\[calc\(0\.5rem\+var\(--safe-area-inset-bottom\)\)\] {
     padding-bottom: calc(.5rem + var(--safe-area-inset-bottom));
   }
