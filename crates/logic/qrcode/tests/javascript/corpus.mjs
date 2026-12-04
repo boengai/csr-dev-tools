@@ -4,9 +4,10 @@
 // `qrcode` wasm package's `generate_qr_png_data_url` and `generate_qr_svg_string` with
 // `(text, size, foreground, background, errorCorrection)`. So this loads that package as
 // `wasm-pack build wasm/crates/qrcode --target nodejs` makes it from `main`, and asks it the same
-// for every text under the four error-correction levels, sizes and colours. Regenerate the corpus
-// with Node, from a checkout of `main`:
-//   wasm-pack build wasm/crates/qrcode --target nodejs --out-dir /tmp/pkg-qrcode
+// for every text under the four error-correction levels, sizes and colours. The script lives here,
+// not on `main`, so the package is built from a checkout of `main` (its own implementation is what
+// the corpus records) and the script is run from this one:
+//   (in a checkout of `main`) wasm-pack build wasm/crates/qrcode --target nodejs --out-dir /tmp/pkg-qrcode
 //   node crates/logic/qrcode/tests/javascript/corpus.mjs /tmp/pkg-qrcode \
 //     > crates/logic/qrcode/tests/javascript/corpus.json
 // Each case keeps what `main` answered as the SHA-256 of the SVG, and of the PNG's header and
