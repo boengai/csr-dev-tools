@@ -5,5 +5,6 @@ pub mod codec;
 pub mod file_processor;
 pub mod generator;
 pub(crate) mod local_store;
+mod runs;
 mod text_output;
 pub mod transformer;

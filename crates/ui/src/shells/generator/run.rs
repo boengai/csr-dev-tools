@@ -19,32 +19,55 @@ use super::saved::{Open, Saving};
 /// output, the text of a `text` one.
 pub(super) type Output<T> = Option<Result<Rc<T>, String>>;
 
-/// The options, and what they last generated.
-pub(super) struct Generator<O, T> {
+/// How a run of the Tool's generating starts: the options in, and the output
+/// when it is made. A Tool's `fn` makes it at once. One that waits for the
+/// browser (`Waits`) shows it when it arrives, and a run it started before is
+/// stale by then.
+pub(super) trait Runner<O, T>: Copy + 'static {
+    /// Starts a run from `options`, which ends in `output`.
+    fn start(self, options: &O, output: Signal<Output<T>>);
+
+    /// The dialog closed: a run still awaited has no output to make.
+    fn stop(self) {}
+
+    /// Whether a run is being awaited.
+    fn busy(self) -> bool {
+        false
+    }
+}
+
+/// The Tool makes its output at once.
+impl<O: 'static, T: 'static> Runner<O, T> for fn(&O) -> Result<T, String> {
+    fn start(self, options: &O, mut output: Signal<Output<T>>) {
+        output.set(Some(self(options).map(Rc::new)));
+    }
+}
+
+/// The options, and what they last generated. `R` starts a run.
+pub(super) struct Generator<O, T, R = fn(&O) -> Result<T, String>> {
     options: Signal<O>,
     output: Signal<Output<T>>,
-    generate: fn(&O) -> Result<T, String>,
+    run: R,
     saving: Signal<Rc<Saving<O>>>,
 }
 
 // Not derived: a derive would ask `O` and `T` themselves to be `Copy`, and a
 // `Signal` is.
-impl<O: 'static, T: 'static> Clone for Generator<O, T> {
+impl<O: 'static, T: 'static, R: Copy> Clone for Generator<O, T, R> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<O: 'static, T: 'static> Copy for Generator<O, T> {}
+impl<O: 'static, T: 'static, R: Copy> Copy for Generator<O, T, R> {}
 
-/// A Tool's pipeline, from the function that generates and the key it saves
-/// under. It starts on the options saved, and generates nothing until the
-/// dialog opens.
-pub(super) fn use_generator<O: Options, T: 'static>(
-    generate: fn(&O) -> Result<T, String>,
+/// A Tool's pipeline, from what starts a run and the key it saves under. It
+/// starts on the options saved, and generates nothing until the dialog opens.
+pub(super) fn use_generator<O: Options, T: 'static, R: Runner<O, T>>(
+    run: R,
     key: StorageKey,
     open: Open,
-) -> Generator<O, T> {
+) -> Generator<O, T, R> {
     // The restored options are taken once, to start the signal below, so the
     // Tool does not keep a second copy for as long as it is open.
     let opened = use_hook(|| {
@@ -55,25 +78,29 @@ pub(super) fn use_generator<O: Options, T: 'static>(
     Generator {
         options: use_signal(|| opened.1.take()),
         output: use_signal(|| None),
-        generate,
+        run,
         saving: use_signal(|| saving),
     }
 }
 
+/// A pipeline with the setter a shell gives the Tool's options, and the
+/// callback that generates.
+pub(super) type Shell<O, T, R> = (Generator<O, T, R>, Callback<Edit<O>>, Callback<()>);
+
 /// [`use_generator`], with the two callbacks a shell hands out: the setter it
 /// gives the Tool's options, and the one that generates.
-pub(super) fn use_shell<O: Options, T: 'static>(
-    generate: fn(&O) -> Result<T, String>,
+pub(super) fn use_shell<O: Options, T: 'static, R: Runner<O, T>>(
+    run: R,
     key: StorageKey,
     open: Open,
-) -> (Generator<O, T>, Callback<Edit<O>>, Callback<()>) {
-    let mut generator = use_generator(generate, key, open);
+) -> Shell<O, T, R> {
+    let mut generator = use_generator(run, key, open);
     let set_options = use_callback(move |edit: Edit<O>| generator.set_options(edit));
     let generate = use_callback(move |()| generator.generate());
     (generator, set_options, generate)
 }
 
-impl<O: Options, T: 'static> Generator<O, T> {
+impl<O: Options, T: 'static, R: Runner<O, T>> Generator<O, T, R> {
     pub(super) fn options(&self) -> O {
         self.options.cloned()
     }
@@ -99,8 +126,12 @@ impl<O: Options, T: 'static> Generator<O, T> {
     /// opening and Generate. `peek`: running must not come to subscribe to the
     /// options.
     pub(super) fn generate(&mut self) {
-        let made = (self.generate)(&self.options.peek()).map(Rc::new);
-        self.output.set(Some(made));
+        self.run.start(&self.options.peek(), self.output);
+    }
+
+    /// Whether a run is being awaited.
+    pub(super) fn busy(&self) -> bool {
+        self.run.busy()
     }
 
     /// Changes the options in use, `main`'s `setFieldsImmediate`: the result is
@@ -144,6 +175,7 @@ impl<O: Options, T: 'static> Generator<O, T> {
     /// The dialog closing: the output goes, so reopening never shows it, and
     /// the options stay.
     pub(super) fn clear(&mut self) {
+        self.run.stop();
         self.output.set(None);
     }
 }

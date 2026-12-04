@@ -2,12 +2,14 @@
 
 mod drawing;
 mod fields;
+mod files;
 mod image;
 mod live;
 mod pipeline;
 mod shell;
 mod swatches;
 mod typed;
+mod waits;
 
 use std::cell::Cell;
 use std::rc::Rc;

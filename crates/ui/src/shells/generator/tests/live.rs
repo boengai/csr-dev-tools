@@ -112,7 +112,11 @@ fn the_pipeline_keeps_the_text_and_closing_drops_it() {
     let store = saved(r#"{"shout":true,"times":3}"#);
     let kept = Kept::default();
     let mut dom = VirtualDom::new(|| {
-        let generator = use_generator(line, StorageKey::PASSWORD_GENERATOR, open_test as Open);
+        let generator = use_generator(
+            line as fn(&Bag) -> Result<String, String>,
+            StorageKey::PASSWORD_GENERATOR,
+            open_test as Open,
+        );
         use_context::<Kept>().0.set(Some(generator));
         rsx! {}
     })
