@@ -68,6 +68,7 @@ dependencies = [
  "tool-css-animation-builder",
  "tool-css-border-radius-generator",
  "tool-css-flexbox-playground",
+ "tool-css-formatter",
  "tool-css-gradient-generator",
  "tool-css-grid-playground",
  "tool-data-uri-generator",
@@ -5576,6 +5577,17 @@ dependencies = [
  "logic-css-flexbox",
  "logic-css-grid",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-css-formatter"
+version = "0.0.0"
+dependencies = [
+ "logic-formatter",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
