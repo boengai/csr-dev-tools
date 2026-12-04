@@ -188,9 +188,7 @@ impl Tool {
             ..self
         }
     }
-}
 
-impl Tool {
     /// This Tool with a [`Pickers`] row above its status slot, which names the
     /// output as the Tool does.
     pub(super) fn with_pickers(self, pickers: Pickers) -> Self {
@@ -225,6 +223,8 @@ macro_rules! controlled_tool {
         }
     };
 }
+
+pub(super) use controlled_tool;
 
 impl From<TransformerChoiceShellProps> for Tool {
     fn from(props: TransformerChoiceShellProps) -> Self {
