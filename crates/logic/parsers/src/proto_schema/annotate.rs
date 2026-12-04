@@ -75,9 +75,12 @@ struct Writer<'a> {
 }
 
 impl Writer<'_> {
+    /// Writes `text`, unless that takes the output past the limit: then nothing is
+    /// written, so a refused write never grows the buffer.
     fn push(&mut self, text: &str) -> Result<(), String> {
+        limits::check_output(self.text.len().saturating_add(text.len()))?;
         self.text.push_str(text);
-        limits::check_output(self.text.len())
+        Ok(())
     }
 
     fn indent(&mut self, depth: usize) -> Result<(), String> {
@@ -104,8 +107,13 @@ impl Writer<'_> {
             }
             Value::Object(fields) if !fields.is_empty() => {
                 self.push("{\n")?;
+                // The first field of a name, as a search of the list finds it.
+                let mut by_name: HashMap<&str, &ProtobufFieldInfo> = HashMap::new();
+                for field in message.into_iter().flat_map(|m| &m.fields) {
+                    by_name.entry(field.name.as_str()).or_insert(field);
+                }
                 for (place, (key, field_value)) in fields.iter().enumerate() {
-                    let field = message.and_then(|m| m.fields.iter().find(|f| f.name == *key));
+                    let field = by_name.get(key.as_str()).copied();
                     self.indent(depth + 1)?;
                     self.field(
                         key,
@@ -245,5 +253,40 @@ mod tests {
             view(&huge),
             Err("Output is too large (more than 64 MiB)".to_string())
         );
+    }
+
+    #[test]
+    fn the_first_field_of_a_name_decides_the_hint() {
+        let schema = parse("enum E { A = 0; } message M { string x = 1; E x = 2; }").unwrap();
+        let shown = annotate(&json!({"x": "A"}), &schema.messages[0], &schema).unwrap();
+        assert_eq!(shown, "{\n  \"x\": \"A\"\n}");
+    }
+
+    #[test]
+    fn a_wide_message_is_written_in_linear_time_not_a_search_per_key() {
+        let fields = (0..30_000)
+            .map(|i| format!("string f{i} = {}; ", i + 1))
+            .collect::<Vec<String>>()
+            .concat();
+        let schema = parse(&format!("message M {{ {fields} }}")).unwrap();
+        let value: Value = schema.messages[0]
+            .fields
+            .iter()
+            .map(|field| (field.name.clone(), Value::from("")))
+            .collect();
+        let shown = annotate(&value, &schema.messages[0], &schema).unwrap();
+        assert!(shown.starts_with("{\n  \"f0\": \"\","));
+    }
+
+    #[test]
+    fn a_refused_write_leaves_the_text_as_it_was() {
+        let empty = parse("").unwrap();
+        let mut writer = Writer {
+            text: "x".repeat(64 * 1024 * 1024),
+            types: Types::of(&empty),
+        };
+        assert_eq!(writer.push(""), Ok(()));
+        assert!(writer.push("y").is_err());
+        assert_eq!(writer.text.len(), 64 * 1024 * 1024);
     }
 }
