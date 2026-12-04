@@ -2,22 +2,24 @@
 
 use serde_json::{Map, Value};
 
+use crate::limits;
+
 pub(super) struct EmitOptions {
     pub(super) indent: usize,
     pub(super) sort_keys: bool,
 }
 
-pub(super) fn value_to_yaml(value: &Value, options: &EmitOptions) -> String {
+/// `value` as block YAML. A leaf is indented by its depth, so a small document
+/// can ask for output many times its size: the writer stops as soon as the text
+/// passes the output limit, and the result is `limits::too_large`.
+pub(super) fn value_to_yaml(value: &Value, options: &EmitOptions) -> Result<String, String> {
     let mut emitter = Emitter {
         out: String::new(),
         options,
     };
-    match value {
-        Value::Object(map) => emitter.map(map, 0),
-        Value::Array(items) => emitter.sequence(items, 0),
-        _ => emitter.scalar_line(value),
-    }
-    emitter.out
+    emitter.value(value);
+    limits::check_output(emitter.out.len())?;
+    Ok(emitter.out)
 }
 
 struct Emitter<'a> {
@@ -26,6 +28,19 @@ struct Emitter<'a> {
 }
 
 impl Emitter<'_> {
+    fn value(&mut self, value: &Value) {
+        match value {
+            Value::Object(map) => self.map(map, 0),
+            Value::Array(items) => self.sequence(items, 0),
+            _ => self.scalar_line(value),
+        }
+    }
+
+    /// Whether the text has passed the output limit, which ends the writing.
+    fn is_full(&self) -> bool {
+        limits::check_output(self.out.len()).is_err()
+    }
+
     fn indent(&mut self, depth: usize) {
         self.out.push_str(&" ".repeat(depth * self.options.indent));
     }
@@ -65,6 +80,9 @@ impl Emitter<'_> {
 
     fn map(&mut self, map: &Map<String, Value>, depth: usize) {
         for (key, value) in self.entries(map) {
+            if self.is_full() {
+                return;
+            }
             self.indent(depth);
             self.entry(key, value, depth + 1);
         }
@@ -72,6 +90,9 @@ impl Emitter<'_> {
 
     fn sequence(&mut self, items: &[Value], depth: usize) {
         for item in items {
+            if self.is_full() {
+                return;
+            }
             self.indent(depth);
             self.out.push_str("- ");
             match item {
@@ -87,6 +108,9 @@ impl Emitter<'_> {
     /// A map in a sequence: its first pair is on the dash's line.
     fn item_map(&mut self, map: &Map<String, Value>, depth: usize) {
         for (position, (key, value)) in self.entries(map).into_iter().enumerate() {
+            if self.is_full() {
+                return;
+            }
             if position > 0 {
                 self.indent(depth + 1);
             }
@@ -147,6 +171,7 @@ mod tests {
                 sort_keys,
             },
         )
+        .unwrap()
     }
 
     #[test]
@@ -171,6 +196,75 @@ mod tests {
     fn array() {
         let value = json!({"items": [1, 2, 3]});
         assert_eq!(emit(&value, false), "items:\n  - 1\n  - 2\n  - 3\n");
+    }
+
+    /// A list nested `depth` deep with `leaves` ones in the innermost.
+    fn deep_list(depth: usize, leaves: usize) -> Value {
+        let mut value = Value::Array(vec![Value::from(1); leaves]);
+        for _ in 1..depth {
+            value = Value::Array(vec![value]);
+        }
+        value
+    }
+
+    fn emitter(options: &EmitOptions) -> Emitter<'_> {
+        Emitter {
+            out: String::new(),
+            options,
+        }
+    }
+
+    #[test]
+    fn output_past_the_limit_is_refused() {
+        let options = EmitOptions {
+            indent: 16,
+            sort_keys: false,
+        };
+        let value = deep_list(120, 40_000);
+        assert_eq!(value_to_yaml(&value, &options), Err(limits::too_large()));
+    }
+
+    /// The writing stops, and does not build the whole text to find it too big:
+    /// each leaf here is about 2 KB, and the text is not more than the limit
+    /// and the line that passed it.
+    #[test]
+    fn writing_stops_once_the_text_passes_the_limit() {
+        let options = EmitOptions {
+            indent: 16,
+            sort_keys: false,
+        };
+        for value in [
+            deep_list(120, 40_000),
+            Value::Array(vec![deep_list(120, 40_000); 4]),
+            Value::Object(
+                (0..4)
+                    .map(|at| (format!("k{at}"), deep_list(120, 40_000)))
+                    .collect(),
+            ),
+            Value::Array(vec![Value::Object(
+                (0..4)
+                    .map(|at| (format!("k{at}"), deep_list(120, 40_000)))
+                    .collect(),
+            )]),
+        ] {
+            let mut emitter = emitter(&options);
+            emitter.value(&value);
+            assert!(emitter.is_full());
+            assert!(emitter.out.len() < limits::MAX_OUTPUT_BYTES + 4096);
+        }
+    }
+
+    #[test]
+    fn a_text_at_the_limit_is_not_full() {
+        let options = EmitOptions {
+            indent: 2,
+            sort_keys: false,
+        };
+        let mut emitter = emitter(&options);
+        emitter.out = "x".repeat(limits::MAX_OUTPUT_BYTES);
+        assert!(!emitter.is_full());
+        emitter.out.push('x');
+        assert!(emitter.is_full());
     }
 
     #[test]
