@@ -1,0 +1,48 @@
+//! A `fields` Tool whose valid result has something to say, `main`'s `notices`:
+//! the JWT Decoder says in the status slot that a token has expired, and still
+//! decodes it.
+
+use super::{SourceButton, Tool, ToolView, Transformer, TransformerShellProps, code_source};
+use crate::components::field_list::Field;
+
+/// What a valid result says, given its rows. Each is a status for assistive
+/// technology, shown while there is no error.
+pub type Notices = fn(&[Field]) -> Vec<String>;
+
+impl ToolView<Transformer> {
+    /// A Transformer Tool's view whose source is code, with a
+    /// [`SourceButton`] (`main`'s Load sample) above the status slot and
+    /// [`Notices`] for the rows it makes. It saves nothing.
+    pub fn transformer_code_source_button_noted(
+        tool: TransformerShellProps,
+        button: SourceButton,
+        notices: Notices,
+    ) -> Self {
+        Self::shell(
+            Tool::from(tool)
+                .with_source_button(button)
+                .with_notices(notices),
+            code_source,
+            None,
+        )
+    }
+}
+
+impl Tool {
+    /// This Tool with `notices` for its status slot.
+    pub(super) fn with_notices(self, notices: Notices) -> Self {
+        Self {
+            notices: Some(notices),
+            ..self
+        }
+    }
+}
+
+/// Whether two Tools have the same notices: a function is told by its address.
+pub(super) fn same(a: Option<Notices>, b: Option<Notices>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => std::ptr::fn_addr_eq(a, b),
+        (None, None) => true,
+        _ => false,
+    }
+}

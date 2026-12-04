@@ -14,6 +14,9 @@ pub struct Field {
     pub value: String,
     /// Whether the row has a Copy button for its value.
     pub copy: bool,
+    /// What Copy takes when it is not what the row shows, as the JWT Decoder's
+    /// payload shows readable dates and copies the raw JSON.
+    pub copy_value: Option<String>,
 }
 
 impl Field {
@@ -23,7 +26,23 @@ impl Field {
             label: label.into(),
             value: value.into(),
             copy: true,
+            copy_value: None,
         }
+    }
+
+    /// The same row whose Copy takes `value`, not what the row shows.
+    #[must_use]
+    pub fn copying(self, value: impl Into<String>) -> Self {
+        Self {
+            copy_value: Some(value.into()),
+            ..self
+        }
+    }
+
+    /// What Copy takes: the value the row shows unless it was given another.
+    #[must_use]
+    pub fn copied(&self) -> &str {
+        self.copy_value.as_deref().unwrap_or(&self.value)
     }
 
     /// The same row without its Copy button: a value to read, not to paste.
@@ -52,7 +71,7 @@ pub(crate) fn FieldList(fields: Rc<[Field]>) -> Element {
                         if field.copy {
                             CopyButton {
                                 label: field.label.clone(),
-                                value: field.value.clone(),
+                                value: field.copied().to_owned(),
                             }
                         }
                     }
@@ -64,3 +83,6 @@ pub(crate) fn FieldList(fields: Rc<[Field]>) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
