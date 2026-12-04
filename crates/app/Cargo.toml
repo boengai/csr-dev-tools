@@ -28,6 +28,7 @@ tool-css-grid-playground = { path = "../tools/css-grid-playground" }
 tool-data-uri-generator = { path = "../tools/data-uri-generator" }
 tool-env-file-converter = { path = "../tools/env-file-converter" }
 tool-escaped-json-stringifier = { path = "../tools/escaped-json-stringifier" }
+tool-graphql-schema-viewer = { path = "../tools/graphql-schema-viewer" }
 tool-hash-generator = { path = "../tools/hash-generator" }
 tool-hmac-generator = { path = "../tools/hmac-generator" }
 tool-html-entity-converter = { path = "../tools/html-entity-converter" }

@@ -15,6 +15,8 @@ impl StorageKey {
     pub const BASE64_ENCODE_SOURCE: Self = Self("csr-dev-tools-base64-encode-source");
     /// Base64 Codec's source in Decode mode (a string).
     pub const BASE64_DECODE_SOURCE: Self = Self("csr-dev-tools-base64-decode-source");
+    /// GraphQL Schema Viewer's SDL (a string).
+    pub const GRAPHQL_SCHEMA_VIEWER: Self = Self("csr-dev-tools-graphql-schema-viewer-input");
     /// HTML Entity Converter's open mode (`"encode"` or `"decode"`).
     pub const HTML_ENTITY_MODE: Self = Self("csr-dev-tools-html-entity-mode");
     /// HTML Entity Converter's source in Encode mode (a string).
@@ -150,6 +152,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,
+    StorageKey::GRAPHQL_SCHEMA_VIEWER,
     StorageKey::HTML_ENTITY_MODE,
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
