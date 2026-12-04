@@ -137,4 +137,16 @@ mod reading_cases {
         assert!(inner.copy.contains("inner") && !inner.copy.contains("outer"));
         assert!(outer.copy.contains("outer") && !outer.copy.contains("inner"));
     }
+
+    /// The page draws again on every keystroke and hands the pick on: a copy of
+    /// it shares the sample, not copies it.
+    #[test]
+    fn a_copy_of_a_pick_shares_its_sample() {
+        let picked = pick(&read(EXAMPLE_PROTO), Some(PERSON)).unwrap();
+        let again = picked.clone();
+        let (Ok(first), Ok(second)) = (&picked.detail, &again.detail) else {
+            panic!("a sample");
+        };
+        assert!(std::rc::Rc::ptr_eq(first, second));
+    }
 }

@@ -82,7 +82,9 @@ pub(crate) struct Picked {
     pub(crate) name: String,
     /// The sample or the values, or why there is none. A sample that cannot be
     /// made leaves the entry picked: only the detail asks to pick one.
-    pub(crate) detail: Result<Detail, String>,
+    /// Shared, so that the page, which draws again on every keystroke, does not
+    /// copy a sample of megabytes each time.
+    pub(crate) detail: Result<Rc<Detail>, String>,
 }
 
 /// The entry named `full_name`, if the schema read has it. The pick is a name the
@@ -96,6 +98,6 @@ pub(crate) fn pick(reading: &Reading, full_name: Option<&str>) -> Option<Picked>
     Some(Picked {
         id: entry.full_name.clone(),
         name: entry.name.clone(),
-        detail: detail(&schema.0.schema, entry)?,
+        detail: detail(&schema.0.schema, entry)?.map(Rc::new),
     })
 }

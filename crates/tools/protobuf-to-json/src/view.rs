@@ -1,9 +1,11 @@
 //! What the Tool draws, in the order `main` lays it out: the editor, the status,
 //! then the prompt to load the example or, once there is a schema, the browser.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use logic_parsers::Detail;
 use platform::timers::Timeout;
 use registry::StorageKey;
 use ui::components::button::{Button, ButtonSize};
@@ -173,7 +175,7 @@ fn Browser(schema: Schema, picked: Option<Picked>, on_choose: EventHandler<Strin
             on_select: on_choose,
             detail: match picked {
                 Some(Picked { name, detail: Ok(shown), .. }) => rsx! {
-                    Detail { name, display: shown.display, copy: shown.copy }
+                    Sample { name, shown }
                 },
                 _ => rsx! {
                     p { class: "py-8 text-center text-body-xs text-gray-500",
@@ -187,15 +189,15 @@ fn Browser(schema: Schema, picked: Option<Picked>, on_choose: EventHandler<Strin
 
 /// The sample of the entry picked, and Copy for the JSON of it.
 #[component]
-fn Detail(name: String, display: String, copy: String) -> Element {
+fn Sample(name: String, shown: Rc<Detail>) -> Element {
     rsx! {
         div { class: "flex flex-col gap-2",
             div { class: "flex items-center justify-between",
                 h3 { class: "text-body-sm font-semibold text-gray-100", "{name}" }
-                CopyButton { label: "Copy JSON", value: copy }
+                CopyButton { label: "Copy JSON", value: shown.copy.clone() }
             }
             pre { class: "overflow-x-auto rounded border border-gray-800 bg-gray-950 p-4 font-mono text-body-xs text-gray-200",
-                "{display}"
+                "{shown.display}"
             }
         }
     }

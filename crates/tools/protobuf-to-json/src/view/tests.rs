@@ -31,7 +31,7 @@ mod empty {
             (true, 1)
         );
         // The editor holds its own placeholder.
-        assert!(page.attrs("placeholder").is_empty());
+        assert_eq!(page.attrs("placeholder"), [] as [&str; 0]);
     }
 }
 
