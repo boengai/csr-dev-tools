@@ -111,6 +111,8 @@ impl StorageKey {
     /// Placeholder Image Generator's boxes (`{"bgColor": …, "bgHexInput": …,
     /// "height": …, "text": …, "textColor": …, "textHexInput": …, "width": …}`).
     pub const PLACEHOLDER_IMAGE_GENERATOR: Self = Self("csr-dev-tools-placeholder-image-generator");
+    /// Protobuf to JSON's `.proto` source (a string).
+    pub const PROTOBUF_TO_JSON: Self = Self("csr-dev-tools-protobuf-to-json-input");
     /// RSA Key Generator's key size (`{"keySize": …}`). The keys are never saved.
     pub const RSA_KEY_GENERATOR: Self = Self("csr-dev-tools-rsa-key-generator");
     /// String Escape/Unescape's open mode (`"escape"` or `"unescape"`).
@@ -190,6 +192,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::MARKDOWN_TO_HTML_SOURCE,
     StorageKey::PASSWORD_GENERATOR,
     StorageKey::PLACEHOLDER_IMAGE_GENERATOR,
+    StorageKey::PROTOBUF_TO_JSON,
     StorageKey::RSA_KEY_GENERATOR,
     StorageKey::STRING_ESCAPE_MODE,
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
