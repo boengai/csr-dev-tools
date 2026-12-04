@@ -173,6 +173,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_ip_subnet_calculator::ENTRY.later() }
         }
     };
+    ("javascript-minifier") => {
+        rsx! {
+            LazyTool { entry: tool_javascript_minifier::ENTRY.later() }
+        }
+    };
     ("json-formatter") => {
         rsx! {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
@@ -335,6 +340,7 @@ ported_tools![
     "image-color-picker",
     "image-to-base64",
     "ip-subnet-calculator",
+    "javascript-minifier",
     "json-formatter",
     "json-to-csv-converter",
     "json-to-toml-converter",

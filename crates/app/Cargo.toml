@@ -39,6 +39,7 @@ tool-http-status-codes = { path = "../tools/http-status-codes" }
 tool-image-color-picker = { path = "../tools/image-color-picker" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
+tool-javascript-minifier = { path = "../tools/javascript-minifier" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-json-to-csv-converter = { path = "../tools/json-to-csv-converter" }
 tool-json-to-toml-converter = { path = "../tools/json-to-toml-converter" }

@@ -49,6 +49,9 @@ impl StorageKey {
     /// HTML Formatter's source, mode and indent
     /// (`{"source": …, "mode": …, "indent": …}`).
     pub const HTML_FORMATTER: Self = Self("csr-dev-tools-html-formatter");
+    /// JavaScript Minifier's source, mode and indent
+    /// (`{"source": …, "mode": …, "indent": …}`).
+    pub const JAVASCRIPT_MINIFIER: Self = Self("csr-dev-tools-javascript-minifier");
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// JSON to TypeScript's source and controls (`{"optionalProps": …,
@@ -167,6 +170,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::HTML_FORMATTER,
+    StorageKey::JAVASCRIPT_MINIFIER,
     StorageKey::JSON_FORMATTER,
     StorageKey::JSON_TO_TYPESCRIPT,
     StorageKey::JSON_TO_CSV_MODE,

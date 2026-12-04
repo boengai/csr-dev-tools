@@ -129,6 +129,7 @@ dependencies = [
  "tool-image-color-picker",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
+ "tool-javascript-minifier",
  "tool-json-formatter",
  "tool-json-to-csv-converter",
  "tool-json-to-toml-converter",
@@ -5974,6 +5975,17 @@ dependencies = [
  "dioxus",
  "logic-ip-subnet",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-javascript-minifier"
+version = "0.0.0"
+dependencies = [
+ "logic-formatter",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 
