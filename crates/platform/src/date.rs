@@ -50,6 +50,39 @@ pub fn local_string(ms: i64) -> Result<String, Error> {
     }
 }
 
+/// `new Date(ms).toLocaleString()`: the moment as the page's locale and time
+/// zone write it ("11/14/2023, 10:13:20 PM" in `en-US`). A time `Date` cannot
+/// hold, beyond 8.64 × 10¹⁵ ms either way, is "Invalid Date", as it is there.
+pub fn locale_string(ms: i64) -> Result<String, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        locale_string_of(&at(ms))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = ms;
+        Err(Error::Unsupported)
+    }
+}
+
+/// `toLocaleString()` called with no arguments: `js-sys`'s own binding takes a
+/// locale as a string, and an empty one is a `RangeError`, where `undefined`
+/// is the page's locale.
+#[cfg(target_arch = "wasm32")]
+fn locale_string_of(date: &js_sys::Date) -> Result<String, Error> {
+    use wasm_bindgen::JsCast;
+    let thrown = Error::thrown("Date.prototype.toLocaleString");
+    let method: js_sys::Function = js_sys::Reflect::get(date, &"toLocaleString".into())
+        .map_err(Error::thrown("Date.prototype.toLocaleString"))?
+        .dyn_into()
+        .map_err(Error::thrown("Date.prototype.toLocaleString"))?;
+    let written = method.call0(date).map_err(thrown)?;
+    written.as_string().ok_or(Error::Browser {
+        call: "Date.prototype.toLocaleString",
+        message: "gave no string".to_owned(),
+    })
+}
+
 /// The year, month, day, hour, minute and second of `ms` in the page's time
 /// zone (`getFullYear()` and the rest), or `None` for a time `Date` cannot
 /// hold, and for one whose local year is before 0, which a [`LocalTime`] cannot say.
@@ -176,6 +209,7 @@ mod tests {
     fn every_call_is_unsupported_on_the_host() {
         assert_eq!(now(), Err(Error::Unsupported));
         assert_eq!(local_string(0), Err(Error::Unsupported));
+        assert_eq!(locale_string(0), Err(Error::Unsupported));
         assert_eq!(local_time(0), Err(Error::Unsupported));
         assert_eq!(local_to_ms(TIME), Err(Error::Unsupported));
     }
