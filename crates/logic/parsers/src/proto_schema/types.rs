@@ -6,51 +6,51 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ProtobufFieldInfo {
-    pub(crate) description: Option<String>,
-    pub(crate) id: u32,
-    pub(crate) is_map: bool,
-    pub(crate) name: String,
-    pub(crate) resolved_kind: String, // "scalar", "message", "enum"
-    pub(crate) resolved_type_name: Option<String>,
-    pub(crate) rule: Option<String>, // "optional", "repeated", "required"
+pub struct ProtobufFieldInfo {
+    pub description: Option<String>,
+    pub id: u32,
+    pub is_map: bool,
+    pub name: String,
+    pub resolved_kind: String, // "scalar", "message", "enum"
+    pub resolved_type_name: Option<String>,
+    pub rule: Option<String>, // "optional", "repeated", "required"
     #[serde(rename = "type")]
-    pub(crate) field_type: String,
+    pub field_type: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ProtobufEnumInfo {
-    pub(crate) full_name: String,
-    pub(crate) name: String,
-    pub(crate) values: BTreeMap<String, i32>,
+pub struct ProtobufEnumInfo {
+    pub full_name: String,
+    pub name: String,
+    pub values: BTreeMap<String, i32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ProtobufMessageInfo {
-    pub(crate) fields: Vec<ProtobufFieldInfo>,
-    pub(crate) full_name: String,
-    pub(crate) name: String,
-    pub(crate) nested_enums: Vec<ProtobufEnumInfo>,
-    pub(crate) nested_messages: Vec<ProtobufMessageInfo>,
-    pub(crate) oneofs: Vec<OneofInfo>,
+pub struct ProtobufMessageInfo {
+    pub fields: Vec<ProtobufFieldInfo>,
+    pub full_name: String,
+    pub name: String,
+    pub nested_enums: Vec<ProtobufEnumInfo>,
+    pub nested_messages: Vec<ProtobufMessageInfo>,
+    pub oneofs: Vec<OneofInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct OneofInfo {
-    pub(crate) field_names: Vec<String>,
-    pub(crate) name: String,
+pub struct OneofInfo {
+    pub field_names: Vec<String>,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ProtobufSchemaInfo {
-    pub(crate) enums: Vec<ProtobufEnumInfo>,
-    pub(crate) messages: Vec<ProtobufMessageInfo>,
-    pub(crate) package: Option<String>,
-    pub(crate) syntax: Option<String>,
+pub struct ProtobufSchemaInfo {
+    pub enums: Vec<ProtobufEnumInfo>,
+    pub messages: Vec<ProtobufMessageInfo>,
+    pub package: Option<String>,
+    pub syntax: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

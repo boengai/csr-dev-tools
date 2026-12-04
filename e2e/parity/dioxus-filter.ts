@@ -54,6 +54,10 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
   'placeholder-image-generator': { grep: /Placeholder Image Gen/, testMatch: ['placeholder-image-generator.spec.ts'] },
+  'protobuf-to-json': {
+    grep: /Protobuf to JSON|existing protobuf-to-json/,
+    testMatch: ['protobuf-codec.spec.ts', 'protobuf-to-json.spec.ts'],
+  },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
