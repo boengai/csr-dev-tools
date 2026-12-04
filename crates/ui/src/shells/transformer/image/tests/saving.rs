@@ -113,3 +113,20 @@ fn a_url_with_no_bytes_is_not_saved_and_a_refusal_is_a_failure() {
     let view = ImageView::of(&rows).expect("an image");
     assert!(!download(&view, |_, _, _| false));
 }
+
+/// What follows `#` is a fragment, which the browser does not read as data.
+#[test]
+fn a_fragment_is_not_data() {
+    let (_, bytes) = decode("data:image/png;base64,SGVsbG8=#frag").expect("base64");
+    assert_eq!(bytes, b"Hello");
+    let (_, bytes) = decode("data:image/svg+xml,%3Csvg%3E#top").expect("data");
+    assert_eq!(bytes, b"<svg>");
+}
+
+/// The browser percent-decodes the data before it reads base64, so padding
+/// written `%3D` is padding.
+#[test]
+fn escaped_base64_padding_is_padding() {
+    let (_, bytes) = decode("data:image/png;base64,SGVsbG8%3D").expect("base64");
+    assert_eq!(bytes, b"Hello");
+}

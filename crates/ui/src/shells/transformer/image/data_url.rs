@@ -3,18 +3,18 @@
 
 /// The type and the bytes of `url`, `data:<type>[;<parameter>…][;base64],<data>`,
 /// or `None` when it is not one the browser would take as a file: no `data:`,
-/// no comma, or data that is not valid for its encoding. Without `;base64` the
-/// data is percent-encoded, as `data:image/svg+xml,%3Csvg%3E` is.
+/// no comma, or data that is not valid for its encoding. A fragment (`#…`) is
+/// not data. The data is percent-decoded first, as the browser does, so
+/// `data:image/svg+xml,%3Csvg%3E` is its bytes, and so is a base64 payload
+/// whose padding is written `%3D`.
 pub(super) fn decode(url: &str) -> Option<(String, Vec<u8>)> {
+    let url = url.split_once('#').map_or(url, |(url, _fragment)| url);
     let (head, data) = url.strip_prefix("data:")?.split_once(',')?;
     let mut parts = head.split(';');
     let mime_type = parts.next().unwrap_or_default().trim();
     let base64 = parts.any(|part| part.trim().eq_ignore_ascii_case("base64"));
-    let bytes = if base64 {
-        base64_bytes(data)?
-    } else {
-        percent_bytes(data)?
-    };
+    let bytes = percent_bytes(data)?;
+    let bytes = if base64 { base64_bytes(&bytes)? } else { bytes };
     // A URL with no type is `text/plain` for the browser, which names no file.
     let mime_type = if mime_type.is_empty() {
         "application/octet-stream"
@@ -24,18 +24,29 @@ pub(super) fn decode(url: &str) -> Option<(String, Vec<u8>)> {
     Some((mime_type.to_owned(), bytes))
 }
 
-/// Standard base64, as `atob` reads it: white space is skipped and padding is
-/// optional, but a character outside the alphabet, data after the padding, or
-/// one sextet left over is not base64.
-fn base64_bytes(text: &str) -> Option<Vec<u8>> {
-    let mut bytes = Vec::with_capacity(text.len() / 4 * 3);
-    let (mut bits, mut held) = (0_u32, 0_u32);
-    let mut padded = false;
-    for byte in text.bytes().filter(|byte| !byte.is_ascii_whitespace()) {
-        if byte == b'=' {
-            padded = true;
-            continue;
+/// Standard base64 as the browser's forgiving decoder reads it: white space is
+/// skipped, and padding is optional, but when it is there it is one or two `=`
+/// that bring the length to a multiple of four. A character outside the
+/// alphabet, a stray `=`, or one sextet left over is not base64.
+fn base64_bytes(text: &[u8]) -> Option<Vec<u8>> {
+    let mut text: Vec<u8> = text
+        .iter()
+        .copied()
+        .filter(|byte| !byte.is_ascii_whitespace())
+        .collect();
+    if text.len().is_multiple_of(4) {
+        for _ in 0..2 {
+            if text.last() == Some(&b'=') {
+                text.pop();
+            }
         }
+    }
+    if text.len() % 4 == 1 {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(text.len() / 4 * 3 + 2);
+    let (mut bits, mut held) = (0_u32, 0_u32);
+    for byte in text {
         let sextet = match byte {
             b'A'..=b'Z' => byte - b'A',
             b'a'..=b'z' => byte - b'a' + 26,
@@ -44,9 +55,6 @@ fn base64_bytes(text: &str) -> Option<Vec<u8>> {
             b'/' => 63,
             _ => return None,
         };
-        if padded {
-            return None;
-        }
         // At most 12 bits are in play: a sextet on top of up to 6 held.
         bits = ((bits << 6) | u32::from(sextet)) & 0xFFF;
         held += 6;
@@ -55,8 +63,7 @@ fn base64_bytes(text: &str) -> Option<Vec<u8>> {
             bytes.push(u8::try_from((bits >> held) & 0xFF).ok()?);
         }
     }
-    // Six bits held is one sextet short of a byte: a lone character.
-    (held != 6).then_some(bytes)
+    Some(bytes)
 }
 
 /// `decodeURIComponent` over the bytes of `text`: `%XX` is a byte, and a `%`
