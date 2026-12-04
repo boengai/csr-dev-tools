@@ -59,6 +59,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'placeholder-image-generator': { grep: /Placeholder Image Gen/, testMatch: ['placeholder-image-generator.spec.ts'] },
   'protobuf-to-json': { grep: /Protobuf to JSON|existing protobuf-to-json/, testMatch: ['protobuf-codec.spec.ts', 'protobuf-to-json.spec.ts'] },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
+  'qr-code-generator': { grep: /QR Code Generator/, testMatch: ['image-tools.spec.ts'] },
   'rsa-key-generator': { grep: /RSA Key Generator/, testMatch: ['rsa-key-generator.spec.ts'] },
   'sql-formatter': { grep: /SQL Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },

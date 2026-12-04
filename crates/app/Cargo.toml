@@ -54,6 +54,7 @@ tool-password-generator = { path = "../tools/password-generator" }
 tool-placeholder-image-generator = { path = "../tools/placeholder-image-generator" }
 tool-protobuf-to-json = { path = "../tools/protobuf-to-json" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
+tool-qr-code-generator = { path = "../tools/qr-code-generator" }
 tool-rsa-key-generator = { path = "../tools/rsa-key-generator" }
 tool-sql-formatter = { path = "../tools/sql-formatter" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }
