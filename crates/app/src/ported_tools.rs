@@ -43,6 +43,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_base64_codec::ENTRY.later() }
         }
     };
+    ("base64-to-image") => {
+        rsx! {
+            LazyTool { entry: tool_base64_to_image::ENTRY.later() }
+        }
+    };
     ("box-shadow-generator") => {
         rsx! {
             LazyTool { entry: tool_box_shadow_generator::ENTRY.later() }
@@ -334,6 +339,7 @@ ported_tools![
     "aes-encrypt-decrypt",
     "aspect-ratio-calculator",
     "base64-codec",
+    "base64-to-image",
     "box-shadow-generator",
     "certificate-decoder",
     "chmod-calculator",

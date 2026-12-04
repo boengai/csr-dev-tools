@@ -1,0 +1,15 @@
+[package]
+name = "tool-base64-to-image"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Base64 to Image: a Base64 string or data URI shown as the image it is, with its caption and a download (`main`'s `Base64ToImage.tsx`)."
+
+[dependencies]
+logic-base64-image = { path = "../../logic/base64-image" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true
