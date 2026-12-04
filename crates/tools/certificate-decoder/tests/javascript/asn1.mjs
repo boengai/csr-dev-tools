@@ -31,10 +31,11 @@ export const bits = (bytes, unused = 0) => tlv(0x03, [unused], bytes)
 export const explicit = (n, ...parts) => tlv(0xa0 | n, ...parts)
 export const implicit = (n, ...parts) => tlv(0x80 | n, ...parts)
 
+/** The first two arcs make one sub-identifier, 40 times the first and the second, which may need more than a byte. */
 export const oid = (dotted) => {
   const [first, second, ...rest] = dotted.split('.').map(BigInt)
-  const out = [Number(first * 40n + second)]
-  for (const arc of rest) {
+  const out = []
+  for (const arc of [first * 40n + second, ...rest]) {
     const chunk = [Number(arc & 127n)]
     for (let v = arc >> 7n; v > 0n; v >>= 7n) chunk.unshift(Number(v & 127n) | 128)
     out.push(...chunk)
