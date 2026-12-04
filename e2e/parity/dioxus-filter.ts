@@ -37,6 +37,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'html-entity-converter': { grep: /HTML Entity Converter/, testMatch: ['html-entity-converter.spec.ts'] },
+  'html-formatter': { grep: /HTML Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'html-to-markdown-converter': { grep: /HTML to Markdown Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'http-status-codes': { grep: /HTTP Status Codes/, testMatch: ['data-tools.spec.ts'] },
   'image-color-picker': { grep: /Image Color Picker/, testMatch: ['image-tools.spec.ts'] },

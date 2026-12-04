@@ -138,6 +138,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_html_entity_converter::ENTRY.later() }
         }
     };
+    ("html-formatter") => {
+        rsx! {
+            LazyTool { entry: tool_html_formatter::ENTRY.later() }
+        }
+    };
     ("html-to-markdown-converter") => {
         rsx! {
             LazyTool { entry: tool_html_to_markdown_converter::ENTRY.later() }
@@ -303,6 +308,7 @@ ported_tools![
     "hash-generator",
     "hmac-generator",
     "html-entity-converter",
+    "html-formatter",
     "html-to-markdown-converter",
     "http-status-codes",
     "image-color-picker",
