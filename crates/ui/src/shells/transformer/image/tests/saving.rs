@@ -52,10 +52,19 @@ fn percent_encoded_data_is_its_bytes() {
     assert_eq!(bytes, b"<svg> ok");
 }
 
+/// A `%` that is not followed by two hex digits is a `%`: an SVG's
+/// `width="100%"` is one, and `%+A` is not the byte 0x0A.
 #[test]
-fn a_percent_sign_without_two_hex_digits_is_nothing() {
-    for url in ["data:a/b,%", "data:a/b,%4", "data:a/b,%zz", "data:a/b,%é"] {
-        assert_eq!(decode(url), None, "{url}");
+fn a_percent_sign_without_two_hex_digits_is_itself() {
+    for (url, expected) in [
+        ("data:a/b,100%", &b"100%"[..]),
+        ("data:a/b,%4", b"%4"),
+        ("data:a/b,%zz", b"%zz"),
+        ("data:a/b,%+A", b"%+A"),
+        ("data:a/b,%é", "%é".as_bytes()),
+        ("data:a/b,%e9", &[0xe9]),
+    ] {
+        assert_eq!(decode(url).expect(url).1, expected, "{url}");
     }
 }
 
@@ -129,4 +138,25 @@ fn a_fragment_is_not_data() {
 fn escaped_base64_padding_is_padding() {
     let (_, bytes) = decode("data:image/png;base64,SGVsbG8%3D").expect("base64");
     assert_eq!(bytes, b"Hello");
+}
+
+/// The browser's URL parser drops tabs and line breaks and reads the scheme in
+/// any case, so what it previews is what Download saves.
+#[test]
+fn the_url_is_read_as_the_browser_reads_it() {
+    let (_, bytes) = decode("DATA:image/svg+xml,%3C\nsvg%3E").expect("data");
+    assert_eq!(bytes, b"<svg>");
+    let (_, bytes) = decode("data:image/png;base64,SGVs\tbG8=").expect("base64");
+    assert_eq!(bytes, b"Hello");
+}
+
+/// `;base64` is the base64 marker only as the last parameter.
+#[test]
+fn base64_counts_only_as_the_last_parameter() {
+    let (mime_type, bytes) =
+        decode("data:image/svg+xml;base64;charset=utf-8,%3Csvg%3E").expect("data");
+    assert_eq!(
+        (mime_type.as_str(), bytes.as_slice()),
+        ("image/svg+xml", &b"<svg>"[..])
+    );
 }

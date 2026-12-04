@@ -3,17 +3,28 @@
 
 /// The type and the bytes of `url`, `data:<type>[;<parameter>…][;base64],<data>`,
 /// or `None` when it is not one the browser would take as a file: no `data:`,
-/// no comma, or data that is not valid for its encoding. A fragment (`#…`) is
-/// not data. The data is percent-decoded first, as the browser does, so
-/// `data:image/svg+xml,%3Csvg%3E` is its bytes, and so is a base64 payload
-/// whose padding is written `%3D`.
+/// no comma, or data that is not valid base64 under `;base64`. It reads the URL
+/// as the browser's parser does: tabs and line breaks are dropped, the scheme is
+/// in any case, a fragment (`#…`) is not data, `;base64` counts only as the last
+/// parameter, and the data is percent-decoded first (a `%` that is not followed
+/// by two hex digits stays as it is), so `data:image/svg+xml,%3Csvg%3E` is its
+/// bytes, and so is a base64 payload whose padding is written `%3D`.
 pub(super) fn decode(url: &str) -> Option<(String, Vec<u8>)> {
-    let url = url.split_once('#').map_or(url, |(url, _fragment)| url);
-    let (head, data) = url.strip_prefix("data:")?.split_once(',')?;
-    let mut parts = head.split(';');
-    let mime_type = parts.next().unwrap_or_default().trim();
-    let base64 = parts.any(|part| part.trim().eq_ignore_ascii_case("base64"));
-    let bytes = percent_bytes(data)?;
+    let url: String = url
+        .chars()
+        .filter(|char| !matches!(char, '\t' | '\n' | '\r'))
+        .collect();
+    let url = url.split_once('#').map_or(url.as_str(), |(url, _)| url);
+    let rest = url
+        .get(..5)
+        .filter(|scheme| scheme.eq_ignore_ascii_case("data:"));
+    let (head, data) = url.get(rest?.len()..)?.split_once(',')?;
+    let head = head.trim_end();
+    let mime_type = head.split(';').next().unwrap_or_default().trim();
+    let base64 = head
+        .rsplit_once(';')
+        .is_some_and(|(_, last)| last.trim().eq_ignore_ascii_case("base64"));
+    let bytes = percent_bytes(data);
     let bytes = if base64 { base64_bytes(&bytes)? } else { bytes };
     // A URL with no type is `text/plain` for the browser, which names no file.
     let mime_type = if mime_type.is_empty() {
@@ -66,21 +77,26 @@ fn base64_bytes(text: &[u8]) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// `decodeURIComponent` over the bytes of `text`: `%XX` is a byte, and a `%`
-/// that is not followed by two hex digits is not percent-encoding.
-fn percent_bytes(text: &str) -> Option<Vec<u8>> {
+/// The URL standard's percent-decode of `text`: `%XX` is a byte, and a `%` that
+/// is not followed by two hex digits is a `%`.
+fn percent_bytes(text: &str) -> Vec<u8> {
     let raw = text.as_bytes();
     let mut bytes = Vec::with_capacity(raw.len());
     let mut at = 0;
     while let Some(&byte) = raw.get(at) {
-        if byte == b'%' {
-            let hex = text.get(at + 1..at + 3)?;
-            bytes.push(u8::from_str_radix(hex, 16).ok()?);
-            at += 3;
-        } else {
-            bytes.push(byte);
-            at += 1;
+        let hex = raw
+            .get(at + 1..at + 3)
+            .filter(|hex| hex.iter().all(u8::is_ascii_hexdigit));
+        match hex.and_then(|hex| u8::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()) {
+            Some(decoded) if byte == b'%' => {
+                bytes.push(decoded);
+                at += 3;
+            }
+            _ => {
+                bytes.push(byte);
+                at += 1;
+            }
         }
     }
-    Some(bytes)
+    bytes
 }
