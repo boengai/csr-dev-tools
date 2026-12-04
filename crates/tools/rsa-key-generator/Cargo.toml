@@ -1,0 +1,21 @@
+[package]
+name = "tool-rsa-key-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "RSA Key Generator: an RSA key pair from the browser's WebCrypto, as PEM to copy or download (`main`'s `RsaKeyGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-rsa = { path = "../../logic/rsa" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+serde = { workspace = true }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -238,6 +238,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_px_to_rem::ENTRY.later() }
         }
     };
+    ("rsa-key-generator") => {
+        rsx! {
+            LazyTool { entry: tool_rsa_key_generator::ENTRY.later() }
+        }
+    };
     ("string-escape-unescape") => {
         rsx! {
             LazyTool { entry: tool_string_escape_unescape::ENTRY.later() }
@@ -333,6 +338,7 @@ ported_tools![
     "password-generator",
     "placeholder-image-generator",
     "px-to-rem",
+    "rsa-key-generator",
     "string-escape-unescape",
     "text-case-converter",
     "text-sort-dedupe",

@@ -57,6 +57,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },
   'placeholder-image-generator': { grep: /Placeholder Image Gen/, testMatch: ['placeholder-image-generator.spec.ts'] },
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
+  'rsa-key-generator': { grep: /RSA Key Generator/, testMatch: ['rsa-key-generator.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'text-sort-dedupe': { grep: /Text Sort/, testMatch: ['text-tools.spec.ts'] },
