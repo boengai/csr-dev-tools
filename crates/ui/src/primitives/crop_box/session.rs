@@ -11,6 +11,7 @@ use platform::ElementRef;
 use platform::pointer;
 
 use super::geometry::{Arrow, Crop, Drag, Grab, Handle, Limits, Size, nudged, resized_by_key};
+use super::gesture::{Active, Begin, Gesture, Release};
 
 /// What the owner passed that an event needs.
 #[derive(Clone, Copy)]
@@ -22,14 +23,6 @@ pub(super) struct Config {
     pub(super) on_complete: EventHandler<Crop>,
 }
 
-/// A drag that has begun: which pointer, how, and where the image is.
-#[derive(Clone, Copy)]
-struct Active {
-    pointer: i32,
-    drag: Drag,
-    origin: (f64, f64),
-}
-
 #[derive(Clone, Copy)]
 pub(super) struct Session {
     pub(super) mounted: Signal<Option<Rc<MountedData>>>,
@@ -37,7 +30,7 @@ pub(super) struct Session {
     pub(super) size: Signal<Size>,
     /// The crop as last told to the owner or handed in by it.
     pub(super) latest: Signal<Option<Crop>>,
-    active: Signal<Option<Active>>,
+    gesture: Signal<Gesture>,
 }
 
 pub(super) fn use_session() -> Session {
@@ -46,7 +39,7 @@ pub(super) fn use_session() -> Session {
         frame: use_signal(|| None),
         size: use_signal(Size::default),
         latest: use_signal(|| None),
-        active: use_signal(|| None),
+        gesture: use_signal(Gesture::default),
     }
 }
 
@@ -75,9 +68,7 @@ fn arrow(event: &KeyboardEvent) -> Option<Arrow> {
 impl Session {
     /// A new crop is being drawn: none of the handles are drawn meanwhile.
     pub(super) fn drawing(&self) -> bool {
-        self.active
-            .read()
-            .is_some_and(|active| active.drag.resize && active.drag.ord.is_none())
+        self.gesture.read().drawing()
     }
 
     fn limits(&self, config: &Config) -> Limits {
@@ -98,13 +89,15 @@ impl Session {
     /// begins once the image's place is known.
     pub(super) fn press(self, event: &PointerEvent, config: Config, grab: Grab) {
         // Only the main button, a finger or a pen tip grabs: a right click opens
-        // the browser's menu, and does not clear the crop. A second finger does
-        // not take a drag from the first.
-        if event.trigger_button() != Some(MouseButton::Primary) || self.active.peek().is_some() {
+        // the browser's menu, and does not clear the crop. Only a primary
+        // pointer: a second finger does not take a drag from the first.
+        if event.trigger_button() != Some(MouseButton::Primary) || !event.is_primary() {
             return;
         }
         event.prevent_default();
         let pointer_id = event.pointer_id();
+        let mut this = self;
+        this.gesture.write().press(pointer_id);
         if let Some(frame) = self.frame.peek().as_ref() {
             // A pointer that is already up cannot be captured: the drag still works
             // while the pointer stays over the image.
@@ -117,23 +110,20 @@ impl Session {
         };
         let point = event.client_coordinates();
         let (px, py) = (point.x, point.y);
-        let mut this = self;
         spawn(async move {
             let Ok(rect) = mounted.get_client_rect().await else {
                 return;
             };
-            if this.active.peek().is_some() {
-                return;
-            }
             let origin = (rect.origin.x, rect.origin.y);
             let pointer = (px - origin.0, py - origin.1);
             let crop = this.latest.peek().unwrap_or_default();
             let drag = Drag::begin(pointer, crop, grab);
-            this.active.set(Some(Active {
+            let active = Active {
                 pointer: pointer_id,
                 drag,
                 origin,
-            }));
+            };
+            let begun = this.gesture.write().begin(active);
             if grab == Grab::Draw {
                 let started = Crop {
                     x: pointer.0,
@@ -143,16 +133,20 @@ impl Session {
                 };
                 this.told(&config, started);
             }
+            // Released before the image's place was known: the press and the
+            // release are the whole gesture, a click.
+            if begun == Begin::Released
+                && let Some(crop) = *this.latest.peek()
+            {
+                config.on_complete.call(crop);
+            }
         });
     }
 
     pub(super) fn moved(self, event: &PointerEvent, config: Config) {
-        let Some(active) = *self.active.peek() else {
+        let Some(active) = self.gesture.peek().of(event.pointer_id()) else {
             return;
         };
-        if event.pointer_id() != active.pointer {
-            return;
-        }
         event.prevent_default();
         let point = event.client_coordinates();
         let pointer = (point.x - active.origin.0, point.y - active.origin.1);
@@ -165,14 +159,10 @@ impl Session {
 
     /// The pointer was released or cancelled: the crop is final.
     pub(super) fn release(mut self, event: &PointerEvent, config: Config) {
-        let Some(active) = *self.active.peek() else {
-            return;
-        };
-        if event.pointer_id() != active.pointer {
-            return;
-        }
-        self.active.set(None);
-        if let Some(crop) = *self.latest.peek() {
+        let released = self.gesture.write().release(event.pointer_id());
+        if released == Release::Ended
+            && let Some(crop) = *self.latest.peek()
+        {
             config.on_complete.call(crop);
         }
     }

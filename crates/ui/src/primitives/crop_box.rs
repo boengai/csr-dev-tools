@@ -3,6 +3,7 @@
 mod contain;
 mod drag;
 mod geometry;
+mod gesture;
 mod keys;
 mod parts;
 mod session;
