@@ -89,12 +89,12 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     if end < body.len() {
         return Err(if body[0].content.starts_with('%') {
             format!(
-                "Invalid YAML: a directive must be followed by a `---` line: {}",
+                "a directive must be followed by a `---` line: {}",
                 snippet(body[0].content)
             )
         } else {
             format!(
-                "Invalid YAML: this reader cannot read {}",
+                "this reader cannot read {}",
                 snippet(body[end].content)
             )
         });
@@ -155,10 +155,10 @@ fn check_document_tail(marker: &str, nothing_follows: bool) -> Result<(), String
     if nothing_follows && is_document_marker(marker) {
         Ok(())
     } else if marker.starts_with("...") {
-        Err("Invalid YAML: content after the document end marker `...` is not supported".into())
+        Err("content after the document end marker `...` is not supported".into())
     } else {
         Err(
-            "Invalid YAML: multiple documents are not supported, a second document starts at `---`"
+            "multiple documents are not supported, a second document starts at `---`"
                 .into(),
         )
     }
@@ -175,12 +175,12 @@ fn over_indented(lines: &[Line<'_>], pos: usize) -> String {
         .and_then(|prev| properties_only(lines[prev].content))
     {
         Some(Property::Anchor) => {
-            format!("Invalid YAML: an anchor on a block collection is not supported: {line}")
+            format!("an anchor on a block collection is not supported: {line}")
         }
         Some(Property::Tag) => {
-            format!("Invalid YAML: a tag on a block collection is not supported: {line}")
+            format!("a tag on a block collection is not supported: {line}")
         }
-        None => format!("Invalid YAML: unexpected indentation: {line}"),
+        None => format!("unexpected indentation: {line}"),
     }
 }
 

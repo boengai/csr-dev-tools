@@ -454,7 +454,7 @@ fn a_later_yaml_document_is_refused_not_dropped() {
         "[1]\r# c\r...\rb: 2",
     ] {
         let error = yaml::parser::yaml_to_value(source).unwrap_err();
-        assert!(error.starts_with("Invalid YAML: "), "{source:?}: {error}");
+        assert!(!error.is_empty() && !error.starts_with("Invalid YAML"), "{source:?}: {error}");
     }
 }
 
@@ -828,8 +828,8 @@ fn as_json(source: &str) -> Result<serde_json::Value, String> {
     yaml_to_json_inner(source, 2).map(|json| serde_json::from_str(&json).unwrap())
 }
 
-/// An error the page words as `Invalid YAML: ...`, from every entry point that
-/// reads YAML.
+/// An error from every entry point that reads YAML. The page prefixes it with
+/// `Invalid YAML: ` itself (`narrateParseError`), so the reason must not.
 fn assert_refused(source: &str, mentions: &str) {
     for result in [
         formatted(source).map(|_| ()),
@@ -837,7 +837,7 @@ fn assert_refused(source: &str, mentions: &str) {
         get_yaml_parse_error(source).map_or(Ok(()), Err),
     ] {
         let error = result.expect_err(source);
-        assert!(error.starts_with("Invalid YAML: "), "{source:?}: {error}");
+        assert!(!error.starts_with("Invalid YAML"), "{source:?}: {error}");
         assert!(error.contains(mentions), "{source:?}: {error}");
     }
 }
