@@ -71,3 +71,17 @@ static JSONPATH_LICENCES: Asset = asset!(
     "/assets/bridges/bridge-jsonpath.LICENSES.txt",
     AssetOptions::builder().with_hash_suffix(false)
 );
+
+/// The Mermaid bridge: the Mermaid Renderer's engine (ADR-0033 §1, §3), one
+/// file. `bridges::mermaid` is its facade.
+pub static MERMAID: Asset = asset!(
+    "/assets/bridges/bridge-mermaid.js",
+    AssetOptions::js().with_minify(false)
+);
+
+/// The licences of what `bridge:mermaid` bundles.
+#[used]
+static MERMAID_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-mermaid.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);
