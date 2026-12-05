@@ -6,5 +6,6 @@
   },
   "dompurify": { "entry": "src/dompurify.ts", "files": ["bridge-dompurify.js", "bridge-dompurify.LICENSES.txt"] },
   "jsonpath": { "entry": "src/jsonpath.ts", "files": ["bridge-jsonpath.js", "bridge-jsonpath.LICENSES.txt"] },
+  "mermaid": { "entry": "src/mermaid.ts", "files": ["bridge-mermaid.js", "bridge-mermaid.LICENSES.txt"] },
   "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] }
 }
