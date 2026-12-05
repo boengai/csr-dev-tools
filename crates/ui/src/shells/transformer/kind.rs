@@ -18,6 +18,7 @@ use dioxus::prelude::Element;
 
 use super::image::{TransformerImage, image_output, image_with_text_output};
 use super::keyed::pair;
+use super::markup::{light_markup_output, markup_output};
 use super::output::{fields_output, text_output};
 use crate::components::field_list::Field;
 use crate::text::trim_js;
@@ -141,6 +142,36 @@ impl Kind for Text {
     }
 }
 
+/// `main`'s `outputKind: 'markup'`: HTML or SVG, sanitised by the shell through
+/// the `DOMPurify` bridge and drawn on a dark pane. Its `compute` returns the
+/// markup as it is, unsanitised: what is shown and copied is what the bridge
+/// made of it, and nothing else reaches the page as markup.
+pub struct Markup;
+
+/// `main`'s `outputKind: 'markup'` with `markupBackground: 'light'`: the same
+/// output on a white pane, for SVG drawn in dark ink.
+pub struct LightMarkup;
+
+impl Kind for Markup {
+    type Compute = fn(&str) -> Result<String, String>;
+
+    const DRAW: Draw = markup_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Text(compute)
+    }
+}
+
+impl Kind for LightMarkup {
+    type Compute = fn(&str) -> Result<String, String>;
+
+    const DRAW: Draw = light_markup_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Text(compute)
+    }
+}
+
 /// `main`'s `outputKind: 'image'`: a preview with a Download under it. Its
 /// `compute` returns a [`TransformerImage`].
 pub struct Image;
@@ -190,6 +221,8 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for super::Fields {}
     impl Sealed for super::Text {}
+    impl Sealed for super::Markup {}
+    impl Sealed for super::LightMarkup {}
     impl Sealed for super::Image {}
     impl<F: super::TextForm> Sealed for super::ImageWithText<F> {}
 }

@@ -17,6 +17,7 @@ mod formatter;
 mod image;
 mod keyed;
 mod kind;
+mod markup;
 mod name_toggles;
 mod noted;
 mod options;
@@ -45,7 +46,10 @@ pub use self::formatter::{
 };
 pub use self::image::{TransformerImage, TransformerImageShellProps};
 pub use self::keyed::KeyField;
-pub use self::kind::{Compute, Draw, Fields, Image, ImageWithText, Kind, Text, TextForm};
+pub use self::kind::{
+    Compute, Draw, Fields, Image, ImageWithText, Kind, LightMarkup, Markup, Text, TextForm,
+};
+pub use self::markup::{TransformerLightMarkupShellProps, TransformerMarkupShellProps};
 pub use self::name_toggles::{
     NameField, NameToggles, Press, Toggle, TransformerNameTogglesShellProps,
 };
@@ -92,7 +96,7 @@ impl PartialEq for ShellProps {
 
 /// A Tool's view takes its source from the constructor, its output from the props:
 /// [`TransformerShellProps`] (`fields`), [`TransformerTextShellProps`] (`text`),
-/// [`TransformerImageShellProps`] (`image`).
+/// [`TransformerImageShellProps`] (`image`), [`TransformerMarkupShellProps`] (`markup`).
 impl ToolView<Transformer> {
     /// A Transformer Tool's view, its source a one-line `text` field.
     pub fn transformer<K: Kind>(tool: TransformerProps<K>) -> Self {
