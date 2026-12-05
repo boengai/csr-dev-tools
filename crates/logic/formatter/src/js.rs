@@ -1,5 +1,6 @@
 //! JavaScript beautifying and minifying.
 
+use crate::regex;
 use crate::scan::{
     comment_len, copy, indent_unit, literal_len, push_indent, run_len, skip_whitespace,
 };
@@ -186,6 +187,8 @@ pub fn minify(input: &str) -> String {
                 tail
             }
             (c, _) => {
+                // Whether a `/` here starts a regex, which only the output so far tells.
+                let divides = c != '/' || !regex::may_start(&out);
                 if pending_space && !out.is_empty() {
                     out.push(' ');
                 }
@@ -193,6 +196,11 @@ pub fn minify(input: &str) -> String {
                 out.push(c);
                 match c {
                     '\'' | '"' | '`' => copy(&mut out, tail, string_or_template_len(tail, c)),
+                    // A regex that holds a tab is copied as written: a tab in it matters.
+                    '/' if !divides => match regex::len_with_tab(tail) {
+                        Some(len) => copy(&mut out, tail, len),
+                        None => tail,
+                    },
                     _ => tail,
                 }
             }
