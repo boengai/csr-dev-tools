@@ -17,6 +17,10 @@ pub(crate) struct Templates {
     pub(crate) tags: Vec<&'static str>,
     pub(crate) texts: Vec<&'static str>,
     pub(crate) attributes: Vec<(&'static str, &'static str)>,
+    /// What the render sets by edit rather than by template: the attributes
+    /// that vary, as text, and the text of its dynamic nodes.
+    pub(crate) set: Vec<(&'static str, String)>,
+    pub(crate) written: Vec<String>,
 }
 
 fn walk(node: &TemplateNode, found: &mut Templates) {
@@ -53,20 +57,32 @@ impl WriteMutations for Templates {
     fn append_children(&mut self, _: ElementId, _: usize) {}
     fn assign_node_id(&mut self, _: &'static [u8], _: ElementId) {}
     fn create_placeholder(&mut self, _: ElementId) {}
-    fn create_text_node(&mut self, _: &str, _: ElementId) {}
+    fn create_text_node(&mut self, text: &str, _: ElementId) {
+        self.written.push(text.to_owned());
+    }
     fn replace_node_with(&mut self, _: ElementId, _: usize) {}
     fn replace_placeholder_with_nodes(&mut self, _: &'static [u8], _: usize) {}
     fn insert_nodes_after(&mut self, _: ElementId, _: usize) {}
     fn insert_nodes_before(&mut self, _: ElementId, _: usize) {}
     fn set_attribute(
         &mut self,
-        _: &'static str,
+        name: &'static str,
         _: Option<&'static str>,
-        _: &AttributeValue,
+        value: &AttributeValue,
         _: ElementId,
     ) {
+        self.set.push((
+            name,
+            match value {
+                AttributeValue::Text(text) => text.clone(),
+                AttributeValue::Bool(on) => on.to_string(),
+                _ => "none".to_owned(),
+            },
+        ));
     }
-    fn set_node_text(&mut self, _: &str, _: ElementId) {}
+    fn set_node_text(&mut self, text: &str, _: ElementId) {
+        self.written.push(text.to_owned());
+    }
     fn create_event_listener(&mut self, _: &'static str, _: ElementId) {}
     fn remove_event_listener(&mut self, _: &'static str, _: ElementId) {}
     fn remove_node(&mut self, _: ElementId) {}
