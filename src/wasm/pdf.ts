@@ -1,5 +1,5 @@
 import type { PdfWasm } from '@/types/wasm/ffi'
-import type { CompileResultDto, PdfWorkerRequest } from '@/types/wasm/pdf'
+import type { CompileResultDto, PdfCompileOptions, PdfWorkerRequest } from '@/types/wasm/pdf'
 
 import { compileMarkdownToDto } from '../workers/pdf-compile'
 import { loadWasm } from './init'
@@ -17,12 +17,6 @@ export const MAX_MD_INPUT_BYTES = 256 * 1024
  */
 export const PDF_COMPILE_TIMEOUT_MS = 60_000
 export const PDF_COMPILE_TIMEOUT_MESSAGE = 'PDF compile timed out. Simplify the document and try again.'
-
-/** Optional second argument; `ToolComputeContext` is assignable to it. */
-export type PdfCompileOptions = {
-  /** Aborted when a newer compile replaces this one, or on unmount. */
-  signal?: AbortSignal
-}
 
 /**
  * UTF-8 size of `input`: `String.length` counts UTF-16 units, not bytes.
@@ -74,9 +68,11 @@ export async function compileMarkdownToPdf(md: string, options: PdfCompileOption
   }
 
   // A superseded compile ends through its own signal, which the Tool pipeline
-  // aborts. No `bridge.cancel()` here: Markdown to PDF and HTML to PDF share
-  // this bridge, and one Tool's compile must not end the other's. A runaway
-  // compile is ended by the time limit.
+  // aborts, and a runaway one through the time limit. Either ends the worker
+  // Markdown to PDF and HTML to PDF share, so it rejects whatever else is
+  // pending on it too; the bridge has no narrower way to stop a wasm call.
+  // No `bridge.cancel()` before each call: that would end the other Tool's
+  // compile on every start, not only when one has to be stopped.
   try {
     return await bridge.call<CompileResultDto>({ md }, { signal: options.signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
   } catch (err) {
