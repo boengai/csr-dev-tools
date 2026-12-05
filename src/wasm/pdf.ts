@@ -4,10 +4,25 @@ import type { CompileResultDto, PdfWorkerRequest } from '@/types/wasm/pdf'
 import { compileMarkdownToDto } from '../workers/pdf-compile'
 import { loadWasm } from './init'
 import { htmlToMarkdown } from './markdown'
-import { createWorkerBridge } from './worker-bridge'
+import { createWorkerBridge, isWorkerAbortError } from './worker-bridge'
 
 export const MAX_HTML_INPUT_BYTES = 256 * 1024
 export const MAX_MD_INPUT_BYTES = 256 * 1024
+
+/**
+ * Longest a compile may run in the worker. Typst compiles one synchronous wasm
+ * call, so only ending the worker stops a job that never returns (#350); the
+ * bridge does that when this elapses. Sized for a first compile (wasm download
+ * and font setup) of the largest accepted input on a slow device.
+ */
+export const PDF_COMPILE_TIMEOUT_MS = 60_000
+export const PDF_COMPILE_TIMEOUT_MESSAGE = 'PDF compile timed out. Simplify the document and try again.'
+
+/** Optional second argument; `ToolComputeContext` is assignable to it. */
+export type PdfCompileOptions = {
+  /** Aborted when a newer compile replaces this one, or on unmount. */
+  signal?: AbortSignal
+}
 
 /**
  * UTF-8 size of `input`: `String.length` counts UTF-16 units, not bytes.
@@ -42,7 +57,7 @@ const bridge = createWorkerBridge<PdfWorkerRequest>(
   () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
 )
 
-export async function compileMarkdownToPdf(md: string): Promise<CompileResultDto> {
+export async function compileMarkdownToPdf(md: string, options: PdfCompileOptions = {}): Promise<CompileResultDto> {
   if (md.trim().length === 0) {
     return { svgs: [], pdf: new Uint8Array(0) }
   }
@@ -58,10 +73,18 @@ export async function compileMarkdownToPdf(md: string): Promise<CompileResultDto
     return compileMarkdownToDto(wasm, md)
   }
 
-  return bridge.call<CompileResultDto>({ md })
+  // Latest call wins: a still-running earlier compile ends its worker first,
+  // so a new document never queues behind a runaway one.
+  if (bridge.hasPending()) bridge.cancel()
+  try {
+    return await bridge.call<CompileResultDto>({ md }, { signal: options.signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
+  } catch (err) {
+    if (isWorkerAbortError(err, 'timeout')) throw new Error(PDF_COMPILE_TIMEOUT_MESSAGE)
+    throw err
+  }
 }
 
-export async function compileHtmlToPdf(html: string): Promise<CompileResultDto> {
+export async function compileHtmlToPdf(html: string, options: PdfCompileOptions = {}): Promise<CompileResultDto> {
   if (html.trim().length === 0) {
     return { svgs: [], pdf: new Uint8Array(0) }
   }
@@ -70,5 +93,5 @@ export async function compileHtmlToPdf(html: string): Promise<CompileResultDto> 
     throw new Error(`Input too large (${htmlBytes} bytes). Maximum is ${MAX_HTML_INPUT_BYTES} bytes.`)
   }
   const md = await htmlToMarkdown(html)
-  return compileMarkdownToPdf(md)
+  return compileMarkdownToPdf(md, options)
 }
