@@ -56,5 +56,6 @@ pub(super) fn file_area<C: Controls>(
         picker: picker(tool.noun, tool.accept, on_files),
         output: (tool.result)(&view),
         output_footer: download,
+        rail: false,
     })
 }

@@ -104,3 +104,68 @@ pub(crate) fn DownloadIcon(#[props(default = 16)] size: u32) -> Element {
         }
     }
 }
+
+#[component]
+pub(crate) fn XIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            path { d: "M18 6 6 18" }
+            path { d: "m6 6 12 12" }
+        }
+    }
+}
+
+#[component]
+pub(crate) fn ArrowIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            path { d: "m12 19-7-7 7-7" }
+            path { d: "M19 12H5" }
+        }
+    }
+}
+
+#[component]
+pub(crate) fn ImageIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            rect {
+                height: "18",
+                rx: "2",
+                ry: "2",
+                width: "18",
+                x: "3",
+                y: "3",
+            }
+            circle { cx: "9", cy: "9", r: "2" }
+            path { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" }
+        }
+    }
+}

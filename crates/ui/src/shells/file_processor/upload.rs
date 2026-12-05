@@ -22,11 +22,13 @@ fn article(noun: &str) -> &'static str {
 /// A button that opens the file picker of a hidden `<input type="file">`, and
 /// hands the files picked to `on_files`. The input is emptied after a pick, so
 /// that picking the same file again is a pick again. `main`'s `UploadInput`.
+/// With `multiple` the picker takes several files at once.
 #[component]
 pub fn Picker(
     label: String,
     name: String,
     accept: &'static str,
+    #[props(default)] multiple: bool,
     on_files: Callback<Vec<FileRef>>,
 ) -> Element {
     let mut input = use_signal(|| None::<ElementRef>);
@@ -52,6 +54,7 @@ pub fn Picker(
                 class: "hidden",
                 r#type: "file",
                 accept,
+                multiple,
                 name,
                 onmounted: move |event| input.set(ElementRef::from_mounted(&event).ok()),
                 onchange: picked,
@@ -69,11 +72,14 @@ pub fn Picker(
 }
 
 /// The empty state of a File Processor: it takes a pick or a drop, and hands
-/// the files to `on_files`, which holds both to the Tool's `accept`.
+/// the files to `on_files`, which holds both to the Tool's `accept`. A Tool of
+/// several files gives the `plural` of its noun, which the area then asks for
+/// ("Drop images here"), and it takes more than one file.
 #[component]
 pub fn UploadArea(
     label: &'static str,
     noun: &'static str,
+    plural: Option<&'static str>,
     accept: &'static str,
     on_files: Callback<Vec<FileRef>>,
 ) -> Element {
@@ -107,13 +113,18 @@ pub fn UploadArea(
                 UploadIcon { size: 32 }
             }
             p { class: "text-center text-body-sm text-gray-400",
-                "Drop {article(noun)} {noun} here, or"
+                if let Some(plural) = plural {
+                    "Drop {plural} here, or"
+                } else {
+                    "Drop {article(noun)} {noun} here, or"
+                }
             }
             div { class: "w-full tablet:w-96",
                 Picker {
                     label: label.to_owned(),
-                    name: noun.to_owned(),
+                    name: plural.unwrap_or(noun).to_owned(),
                     accept,
+                    multiple: plural.is_some(),
                     on_files,
                 }
             }
