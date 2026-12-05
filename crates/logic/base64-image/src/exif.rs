@@ -22,10 +22,15 @@ pub(crate) fn turns(tiff: &[u8]) -> bool {
             return None;
         }
         let directory = usize::try_from(long(4)?).ok()?;
-        (0..usize::from(short(directory)?)).find_map(|entry| {
+        // The entries that start in the block: a count that overstates them
+        // costs nothing, however many such blocks there are.
+        let entries = (0..usize::from(short(directory)?)).map_while(|entry| {
             let at = directory.checked_add(2 + 12 * entry)?;
-            (short(at)? == ORIENTATION).then(|| short(at.checked_add(8)?))?
-        })
+            (at.checked_add(10)? <= tiff.len()).then_some(at)
+        });
+        entries
+            .into_iter()
+            .find_map(|at| (short(at)? == ORIENTATION).then(|| short(at.checked_add(8)?))?)
     };
     matches!(orientation(), Some(5..=8))
 }

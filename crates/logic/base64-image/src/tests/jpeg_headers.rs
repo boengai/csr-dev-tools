@@ -120,6 +120,15 @@ fn an_exif_orientation_of_a_quarter_turn_swaps_the_sides_of_a_jpeg_and_a_png() {
     ] {
         assert_eq!(size_of(&sample_jpeg(7, 5, 8, Some(bad))), Some((7, 5)));
     }
+    // The value of the orientation is the first two bytes of the entry's last four.
+    assert_eq!(
+        size_of(&sample_jpeg(7, 5, 8, Some(&tiff[..20]))),
+        Some((5, 7))
+    );
+    assert_eq!(
+        size_of(&sample_jpeg(7, 5, 8, Some(&tiff[..19]))),
+        Some((7, 5))
+    );
     // Only the first block is read, and a PNG's only before its data.
     let second = [sample_jpeg(7, 5, 8, Some(&sample_tiff(true, 1)))[..].to_vec()].concat();
     assert_eq!(size_of(&second), Some((7, 5)));

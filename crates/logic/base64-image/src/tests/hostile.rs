@@ -1,6 +1,7 @@
 //! Input that is made to hurt: it fails closed, or loads, and never panics,
 //! hangs or allocates what a header claims.
 
+use super::samples::{sample_tiff, size_of as measured};
 use super::*;
 
 #[test]
@@ -183,4 +184,26 @@ fn a_prefix_goes_out_of_scope_with_its_element() {
     assert_eq!(base64_to_image_info(&plain_svg("", "", after)), None);
     let shadowed = "<g xmlns:p='u'><g xmlns:p='v'/><p:a/></g>";
     assert!(base64_to_image_info(&plain_svg("", "", shadowed)).is_some());
+}
+
+#[test]
+fn many_exif_blocks_that_overstate_their_entries_are_read_in_linear_time() {
+    // Each block says 65535 entries and holds one, so a reader that counts
+    // what it says would do 65535 steps for each of 50,000 blocks.
+    let mut tiff = sample_tiff(true, 1);
+    tiff[8..10].copy_from_slice(&u16::MAX.to_be_bytes());
+    tiff[10..12].copy_from_slice(&0x0100_u16.to_be_bytes());
+    let chunk = sample_chunk("eXIf", &tiff);
+    let png = sample_png(7, 5);
+    let blocks = chunk.repeat(50_000);
+    let with = [&png[..33], &blocks[..], &png[33..]].concat();
+    assert_eq!(measured(&with), Some((7, 5)));
+    let turned = [
+        &png[..33],
+        &blocks[..],
+        &sample_chunk("eXIf", &sample_tiff(true, 6)),
+        &png[33..],
+    ]
+    .concat();
+    assert_eq!(measured(&turned), Some((5, 7)));
 }
