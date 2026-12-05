@@ -3,6 +3,7 @@
   "bridge:codemirror-lang": 119808,
   "bridge:dompurify": 10240,
   "bridge:jsonpath": 9216,
+  "bridge:mermaid": 1072128,
   "bridge:probe": 1024,
   "page:/": 313344,
   "page:/tools/aes-encrypt-decrypt": 315392,
