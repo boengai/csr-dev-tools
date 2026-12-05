@@ -42,6 +42,23 @@ pub const EARLY_FETCH_SCRIPT: &str = "scripts/dioxus/wasm-early-fetch.js";
 /// The one file of `platform` that holds each Engine bridge's `asset!()` URL
 /// (ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped").
 pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
+/// The one file of `platform` that holds the `WorkerPackage` enum and each
+/// worker's `asset!()` URL (ADR-0040 §2). The worker bridge's PR (#173) writes
+/// it, and changes this path if it names the file otherwise.
+pub const WORKER_URLS: &str = "crates/platform/src/workers.rs";
+/// What the first Rust worker's PR brings, a file and its specs: the build
+/// script and the entry template every worker starts from (ADR-0040 §3, §8).
+pub const RUST_WORKER_BUILD: [&str; 2] = [
+    "scripts/dioxus/build-workers.",
+    "scripts/dioxus/worker-entry.template.",
+];
+/// The regex worker's source and specs, under the bridges package (ADR-0040 §4).
+pub const REGEX_WORKER_SOURCE: &str = "crates/bridges/js/src/worker-regex.";
+/// Its entry in the Vite library build and the declared-files list.
+pub const REGEX_WORKER_BUILD: [&str; 2] = [
+    "crates/bridges/js/build.ts",
+    "crates/bridges/js/bridges.json",
+];
 /// pnpm's lockfile, which React's tree and the bridges package share.
 pub const LOCKFILE: &str = "pnpm-lock.yaml";
 /// What a `bridge(<name>)` PR changes outside its crate: the bridge's URL, the

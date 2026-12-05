@@ -5,9 +5,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use gates::bytes::{Build, Rows, check_ceilings, check_tool_rows, parse_rows, rows};
+use gates::bytes::{Build, Rows, check_ceilings, parse_rows, rows};
 use gates::ceiling_rows::check_ceiling_rows;
 use gates::pr_kind::Kind;
+use gates::tool_rows::check_tool_rows;
 
 const NONE: [&str; 0] = [];
 

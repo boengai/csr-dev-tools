@@ -68,3 +68,22 @@ test(`the fixture fails a test that sees a violation in its own context ${DIOXUS
   await runInlineScript(page)
   await context.close()
 })
+
+// The same, for a violation inside a worker: it fires on the worker, not the page, so the
+// page-level tests above would pass even if the fixture missed it. The server's own module
+// worker (crates/gates/fixtures/csp/violating-worker.js) breaks the CSP with an `eval`,
+// catches its own error and posts back that it is done, which is all this test waits for.
+// It asserts nothing and throws nothing, so only the fixture can fail it; a worker that never
+// starts ends the wait after a few seconds with no violation, and `test.fail()` fails the run.
+test(`the fixture fails a test that sees a violation inside a worker ${DIOXUS_ONLY}`, async ({ page }) => {
+  test.fail()
+  await page.goto('/')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const worker = new Worker('/__csp-fixture/violating-worker.js', { type: 'module' })
+        worker.addEventListener('message', () => resolve(), { once: true })
+        setTimeout(resolve, 5000)
+      }),
+  )
+})

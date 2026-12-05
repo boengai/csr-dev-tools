@@ -24,7 +24,9 @@ pub mod rsx;
 pub mod sources;
 pub mod spec_filter;
 pub mod syntax;
+pub mod tool_rows;
 pub mod tree;
+pub mod worker_files;
 pub mod workspace;
 
 use std::fmt;

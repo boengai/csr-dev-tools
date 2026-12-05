@@ -92,6 +92,48 @@ jobs:
           fi
           echo "GATED_SPECS=$(echo "$specs" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
 
+      # The worker build (ADR-0040 §1): the wasm-bindgen CLI has to match the
+      # crate in the Cargo.lock it builds, and the byte check builds two
+      # checkouts, so a PR that bumps wasm-bindgen installs both versions: the
+      # base branch's first, a copy of each kept for build-assets.sh to pick by
+      # lockfile, and the PR's last, which then is the one on PATH. The action has
+      # a checksummed manifest for the CLI; it has none for binaryen, so
+      # install-binaryen.sh checks the release against its own pinned sha256.
+      # They come after the gated packages are known, as Node does, for the same reason.
+      - name: wasm-bindgen versions
+        id: bindgen
+        if: ${{ !cancelled() }}
+        run: |
+          head=$(crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock)
+          # The base branch may have no lockfile or no wasm-bindgen yet.
+          base=$(git show HEAD^1:Cargo.lock 2>/dev/null | crates/gates/scripts/wasm-bindgen-cli.sh version - 2>/dev/null || true)
+          echo "head=$head" >>"$GITHUB_OUTPUT"
+          echo "base=$base" >>"$GITHUB_OUTPUT"
+          echo "WASM_BINDGEN_CLIS=$RUNNER_TEMP/wasm-bindgen" >>"$GITHUB_ENV"
+      - name: Install the wasm-bindgen CLI of the base branch
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' && steps.bindgen.outputs.base != '' && steps.bindgen.outputs.base != steps.bindgen.outputs.head }}
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.base }}
+      - name: Keep the wasm-bindgen CLI of the base branch
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' && steps.bindgen.outputs.base != '' && steps.bindgen.outputs.base != steps.bindgen.outputs.head }}
+        env:
+          VERSION: ${{ steps.bindgen.outputs.base }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
+      - name: Install the wasm-bindgen CLI
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' }}
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.head }}
+      - name: Keep the wasm-bindgen CLI
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' }}
+        env:
+          VERSION: ${{ steps.bindgen.outputs.head }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
+      - name: Install binaryen
+        if: ${{ !cancelled() }}
+        run: echo "$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")" >>"$GITHUB_PATH"
+
       # Node builds the files asset!() names, and runs the TypeScript gates, the
       # registry generator and the later Dioxus steps. It comes after the gated
       # packages are known, so a failed install cannot leave GATED empty and
@@ -110,12 +152,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # `platform`'s asset!() calls name files that are built, not committed
-      # (the Engine bridges), and cargo does not compile it without them: this
-      # runs before every cargo step that does. build-dioxus.sh runs it too, for
-      # the base branch's checkout, and not again for this one.
+      # (the Engine bridges, the regex worker and the Rust workers), and cargo
+      # does not compile it without them: this runs before every cargo step that
+      # does, and before dx. It runs the checkout's `pnpm` scripts, `dioxus:assets`
+      # and `dioxus:workers`, each when it has one. build-dioxus.sh runs it too,
+      # for the base branch's checkout, and not again for this one.
       - name: Build the files asset!() names
         if: ${{ !cancelled() }}
-        run: pnpm dioxus:assets
+        run: crates/gates/scripts/build-assets.sh .
 
       # The path check (gates.md step 1) runs in pr-body.yml, which reruns
       # when the title changes. Every gate here runs even when an earlier one
@@ -207,6 +251,9 @@ jobs:
       - name: Dioxus build script fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/build-dioxus-fixture.sh
+      - name: Pinned tools fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/pinned-tools-fixture.sh
       # The CSP run's server takes the stamper's _headers only as the policy plus
       # the committed script's hash, and the byte check counts the modules a
       # stamped page fetches early.

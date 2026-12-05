@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Proves what build-dioxus.sh runs, over a stand-in checkout, with a pnpm and a
-# dx that only note how they were called. The files asset!() names: on its
-# own it installs the packages and builds them, so a local run, and the base
-# branch's worktree, need nothing first. With DIOXUS_ASSETS_BUILT=1, which CI
-# sets for the checkout it has already built them in, it runs no pnpm. A
-# checkout with no `dioxus:assets` script has none to build. The stamper: a
+# Proves what build-dioxus.sh and build-assets.sh run, over a stand-in checkout,
+# with a pnpm and a dx that only note how they were called. The files asset!()
+# names: on its own it installs the packages, whatever the checkout builds, and
+# then builds the bridges (`dioxus:assets`) and the Rust workers
+# (`dioxus:workers`), each before dx, so a local run, and the base branch's
+# worktree, need nothing first. With DIOXUS_ASSETS_BUILT=1, which CI sets for
+# the checkout it has already built them in, it runs no pnpm. A checkout with
+# neither script has none to build. The workers are built with the wasm-bindgen
+# CLI the checkout's Cargo.lock names, from the ones CI installed. The stamper: a
 # checkout that has one runs it over the copied output, after dx; one that has
 # none, such as an older base branch, runs nothing; one that fails, fails the
 # build.
@@ -15,10 +18,23 @@ root="$(git rev-parse --show-toplevel)"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/bin" "$scratch/checkout/crates/app"
+# The worker build notes which wasm-bindgen it would run.
 cat >"$scratch/bin/pnpm" <<'STUB'
 #!/usr/bin/env bash
-echo "pnpm $*" >>"$CALLS"
+if [[ "$*" == "run dioxus:workers" ]]; then
+  echo "pnpm $* with $(wasm-bindgen --version 2>&1)" >>"$CALLS"
+else
+  echo "pnpm $*" >>"$CALLS"
+fi
 STUB
+# Two installed CLIs, as on a PR that bumps wasm-bindgen: the base branch's and its own.
+for version in 0.2.116 0.2.117; do
+  mkdir -p "$scratch/clis/$version"
+  printf '#!/usr/bin/env bash\necho "wasm-bindgen %s"\n' "$version" >"$scratch/clis/$version/wasm-bindgen"
+  chmod +x "$scratch/clis/$version/wasm-bindgen"
+done
+lockfile() { printf '[[package]]\nname = "wasm-bindgen"\nversion = "%s"\n' "$1" >"$scratch/checkout/Cargo.lock"; }
+lockfile 0.2.117
 cat >"$scratch/bin/dx" <<'STUB'
 #!/usr/bin/env bash
 echo "dx $1" >>"$CALLS"
@@ -29,13 +45,15 @@ chmod +x "$scratch/bin/pnpm" "$scratch/bin/dx"
 
 missing=0
 # expect_calls <what> <DIOXUS_ASSETS_BUILT> <package.json> <call>...
+# WASM_BINDGEN_CLIS is set to where the CLIs are, as CI does.
 expect_calls() {
   local what="$1" built="$2" calls
   printf '%s\n' "$3" >"$scratch/checkout/package.json"
   shift 3
   : >"$scratch/calls"
   if ! env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" \
-    DIOXUS_ASSETS_BUILT="$built" "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out"; then
+    DIOXUS_ASSETS_BUILT="$built" WASM_BINDGEN_CLIS="$scratch/clis" \
+    "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out"; then
     echo "::error::build-dioxus.sh failed $what" >&2
     missing=1
   fi
@@ -46,10 +64,29 @@ expect_calls() {
   fi
 }
 
-with='{"type":"module","scripts":{"dioxus:assets":"true"}}'
-expect_calls "on its own" "" "$with" "pnpm install --frozen-lockfile" "pnpm run dioxus:assets" "dx build"
-expect_calls "with the assets already built" 1 "$with" "dx build"
-expect_calls "on a checkout with no dioxus:assets" "" '{"type":"module","scripts":{}}' "dx build"
+both='{"type":"module","scripts":{"dioxus:assets":"true","dioxus:workers":"true"}}'
+assets='{"type":"module","scripts":{"dioxus:assets":"true"}}'
+install="pnpm install --frozen-lockfile"
+expect_calls "on its own" "" "$both" "$install" "pnpm run dioxus:assets" \
+  "pnpm run dioxus:workers with wasm-bindgen 0.2.117" "dx build"
+expect_calls "with the assets already built" 1 "$both" "dx build"
+# Neither script: the packages are still installed, so the base branch's stamper and scripts can run.
+expect_calls "on a checkout with no dioxus script" "" '{"type":"module","scripts":{}}' "$install" "dx build"
+expect_calls "on a checkout with no worker build" "" "$assets" "$install" "pnpm run dioxus:assets" "dx build"
+# The base branch's own lockfile names the older CLI, and its build gets that one.
+lockfile 0.2.116
+expect_calls "on a base branch with an older wasm-bindgen" "" "$both" "$install" "pnpm run dioxus:assets" \
+  "pnpm run dioxus:workers with wasm-bindgen 0.2.116" "dx build"
+# One CI did not install fails the build, before dx runs.
+lockfile 0.2.115
+: >"$scratch/calls"
+if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" WASM_BINDGEN_CLIS="$scratch/clis" \
+  "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1 ||
+  grep -q '^dx ' "$scratch/calls"; then
+  echo "::error::build-dioxus.sh built workers with no wasm-bindgen CLI for its lockfile" >&2
+  missing=1
+fi
+lockfile 0.2.117
 
 # A checkout with a stamper: it gets the output, once dx's page is in it.
 mkdir -p "$scratch/checkout/scripts/dioxus"
@@ -67,5 +104,5 @@ if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scrat
   missing=1
 fi
 
-[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset files are built once, and the stamper runs where there is one."
+[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset and worker files are built once with the lockfile's CLI, and the stamper runs where there is one."
 exit $missing

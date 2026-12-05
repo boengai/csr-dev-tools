@@ -4,7 +4,10 @@
 # exactly the CSP that build's `_headers` holds. It must refuse to start on a
 # `_headers` whose CSP is anything but the post-migration CSP plus the hash of
 # the committed early-fetch script: that is how a build cannot loosen the policy
-# the CSP run judges, or ship the static host another one.
+# the CSP run judges, or ship the static host another one. It sends that CSP on
+# `/assets/*` too, worker folders included, since a worker takes its CSP from
+# its own response (ADR-0040 §7), and puts the violation listener in front of
+# each script a worker asks for, and of no other file.
 # Usage: crates/gates/scripts/serve-dioxus-fixture.sh
 set -uo pipefail
 
@@ -13,8 +16,10 @@ scratch=$(mktemp -d)
 server=""
 trap '[[ -n "$server" ]] && kill "$server" 2>/dev/null; rm -rf "$scratch"' EXIT
 dist="$scratch/dist"
-mkdir -p "$dist/assets"
+mkdir -p "$dist/assets/worker-x-dxh0"
 touch "$dist/assets/app_bg-dxh0.wasm"
+echo 'export const entry = 1' >"$dist/assets/worker-x-dxh0/entry.js"
+echo 'export const app = 1' >"$dist/assets/app-dxh0.js"
 cat >"$dist/index.html" <<'PAGE'
 <!DOCTYPE html>
 <html><head><title>CSR Dev Tools</title><meta charset="UTF-8"></head><body><div id="root"></div></body></html>
@@ -60,8 +65,28 @@ serves() {
     wrote=$(sed -n 's/^  Content-Security-Policy: //p' <<<"$good")
     [[ -n "$sent" && "$sent" == "$wrote" ]] || fail "$1 sent another CSP than the build wrote: $sent"
     grep -q "script-src [^;]*'sha256-" <<<"$sent" || fail "$1 sent no script hash: $sent"
+    check_assets
   fi
   stop
+}
+
+# Over a running server: the CSP on /assets/*, and the worker listener where it belongs.
+check_assets() {
+  local url="http://127.0.0.1:$port" want path got
+  want=$(sed -n 's/^  Content-Security-Policy: //p' <<<"$good")
+  for path in /assets/app_bg-dxh0.wasm /assets/app-dxh0.js /assets/worker-x-dxh0/entry.js /__csp-fixture/violating-worker.js; do
+    got=$(curl -sI "$url$path" | tr -d '\r' | sed -n 's/^Content-Security-Policy: //p')
+    [[ "$got" == "$want" ]] || fail "sent another CSP on $path than the build wrote: $got"
+  done
+  listens() { curl -s "$@" | grep -q "new BroadcastChannel('__cspViolation')"; }
+  listens -H 'Sec-Fetch-Dest: worker' "$url/assets/worker-x-dxh0/entry.js" || fail "gave a worker's script no violation listener"
+  curl -s -H 'Sec-Fetch-Dest: worker' "$url/assets/worker-x-dxh0/entry.js" | grep -q 'export const entry = 1' ||
+    fail "lost a worker script's own code behind the listener"
+  listens "$url/assets/worker-x-dxh0/entry.js" && fail "gave a script no worker asked for a violation listener"
+  listens -H 'Sec-Fetch-Dest: script' "$url/assets/app-dxh0.js" && fail "gave a page's script a violation listener"
+  listens -H 'Sec-Fetch-Dest: worker' "$url/assets/app_bg-dxh0.wasm" && fail "gave a wasm file a violation listener"
+  listens -H 'Sec-Fetch-Dest: worker' "$url/__csp-fixture/violating-worker.js" || fail "gave the violating worker no violation listener"
+  curl -s "$url/__csp-fixture/violating-worker.js" | grep -q 'eval' || fail "did not serve the violating worker"
 }
 
 # refuses <what> [_headers]: without a second argument the build has no _headers.
@@ -101,8 +126,9 @@ refuses "the CSP line not indented" "$(sed 's/^  Content-Security-Policy:/Conten
 # server and the script. A browser reads them as LF before it hashes the inline
 # script, so the server must still want the hash of the LF text.
 checkout="$scratch/crlf"
-mkdir -p "$checkout/crates/gates/scripts" "$checkout/scripts/dioxus"
+mkdir -p "$checkout/crates/gates/scripts" "$checkout/crates/gates/fixtures" "$checkout/scripts/dioxus"
 cp "$serve" "$checkout/crates/gates/scripts/"
+cp -R "$root/crates/gates/fixtures/csp" "$checkout/crates/gates/fixtures/"
 awk '{ printf "%s\r\n", $0 }' "$root/scripts/dioxus/wasm-early-fetch.js" >"$checkout/scripts/dioxus/wasm-early-fetch.js"
 serve="$checkout/crates/gates/scripts/serve-dioxus.mjs"
 serves "a checkout with CRLF line endings" "$good"
