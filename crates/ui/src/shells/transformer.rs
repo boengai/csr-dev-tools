@@ -15,6 +15,7 @@ mod formatter;
 mod image;
 mod keyed;
 mod kind;
+mod late;
 mod markup;
 mod name_toggles;
 mod noted;
@@ -46,9 +47,12 @@ pub use self::formatter::{
 pub use self::image::{TransformerImage, TransformerImageShellProps};
 pub use self::keyed::KeyField;
 pub use self::kind::{
-    Compute, Draw, Fields, Image, ImageWithText, Kind, LightMarkup, Markup, Text, TextForm,
+    Compute, Draw, Fields, Image, ImageWithText, Kind, LightMarkup, Markup, Svg, Text, TextForm,
 };
-pub use self::markup::{TransformerLightMarkupShellProps, TransformerMarkupShellProps};
+use self::late::use_late_error;
+pub use self::markup::{
+    TransformerLightMarkupShellProps, TransformerMarkupShellProps, TransformerSvgShellProps,
+};
 pub use self::name_toggles::{
     NameField, NameToggles, Press, Toggle, TransformerNameTogglesShellProps,
 };
@@ -187,18 +191,6 @@ impl ToolView<Transformer> {
         )
     }
 
-    /// A Transformer Tool's view whose source is code and whose `text` output
-    /// follows [`Selects`]: a row of selects, some of which show only while
-    /// another holds a value. What they hold is saved with the source under
-    /// `storage_key`, as the fields `F` the Tool names ([`Stored`]), and
-    /// restored on mount.
-    pub fn transformer_code_selects_saved<F: Stored>(
-        tool: TransformerSelectsShellProps,
-        storage_key: StorageKey,
-    ) -> Self {
-        Self::shell(Tool::from(tool), code_source, Some(saved::<F>(storage_key)))
-    }
-
     /// Only a saved Tool's constructor names [`saved`], so a Tool that saves
     /// nothing passes `None` and does not carry the code that reads and writes it.
     fn shell(tool: Tool, source: Source, storage: Option<Storage>) -> Self {
@@ -255,6 +247,8 @@ fn TransformerShell(props: ShellProps) -> Element {
         // A stale result beside an error would read as valid output.
         Err(error) => (Rc::from([]), Some(error)),
     };
+    // An output's own error, for a result it could not draw.
+    let late = use_late_error().filter(|_| error.is_none() && !rows.is_empty());
     // `main` asks for notices of a result, so not of an error or of no result.
     let notices = notices
         .filter(|_| error.is_none() && !rows.is_empty())
@@ -273,7 +267,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                 if let Some(control) = &source_button {
                     {(control.draw)(&control.button, on_source_button)}
                 }
-                ToolStatus { error, notices }
+                ToolStatus { error: error.or(late), notices }
                 SplitPanel {
                     input: rsx! {
                         {

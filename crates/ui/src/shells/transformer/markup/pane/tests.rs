@@ -17,16 +17,17 @@ mod shell;
 mod sources;
 
 /// Markup that would run script if it reached the page as it is.
-pub(super) const PAYLOAD: &str = "<img src=x onerror=alert(1)><script>pwn()</script>";
+pub(in crate::shells::transformer::markup) const PAYLOAD: &str =
+    "<img src=x onerror=alert(1)><script>pwn()</script>";
 
 /// What a render wrote: the templates it loaded and the edits it made.
-pub(super) struct Drawn(pub(super) Templates);
+pub(in crate::shells::transformer::markup) struct Drawn(pub(super) Templates);
 
 impl Drawn {
     /// Draws `draw` over one row holding `raw` (none for an empty `raw`, as
     /// the shell keeps none for an error or a blank source): what the first
     /// render writes, and what the turns that settle it write.
-    pub(super) fn of(draw: Draw, raw: &str) -> (Self, Self) {
+    pub(in crate::shells::transformer::markup) fn of(draw: Draw, raw: &str) -> (Self, Self) {
         let rows: Rc<[Field]> = if raw.is_empty() {
             Rc::from([])
         } else {
@@ -49,7 +50,7 @@ impl Drawn {
     }
 
     /// The attribute `name`, fixed or set, in the order it was written.
-    pub(super) fn attribute(&self, name: &str) -> Vec<String> {
+    pub(in crate::shells::transformer::markup) fn attribute(&self, name: &str) -> Vec<String> {
         let fixed = self.0.attributes.iter().filter(|(set, _)| *set == name);
         let set = self.0.set.iter().filter(|(set, _)| *set == name);
         fixed
@@ -60,14 +61,14 @@ impl Drawn {
     }
 
     /// The text of the page: what its templates hold and what edits wrote.
-    pub(super) fn texts(&self) -> Vec<String> {
+    pub(in crate::shells::transformer::markup) fn texts(&self) -> Vec<String> {
         let fixed = self.0.texts.iter().map(|text| (*text).to_owned());
         fixed.chain(self.0.written.iter().cloned()).collect()
     }
 
     /// Everything the render wrote, as one string: an attribute, a text, a
     /// name. Markup that reached the page by any route is in it.
-    pub(super) fn everything(&self) -> String {
+    pub(in crate::shells::transformer::markup) fn everything(&self) -> String {
         format!(
             "{:?}",
             (
@@ -191,22 +192,36 @@ fn an_earlier_answer_stays_while_the_next_is_pending() {
     assert_eq!(preview(made.as_ref(), true), Preview::Ready(markup));
 }
 
-/// What is drawn for the markup the bridge made: the markup itself is written
-/// as HTML, and it is what Copy takes. The host can make only the empty markup,
-/// so this checks the writing, and the browser checks the markup.
+/// What is drawn for the markup the bridge made: a pane whose host holds no
+/// child of its own, because the markup is written into the host's shadow
+/// root in the browser (the PR's proof) and is never an attribute or a node
+/// the page owns. The host can make only the empty markup, so this checks the
+/// pane around it.
 #[test]
-fn the_sanitised_markup_is_the_one_thing_written_as_html() {
-    let markup = empty_markup();
-    for (light, ground) in [(false, "bg-gray-950 prose-invert"), (true, "bg-white")] {
+fn the_sanitised_markup_is_drawn_in_a_host_with_no_html_of_its_own() {
+    for (light, ground, text) in [
+        (false, "bg-gray-950", "prose prose-invert"),
+        (true, "bg-white", "prose"),
+    ] {
         let mut written = Templates::default();
         VirtualDom::new_with_props(
-            move |(markup, light): (SanitizedMarkup, bool)| shown(&markup, light),
-            (markup.clone(), light),
+            move |(markup, light): (SanitizedMarkup, bool)| {
+                rsx! {
+                    Shown { markup, light }
+                }
+            },
+            (empty_markup(), light),
         )
         .rebuild(&mut written);
         let drawn = Drawn(written);
-        assert_eq!(drawn.attribute("dangerous_inner_html"), [""]);
-        assert!(drawn.attribute("class")[0].ends_with(ground));
+        assert_eq!(
+            drawn.attribute("dangerous_inner_html"),
+            Vec::<String>::new()
+        );
         assert_eq!(drawn.attribute("data-slot"), ["markup-preview"]);
+        let classes = drawn.attribute("class");
+        assert!(classes[0].contains(ground), "{classes:?}");
+        assert!(classes[0].contains("[contain:paint]"), "{classes:?}");
+        assert!(classes[1].starts_with(text), "{classes:?}");
     }
 }

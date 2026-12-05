@@ -10,9 +10,15 @@
 
 use dioxus::prelude::*;
 
+use registry::StorageKey;
+
+use super::code_source;
 use super::controls::Controls;
 use super::keyed::JOIN;
 use super::run::Transform;
+use super::saved::{Stored, saved};
+use super::tool::{Tool, TransformerSelectsShellProps};
+use crate::entry::{ToolView, Transformer};
 use crate::primitives::select::{Select, SelectOption};
 use crate::shells::codec::SelectChoice;
 
@@ -156,6 +162,20 @@ pub(super) fn with_value(chosen: &str, index: usize, value: &str, count: usize) 
         .map(|at| if at == index { value } else { picks.value(at) })
         .collect();
     Picks::encode(&values)
+}
+
+impl ToolView<Transformer> {
+    /// A Transformer Tool's view whose source is code and whose `text` output
+    /// follows [`Selects`]: a row of selects, some of which show only while
+    /// another holds a value. What they hold is saved with the source under
+    /// `storage_key`, as the fields `F` the Tool names ([`Stored`]), and
+    /// restored on mount.
+    pub fn transformer_code_selects_saved<F: Stored>(
+        tool: TransformerSelectsShellProps,
+        storage_key: StorageKey,
+    ) -> Self {
+        Self::shell(Tool::from(tool), code_source, Some(saved::<F>(storage_key)))
+    }
 }
 
 #[cfg(test)]

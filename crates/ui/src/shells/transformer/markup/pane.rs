@@ -1,10 +1,9 @@
 //! The output region of the `markup` kind, `main`'s `MarkupOutput` in its
 //! pane: a label with a Copy, over the sanitised markup.
 //!
-//! This is the one place in the UI where markup reaches the page. It is written
-//! with `dangerous_inner_html` from a [`SanitizedMarkup`], which only the
-//! bridge's facades can make, and from nothing else: a test reads the sources
-//! and fails on any other use.
+//! The markup itself is drawn by [`Shown`](super::shadow::Shown), in a shadow
+//! root: the one place in the UI where markup reaches the page, and only from
+//! a [`SanitizedMarkup`], which only the bridge's facades can make.
 
 use std::rc::Rc;
 
@@ -12,6 +11,7 @@ use bridges::dompurify::sanitize_markup;
 use bridges::{BridgeError, SanitizedMarkup};
 use dioxus::prelude::*;
 
+use super::shadow::Shown;
 use crate::components::copy_button::CopyButton;
 use crate::components::field_list::Field;
 use crate::shells::transformer::output::{placeholder_box, text_of};
@@ -86,7 +86,9 @@ fn Sanitised(label: String, raw: String, light: bool) -> Element {
             &label,
             markup.as_str().to_owned(),
             true,
-            shown(markup, light),
+            rsx! {
+                Shown { markup: markup.clone(), light }
+            },
         ),
         Preview::Failed(error) => region(&label, String::new(), false, failure(error)),
         Preview::Pending => region(&label, String::new(), false, pending()),
@@ -97,6 +99,17 @@ fn Sanitised(label: String, raw: String, light: bool) -> Element {
 /// body. Copy takes `copy`, which is what the body shows, and is disabled
 /// while there is none.
 fn region(label: &str, copy: String, has_value: bool, body: Element) -> Element {
+    region_with(label, copy, has_value, body, rsx! {})
+}
+
+/// [`region`] with `actions`, such as a Download, after the Copy.
+pub(super) fn region_with(
+    label: &str,
+    copy: String,
+    has_value: bool,
+    body: Element,
+    actions: Element,
+) -> Element {
     rsx! {
         section {
             class: "flex min-h-0 w-full grow flex-col gap-1",
@@ -107,30 +120,14 @@ fn region(label: &str, copy: String, has_value: bool, body: Element) -> Element 
             span { class: "flex min-h-8 shrink-0 items-center gap-1 pl-2 text-gray-400",
                 span { "{label}" }
                 CopyButton { label: label.to_owned(), value: copy }
+                {actions}
             }
             {body}
         }
     }
 }
 
-/// The only `dangerous_inner_html` in the UI. `main`'s `[&_svg]` classes scale
-/// a lone SVG down to the pane.
-fn shown(markup: &SanitizedMarkup, light: bool) -> Element {
-    let ground = if light {
-        "bg-white"
-    } else {
-        "bg-gray-950 prose-invert"
-    };
-    rsx! {
-        div {
-            class: "prose min-h-0 max-w-none grow overflow-auto rounded-sm border border-gray-800 p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full {ground}",
-            "data-slot": "markup-preview",
-            dangerous_inner_html: markup.as_str(),
-        }
-    }
-}
-
-fn pending() -> Element {
+pub(super) fn pending() -> Element {
     rsx! {
         div {
             class: "flex min-h-24 grow items-center justify-center rounded-sm border border-gray-800 bg-gray-950 p-4 text-body-sm text-gray-600",
@@ -142,7 +139,7 @@ fn pending() -> Element {
     }
 }
 
-fn failure(error: &BridgeError) -> Element {
+pub(super) fn failure(error: &BridgeError) -> Element {
     rsx! {
         div {
             class: "flex min-h-24 grow items-center justify-center rounded-sm border border-gray-800 bg-gray-950 p-4 text-body-sm whitespace-pre-line text-error",
@@ -154,4 +151,4 @@ fn failure(error: &BridgeError) -> Element {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
