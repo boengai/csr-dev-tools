@@ -213,3 +213,10 @@ fn a_name_that_is_a_keyword_elsewhere_divides_and_a_spread_starts_a_regex() {
     assert_eq!(minify("[.../a\tb/.exec(s)]"), "[.../a\tb/.exec(s)]");
     assert_eq!(minify("x.y /2\t/3"), "x.y /2 /3");
 }
+
+#[test]
+fn a_name_with_a_letter_beyond_ascii_is_a_name() {
+    assert_eq!(minify("x = é /2\t/3"), "x = é /2 /3");
+    assert_eq!(minify("x = return /a\tb/"), "x = return /a\tb/");
+    assert_eq!(minify("x = éreturn /2\t/3"), "x = éreturn /2 /3");
+}

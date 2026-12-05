@@ -31,8 +31,11 @@ const KEYWORDS: [&str; 12] = [
     "yield",
 ];
 
+/// A character of a name. Any non-ASCII one counts as one, which keeps the
+/// Unicode tables of `char::is_alphanumeric` out of the minifier's wasm: a name
+/// read too long is a missed regex, which is the old output.
 fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '$')
+    !c.is_ascii() || c.is_ascii_alphanumeric() || matches!(c, '_' | '$')
 }
 
 /// Whether a `/` that follows `written`, the output so far, may start a regex.
