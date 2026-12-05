@@ -34,8 +34,11 @@ pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
 pub mod random;
+#[cfg(target_arch = "wasm32")]
+mod reflect;
 pub mod scroll;
 pub mod scroll_lock;
+pub mod shadow;
 pub mod storage;
 pub mod stylesheet;
 pub mod timers;

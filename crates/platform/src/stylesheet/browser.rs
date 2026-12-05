@@ -1,17 +1,14 @@
 //! The browser's half: `new CSSStyleSheet()`, `document.adoptedStyleSheets`
 //! and the CSSOM calls that fill the sheet.
 //!
-//! They are made through `js_sys::Reflect`, not through typed `web-sys`
-//! bindings: the `CssStyleSheet`, `CssRule` and keyframe features of `web-sys`
-//! add code to the main wasm module of every page whether or not a Tool uses
-//! them (+251 B measured, against ceilings that leave 46 B), and this layer
-//! should cost a page only what the Tool that calls it links.
+//! They are made through `js_sys::Reflect` (`crate::reflect` says why).
 
 use js_sys::{Array, Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 
 use super::Keyframes;
 use crate::Error;
+use crate::reflect::{call, get, new_sheet, set};
 
 /// The sheet the document adopted.
 #[derive(Debug)]
@@ -22,12 +19,7 @@ pub(super) struct Adopted {
 impl Adopted {
     pub(super) fn adopt() -> Result<Self, Error> {
         let document = supported_document()?;
-        let window: JsValue = crate::globals::window()?.into();
-        let constructor: Function = get(&window, "CSSStyleSheet", "Window.CSSStyleSheet")?
-            .dyn_into()
-            .map_err(|_| Error::Unsupported)?;
-        let sheet = Reflect::construct(&constructor, &Array::new())
-            .map_err(Error::thrown("new CSSStyleSheet"))?;
+        let sheet = new_sheet()?;
         let adopted = copy_of(&get(
             &document,
             "adoptedStyleSheets",
@@ -122,35 +114,6 @@ fn supported_document() -> Result<JsValue, Error> {
     } else {
         Err(Error::Unsupported)
     }
-}
-
-fn get(target: &JsValue, key: &str, call: &'static str) -> Result<JsValue, Error> {
-    Reflect::get(target, &key.into()).map_err(Error::thrown(call))
-}
-
-fn set(target: &JsValue, key: &str, value: &JsValue) -> Result<(), Error> {
-    Reflect::set(target, &key.into(), value)
-        .map(drop)
-        .map_err(Error::thrown("Reflect.set"))
-}
-
-/// `target.method(...arguments)`, each argument a string.
-fn call(
-    target: &JsValue,
-    method: &str,
-    arguments: &[&str],
-    name: &'static str,
-) -> Result<JsValue, Error> {
-    let function: Function = get(target, method, name)?
-        .dyn_into()
-        .map_err(|_| Error::Unsupported)?;
-    let arguments: Array = arguments
-        .iter()
-        .map(|text| JsValue::from_str(text))
-        .collect();
-    function
-        .apply(target, &arguments)
-        .map_err(Error::thrown(name))
 }
 
 /// `Array.from(value)`: a copy, which is what `adoptedStyleSheets` is set from.
