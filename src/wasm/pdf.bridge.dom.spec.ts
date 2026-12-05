@@ -7,15 +7,19 @@ import { WorkerAbortError } from './worker-bridge'
 
 // The compile path through the worker bridge, which `pdf.dom.spec.ts` skips:
 // `MODE === 'test'` compiles in place. A fake bridge stands in for the worker.
-const bridgeMock = vi.hoisted(() => ({
-  call: vi.fn(),
-  cancel: vi.fn(),
-  hasPending: vi.fn(() => false),
-}))
+// Markdown to PDF's bridge is created first, HTML to PDF's second.
+const { bridgeMock, htmlBridgeMock, created } = vi.hoisted(() => {
+  const fake = () => ({ call: vi.fn(), cancel: vi.fn(), hasPending: vi.fn(() => false) })
+  return { bridgeMock: fake(), created: [] as Array<unknown>, htmlBridgeMock: fake() }
+})
 
 vi.mock('./worker-bridge', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./worker-bridge')>()),
-  createWorkerBridge: () => bridgeMock,
+  createWorkerBridge: () => {
+    const bridge = created.length === 0 ? bridgeMock : htmlBridgeMock
+    created.push(bridge)
+    return bridge
+  },
 }))
 
 vi.mock('./markdown', () => ({ htmlToMarkdown: vi.fn(async (html: string) => `md:${html}`) }))
@@ -26,6 +30,7 @@ describe('compile through the worker bridge (#350)', () => {
   beforeEach(() => {
     vi.stubEnv('MODE', 'production')
     bridgeMock.call.mockReset().mockResolvedValue(RESULT)
+    htmlBridgeMock.call.mockReset().mockResolvedValue(RESULT)
     bridgeMock.cancel.mockReset()
     bridgeMock.hasPending.mockReset().mockReturnValue(false)
     return () => vi.unstubAllEnvs()
@@ -43,7 +48,19 @@ describe('compile through the worker bridge (#350)', () => {
   it('gives the HTML compile the same limit and the caller signal', async () => {
     const { signal } = new AbortController()
     await compileHtmlToPdf('<p>a</p>', { signal })
-    expect(bridgeMock.call).toHaveBeenCalledWith({ md: 'md:<p>a</p>' }, { signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
+    expect(htmlBridgeMock.call).toHaveBeenCalledWith({ md: 'md:<p>a</p>' }, { signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
+  })
+
+  it('compiles each Tool on its own worker, so one ending its compile leaves the other running', async () => {
+    // Both Tools can be open on the dashboard; an abort or timeout ends a
+    // bridge's worker and every call pending on it.
+    expect(created).toEqual([bridgeMock, htmlBridgeMock])
+    await compileMarkdownToPdf('# a')
+    await compileHtmlToPdf('<p>b</p>')
+    expect(bridgeMock.call).toHaveBeenCalledTimes(1)
+    expect(htmlBridgeMock.call).toHaveBeenCalledTimes(1)
+    expect(bridgeMock.call).toHaveBeenCalledWith({ md: '# a' }, expect.anything())
+    expect(htmlBridgeMock.call).toHaveBeenCalledWith({ md: 'md:<p>b</p>' }, expect.anything())
   })
 
   it('passes the pipeline signal so a superseded compile ends its worker', async () => {

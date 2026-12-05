@@ -1,5 +1,6 @@
 import type { PdfWasm } from '@/types/wasm/ffi'
 import type { CompileResultDto, PdfCompileOptions, PdfWorkerRequest } from '@/types/wasm/pdf'
+import type { WorkerBridge } from '@/types/wasm/worker-bridge'
 
 import { compileMarkdownToDto } from '../workers/pdf-compile'
 import { loadWasm } from './init'
@@ -47,11 +48,26 @@ const utf8ByteLength = (input: string): number => {
   return bytes
 }
 
-const bridge = createWorkerBridge<PdfWorkerRequest>(
-  () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
-)
+const createPdfBridge = (): WorkerBridge<PdfWorkerRequest> =>
+  createWorkerBridge<PdfWorkerRequest>(
+    () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
+  )
+
+// One bridge, so one worker, for each Tool: both can be open on the dashboard,
+// and ending a compile (a superseded input, a timeout) ends its worker and every
+// call pending on it. A worker starts on its Tool's first compile.
+const markdownBridge = createPdfBridge()
+const htmlBridge = createPdfBridge()
 
 export async function compileMarkdownToPdf(md: string, options: PdfCompileOptions = {}): Promise<CompileResultDto> {
+  return compileMarkdownOn(markdownBridge, md, options)
+}
+
+async function compileMarkdownOn(
+  bridge: WorkerBridge<PdfWorkerRequest>,
+  md: string,
+  options: PdfCompileOptions,
+): Promise<CompileResultDto> {
   if (md.trim().length === 0) {
     return { svgs: [], pdf: new Uint8Array(0) }
   }
@@ -68,11 +84,8 @@ export async function compileMarkdownToPdf(md: string, options: PdfCompileOption
   }
 
   // A superseded compile ends through its own signal, which the Tool pipeline
-  // aborts, and a runaway one through the time limit. Either ends the worker
-  // Markdown to PDF and HTML to PDF share, so it rejects whatever else is
-  // pending on it too; the bridge has no narrower way to stop a wasm call.
-  // No `bridge.cancel()` before each call: that would end the other Tool's
-  // compile on every start, not only when one has to be stopped.
+  // aborts, and a runaway one through the time limit. Either ends this Tool's
+  // worker: the bridge has no narrower way to stop a wasm call.
   try {
     return await bridge.call<CompileResultDto>({ md }, { signal: options.signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
   } catch (err) {
@@ -90,5 +103,5 @@ export async function compileHtmlToPdf(html: string, options: PdfCompileOptions 
     throw new Error(`Input too large (${htmlBytes} bytes). Maximum is ${MAX_HTML_INPUT_BYTES} bytes.`)
   }
   const md = await htmlToMarkdown(html)
-  return compileMarkdownToPdf(md, options)
+  return compileMarkdownOn(htmlBridge, md, options)
 }
