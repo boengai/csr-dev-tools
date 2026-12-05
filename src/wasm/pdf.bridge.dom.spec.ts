@@ -53,16 +53,11 @@ describe('compile through the worker bridge (#350)', () => {
     expect(options.signal).toBe(controller.signal)
   })
 
-  it('cancels a still-running compile before starting a new one', async () => {
+  it('leaves a running compile to its own signal, not cancelling it for a new one', async () => {
+    // Markdown to PDF and HTML to PDF share this bridge: a compile in one must
+    // not end the other's. Within one Tool the pipeline aborts the superseded
+    // compile's signal, which ends its worker.
     bridgeMock.hasPending.mockReturnValue(true)
-    await compileMarkdownToPdf('# a')
-    expect(bridgeMock.cancel).toHaveBeenCalledOnce()
-    expect(bridgeMock.cancel.mock.invocationCallOrder[0]).toBeLessThan(
-      bridgeMock.call.mock.invocationCallOrder[0] as number,
-    )
-  })
-
-  it('does not cancel when nothing is running', async () => {
     await compileMarkdownToPdf('# a')
     expect(bridgeMock.cancel).not.toHaveBeenCalled()
   })

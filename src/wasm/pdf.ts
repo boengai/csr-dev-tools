@@ -73,9 +73,10 @@ export async function compileMarkdownToPdf(md: string, options: PdfCompileOption
     return compileMarkdownToDto(wasm, md)
   }
 
-  // Latest call wins: a still-running earlier compile ends its worker first,
-  // so a new document never queues behind a runaway one.
-  if (bridge.hasPending()) bridge.cancel()
+  // A superseded compile ends through its own signal, which the Tool pipeline
+  // aborts. No `bridge.cancel()` here: Markdown to PDF and HTML to PDF share
+  // this bridge, and one Tool's compile must not end the other's. A runaway
+  // compile is ended by the time limit.
   try {
     return await bridge.call<CompileResultDto>({ md }, { signal: options.signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
   } catch (err) {
