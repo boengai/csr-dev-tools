@@ -6,6 +6,13 @@ pub(crate) fn split_lines(text: &str) -> Vec<&str> {
     text.split_inclusive('\n').collect()
 }
 
+/// How many lines [`split_lines`] would give, counted without taking them: the
+/// size of the text is checked before anything is allocated for it.
+pub(crate) fn count_lines(text: &str) -> usize {
+    let newlines = text.bytes().filter(|&byte| byte == b'\n').count();
+    newlines + usize::from(!text.is_empty() && !text.ends_with('\n'))
+}
+
 /// Split text into word-level tokens. Whitespace and non-whitespace runs
 /// are kept as separate tokens so the original text can be reconstructed.
 pub(crate) fn split_words(text: &str) -> Vec<&str> {
@@ -43,6 +50,24 @@ mod tests {
     #[test]
     fn the_last_line_may_have_none() {
         assert_eq!(split_lines("hello\nworld"), ["hello\n", "world"]);
+    }
+
+    #[test]
+    fn lines_are_counted_as_they_are_split() {
+        for text in [
+            "",
+            "a",
+            "\n",
+            "a\n",
+            "a\nb",
+            "a\nb\n",
+            "\n\n",
+            "a\n\nb",
+            "a\r\nb\r\n",
+            "é\n🌍",
+        ] {
+            assert_eq!(count_lines(text), split_lines(text).len(), "{text:?}");
+        }
     }
 
     #[test]
