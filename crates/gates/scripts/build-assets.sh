@@ -19,7 +19,13 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 checkout="$(cd "$1" && pwd)"
-has_script() { [[ -n "$(jq -r --arg name "$1" '.scripts[$name] // empty' "$checkout/package.json")" ]]; }
+# The command is read apart, so a jq that fails (missing, or a package.json it cannot
+# read) fails the build, as it would not inside the test.
+has_script() {
+  local command
+  command=$(jq -r --arg name "$1" '.scripts[$name] // empty' "$checkout/package.json")
+  [[ -n "$command" ]]
+}
 
 if has_script dioxus:assets; then
   (cd "$checkout" && pnpm run dioxus:assets)

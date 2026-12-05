@@ -39,13 +39,12 @@ const watch = async (context: BrowserContext, seen: Violations): Promise<void> =
     seen.push(violation)
   })
   await context.addInitScript(() => {
-    const report = (window as unknown as { __reportCspViolation: (v: string) => void }).__reportCspViolation
+    const report = (violation: string) =>
+      (window as unknown as { __reportCspViolation: (v: string) => void }).__reportCspViolation(violation)
     document.addEventListener('securitypolicyviolation', (event) => {
       report(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'} on ${event.documentURI}`)
     })
-    new BroadcastChannel('__cspViolation').addEventListener('message', (event) => {
-      report(String(event.data))
-    })
+    new BroadcastChannel('__cspViolation').addEventListener('message', (event) => report(String(event.data)))
   })
 }
 

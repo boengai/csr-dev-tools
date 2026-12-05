@@ -58,6 +58,8 @@ fn a_worker_folder_makes_one_row_and_holds_exactly_its_files() {
             "assets/worker-bcrypt/entry.js",
             // A worker file that is no folder stays a stray.
             "assets/worker-dxh0123456789abcdef.mjs",
+            // The hash is hex.
+            "assets/worker-nohex-dxhxyz/entry.js",
             // The regex worker holds entry.js and nothing else.
             "assets/worker-regex-dxh0b/regex.js",
             // Not at the folder's top, and not a file of the worker.
