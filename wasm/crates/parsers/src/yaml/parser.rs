@@ -14,7 +14,12 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Err("Empty input".into());
     }
     // Only the start is trimmed: a final block scalar's trailing spaces and
-    // blank lines are its text.
+    // blank lines are its text. A last line of only spaces that no line break
+    // ends is no line at all.
+    let input = match input.rfind('\n') {
+        Some(at) if input[at + 1..].trim().is_empty() => &input[..=at],
+        _ => input,
+    };
     let trimmed = input.trim_start();
 
     // `%YAML` and `%TAG` directives belong to the `---` after them, and are not
@@ -151,7 +156,7 @@ fn skip_directives(input: &str) -> &str {
             .strip_prefix("\r\n")
             .or_else(|| after.strip_prefix(['\n', '\r']))
             .unwrap_or(after);
-        if line.starts_with("%YAML") || line.starts_with("%TAG") {
+        if is_directive(line) {
             directives = true;
         } else if directives && line.starts_with("---") && ends_document(line) {
             return rest;
@@ -163,6 +168,13 @@ fn skip_directives(input: &str) -> &str {
         }
         rest = after;
     }
+}
+
+/// A `%NAME ...` line. `%a: 1` is a key, not a directive.
+fn is_directive(line: &str) -> bool {
+    line.split_whitespace()
+        .next()
+        .is_some_and(|name| name.len() > 1 && name.starts_with('%') && !name.ends_with(':'))
 }
 
 /// `marker` is a `---` or `...` line that ends the document this reader holds.
@@ -564,7 +576,8 @@ fn parse_sequence(
             let val_trimmed = value_part.trim();
             if val_trimmed.is_empty() {
                 pos += 1;
-                if pos < lines.len() && lines[pos].indent > base_indent {
+                // A key at the item's map indent is a sibling, not this key's value.
+                if pos < lines.len() && takes_nested_value(&lines[pos], item_indent) {
                     let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                     inline_map.insert(key_text(key), val);
                     pos = new_pos;

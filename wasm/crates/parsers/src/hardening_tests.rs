@@ -1317,3 +1317,27 @@ jobs:
         assert_round_trips(source);
     }
 }
+
+// -- Devin review on #733, round 4 --
+
+#[test]
+fn an_unterminated_blank_last_line_adds_no_line_break() {
+    assert_eq!(as_json("a: |+\n  hello\n  ").unwrap(), serde_json::json!({"a": "hello\n"}));
+    assert_eq!(as_json("a: >+\n  hello\n  ").unwrap(), serde_json::json!({"a": "hello\n"}));
+    assert_eq!(as_json("a: |+\n  hello\n\n").unwrap(), serde_json::json!({"a": "hello\n\n"}));
+}
+
+#[test]
+fn a_reserved_directive_before_the_document_start_is_skipped() {
+    assert_eq!(as_json("%YAML 1.2\n%FOO example\n---\na: 1").unwrap(), serde_json::json!({"a": 1}));
+    assert_eq!(as_json("%FOO bar baz\n---\na: 1").unwrap(), serde_json::json!({"a": 1}));
+    assert_eq!(as_json("%a: 1\n---").unwrap(), serde_json::json!({"%a": 1}));
+    assert_refused("%FOO x\n%TAG ! tag:x:\n---\na: 1", "%TAG");
+}
+
+#[test]
+fn an_empty_first_key_in_a_list_item_does_not_take_its_siblings() {
+    assert_eq!(as_json("- a:\n  b: 1").unwrap(), serde_json::json!([{"a": null, "b": 1}]));
+    assert_eq!(as_json("- a:\n    b: 1\n  c: 2").unwrap(), serde_json::json!([{"a": {"b": 1}, "c": 2}]));
+    assert_eq!(as_json("- a:\n  - 1\n  b: 2").unwrap(), serde_json::json!([{"a": [1], "b": 2}]));
+}
