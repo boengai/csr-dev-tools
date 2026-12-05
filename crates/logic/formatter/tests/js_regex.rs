@@ -45,7 +45,6 @@ fn a_regex_starts_where_a_slash_cannot_divide() {
         "case",
         "instanceof",
         "in",
-        "of",
         "new",
         "void",
         "delete",
@@ -205,4 +204,12 @@ fn the_closing_slash_of_a_regex_with_no_tab_does_not_start_another() {
     // tab and the slash after it would then be read as one with a tab in it.
     assert_eq!(minify("x = /a+/\t/ 2"), "x = /a+/ / 2");
     assert_eq!(minify("x = /a+/g\t/ 2"), "x = /a+/g / 2");
+}
+
+#[test]
+fn a_name_that_is_a_keyword_elsewhere_divides_and_a_spread_starts_a_regex() {
+    assert_eq!(minify("of / '\t/'.length"), "of / '\t/'.length");
+    assert_eq!(minify("x = of /2\t/3"), "x = of /2 /3");
+    assert_eq!(minify("[.../a\tb/.exec(s)]"), "[.../a\tb/.exec(s)]");
+    assert_eq!(minify("x.y /2\t/3"), "x.y /2 /3");
 }

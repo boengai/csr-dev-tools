@@ -14,13 +14,13 @@ const MAX_LITERAL: usize = 1024;
 /// a `/` divides, and a missed regex is the old output, not a changed one.)
 const OPENERS: &str = "(,=:[!&|?{;+-*%<>~^";
 
-/// The words after which an expression starts, so a `/` there is a regex.
-const KEYWORDS: [&str; 13] = [
+/// The words after which an expression starts, so a `/` there is a regex. (Not
+/// `of`, which is a name as often as a keyword: a missed regex is the old output.)
+const KEYWORDS: [&str; 12] = [
     "return",
     "typeof",
     "instanceof",
     "in",
-    "of",
     "new",
     "delete",
     "void",
@@ -42,6 +42,10 @@ pub(crate) fn may_start(written: &str) -> bool {
     let Some(last) = written.chars().next_back() else {
         return true;
     };
+    // `[...(/a/)]`'s spread: three dots start an expression, one is a member.
+    if written.ends_with("...") {
+        return true;
+    }
     // `a++ / b` and `a-- / b` divide: the operator is a postfix one.
     if matches!(last, '+' | '-') && written.chars().rev().nth(1) == Some(last) {
         return false;
