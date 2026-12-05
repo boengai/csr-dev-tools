@@ -193,6 +193,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_javascript_minifier::ENTRY.later() }
         }
     };
+    ("json-diff-checker") => {
+        rsx! {
+            LazyTool { entry: tool_json_diff_checker::ENTRY.later() }
+        }
+    };
     ("json-formatter") => {
         rsx! {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
@@ -399,6 +404,7 @@ ported_tools![
     "image-to-base64",
     "ip-subnet-calculator",
     "javascript-minifier",
+    "json-diff-checker",
     "json-formatter",
     "json-schema-validator",
     "json-to-csv-converter",

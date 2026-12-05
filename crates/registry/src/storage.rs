@@ -52,6 +52,8 @@ impl StorageKey {
     /// JavaScript Minifier's source, mode and indent
     /// (`{"source": …, "mode": …, "indent": …}`).
     pub const JAVASCRIPT_MINIFIER: Self = Self("csr-dev-tools-javascript-minifier");
+    /// JSON Diff's two texts (`{"original": …, "modified": …}`).
+    pub const JSON_DIFF: Self = Self("csr-dev-tools-json-diff");
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
     /// JSON Schema Validator's data and schema
@@ -179,6 +181,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::HTML_FORMATTER,
     StorageKey::JAVASCRIPT_MINIFIER,
+    StorageKey::JSON_DIFF,
     StorageKey::JSON_FORMATTER,
     StorageKey::JSON_SCHEMA_VALIDATOR,
     StorageKey::JSON_TO_TYPESCRIPT,
