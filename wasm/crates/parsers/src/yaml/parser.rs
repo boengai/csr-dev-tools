@@ -358,7 +358,7 @@ fn parse_map(
         if value_trimmed.is_empty() {
             // Value is a nested block on the next line(s)
             pos += 1;
-            if pos < lines.len() && lines[pos].indent > base_indent {
+            if pos < lines.len() && takes_nested_value(&lines[pos], base_indent) {
                 let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                 map.insert(key.to_string(), val);
                 pos = new_pos;
@@ -395,6 +395,15 @@ fn parse_map(
     }
 
     Ok((Value::Object(map), pos))
+}
+
+/// Is `line` the start of the nested value of a `key:` at `key_indent`? A
+/// deeper line is, and so is a sequence item at the key's own indent
+/// (`key:` then `- item`), which YAML allows for a map's value.
+fn takes_nested_value(line: &Line<'_>, key_indent: usize) -> bool {
+    let content = line.content.trim_start();
+    line.indent > key_indent
+        || (line.indent == key_indent && (content.starts_with("- ") || content == "-"))
 }
 
 fn parse_sequence(
@@ -456,7 +465,7 @@ fn parse_sequence(
                     let v_trimmed = v.trim();
                     if v_trimmed.is_empty() {
                         pos += 1;
-                        if pos < lines.len() && lines[pos].indent > item_indent {
+                        if pos < lines.len() && takes_nested_value(&lines[pos], item_indent) {
                             let (val, new_pos) =
                                 parse_block(lines, pos, lines[pos].indent, depth + 1)?;
                             inline_map.insert(k.to_string(), val);

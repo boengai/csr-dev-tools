@@ -968,8 +968,29 @@ fn an_anchored_block_value_is_refused_not_emptied() {
 
 #[test]
 fn content_the_reader_stops_at_is_refused() {
-    assert_refused("a:\n- 1", "- 1");
     assert_refused("a: 1\n- 2", "- 2");
+    assert_refused("- 1\na: 2", "a: 2");
+}
+
+#[test]
+fn a_sequence_at_its_key_s_indent_is_read() {
+    // `key:` then `- item` at the same indent is valid YAML, common in Kubernetes
+    // manifests: it was cut short before #709, and must not be refused after it.
+    assert_eq!(as_json("a:\n- 1\n- 2").unwrap(), serde_json::json!({"a": [1, 2]}));
+    assert_eq!(
+        as_json("containers:\n- name: x\n  image: y\nkind: Pod").unwrap(),
+        serde_json::json!({"containers": [{"name": "x", "image": "y"}], "kind": "Pod"})
+    );
+    assert_eq!(
+        as_json("spec:\n  ports:\n  - 80\n  - 443\n  host: h").unwrap(),
+        serde_json::json!({"spec": {"ports": [80, 443], "host": "h"}})
+    );
+    assert_eq!(
+        as_json("- name: x\n  ports:\n  - 80\n  - 81\n  tag: t\n- name: y").unwrap(),
+        serde_json::json!([{"name": "x", "ports": [80, 81], "tag": "t"}, {"name": "y"}])
+    );
+    assert_eq!(formatted("a:\n- 1\nb: 2").unwrap(), "a:\n  - 1\nb: 2\n");
+    assert_eq!(get_yaml_parse_error("a:\n- 1"), None);
 }
 
 #[test]
