@@ -36,29 +36,24 @@ pub(crate) fn diff_ops<'a>(old: &[&'a str], new: &[&'a str], budget: &mut Budget
 /// Whether two tokens are the same, and what telling cost: a unit, and one
 /// more for each 32 bytes the two share from their start, since `==` reads on
 /// while they agree. Tokens of another length are told apart at once, and two
-/// that differ at their start cost no more than that unit.
+/// that differ at their start cost no more than that unit. The bytes are read
+/// once, and only as far as they agree.
 fn same(a: &str, b: &str, budget: &mut Budget) -> Option<bool> {
-    let equal = a == b;
-    let read = if equal {
-        a.len() / 32
-    } else if a.len() == b.len() {
-        agreed_chunks(a, b)
-    } else {
-        0
-    };
-    budget.spend(1 + read)?;
-    Some(equal)
-}
-
-/// How many whole chunks of 32 bytes the two start with in common.
-fn agreed_chunks(a: &str, b: &str) -> usize {
-    a.as_bytes()
-        .as_chunks::<32>()
-        .0
+    if a.len() != b.len() {
+        budget.spend(1)?;
+        return Some(false);
+    }
+    let ((chunks, rest), (other_chunks, other_rest)) = (
+        a.as_bytes().as_chunks::<32>(),
+        b.as_bytes().as_chunks::<32>(),
+    );
+    let agreed = chunks
         .iter()
-        .zip(b.as_bytes().as_chunks::<32>().0)
+        .zip(other_chunks)
         .take_while(|(x, y)| x == y)
-        .count()
+        .count();
+    budget.spend(1 + agreed)?;
+    Some(agreed == chunks.len() && rest == other_rest)
 }
 
 /// The furthest `x` reached on each diagonal of one round: the diagonals `-d`

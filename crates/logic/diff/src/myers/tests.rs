@@ -182,6 +182,22 @@ fn a_comparison_costs_the_bytes_the_two_tokens_share_from_their_start() {
     assert_eq!(same(&a, &a, &mut Budget::of(2)), None);
     assert_eq!(same(&a, &b, &mut Budget::of(1)), Some(false));
     assert_eq!(same("a", "a", &mut Budget::of(1)), Some(true));
+    // What is told is whether they are the same, whatever it cost: the chunks
+    // agree and the bytes after them do not, or the other way round.
+    let tail_a = format!("{}x", "a".repeat(32));
+    let tail_b = format!("{}y", "a".repeat(32));
+    assert_eq!(cost_of(&tail_a, &tail_b), 2);
+    for (x, y, told) in [
+        (&a, &a, true),
+        (&a, &b, false),
+        (&tail_a, &tail_a, true),
+        (&tail_a, &tail_b, false),
+        (&late_a, &late_b, false),
+        (&a, &"a".repeat(65), false),
+        (&String::new(), &String::new(), true),
+    ] {
+        assert_eq!(same(x, y, &mut Budget::of(100)), Some(told), "{x} {y}");
+    }
 }
 
 #[test]
