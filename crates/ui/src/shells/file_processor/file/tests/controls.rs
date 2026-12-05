@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 
-use super::super::context::{FileControls, provide, use_file_controls};
+use super::super::context::{FileControls, use_file_controls};
 use super::super::run::FileRun;
 use super::*;
 use crate::components::code_field::tests::settle;
@@ -20,7 +20,7 @@ fn Pane() -> Element {
 fn a_pane_the_shell_draws_reads_the_controls() {
     let page = page(
         |()| {
-            provide(&use_file_run(&tool()));
+            use_file_run(&tool());
             rsx! {
                 Pane {}
             }
@@ -37,7 +37,6 @@ fn a_pane_edits_the_controls_and_the_tool_runs_again() {
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
         let run = use_file_run(&tool());
-        provide(&run);
         use_context::<Kept>().set(Some((run, use_file_controls::<Quality>())));
         rsx! {}
     })

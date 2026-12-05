@@ -140,7 +140,6 @@ struct ShellProps<C: Controls> {
 fn FileShell<C: Controls>(props: ShellProps<C>) -> Element {
     let tool = props.tool;
     let mut run = use_file_run(&tool);
-    context::provide(&run);
     let add = use_callback(move |files: Vec<FileRef>| run.add(&files));
     let source = run.source();
     let shown = run.shown();
