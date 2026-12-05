@@ -1,6 +1,7 @@
 //! The primitives we write ourselves (ADR-0034 §1).
 
 pub mod checkbox;
+pub mod crop_box;
 pub mod dialog;
 mod modal_frame;
 pub mod select;
