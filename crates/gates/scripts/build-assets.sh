@@ -19,18 +19,16 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 checkout="$(cd "$1" && pwd)"
-# The command is read apart, so a jq that fails (missing, or a package.json it cannot
-# read) fails the build, as it would not inside the test.
-has_script() {
-  local command
-  command=$(jq -r --arg name "$1" '.scripts[$name] // empty' "$checkout/package.json")
-  [[ -n "$command" ]]
-}
+# Read before any `if`: bash ignores errexit inside a function an `if` calls, so a
+# jq that fails (missing, or a package.json it cannot read) would read as "no
+# script" and skip the builds with a zero status. Here it fails the build.
+assets=$(jq -r '.scripts["dioxus:assets"] // empty' "$checkout/package.json")
+workers=$(jq -r '.scripts["dioxus:workers"] // empty' "$checkout/package.json")
 
-if has_script dioxus:assets; then
+if [[ -n "$assets" ]]; then
   (cd "$checkout" && pnpm run dioxus:assets)
 fi
-if has_script dioxus:workers; then
+if [[ -n "$workers" ]]; then
   if [[ -n "${WASM_BINDGEN_CLIS:-}" ]]; then
     PATH="$("$here/wasm-bindgen-cli.sh" dir "$WASM_BINDGEN_CLIS" "$checkout/Cargo.lock"):$PATH"
   fi

@@ -132,7 +132,10 @@ jobs:
         run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
       - name: Install binaryen
         if: ${{ !cancelled() }}
-        run: echo "$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")" >>"$GITHUB_PATH"
+        # Read first: `echo "$(…)"` would hide a failed install behind echo's status.
+        run: |
+          bin=$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")
+          echo "$bin" >>"$GITHUB_PATH"
 
       # Node builds the files asset!() names, and runs the TypeScript gates, the
       # registry generator and the later Dioxus steps. It comes after the gated

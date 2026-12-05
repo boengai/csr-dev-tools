@@ -87,6 +87,15 @@ if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scrat
   missing=1
 fi
 lockfile 0.2.117
+# A package.json that cannot be read is a failure, not a checkout with nothing to build.
+printf 'not json\n' >"$scratch/checkout/package.json"
+: >"$scratch/calls"
+if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" \
+  "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1 ||
+  grep -q '^dx ' "$scratch/calls"; then
+  echo "::error::build-dioxus.sh went on to dx with a package.json it could not read" >&2
+  missing=1
+fi
 
 # A checkout with a stamper: it gets the output, once dx's page is in it.
 mkdir -p "$scratch/checkout/scripts/dioxus"

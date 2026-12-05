@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { test as fixtureTest } from './csp'
 import { DIOXUS_ONLY } from './tags'
 
 // The CSP fixture's own checks (docs/quality/gates.md → "CSP"). The Dioxus run
@@ -86,4 +87,24 @@ test(`the fixture fails a test that sees a violation inside a worker ${DIOXUS_ON
         setTimeout(resolve, 5000)
       }),
   )
+})
+
+// The worker test above would also pass if the page's own CSP had blocked the worker, since the
+// page's violation fails it too. So this one proves where the report comes from: the worker's own
+// violation is the only entry in the fixture's list, and is taken out so the fixture passes.
+fixtureTest(`the fixture records a violation inside a worker ${DIOXUS_ONLY}`, async ({ cspViolations, page }) => {
+  await page.goto('/')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const worker = new Worker('/__csp-fixture/violating-worker.js', { type: 'module' })
+        worker.addEventListener('message', () => resolve(), { once: true })
+        setTimeout(resolve, 5000)
+      }),
+  )
+  // The report is on the wire before the worker's "done", but a round trip makes sure it has arrived.
+  await page.evaluate(() => undefined)
+  expect(cspViolations).toHaveLength(1)
+  expect(cspViolations[0]).toMatch(/^script-src blocked eval in the worker at .*violating-worker\.js$/)
+  cspViolations.length = 0
 })
