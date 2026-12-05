@@ -95,7 +95,8 @@ impl<C: 'static> Clone for FileRun<C> {
 
 impl<C: 'static> Copy for FileRun<C> {}
 
-/// A Tool's pipeline. It starts with no image and its initial controls.
+/// A Tool's pipeline. It starts with no image and its initial controls, and
+/// provides them to the components under it (`use_file_controls`).
 pub(super) fn use_file_run<C: Controls>(tool: &FileProps<C>) -> FileRun<C> {
     let intake = use_intake(tool.accept, tool.reject_label, Decoding::Lenient);
     let controls = use_signal(|| tool.initial.clone());
@@ -115,7 +116,7 @@ pub(super) fn use_file_run<C: Controls>(tool: &FileProps<C>) -> FileRun<C> {
             settle(result, made, error, pending);
         });
     });
-    FileRun {
+    let run = FileRun {
         intake,
         controls,
         initial: use_signal(|| tool.initial.clone()),
@@ -126,7 +127,11 @@ pub(super) fn use_file_run<C: Controls>(tool: &FileProps<C>) -> FileRun<C> {
         waiting: use_signal(|| None),
         start,
         debounce: tool.debounce,
-    }
+    };
+    // The panes this pipeline feeds get its controls, so that no shell that
+    // runs it can forget to hand them over.
+    super::context::provide(&run);
+    run
 }
 
 /// What a run came to: the file, or its reason and no file.
@@ -152,6 +157,10 @@ fn settle(
 impl<C: Controls> FileRun<C> {
     pub(super) fn source(&self) -> Option<Rc<Source>> {
         self.intake.source()
+    }
+
+    pub(super) fn controls_signal(&self) -> Signal<C> {
+        self.controls
     }
 
     pub(super) fn controls(&self) -> C {

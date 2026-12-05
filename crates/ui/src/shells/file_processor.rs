@@ -21,8 +21,8 @@ use dioxus::prelude::*;
 use platform::file::FileRef;
 
 pub use self::file::{
-    Controls, DownloadName, DrawControls, DrawResult, FileOutput, FileProps, ProcessFile,
-    ResultView,
+    Controls, DownloadName, DrawControls, DrawResult, FileControls, FileOutput, FileProps,
+    ProcessFile, ResultView, use_file_controls,
 };
 pub use self::props::{DrawSource, FileProcessorProps, Process, Source, TextBlock};
 use self::run::use_processor;

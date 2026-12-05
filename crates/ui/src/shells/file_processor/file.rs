@@ -4,6 +4,7 @@
 //! owns the controls and their reset, the debounce, the stale-safe run, the
 //! result's object URL, the status slot and Download.
 
+mod context;
 mod run;
 mod view;
 
@@ -13,6 +14,7 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use platform::file::FileRef;
 
+pub use self::context::{FileControls, use_file_controls};
 use self::run::use_file_run;
 use self::view::{controls_row, file_area};
 use super::props::{DrawSource, Source};
