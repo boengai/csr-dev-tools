@@ -7,22 +7,26 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Err("Empty input".into());
     }
 
-    let lines = preprocess_lines(trimmed);
+    // `%YAML` and `%TAG` directives belong to the `---` after them, and are not
+    // part of the document.
+    let source = skip_directives(trimmed);
+    let lines = preprocess_lines(source);
     if lines.is_empty() {
         return Ok(Value::Null);
     }
 
     // Check if it starts with flow syntax (after any comment lines and one `---`)
-    let document = skip_leading_markers(trimmed, 1);
-    // A second `---` ends an empty first document: the value is null, and the
-    // documents after it are not this one's to return.
+    let document = skip_leading_markers(source, 1);
+    // A second `---` ends an empty first document: the value is null, and
+    // nothing may follow it, or that would be dropped.
     // This holds for `---\n--- [1]` and `---\n---\na: 1` too.
     // The second marker must start its line: an indented `---` is a scalar.
-    let skipped_a_marker = skip_leading_markers(trimmed, 0).len() != document.len();
-    let before = &trimmed[..trimmed.len() - document.len()];
+    let skipped_a_marker = skip_leading_markers(source, 0).len() != document.len();
+    let before = &source[..source.len() - document.len()];
     let unindented = before.is_empty() || before.ends_with(['\n', '\r']);
     let line = first_line(document);
     if skipped_a_marker && unindented && line.starts_with("---") && ends_document(line) {
+        check_document_tail(line, only_blank_or_comments(&document[line.len()..]))?;
         return Ok(Value::Null);
     }
     let first_char = document.chars().next();
@@ -30,8 +34,8 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         let mut parser = FlowParser::new(document, 0);
         let value = parse_flow_value(&mut parser)?;
         // Only whitespace and comments may follow, up to a document marker:
-        // `---` starts the next document and `...` ends this one, so what comes
-        // after either belongs to a later document, which is not returned.
+        // `---` starts the next document and `...` ends this one, and what
+        // comes after either is refused, as this reader holds one document.
         // A marker counts only at the start of a line: `[1]--- x` on one line
         // is not a second document, and is reported rather than dropped.
         loop {
@@ -39,7 +43,12 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
             parser.skip_whitespace();
             let rest = parser.remaining();
             let at_line_start = before[..before.len() - rest.len()].contains(['\n', '\r']);
-            if rest.is_empty() || (at_line_start && ends_document(first_line(rest))) {
+            if rest.is_empty() {
+                break;
+            }
+            if at_line_start && ends_document(first_line(rest)) {
+                let marker = first_line(rest);
+                check_document_tail(marker, only_blank_or_comments(&rest[marker.len()..]))?;
                 break;
             }
             let line_len = first_line(rest).len();
@@ -56,7 +65,157 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Ok(value);
     }
 
-    parse_block(&lines, 0, 0, 0).map(|(val, _)| val)
+    // One document: after a `---` that starts it, and up to the marker that
+    // ends it.
+    let mut body = &lines[..];
+    if body[0].indent == 0
+        && body[0].content.starts_with("---")
+        && is_document_marker(body[0].content)
+    {
+        body = &body[1..];
+    }
+    if let Some(end) = body
+        .iter()
+        .position(|line| line.indent == 0 && ends_document(line.content))
+    {
+        check_document_tail(body[end].content, end + 1 == body.len())?;
+        body = &body[..end];
+    }
+    if body.is_empty() {
+        return Ok(Value::Null);
+    }
+
+    let (value, end) = parse_block(body, 0, 0, 0)?;
+    if end < body.len() {
+        return Err(if body[0].content.starts_with('%') {
+            format!(
+                "Invalid YAML: a directive must be followed by a `---` line: {}",
+                snippet(body[0].content)
+            )
+        } else {
+            format!(
+                "Invalid YAML: this reader cannot read {}",
+                snippet(body[end].content)
+            )
+        });
+    }
+    Ok(value)
+}
+
+/// The start of `line`, quoted, for an error message.
+fn snippet(line: &str) -> String {
+    const LONGEST: usize = 40;
+    let line = line.trim();
+    if line.chars().count() > LONGEST {
+        let head: String = line.chars().take(LONGEST).collect();
+        format!("\"{head}...\"")
+    } else {
+        format!("\"{line}\"")
+    }
+}
+
+/// Is there nothing but whitespace and comments in `text`?
+fn only_blank_or_comments(text: &str) -> bool {
+    text.split(['\n', '\r'])
+        .all(|line| line.trim().is_empty() || line.trim_start().starts_with('#'))
+}
+
+/// `input` without the `%YAML`/`%TAG` directives (and the comments among them)
+/// that lead to a `---` line. Directives that no `---` follows are left in, so
+/// `%a: 1` is still a key.
+fn skip_directives(input: &str) -> &str {
+    let mut rest = input;
+    let mut directives = false;
+    loop {
+        let line = first_line(rest);
+        let after = &rest[line.len()..];
+        let after = after
+            .strip_prefix("\r\n")
+            .or_else(|| after.strip_prefix(['\n', '\r']))
+            .unwrap_or(after);
+        if line.starts_with('%') {
+            directives = true;
+        } else if directives && line.starts_with("---") && ends_document(line) {
+            return rest;
+        } else if !(line.trim().is_empty() || line.trim_start().starts_with('#')) {
+            return input;
+        }
+        if after.len() == rest.len() {
+            return input;
+        }
+        rest = after;
+    }
+}
+
+/// `marker` is a `---` or `...` line that ends the document this reader holds.
+/// It may be followed by nothing (a bare `...` ends a document, and a bare `---`
+/// starts an empty one). Anything else is a second document, or content after
+/// the end of the first, which the reader would drop.
+fn check_document_tail(marker: &str, nothing_follows: bool) -> Result<(), String> {
+    if nothing_follows && is_document_marker(marker) {
+        Ok(())
+    } else if marker.starts_with("...") {
+        Err("Invalid YAML: content after the document end marker `...` is not supported".into())
+    } else {
+        Err(
+            "Invalid YAML: multiple documents are not supported, a second document starts at `---`"
+                .into(),
+        )
+    }
+}
+
+/// The error for the line at `pos`, which is indented more than the block it
+/// follows: that block has no place for it, and the reader would drop it.
+fn over_indented(lines: &[Line<'_>], pos: usize) -> String {
+    let line = snippet(lines[pos].content);
+    // `a: &x` and `- !!map` carry on in an indented block that the reader would
+    // otherwise miss: say what it is.
+    match pos
+        .checked_sub(1)
+        .and_then(|prev| properties_only(lines[prev].content))
+    {
+        Some(Property::Anchor) => {
+            format!("Invalid YAML: an anchor on a block collection is not supported: {line}")
+        }
+        Some(Property::Tag) => {
+            format!("Invalid YAML: a tag on a block collection is not supported: {line}")
+        }
+        None => format!("Invalid YAML: unexpected indentation: {line}"),
+    }
+}
+
+enum Property {
+    Anchor,
+    Tag,
+}
+
+/// What a line ends with when its value is an anchor and/or a tag with nothing
+/// after them: `&x`, `a: &x`, `- !!map`, `k: &x !!map`.
+fn properties_only(line: &str) -> Option<Property> {
+    let mut rest = line.trim();
+    let mut found = None;
+    loop {
+        let (head, token) = match rest.rsplit_once([' ', '\t']) {
+            Some((head, token)) => (head.trim_end(), token),
+            None => ("", rest),
+        };
+        let property = match token.chars().next() {
+            Some('&') => Property::Anchor,
+            Some('!') => Property::Tag,
+            _ => break,
+        };
+        // An anchor wins over a tag in the message.
+        if !matches!(found, Some(Property::Anchor)) {
+            found = Some(property);
+        }
+        rest = head;
+        if rest.is_empty() {
+            break;
+        }
+    }
+    (rest.is_empty() || rest.ends_with(':') || rest == "-")
+        .then_some(found)
+        .flatten()
 }
 
 /// A `---` or `...` line, which may carry a comment after a space.
@@ -181,9 +340,9 @@ fn parse_map(
 
     while pos < lines.len() && lines[pos].indent >= base_indent {
         if lines[pos].indent > base_indent {
-            // Skip lines that are part of a nested value
-            pos += 1;
-            continue;
+            // A nested value is read by the call that takes it, so a deeper line
+            // here is one nothing took.
+            return Err(over_indented(lines, pos));
         }
 
         let content = lines[pos].content.trim_start();
@@ -249,8 +408,7 @@ fn parse_sequence(
 
     while pos < lines.len() && lines[pos].indent >= base_indent {
         if lines[pos].indent > base_indent {
-            pos += 1;
-            continue;
+            return Err(over_indented(lines, pos));
         }
 
         let content = lines[pos].content.trim_start();

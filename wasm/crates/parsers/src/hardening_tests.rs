@@ -407,17 +407,22 @@ fn a_yaml_flow_collection_may_be_followed_by_document_markers() {
 
 #[test]
 fn a_second_marker_after_the_first_makes_an_empty_first_document() {
+    for source in ["---\n---", "---\n---\n", "# c\n---\n--- # c\n# d\n"] {
+        assert_eq!(
+            yaml::parser::yaml_to_value(source).unwrap(),
+            serde_json::Value::Null,
+            "{source:?}"
+        );
+    }
+    // What follows an empty first document is a second one: refused (#709),
+    // not dropped.
     for source in [
         "---\n---\n[1]",
         "---\n--- [1]",
         "---\n---\na: 1",
         "# c\n---\n--- x",
     ] {
-        assert_eq!(
-            yaml::parser::yaml_to_value(source).unwrap(),
-            serde_json::Value::Null,
-            "{source:?}"
-        );
+        assert!(yaml::parser::yaml_to_value(source).is_err(), "{source:?}");
     }
     assert_eq!(
         yaml::parser::yaml_to_value("---\n[1]").unwrap(),
@@ -434,9 +439,9 @@ fn a_second_marker_after_the_first_makes_an_empty_first_document() {
 }
 
 #[test]
-fn a_later_yaml_document_does_not_block_the_first() {
+fn a_later_yaml_document_is_refused_not_dropped() {
     // `---` starts the next document and `...` ends this one: whatever follows
-    // either is a later document, and the converter returns the first.
+    // either is a later document, which the converter cannot return (#709).
     for source in [
         "[1]\n---\n[2]",
         "[1]\n---\nb: 2",
@@ -448,11 +453,8 @@ fn a_later_yaml_document_does_not_block_the_first() {
         "[1]\r\n---\r\n[2]",
         "[1]\r# c\r...\rb: 2",
     ] {
-        assert_eq!(
-            yaml::parser::yaml_to_value(source).unwrap(),
-            serde_json::json!([1]),
-            "{source:?}"
-        );
+        let error = yaml::parser::yaml_to_value(source).unwrap_err();
+        assert!(error.starts_with("Invalid YAML: "), "{source:?}: {error}");
     }
 }
 
@@ -631,15 +633,11 @@ fn toml_unicode_escapes_need_exact_hex_digits_and_a_scalar_value() {
 // -- review round 2 --
 
 #[test]
-fn an_empty_first_yaml_document_before_a_flow_collection_is_null_not_the_second() {
-    assert_eq!(
-        yaml::parser::yaml_to_value("---\n---\n[1]").unwrap(),
-        serde_json::Value::Null
-    );
-    assert_eq!(
-        yaml::parser::yaml_to_value("# c\n---\n---\n{a: 1}").unwrap(),
-        serde_json::Value::Null
-    );
+fn an_empty_first_yaml_document_before_a_flow_collection_is_not_read_as_the_second() {
+    // The second document is refused, not returned in place of the first and
+    // not dropped (#709).
+    assert!(yaml::parser::yaml_to_value("---\n---\n[1]").is_err());
+    assert!(yaml::parser::yaml_to_value("# c\n---\n---\n{a: 1}").is_err());
     // a single start marker still leads into the document
     assert_eq!(
         yaml::parser::yaml_to_value("# c\n---\n[1]").unwrap(),
@@ -818,6 +816,174 @@ fn a_chain_far_past_the_limit_is_an_error_not_a_stack_overflow() {
         sample_of_m0(message_chain(10_000)),
         Err(TOO_DEEP.to_string())
     );
+}
+
+// -- #709: YAML the subset reader cannot read is refused, not cut short --
+
+fn formatted(source: &str) -> Result<String, String> {
+    format_yaml_inner(source, 2, false)
+}
+
+fn as_json(source: &str) -> Result<serde_json::Value, String> {
+    yaml_to_json_inner(source, 2).map(|json| serde_json::from_str(&json).unwrap())
+}
+
+/// An error the page words as `Invalid YAML: ...`, from every entry point that
+/// reads YAML.
+fn assert_refused(source: &str, mentions: &str) {
+    for result in [
+        formatted(source).map(|_| ()),
+        yaml_to_json_inner(source, 2).map(|_| ()),
+        get_yaml_parse_error(source).map_or(Ok(()), Err),
+    ] {
+        let error = result.expect_err(source);
+        assert!(error.starts_with("Invalid YAML: "), "{source:?}: {error}");
+        assert!(error.contains(mentions), "{source:?}: {error}");
+    }
+}
+
+#[test]
+fn a_leading_document_start_marker_is_read() {
+    for source in [
+        "---\na: 1",
+        "---\na: 1\n",
+        "# c\n---\na: 1",
+        "--- # c\na: 1",
+    ] {
+        assert_eq!(formatted(source).unwrap(), "a: 1\n", "{source:?}");
+        assert_eq!(as_json(source).unwrap(), serde_json::json!({"a": 1}));
+        assert_eq!(get_yaml_parse_error(source), None, "{source:?}");
+    }
+    assert_eq!(formatted("---\n- 1\n- 2").unwrap(), "- 1\n- 2\n");
+    assert_eq!(formatted("---\nplain").unwrap(), "plain\n");
+    assert_eq!(
+        formatted("---\na:\n  b: 1\nc: 2").unwrap(),
+        "a:\n  b: 1\nc: 2\n"
+    );
+}
+
+#[test]
+fn a_directive_before_the_document_start_marker_is_read() {
+    for source in [
+        "%YAML 1.2\n---\na: 1",
+        "%YAML 1.2\n%TAG ! tag:example.com,2000:\n---\na: 1",
+        "# c\n%YAML 1.2\n# d\n---\na: 1",
+    ] {
+        assert_eq!(formatted(source).unwrap(), "a: 1\n", "{source:?}");
+        assert_eq!(as_json(source).unwrap(), serde_json::json!({"a": 1}));
+    }
+    assert_eq!(formatted("%YAML 1.2\n---\n[1, 2]").unwrap(), "- 1\n- 2\n");
+}
+
+#[test]
+fn a_directive_without_a_document_start_marker_is_refused_not_dropped() {
+    assert_refused("%YAML 1.2\na: 1", "%YAML 1.2");
+}
+
+#[test]
+fn a_percent_key_is_still_a_key() {
+    assert_eq!(as_json("%a: 1").unwrap(), serde_json::json!({"%a": 1}));
+}
+
+#[test]
+fn a_bare_document_start_marker_is_an_empty_document() {
+    assert_eq!(formatted("---").unwrap(), "null\n");
+    assert_eq!(as_json("---").unwrap(), serde_json::Value::Null);
+    assert_eq!(formatted("---\n# c").unwrap(), "null\n");
+}
+
+#[test]
+fn a_second_document_is_refused() {
+    for source in [
+        "a: 1\n---\nb: 2",
+        "---\na: 1\n---\nb: 2",
+        "a: 1\n--- b",
+        "- 1\n---\n- 2",
+        "x\n---\ny",
+        "---\n---\na: 1",
+        "---\n--- a: 1",
+        "---\n---\n[1]",
+        "---\n--- [1]",
+        "# c\n---\n---\n{a: 1}",
+        "[1]\n---\n[2]",
+        "[1]\n--- [2]",
+        "[1]\n---\nb: 2",
+    ] {
+        assert_refused(source, "second document");
+    }
+}
+
+#[test]
+fn an_empty_trailing_document_loses_nothing() {
+    assert_eq!(formatted("a: 1\n---").unwrap(), "a: 1\n");
+    assert_eq!(formatted("a: 1\n---\n# c\n").unwrap(), "a: 1\n");
+    assert_eq!(formatted("[1]\n---").unwrap(), "- 1\n");
+}
+
+#[test]
+fn content_after_a_document_end_marker_is_refused() {
+    for source in [
+        "a: 1\n...\nb: 2",
+        "a: 1\n...\n---\nb: 2",
+        "---\na: 1\n...\n%YAML 1.2\n---\nb: 2",
+        "[1]\n...\nb: 2",
+        "[1]\r# c\r...\rb: 2",
+    ] {
+        assert_refused(source, "after the document end");
+    }
+}
+
+#[test]
+fn a_bare_trailing_document_end_marker_is_read() {
+    for source in [
+        "a: 1\n...",
+        "a: 1\n...\n",
+        "a: 1\n... # end\n# c\n",
+        "---\na: 1\n...",
+    ] {
+        assert_eq!(formatted(source).unwrap(), "a: 1\n", "{source:?}");
+        assert_eq!(as_json(source).unwrap(), serde_json::json!({"a": 1}));
+    }
+}
+
+#[test]
+fn an_over_indented_line_is_refused() {
+    assert_refused("a: 1\n  b: 2", "b: 2");
+    assert_refused("a:\n  b: 1\n    c: 2", "c: 2");
+    assert_refused("a: x\n  continued", "continued");
+    assert_refused("- 1\n  - 2", "- 2");
+    assert_refused("---\na: 1\n  b: 2", "b: 2");
+}
+
+#[test]
+fn an_anchored_block_value_is_refused_not_emptied() {
+    assert_refused("a: &x\n  b: 1\nc: *x", "anchor");
+    assert_refused("a: &x\n  - 1\nc: *x", "anchor");
+    assert_refused("- &x\n  b: 1\n- *x", "anchor");
+    assert_refused("a: !!map\n  b: 1", "tag");
+    // An anchor on a scalar, or on nothing, is kept as it was.
+    assert_eq!(formatted("a: &x 1\nb: *x").unwrap(), "a: &x 1\nb: *x\n");
+    assert_eq!(formatted("a: &x\nb: *x").unwrap(), "a: &x\nb: *x\n");
+}
+
+#[test]
+fn content_the_reader_stops_at_is_refused() {
+    assert_refused("a:\n- 1", "- 1");
+    assert_refused("a: 1\n- 2", "- 2");
+}
+
+#[test]
+fn yaml_that_was_read_whole_is_unchanged() {
+    assert_eq!(
+        formatted("a:\n  b: 1\n  c: [1, 2]\nd:\n  - x\n  - y: 1\n    z: 2\n").unwrap(),
+        "a:\n  b: 1\n  c:\n    - 1\n    - 2\nd:\n  - x\n  - y: 1\n    z: 2\n"
+    );
+    assert_eq!(
+        formatted("a: |\n  one\n  two\nb: 1").unwrap(),
+        "a: \"one\\ntwo\\n\"\nb: 1\n"
+    );
+    assert_eq!(formatted("a: ---").unwrap(), "a: ---\n");
+    assert_eq!(formatted("a: 1\n# c\nb: 2").unwrap(), "a: 1\nb: 2\n");
 }
 
 #[test]
