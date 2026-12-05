@@ -39,13 +39,6 @@ pub struct DiffCell {
     pub mark: Mark,
 }
 
-impl DiffCell {
-    /// How many runs of words the cell marks.
-    pub(super) fn run_count(&self) -> usize {
-        self.spans.as_ref().map_or(0, Vec::len)
-    }
-}
-
 /// The old line and the new line of a row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiffRow {

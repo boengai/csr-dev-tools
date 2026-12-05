@@ -32,25 +32,33 @@ pub enum Over {
 }
 
 impl Diff {
-    /// The diff the shell draws from a comparison's `rows`, `unified` diff and
-    /// [`Shape`]. Words are marked in the rows that fit [`MAX_MARKED_RUNS`]
-    /// runs in all, and the notices say what the rows leave out.
-    pub fn assemble(rows: Vec<DiffRow>, unified: String, shape: Shape) -> Self {
-        let mut notices = notices(&rows, shape);
-        let (mut runs, mut unmarked_from) = (0, None);
+    /// The diff the shell draws from a comparison's `rows`, in the Tool's own
+    /// type `R`, its `unified` diff and its [`Shape`]. `runs` says how many
+    /// runs of words a row marks, and `row` makes the shell's row of one, with
+    /// its words marked or, when `false`, not: words are marked in the rows
+    /// that fit [`MAX_MARKED_RUNS`] runs in all, and the rest are never made
+    /// into runs. The notices say what the rows leave out.
+    pub fn assemble<R>(
+        rows: Vec<R>,
+        runs: fn(&R) -> usize,
+        row: fn(R, bool) -> DiffRow,
+        unified: String,
+        shape: Shape,
+    ) -> Self {
+        let mut notices = notices(rows.len(), shape);
+        let (mut used, mut unmarked_from) = (0, None);
         let rows = rows
             .into_iter()
             .enumerate()
-            .map(|(place, mut row)| {
-                let wanted = row.left.run_count() + row.right.run_count();
-                if unmarked_from.is_none() && runs + wanted <= MAX_MARKED_RUNS {
-                    runs += wanted;
+            .map(|(place, each)| {
+                let wanted = runs(&each);
+                let marked = unmarked_from.is_none() && used + wanted <= MAX_MARKED_RUNS;
+                if marked {
+                    used += wanted;
                 } else {
                     unmarked_from.get_or_insert(place);
-                    row.left.spans = None;
-                    row.right.spans = None;
                 }
-                row
+                row(each, marked)
             })
             .collect();
         if let Some(place) = unmarked_from {
@@ -68,7 +76,7 @@ impl Diff {
 }
 
 /// What is true of the diff, and is not in it.
-fn notices(rows: &[DiffRow], shape: Shape) -> Vec<String> {
+fn notices(kept: usize, shape: Shape) -> Vec<String> {
     let mut notices = Vec::new();
     if !shape.minimal {
         notices.push(
@@ -77,10 +85,10 @@ fn notices(rows: &[DiffRow], shape: Shape) -> Vec<String> {
                 .to_owned(),
         );
     }
-    if shape.total_rows > rows.len() {
+    if shape.total_rows > kept {
         notices.push(format!(
             "Showing the first {} of {} rows. Copy has the whole unified diff.",
-            thousands(rows.len()),
+            thousands(kept),
             thousands(shape.total_rows)
         ));
     }
@@ -146,12 +154,13 @@ macro_rules! comparison {
                 }
             }
 
-            fn cell(cell: $logic::Cell) -> DiffCell {
+            fn cell(cell: $logic::Cell, marked: bool) -> DiffCell {
                 DiffCell {
                     number: cell.number,
                     text: cell.text,
                     spans: cell
                         .spans
+                        .filter(|_| marked)
                         .map(|spans| spans.into_iter().map(span).collect()),
                     mark: match cell.kind {
                         $logic::Kind::Unchanged => Mark::Unchanged,
@@ -162,23 +171,35 @@ macro_rules! comparison {
                 }
             }
 
+            fn runs(row: &$logic::Row) -> usize {
+                [&row.left, &row.right]
+                    .iter()
+                    .map(|cell| cell.spans.as_ref().map_or(0, Vec::len))
+                    .sum()
+            }
+
+            fn row(row: $logic::Row, marked: bool) -> DiffRow {
+                DiffRow {
+                    left: cell(row.left, marked),
+                    right: cell(row.right, marked),
+                }
+            }
+
             let compared = $logic::compare(original, modified).map_err(|limit| match limit {
                 $logic::TooLarge::Bytes => too_large(label, Over::Bytes($logic::MAX_BYTES)),
                 $logic::TooLarge::Lines => too_large(label, Over::Lines($logic::MAX_LINES)),
             })?;
-            let rows = compared
-                .rows
-                .into_iter()
-                .map(|row| DiffRow {
-                    left: cell(row.left),
-                    right: cell(row.right),
-                })
-                .collect();
             let shape = Shape {
                 total_rows: compared.total_rows,
                 minimal: compared.minimal,
             };
-            Ok(Diff::assemble(rows, compared.unified, shape))
+            Ok(Diff::assemble(
+                compared.rows,
+                runs,
+                row,
+                compared.unified,
+                shape,
+            ))
         }
     };
 }

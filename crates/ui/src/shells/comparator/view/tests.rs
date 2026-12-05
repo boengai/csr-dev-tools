@@ -12,8 +12,8 @@ const WHOLE: Shape = Shape {
 
 const NONE: [&str; 0] = [];
 
-/// A cell of `runs` runs of words, or of none marked when `runs` is 0.
-fn cell(runs: usize) -> DiffCell {
+/// A cell of `runs` runs of words, or of none when it is not `marked`.
+fn cell(runs: usize, marked: bool) -> DiffCell {
     let span = DiffSpan {
         text: "w".to_owned(),
         change: Change::Equal,
@@ -21,17 +21,22 @@ fn cell(runs: usize) -> DiffCell {
     DiffCell {
         number: Some(1),
         text: "w".to_owned(),
-        spans: (runs > 0).then(|| vec![span; runs]),
+        spans: marked.then(|| vec![span; runs]),
         mark: Mark::Unchanged,
     }
 }
 
-/// A row of `runs` runs of words on each side.
-fn row(runs: usize) -> DiffRow {
+/// A Tool's row is here the number of runs it holds on each side, and the shell's
+/// row of it has that many, if the words are marked.
+fn row(runs: usize, marked: bool) -> DiffRow {
     DiffRow {
-        left: cell(runs),
-        right: cell(runs),
+        left: cell(runs, marked),
+        right: cell(runs, marked),
     }
+}
+
+fn assemble(rows: Vec<usize>, shape: Shape) -> Diff {
+    Diff::assemble(rows, |runs| 2 * runs, row, "patch".to_owned(), shape)
 }
 
 fn marked(diff: &Diff) -> Vec<bool> {
@@ -70,12 +75,10 @@ fn texts_too_large_say_how_much_there_is() {
 
 #[test]
 fn a_diff_keeps_its_rows_and_unified_diff_and_says_nothing_of_a_whole_one() {
-    let diff = Diff::assemble(vec![row(2), row(0)], "patch".to_owned(), WHOLE);
-    assert_eq!(diff.rows.len(), 2);
+    let diff = assemble(vec![2, 0], WHOLE);
+    assert_eq!(diff.rows, [row(2, true), row(0, true)]);
     assert_eq!(diff.unified, "patch");
     assert_eq!(diff.notices, NONE);
-    assert_eq!(diff.rows[0], row(2));
-    assert_eq!(diff.rows[1], row(0));
 }
 
 #[test]
@@ -84,7 +87,7 @@ fn rows_the_texts_have_more_of_are_said_to_be_cut() {
         total_rows: 3_001,
         ..WHOLE
     };
-    let diff = Diff::assemble(vec![row(0); 3_000], String::new(), shape);
+    let diff = assemble(vec![0; 3_000], shape);
     assert_eq!(
         diff.notices,
         ["Showing the first 3,000 of 3,001 rows. Copy has the whole unified diff."]
@@ -94,8 +97,7 @@ fn rows_the_texts_have_more_of_are_said_to_be_cut() {
         total_rows: 3_000,
         ..WHOLE
     };
-    let diff = Diff::assemble(vec![row(0); 3_000], String::new(), shape);
-    assert_eq!(diff.notices, NONE);
+    assert_eq!(assemble(vec![0; 3_000], shape).notices, NONE);
 }
 
 #[test]
@@ -104,13 +106,12 @@ fn a_diff_that_may_not_be_the_shortest_says_so_before_the_rows_cut() {
         total_rows: 5,
         minimal: false,
     };
-    let diff = Diff::assemble(vec![row(0); 2], String::new(), shape);
+    let diff = assemble(vec![0; 2], shape);
     assert_eq!(diff.notices.len(), 2);
     assert!(diff.notices[0].starts_with("The texts differ in so many places"));
     assert!(diff.notices[1].starts_with("Showing the first 2 of 5 rows."));
-    let alone = Diff::assemble(
-        vec![row(0)],
-        String::new(),
+    let alone = assemble(
+        vec![0],
         Shape {
             total_rows: 1,
             minimal: false,
@@ -123,25 +124,21 @@ fn a_diff_that_may_not_be_the_shortest_says_so_before_the_rows_cut() {
 /// run more does not.
 #[test]
 fn the_budget_of_runs_is_exact() {
-    let fits = Diff::assemble(vec![row(10_000)], String::new(), WHOLE);
+    let fits = assemble(vec![10_000], WHOLE);
     assert_eq!(marked(&fits), [true]);
     assert_eq!(fits.notices, NONE);
-    let over = Diff::assemble(vec![row(10_000), row(1)], String::new(), WHOLE);
-    assert_eq!(marked(&over), [true, false]);
-    let past = Diff::assemble(vec![row(10_001)], String::new(), WHOLE);
-    assert_eq!(marked(&past), [false]);
+    assert_eq!(marked(&assemble(vec![10_000, 1], WHOLE)), [true, false]);
+    assert_eq!(marked(&assemble(vec![10_001], WHOLE)), [false]);
 }
 
 /// Rows are marked while they fit, and once one does not, no later one is,
-/// though a small one would fit what is left.
+/// though a small one would fit what is left. The rows that do not are never
+/// made into runs.
 #[test]
 fn words_are_marked_in_the_rows_before_the_first_that_does_not_fit_and_it_is_said() {
-    let rows = vec![row(1_000), row(6_000), row(5_000), row(1), row(0)];
-    let diff = Diff::assemble(rows, String::new(), WHOLE);
+    let diff = assemble(vec![1_000, 6_000, 5_000, 1, 0], WHOLE);
     assert_eq!(marked(&diff), [true, true, false, false, false]);
-    assert!(diff.rows[2..].iter().all(|row| {
-        row.left.spans.is_none() && row.right.spans.is_none() && row.left.text == "w"
-    }));
+    assert_eq!(diff.rows[2], row(5_000, false));
     assert_eq!(
         diff.notices,
         ["The words that changed are marked in the first 2 rows only."]
@@ -149,8 +146,8 @@ fn words_are_marked_in_the_rows_before_the_first_that_does_not_fit_and_it_is_sai
 }
 
 #[test]
-fn a_row_that_marks_no_words_costs_no_runs_and_is_no_cut() {
-    let diff = Diff::assemble(vec![row(0); 30], String::new(), WHOLE);
-    assert_eq!(marked(&diff), [false; 30]);
+fn rows_that_mark_no_words_cost_no_runs_and_are_no_cut() {
+    let diff = assemble(vec![0; 30], WHOLE);
+    assert_eq!(marked(&diff), [true; 30]);
     assert_eq!(diff.notices, NONE);
 }
