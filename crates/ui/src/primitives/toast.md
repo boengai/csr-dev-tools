@@ -110,7 +110,7 @@ behaves in Chromium.
   does not take the drag for a pan and cancel the pointer). A pointer that rests where a toast appears, a press with no move,
   and a tap do not. Only a pointer in a modal can reach a toast at all,
   because the list takes none on the page. Measured on `main` in Chromium
-  (#352; WebKit was not run, since it cannot start here), and written into
+  (#352; `WebKit` was not run, since it cannot start here), and written into
   ADR-0034 §4's amendment of 2026-12-05.
 - A pointer leaving resumes the toasts unless focus is in the region, as
   on `main`, where a toast being read keeps every toast held.
