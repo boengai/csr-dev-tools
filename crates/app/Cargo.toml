@@ -51,6 +51,7 @@ tool-json-to-xml-converter = { path = "../tools/json-to-xml-converter" }
 tool-json-to-yaml-converter = { path = "../tools/json-to-yaml-converter" }
 tool-jwt-decoder = { path = "../tools/jwt-decoder" }
 tool-lorem-ipsum-generator = { path = "../tools/lorem-ipsum-generator" }
+tool-markdown-preview = { path = "../tools/markdown-preview" }
 tool-markdown-table-generator = { path = "../tools/markdown-table-generator" }
 tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }

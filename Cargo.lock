@@ -147,6 +147,7 @@ dependencies = [
  "tool-json-to-yaml-converter",
  "tool-jwt-decoder",
  "tool-lorem-ipsum-generator",
+ "tool-markdown-preview",
  "tool-markdown-table-generator",
  "tool-number-base-converter",
  "tool-og-preview",
@@ -6358,6 +6359,17 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-lorem-ipsum",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-markdown-preview"
+version = "0.0.0"
+dependencies = [
+ "logic-markdown",
  "registry",
  "serde",
  "serde_json",
