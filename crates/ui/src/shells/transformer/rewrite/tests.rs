@@ -1,9 +1,12 @@
 //! What the rewrite row says, and what a press does to the source.
 
+use dioxus::core::Mutation;
+
 use super::super::choice::tests::{after, drawn};
 use super::super::kind::Compute;
 use super::super::run::use_transform;
 use super::*;
+use crate::test_support::click::{click, click_listeners, with_clicks};
 
 fn shout(source: &str) -> Rewritten {
     Rewritten {
@@ -123,4 +126,34 @@ fn the_row_is_a_button_and_its_note() {
 #[test]
 fn a_blank_source_has_a_row_with_no_note() {
     assert_eq!(row_texts("  "), ["Shout"]);
+}
+
+/// The control, over a Tool that echoes its source, and what its source is.
+fn pressable() -> Element {
+    let mut transform = use_transform(Compute::Text(|source| Ok(source.to_owned())), "", None);
+    use_hook(|| transform.replace("a".to_owned()));
+    rsx! {
+        RewriteControl { transform, rewrite: REWRITE }
+        p { "source is {transform.source()}" }
+    }
+}
+
+/// A click on the button, through the page's own listener: the source becomes
+/// the rewrite, and the note says what was done in place of the description.
+#[test]
+fn a_click_on_the_button_rewrites_the_source_and_says_so() {
+    let mut dom = VirtualDom::new(pressable);
+    let listeners = click_listeners(&mut dom);
+    assert_eq!(listeners.len(), 1, "the button is the one listener");
+    let edits = with_clicks(|| click(&mut dom, listeners[0]));
+    // Text that was there is set again, not made.
+    let texts: Vec<String> = edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetText { value, .. } => Some(value),
+            _ => None,
+        })
+        .collect();
+    assert!(texts.contains(&"source is A".to_owned()), "{texts:?}");
+    assert!(texts.contains(&"Shouted a".to_owned()), "{texts:?}");
 }

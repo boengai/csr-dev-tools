@@ -92,12 +92,15 @@ fn RewriteControl(transform: Transform, rewrite: Rewrite) -> Element {
     let mut last = use_signal(|| None::<Rewritten>);
     let source = transform.source();
     let note = note(last.read().as_ref(), &source, rewrite.describe);
+    // One handler for the control's life: a fresh one on every keystroke would
+    // stay allocated until the Tool closes.
+    let on_press = use_callback(move |()| last.set(Some(press(transform, rewrite.apply))));
     rsx! {
         div { class: "flex flex-wrap items-center gap-4",
             Button {
                 size: ButtonSize::Small,
                 disabled: trim_js(&source).is_empty(),
-                on_click: move |()| last.set(Some(press(transform, rewrite.apply))),
+                on_click: on_press,
                 "{rewrite.label}"
             }
             if !note.is_empty() {
