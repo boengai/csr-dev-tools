@@ -181,3 +181,14 @@ fn a_malformed_list_of_exceptions_is_an_error() {
         assert!(exceptions(&json).is_ok(), "version {version:?}");
     }
 }
+
+/// A version that is no string is not covered by the pins beside it.
+#[test]
+fn a_version_that_is_no_string_is_an_error_not_a_pass() {
+    let allowed = allowed().unwrap();
+    let pinned = pinned().unwrap();
+    let listing = r#"{"EPL-2.0": [{"name": "elkjs", "versions": ["0.9.3", null]}]}"#;
+    assert!(check_licences(listing, &allowed, &pinned).is_err());
+    let listing = r#"{"EPL-2.0": [{"name": "elkjs", "versions": ["0.9.3", 7]}]}"#;
+    assert!(check_licences(listing, &allowed, &pinned).is_err());
+}

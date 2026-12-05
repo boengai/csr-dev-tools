@@ -46,11 +46,15 @@ pub fn exceptions(json: &str) -> Result<Vec<Exception>, String> {
         }
         let field = |name: &str| -> Result<String, String> {
             match object.get(name) {
-                Some(serde_json::Value::String(text)) if !text.trim().is_empty() => {
-                    Ok(text.trim().to_owned())
+                // Padding is refused, since a reader that does not trim would
+                // never match the entry.
+                Some(serde_json::Value::String(text))
+                    if !text.is_empty() && text.trim() == text =>
+                {
+                    Ok(text.clone())
                 }
                 _ => Err(format!(
-                    "exception {index} needs a `{name}` that is a non-empty string"
+                    "exception {index} needs a `{name}` that is a non-empty string with no space around it"
                 )),
             }
         };
@@ -85,23 +89,32 @@ pub fn exceptions(json: &str) -> Result<Vec<Exception>, String> {
     Ok(found)
 }
 
-/// `1.2.3`, with an optional `-pre.release` and `+build`: no range operator,
-/// no wildcard, no space.
+/// A semantic version as npm writes a release: `1.2.3`, with an optional
+/// `-pre.release` and `+build`. Numbers have no leading zero, and no part is
+/// empty. No range operator, wildcard or space.
 fn is_exact_version(version: &str) -> bool {
-    let (core, rest) = version
-        .split_once(['-', '+'])
-        .map_or((version, None), |(core, rest)| (core, Some(rest)));
+    let (rest, build) = version
+        .split_once('+')
+        .map_or((version, None), |(rest, build)| (rest, Some(build)));
+    let (core, pre) = rest
+        .split_once('-')
+        .map_or((rest, None), |(core, pre)| (core, Some(pre)));
     let numbers: Vec<&str> = core.split('.').collect();
+    let identifier = |part: &str| {
+        !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    };
+    let no_leading_zero = |part: &str| part == "0" || !part.starts_with('0');
     numbers.len() == 3
         && numbers
             .iter()
-            .all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
-        && rest.is_none_or(|rest| {
-            !rest.is_empty()
-                && rest
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+            .all(|n| n.chars().all(|c| c.is_ascii_digit()) && !n.is_empty() && no_leading_zero(n))
+        && pre.is_none_or(|pre| {
+            pre.split('.').all(|part| {
+                identifier(part)
+                    && (!part.chars().all(|c| c.is_ascii_digit()) || no_leading_zero(part))
+            })
         })
+        && build.is_none_or(|build| build.split('.').all(identifier))
 }
 
 /// The exception that pins `package` at `version`, listed by pnpm under
