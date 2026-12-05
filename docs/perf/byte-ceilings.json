@@ -99,7 +99,7 @@
   "wasm:ImageToBase64Entry": 68608,
   "wasm:IpSubnetCalculatorEntry": 74752,
   "wasm:JavascriptMinifierEntry": 129024,
-  "wasm:JsonFormatterEntry": 96256,
+  "wasm:JsonFormatterEntry": 99328,
   "wasm:JsonSchemaValidatorEntry": 709632,
   "wasm:JsonToCsvConverterEntry": 108544,
   "wasm:JsonToTomlConverterEntry": 115712,
