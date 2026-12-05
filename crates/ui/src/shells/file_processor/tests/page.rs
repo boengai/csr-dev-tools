@@ -77,7 +77,9 @@ impl WriteMutations for Page {
     fn replace_placeholder_with_nodes(&mut self, _: &'static [u8], _: usize) {}
     fn insert_nodes_after(&mut self, _: ElementId, _: usize) {}
     fn insert_nodes_before(&mut self, _: ElementId, _: usize) {}
-    fn set_node_text(&mut self, _: &str, _: ElementId) {}
+    fn set_node_text(&mut self, value: &str, _: ElementId) {
+        self.texts.push(value.to_owned());
+    }
     fn create_event_listener(&mut self, _: &'static str, _: ElementId) {}
     fn remove_event_listener(&mut self, _: &'static str, _: ElementId) {}
     fn remove_node(&mut self, _: ElementId) {}

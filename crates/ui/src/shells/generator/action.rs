@@ -36,7 +36,7 @@ pub(super) fn is_mod_enter(key: &platform::events::KeyDown) -> bool {
 /// Calls `on_generate` on ⌘/Ctrl+Enter. The key is heard on the whole page for
 /// as long as the caller is mounted, which is as long as the dialog's body is,
 /// and it is not left to a focused button to click as well.
-fn use_mod_enter(on_generate: Callback<()>) {
+pub(in crate::shells) fn use_mod_enter(on_generate: Callback<()>) {
     // Dropped with the component, which removes the listener.
     use_hook(|| {
         Rc::new(
@@ -52,7 +52,7 @@ fn use_mod_enter(on_generate: Callback<()>) {
 }
 
 /// The `button` and the key hint beside it.
-fn action_row(button: Element) -> Element {
+pub(in crate::shells) fn action_row(button: Element) -> Element {
     let hint = use_hook(key_hint);
     rsx! {
         div { class: "flex items-center gap-3",
@@ -71,6 +71,30 @@ pub(super) fn GenerateAction(label: &'static str, on_generate: Callback<()>) -> 
             block: true,
             variant: ButtonVariant::Primary,
             on_click: move |()| on_generate.call(()),
+            "{label}"
+        }
+    })
+}
+
+/// A primary button, with an icon and a label, and the key hint beside it:
+/// `main`'s `ModEnterAction` around a `Button`. The shell's `on_trigger` holds
+/// what a press does while the button is disabled, which is nothing, since the
+/// key is heard as long as the button is mounted.
+#[component]
+pub(in crate::shells) fn ModEnterAction(
+    label: String,
+    disabled: bool,
+    icon: Option<Element>,
+    on_trigger: Callback<()>,
+) -> Element {
+    use_mod_enter(on_trigger);
+    action_row(rsx! {
+        Button {
+            block: true,
+            disabled,
+            icon,
+            variant: ButtonVariant::Primary,
+            on_click: move |()| on_trigger.call(()),
             "{label}"
         }
     })
