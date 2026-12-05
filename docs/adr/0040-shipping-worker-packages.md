@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Amended:** 2026-12-06. The gates PR (#251) settled two of the points
+  not verified. See [its amendment](#amendment-2026-12-06-what-the-gates-pr-verified).
 
 ## Context
 
@@ -298,3 +300,29 @@ and background removal
 - A worker needs threads (Dioxus #5551, COOP/COEP).
 - A worker misses a budget on its first spawn, which would make prefetch
   worth trying.
+
+## Amendment, 2026-12-06: what the gates PR verified
+
+The `gates` PR of section 8 (#251) checked two points of "Not verified".
+
+- **`taiki-e/install-action` and the pins.** The action has a checksummed
+  manifest for the `wasm-bindgen` CLI, every release, so the CLI is installed
+  through it at the lockfile's version with no exception. It has none for
+  binaryen, which is not on crates.io either, so jscpd's and dx's exception
+  (`cargo-binstall`) does not apply. `crates/gates/scripts/install-binaryen.sh`
+  downloads the release and checks it against a sha256 it holds, as the
+  Tailwind script does. Both are in `docs/quality/gates.md` → "Pinned tools".
+- **`_headers` and `/assets/*`.** The build's `_headers` holds the CSP for
+  `/*`, which matches `/assets/…` and a worker folder's files, and
+  `serve-dioxus.mjs` refuses a `_headers` that does not and sends the CSP on
+  every response. Its fixture fetches files under `/assets/` and checks it.
+  The static host's own reading of `_headers` is the repo's model of it
+  (`readHeaderRules`), as before.
+- **Section 7's fixture** listens for a violation inside a worker with a
+  listener the CSP run's server puts in front of each script a worker asks for
+  (`Sec-Fetch-Dest: worker`), not with `page.on('worker')`, which attaches
+  after the worker's first task.
+- **Section 6's folders** are measured from the build output as
+  `assets/worker-<name>-dxh<hex>/<file>`; a Rust worker's `<name>.js` and
+  `<name>_bg.wasm` are what `wasm-bindgen --target web --out-name <name>`
+  writes, so the build script passes that and ships no `.d.ts`.

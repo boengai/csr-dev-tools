@@ -6,9 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::Finding;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
-    LAYOUT_FIXTURES, PORTED_LIST, STORAGE_TABLE, follows_code, is_gate_file, is_generated,
-    logic_name, tool_key,
+    LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
+    STORAGE_TABLE, WORKER_URLS, follows_code, is_gate_file, is_generated, logic_name, tool_key,
 };
+use crate::worker_files::is_js_worker;
 
 /// Above this many changed lines a PR gets a warning, never a failure.
 pub const SIZE_WARNING_LINES: usize = 1000;
@@ -183,6 +184,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                 });
             path == APP_MANIFEST
                 || (kind.is_bridge() && BRIDGE_PR_FILES.contains(&path))
+                || (layer == "worker" && worker_pr_file(part, path))
                 || follows_code(path)
                 || adds_own_member
                 // A gate file inside a layer's directory stays a gate file.
@@ -225,6 +227,25 @@ fn in_port_set(key: &str, path: &str, ctx: &PathContext) -> bool {
     ]
     .contains(&path)
         || follows_code(path)
+}
+
+/// What a `worker(<name>)` PR changes outside its crate (ADR-0040 §8): its
+/// `WorkerPackage` variant, its row, the ignore line for the worker output
+/// folders (whichever worker ships the first folder needs it, the regex worker
+/// included), and the build it brings. The JavaScript regex worker brings its
+/// source and its entry in the bridges' Vite build; a Rust worker, the Rust
+/// worker build and its `pnpm` scripts, which only the first one changes.
+fn worker_pr_file(name: &str, path: &str) -> bool {
+    if [WORKER_URLS, CEILING_FILE, ".gitignore"].contains(&path) {
+        return true;
+    }
+    if is_js_worker(name) {
+        return path.starts_with(REGEX_WORKER_SOURCE) || REGEX_WORKER_BUILD.contains(&path);
+    }
+    path == "package.json"
+        || RUST_WORKER_BUILD
+            .iter()
+            .any(|build| path.starts_with(build))
 }
 
 fn foundation_roots(layer: &str, part: &str) -> Vec<String> {

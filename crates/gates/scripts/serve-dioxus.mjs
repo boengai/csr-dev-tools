@@ -9,11 +9,22 @@
 // `_headers` must hold exactly that CSP, once, for every path, or the server
 // does not start. So the run judges what the static host will send, and a build
 // cannot loosen the policy. Its fixture is serve-dioxus-fixture.sh.
+// Every response carries the CSP, `/assets/*` included, since a worker takes
+// its CSP from its own response, not from the page (ADR-0040 §7); the build's
+// `_headers` must set it for `/*` for the static host to do the same.
+// A violation inside a worker fires on the worker, where the page fixture
+// (e2e/parity/csp.ts) cannot listen (docs/quality/gates.md → "CSP"). So a
+// script a worker asks for (`Sec-Fetch-Dest: worker`, which is also each module
+// it imports) is sent with a one-line listener in front of it, which tells the
+// pages of the browser context over a BroadcastChannel. It only listens: the
+// worker's code, headers and CSP are the build's. The one other file served
+// that is not the build's is the fixture's own violating worker.
 // Usage: node crates/gates/scripts/serve-dioxus.mjs <dist-dioxus> <port> <csp-file>
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const [dist, port, cspFile] = process.argv.slice(2)
 if (!dist || !port || !cspFile) {
@@ -99,6 +110,13 @@ const TYPES = {
   '.webp': 'image/webp',
 }
 
+// The worker listener. Idempotent, since each module of a worker gets it. A
+// classic worker's "use strict" would no longer lead its script: ours are modules.
+const WORKER_PROBE = `if (!self.__cspProbe) { self.__cspProbe = true; const channel = new BroadcastChannel('__cspViolation'); self.addEventListener('securitypolicyviolation', (event) => channel.postMessage(event.effectiveDirective + ' blocked ' + (event.blockedURI || 'inline') + ' in the worker at ' + event.documentURI)) }\n`
+// The fixture's own worker, for the must-fail check in e2e/parity/csp.spec.ts.
+const VIOLATING_WORKER = '/__csp-fixture/violating-worker.js'
+const violatingWorker = new URL('../fixtures/csp/violating-worker.js', import.meta.url)
+
 const root = realpathSync(normalize(dist))
 /** Inside the build, after following any symlink. */
 const inside = (path) => {
@@ -134,7 +152,7 @@ const resolve = (url) => {
 }
 
 const server = createServer((request, response) => {
-  const served = resolve(request.url ?? '/')
+  const served = request.url === VIOLATING_WORKER ? { file: fileURLToPath(violatingWorker) } : resolve(request.url ?? '/')
   if (!served) {
     response.writeHead(404).end()
     return
@@ -147,7 +165,10 @@ const server = createServer((request, response) => {
     'Content-Security-Policy': csp,
     'Content-Type': TYPES[extname(served.file)] ?? 'application/octet-stream',
   })
-  response.end(readFileSync(served.file))
+  const body = readFileSync(served.file)
+  const isScript = ['.js', '.mjs'].includes(extname(served.file))
+  const forWorker = request.headers['sec-fetch-dest'] === 'worker'
+  response.end(isScript && forWorker ? Buffer.concat([Buffer.from(WORKER_PROBE), body]) : body)
 })
 // Loopback only: the test run is the one client.
 server.listen(Number(port), '127.0.0.1', () =>

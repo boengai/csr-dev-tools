@@ -27,24 +27,31 @@ const flush = (contexts: Array<BrowserContext>): Promise<unknown> =>
     contexts.flatMap((context) => context.pages()).map((page) => page.evaluate(() => undefined).catch(() => undefined)),
   )
 
-/** Reports every `securitypolicyviolation` on the context's pages into `seen`. */
+/**
+ * Reports every `securitypolicyviolation` on the context's pages into `seen`, and every one
+ * a worker of those pages raises. A worker's fires on the worker, not the page, so the
+ * page cannot listen for it: crates/gates/scripts/serve-dioxus.mjs puts a listener in front
+ * of each script a worker asks for, which tells the pages over this channel. It is the same
+ * browser context, so a worker's violations reach its own test's pages and no other test's.
+ */
 const watch = async (context: BrowserContext, seen: Violations): Promise<void> => {
   await context.exposeBinding('__reportCspViolation', (_source, violation: string) => {
     seen.push(violation)
   })
   await context.addInitScript(() => {
+    const report = (violation: string) =>
+      (window as unknown as { __reportCspViolation: (v: string) => void }).__reportCspViolation(violation)
     document.addEventListener('securitypolicyviolation', (event) => {
-      const report = (window as unknown as { __reportCspViolation: (v: string) => void }).__reportCspViolation
       report(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'} on ${event.documentURI}`)
     })
+    new BroadcastChannel('__cspViolation').addEventListener('message', (event) => report(String(event.data)))
   })
 }
 
 export const test = base.extend<{ cspViolations: Violations }>({
   // Auto: it runs for every test, on every page of the test's own context and of any
   // context the test opens itself (`browser.newContext`, `browser.newPage`), as the
-  // screenshot tests do. A worker's violations fire on the worker, not the page, so
-  // this misses them.
+  // screenshot tests do. A worker's violations are reported by the server's listener.
   cspViolations: [
     async ({ browser, context }, use) => {
       const seen: Violations = []

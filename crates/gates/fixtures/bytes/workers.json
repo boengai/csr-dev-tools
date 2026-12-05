@@ -1,0 +1,32 @@
+{
+  "files": {
+    "index.html": 1,
+    "assets/app_bg-dxh0123.wasm": 100,
+    "assets/worker-bcrypt-dxh0123456789abcdef/entry.js": 3,
+    "assets/worker-bcrypt-dxh0123456789abcdef/bcrypt.js": 4,
+    "assets/worker-bcrypt-dxh0123456789abcdef/bcrypt_bg.wasm": 50,
+    "assets/worker-bg-removal-dxh0a/entry.js": 5,
+    "assets/worker-bg-removal-dxh0a/bg-removal.js": 6,
+    "assets/worker-bg-removal-dxh0a/bg-removal_bg.wasm": 70,
+    "assets/worker-regex-dxh0b/entry.js": 8,
+    "assets/worker-typst-dxh0c/entry.js": 9,
+    "assets/worker-typst-dxh0c/typst.js": 10,
+    "assets/worker-typst-dxh0c/typst.d.ts": 11,
+    "assets/worker-typst-dxh0c/sub/typst_bg.wasm": 12,
+    "assets/worker-pdf-dxh0d/entry.js": 13,
+    "assets/worker-pdf-dxh0d/pdf.js": 14,
+    "assets/worker-pdf-dxh0d/pdf_bg.wasm": 15,
+    "assets/worker-pdf-dxh0e/entry.js": 16,
+    "assets/worker-pdf-dxh0e/pdf.js": 17,
+    "assets/worker-pdf-dxh0e/pdf_bg.wasm": 18,
+    "assets/worker-zip-dxh0f/zip.js": 19,
+    "assets/worker-zip-dxh0f/zip_bg.wasm": 20,
+    "assets/worker-regex-dxh0b/regex.js": 21,
+    "assets/worker-bcrypt/entry.js": 22,
+    "assets/worker--dxh01/entry.js": 23,
+    "assets/worker-nohex-dxhxyz/entry.js": 26,
+    "assets/worker-dxh0123456789abcdef.mjs": 24,
+    "worker-bcrypt-dxh0123456789abcdef/entry.js": 25
+  },
+  "pages": { "/": ["index.html"] }
+}

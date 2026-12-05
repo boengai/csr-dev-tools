@@ -13,10 +13,12 @@ use serde_json::Value;
 use crate::Finding;
 use crate::bridge_files::{bridge_of, row_key, shipped_from};
 use crate::paths::CEILING_FILE;
+use crate::worker_files::Workers;
 
 /// Bytes by row key: `page:<route>`, `wasm:main`, `wasm:<Tool entry>` for
-/// each loader's module, `wasm:chunks` for the chunks they share, or
-/// `bridge:<name>` for the files an Engine bridge ships.
+/// each loader's module, `wasm:chunks` for the chunks they share,
+/// `bridge:<name>` for the files an Engine bridge ships, or `worker:<name>`
+/// for those of a worker's folder.
 pub type Rows = BTreeMap<String, u64>;
 
 /// What `measure-bytes.mjs` read from a build.
@@ -114,16 +116,19 @@ fn classify_wasm(path: &str) -> Option<Wasm> {
 
 /// The build's rows. A page's row is its HTML, the files it loads and the
 /// main module, counted once even when the HTML preloads it. A bridge's row
-/// sums its files, which `import()` loads, not a page's HTML. Any other wasm,
-/// JS or CSS file that is neither a known module nor loaded by a page is a
-/// finding: its kind of row (a worker file) is built in a `gates` PR with the
-/// first such file.
+/// sums its files, which `import()` loads, not a page's HTML; a worker's, those
+/// of its folder (`worker_files`). Any other wasm, JS or CSS file that is
+/// neither a known module nor loaded by a page is a finding.
 pub fn rows(build: &Build) -> (Rows, Vec<Finding>) {
     let mut rows = Rows::new();
     let mut findings = Vec::new();
     let loaded: BTreeSet<&String> = build.pages.values().flatten().collect();
     let mut bridge_outputs = BTreeSet::new();
+    let mut workers = Workers::default();
     for (path, &bytes) in &build.files {
+        if workers.add(path, bytes) {
+            continue;
+        }
         if let Some(output) = shipped_from(path)
             && let Some(name) = bridge_of(&output)
         {
@@ -164,6 +169,7 @@ pub fn rows(build: &Build) -> (Rows, Vec<Finding>) {
             findings.push(Finding::new("bytes", key, 0, "two files claim this row"));
         }
     }
+    findings.extend(workers.into_rows(&mut rows));
     let Some(&main) = rows.get("wasm:main") else {
         findings.push(Finding::new(
             "bytes",
@@ -173,6 +179,12 @@ pub fn rows(build: &Build) -> (Rows, Vec<Finding>) {
         ));
         return (rows, findings);
     };
+    page_rows(build, main, &mut rows, &mut findings);
+    (rows, findings)
+}
+
+/// Each page's row: the main module, then the files its HTML loads.
+fn page_rows(build: &Build, main: u64, rows: &mut Rows, findings: &mut Vec<Finding>) {
     for (route, loads) in &build.pages {
         let mut total = main;
         for path in loads
@@ -196,55 +208,6 @@ pub fn rows(build: &Build) -> (Rows, Vec<Finding>) {
         }
         rows.insert(format!("page:{route}"), total);
     }
-    (rows, findings)
-}
-
-/// A Tool's entry (ADR-0035 §7): its key in Pascal case, plus `Entry`.
-fn entry_name(key: &str) -> String {
-    let mut name: String = key
-        .split('-')
-        .flat_map(|part| {
-            let mut chars = part.chars();
-            chars
-                .next()
-                .map(|first| first.to_ascii_uppercase())
-                .into_iter()
-                .chain(chars)
-        })
-        .collect();
-    name.push_str("Entry");
-    name
-}
-
-/// The rows a Tool's own PR adds: its page and its module.
-pub(crate) fn tool_rows(key: &str) -> [String; 2] {
-    [
-        format!("page:/tools/{key}"),
-        format!("wasm:{}", entry_name(key)),
-    ]
-}
-
-/// Every ported Tool emits its own wasm module (ADR-0035 §7), and the build
-/// holds its stamped page (`gates.md` → "Definition of done", 7). A Tool whose
-/// code landed in main has no module row; one the stamper missed has no page row.
-pub fn check_tool_rows(ported: &BTreeSet<String>, rows: &Rows) -> Vec<Finding> {
-    let mut findings = Vec::new();
-    for key in ported {
-        let [page, module] = tool_rows(key);
-        if !rows.contains_key(&module) {
-            let message = format!(
-                "emits no wasm module for `{}`: its code is in main, so its loader is missing or not split",
-                entry_name(key)
-            );
-            findings.push(Finding::new("tool-module", key, 0, message));
-        }
-        if !rows.contains_key(&page) {
-            let route = page.trim_start_matches("page:");
-            let message = format!("the build has no stamped page at {route}/index.html");
-            findings.push(Finding::new("tool-page", key, 0, message));
-        }
-    }
-    findings
 }
 
 /// The two limits: no row more than 2% over the base branch, none over its

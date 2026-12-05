@@ -3,12 +3,15 @@
 # wasm-split, so each Tool's loader emits its own module (ADR-0035 §7).
 # Usage: crates/gates/scripts/build-dioxus.sh <checkout> <out>
 # dx keeps old files in its output, so the output is emptied first.
-# The files asset!() names that are not committed (the Engine bridges) are built
-# first, by the checkout's own `dioxus:assets` script. A checkout without one,
-# such as an older base branch, has none to build. DIOXUS_ASSETS_BUILT=1 says
-# this checkout's are already built, as CI's are by the time it builds the
-# pull request's, so they are not built again; never set it for another
-# checkout.
+# The files asset!() names that are not committed (the Engine bridges and the
+# workers) are built first, by build-assets.sh: the checkout's own `dioxus:assets`
+# and `dioxus:workers` scripts. A checkout without one, such as an older base
+# branch, has none to build. The npm packages are installed in the checkout
+# first, whatever it builds: the base branch's worktree starts with none, and
+# without them its scripts and stamper could not run, so its build would not
+# reach the byte comparison. DIOXUS_ASSETS_BUILT=1 says this checkout's are
+# already installed and built, as CI's are by the time it builds the pull
+# request's, so neither is done again; never set it for another checkout.
 # After dx, the checkout's own stamper (scripts/dioxus/stamp.ts) head-stamps
 # <out>: the Tool pages, the home page's head and _headers. A checkout without
 # one, such as an older base branch, is left as dx wrote it. It runs with Node
@@ -19,10 +22,9 @@ checkout="$(cd "$1" && pwd)"
 out="$2"
 public="${CARGO_TARGET_DIR:-$checkout/target}/dx/app/release/web/public"
 
-assets=$(jq -r '.scripts["dioxus:assets"] // empty' "$checkout/package.json")
-if [[ -n "$assets" && "${DIOXUS_ASSETS_BUILT:-}" != 1 ]]; then
-  # The base branch's worktree starts with no node_modules.
-  (cd "$checkout" && pnpm install --frozen-lockfile && pnpm run dioxus:assets)
+if [[ "${DIOXUS_ASSETS_BUILT:-}" != 1 ]]; then
+  (cd "$checkout" && pnpm install --frozen-lockfile)
+  "$(dirname "${BASH_SOURCE[0]}")/build-assets.sh" "$checkout"
 fi
 
 rm -rf "$public" "$out"
