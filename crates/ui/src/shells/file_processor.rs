@@ -1,15 +1,17 @@
 //! `FileProcessorShell`, `main`'s `src/components/common/file-processor/` (the
 //! spec, `docs/ux/file-processor.md`): upload a file, process it, take the
-//! result. Built so far: the single mode, and its derived `text` output. Each
-//! other mode and output kind lands in its own `ui(file-processor)` PR
-//! (ADR-0038 §3).
+//! result. Built so far: the single mode, with its derived `text` output and its
+//! `file` output ([`file`]). Each other mode and output kind lands in its own
+//! `ui(file-processor)` PR (ADR-0038 §3).
 //!
-//! The Tool draws the image it is given and makes its blocks of text; the
-//! shell owns the rest: the tile's button, the upload area that is the one way
-//! in, the picker, what a rejected file does, the status slot and what
+//! The Tool draws the image it is given and makes its blocks of text, or its
+//! file; the shell owns the rest: the tile's button, the upload area that is the
+//! one way in, the picker, what a rejected file does, the status slot and what
 //! closing the dialog does. It saves nothing: files are never saved.
 
 mod accept;
+mod file;
+mod intake;
 mod props;
 mod run;
 mod upload;
@@ -18,6 +20,10 @@ mod work;
 use dioxus::prelude::*;
 use platform::file::FileRef;
 
+pub use self::file::{
+    Controls, DownloadName, DrawControls, DrawResult, FileOutput, FileProps, ProcessFile,
+    ResultView,
+};
 pub use self::props::{DrawSource, FileProcessorProps, Process, Source, TextBlock};
 use self::run::use_processor;
 pub use self::upload::{Picker, UploadArea};

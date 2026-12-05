@@ -1,7 +1,7 @@
 //! The pipeline a File Processor Tool runs, and what the shell draws.
 
 mod drawing;
-mod page;
+pub(in crate::shells::file_processor) mod page;
 mod pipeline;
 mod shell;
 
