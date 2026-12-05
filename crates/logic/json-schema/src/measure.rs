@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 
-use crate::scan::nodes;
+use crate::resolve::{is_meta_schema, names, names_it, percent_decoded};
 
 /// How deep the expansion of a schema may go, `$ref` hops and nesting together,
 /// before it is counted as too much.
@@ -33,8 +33,27 @@ const MAPS: [&str; 6] = [
     "dependentSchemas",
 ];
 
-/// The keywords whose value is data, not a schema.
-const LITERALS: [&str; 5] = ["enum", "const", "default", "examples", "example"];
+/// The keywords whose value is data, or a place for definitions: neither is
+/// checked where it stands.
+const UNCHECKED: [&str; 7] = [
+    "enum",
+    "const",
+    "default",
+    "examples",
+    "example",
+    "definitions",
+    "$defs",
+];
+
+/// The keywords that may select a child that another keyword selects too.
+const OVERLAPS: [&str; 6] = [
+    "patternProperties",
+    "additionalProperties",
+    "additionalItems",
+    "contains",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+];
 
 /// The keywords that check the same value again, not one below it.
 const SAME_VALUE: [&str; 7] = ["allOf", "anyOf", "oneOf", "not", "if", "then", "else"];
@@ -72,50 +91,30 @@ pub(crate) fn measure(schema: &Value) -> Size {
         deepest: 0,
         visits: 0,
     };
-    let work = walk.count(schema, 0);
-    Size {
-        work,
-        fan: walk.hits.values().copied().max().unwrap_or(1).max(1),
+    let work = walk.count(schema, 0, false);
+    // A hit by a key that may overlap counts with the others of its target.
+    let mut fan = 1;
+    for ((target, leads_to), hits) in &walk.hits {
+        let overlapping = walk
+            .hits
+            .get(&(*target, vec!["*".to_owned()]))
+            .copied()
+            .unwrap_or(0);
+        let own = if leads_to == &["*".to_owned()] {
+            0
+        } else {
+            *hits
+        };
+        fan = fan.max(own + overlapping);
+        fan = fan.max(*hits);
     }
+    Size { work, fan }
 }
 
 /// The schema's size, as the tests count it.
 #[cfg(test)]
 pub(crate) fn expansion(schema: &Value) -> u64 {
     measure(schema).work
-}
-
-/// The subschemas that have a name of their own: by the `$id` (or `id`) of one
-/// inside the schema, and `#name` by an `$anchor`. The engine resolves a `$ref`
-/// to either, so a count that did not follow them would not know what a
-/// request costs.
-fn names(schema: &Value) -> BTreeMap<String, &Value> {
-    let mut found = BTreeMap::new();
-    let mut pending = vec![(schema, true)];
-    while let Some((value, is_root)) = pending.pop() {
-        match value {
-            Value::Array(items) => pending.extend(items.iter().map(|item| (item, false))),
-            Value::Object(members) => {
-                if !is_root {
-                    for key in ["$id", "id"] {
-                        if let Some(Value::String(id)) = members.get(key) {
-                            found
-                                .entry(id.trim_end_matches('#').to_owned())
-                                .or_insert(value);
-                        }
-                    }
-                }
-                for key in ["$anchor", "$dynamicAnchor"] {
-                    if let Some(Value::String(name)) = members.get(key) {
-                        found.entry(format!("#{name}")).or_insert(value);
-                    }
-                }
-                pending.extend(members.values().map(|item| (item, false)));
-            }
-            _ => {}
-        }
-    }
-    found
 }
 
 struct Walk<'a> {
@@ -143,7 +142,7 @@ struct Walk<'a> {
 }
 
 impl<'a> Walk<'a> {
-    fn count(&mut self, value: &'a Value, depth: usize) -> u64 {
+    fn count(&mut self, value: &'a Value, depth: usize, is_map: bool) -> u64 {
         self.deepest = self.deepest.max(depth);
         self.visits += 1;
         if depth > MAX_EXPANSION_DEPTH || self.visits > MAX_VISITS {
@@ -162,22 +161,22 @@ impl<'a> Walk<'a> {
                     } else {
                         place.to_string()
                     });
-                    total = total.saturating_add(self.count(item, depth + 1));
+                    total = total.saturating_add(self.count(item, depth + 1, false));
                     self.trail.pop();
                 }
             }
             Value::Object(members) => {
-                let keywords = !self
-                    .trail
-                    .last()
-                    .is_some_and(|key| MAPS.contains(&key.as_str()));
+                let keywords = !is_map;
                 for (name, member) in members {
-                    if keywords && LITERALS.contains(&name.as_str()) {
-                        total = total.saturating_add(nodes(member));
+                    // Data is not checked, and a definition is checked only
+                    // where a `$ref` uses it, which is counted there.
+                    if keywords && UNCHECKED.contains(&name.as_str()) {
+                        total = total.saturating_add(1);
                         continue;
                     }
+                    let of_names = keywords && MAPS.contains(&name.as_str());
                     self.trail.push(name.clone());
-                    total = total.saturating_add(self.count(member, depth + 1));
+                    total = total.saturating_add(self.count(member, depth + 1, of_names));
                     self.trail.pop();
                     if let (true, true, Value::String(target)) =
                         (keywords, REFERENCES.contains(&name.as_str()), member)
@@ -211,11 +210,16 @@ impl<'a> Walk<'a> {
             };
         };
         if let Some(&(when, at)) = self.open.get(reference) {
-            let leads_to = self.trail[at..]
+            let mut leads_to: Vec<String> = self.trail[at..]
                 .iter()
                 .filter(|key| !SAME_VALUE.contains(&key.as_str()) && !key.is_empty())
                 .cloned()
                 .collect();
+            // These select children that `properties` or `items` select too,
+            // so they count with every one of them.
+            if leads_to.iter().any(|key| OVERLAPS.contains(&key.as_str())) {
+                leads_to = vec!["*".to_owned()];
+            }
             *self.hits.entry((reference, leads_to)).or_insert(0) += 1;
             self.lowest = self.lowest.min(when);
             return 0;
@@ -225,7 +229,7 @@ impl<'a> Walk<'a> {
         self.open.insert(reference, (mine, self.trail.len()));
         let outer_lowest = std::mem::replace(&mut self.lowest, usize::MAX);
         let outer_deepest = std::mem::replace(&mut self.deepest, depth);
-        let cost = self.count(node, depth);
+        let cost = self.count(node, depth, false);
         let height = self.deepest - depth;
         self.deepest = self.deepest.max(outer_deepest);
         self.open.remove(reference);
@@ -249,7 +253,9 @@ impl<'a> Walk<'a> {
         };
         match fragment {
             "" => Some(document),
-            pointer if pointer.starts_with('/') => document.pointer(pointer),
+            pointer if pointer.starts_with('/') => document
+                .pointer(pointer)
+                .or_else(|| document.pointer(&percent_decoded(pointer))),
             anchor => self.names.get(&format!("#{anchor}")).copied(),
         }
     }
@@ -263,19 +269,4 @@ impl<'a> Walk<'a> {
                 .map(|(_, node)| *node)
         })
     }
-}
-
-/// Whether `id` is `base`, or ends with it after a `/` (a relative reference).
-fn names_it(id: &str, base: &str) -> bool {
-    id == base
-        || id
-            .strip_suffix(base)
-            .is_some_and(|before| before.ends_with('/'))
-}
-
-/// A reference to one of the meta-schemas the build bundles.
-fn is_meta_schema(reference: &str) -> bool {
-    ["http://json-schema.org/", "https://json-schema.org/"]
-        .iter()
-        .any(|prefix| reference.starts_with(prefix))
 }

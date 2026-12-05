@@ -51,8 +51,8 @@ fn a_small_request_is_listed() {
 /// worst case.
 #[test]
 fn the_work_is_the_schema_nodes_times_the_data_nodes() {
-    // `{"enum":[0, … ]}` of 998 items has a thousand values.
-    let schema = json!({"enum": vec![0; 998]});
+    // `{"required":["a", … ]}` of 998 items has a thousand values.
+    let schema = json!({"required": vec!["a"; 998]});
     let at = |nodes: u64| Value::Array(vec![Value::Null; usize::try_from(nodes - 1).unwrap()]);
     let listed = MAX_LISTED_WORK / 1_000;
     assert_eq!(work(&schema, &at(listed)), Work::List);
@@ -109,9 +109,9 @@ fn a_chain_of_refs_past_the_depth_it_expands_is_refused() {
 
 #[test]
 fn every_ref_keyword_is_followed() {
-    // Five values, and two more where the target is counted: a data of 35,715
-    // values is 178,575 of work without a target and 250,005 with one.
-    let data = Value::Array(vec![Value::Null; 35_714]);
+    // Three values, and two more where the target is counted: a data of 60,000
+    // values is 180,000 of work without a target and 300,000 with one.
+    let data = Value::Array(vec![Value::Null; 59_999]);
     let plain = json!({"definitions": {"a": {"type": "x"}}, "other": "#/definitions/a"});
     assert_eq!(work(&plain, &data), Work::List);
     for keyword in ["$ref", "$dynamicRef", "$recursiveRef"] {
@@ -153,10 +153,10 @@ fn a_ref_that_fans_out_a_little_is_run() {
 /// reaches is counted where it is used.
 #[test]
 fn a_ref_by_a_name_counts_its_target() {
-    // Seven values of schema without the reference, nine with it: 27,778
-    // values of data are 194,446 of work for the first and 250,002 for the
+    // Five values of schema without the reference, seven with it: 40,000
+    // values of data are 200,000 of work for the first and 280,000 for the
     // second.
-    let data = Value::Array(vec![Value::Null; 27_777]);
+    let data = Value::Array(vec![Value::Null; 39_999]);
     let target = |reference: &str, name: Value| json!({"definitions": {"a": name}, "properties": {"p": {"$ref": reference}}});
     let by_name = target("#a", json!({"$anchor": "a"}));
     let by_id = target(
@@ -169,24 +169,6 @@ fn a_ref_by_a_name_counts_its_target() {
     for schema in [by_name, by_id, by_relative_id] {
         assert_eq!(work(&schema, &data), Work::First, "{schema}");
     }
-}
-
-/// A definition that reaches itself by two paths is walked twice as often at
-/// each level of the data, which is 2ⁿ for data n levels deep.
-#[test]
-fn a_definition_that_reaches_itself_twice_is_walked_twice_as_often_each_level() {
-    let nested = |depth: usize| (0..depth).fold(json!(1), |inner, _| json!({"a": inner}));
-    let twice = json!({"definitions": {"n": {"anyOf": [
-        {"properties": {"a": {"$ref": "#/definitions/n"}}},
-        {"properties": {"a": {"$ref": "#/definitions/n"}}}
-    ]}}, "$ref": "#/definitions/n"});
-    let once = json!({"definitions": {"n": {"anyOf": [
-        {"properties": {"a": {"$ref": "#/definitions/n"}}},
-        true
-    ]}}, "$ref": "#/definitions/n"});
-    assert_eq!(work(&twice, &nested(5)), Work::List);
-    assert_eq!(work(&twice, &nested(60)), Work::Refuse);
-    assert_eq!(work(&once, &nested(100)), Work::List);
 }
 
 /// What a target is worth is kept with how deep it goes, so a chain that
@@ -216,32 +198,6 @@ fn a_long_string_is_more_than_one_node() {
     assert_eq!(work(&schema, &json!("x".repeat(1_000_000))), Work::First);
 }
 
-/// `left` and `right` are different children: each value is checked once, so
-/// a tree of either is listed however deep it is, and only two paths to the
-/// same child are walked twice as often.
-#[test]
-fn a_tree_schema_is_not_walked_twice_as_often_each_level() {
-    let tree = json!({"definitions": {"node": {"properties": {
-        "left": {"$ref": "#/definitions/node"},
-        "right": {"$ref": "#/definitions/node"}
-    }}}, "$ref": "#/definitions/node"});
-    let nested = |depth: usize| (0..depth).fold(json!(1), |inner, _| json!({"left": inner}));
-    assert_eq!(work(&tree, &nested(100)), Work::List);
-}
-
-/// Two branches that each reach a definition that reaches the first again are
-/// two paths to the same child.
-#[test]
-fn two_branches_through_a_shared_definition_are_two_paths() {
-    let schema = json!({"definitions": {
-        "a": {"anyOf": [{"$ref": "#/definitions/b"}, {"$ref": "#/definitions/b"}]},
-        "b": {"properties": {"x": {"$ref": "#/definitions/a"}}}
-    }, "$ref": "#/definitions/a"});
-    let nested = |depth: usize| (0..depth).fold(json!(1), |inner, _| json!({"x": inner}));
-    assert_eq!(work(&schema, &nested(5)), Work::List);
-    assert_eq!(work(&schema, &nested(60)), Work::Refuse);
-}
-
 /// A `$ref` in an example, a constant or an enum is data, not a reference.
 #[test]
 fn a_ref_in_a_literal_is_not_followed() {
@@ -249,4 +205,43 @@ fn a_ref_in_a_literal_is_not_followed() {
     let schema = json!({"type": "object", "examples": refs, "default": {"$ref": "#"}, "properties": {"enum": {"type": "string"}}});
     let nested = (0..60).fold(json!(1), |inner, _| json!({"a": inner}));
     assert_eq!(work(&schema, &nested), Work::List);
+}
+
+/// A property named like a keyword is a property: what it holds is a schema.
+#[test]
+fn a_property_named_like_a_keyword_is_a_property() {
+    let schema = json!({"properties": {"properties": {"$ref": "#/definitions/a"}},
+        "definitions": {"a": {"type": "x"}}});
+    // Seven values of schema with the reference followed, five without: 40,000
+    // values of data are 280,000 of work or 200,000.
+    let data = Value::Array(vec![Value::Null; 39_999]);
+    assert_eq!(work(&schema, &data), Work::First);
+}
+
+/// Definitions nothing refers to are not checked, and data in the schema is
+/// not either.
+#[test]
+fn what_is_not_checked_is_not_counted() {
+    let unused = json!({"definitions": {"a": {"$ref": "#/definitions/b"}, "b": {"allOf": [{"$ref": "#/definitions/a"}]}},
+        "examples": [{"x": "y".repeat(100_000)}]});
+    assert_eq!(expansion(&unused), 1 + 1 + 1);
+}
+
+/// A reference may spell a name with percent escapes.
+#[test]
+fn a_ref_with_percent_escapes_is_followed() {
+    let schema =
+        json!({"definitions": {"a b": {"type": "x"}}, "other": {"$ref": "#/definitions/a%20b"}});
+    let plain =
+        json!({"definitions": {"a b": {"type": "x"}}, "other": {"x": "#/definitions/a%20b"}});
+    assert!(expansion(&schema) > expansion(&plain));
+}
+
+/// A name is read whole by the keywords that check names.
+#[test]
+fn a_long_property_name_is_more_than_one_node() {
+    let schema = json!({"propertyNames": {"pattern": "a"}});
+    let data = |name: usize| json!({ "k".repeat(name): 1 });
+    assert_eq!(work(&schema, &data(10)), Work::List);
+    assert_eq!(work(&schema, &data(1_500_000)), Work::First);
 }

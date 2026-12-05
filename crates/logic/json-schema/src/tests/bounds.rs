@@ -255,8 +255,8 @@ fn a_long_property_name_is_cut_in_a_path() {
     else {
         panic!("not invalid")
     };
-    assert_eq!(found[0].path.chars().count(), 201); // 200 of the path and "…"
-    assert!(found[0].path.ends_with('…'));
+    assert_eq!(found[0].path.chars().count(), 201); // 100, "…" and 100
+    assert!(found[0].path.contains('…'));
     assert!(
         check(&data, r#"{"additionalProperties":{"type":"string"}}"#)
             .unwrap_err()

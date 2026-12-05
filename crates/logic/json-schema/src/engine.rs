@@ -146,8 +146,17 @@ fn collect(error: &ValidationError<'_>, found: &mut Vec<Violation>) {
 const MAX_PATH_CHARS: usize = 200;
 
 fn cut(path: &str) -> String {
-    if path.chars().nth(MAX_PATH_CHARS).is_none() {
+    let chars: Vec<char> = path.chars().collect();
+    if chars.len() <= MAX_PATH_CHARS {
         return path.to_owned();
     }
-    path.chars().take(MAX_PATH_CHARS).chain(['…']).collect()
+    // The end is kept too: sibling names often differ there.
+    let half = MAX_PATH_CHARS / 2;
+    let end = chars.len() - half;
+    chars
+        .iter()
+        .take(half)
+        .chain(['…'].iter())
+        .chain(chars.iter().skip(end))
+        .collect()
 }

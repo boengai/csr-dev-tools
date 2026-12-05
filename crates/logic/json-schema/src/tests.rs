@@ -8,6 +8,7 @@ mod budget;
 mod keywords;
 mod number;
 mod output;
+mod recursion;
 mod stringify;
 mod wording;
 

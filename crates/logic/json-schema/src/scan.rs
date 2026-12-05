@@ -16,7 +16,14 @@ pub(crate) fn nodes(document: &Value) -> u64 {
         count += 1;
         match value {
             Value::Array(items) => pending.extend(items),
-            Value::Object(members) => pending.extend(members.values()),
+            Value::Object(members) => {
+                // A name is read whole by `propertyNames` and `patternProperties`.
+                count += members
+                    .keys()
+                    .map(|name| (name.len() / STRING_BYTES_PER_NODE) as u64)
+                    .sum::<u64>();
+                pending.extend(members.values());
+            }
             Value::String(text) => count += (text.len() / STRING_BYTES_PER_NODE) as u64,
             _ => {}
         }

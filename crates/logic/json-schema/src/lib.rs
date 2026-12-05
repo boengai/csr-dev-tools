@@ -19,6 +19,7 @@ mod engine;
 mod input;
 mod measure;
 mod number;
+mod resolve;
 mod scan;
 mod stringify;
 #[cfg(test)]
