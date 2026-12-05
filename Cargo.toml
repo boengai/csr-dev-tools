@@ -92,6 +92,13 @@ zip = { version = "9.9", default-features = false }
 apollo-compiler = "1.33"
 apollo-parser = "0.8"
 
+# JSON Schema validation, for the JSON Schema Validator (ADR-0033 §1, replacing
+# `ajv`). Default features are off: they are `resolve-http` and `resolve-file`,
+# which fetch a remote or local `$ref` (reqwest, rustls, a TLS stack), and
+# `idna` for the `idn-*` formats. A `$ref` to another document is refused, never
+# fetched.
+jsonschema = { version = "0.64", default-features = false }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unreachable_pub = "deny"
