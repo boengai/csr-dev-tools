@@ -134,6 +134,7 @@ dependencies = [
  "tool-html-to-markdown-converter",
  "tool-http-status-codes",
  "tool-image-color-picker",
+ "tool-image-compressor",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
  "tool-javascript-minifier",
@@ -3484,6 +3485,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-image-compress"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-ip-subnet"
 version = "0.0.0"
 dependencies = [
@@ -6206,6 +6215,18 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-color-picker",
+ "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-image-compressor"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-image-base64",
+ "logic-image-compress",
  "platform",
  "registry",
  "ui",
