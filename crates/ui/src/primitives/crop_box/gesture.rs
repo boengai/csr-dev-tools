@@ -37,28 +37,36 @@ pub(super) enum Release {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Gesture {
+    /// Counts the presses: a press that reads the image's place late is told
+    /// from a newer one by it, whatever the pointer's id (a mouse's is always
+    /// the same).
+    presses: u64,
     pressed: Option<i32>,
     active: Option<Active>,
 }
 
 impl Gesture {
     /// A pointer went down: the gesture is its, and a drag still on is dropped.
-    pub(super) fn press(&mut self, pointer: i32) {
+    /// The number it returns names this press to [`Gesture::begin`].
+    pub(super) fn press(&mut self, pointer: i32) -> u64 {
+        self.presses += 1;
         self.pressed = Some(pointer);
         self.active = None;
+        self.presses
     }
 
-    /// The image's place is known. Not `Begun` when the pointer was released,
-    /// or another pressed, meanwhile: the drag must not begin.
-    pub(super) fn begin(&mut self, active: Active) -> Begin {
-        match self.pressed {
-            Some(pointer) if pointer == active.pointer => {
-                self.active = Some(active);
-                Begin::Begun
-            }
-            None => Begin::Released,
-            Some(_) => Begin::Replaced,
+    /// The image's place is known, for the press numbered `press`. Not `Begun`
+    /// when the pointer was released, or another press came, meanwhile: the drag
+    /// must not begin.
+    pub(super) fn begin(&mut self, press: u64, active: Active) -> Begin {
+        if press != self.presses {
+            return Begin::Replaced;
         }
+        if self.pressed.is_none() {
+            return Begin::Released;
+        }
+        self.active = Some(active);
+        Begin::Begun
     }
 
     /// The drag of `pointer`, when it is the gesture's.

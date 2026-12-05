@@ -97,7 +97,7 @@ impl Session {
         event.prevent_default();
         let pointer_id = event.pointer_id();
         let mut this = self;
-        this.gesture.write().press(pointer_id);
+        let press = this.gesture.write().press(pointer_id);
         if let Some(frame) = self.frame.peek().as_ref() {
             // A pointer that is already up cannot be captured: the drag still works
             // while the pointer stays over the image.
@@ -123,7 +123,11 @@ impl Session {
                 drag,
                 origin,
             };
-            let begun = this.gesture.write().begin(active);
+            let begun = this.gesture.write().begin(press, active);
+            // A newer press has the crop now: this one is stale and changes nothing.
+            if begun == Begin::Replaced {
+                return;
+            }
             if grab == Grab::Draw {
                 let started = Crop {
                     x: pointer.0,
