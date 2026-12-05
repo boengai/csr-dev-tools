@@ -102,9 +102,9 @@ fixtureTest(`the fixture records a violation inside a worker ${DIOXUS_ONLY}`, as
         setTimeout(resolve, 5000)
       }),
   )
-  // The report is on the wire before the worker's "done", but a round trip makes sure it has arrived.
-  await page.evaluate(() => undefined)
-  expect(cspViolations).toHaveLength(1)
+  // The worker posts "done" a tenth of a second after the violation, but nothing orders the two
+  // messages, so wait for the report.
+  await expect.poll(() => cspViolations.length).toBe(1)
   expect(cspViolations[0]).toMatch(/^script-src blocked eval in the worker at .*violating-worker\.js$/)
   cspViolations.length = 0
 })
