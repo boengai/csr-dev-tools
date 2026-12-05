@@ -1185,6 +1185,10 @@
     max-height: 30dvh;
   }
 
+  .max-h-\[50vh\] {
+    max-height: 50vh;
+  }
+
   .max-h-\[65vh\] {
     max-height: 65vh;
   }
@@ -1720,6 +1724,10 @@
     border-top-color: var(--color-white);
   }
 
+  .bg-black {
+    background-color: var(--color-black);
+  }
+
   .bg-black\/0 {
     background-color: #0000;
   }
@@ -2121,6 +2129,10 @@
 
   .opacity-0 {
     opacity: 0;
+  }
+
+  .opacity-50 {
+    opacity: .5;
   }
 
   .shadow {

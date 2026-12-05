@@ -1,5 +1,6 @@
 //! The pipeline the file mode runs, and what it draws.
 
+mod controls;
 mod pipeline;
 mod shell;
 
