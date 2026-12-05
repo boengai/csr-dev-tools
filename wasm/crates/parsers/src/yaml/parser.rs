@@ -449,8 +449,8 @@ fn parse_block(
         return parse_sequence(lines, start, line.indent, depth);
     }
 
-    // Map
-    if content.contains(": ") || content.ends_with(':') {
+    // Map: a key read as `parse_map` reads it, so `"a: b"` is a scalar.
+    if split_key_value(content).is_some() {
         return parse_map(lines, start, line.indent, depth);
     }
 
@@ -600,10 +600,9 @@ fn parse_sequence(
             let (val, new_pos) = parse_inline_value(lines, pos, base_indent, after_trimmed, depth)?;
             arr.push(val);
             pos = new_pos;
-        } else if after_trimmed.contains(": ") || after_trimmed.ends_with(':') {
-            // Inline map in sequence item — collect as nested map
-            // Create a temporary line set for the inline key-value + subsequent indented lines
-            let (key, value_part) = split_key_value(after_trimmed).unwrap_or((after_trimmed, ""));
+        } else if let Some((key, value_part)) = split_key_value(after_trimmed) {
+            // Inline map in sequence item — collect as nested map. A quoted
+            // `- "a: b"` is a scalar, not a key.
             let mut inline_map = Map::new();
             let val_trimmed = value_part.trim();
             if val_trimmed.is_empty() {

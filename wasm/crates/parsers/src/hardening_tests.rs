@@ -1391,6 +1391,9 @@ fn a_quoted_value_that_reads_like_a_header_and_comment_is_kept_whole() {
     assert_eq!(as_json("a: \"x: | #y\"").unwrap(), serde_json::json!({"a": "x: | #y"}));
     assert_eq!(as_json("a: 'k: | # c'\nb: 1").unwrap(), serde_json::json!({"a": "k: | # c", "b": 1}));
     assert_eq!(as_json("\"k #\": | # c\n  t\n").unwrap(), serde_json::json!({"k #": "t\n"}));
+    assert_eq!(as_json("a: [\"x: | # y\"]").unwrap(), serde_json::json!({"a": ["x: | # y"]}));
+    assert_eq!(as_json("- \"k: | # c\"").unwrap(), serde_json::json!(["k: | # c"]));
+    assert_eq!(as_json("label: \"Status: | # pending\"").unwrap(), serde_json::json!({"label": "Status: | # pending"}));
 }
 
 #[test]
@@ -1432,5 +1435,21 @@ fn an_unterminated_last_line_keeps_its_spaces_past_the_indent() {
     for (source, expected) in cases {
         let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
         assert_eq!(as_json(source).unwrap(), expected, "{source:?}");
+    }
+}
+
+#[test]
+fn a_quoted_scalar_with_a_colon_is_not_a_key() {
+    let cases = [
+        (r#"- "Status: ok""#, r#"["Status: ok"]"#),
+        ("- 'a: b'\n- c", r#"["a: b", "c"]"#),
+        (r#""a: b""#, r#""a: b""#),
+        (r#"- "a: b": 1"#, r#"[{"a: b": 1}]"#),
+        ("- a: 1", r#"[{"a": 1}]"#),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_eq!(as_json(source).unwrap(), expected, "{source:?}");
+        assert_round_trips(source);
     }
 }
