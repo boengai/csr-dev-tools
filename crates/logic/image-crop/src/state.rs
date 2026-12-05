@@ -37,6 +37,16 @@ impl CropState {
         self.reset(view);
     }
 
+    /// The image is shown at another size (the window or the dialog changed).
+    /// `main` reads `img.width` each time it scales a crop, so the crop chosen
+    /// stays where it is on the screen, and the next one is scaled by the new
+    /// size. The crop in the file's pixels is kept until the next one.
+    pub fn resized(&mut self, display: (u32, u32)) {
+        if let Some(view) = self.view.as_mut() {
+            view.display = display;
+        }
+    }
+
     /// A preset's button: the crop starts again at the default of that shape. With
     /// no image yet only the preset is kept.
     pub fn choose(&mut self, aspect: Aspect) {

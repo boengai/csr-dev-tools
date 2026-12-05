@@ -45,7 +45,7 @@ fn whole(pixels: f64) -> u32 {
 pub(crate) fn CropPane(url: String, natural: (u32, u32)) -> Element {
     let controls = use_file_controls::<CropState>();
     let mut live = use_signal(|| None::<Crop>);
-    let mut sized = use_signal(|| false);
+    let mut sized = use_signal(|| None::<(u32, u32)>);
     let state = controls.get();
     let shown = live().or_else(|| state.crop.map(to_crop));
     rsx! {
@@ -64,15 +64,21 @@ pub(crate) fn CropPane(url: String, natural: (u32, u32)) -> Element {
                         .edit(Box::new(move |state: &mut CropState| state.committed(to_rect(crop))));
                 },
                 on_resize: move |size: Size| {
-                    // `onImageLoad`: the first time the image has a size. A file the
-                    // browser could not decode has none, and nothing to crop.
-                    if natural.0 > 0 && natural.1 > 0 && !*sized.peek() {
-                        sized.set(true);
-                        let display = (whole(size.width), whole(size.height));
+                    // `onImageLoad` the first time the image has a size, then each
+                    // size it is shown at, for `img.width` is read at every crop. A
+                    // file the browser could not decode has none, and nothing to crop.
+                    let display = (whole(size.width), whole(size.height));
+                    let before = *sized.peek();
+                    if natural.0 > 0 && natural.1 > 0 && before != Some(display) {
+                        sized.set(Some(display));
                         controls
                             .edit(
                                 Box::new(move |state: &mut CropState| {
-                                    state.loaded(View { display, natural });
+                                    if before.is_none() {
+                                        state.loaded(View { display, natural });
+                                    } else {
+                                        state.resized(display);
+                                    }
                                 }),
                             );
                     }

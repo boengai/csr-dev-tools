@@ -189,6 +189,31 @@ fn a_committed_crop_is_scaled_and_held_inside_the_file() {
 }
 
 #[test]
+fn a_crop_after_the_image_was_resized_is_scaled_by_the_new_size() {
+    let mut state = CropState::default();
+    resized_before_commit(&mut state);
+    // Shown at 250 by 200 now: 10 pixels on the screen are 40 in the file.
+    state.committed(rect(10.0, 10.0, 20.0, 20.0));
+    assert_eq!(state.region, Some(region(40, 40, 80, 80)));
+}
+
+fn resized_before_commit(state: &mut CropState) {
+    state.loaded(VIEW);
+    let kept = state.region;
+    state.resized((250, 200));
+    assert_eq!(state.region, kept, "the crop in the file's pixels is kept");
+    assert_eq!(state.crop, Some(default_crop(500, 400, None)));
+    assert_eq!(state.view.map(|view| view.natural), Some((1000, 800)));
+}
+
+#[test]
+fn a_resize_before_the_image_is_shown_is_nothing() {
+    let mut state = CropState::default();
+    state.resized((250, 200));
+    assert_eq!(state, CropState::default());
+}
+
+#[test]
 fn a_run_before_any_crop_cuts_the_default() {
     let state = CropState::default();
     assert_eq!(state.region_for((1000, 800)), region(100, 80, 800, 640));
