@@ -56,6 +56,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'json-to-yaml-converter': { grep: /JSON to YAML|\(JSON ↔ YAML\)/, testMatch: ['data-tools-extended.spec.ts', 'layout-journeys.spec.ts'] },
   'jwt-decoder': { grep: /JWT Decoder/, testMatch: ['utility-tools.spec.ts'] },
   'lorem-ipsum-generator': { grep: /Lorem Ipsum Generator/, testMatch: ['utility-tools.spec.ts'] },
+  'markdown-preview': { grep: /Markdown Preview/, testMatch: ['code-tools-extended.spec.ts'] },
   'markdown-table-generator': { grep: /Markdown Table Generator/, testMatch: ['code-tools.spec.ts'] },
   'number-base-converter': { grep: /Number Base Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },

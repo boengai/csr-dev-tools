@@ -76,10 +76,22 @@ fn answers(source: &str) -> [String; 4] {
     ]
 }
 
+/// The three sources of the corpus that hold a tab inside a regular-expression
+/// literal. `main` minifies the tab to a space; `logic(formatter)` #750 keeps
+/// it, so under Minify the Tool is to answer otherwise on purpose. Until that
+/// merges they are not held to `main`'s Minify answer; the PR after it lists
+/// them as differences, each with the answer stated, and removes this list.
+const PENDING: [&str; 3] = [
+    "${|%${/\t/b//\t\u{2028}'\"%\r\n,",
+    "${/b&@<areturn=> \t-/*",
+    "é😀(${\u{a0}/|😀*`${a}`\t/re/g}b]\u{a0}",
+];
+
 #[test]
 fn every_source_is_processed_as_main_processes_it() {
     for case in corpus().cases {
         let blank = trim_js(&case.source).is_empty();
+        let pending = PENDING.contains(&case.source.as_str());
         let expected = [
             (case.minify, case.minify_note),
             (case.beautify2, case.beautify2_note),
@@ -95,6 +107,10 @@ fn every_source_is_processed_as_main_processes_it() {
             if blank {
                 assert_eq!(result, "", "{:?}", case.source);
                 assert_eq!(note, "", "{:?}", case.source);
+                continue;
+            }
+            // Minify is setting 0.
+            if pending && setting == 0 {
                 continue;
             }
             assert_eq!(*made, result, "{:?} under setting {setting}", case.source);
