@@ -4,10 +4,6 @@
 
 use super::*;
 
-fn lifetime_left(board: &Board, message: &str) -> Option<Duration> {
-    delay(board, message, WaitFor::Lifetime)
-}
-
 /// `main`'s measurements (#356): a 3 s toast with the window blurred from
 /// 500 ms to 3500 ms goes at about 6.2 s, its 3 s pause added.
 #[test]

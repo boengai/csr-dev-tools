@@ -152,6 +152,11 @@ fn Region(host: Host) -> Element {
             tabindex: "-1",
             onfocusin: move |_| BOARD.write().focus_changed(true, now()),
             onfocusout: move |_| BOARD.write().focus_changed(false, now()),
+            // As on `main`, where a pointer over the list holds every toast.
+            // On the page the list takes no pointer, so only a toast in a modal
+            // is ever under one.
+            onpointermove: move |_| BOARD.write().pointer_moved(now()),
+            onpointerleave: move |_| BOARD.write().pointer_left(now()),
             ol {
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
                 class: "{place}",

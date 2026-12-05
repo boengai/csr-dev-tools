@@ -4,6 +4,7 @@ use super::*;
 
 mod announce;
 mod pause;
+mod pointer;
 
 const MS: fn(u64) -> Duration = Duration::from_millis;
 
@@ -29,6 +30,11 @@ fn wait(board: &Board, message: &str, what: WaitFor) -> Option<Wait> {
 
 fn delay(board: &Board, message: &str, what: WaitFor) -> Option<Duration> {
     wait(board, message, what).map(|wait| wait.delay)
+}
+
+/// What a toast has left of its time on screen, if it is running.
+fn lifetime_left(board: &Board, message: &str) -> Option<Duration> {
+    delay(board, message, WaitFor::Lifetime)
 }
 
 #[track_caller]

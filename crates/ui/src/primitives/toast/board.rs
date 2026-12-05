@@ -127,9 +127,11 @@ pub(super) struct Board {
     /// Oldest first.
     toasts: Vec<Toast>,
     pushed: u64,
-    /// No toast expires: focus is in the region, or the window lost focus.
-    /// As on `main`, both share this one flag.
+    /// No toast expires: focus is in the region, a pointer rests on the list,
+    /// or the window lost focus. As on `main`, they all share this one flag.
     paused: bool,
+    /// Focus is in the region, which a pointer leaving it must not undo.
+    focus_inside: bool,
     /// How many times the toasts have been resumed.
     resumes: u32,
     /// The open modals, bottom first, as the top layer stacks them.
@@ -242,6 +244,7 @@ impl Board {
         self.moves += 1;
         self.toasts.retain(|toast| !toast.leaving);
         // The old host's nodes are gone, and with them the focus they held.
+        self.focus_inside = false;
         self.resume(now);
         for toast in &mut self.toasts {
             toast.moved = true;
