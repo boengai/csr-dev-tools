@@ -1,0 +1,28 @@
+--- crates/logic/env/src/yaml.rs
++++ replace key_text -> String with "xyzzy".into()
+@@ -34,24 +34,17 @@
+         }
+     }
+     Ok(out)
+ }
+ 
+ /// A key as `main` wrote it (quoted for an empty key or a character that is
+ /// markup), and quoted too when it reads as a number, a boolean or `null`.
+ fn key_text(key: &str) -> String {
+-    const SPECIAL: [char; 17] = [
+-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
+-    ];
+-    if key.contains(SPECIAL) || needs_quotes(key) {
+-        quoted(key)
+-    } else {
+-        key.to_owned()
+-    }
++    "xyzzy".into() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ fn scalar(text: &str) -> String {
+     if needs_quotes(text) {
+         quoted(text)
+     } else {
+         text.to_owned()
+     }

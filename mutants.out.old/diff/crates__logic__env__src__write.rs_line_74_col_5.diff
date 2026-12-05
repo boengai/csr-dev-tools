@@ -1,0 +1,24 @@
+--- crates/logic/env/src/write.rs
++++ replace escaped -> String with String::new()
+@@ -66,20 +66,17 @@
+         });
+     }
+     Ok(lines.join("\n"))
+ }
+ 
+ /// `text` as the inside of a double-quoted value: what `parse_env` reads back
+ /// as `text`, on one line.
+ fn escaped(text: &str) -> String {
+-    text.replace('\\', "\\\\")
+-        .replace('"', "\\\"")
+-        .replace('\n', "\\n")
+-        .replace('\r', "\\r")
++    String::new() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// Whether the value is empty, or holds a space, a quote, `#`, `=` or `\`.
+ fn needs_quoting(text: &str) -> bool {
+     text.is_empty() || text.chars().any(|c| is_space(c) || "\"'#=\\".contains(c))
+ }
+ 
+ /// Whether the key would not read back as itself: it holds `=` or a line break

@@ -1,0 +1,21 @@
+--- crates/logic/env/src/parse.rs
++++ replace + with - in parse_env
+@@ -28,17 +28,17 @@
+     let mut entries = Vec::new();
+     let mut warnings = Vec::new();
+     // The first line not yet read: a quoted value takes the lines it spans.
+     let mut resume = 0;
+     for (place, raw) in lines.iter().enumerate() {
+         if place < resume {
+             continue;
+         }
+-        let number = place + 1;
++        let number = place - /* ~ changed by cargo-mutants ~ */ 1;
+         let line = trim(raw);
+         if line.is_empty() || line.starts_with('#') {
+             continue;
+         }
+         let Some((key, value)) = split(trim_start(raw)) else {
+             warnings.push(format!("Line {number}: malformed (no = sign)"));
+             continue;
+         };

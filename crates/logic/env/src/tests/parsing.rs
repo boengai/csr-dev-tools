@@ -79,15 +79,22 @@ fn a_pair_of_matching_quotes_is_taken_off_the_value() {
 #[test]
 fn quotes_that_do_not_match_stay() {
     assert_eq!(
-        parsed("A=\"x'\nB='x\"\nC=\"x\nD=x\"\nE=`x`\nF=\"x\" # c").entries,
+        parsed("A=\"x'\n\nB='x\"\n\nC=\"x\n\nD=x\"\nE=`x`\nF=\"x\" # c").entries,
         pairs(&[
-            ("A", "\"x'"),
-            ("B", "'x\""),
-            ("C", "\"x"),
-            ("D", "x\""),
+            ("A", "x'\n\nB='x"),
+            ("C", "x\n\nD=x"),
             ("E", "`x`"),
             ("F", "\"x\" # c")
         ])
+    );
+    assert_eq!(
+        parsed("A=\"x'\nB='x\"").entries,
+        pairs(&[("A", "x'\nB='x")])
+    );
+    // Each quote closes at the next one of its own kind, so this is one value.
+    assert_eq!(
+        parsed("A=\"x'\nB='x\nD=x\"").entries,
+        pairs(&[("A", "x'\nB='x\nD=x")])
     );
 }
 
@@ -101,7 +108,7 @@ fn a_lone_quote_leaves_an_empty_value() {
 fn an_escape_a_comment_and_an_export_are_part_of_the_text() {
     assert_eq!(
         parsed("A=\"a\\nb\"\nB=x # c\nexport C=1").entries,
-        pairs(&[("A", "a\\nb"), ("B", "x # c"), ("export C", "1")])
+        pairs(&[("A", "a\nb"), ("B", "x # c"), ("export C", "1")])
     );
 }
 
@@ -121,7 +128,7 @@ fn a_line_with_no_equals_sign_is_a_warning_that_names_its_line() {
 #[test]
 fn an_empty_key_is_a_warning_that_names_its_line() {
     let result = parsed("=x\nA=1\n  =y\n\" \"=z");
-    assert_eq!(result.entries, pairs(&[("A", "1"), ("\" \"", "z")]));
+    assert_eq!(result.entries, pairs(&[("A", "1"), (" ", "z")]));
     assert_eq!(result.warnings, ["Line 1: empty key", "Line 3: empty key"]);
 }
 

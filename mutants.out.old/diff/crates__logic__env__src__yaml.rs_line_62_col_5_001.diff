@@ -1,0 +1,44 @@
+--- crates/logic/env/src/yaml.rs
++++ replace quoted -> String with "xyzzy".into()
+@@ -54,40 +54,17 @@
+         quoted(text)
+     } else {
+         text.to_owned()
+     }
+ }
+ 
+ /// `text` as a double-quoted YAML scalar.
+ fn quoted(text: &str) -> String {
+-    let mut out = String::with_capacity(text.len() + 2);
+-    out.push('"');
+-    for c in text.chars() {
+-        match c {
+-            '\\' => out.push_str("\\\\"),
+-            '"' => out.push_str("\\\""),
+-            '\n' => out.push_str("\\n"),
+-            '\r' => out.push_str("\\r"),
+-            '\u{85}' => out.push_str("\\N"),
+-            '\u{2028}' => out.push_str("\\L"),
+-            '\u{2029}' => out.push_str("\\P"),
+-            c if is_control(c) => {
+-                // A control character is below U+00A0: two hex digits.
+-                out.push_str("\\x");
+-                for shift in [4, 0] {
+-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);
+-                    out.extend(digit.map(|digit| digit.to_ascii_uppercase()));
+-                }
+-            }
+-            c => out.push(c),
+-        }
+-    }
+-    out.push('"');
+-    out
++    "xyzzy".into() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// A control character other than the tab, which a plain scalar may hold.
+ fn is_control(c: char) -> bool {
+     (c.is_control() && c != '\t') || matches!(c, '\u{2028}' | '\u{2029}')
+ }
+ 
+ /// Whether a bare scalar would not read back as this text: it is empty, has

@@ -1,0 +1,28 @@
+--- crates/logic/env/src/yaml.rs
++++ replace is_date -> bool with false
+@@ -133,24 +133,10 @@
+             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')
+         })
+     })
+ }
+ 
+ /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without
+ /// the time after it.
+ fn is_date(text: &str) -> bool {
+-    let mut parts = text.splitn(3, '-');
+-    let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {
+-        part.is_some_and(|part| {
+-            widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())
+-        })
+-    };
+-    let year = digits(parts.next(), 4..=4);
+-    let month = digits(parts.next(), 1..=2);
+-    let day = parts.next().is_some_and(|rest| {
+-        let end = rest
+-            .find(|c: char| !c.is_ascii_digit())
+-            .unwrap_or(rest.len());
+-        (1..=2).contains(&end)
+-    });
+-    year && month && day
++    false /* ~ changed by cargo-mutants ~ */
+ }

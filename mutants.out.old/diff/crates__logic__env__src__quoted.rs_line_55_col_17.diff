@@ -1,0 +1,24 @@
+--- crates/logic/env/src/quoted.rs
++++ delete match arm Some((_, 'n')) in close
+@@ -47,20 +47,17 @@
+     while let Some((at, c)) = chars.next() {
+         match c {
+             c if c == quote => return segment.get(at + c.len_utf8()..),
+             '\\' if quote == '"' => match chars.clone().next() {
+                 Some((_, escaped @ ('\\' | '"'))) => {
+                     out.push(escaped);
+                     chars.next();
+                 }
+-                Some((_, 'n')) => {
+-                    out.push('\n');
+-                    chars.next();
+-                }
++                 /* ~ changed by cargo-mutants ~ */
+                 Some((_, 'r')) => {
+                     out.push('\r');
+                     chars.next();
+                 }
+                 _ => out.push('\\'),
+             },
+             c => out.push(c),
+         }

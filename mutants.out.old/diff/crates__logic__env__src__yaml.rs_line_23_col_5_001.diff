@@ -1,0 +1,34 @@
+--- crates/logic/env/src/yaml.rs
++++ replace write_within -> Result<String, String> with Ok("xyzzy".into())
+@@ -15,30 +15,17 @@
+ /// `entries` as `key: value` lines, the keys and the values quoted where YAML
+ /// would read them as anything but the text.
+ pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {
+     write_within(entries, MAX_OUTPUT_BYTES)
+ }
+ 
+ /// As [`write`], but it stops once the text passes `limit` bytes.
+ pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {
+-    let mut out = String::new();
+-    for (key, value) in entries {
+-        let text = value.as_str().unwrap_or_default();
+-        out.push_str(&key_text(key));
+-        out.push_str(": ");
+-        out.push_str(&scalar(text));
+-        out.push('\n');
+-        if out.len() > limit {
+-            return Err(format!(
+-                "Output is too large (more than {MAX_OUTPUT_MIB} MiB)"
+-            ));
+-        }
+-    }
+-    Ok(out)
++    Ok("xyzzy".into()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// A key as `main` wrote it (quoted for an empty key or a character that is
+ /// markup), and quoted too when it reads as a number, a boolean or `null`.
+ fn key_text(key: &str) -> String {
+     const SPECIAL: [char; 17] = [
+         ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
+     ];

@@ -1,0 +1,14 @@
+--- crates/logic/env/src/yaml.rs
++++ replace && with || in is_date
+@@ -147,10 +147,10 @@
+     let year = digits(parts.next(), 4..=4);
+     let month = digits(parts.next(), 1..=2);
+     let day = parts.next().is_some_and(|rest| {
+         let end = rest
+             .find(|c: char| !c.is_ascii_digit())
+             .unwrap_or(rest.len());
+         (1..=2).contains(&end)
+     });
+-    year && month && day
++    year || /* ~ changed by cargo-mutants ~ */ month && day
+ }

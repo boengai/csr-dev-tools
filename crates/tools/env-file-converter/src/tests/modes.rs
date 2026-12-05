@@ -175,3 +175,54 @@ fn a_size_error_of_a_valid_mapping_is_kept_and_any_other_is_not_a_mapping() {
         "Input must be a YAML mapping"
     );
 }
+
+/// What `main` loses (#747): a multi-line value, a key with `=`, a backslash,
+/// and `[1,2]` read back as a list.
+#[test]
+fn a_env_source_goes_through_json_and_back_as_it_was() {
+    let source = "A=\"line1\nline2\"\nB=\"say \\\"hi\\\" C:\\\\dir\"\n\"k=1\"=v\nC='lit\\eral'";
+    let json = convert("env-to-json", source).unwrap().text;
+    assert_eq!(
+        json,
+        "{\n  \"A\": \"line1\\nline2\",\n  \"B\": \"say \\\"hi\\\" C:\\\\dir\",\n  \"k=1\": \"v\",\n  \"C\": \"lit\\\\eral\"\n}"
+    );
+    let env = convert("json-to-env", &json).unwrap().text;
+    assert_eq!(
+        env,
+        "A=\"line1\\nline2\"\nB=\"say \\\"hi\\\" C:\\\\dir\"\n\"k=1\"=v\nC=\"lit\\\\eral\""
+    );
+    assert_eq!(convert("env-to-json", &env).unwrap().text, json);
+}
+
+#[test]
+fn a_env_source_goes_through_yaml_and_back_as_it_was() {
+    let source = "TAGS=[1,2]\nFLAG=yes\nHEX=0x1F\nMULTI=\"a\nb\"\nPATH_=a\\dir";
+    let yaml = convert("env-to-yaml", source).unwrap().text;
+    assert_eq!(
+        yaml,
+        "TAGS: \"[1,2]\"\nFLAG: \"yes\"\nHEX: \"0x1F\"\nMULTI: \"a\\nb\"\nPATH_: a\\dir\n"
+    );
+    let env = convert("yaml-to-env", &yaml).unwrap().text;
+    assert_eq!(
+        convert("env-to-json", &env).unwrap().text,
+        convert("env-to-json", source).unwrap().text
+    );
+}
+
+#[test]
+fn a_quoted_key_is_read_to_its_closing_quote() {
+    assert_eq!(
+        convert("env-to-json", "\"a=b\"=c").unwrap().text,
+        "{\n  \"a=b\": \"c\"\n}"
+    );
+}
+
+#[test]
+fn a_yaml_mapping_with_a_block_scalar_is_one_line_per_entry() {
+    assert_eq!(
+        convert("yaml-to-env", "a: |\n  line1\n  line2\nb: 1")
+            .unwrap()
+            .text,
+        "a=\"line1\\nline2\\n\"\nb=1"
+    );
+}

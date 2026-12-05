@@ -54,11 +54,13 @@ fn object_to_env(value: &Value, not_an_object: &str) -> Result<String, String> {
                 ));
             }
         };
+        let key = if key_needs_quoting(&key) {
+            format!("\"{}\"", escaped(&key))
+        } else {
+            key
+        };
         lines.push(if needs_quoting(&text) {
-            format!(
-                "{key}=\"{}\"",
-                text.replace('\\', "\\\\").replace('"', "\\\"")
-            )
+            format!("{key}=\"{}\"", escaped(&text))
         } else {
             format!("{key}={text}")
         });
@@ -66,7 +68,29 @@ fn object_to_env(value: &Value, not_an_object: &str) -> Result<String, String> {
     Ok(lines.join("\n"))
 }
 
+/// `text` as the inside of a double-quoted value: what `parse_env` reads back
+/// as `text`, on one line.
+fn escaped(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+}
+
 /// Whether the value is empty, or holds a space, a quote, `#`, `=` or `\`.
 fn needs_quoting(text: &str) -> bool {
     text.is_empty() || text.chars().any(|c| is_space(c) || "\"'#=\\".contains(c))
+}
+
+/// Whether the key would not read back as itself: it holds `=` or a line break
+/// (the line is split there), has space at either end (it is trimmed), or starts
+/// with `#` (a comment) or a quote (a quoted key). An empty key is no entry
+/// either way, and stays as `main` writes it.
+fn key_needs_quoting(key: &str) -> bool {
+    key.chars().any(|c| matches!(c, '=' | '\n' | '\r'))
+        || key
+            .chars()
+            .next()
+            .is_some_and(|c| is_space(c) || "#\"'".contains(c))
+        || key.chars().next_back().is_some_and(is_space)
 }

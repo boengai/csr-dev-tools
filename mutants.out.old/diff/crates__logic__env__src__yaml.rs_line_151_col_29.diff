@@ -1,0 +1,18 @@
+--- crates/logic/env/src/yaml.rs
++++ delete ! in is_date
+@@ -143,14 +143,14 @@
+         part.is_some_and(|part| {
+             widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())
+         })
+     };
+     let year = digits(parts.next(), 4..=4);
+     let month = digits(parts.next(), 1..=2);
+     let day = parts.next().is_some_and(|rest| {
+         let end = rest
+-            .find(|c: char| !c.is_ascii_digit())
++            .find(|c: char|  /* ~ changed by cargo-mutants ~ */c.is_ascii_digit())
+             .unwrap_or(rest.len());
+         (1..=2).contains(&end)
+     });
+     year && month && day
+ }

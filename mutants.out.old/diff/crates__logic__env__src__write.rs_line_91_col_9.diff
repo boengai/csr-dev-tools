@@ -1,0 +1,18 @@
+--- crates/logic/env/src/write.rs
++++ replace || with && in key_needs_quoting
+@@ -83,14 +83,14 @@
+ }
+ 
+ /// Whether the key would not read back as itself: it holds `=` or a line break
+ /// (the line is split there), has space at either end (it is trimmed), or starts
+ /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry
+ /// either way, and stays as `main` writes it.
+ fn key_needs_quoting(key: &str) -> bool {
+     key.chars().any(|c| matches!(c, '=' | '\n' | '\r'))
+-        || key
++        && /* ~ changed by cargo-mutants ~ */ key
+             .chars()
+             .next()
+             .is_some_and(|c| is_space(c) || "#\"'".contains(c))
+         || key.chars().next_back().is_some_and(is_space)
+ }

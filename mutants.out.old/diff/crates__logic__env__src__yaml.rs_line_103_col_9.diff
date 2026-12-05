@@ -1,0 +1,21 @@
+--- crates/logic/env/src/yaml.rs
++++ replace || with && in needs_quotes
+@@ -95,17 +95,17 @@
+ /// `#`, starts with a character that is markup in YAML, or reads as another
+ /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,
+ /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).
+ fn needs_quotes(text: &str) -> bool {
+     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {
+         return true;
+     };
+     first.is_whitespace()
+-        || last.is_whitespace()
++        && /* ~ changed by cargo-mutants ~ */ last.is_whitespace()
+         || text
+             .chars()
+             .any(|c| is_control(c) || matches!(c, ':' | '#'))
+         || "-?[]{},&*!|>'\"%@`".contains(first)
+         || reads_as_another_type(text)
+ }
+ 
+ fn reads_as_another_type(text: &str) -> bool {

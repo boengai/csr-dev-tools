@@ -1,0 +1,29 @@
+--- crates/logic/env/src/lib.rs
++++ replace env_to_yaml -> Result<Converted, String> with Ok(Default::default())
+@@ -37,25 +37,17 @@
+     let (object, warnings) = object_of(input)?;
+     let text = serde_json::to_string(&object).map_err(|error| error.to_string())?;
+     Ok(Converted { text, warnings })
+ }
+ 
+ /// The `.env` source as block YAML, each value quoted unless YAML reads it as
+ /// the same text.
+ pub fn env_to_yaml(input: &str) -> Result<Converted, String> {
+-    let (object, warnings) = object_of(input)?;
+-    let Value::Object(map) = &object else {
+-        return Err("Input must be a .env source".to_owned());
+-    };
+-    let entries: Vec<_> = map.iter().collect();
+-    Ok(Converted {
+-        text: yaml::write(&entries)?,
+-        warnings,
+-    })
++    Ok(Default::default()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// Each key with its value, a repeated key keeping the place of its first line
+ /// and the value of its last.
+ fn object_of(input: &str) -> Result<(Value, Vec<String>), String> {
+     let Parsed { entries, warnings } = parse_env(input)?;
+     let mut object = Map::new();
+     for (key, value) in entries {

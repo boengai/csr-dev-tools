@@ -1,0 +1,3246 @@
+[
+  {
+    "diff": "--- crates/logic/env/src/lib.rs\n+++ replace env_to_yaml -> Result<Converted, String> with Ok(Default::default())\n@@ -37,25 +37,17 @@\n     let (object, warnings) = object_of(input)?;\n     let text = serde_json::to_string(&object).map_err(|error| error.to_string())?;\n     Ok(Converted { text, warnings })\n }\n \n /// The `.env` source as block YAML, each value quoted unless YAML reads it as\n /// the same text.\n pub fn env_to_yaml(input: &str) -> Result<Converted, String> {\n-    let (object, warnings) = object_of(input)?;\n-    let Value::Object(map) = &object else {\n-        return Err(\"Input must be a .env source\".to_owned());\n-    };\n-    let entries: Vec<_> = map.iter().collect();\n-    Ok(Converted {\n-        text: yaml::write(&entries)?,\n-        warnings,\n-    })\n+    Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// Each key with its value, a repeated key keeping the place of its first line\n /// and the value of its last.\n fn object_of(input: &str) -> Result<(Value, Vec<String>), String> {\n     let Parsed { entries, warnings } = parse_env(input)?;\n     let mut object = Map::new();\n     for (key, value) in entries {\n",
+    "file": "crates/logic/env/src/lib.rs",
+    "function": {
+      "function_name": "env_to_yaml",
+      "return_type": "-> Result<Converted, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 54
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/lib.rs:45:5: replace env_to_yaml -> Result<Converted, String> with Ok(Default::default())",
+    "package": "logic-env",
+    "replacement": "Ok(Default::default())",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 53
+      },
+      "start": {
+        "column": 5,
+        "line": 45
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace parse_env -> Result<Parsed, String> with Ok(Default::default())\n@@ -16,47 +16,17 @@\n /// with `#`. Otherwise the text before its first `=` is the key, and the rest\n /// the value, which loses a pair of matching `\"` or `'` around it. A key that\n /// starts with a quote ends at the matching one (`\"a=b\"=c`). A value that\n /// starts with a quote and whose closing quote ends a line may span lines, and\n /// holds `\\n`, `\\r`, `\\\\` and `\\\"` as escapes when it is double-quoted. A line\n /// with no `=`, or a key that is empty, is not an entry but a warning that\n /// names its line.\n pub fn parse_env(input: &str) -> Result<Parsed, String> {\n-    if trim(input).is_empty() {\n-        return Err(\"Empty input\".to_owned());\n-    }\n-    let lines: Vec<&str> = input.split('\\n').collect();\n-    let mut entries = Vec::new();\n-    let mut warnings = Vec::new();\n-    // The first line not yet read: a quoted value takes the lines it spans.\n-    let mut resume = 0;\n-    for (place, raw) in lines.iter().enumerate() {\n-        if place < resume {\n-            continue;\n-        }\n-        let number = place + 1;\n-        let line = trim(raw);\n-        if line.is_empty() || line.starts_with('#') {\n-            continue;\n-        }\n-        let Some((key, value)) = split(trim_start(raw)) else {\n-            warnings.push(format!(\"Line {number}: malformed (no = sign)\"));\n-            continue;\n-        };\n-        if key.is_empty() {\n-            warnings.push(format!(\"Line {number}: empty key\"));\n-            continue;\n-        }\n-        let (value, used) = quoted::value(value, &lines[number..])\n-            .unwrap_or_else(|| (unquoted(trim(value)).to_owned(), 0));\n-        resume = number + used;\n-        entries.push((key, value));\n-    }\n-    Ok(Parsed { entries, warnings })\n+    Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n     if let Some((key, value)) = quoted::key(line) {\n         return Some((key, trim_start(value)));\n     }\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:24:5: replace parse_env -> Result<Parsed, String> with Ok(Default::default())",
+    "package": "logic-env",
+    "replacement": "Ok(Default::default())",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 54
+      },
+      "start": {
+        "column": 5,
+        "line": 24
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace < with == in parse_env\n@@ -25,17 +25,17 @@\n         return Err(\"Empty input\".to_owned());\n     }\n     let lines: Vec<&str> = input.split('\\n').collect();\n     let mut entries = Vec::new();\n     let mut warnings = Vec::new();\n     // The first line not yet read: a quoted value takes the lines it spans.\n     let mut resume = 0;\n     for (place, raw) in lines.iter().enumerate() {\n-        if place < resume {\n+        if place == /* ~ changed by cargo-mutants ~ */ resume {\n             continue;\n         }\n         let number = place + 1;\n         let line = trim(raw);\n         if line.is_empty() || line.starts_with('#') {\n             continue;\n         }\n         let Some((key, value)) = split(trim_start(raw)) else {\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:33:18: replace < with == in parse_env",
+    "package": "logic-env",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 19,
+        "line": 33
+      },
+      "start": {
+        "column": 18,
+        "line": 33
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace < with > in parse_env\n@@ -25,17 +25,17 @@\n         return Err(\"Empty input\".to_owned());\n     }\n     let lines: Vec<&str> = input.split('\\n').collect();\n     let mut entries = Vec::new();\n     let mut warnings = Vec::new();\n     // The first line not yet read: a quoted value takes the lines it spans.\n     let mut resume = 0;\n     for (place, raw) in lines.iter().enumerate() {\n-        if place < resume {\n+        if place > /* ~ changed by cargo-mutants ~ */ resume {\n             continue;\n         }\n         let number = place + 1;\n         let line = trim(raw);\n         if line.is_empty() || line.starts_with('#') {\n             continue;\n         }\n         let Some((key, value)) = split(trim_start(raw)) else {\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:33:18: replace < with > in parse_env",
+    "package": "logic-env",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 19,
+        "line": 33
+      },
+      "start": {
+        "column": 18,
+        "line": 33
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace < with <= in parse_env\n@@ -25,17 +25,17 @@\n         return Err(\"Empty input\".to_owned());\n     }\n     let lines: Vec<&str> = input.split('\\n').collect();\n     let mut entries = Vec::new();\n     let mut warnings = Vec::new();\n     // The first line not yet read: a quoted value takes the lines it spans.\n     let mut resume = 0;\n     for (place, raw) in lines.iter().enumerate() {\n-        if place < resume {\n+        if place <= /* ~ changed by cargo-mutants ~ */ resume {\n             continue;\n         }\n         let number = place + 1;\n         let line = trim(raw);\n         if line.is_empty() || line.starts_with('#') {\n             continue;\n         }\n         let Some((key, value)) = split(trim_start(raw)) else {\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:33:18: replace < with <= in parse_env",
+    "package": "logic-env",
+    "replacement": "<=",
+    "span": {
+      "end": {
+        "column": 19,
+        "line": 33
+      },
+      "start": {
+        "column": 18,
+        "line": 33
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace + with - in parse_env\n@@ -28,17 +28,17 @@\n     let mut entries = Vec::new();\n     let mut warnings = Vec::new();\n     // The first line not yet read: a quoted value takes the lines it spans.\n     let mut resume = 0;\n     for (place, raw) in lines.iter().enumerate() {\n         if place < resume {\n             continue;\n         }\n-        let number = place + 1;\n+        let number = place - /* ~ changed by cargo-mutants ~ */ 1;\n         let line = trim(raw);\n         if line.is_empty() || line.starts_with('#') {\n             continue;\n         }\n         let Some((key, value)) = split(trim_start(raw)) else {\n             warnings.push(format!(\"Line {number}: malformed (no = sign)\"));\n             continue;\n         };\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:36:28: replace + with - in parse_env",
+    "package": "logic-env",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 29,
+        "line": 36
+      },
+      "start": {
+        "column": 28,
+        "line": 36
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace + with * in parse_env\n@@ -28,17 +28,17 @@\n     let mut entries = Vec::new();\n     let mut warnings = Vec::new();\n     // The first line not yet read: a quoted value takes the lines it spans.\n     let mut resume = 0;\n     for (place, raw) in lines.iter().enumerate() {\n         if place < resume {\n             continue;\n         }\n-        let number = place + 1;\n+        let number = place * /* ~ changed by cargo-mutants ~ */ 1;\n         let line = trim(raw);\n         if line.is_empty() || line.starts_with('#') {\n             continue;\n         }\n         let Some((key, value)) = split(trim_start(raw)) else {\n             warnings.push(format!(\"Line {number}: malformed (no = sign)\"));\n             continue;\n         };\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:36:28: replace + with * in parse_env",
+    "package": "logic-env",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 29,
+        "line": 36
+      },
+      "start": {
+        "column": 28,
+        "line": 36
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace + with - in parse_env\n@@ -43,17 +43,17 @@\n             continue;\n         };\n         if key.is_empty() {\n             warnings.push(format!(\"Line {number}: empty key\"));\n             continue;\n         }\n         let (value, used) = quoted::value(value, &lines[number..])\n             .unwrap_or_else(|| (unquoted(trim(value)).to_owned(), 0));\n-        resume = number + used;\n+        resume = number - /* ~ changed by cargo-mutants ~ */ used;\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:51:25: replace + with - in parse_env",
+    "package": "logic-env",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 51
+      },
+      "start": {
+        "column": 25,
+        "line": 51
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace + with * in parse_env\n@@ -43,17 +43,17 @@\n             continue;\n         };\n         if key.is_empty() {\n             warnings.push(format!(\"Line {number}: empty key\"));\n             continue;\n         }\n         let (value, used) = quoted::value(value, &lines[number..])\n             .unwrap_or_else(|| (unquoted(trim(value)).to_owned(), 0));\n-        resume = number + used;\n+        resume = number * /* ~ changed by cargo-mutants ~ */ used;\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "parse_env",
+      "return_type": "-> Result<Parsed, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 55
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/parse.rs:51:25: replace + with * in parse_env",
+    "package": "logic-env",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 51
+      },
+      "start": {
+        "column": 25,
+        "line": 51
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace split -> Option<(String, &str)> with None\n@@ -52,21 +52,17 @@\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n-    if let Some((key, value)) = quoted::key(line) {\n-        return Some((key, trim_start(value)));\n-    }\n-    let (key, value) = line.split_once('=')?;\n-    Some((trim(key).to_owned(), trim_start(value)))\n+    None /* ~ changed by cargo-mutants ~ */\n }\n \n /// `value` without the `\"` or `'` it starts and ends with: a lone quote is\n /// both, and leaves nothing.\n fn unquoted(value: &str) -> &str {\n     let quoted = ['\"', '\\'']\n         .iter()\n         .any(|quote| value.starts_with(*quote) && value.ends_with(*quote));\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "split",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 65
+        },
+        "start": {
+          "column": 1,
+          "line": 57
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:60:5: replace split -> Option<(String, &str)> with None",
+    "package": "logic-env",
+    "replacement": "None",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 64
+      },
+      "start": {
+        "column": 5,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace split -> Option<(String, &str)> with Some((String::new(), \"\"))\n@@ -52,21 +52,17 @@\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n-    if let Some((key, value)) = quoted::key(line) {\n-        return Some((key, trim_start(value)));\n-    }\n-    let (key, value) = line.split_once('=')?;\n-    Some((trim(key).to_owned(), trim_start(value)))\n+    Some((String::new(), \"\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `value` without the `\"` or `'` it starts and ends with: a lone quote is\n /// both, and leaves nothing.\n fn unquoted(value: &str) -> &str {\n     let quoted = ['\"', '\\'']\n         .iter()\n         .any(|quote| value.starts_with(*quote) && value.ends_with(*quote));\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "split",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 65
+        },
+        "start": {
+          "column": 1,
+          "line": 57
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:60:5: replace split -> Option<(String, &str)> with Some((String::new(), \"\"))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), \"\"))",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 64
+      },
+      "start": {
+        "column": 5,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace split -> Option<(String, &str)> with Some((String::new(), \"xyzzy\"))\n@@ -52,21 +52,17 @@\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n-    if let Some((key, value)) = quoted::key(line) {\n-        return Some((key, trim_start(value)));\n-    }\n-    let (key, value) = line.split_once('=')?;\n-    Some((trim(key).to_owned(), trim_start(value)))\n+    Some((String::new(), \"xyzzy\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `value` without the `\"` or `'` it starts and ends with: a lone quote is\n /// both, and leaves nothing.\n fn unquoted(value: &str) -> &str {\n     let quoted = ['\"', '\\'']\n         .iter()\n         .any(|quote| value.starts_with(*quote) && value.ends_with(*quote));\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "split",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 65
+        },
+        "start": {
+          "column": 1,
+          "line": 57
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:60:5: replace split -> Option<(String, &str)> with Some((String::new(), \"xyzzy\"))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), \"xyzzy\"))",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 64
+      },
+      "start": {
+        "column": 5,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace split -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"\"))\n@@ -52,21 +52,17 @@\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n-    if let Some((key, value)) = quoted::key(line) {\n-        return Some((key, trim_start(value)));\n-    }\n-    let (key, value) = line.split_once('=')?;\n-    Some((trim(key).to_owned(), trim_start(value)))\n+    Some((\"xyzzy\".into(), \"\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `value` without the `\"` or `'` it starts and ends with: a lone quote is\n /// both, and leaves nothing.\n fn unquoted(value: &str) -> &str {\n     let quoted = ['\"', '\\'']\n         .iter()\n         .any(|quote| value.starts_with(*quote) && value.ends_with(*quote));\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "split",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 65
+        },
+        "start": {
+          "column": 1,
+          "line": 57
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:60:5: replace split -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"\"))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), \"\"))",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 64
+      },
+      "start": {
+        "column": 5,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/parse.rs\n+++ replace split -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"xyzzy\"))\n@@ -52,21 +52,17 @@\n         entries.push((key, value));\n     }\n     Ok(Parsed { entries, warnings })\n }\n \n /// The key of a line that starts at its first character, and the text after\n /// its `=`, which starts at the first character that is not space.\n fn split(line: &str) -> Option<(String, &str)> {\n-    if let Some((key, value)) = quoted::key(line) {\n-        return Some((key, trim_start(value)));\n-    }\n-    let (key, value) = line.split_once('=')?;\n-    Some((trim(key).to_owned(), trim_start(value)))\n+    Some((\"xyzzy\".into(), \"xyzzy\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `value` without the `\"` or `'` it starts and ends with: a lone quote is\n /// both, and leaves nothing.\n fn unquoted(value: &str) -> &str {\n     let quoted = ['\"', '\\'']\n         .iter()\n         .any(|quote| value.starts_with(*quote) && value.ends_with(*quote));\n",
+    "file": "crates/logic/env/src/parse.rs",
+    "function": {
+      "function_name": "split",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 65
+        },
+        "start": {
+          "column": 1,
+          "line": 57
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/parse.rs:60:5: replace split -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"xyzzy\"))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), \"xyzzy\"))",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 64
+      },
+      "start": {
+        "column": 5,
+        "line": 60
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace key -> Option<(String, &str)> with None\n@@ -2,21 +2,17 @@\n //! that may run over several lines.\n \n use crate::text::{trim, trim_start};\n \n /// The key of a line that starts with a quote, and what follows its `=`. A\n /// key ends at its closing quote on the same line, and `=` follows it, with\n /// space between allowed. `None` for any other line.\n pub(crate) fn key(line: &str) -> Option<(String, &str)> {\n-    let quote = line.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut key = String::new();\n-    let rest = close(line.strip_prefix(quote)?, quote, &mut key)?;\n-    let value = trim_start(rest).strip_prefix('=')?;\n-    Some((key, value))\n+    None /* ~ changed by cargo-mutants ~ */\n }\n \n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "key",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 6
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:10:5: replace key -> Option<(String, &str)> with None",
+    "package": "logic-env",
+    "replacement": "None",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 14
+      },
+      "start": {
+        "column": 5,
+        "line": 10
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace key -> Option<(String, &str)> with Some((String::new(), \"\"))\n@@ -2,21 +2,17 @@\n //! that may run over several lines.\n \n use crate::text::{trim, trim_start};\n \n /// The key of a line that starts with a quote, and what follows its `=`. A\n /// key ends at its closing quote on the same line, and `=` follows it, with\n /// space between allowed. `None` for any other line.\n pub(crate) fn key(line: &str) -> Option<(String, &str)> {\n-    let quote = line.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut key = String::new();\n-    let rest = close(line.strip_prefix(quote)?, quote, &mut key)?;\n-    let value = trim_start(rest).strip_prefix('=')?;\n-    Some((key, value))\n+    Some((String::new(), \"\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "key",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 6
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:10:5: replace key -> Option<(String, &str)> with Some((String::new(), \"\"))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), \"\"))",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 14
+      },
+      "start": {
+        "column": 5,
+        "line": 10
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace key -> Option<(String, &str)> with Some((String::new(), \"xyzzy\"))\n@@ -2,21 +2,17 @@\n //! that may run over several lines.\n \n use crate::text::{trim, trim_start};\n \n /// The key of a line that starts with a quote, and what follows its `=`. A\n /// key ends at its closing quote on the same line, and `=` follows it, with\n /// space between allowed. `None` for any other line.\n pub(crate) fn key(line: &str) -> Option<(String, &str)> {\n-    let quote = line.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut key = String::new();\n-    let rest = close(line.strip_prefix(quote)?, quote, &mut key)?;\n-    let value = trim_start(rest).strip_prefix('=')?;\n-    Some((key, value))\n+    Some((String::new(), \"xyzzy\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "key",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 6
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:10:5: replace key -> Option<(String, &str)> with Some((String::new(), \"xyzzy\"))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), \"xyzzy\"))",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 14
+      },
+      "start": {
+        "column": 5,
+        "line": 10
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace key -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"\"))\n@@ -2,21 +2,17 @@\n //! that may run over several lines.\n \n use crate::text::{trim, trim_start};\n \n /// The key of a line that starts with a quote, and what follows its `=`. A\n /// key ends at its closing quote on the same line, and `=` follows it, with\n /// space between allowed. `None` for any other line.\n pub(crate) fn key(line: &str) -> Option<(String, &str)> {\n-    let quote = line.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut key = String::new();\n-    let rest = close(line.strip_prefix(quote)?, quote, &mut key)?;\n-    let value = trim_start(rest).strip_prefix('=')?;\n-    Some((key, value))\n+    Some((\"xyzzy\".into(), \"\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "key",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 6
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:10:5: replace key -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"\"))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), \"\"))",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 14
+      },
+      "start": {
+        "column": 5,
+        "line": 10
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace key -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"xyzzy\"))\n@@ -2,21 +2,17 @@\n //! that may run over several lines.\n \n use crate::text::{trim, trim_start};\n \n /// The key of a line that starts with a quote, and what follows its `=`. A\n /// key ends at its closing quote on the same line, and `=` follows it, with\n /// space between allowed. `None` for any other line.\n pub(crate) fn key(line: &str) -> Option<(String, &str)> {\n-    let quote = line.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut key = String::new();\n-    let rest = close(line.strip_prefix(quote)?, quote, &mut key)?;\n-    let value = trim_start(rest).strip_prefix('=')?;\n-    Some((key, value))\n+    Some((\"xyzzy\".into(), \"xyzzy\")) /* ~ changed by cargo-mutants ~ */\n }\n \n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "key",
+      "return_type": "-> Option<(String, &str)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 6
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:10:5: replace key -> Option<(String, &str)> with Some((\"xyzzy\".into(), \"xyzzy\"))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), \"xyzzy\"))",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 14
+      },
+      "start": {
+        "column": 5,
+        "line": 10
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace value -> Option<(String, usize)> with None\n@@ -17,31 +17,17 @@\n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n /// closes before the call after it starts, so a source is read in linear time.\n pub(crate) fn value(text: &str, next: &[&str]) -> Option<(String, usize)> {\n-    let quote = text.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut out = String::new();\n-    let mut segment = text.strip_prefix(quote)?;\n-    let mut following = next.iter();\n-    let mut used = 0;\n-    loop {\n-        // A carriage return before a line feed is part of the line break.\n-        let line = segment.strip_suffix('\\r').unwrap_or(segment);\n-        if let Some(rest) = close(line, quote, &mut out) {\n-            return trim(rest).is_empty().then_some((out, used));\n-        }\n-        out.push('\\n');\n-        segment = following.next()?;\n-        used += 1;\n-    }\n+    None /* ~ changed by cargo-mutants ~ */\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:25:5: replace value -> Option<(String, usize)> with None",
+    "package": "logic-env",
+    "replacement": "None",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 25
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace value -> Option<(String, usize)> with Some((String::new(), 0))\n@@ -17,31 +17,17 @@\n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n /// closes before the call after it starts, so a source is read in linear time.\n pub(crate) fn value(text: &str, next: &[&str]) -> Option<(String, usize)> {\n-    let quote = text.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut out = String::new();\n-    let mut segment = text.strip_prefix(quote)?;\n-    let mut following = next.iter();\n-    let mut used = 0;\n-    loop {\n-        // A carriage return before a line feed is part of the line break.\n-        let line = segment.strip_suffix('\\r').unwrap_or(segment);\n-        if let Some(rest) = close(line, quote, &mut out) {\n-            return trim(rest).is_empty().then_some((out, used));\n-        }\n-        out.push('\\n');\n-        segment = following.next()?;\n-        used += 1;\n-    }\n+    Some((String::new(), 0)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:25:5: replace value -> Option<(String, usize)> with Some((String::new(), 0))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), 0))",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 25
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace value -> Option<(String, usize)> with Some((String::new(), 1))\n@@ -17,31 +17,17 @@\n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n /// closes before the call after it starts, so a source is read in linear time.\n pub(crate) fn value(text: &str, next: &[&str]) -> Option<(String, usize)> {\n-    let quote = text.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut out = String::new();\n-    let mut segment = text.strip_prefix(quote)?;\n-    let mut following = next.iter();\n-    let mut used = 0;\n-    loop {\n-        // A carriage return before a line feed is part of the line break.\n-        let line = segment.strip_suffix('\\r').unwrap_or(segment);\n-        if let Some(rest) = close(line, quote, &mut out) {\n-            return trim(rest).is_empty().then_some((out, used));\n-        }\n-        out.push('\\n');\n-        segment = following.next()?;\n-        used += 1;\n-    }\n+    Some((String::new(), 1)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:25:5: replace value -> Option<(String, usize)> with Some((String::new(), 1))",
+    "package": "logic-env",
+    "replacement": "Some((String::new(), 1))",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 25
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace value -> Option<(String, usize)> with Some((\"xyzzy\".into(), 0))\n@@ -17,31 +17,17 @@\n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n /// closes before the call after it starts, so a source is read in linear time.\n pub(crate) fn value(text: &str, next: &[&str]) -> Option<(String, usize)> {\n-    let quote = text.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut out = String::new();\n-    let mut segment = text.strip_prefix(quote)?;\n-    let mut following = next.iter();\n-    let mut used = 0;\n-    loop {\n-        // A carriage return before a line feed is part of the line break.\n-        let line = segment.strip_suffix('\\r').unwrap_or(segment);\n-        if let Some(rest) = close(line, quote, &mut out) {\n-            return trim(rest).is_empty().then_some((out, used));\n-        }\n-        out.push('\\n');\n-        segment = following.next()?;\n-        used += 1;\n-    }\n+    Some((\"xyzzy\".into(), 0)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:25:5: replace value -> Option<(String, usize)> with Some((\"xyzzy\".into(), 0))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), 0))",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 25
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace value -> Option<(String, usize)> with Some((\"xyzzy\".into(), 1))\n@@ -17,31 +17,17 @@\n /// The quoted value that `text` starts with, which may go on over `next`, and\n /// how many of `next` it took. `None` when `text` does not start with a quote,\n /// the quote never closes, or something other than space follows the closing\n /// quote: the value is then read as `main` reads it, a line at a time.\n ///\n /// Every call stops at the first closing quote it finds, and a quote never\n /// closes before the call after it starts, so a source is read in linear time.\n pub(crate) fn value(text: &str, next: &[&str]) -> Option<(String, usize)> {\n-    let quote = text.chars().next().filter(|c| matches!(c, '\"' | '\\''))?;\n-    let mut out = String::new();\n-    let mut segment = text.strip_prefix(quote)?;\n-    let mut following = next.iter();\n-    let mut used = 0;\n-    loop {\n-        // A carriage return before a line feed is part of the line break.\n-        let line = segment.strip_suffix('\\r').unwrap_or(segment);\n-        if let Some(rest) = close(line, quote, &mut out) {\n-            return trim(rest).is_empty().then_some((out, used));\n-        }\n-        out.push('\\n');\n-        segment = following.next()?;\n-        used += 1;\n-    }\n+    Some((\"xyzzy\".into(), 1)) /* ~ changed by cargo-mutants ~ */\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:25:5: replace value -> Option<(String, usize)> with Some((\"xyzzy\".into(), 1))",
+    "package": "logic-env",
+    "replacement": "Some((\"xyzzy\".into(), 1))",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 39
+      },
+      "start": {
+        "column": 5,
+        "line": 25
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace += with -= in value\n@@ -30,17 +30,17 @@\n     loop {\n         // A carriage return before a line feed is part of the line break.\n         let line = segment.strip_suffix('\\r').unwrap_or(segment);\n         if let Some(rest) = close(line, quote, &mut out) {\n             return trim(rest).is_empty().then_some((out, used));\n         }\n         out.push('\\n');\n         segment = following.next()?;\n-        used += 1;\n+        used -= /* ~ changed by cargo-mutants ~ */ 1;\n     }\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:38:14: replace += with -= in value",
+    "package": "logic-env",
+    "replacement": "-=",
+    "span": {
+      "end": {
+        "column": 16,
+        "line": 38
+      },
+      "start": {
+        "column": 14,
+        "line": 38
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace += with *= in value\n@@ -30,17 +30,17 @@\n     loop {\n         // A carriage return before a line feed is part of the line break.\n         let line = segment.strip_suffix('\\r').unwrap_or(segment);\n         if let Some(rest) = close(line, quote, &mut out) {\n             return trim(rest).is_empty().then_some((out, used));\n         }\n         out.push('\\n');\n         segment = following.next()?;\n-        used += 1;\n+        used *= /* ~ changed by cargo-mutants ~ */ 1;\n     }\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "value",
+      "return_type": "-> Option<(String, usize)>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 40
+        },
+        "start": {
+          "column": 1,
+          "line": 17
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:38:14: replace += with *= in value",
+    "package": "logic-env",
+    "replacement": "*=",
+    "span": {
+      "end": {
+        "column": 16,
+        "line": 38
+      },
+      "start": {
+        "column": 14,
+        "line": 38
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace close -> Option<&'a str> with None\n@@ -38,32 +38,10 @@\n         used += 1;\n     }\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n-    let mut chars = segment.char_indices();\n-    while let Some((at, c)) = chars.next() {\n-        match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n-                Some((_, escaped @ ('\\\\' | '\"'))) => {\n-                    out.push(escaped);\n-                    chars.next();\n-                }\n-                Some((_, 'n')) => {\n-                    out.push('\\n');\n-                    chars.next();\n-                }\n-                Some((_, 'r')) => {\n-                    out.push('\\r');\n-                    chars.next();\n-                }\n-                _ => out.push('\\\\'),\n-            },\n-            c => out.push(c),\n-        }\n-    }\n-    None\n+    None /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:46:5: replace close -> Option<&'a str> with None",
+    "package": "logic-env",
+    "replacement": "None",
+    "span": {
+      "end": {
+        "column": 9,
+        "line": 68
+      },
+      "start": {
+        "column": 5,
+        "line": 46
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace close -> Option<&'a str> with Some(\"\")\n@@ -38,32 +38,10 @@\n         used += 1;\n     }\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n-    let mut chars = segment.char_indices();\n-    while let Some((at, c)) = chars.next() {\n-        match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n-                Some((_, escaped @ ('\\\\' | '\"'))) => {\n-                    out.push(escaped);\n-                    chars.next();\n-                }\n-                Some((_, 'n')) => {\n-                    out.push('\\n');\n-                    chars.next();\n-                }\n-                Some((_, 'r')) => {\n-                    out.push('\\r');\n-                    chars.next();\n-                }\n-                _ => out.push('\\\\'),\n-            },\n-            c => out.push(c),\n-        }\n-    }\n-    None\n+    Some(\"\") /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:46:5: replace close -> Option<&'a str> with Some(\"\")",
+    "package": "logic-env",
+    "replacement": "Some(\"\")",
+    "span": {
+      "end": {
+        "column": 9,
+        "line": 68
+      },
+      "start": {
+        "column": 5,
+        "line": 46
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace close -> Option<&'a str> with Some(\"xyzzy\")\n@@ -38,32 +38,10 @@\n         used += 1;\n     }\n }\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n-    let mut chars = segment.char_indices();\n-    while let Some((at, c)) = chars.next() {\n-        match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n-                Some((_, escaped @ ('\\\\' | '\"'))) => {\n-                    out.push(escaped);\n-                    chars.next();\n-                }\n-                Some((_, 'n')) => {\n-                    out.push('\\n');\n-                    chars.next();\n-                }\n-                Some((_, 'r')) => {\n-                    out.push('\\r');\n-                    chars.next();\n-                }\n-                _ => out.push('\\\\'),\n-            },\n-            c => out.push(c),\n-        }\n-    }\n-    None\n+    Some(\"xyzzy\") /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/quoted.rs:46:5: replace close -> Option<&'a str> with Some(\"xyzzy\")",
+    "package": "logic-env",
+    "replacement": "Some(\"xyzzy\")",
+    "span": {
+      "end": {
+        "column": 9,
+        "line": 68
+      },
+      "start": {
+        "column": 5,
+        "line": 46
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace match guard c == quote with true in close\n@@ -41,17 +41,17 @@\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n+            c if true /* ~ changed by cargo-mutants ~ */ => return segment.get(at + c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/quoted.rs:49:18: replace match guard c == quote with true in close",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 49
+      },
+      "start": {
+        "column": 18,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace match guard c == quote with false in close\n@@ -41,17 +41,17 @@\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n+            c if false /* ~ changed by cargo-mutants ~ */ => return segment.get(at + c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/quoted.rs:49:18: replace match guard c == quote with false in close",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 49
+      },
+      "start": {
+        "column": 18,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace match guard quote == '\"' with true in close\n@@ -42,17 +42,17 @@\n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n             c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n+            '\\\\' if true /* ~ changed by cargo-mutants ~ */ => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n                 }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/quoted.rs:50:21: replace match guard quote == '\"' with true in close",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 50
+      },
+      "start": {
+        "column": 21,
+        "line": 50
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace match guard quote == '\"' with false in close\n@@ -42,17 +42,17 @@\n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n             c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n+            '\\\\' if false /* ~ changed by cargo-mutants ~ */ => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n                 }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/quoted.rs:50:21: replace match guard quote == '\"' with false in close",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 50
+      },
+      "start": {
+        "column": 21,
+        "line": 50
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace == with != in close\n@@ -41,17 +41,17 @@\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n+            c if c != /* ~ changed by cargo-mutants ~ */ quote => return segment.get(at + c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:49:20: replace == with != in close",
+    "package": "logic-env",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 22,
+        "line": 49
+      },
+      "start": {
+        "column": 20,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace + with - in close\n@@ -41,17 +41,17 @@\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n+            c if c == quote => return segment.get(at - /* ~ changed by cargo-mutants ~ */ c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:49:54: replace + with - in close",
+    "package": "logic-env",
+    "replacement": "-",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 49
+      },
+      "start": {
+        "column": 54,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace + with * in close\n@@ -41,17 +41,17 @@\n \n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n-            c if c == quote => return segment.get(at + c.len_utf8()..),\n+            c if c == quote => return segment.get(at * /* ~ changed by cargo-mutants ~ */ c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:49:54: replace + with * in close",
+    "package": "logic-env",
+    "replacement": "*",
+    "span": {
+      "end": {
+        "column": 55,
+        "line": 49
+      },
+      "start": {
+        "column": 54,
+        "line": 49
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ replace == with != in close\n@@ -42,17 +42,17 @@\n /// Appends `segment` to `out` up to the closing `quote`, which it takes, and\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n             c if c == quote => return segment.get(at + c.len_utf8()..),\n-            '\\\\' if quote == '\"' => match chars.clone().next() {\n+            '\\\\' if quote != /* ~ changed by cargo-mutants ~ */ '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n                 }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/quoted.rs:50:27: replace == with != in close",
+    "package": "logic-env",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 29,
+        "line": 50
+      },
+      "start": {
+        "column": 27,
+        "line": 50
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ delete match arm Some((_, escaped @('\\\\' | '\"'))) in close\n@@ -43,20 +43,17 @@\n /// gives what follows it. A double-quoted segment has `\\n`, `\\r`, `\\\\` and\n /// `\\\"` as escapes; any other backslash is text. A single-quoted one has none.\n fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {\n     let mut chars = segment.char_indices();\n     while let Some((at, c)) = chars.next() {\n         match c {\n             c if c == quote => return segment.get(at + c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n-                Some((_, escaped @ ('\\\\' | '\"'))) => {\n-                    out.push(escaped);\n-                    chars.next();\n-                }\n+                 /* ~ changed by cargo-mutants ~ */\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n                 }\n                 Some((_, 'r')) => {\n                     out.push('\\r');\n                     chars.next();\n                 }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArm",
+    "name": "crates/logic/env/src/quoted.rs:51:17: delete match arm Some((_, escaped @('\\\\' | '\"'))) in close",
+    "package": "logic-env",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 18,
+        "line": 54
+      },
+      "start": {
+        "column": 17,
+        "line": 51
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ delete match arm Some((_, 'n')) in close\n@@ -47,20 +47,17 @@\n     while let Some((at, c)) = chars.next() {\n         match c {\n             c if c == quote => return segment.get(at + c.len_utf8()..),\n             '\\\\' if quote == '\"' => match chars.clone().next() {\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n-                Some((_, 'n')) => {\n-                    out.push('\\n');\n-                    chars.next();\n-                }\n+                 /* ~ changed by cargo-mutants ~ */\n                 Some((_, 'r')) => {\n                     out.push('\\r');\n                     chars.next();\n                 }\n                 _ => out.push('\\\\'),\n             },\n             c => out.push(c),\n         }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArm",
+    "name": "crates/logic/env/src/quoted.rs:55:17: delete match arm Some((_, 'n')) in close",
+    "package": "logic-env",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 18,
+        "line": 58
+      },
+      "start": {
+        "column": 17,
+        "line": 55
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/quoted.rs\n+++ delete match arm Some((_, 'r')) in close\n@@ -51,19 +51,16 @@\n                 Some((_, escaped @ ('\\\\' | '\"'))) => {\n                     out.push(escaped);\n                     chars.next();\n                 }\n                 Some((_, 'n')) => {\n                     out.push('\\n');\n                     chars.next();\n                 }\n-                Some((_, 'r')) => {\n-                    out.push('\\r');\n-                    chars.next();\n-                }\n+                 /* ~ changed by cargo-mutants ~ */\n                 _ => out.push('\\\\'),\n             },\n             c => out.push(c),\n         }\n     }\n     None\n }\n",
+    "file": "crates/logic/env/src/quoted.rs",
+    "function": {
+      "function_name": "close",
+      "return_type": "-> Option<&'a str>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 42
+        }
+      }
+    },
+    "genre": "MatchArm",
+    "name": "crates/logic/env/src/quoted.rs:59:17: delete match arm Some((_, 'r')) in close",
+    "package": "logic-env",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 18,
+        "line": 62
+      },
+      "start": {
+        "column": 17,
+        "line": 59
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/text.rs\n+++ replace trim_start -> &str with \"\"\n@@ -9,17 +9,17 @@\n \n /// `text.trim()`.\n pub(crate) fn trim(text: &str) -> &str {\n     text.trim_matches(is_space)\n }\n \n /// `text.trimStart()`.\n pub(crate) fn trim_start(text: &str) -> &str {\n-    text.trim_start_matches(is_space)\n+    \"\" /* ~ changed by cargo-mutants ~ */\n }\n \n /// `String(value)` of a finite number: the shortest digits that read back as\n /// it, with no exponent from 1e-6 up to 1e21, and no sign on zero.\n pub(crate) fn number_text(value: f64) -> String {\n     if value == 0.0 {\n         return \"0\".to_owned();\n     }\n",
+    "file": "crates/logic/env/src/text.rs",
+    "function": {
+      "function_name": "trim_start",
+      "return_type": "-> &str",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 18
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/text.rs:17:5: replace trim_start -> &str with \"\"",
+    "package": "logic-env",
+    "replacement": "\"\"",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 17
+      },
+      "start": {
+        "column": 5,
+        "line": 17
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/text.rs\n+++ replace trim_start -> &str with \"xyzzy\"\n@@ -9,17 +9,17 @@\n \n /// `text.trim()`.\n pub(crate) fn trim(text: &str) -> &str {\n     text.trim_matches(is_space)\n }\n \n /// `text.trimStart()`.\n pub(crate) fn trim_start(text: &str) -> &str {\n-    text.trim_start_matches(is_space)\n+    \"xyzzy\" /* ~ changed by cargo-mutants ~ */\n }\n \n /// `String(value)` of a finite number: the shortest digits that read back as\n /// it, with no exponent from 1e-6 up to 1e21, and no sign on zero.\n pub(crate) fn number_text(value: f64) -> String {\n     if value == 0.0 {\n         return \"0\".to_owned();\n     }\n",
+    "file": "crates/logic/env/src/text.rs",
+    "function": {
+      "function_name": "trim_start",
+      "return_type": "-> &str",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 18
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/text.rs:17:5: replace trim_start -> &str with \"xyzzy\"",
+    "package": "logic-env",
+    "replacement": "\"xyzzy\"",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 17
+      },
+      "start": {
+        "column": 5,
+        "line": 17
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace object_to_env -> Result<String, String> with Ok(String::new())\n@@ -27,50 +27,17 @@\n         } else {\n             NOT_A_MAPPING.to_owned()\n         }\n     })?;\n     object_to_env(&value, NOT_A_MAPPING)\n }\n \n fn object_to_env(value: &Value, not_an_object: &str) -> Result<String, String> {\n-    let Value::Object(object) = value else {\n-        return Err(not_an_object.to_owned());\n-    };\n-    let entries = as_javascript(\n-        object\n-            .iter()\n-            .map(|(key, value)| (key.clone(), value))\n-            .collect(),\n-    );\n-    let mut lines = Vec::with_capacity(entries.len());\n-    for (key, value) in entries {\n-        let text = match value {\n-            Value::Null => String::new(),\n-            Value::Bool(flag) => flag.to_string(),\n-            Value::Number(number) => number_text(number.as_f64().unwrap_or_default()),\n-            Value::String(text) => text.clone(),\n-            Value::Array(_) | Value::Object(_) => {\n-                return Err(format!(\n-                    \"Value for \\\"{key}\\\" is a nested object/array — .env only supports flat key=value pairs\"\n-                ));\n-            }\n-        };\n-        let key = if key_needs_quoting(&key) {\n-            format!(\"\\\"{}\\\"\", escaped(&key))\n-        } else {\n-            key\n-        };\n-        lines.push(if needs_quoting(&text) {\n-            format!(\"{key}=\\\"{}\\\"\", escaped(&text))\n-        } else {\n-            format!(\"{key}={text}\")\n-        });\n-    }\n-    Ok(lines.join(\"\\n\"))\n+    Ok(String::new()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `text` as the inside of a double-quoted value: what `parse_env` reads back\n /// as `text`, on one line.\n fn escaped(text: &str) -> String {\n     text.replace('\\\\', \"\\\\\\\\\")\n         .replace('\"', \"\\\\\\\"\")\n         .replace('\\n', \"\\\\n\")\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "object_to_env",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 34
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:35:5: replace object_to_env -> Result<String, String> with Ok(String::new())",
+    "package": "logic-env",
+    "replacement": "Ok(String::new())",
+    "span": {
+      "end": {
+        "column": 25,
+        "line": 68
+      },
+      "start": {
+        "column": 5,
+        "line": 35
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace object_to_env -> Result<String, String> with Ok(\"xyzzy\".into())\n@@ -27,50 +27,17 @@\n         } else {\n             NOT_A_MAPPING.to_owned()\n         }\n     })?;\n     object_to_env(&value, NOT_A_MAPPING)\n }\n \n fn object_to_env(value: &Value, not_an_object: &str) -> Result<String, String> {\n-    let Value::Object(object) = value else {\n-        return Err(not_an_object.to_owned());\n-    };\n-    let entries = as_javascript(\n-        object\n-            .iter()\n-            .map(|(key, value)| (key.clone(), value))\n-            .collect(),\n-    );\n-    let mut lines = Vec::with_capacity(entries.len());\n-    for (key, value) in entries {\n-        let text = match value {\n-            Value::Null => String::new(),\n-            Value::Bool(flag) => flag.to_string(),\n-            Value::Number(number) => number_text(number.as_f64().unwrap_or_default()),\n-            Value::String(text) => text.clone(),\n-            Value::Array(_) | Value::Object(_) => {\n-                return Err(format!(\n-                    \"Value for \\\"{key}\\\" is a nested object/array — .env only supports flat key=value pairs\"\n-                ));\n-            }\n-        };\n-        let key = if key_needs_quoting(&key) {\n-            format!(\"\\\"{}\\\"\", escaped(&key))\n-        } else {\n-            key\n-        };\n-        lines.push(if needs_quoting(&text) {\n-            format!(\"{key}=\\\"{}\\\"\", escaped(&text))\n-        } else {\n-            format!(\"{key}={text}\")\n-        });\n-    }\n-    Ok(lines.join(\"\\n\"))\n+    Ok(\"xyzzy\".into()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// `text` as the inside of a double-quoted value: what `parse_env` reads back\n /// as `text`, on one line.\n fn escaped(text: &str) -> String {\n     text.replace('\\\\', \"\\\\\\\\\")\n         .replace('\"', \"\\\\\\\"\")\n         .replace('\\n', \"\\\\n\")\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "object_to_env",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 69
+        },
+        "start": {
+          "column": 1,
+          "line": 34
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:35:5: replace object_to_env -> Result<String, String> with Ok(\"xyzzy\".into())",
+    "package": "logic-env",
+    "replacement": "Ok(\"xyzzy\".into())",
+    "span": {
+      "end": {
+        "column": 25,
+        "line": 68
+      },
+      "start": {
+        "column": 5,
+        "line": 35
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace escaped -> String with String::new()\n@@ -66,20 +66,17 @@\n         });\n     }\n     Ok(lines.join(\"\\n\"))\n }\n \n /// `text` as the inside of a double-quoted value: what `parse_env` reads back\n /// as `text`, on one line.\n fn escaped(text: &str) -> String {\n-    text.replace('\\\\', \"\\\\\\\\\")\n-        .replace('\"', \"\\\\\\\"\")\n-        .replace('\\n', \"\\\\n\")\n-        .replace('\\r', \"\\\\r\")\n+    String::new() /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether the value is empty, or holds a space, a quote, `#`, `=` or `\\`.\n fn needs_quoting(text: &str) -> bool {\n     text.is_empty() || text.chars().any(|c| is_space(c) || \"\\\"'#=\\\\\".contains(c))\n }\n \n /// Whether the key would not read back as itself: it holds `=` or a line break\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "escaped",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 78
+        },
+        "start": {
+          "column": 1,
+          "line": 71
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:74:5: replace escaped -> String with String::new()",
+    "package": "logic-env",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 30,
+        "line": 77
+      },
+      "start": {
+        "column": 5,
+        "line": 74
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace escaped -> String with \"xyzzy\".into()\n@@ -66,20 +66,17 @@\n         });\n     }\n     Ok(lines.join(\"\\n\"))\n }\n \n /// `text` as the inside of a double-quoted value: what `parse_env` reads back\n /// as `text`, on one line.\n fn escaped(text: &str) -> String {\n-    text.replace('\\\\', \"\\\\\\\\\")\n-        .replace('\"', \"\\\\\\\"\")\n-        .replace('\\n', \"\\\\n\")\n-        .replace('\\r', \"\\\\r\")\n+    \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether the value is empty, or holds a space, a quote, `#`, `=` or `\\`.\n fn needs_quoting(text: &str) -> bool {\n     text.is_empty() || text.chars().any(|c| is_space(c) || \"\\\"'#=\\\\\".contains(c))\n }\n \n /// Whether the key would not read back as itself: it holds `=` or a line break\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "escaped",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 78
+        },
+        "start": {
+          "column": 1,
+          "line": 71
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:74:5: replace escaped -> String with \"xyzzy\".into()",
+    "package": "logic-env",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 30,
+        "line": 77
+      },
+      "start": {
+        "column": 5,
+        "line": 74
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace key_needs_quoting -> bool with true\n@@ -82,15 +82,10 @@\n     text.is_empty() || text.chars().any(|c| is_space(c) || \"\\\"'#=\\\\\".contains(c))\n }\n \n /// Whether the key would not read back as itself: it holds `=` or a line break\n /// (the line is split there), has space at either end (it is trimmed), or starts\n /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry\n /// either way, and stays as `main` writes it.\n fn key_needs_quoting(key: &str) -> bool {\n-    key.chars().any(|c| matches!(c, '=' | '\\n' | '\\r'))\n-        || key\n-            .chars()\n-            .next()\n-            .is_some_and(|c| is_space(c) || \"#\\\"'\".contains(c))\n-        || key.chars().next_back().is_some_and(is_space)\n+    true /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "key_needs_quoting",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 96
+        },
+        "start": {
+          "column": 1,
+          "line": 85
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:90:5: replace key_needs_quoting -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 57,
+        "line": 95
+      },
+      "start": {
+        "column": 5,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace key_needs_quoting -> bool with false\n@@ -82,15 +82,10 @@\n     text.is_empty() || text.chars().any(|c| is_space(c) || \"\\\"'#=\\\\\".contains(c))\n }\n \n /// Whether the key would not read back as itself: it holds `=` or a line break\n /// (the line is split there), has space at either end (it is trimmed), or starts\n /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry\n /// either way, and stays as `main` writes it.\n fn key_needs_quoting(key: &str) -> bool {\n-    key.chars().any(|c| matches!(c, '=' | '\\n' | '\\r'))\n-        || key\n-            .chars()\n-            .next()\n-            .is_some_and(|c| is_space(c) || \"#\\\"'\".contains(c))\n-        || key.chars().next_back().is_some_and(is_space)\n+    false /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "key_needs_quoting",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 96
+        },
+        "start": {
+          "column": 1,
+          "line": 85
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/write.rs:90:5: replace key_needs_quoting -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 57,
+        "line": 95
+      },
+      "start": {
+        "column": 5,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace || with && in key_needs_quoting\n@@ -87,10 +87,10 @@\n /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry\n /// either way, and stays as `main` writes it.\n fn key_needs_quoting(key: &str) -> bool {\n     key.chars().any(|c| matches!(c, '=' | '\\n' | '\\r'))\n         || key\n             .chars()\n             .next()\n             .is_some_and(|c| is_space(c) || \"#\\\"'\".contains(c))\n-        || key.chars().next_back().is_some_and(is_space)\n+        && /* ~ changed by cargo-mutants ~ */ key.chars().next_back().is_some_and(is_space)\n }\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "key_needs_quoting",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 96
+        },
+        "start": {
+          "column": 1,
+          "line": 85
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/write.rs:95:9: replace || with && in key_needs_quoting",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 95
+      },
+      "start": {
+        "column": 9,
+        "line": 95
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace || with && in key_needs_quoting\n@@ -83,14 +83,14 @@\n }\n \n /// Whether the key would not read back as itself: it holds `=` or a line break\n /// (the line is split there), has space at either end (it is trimmed), or starts\n /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry\n /// either way, and stays as `main` writes it.\n fn key_needs_quoting(key: &str) -> bool {\n     key.chars().any(|c| matches!(c, '=' | '\\n' | '\\r'))\n-        || key\n+        && /* ~ changed by cargo-mutants ~ */ key\n             .chars()\n             .next()\n             .is_some_and(|c| is_space(c) || \"#\\\"'\".contains(c))\n         || key.chars().next_back().is_some_and(is_space)\n }\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "key_needs_quoting",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 96
+        },
+        "start": {
+          "column": 1,
+          "line": 85
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/write.rs:91:9: replace || with && in key_needs_quoting",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 91
+      },
+      "start": {
+        "column": 9,
+        "line": 91
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/write.rs\n+++ replace || with && in key_needs_quoting\n@@ -86,11 +86,11 @@\n /// (the line is split there), has space at either end (it is trimmed), or starts\n /// with `#` (a comment) or a quote (a quoted key). An empty key is no entry\n /// either way, and stays as `main` writes it.\n fn key_needs_quoting(key: &str) -> bool {\n     key.chars().any(|c| matches!(c, '=' | '\\n' | '\\r'))\n         || key\n             .chars()\n             .next()\n-            .is_some_and(|c| is_space(c) || \"#\\\"'\".contains(c))\n+            .is_some_and(|c| is_space(c) && /* ~ changed by cargo-mutants ~ */ \"#\\\"'\".contains(c))\n         || key.chars().next_back().is_some_and(is_space)\n }\n",
+    "file": "crates/logic/env/src/write.rs",
+    "function": {
+      "function_name": "key_needs_quoting",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 96
+        },
+        "start": {
+          "column": 1,
+          "line": 85
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/write.rs:94:42: replace || with && in key_needs_quoting",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 94
+      },
+      "start": {
+        "column": 42,
+        "line": 94
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace * with +\n@@ -5,17 +5,17 @@\n //! is text, so each is quoted unless it is plainly a string.\n \n use serde_json::Value;\n \n /// How many MiB of YAML are written before the writer stops, as in `parsers`.\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n-pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n+pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 + /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:13:66: replace * with +",
+    "package": "logic-env",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 67,
+        "line": 13
+      },
+      "start": {
+        "column": 66,
+        "line": 13
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace * with /\n@@ -5,17 +5,17 @@\n //! is text, so each is quoted unless it is plainly a string.\n \n use serde_json::Value;\n \n /// How many MiB of YAML are written before the writer stops, as in `parsers`.\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n-pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n+pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 / /* ~ changed by cargo-mutants ~ */ 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:13:66: replace * with /",
+    "package": "logic-env",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 67,
+        "line": 13
+      },
+      "start": {
+        "column": 66,
+        "line": 13
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace * with +\n@@ -5,17 +5,17 @@\n //! is text, so each is quoted unless it is plainly a string.\n \n use serde_json::Value;\n \n /// How many MiB of YAML are written before the writer stops, as in `parsers`.\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n-pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n+pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB + /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:13:59: replace * with +",
+    "package": "logic-env",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 60,
+        "line": 13
+      },
+      "start": {
+        "column": 59,
+        "line": 13
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace * with /\n@@ -5,17 +5,17 @@\n //! is text, so each is quoted unless it is plainly a string.\n \n use serde_json::Value;\n \n /// How many MiB of YAML are written before the writer stops, as in `parsers`.\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n-pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n+pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB / /* ~ changed by cargo-mutants ~ */ 1024 * 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": null,
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:13:59: replace * with /",
+    "package": "logic-env",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 60,
+        "line": 13
+      },
+      "start": {
+        "column": 59,
+        "line": 13
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace write -> Result<String, String> with Ok(String::new())\n@@ -10,17 +10,17 @@\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n-    write_within(entries, MAX_OUTPUT_BYTES)\n+    Ok(String::new()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n     let mut out = String::new();\n     for (key, value) in entries {\n         let text = value.as_str().unwrap_or_default();\n         out.push_str(&key_text(key));\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 19
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:18:5: replace write -> Result<String, String> with Ok(String::new())",
+    "package": "logic-env",
+    "replacement": "Ok(String::new())",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 18
+      },
+      "start": {
+        "column": 5,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace write -> Result<String, String> with Ok(\"xyzzy\".into())\n@@ -10,17 +10,17 @@\n const MAX_OUTPUT_MIB: usize = 64;\n \n /// [`MAX_OUTPUT_MIB`] in bytes.\n pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;\n \n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n-    write_within(entries, MAX_OUTPUT_BYTES)\n+    Ok(\"xyzzy\".into()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n     let mut out = String::new();\n     for (key, value) in entries {\n         let text = value.as_str().unwrap_or_default();\n         out.push_str(&key_text(key));\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 19
+        },
+        "start": {
+          "column": 1,
+          "line": 15
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:18:5: replace write -> Result<String, String> with Ok(\"xyzzy\".into())",
+    "package": "logic-env",
+    "replacement": "Ok(\"xyzzy\".into())",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 18
+      },
+      "start": {
+        "column": 5,
+        "line": 18
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace write_within -> Result<String, String> with Ok(String::new())\n@@ -15,30 +15,17 @@\n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n-    let mut out = String::new();\n-    for (key, value) in entries {\n-        let text = value.as_str().unwrap_or_default();\n-        out.push_str(&key_text(key));\n-        out.push_str(\": \");\n-        out.push_str(&scalar(text));\n-        out.push('\\n');\n-        if out.len() > limit {\n-            return Err(format!(\n-                \"Output is too large (more than {MAX_OUTPUT_MIB} MiB)\"\n-            ));\n-        }\n-    }\n-    Ok(out)\n+    Ok(String::new()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// A key as `main` wrote it (quoted for an empty key or a character that is\n /// markup), and quoted too when it reads as a number, a boolean or `null`.\n fn key_text(key: &str) -> String {\n     const SPECIAL: [char; 17] = [\n         ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',\n     ];\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write_within",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 37
+        },
+        "start": {
+          "column": 1,
+          "line": 21
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:23:5: replace write_within -> Result<String, String> with Ok(String::new())",
+    "package": "logic-env",
+    "replacement": "Ok(String::new())",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 36
+      },
+      "start": {
+        "column": 5,
+        "line": 23
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace write_within -> Result<String, String> with Ok(\"xyzzy\".into())\n@@ -15,30 +15,17 @@\n /// `entries` as `key: value` lines, the keys and the values quoted where YAML\n /// would read them as anything but the text.\n pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {\n     write_within(entries, MAX_OUTPUT_BYTES)\n }\n \n /// As [`write`], but it stops once the text passes `limit` bytes.\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n-    let mut out = String::new();\n-    for (key, value) in entries {\n-        let text = value.as_str().unwrap_or_default();\n-        out.push_str(&key_text(key));\n-        out.push_str(\": \");\n-        out.push_str(&scalar(text));\n-        out.push('\\n');\n-        if out.len() > limit {\n-            return Err(format!(\n-                \"Output is too large (more than {MAX_OUTPUT_MIB} MiB)\"\n-            ));\n-        }\n-    }\n-    Ok(out)\n+    Ok(\"xyzzy\".into()) /* ~ changed by cargo-mutants ~ */\n }\n \n /// A key as `main` wrote it (quoted for an empty key or a character that is\n /// markup), and quoted too when it reads as a number, a boolean or `null`.\n fn key_text(key: &str) -> String {\n     const SPECIAL: [char; 17] = [\n         ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',\n     ];\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write_within",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 37
+        },
+        "start": {
+          "column": 1,
+          "line": 21
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:23:5: replace write_within -> Result<String, String> with Ok(\"xyzzy\".into())",
+    "package": "logic-env",
+    "replacement": "Ok(\"xyzzy\".into())",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 36
+      },
+      "start": {
+        "column": 5,
+        "line": 23
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace > with == in write_within\n@@ -22,17 +22,17 @@\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n     let mut out = String::new();\n     for (key, value) in entries {\n         let text = value.as_str().unwrap_or_default();\n         out.push_str(&key_text(key));\n         out.push_str(\": \");\n         out.push_str(&scalar(text));\n         out.push('\\n');\n-        if out.len() > limit {\n+        if out.len() == /* ~ changed by cargo-mutants ~ */ limit {\n             return Err(format!(\n                 \"Output is too large (more than {MAX_OUTPUT_MIB} MiB)\"\n             ));\n         }\n     }\n     Ok(out)\n }\n \n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write_within",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 37
+        },
+        "start": {
+          "column": 1,
+          "line": 21
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:30:22: replace > with == in write_within",
+    "package": "logic-env",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 30
+      },
+      "start": {
+        "column": 22,
+        "line": 30
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace > with < in write_within\n@@ -22,17 +22,17 @@\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n     let mut out = String::new();\n     for (key, value) in entries {\n         let text = value.as_str().unwrap_or_default();\n         out.push_str(&key_text(key));\n         out.push_str(\": \");\n         out.push_str(&scalar(text));\n         out.push('\\n');\n-        if out.len() > limit {\n+        if out.len() < /* ~ changed by cargo-mutants ~ */ limit {\n             return Err(format!(\n                 \"Output is too large (more than {MAX_OUTPUT_MIB} MiB)\"\n             ));\n         }\n     }\n     Ok(out)\n }\n \n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write_within",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 37
+        },
+        "start": {
+          "column": 1,
+          "line": 21
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:30:22: replace > with < in write_within",
+    "package": "logic-env",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 30
+      },
+      "start": {
+        "column": 22,
+        "line": 30
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace > with >= in write_within\n@@ -22,17 +22,17 @@\n pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {\n     let mut out = String::new();\n     for (key, value) in entries {\n         let text = value.as_str().unwrap_or_default();\n         out.push_str(&key_text(key));\n         out.push_str(\": \");\n         out.push_str(&scalar(text));\n         out.push('\\n');\n-        if out.len() > limit {\n+        if out.len() >= /* ~ changed by cargo-mutants ~ */ limit {\n             return Err(format!(\n                 \"Output is too large (more than {MAX_OUTPUT_MIB} MiB)\"\n             ));\n         }\n     }\n     Ok(out)\n }\n \n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "write_within",
+      "return_type": "-> Result<String, String>",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 37
+        },
+        "start": {
+          "column": 1,
+          "line": 21
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:30:22: replace > with >= in write_within",
+    "package": "logic-env",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 30
+      },
+      "start": {
+        "column": 22,
+        "line": 30
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace key_text -> String with String::new()\n@@ -34,24 +34,17 @@\n         }\n     }\n     Ok(out)\n }\n \n /// A key as `main` wrote it (quoted for an empty key or a character that is\n /// markup), and quoted too when it reads as a number, a boolean or `null`.\n fn key_text(key: &str) -> String {\n-    const SPECIAL: [char; 17] = [\n-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',\n-    ];\n-    if key.contains(SPECIAL) || needs_quotes(key) {\n-        quoted(key)\n-    } else {\n-        key.to_owned()\n-    }\n+    String::new() /* ~ changed by cargo-mutants ~ */\n }\n \n fn scalar(text: &str) -> String {\n     if needs_quotes(text) {\n         quoted(text)\n     } else {\n         text.to_owned()\n     }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "key_text",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 50
+        },
+        "start": {
+          "column": 1,
+          "line": 39
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:42:5: replace key_text -> String with String::new()",
+    "package": "logic-env",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 49
+      },
+      "start": {
+        "column": 5,
+        "line": 42
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace key_text -> String with \"xyzzy\".into()\n@@ -34,24 +34,17 @@\n         }\n     }\n     Ok(out)\n }\n \n /// A key as `main` wrote it (quoted for an empty key or a character that is\n /// markup), and quoted too when it reads as a number, a boolean or `null`.\n fn key_text(key: &str) -> String {\n-    const SPECIAL: [char; 17] = [\n-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',\n-    ];\n-    if key.contains(SPECIAL) || needs_quotes(key) {\n-        quoted(key)\n-    } else {\n-        key.to_owned()\n-    }\n+    \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n }\n \n fn scalar(text: &str) -> String {\n     if needs_quotes(text) {\n         quoted(text)\n     } else {\n         text.to_owned()\n     }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "key_text",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 50
+        },
+        "start": {
+          "column": 1,
+          "line": 39
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:42:5: replace key_text -> String with \"xyzzy\".into()",
+    "package": "logic-env",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 49
+      },
+      "start": {
+        "column": 5,
+        "line": 42
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in key_text\n@@ -37,17 +37,17 @@\n }\n \n /// A key as `main` wrote it (quoted for an empty key or a character that is\n /// markup), and quoted too when it reads as a number, a boolean or `null`.\n fn key_text(key: &str) -> String {\n     const SPECIAL: [char; 17] = [\n         ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',\n     ];\n-    if key.contains(SPECIAL) || needs_quotes(key) {\n+    if key.contains(SPECIAL) && /* ~ changed by cargo-mutants ~ */ needs_quotes(key) {\n         quoted(key)\n     } else {\n         key.to_owned()\n     }\n }\n \n fn scalar(text: &str) -> String {\n     if needs_quotes(text) {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "key_text",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 50
+        },
+        "start": {
+          "column": 1,
+          "line": 39
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:45:30: replace || with && in key_text",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 32,
+        "line": 45
+      },
+      "start": {
+        "column": 30,
+        "line": 45
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace scalar -> String with String::new()\n@@ -45,21 +45,17 @@\n     if key.contains(SPECIAL) || needs_quotes(key) {\n         quoted(key)\n     } else {\n         key.to_owned()\n     }\n }\n \n fn scalar(text: &str) -> String {\n-    if needs_quotes(text) {\n-        quoted(text)\n-    } else {\n-        text.to_owned()\n-    }\n+    String::new() /* ~ changed by cargo-mutants ~ */\n }\n \n /// `text` as a double-quoted YAML scalar.\n fn quoted(text: &str) -> String {\n     let mut out = String::with_capacity(text.len() + 2);\n     out.push('\"');\n     for c in text.chars() {\n         match c {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "scalar",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 58
+        },
+        "start": {
+          "column": 1,
+          "line": 52
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:53:5: replace scalar -> String with String::new()",
+    "package": "logic-env",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 57
+      },
+      "start": {
+        "column": 5,
+        "line": 53
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace scalar -> String with \"xyzzy\".into()\n@@ -45,21 +45,17 @@\n     if key.contains(SPECIAL) || needs_quotes(key) {\n         quoted(key)\n     } else {\n         key.to_owned()\n     }\n }\n \n fn scalar(text: &str) -> String {\n-    if needs_quotes(text) {\n-        quoted(text)\n-    } else {\n-        text.to_owned()\n-    }\n+    \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n }\n \n /// `text` as a double-quoted YAML scalar.\n fn quoted(text: &str) -> String {\n     let mut out = String::with_capacity(text.len() + 2);\n     out.push('\"');\n     for c in text.chars() {\n         match c {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "scalar",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 58
+        },
+        "start": {
+          "column": 1,
+          "line": 52
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:53:5: replace scalar -> String with \"xyzzy\".into()",
+    "package": "logic-env",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 6,
+        "line": 57
+      },
+      "start": {
+        "column": 5,
+        "line": 53
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace quoted -> String with String::new()\n@@ -54,40 +54,17 @@\n         quoted(text)\n     } else {\n         text.to_owned()\n     }\n }\n \n /// `text` as a double-quoted YAML scalar.\n fn quoted(text: &str) -> String {\n-    let mut out = String::with_capacity(text.len() + 2);\n-    out.push('\"');\n-    for c in text.chars() {\n-        match c {\n-            '\\\\' => out.push_str(\"\\\\\\\\\"),\n-            '\"' => out.push_str(\"\\\\\\\"\"),\n-            '\\n' => out.push_str(\"\\\\n\"),\n-            '\\r' => out.push_str(\"\\\\r\"),\n-            '\\u{85}' => out.push_str(\"\\\\N\"),\n-            '\\u{2028}' => out.push_str(\"\\\\L\"),\n-            '\\u{2029}' => out.push_str(\"\\\\P\"),\n-            c if is_control(c) => {\n-                // A control character is below U+00A0: two hex digits.\n-                out.push_str(\"\\\\x\");\n-                for shift in [4, 0] {\n-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n-                    out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n-                }\n-            }\n-            c => out.push(c),\n-        }\n-    }\n-    out.push('\"');\n-    out\n+    String::new() /* ~ changed by cargo-mutants ~ */\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n     (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:62:5: replace quoted -> String with String::new()",
+    "package": "logic-env",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 8,
+        "line": 85
+      },
+      "start": {
+        "column": 5,
+        "line": 62
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace quoted -> String with \"xyzzy\".into()\n@@ -54,40 +54,17 @@\n         quoted(text)\n     } else {\n         text.to_owned()\n     }\n }\n \n /// `text` as a double-quoted YAML scalar.\n fn quoted(text: &str) -> String {\n-    let mut out = String::with_capacity(text.len() + 2);\n-    out.push('\"');\n-    for c in text.chars() {\n-        match c {\n-            '\\\\' => out.push_str(\"\\\\\\\\\"),\n-            '\"' => out.push_str(\"\\\\\\\"\"),\n-            '\\n' => out.push_str(\"\\\\n\"),\n-            '\\r' => out.push_str(\"\\\\r\"),\n-            '\\u{85}' => out.push_str(\"\\\\N\"),\n-            '\\u{2028}' => out.push_str(\"\\\\L\"),\n-            '\\u{2029}' => out.push_str(\"\\\\P\"),\n-            c if is_control(c) => {\n-                // A control character is below U+00A0: two hex digits.\n-                out.push_str(\"\\\\x\");\n-                for shift in [4, 0] {\n-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n-                    out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n-                }\n-            }\n-            c => out.push(c),\n-        }\n-    }\n-    out.push('\"');\n-    out\n+    \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n     (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:62:5: replace quoted -> String with \"xyzzy\".into()",
+    "package": "logic-env",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 8,
+        "line": 85
+      },
+      "start": {
+        "column": 5,
+        "line": 62
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace match guard is_control(c) with true in quoted\n@@ -65,17 +65,17 @@\n         match c {\n             '\\\\' => out.push_str(\"\\\\\\\\\"),\n             '\"' => out.push_str(\"\\\\\\\"\"),\n             '\\n' => out.push_str(\"\\\\n\"),\n             '\\r' => out.push_str(\"\\\\r\"),\n             '\\u{85}' => out.push_str(\"\\\\N\"),\n             '\\u{2028}' => out.push_str(\"\\\\L\"),\n             '\\u{2029}' => out.push_str(\"\\\\P\"),\n-            c if is_control(c) => {\n+            c if true /* ~ changed by cargo-mutants ~ */ => {\n                 // A control character is below U+00A0: two hex digits.\n                 out.push_str(\"\\\\x\");\n                 for shift in [4, 0] {\n                     let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n                     out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n                 }\n             }\n             c => out.push(c),\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/yaml.rs:73:18: replace match guard is_control(c) with true in quoted",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 73
+      },
+      "start": {
+        "column": 18,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace match guard is_control(c) with false in quoted\n@@ -65,17 +65,17 @@\n         match c {\n             '\\\\' => out.push_str(\"\\\\\\\\\"),\n             '\"' => out.push_str(\"\\\\\\\"\"),\n             '\\n' => out.push_str(\"\\\\n\"),\n             '\\r' => out.push_str(\"\\\\r\"),\n             '\\u{85}' => out.push_str(\"\\\\N\"),\n             '\\u{2028}' => out.push_str(\"\\\\L\"),\n             '\\u{2029}' => out.push_str(\"\\\\P\"),\n-            c if is_control(c) => {\n+            c if false /* ~ changed by cargo-mutants ~ */ => {\n                 // A control character is below U+00A0: two hex digits.\n                 out.push_str(\"\\\\x\");\n                 for shift in [4, 0] {\n                     let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n                     out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n                 }\n             }\n             c => out.push(c),\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "MatchArmGuard",
+    "name": "crates/logic/env/src/yaml.rs:73:18: replace match guard is_control(c) with false in quoted",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 31,
+        "line": 73
+      },
+      "start": {
+        "column": 18,
+        "line": 73
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace & with | in quoted\n@@ -69,17 +69,17 @@\n             '\\r' => out.push_str(\"\\\\r\"),\n             '\\u{85}' => out.push_str(\"\\\\N\"),\n             '\\u{2028}' => out.push_str(\"\\\\L\"),\n             '\\u{2029}' => out.push_str(\"\\\\P\"),\n             c if is_control(c) => {\n                 // A control character is below U+00A0: two hex digits.\n                 out.push_str(\"\\\\x\");\n                 for shift in [4, 0] {\n-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n+                    let digit = char::from_digit((u32::from(c) >> shift) | /* ~ changed by cargo-mutants ~ */ 15, 16);\n                     out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n                 }\n             }\n             c => out.push(c),\n         }\n     }\n     out.push('\"');\n     out\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:77:74: replace & with | in quoted",
+    "package": "logic-env",
+    "replacement": "|",
+    "span": {
+      "end": {
+        "column": 75,
+        "line": 77
+      },
+      "start": {
+        "column": 74,
+        "line": 77
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace & with ^ in quoted\n@@ -69,17 +69,17 @@\n             '\\r' => out.push_str(\"\\\\r\"),\n             '\\u{85}' => out.push_str(\"\\\\N\"),\n             '\\u{2028}' => out.push_str(\"\\\\L\"),\n             '\\u{2029}' => out.push_str(\"\\\\P\"),\n             c if is_control(c) => {\n                 // A control character is below U+00A0: two hex digits.\n                 out.push_str(\"\\\\x\");\n                 for shift in [4, 0] {\n-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n+                    let digit = char::from_digit((u32::from(c) >> shift) ^ /* ~ changed by cargo-mutants ~ */ 15, 16);\n                     out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n                 }\n             }\n             c => out.push(c),\n         }\n     }\n     out.push('\"');\n     out\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:77:74: replace & with ^ in quoted",
+    "package": "logic-env",
+    "replacement": "^",
+    "span": {
+      "end": {
+        "column": 75,
+        "line": 77
+      },
+      "start": {
+        "column": 74,
+        "line": 77
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace >> with << in quoted\n@@ -69,17 +69,17 @@\n             '\\r' => out.push_str(\"\\\\r\"),\n             '\\u{85}' => out.push_str(\"\\\\N\"),\n             '\\u{2028}' => out.push_str(\"\\\\L\"),\n             '\\u{2029}' => out.push_str(\"\\\\P\"),\n             c if is_control(c) => {\n                 // A control character is below U+00A0: two hex digits.\n                 out.push_str(\"\\\\x\");\n                 for shift in [4, 0] {\n-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);\n+                    let digit = char::from_digit((u32::from(c) << /* ~ changed by cargo-mutants ~ */ shift) & 15, 16);\n                     out.extend(digit.map(|digit| digit.to_ascii_uppercase()));\n                 }\n             }\n             c => out.push(c),\n         }\n     }\n     out.push('\"');\n     out\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "quoted",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 86
+        },
+        "start": {
+          "column": 1,
+          "line": 60
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:77:64: replace >> with << in quoted",
+    "package": "logic-env",
+    "replacement": "<<",
+    "span": {
+      "end": {
+        "column": 66,
+        "line": 77
+      },
+      "start": {
+        "column": 64,
+        "line": 77
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_control -> bool with true\n@@ -82,17 +82,17 @@\n         }\n     }\n     out.push('\"');\n     out\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n-    (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_control",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 91
+        },
+        "start": {
+          "column": 1,
+          "line": 88
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:90:5: replace is_control -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 74,
+        "line": 90
+      },
+      "start": {
+        "column": 5,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_control -> bool with false\n@@ -82,17 +82,17 @@\n         }\n     }\n     out.push('\"');\n     out\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n-    (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_control",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 91
+        },
+        "start": {
+          "column": 1,
+          "line": 88
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:90:5: replace is_control -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 74,
+        "line": 90
+      },
+      "start": {
+        "column": 5,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in is_control\n@@ -82,17 +82,17 @@\n         }\n     }\n     out.push('\"');\n     out\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n-    (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n+    (c.is_control() && c != '\\t') && /* ~ changed by cargo-mutants ~ */ matches!(c, '\\u{2028}' | '\\u{2029}')\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_control",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 91
+        },
+        "start": {
+          "column": 1,
+          "line": 88
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:90:35: replace || with && in is_control",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 37,
+        "line": 90
+      },
+      "start": {
+        "column": 35,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace && with || in is_control\n@@ -82,17 +82,17 @@\n         }\n     }\n     out.push('\"');\n     out\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n-    (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n+    (c.is_control() || /* ~ changed by cargo-mutants ~ */ c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_control",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 91
+        },
+        "start": {
+          "column": 1,
+          "line": 88
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:90:21: replace && with || in is_control",
+    "package": "logic-env",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 23,
+        "line": 90
+      },
+      "start": {
+        "column": 21,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace != with == in is_control\n@@ -82,17 +82,17 @@\n         }\n     }\n     out.push('\"');\n     out\n }\n \n /// A control character other than the tab, which a plain scalar may hold.\n fn is_control(c: char) -> bool {\n-    (c.is_control() && c != '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n+    (c.is_control() && c == /* ~ changed by cargo-mutants ~ */ '\\t') || matches!(c, '\\u{2028}' | '\\u{2029}')\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_control",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 91
+        },
+        "start": {
+          "column": 1,
+          "line": 88
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:90:26: replace != with == in is_control",
+    "package": "logic-env",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 28,
+        "line": 90
+      },
+      "start": {
+        "column": 26,
+        "line": 90
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace needs_quotes -> bool with true\n@@ -91,26 +91,17 @@\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n-    let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n-        return true;\n-    };\n-    first.is_whitespace()\n-        || last.is_whitespace()\n-        || text\n-            .chars()\n-            .any(|c| is_control(c) || matches!(c, ':' | '#'))\n-        || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n-        || reads_as_another_type(text)\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n     if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:99:5: replace needs_quotes -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 39,
+        "line": 108
+      },
+      "start": {
+        "column": 5,
+        "line": 99
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace needs_quotes -> bool with false\n@@ -91,26 +91,17 @@\n }\n \n /// Whether a bare scalar would not read back as this text: it is empty, has\n /// space at either end, holds a line break or a control character, a `:` or a\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n-    let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n-        return true;\n-    };\n-    first.is_whitespace()\n-        || last.is_whitespace()\n-        || text\n-            .chars()\n-            .any(|c| is_control(c) || matches!(c, ':' | '#'))\n-        || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n-        || reads_as_another_type(text)\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n     if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:99:5: replace needs_quotes -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 39,
+        "line": 108
+      },
+      "start": {
+        "column": 5,
+        "line": 99
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in needs_quotes\n@@ -100,17 +100,17 @@\n         return true;\n     };\n     first.is_whitespace()\n         || last.is_whitespace()\n         || text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n-        || reads_as_another_type(text)\n+        && /* ~ changed by cargo-mutants ~ */ reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n     if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:108:9: replace || with && in needs_quotes",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 108
+      },
+      "start": {
+        "column": 9,
+        "line": 108
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in needs_quotes\n@@ -99,17 +99,17 @@\n     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n         return true;\n     };\n     first.is_whitespace()\n         || last.is_whitespace()\n         || text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n-        || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n+        && /* ~ changed by cargo-mutants ~ */ \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:107:9: replace || with && in needs_quotes",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 107
+      },
+      "start": {
+        "column": 9,
+        "line": 107
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in needs_quotes\n@@ -96,17 +96,17 @@\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n         return true;\n     };\n     first.is_whitespace()\n         || last.is_whitespace()\n-        || text\n+        && /* ~ changed by cargo-mutants ~ */ text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:104:9: replace || with && in needs_quotes",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 104
+      },
+      "start": {
+        "column": 9,
+        "line": 104
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in needs_quotes\n@@ -95,17 +95,17 @@\n /// `#`, starts with a character that is markup in YAML, or reads as another\n /// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,\n /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).\n fn needs_quotes(text: &str) -> bool {\n     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n         return true;\n     };\n     first.is_whitespace()\n-        || last.is_whitespace()\n+        && /* ~ changed by cargo-mutants ~ */ last.is_whitespace()\n         || text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:103:9: replace || with && in needs_quotes",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 11,
+        "line": 103
+      },
+      "start": {
+        "column": 9,
+        "line": 103
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in needs_quotes\n@@ -98,17 +98,17 @@\n fn needs_quotes(text: &str) -> bool {\n     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {\n         return true;\n     };\n     first.is_whitespace()\n         || last.is_whitespace()\n         || text\n             .chars()\n-            .any(|c| is_control(c) || matches!(c, ':' | '#'))\n+            .any(|c| is_control(c) && /* ~ changed by cargo-mutants ~ */ matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "needs_quotes",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 109
+        },
+        "start": {
+          "column": 1,
+          "line": 93
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:106:36: replace || with && in needs_quotes",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 106
+      },
+      "start": {
+        "column": 36,
+        "line": 106
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace reads_as_another_type -> bool with true\n@@ -104,31 +104,17 @@\n         || text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n-    const WORDS: [&str; 26] = [\n-        \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n-        \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n-    ];\n-    if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n-        return true;\n-    }\n-    let unsigned = text.trim_start_matches(['+', '-']);\n-    let lower = unsigned.to_ascii_lowercase();\n-    if matches!(lower.as_str(), \".inf\" | \".nan\") || is_prefixed_integer(&lower) {\n-        return true;\n-    }\n-    // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n-    // and quoting them costs nothing.\n-    text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "reads_as_another_type",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 127
+        },
+        "start": {
+          "column": 1,
+          "line": 111
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:112:5: replace reads_as_another_type -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 66,
+        "line": 126
+      },
+      "start": {
+        "column": 5,
+        "line": 112
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace reads_as_another_type -> bool with false\n@@ -104,31 +104,17 @@\n         || text\n             .chars()\n             .any(|c| is_control(c) || matches!(c, ':' | '#'))\n         || \"-?[]{},&*!|>'\\\"%@`\".contains(first)\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n-    const WORDS: [&str; 26] = [\n-        \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n-        \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n-    ];\n-    if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n-        return true;\n-    }\n-    let unsigned = text.trim_start_matches(['+', '-']);\n-    let lower = unsigned.to_ascii_lowercase();\n-    if matches!(lower.as_str(), \".inf\" | \".nan\") || is_prefixed_integer(&lower) {\n-        return true;\n-    }\n-    // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n-    // and quoting them costs nothing.\n-    text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "reads_as_another_type",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 127
+        },
+        "start": {
+          "column": 1,
+          "line": 111
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:112:5: replace reads_as_another_type -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 66,
+        "line": 126
+      },
+      "start": {
+        "column": 5,
+        "line": 112
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in reads_as_another_type\n@@ -108,17 +108,17 @@\n         || reads_as_another_type(text)\n }\n \n fn reads_as_another_type(text: &str) -> bool {\n     const WORDS: [&str; 26] = [\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n-    if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n+    if WORDS.contains(&text) && /* ~ changed by cargo-mutants ~ */ matches!(text, \"=\" | \"<<\") {\n         return true;\n     }\n     let unsigned = text.trim_start_matches(['+', '-']);\n     let lower = unsigned.to_ascii_lowercase();\n     if matches!(lower.as_str(), \".inf\" | \".nan\") || is_prefixed_integer(&lower) {\n         return true;\n     }\n     // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "reads_as_another_type",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 127
+        },
+        "start": {
+          "column": 1,
+          "line": 111
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:116:30: replace || with && in reads_as_another_type",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 32,
+        "line": 116
+      },
+      "start": {
+        "column": 30,
+        "line": 116
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in reads_as_another_type\n@@ -113,17 +113,17 @@\n         \"null\", \"Null\", \"NULL\", \"~\", \"true\", \"True\", \"TRUE\", \"false\", \"False\", \"FALSE\", \"y\", \"Y\",\n         \"yes\", \"Yes\", \"YES\", \"n\", \"N\", \"no\", \"No\", \"NO\", \"on\", \"On\", \"ON\", \"off\", \"Off\", \"OFF\",\n     ];\n     if WORDS.contains(&text) || matches!(text, \"=\" | \"<<\") {\n         return true;\n     }\n     let unsigned = text.trim_start_matches(['+', '-']);\n     let lower = unsigned.to_ascii_lowercase();\n-    if matches!(lower.as_str(), \".inf\" | \".nan\") || is_prefixed_integer(&lower) {\n+    if matches!(lower.as_str(), \".inf\" | \".nan\") && /* ~ changed by cargo-mutants ~ */ is_prefixed_integer(&lower) {\n         return true;\n     }\n     // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "reads_as_another_type",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 127
+        },
+        "start": {
+          "column": 1,
+          "line": 111
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:121:50: replace || with && in reads_as_another_type",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 121
+      },
+      "start": {
+        "column": 50,
+        "line": 121
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in reads_as_another_type\n@@ -118,17 +118,17 @@\n     }\n     let unsigned = text.trim_start_matches(['+', '-']);\n     let lower = unsigned.to_ascii_lowercase();\n     if matches!(lower.as_str(), \".inf\" | \".nan\") || is_prefixed_integer(&lower) {\n         return true;\n     }\n     // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n     // and quoting them costs nothing.\n-    text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n+    text.replace('_', \"\").parse::<f64>().is_ok() && /* ~ changed by cargo-mutants ~ */ is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "reads_as_another_type",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 127
+        },
+        "start": {
+          "column": 1,
+          "line": 111
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:126:50: replace || with && in reads_as_another_type",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 52,
+        "line": 126
+      },
+      "start": {
+        "column": 50,
+        "line": 126
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_prefixed_integer -> bool with true\n@@ -123,21 +123,17 @@\n     }\n     // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n-    [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n-        lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n-        })\n-    })\n+    true /* ~ changed by cargo-mutants ~ */\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n     let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {\n         part.is_some_and(|part| {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:131:5: replace is_prefixed_integer -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 135
+      },
+      "start": {
+        "column": 5,
+        "line": 131
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_prefixed_integer -> bool with false\n@@ -123,21 +123,17 @@\n     }\n     // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n-    [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n-        lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n-        })\n-    })\n+    false /* ~ changed by cargo-mutants ~ */\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n     let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {\n         part.is_some_and(|part| {\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:131:5: replace is_prefixed_integer -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 7,
+        "line": 135
+      },
+      "start": {
+        "column": 5,
+        "line": 131
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace && with || in is_prefixed_integer\n@@ -125,17 +125,17 @@\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n+            !digits.is_empty() || /* ~ changed by cargo-mutants ~ */ digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:133:32: replace && with || in is_prefixed_integer",
+    "package": "logic-env",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 34,
+        "line": 133
+      },
+      "start": {
+        "column": 32,
+        "line": 133
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ delete ! in is_prefixed_integer\n@@ -125,17 +125,17 @@\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n+             /* ~ changed by cargo-mutants ~ */digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "UnaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:133:13: delete ! in is_prefixed_integer",
+    "package": "logic-env",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 14,
+        "line": 133
+      },
+      "start": {
+        "column": 13,
+        "line": 133
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace || with && in is_prefixed_integer\n@@ -125,17 +125,17 @@\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n+            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() && /* ~ changed by cargo-mutants ~ */ c == '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:133:78: replace || with && in is_prefixed_integer",
+    "package": "logic-env",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 80,
+        "line": 133
+      },
+      "start": {
+        "column": 78,
+        "line": 133
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace == with != in is_prefixed_integer\n@@ -125,17 +125,17 @@\n     // and quoting them costs nothing.\n     text.replace('_', \"\").parse::<f64>().is_ok() || is_date(text)\n }\n \n /// `0x1f`, `0o17` or `0b101`, in lower case.\n fn is_prefixed_integer(lower: &str) -> bool {\n     [\"0x\", \"0o\", \"0b\"].iter().any(|prefix| {\n         lower.strip_prefix(prefix).is_some_and(|digits| {\n-            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n+            !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c != /* ~ changed by cargo-mutants ~ */ '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_prefixed_integer",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 136
+        },
+        "start": {
+          "column": 1,
+          "line": 129
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:133:83: replace == with != in is_prefixed_integer",
+    "package": "logic-env",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 85,
+        "line": 133
+      },
+      "start": {
+        "column": 83,
+        "line": 133
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_date -> bool with true\n@@ -133,24 +133,10 @@\n             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n-    let mut parts = text.splitn(3, '-');\n-    let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {\n-        part.is_some_and(|part| {\n-            widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())\n-        })\n-    };\n-    let year = digits(parts.next(), 4..=4);\n-    let month = digits(parts.next(), 1..=2);\n-    let day = parts.next().is_some_and(|rest| {\n-        let end = rest\n-            .find(|c: char| !c.is_ascii_digit())\n-            .unwrap_or(rest.len());\n-        (1..=2).contains(&end)\n-    });\n-    year && month && day\n+    true /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:141:5: replace is_date -> bool with true",
+    "package": "logic-env",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 25,
+        "line": 155
+      },
+      "start": {
+        "column": 5,
+        "line": 141
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace is_date -> bool with false\n@@ -133,24 +133,10 @@\n             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')\n         })\n     })\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n-    let mut parts = text.splitn(3, '-');\n-    let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {\n-        part.is_some_and(|part| {\n-            widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())\n-        })\n-    };\n-    let year = digits(parts.next(), 4..=4);\n-    let month = digits(parts.next(), 1..=2);\n-    let day = parts.next().is_some_and(|rest| {\n-        let end = rest\n-            .find(|c: char| !c.is_ascii_digit())\n-            .unwrap_or(rest.len());\n-        (1..=2).contains(&end)\n-    });\n-    year && month && day\n+    false /* ~ changed by cargo-mutants ~ */\n }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/logic/env/src/yaml.rs:141:5: replace is_date -> bool with false",
+    "package": "logic-env",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 25,
+        "line": 155
+      },
+      "start": {
+        "column": 5,
+        "line": 141
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace && with || in is_date\n@@ -136,17 +136,17 @@\n }\n \n /// `2024-01-15`, a date that YAML 1.1 reads as a timestamp, with or without\n /// the time after it.\n fn is_date(text: &str) -> bool {\n     let mut parts = text.splitn(3, '-');\n     let digits = |part: Option<&str>, widths: std::ops::RangeInclusive<usize>| {\n         part.is_some_and(|part| {\n-            widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())\n+            widths.contains(&part.len()) || /* ~ changed by cargo-mutants ~ */ part.chars().all(|c| c.is_ascii_digit())\n         })\n     };\n     let year = digits(parts.next(), 4..=4);\n     let month = digits(parts.next(), 1..=2);\n     let day = parts.next().is_some_and(|rest| {\n         let end = rest\n             .find(|c: char| !c.is_ascii_digit())\n             .unwrap_or(rest.len());\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:144:42: replace && with || in is_date",
+    "package": "logic-env",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 44,
+        "line": 144
+      },
+      "start": {
+        "column": 42,
+        "line": 144
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ delete ! in is_date\n@@ -143,14 +143,14 @@\n         part.is_some_and(|part| {\n             widths.contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())\n         })\n     };\n     let year = digits(parts.next(), 4..=4);\n     let month = digits(parts.next(), 1..=2);\n     let day = parts.next().is_some_and(|rest| {\n         let end = rest\n-            .find(|c: char| !c.is_ascii_digit())\n+            .find(|c: char|  /* ~ changed by cargo-mutants ~ */c.is_ascii_digit())\n             .unwrap_or(rest.len());\n         (1..=2).contains(&end)\n     });\n     year && month && day\n }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "UnaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:151:29: delete ! in is_date",
+    "package": "logic-env",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 30,
+        "line": 151
+      },
+      "start": {
+        "column": 29,
+        "line": 151
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace && with || in is_date\n@@ -147,10 +147,10 @@\n     let year = digits(parts.next(), 4..=4);\n     let month = digits(parts.next(), 1..=2);\n     let day = parts.next().is_some_and(|rest| {\n         let end = rest\n             .find(|c: char| !c.is_ascii_digit())\n             .unwrap_or(rest.len());\n         (1..=2).contains(&end)\n     });\n-    year && month && day\n+    year && month || /* ~ changed by cargo-mutants ~ */ day\n }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:155:19: replace && with || in is_date",
+    "package": "logic-env",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 21,
+        "line": 155
+      },
+      "start": {
+        "column": 19,
+        "line": 155
+      }
+    }
+  },
+  {
+    "diff": "--- crates/logic/env/src/yaml.rs\n+++ replace && with || in is_date\n@@ -147,10 +147,10 @@\n     let year = digits(parts.next(), 4..=4);\n     let month = digits(parts.next(), 1..=2);\n     let day = parts.next().is_some_and(|rest| {\n         let end = rest\n             .find(|c: char| !c.is_ascii_digit())\n             .unwrap_or(rest.len());\n         (1..=2).contains(&end)\n     });\n-    year && month && day\n+    year || /* ~ changed by cargo-mutants ~ */ month && day\n }\n",
+    "file": "crates/logic/env/src/yaml.rs",
+    "function": {
+      "function_name": "is_date",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 156
+        },
+        "start": {
+          "column": 1,
+          "line": 138
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/logic/env/src/yaml.rs:155:10: replace && with || in is_date",
+    "package": "logic-env",
+    "replacement": "||",
+    "span": {
+      "end": {
+        "column": 12,
+        "line": 155
+      },
+      "start": {
+        "column": 10,
+        "line": 155
+      }
+    }
+  }
+]

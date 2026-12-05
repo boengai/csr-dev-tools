@@ -1,0 +1,35 @@
+--- crates/logic/env/src/yaml.rs
++++ replace reads_as_another_type -> bool with false
+@@ -104,31 +104,17 @@
+         || text
+             .chars()
+             .any(|c| is_control(c) || matches!(c, ':' | '#'))
+         || "-?[]{},&*!|>'\"%@`".contains(first)
+         || reads_as_another_type(text)
+ }
+ 
+ fn reads_as_another_type(text: &str) -> bool {
+-    const WORDS: [&str; 26] = [
+-        "null", "Null", "NULL", "~", "true", "True", "TRUE", "false", "False", "FALSE", "y", "Y",
+-        "yes", "Yes", "YES", "n", "N", "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF",
+-    ];
+-    if WORDS.contains(&text) || matches!(text, "=" | "<<") {
+-        return true;
+-    }
+-    let unsigned = text.trim_start_matches(['+', '-']);
+-    let lower = unsigned.to_ascii_lowercase();
+-    if matches!(lower.as_str(), ".inf" | ".nan") || is_prefixed_integer(&lower) {
+-        return true;
+-    }
+-    // Rust reads `inf`, `nan` and `infinity` too, which are no number to YAML,
+-    // and quoting them costs nothing.
+-    text.replace('_', "").parse::<f64>().is_ok() || is_date(text)
++    false /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `0x1f`, `0o17` or `0b101`, in lower case.
+ fn is_prefixed_integer(lower: &str) -> bool {
+     ["0x", "0o", "0b"].iter().any(|prefix| {
+         lower.strip_prefix(prefix).is_some_and(|digits| {
+             !digits.is_empty() && digits.chars().all(|c| c.is_alphanumeric() || c == '_')
+         })

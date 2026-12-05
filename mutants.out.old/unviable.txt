@@ -1,0 +1,2 @@
+crates/logic/env/src/lib.rs:45:5: replace env_to_yaml -> Result<Converted, String> with Ok(Default::default())
+crates/logic/env/src/parse.rs:24:5: replace parse_env -> Result<Parsed, String> with Ok(Default::default())

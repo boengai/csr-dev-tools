@@ -1,0 +1,21 @@
+--- crates/logic/env/src/text.rs
++++ replace trim_start -> &str with ""
+@@ -9,17 +9,17 @@
+ 
+ /// `text.trim()`.
+ pub(crate) fn trim(text: &str) -> &str {
+     text.trim_matches(is_space)
+ }
+ 
+ /// `text.trimStart()`.
+ pub(crate) fn trim_start(text: &str) -> &str {
+-    text.trim_start_matches(is_space)
++    "" /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `String(value)` of a finite number: the shortest digits that read back as
+ /// it, with no exponent from 1e-6 up to 1e21, and no sign on zero.
+ pub(crate) fn number_text(value: f64) -> String {
+     if value == 0.0 {
+         return "0".to_owned();
+     }

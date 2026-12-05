@@ -1,0 +1,36 @@
+--- crates/logic/env/src/quoted.rs
++++ replace close -> Option<&'a str> with None
+@@ -38,32 +38,10 @@
+         used += 1;
+     }
+ }
+ 
+ /// Appends `segment` to `out` up to the closing `quote`, which it takes, and
+ /// gives what follows it. A double-quoted segment has `\n`, `\r`, `\\` and
+ /// `\"` as escapes; any other backslash is text. A single-quoted one has none.
+ fn close<'a>(segment: &'a str, quote: char, out: &mut String) -> Option<&'a str> {
+-    let mut chars = segment.char_indices();
+-    while let Some((at, c)) = chars.next() {
+-        match c {
+-            c if c == quote => return segment.get(at + c.len_utf8()..),
+-            '\\' if quote == '"' => match chars.clone().next() {
+-                Some((_, escaped @ ('\\' | '"'))) => {
+-                    out.push(escaped);
+-                    chars.next();
+-                }
+-                Some((_, 'n')) => {
+-                    out.push('\n');
+-                    chars.next();
+-                }
+-                Some((_, 'r')) => {
+-                    out.push('\r');
+-                    chars.next();
+-                }
+-                _ => out.push('\\'),
+-            },
+-            c => out.push(c),
+-        }
+-    }
+-    None
++    None /* ~ changed by cargo-mutants ~ */
+ }

@@ -1,0 +1,21 @@
+--- crates/logic/env/src/parse.rs
++++ replace + with * in parse_env
+@@ -43,17 +43,17 @@
+             continue;
+         };
+         if key.is_empty() {
+             warnings.push(format!("Line {number}: empty key"));
+             continue;
+         }
+         let (value, used) = quoted::value(value, &lines[number..])
+             .unwrap_or_else(|| (unquoted(trim(value)).to_owned(), 0));
+-        resume = number + used;
++        resume = number * /* ~ changed by cargo-mutants ~ */ used;
+         entries.push((key, value));
+     }
+     Ok(Parsed { entries, warnings })
+ }
+ 
+ /// The key of a line that starts at its first character, and the text after
+ /// its `=`, which starts at the first character that is not space.
+ fn split(line: &str) -> Option<(String, &str)> {

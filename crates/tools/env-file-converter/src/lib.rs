@@ -8,9 +8,9 @@
 //! the codec shell names the failure `Invalid JSON: <reason>` or
 //! `Invalid YAML: <reason>`; any other message flows through as it is.
 
-use logic_env::{Converted, env_to_compact_json, env_to_json, json_to_env, mapping_to_env};
+use logic_env::{Converted, env_to_json, env_to_yaml, json_to_env, mapping_to_env};
 use logic_json_tools::get_json_parse_error;
-use logic_parsers::{get_yaml_parse_error, json_to_yaml, yaml_to_json};
+use logic_parsers::{get_yaml_parse_error, yaml_to_json};
 use registry::{StorageKey, ToolKey};
 use ui::entry::{Codec, ToolEntry, ToolView};
 use ui::shells::codec::{CodecProps, Noted, NotedMode};
@@ -86,13 +86,7 @@ fn env_to_json_text(source: &str) -> Result<Noted, String> {
 
 /// The `.env` source as block YAML, and what is wrong with its lines.
 fn env_to_yaml_text(source: &str) -> Result<Noted, String> {
-    let Converted { text, warnings } = env_to_compact_json(source)?;
-    json_to_yaml(&text).map(|yaml| {
-        noted(Converted {
-            text: yaml,
-            warnings,
-        })
-    })
+    env_to_yaml(source).map(noted)
 }
 
 /// The JSON object as `.env` text.

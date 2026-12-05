@@ -1,0 +1,21 @@
+--- crates/logic/env/src/yaml.rs
++++ replace write -> Result<String, String> with Ok("xyzzy".into())
+@@ -10,17 +10,17 @@
+ const MAX_OUTPUT_MIB: usize = 64;
+ 
+ /// [`MAX_OUTPUT_MIB`] in bytes.
+ pub(crate) const MAX_OUTPUT_BYTES: usize = MAX_OUTPUT_MIB * 1024 * 1024;
+ 
+ /// `entries` as `key: value` lines, the keys and the values quoted where YAML
+ /// would read them as anything but the text.
+ pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {
+-    write_within(entries, MAX_OUTPUT_BYTES)
++    Ok("xyzzy".into()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// As [`write`], but it stops once the text passes `limit` bytes.
+ pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {
+     let mut out = String::new();
+     for (key, value) in entries {
+         let text = value.as_str().unwrap_or_default();
+         out.push_str(&key_text(key));
