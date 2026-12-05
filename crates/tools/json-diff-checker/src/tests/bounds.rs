@@ -9,6 +9,9 @@ use logic_diff::MAX_BYTES;
 use super::diff;
 
 const TOO_LARGE: &str = "Unable to compute JSON diff — the two texts together are over 8 MiB";
+/// What a text nested too deep to sort for its length is refused with.
+const TOO_MUCH_SORTING: &str =
+    "Unable to compute JSON diff — its arrays are nested too deep to sort for texts this long";
 /// The same, of the texts once they are written back with their indent.
 const TOO_LARGE_FORMATTED: &str =
     "Unable to compute JSON diff once formatted — the two texts together are over 8 MiB";
@@ -32,20 +35,40 @@ fn texts_at_the_bound_are_read() {
     assert_eq!(diff(&half, &(half.clone() + "  ")).unwrap_err(), TOO_LARGE);
 }
 
-/// 127 levels of array and a million items at the bottom: a document of 2 MB
-/// that indents to some 260 MB. It is refused as it is written.
+/// 126 levels of object and a million items at the bottom: a document of
+/// 2 MB that indents to some 260 MB. It is refused as it is written.
 #[test]
 fn a_document_that_indents_far_past_its_size_is_refused_not_written() {
-    let levels = 127;
+    let levels = 126;
     let text = format!(
-        "{}{}1{}",
-        "[".repeat(levels),
+        "{}[{}1]{}",
+        "{\"a\":".repeat(levels),
         "1,".repeat(1_000_000),
-        "]".repeat(levels)
+        "}".repeat(levels)
     );
     assert!(text.len() < MAX_BYTES);
     assert_eq!(diff(&text, "[]").unwrap_err(), TOO_LARGE_FORMATTED);
     assert_eq!(diff("[]", &text).unwrap_err(), TOO_LARGE_FORMATTED);
+}
+
+/// A text of 1 MB in 127 arrays: each level writes it again to sort by, so
+/// it is 127 MB of text to sort a document that fits both bounds. It is
+/// refused, in the status slot and in a moment, not sorted on the page's thread.
+#[test]
+fn a_long_text_in_arrays_nested_deep_is_too_much_to_sort() {
+    let levels = 127;
+    let text = format!(
+        "{}\"{}\"{}",
+        "[".repeat(levels),
+        "x".repeat(1_000_000),
+        ",1]".repeat(levels)
+    );
+    assert!(text.len() < MAX_BYTES);
+    assert_eq!(diff(&text, "[]").unwrap_err(), TOO_MUCH_SORTING);
+    assert_eq!(diff("[]", &text).unwrap_err(), TOO_MUCH_SORTING);
+    // The same text four levels down is sorted.
+    let few = format!("[[[[\"{}\",1],1],1],1]", "x".repeat(1_000_000));
+    assert!(diff(&few, &few).is_ok());
 }
 
 #[test]

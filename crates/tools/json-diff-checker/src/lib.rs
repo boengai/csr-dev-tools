@@ -60,11 +60,17 @@ fn normalized(text: &str) -> Result<String, String> {
     normalize_json_within(text, MAX_BYTES).map_err(|error| match error {
         NormalizeError::Invalid(reason) => reason,
         NormalizeError::TooLong => too_large(FORMATTED, Over::Bytes(MAX_BYTES)),
+        NormalizeError::TooMuchWork => TOO_MUCH_SORTING.to_owned(),
     })
 }
 
 /// `main`'s `errorFallback`.
 const UNABLE: &str = "Unable to compute JSON diff";
+
+/// What is said when arrays nested deep write a long text again at each level
+/// to sort by, which is more work than the text is worth.
+const TOO_MUCH_SORTING: &str =
+    "Unable to compute JSON diff — its arrays are nested too deep to sort for texts this long";
 
 /// What is said when it is the texts as written back, with their indent, that
 /// are too much to compare, and not the texts as they were entered.
