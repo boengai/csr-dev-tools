@@ -3,7 +3,9 @@
 //! `1.0000000000000003` one ULP off (`…004`), and refuses `1.7976931348623158e308`,
 //! which rounds to `f64::MAX`. The answer must not depend on which crates share
 //! the build (`persist` turned `serde_json`'s `float_roundtrip` on for the app),
-//! so these run on `logic-parsers` alone.
+//! so these run on `logic-parsers` alone, and `declares_the_feature` holds the
+//! declaration itself: a workspace test run unifies the features, so the other
+//! tests would still pass if `logic-parsers` dropped it.
 
 use logic_parsers::{
     json_to_toml, json_to_xml, json_to_yaml, toml_to_json, xml_to_json, yaml_to_json,
@@ -91,4 +93,14 @@ fn the_neighbours_of_the_two_floats_are_read_as_javascript_reads_them() {
             "{read}"
         );
     }
+}
+
+#[test]
+fn declares_the_feature() {
+    let manifest = include_str!("../Cargo.toml");
+    let line = manifest
+        .lines()
+        .find(|line| line.starts_with("serde_json"))
+        .unwrap();
+    assert!(line.contains("\"float_roundtrip\""), "{line}");
 }
