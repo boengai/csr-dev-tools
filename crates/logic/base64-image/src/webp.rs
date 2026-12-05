@@ -57,18 +57,19 @@ fn extended(bytes: &[u8], body: &[u8], size: usize) -> Option<(u32, u32)> {
         le24(body, 4)?.checked_add(1)?,
         le24(body, 7)?.checked_add(1)?,
     );
-    let mut at = FIRST_CHUNK + 8 + size;
+    // `usize` is 32 bits in WebAssembly: no offset may be added unchecked.
+    let mut at = (FIRST_CHUNK + 8).checked_add(size)?;
     // Each chunk is at least eight bytes, so no more than this many are read.
     for _ in 0..bytes.len() {
-        at += at & 1;
-        let length = usize::try_from(le32(bytes, at + 4)?).ok()?;
+        at = at.checked_add(at & 1)?;
+        let length = usize::try_from(le32(bytes, at.checked_add(4)?)?).ok()?;
         match slice(bytes, at, 4)? {
             b"ANMF" => return Some(canvas),
             b"VP8 " | b"VP8L" => return same(canvas, image_at(bytes, at)),
             // The alpha comes before the lossy image it belongs to.
             b"ALPH" => {
                 at = at.checked_add(8)?.checked_add(length)?;
-                at += at & 1;
+                at = at.checked_add(at & 1)?;
                 return same(canvas, image_at(bytes, at));
             }
             _ => {
@@ -82,8 +83,8 @@ fn extended(bytes: &[u8], body: &[u8], size: usize) -> Option<(u32, u32)> {
 
 /// The size in the image chunk at `at`, if it is one and its header is whole.
 fn image_at(bytes: &[u8], at: usize) -> Option<(u32, u32)> {
-    let length = usize::try_from(le32(bytes, at + 4)?).ok()?;
-    let data = bytes.get(at + 8..)?;
+    let length = usize::try_from(le32(bytes, at.checked_add(4)?)?).ok()?;
+    let data = bytes.get(at.checked_add(8)?..)?;
     match slice(bytes, at, 4)? {
         b"VP8 " => lossy(data, length),
         b"VP8L" => lossless(data),

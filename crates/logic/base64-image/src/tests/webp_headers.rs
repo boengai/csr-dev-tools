@@ -183,3 +183,24 @@ fn a_lossy_image_in_an_extended_webp_must_agree_with_the_canvas() {
     // Its first partition is in the chunk, so the image is read, and differs.
     assert_eq!(size_of(&lossy(3, 1)), None);
 }
+
+#[test]
+fn a_chunk_length_of_up_to_four_gibibytes_ends_the_walk_without_a_wrap() {
+    for length in [u32::MAX, u32::MAX - 1, u32::MAX - 12, 1 << 31] {
+        let mut bytes = sample_webp(&extended_chunk(9, 8));
+        bytes[16..20].copy_from_slice(&length.to_le_bytes());
+        assert_eq!(size_of(&bytes), None, "{length}");
+        let mut skipped = sample_webp(
+            &[
+                extended_chunk(9, 8),
+                b"ICCP".to_vec(),
+                length.to_le_bytes().to_vec(),
+                lossless_chunk(9, 8),
+            ]
+            .concat(),
+        );
+        assert_eq!(size_of(&skipped), None, "{length} chunk");
+        skipped[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert_eq!(size_of(&skipped), None, "{length} chunk, any RIFF size");
+    }
+}

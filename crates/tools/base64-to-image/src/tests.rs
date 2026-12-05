@@ -72,12 +72,11 @@ fn the_tabs_and_line_breaks_of_the_data_reach_the_shell_as_escapes() {
 }
 
 #[test]
-fn only_the_data_is_escaped_not_the_head() {
+fn the_head_is_escaped_too_so_download_reads_what_the_preview_does() {
     assert_eq!(
-        keep_whitespace("data:image/svg+xml\t;charset=utf-8,a\nb"),
-        "data:image/svg+xml\t;charset=utf-8,a%0Ab"
+        keep_whitespace("data:image/svg+xml;\tbase64,a\nb\r"),
+        "data:image/svg+xml;%09base64,a%0Ab%0D"
     );
-    assert_eq!(keep_whitespace("no comma\n"), "no comma\n");
     assert_eq!(
         keep_whitespace("data:image/png;base64,QUJD"),
         "data:image/png;base64,QUJD"

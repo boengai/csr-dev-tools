@@ -43,19 +43,15 @@ fn image(source: &str) -> Result<TransformerImage, String> {
     ))
 }
 
-/// The data URI with the tabs and line breaks of its data written as escapes.
-/// The size and the preview are of the bytes the URI's data holds, with them;
-/// Download reads the URL as the URL standard does, which drops them, so an SVG
-/// broken across lines would be saved with its tokens run together. The head
-/// (before the first comma) is left as it is.
+/// The data URI with its tabs and line breaks written as escapes. The size and
+/// the preview are of the bytes the URI holds as it was typed; Download reads
+/// the URL as the URL standard does, which drops them, so an SVG broken across
+/// lines would be saved with its tokens run together, and a head that has one
+/// before `base64` would be read as Base64 by Download and as text by the
+/// preview.
 fn keep_whitespace(data_uri: &str) -> String {
-    let Some((head, data)) = data_uri.split_once(',') else {
-        return data_uri.to_owned();
-    };
     let mut kept = String::with_capacity(data_uri.len());
-    kept.push_str(head);
-    kept.push(',');
-    for char in data.chars() {
+    for char in data_uri.chars() {
         match char {
             '\t' => kept.push_str("%09"),
             '\n' => kept.push_str("%0A"),
