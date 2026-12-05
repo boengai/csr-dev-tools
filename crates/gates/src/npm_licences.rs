@@ -118,28 +118,23 @@ pub fn check_licences(
             let Some(message) = &verdict else {
                 continue;
             };
-            // A version that is no string is never read as covered, so a
-            // `null` cannot hide behind a pinned one.
-            let versions: Vec<&str> = match package
+            // pnpm lists a `file:` package with no version string. A version
+            // that is no string is never covered by a pin, so it cannot hide
+            // behind a pinned one, and is shown as written.
+            let listed: &[serde_json::Value] = package
                 .get("versions")
                 .and_then(serde_json::Value::as_array)
-            {
-                None => Vec::new(),
-                Some(versions) => versions
-                    .iter()
-                    .map(|version| {
-                        version.as_str().ok_or_else(|| {
-                            format!("a version of {name} under {expression} is not a string")
-                        })
-                    })
-                    .collect::<Result<_, _>>()?,
-            };
-            let uncovered: Vec<&str> = versions
+                .map_or(&[], Vec::as_slice);
+            let uncovered: Vec<String> = listed
                 .iter()
-                .copied()
-                .filter(|version| excepted(exceptions, name, version, expression).is_none())
+                .filter_map(|version| match version.as_str() {
+                    Some(text) => excepted(exceptions, name, text, expression)
+                        .is_none()
+                        .then(|| text.to_owned()),
+                    None => Some(version.to_string()),
+                })
                 .collect();
-            if uncovered.is_empty() && !versions.is_empty() {
+            if uncovered.is_empty() && !listed.is_empty() {
                 continue;
             }
             let pinned: Vec<String> = exceptions

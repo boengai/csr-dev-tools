@@ -182,13 +182,16 @@ fn a_malformed_list_of_exceptions_is_an_error() {
     }
 }
 
-/// A version that is no string is not covered by the pins beside it.
+/// A version that is no string (pnpm lists a `file:` package so) is never
+/// covered by the pins beside it.
 #[test]
-fn a_version_that_is_no_string_is_an_error_not_a_pass() {
+fn a_version_that_is_no_string_is_reported_not_passed() {
     let allowed = allowed().unwrap();
     let pinned = pinned().unwrap();
     let listing = r#"{"EPL-2.0": [{"name": "elkjs", "versions": ["0.9.3", null]}]}"#;
-    assert!(check_licences(listing, &allowed, &pinned).is_err());
-    let listing = r#"{"EPL-2.0": [{"name": "elkjs", "versions": ["0.9.3", 7]}]}"#;
-    assert!(check_licences(listing, &allowed, &pinned).is_err());
+    let found = check_licences(listing, &allowed, &pinned).unwrap();
+    let at: Vec<&str> = found.iter().map(|finding| finding.at.as_str()).collect();
+    assert_eq!(at, vec!["elkjs@null"]);
+    let listing = r#"{"EPL-2.0": [{"name": "elkjs", "versions": [7]}]}"#;
+    assert_eq!(check_licences(listing, &allowed, &pinned).unwrap().len(), 1);
 }
