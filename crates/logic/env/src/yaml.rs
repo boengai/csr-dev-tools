@@ -42,10 +42,15 @@ fn key_text(key: &str) -> String {
     const SPECIAL: [char; 17] = [
         ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
     ];
-    if key.contains(SPECIAL) || needs_quotes(key) {
-        quoted(key)
-    } else {
+    if !(key.contains(SPECIAL) || needs_quotes(key)) {
         key.to_owned()
+    } else if key.contains(['"', '\\']) && !key.contains('\'') && !key.chars().any(is_control) {
+        // The shared YAML reader ends a double-quoted key at an escaped quote
+        // and decodes no key, so such a key is written as it is, in single
+        // quotes, which YAML reads without escapes.
+        format!("'{key}'")
+    } else {
+        quoted(key)
     }
 }
 
@@ -99,7 +104,9 @@ fn needs_quotes(text: &str) -> bool {
     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {
         return true;
     };
+    // A leading U+FEFF is taken for the document's byte-order mark.
     first.is_whitespace()
+        || first == '\u{feff}'
         || last.is_whitespace()
         || text
             .chars()

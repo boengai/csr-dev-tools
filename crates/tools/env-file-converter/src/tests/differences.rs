@@ -10,6 +10,8 @@
 //! each case its reason from what `main`'s reader and this Tool's read of the
 //! source, or the keys of what is written, do not share.
 
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 use super::javascript::{Case, corpus, mode};
@@ -33,11 +35,14 @@ pub(super) struct Difference {
     notice: Option<String>,
 }
 
-fn listed() -> Vec<Difference> {
-    let list: Vec<Difference> =
-        serde_json::from_str(include_str!("../../tests/javascript/differences.json")).unwrap();
-    assert!(list.len() > 300, "the list of differences lost its cases");
-    list
+fn listed() -> &'static [Difference] {
+    static LIST: OnceLock<Vec<Difference>> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let list: Vec<Difference> =
+            serde_json::from_str(include_str!("../../tests/javascript/differences.json")).unwrap();
+        assert!(list.len() > 300, "the list of differences lost its cases");
+        list
+    })
 }
 
 /// Whether the Tool answers `case` as `main` did.
@@ -69,19 +74,19 @@ pub(super) fn is_listed(case: &Case) -> bool {
 
 #[test]
 fn every_difference_comes_out_as_stated() {
-    let listed = listed();
-    for difference in &listed {
-        let case = corpus()
-            .into_iter()
+    let cases = corpus();
+    for difference in listed() {
+        let case = cases
+            .iter()
             .find(|case| case.mode == difference.mode && case.input == difference.input)
             .unwrap_or_else(|| panic!("not in the corpus: {:?}", difference.input));
         let context = format!("{} of {:?}", difference.mode, difference.input);
         assert!(
-            !same_as_main(&case),
+            !same_as_main(case),
             "listed but the same as main: {context}"
         );
         assert_eq!(
-            ours(&case),
+            ours(case),
             (
                 difference.ok,
                 difference.text.clone(),
@@ -89,10 +94,10 @@ fn every_difference_comes_out_as_stated() {
             ),
             "{context}"
         );
-        assert_eq!(reason(&case), Some(difference.reason.as_str()), "{context}");
+        assert_eq!(reason(case), Some(difference.reason.as_str()), "{context}");
     }
-    let unlisted: Vec<_> = corpus()
-        .into_iter()
+    let unlisted: Vec<_> = cases
+        .iter()
         .filter(|case| !case.blank && !super::javascript::differs_on_purpose(case))
         .filter(|case| !same_as_main(case) && !is_listed(case))
         .map(|case| format!("{} of {:?}", case.mode, case.input))

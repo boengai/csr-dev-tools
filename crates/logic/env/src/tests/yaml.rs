@@ -219,3 +219,22 @@ fn only_a_date_is_a_date() {
         assert!(!written.starts_with("A: \""), "{value} {written}");
     }
 }
+
+#[test]
+fn a_key_with_a_quote_or_a_backslash_is_in_single_quotes_for_the_shared_reader() {
+    assert_eq!(yaml("\"a\\\"b\"=one"), "a\"b: one\n");
+    assert_eq!(yaml("\"a:\\\"b\"=one"), "'a:\"b': one\n");
+    assert_eq!(yaml("\"a:\\b\"=one"), "'a:\\b': one\n");
+    assert_eq!(yaml("\"\\\"x\"=1"), "'\"x': \"1\"\n");
+    // A single quote or a control character cannot sit in single quotes
+    // without an escape, so the key stays in double quotes.
+    assert_eq!(yaml("\"it's:\\\"\"=1"), "\"it's:\\\"\": \"1\"\n");
+    assert_eq!(yaml("\"a:\\\"\\n\"=1"), "\"a:\\\"\\n\": \"1\"\n");
+}
+
+#[test]
+fn a_scalar_with_a_byte_order_mark_is_quoted_so_it_is_not_taken_for_the_mark() {
+    assert_eq!(yaml("\"\u{feff}TOKEN\"=one"), "\"\u{feff}TOKEN\": one\n");
+    assert_eq!(yaml("A=\"\u{feff}one\""), "A: \"\u{feff}one\"\n");
+    assert_eq!(yaml("A=\"on\u{feff}e\""), "A: on\u{feff}e\n");
+}
