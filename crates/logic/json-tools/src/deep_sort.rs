@@ -33,7 +33,9 @@ fn sort_value(value: &Value) -> Value {
             let mut sorted: Vec<Value> = arr.iter().map(sort_value).collect();
             // Each item's text is written once, not once per comparison: an
             // array nested a hundred levels deep would otherwise write the
-            // text of the one below it again for every comparison at every level.
+            // text of the one below it again for every comparison at every
+            // level. It costs the texts of one array's items at a time, which
+            // are no more than the array's own size.
             sorted.sort_by_cached_key(|item| serde_json::to_string(item).unwrap_or_default());
             Value::Array(sorted)
         }
@@ -59,7 +61,8 @@ pub enum NormalizeError {
 /// [`normalize_json`], unless its text would be longer than `max_len` bytes:
 /// two spaces of indent for each of 128 levels make a text many times the
 /// length of the input, so it is refused as it is written, not after it has
-/// filled the memory.
+/// filled the memory. The cap bounds the text, not the work of reading and
+/// sorting the input, which a caller bounds by the length it takes.
 pub fn normalize_json_within(input: &str, max_len: usize) -> Result<String, NormalizeError> {
     let parsed: Value =
         serde_json::from_str(input).map_err(|e| NormalizeError::Invalid(e.to_string()))?;
