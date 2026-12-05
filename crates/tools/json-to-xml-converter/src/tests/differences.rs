@@ -12,6 +12,8 @@ use super::{json_to_xml_text, xml_to_json_text};
 struct Difference {
     input: &'static str,
     /// What `main` answered, from `parsers` built without `float_roundtrip`.
+    /// The `Invalid JSON: ` is the codec shell's narration (`corpus.mjs`): the
+    /// `json-tools` package it asks for the parse error refuses the number too.
     main: Result<&'static str, &'static str>,
     /// What this Tool answers: what `JSON.parse` and `String(number)` give.
     ours: Result<&'static str, &'static str>,
@@ -27,9 +29,9 @@ const DIFFERENCES: [Difference; 2] = [
     },
     Difference {
         input: "{\"a\":1.7976931348623158e308}",
-        main: Err("number out of range at line 1 column 27"),
+        main: Err("Invalid JSON: number out of range at line 1 column 27"),
         ours: Ok("<a>1.7976931348623157e+308</a>\n"),
-        reason: "main refuses a number that rounds to the largest double",
+        reason: "main refuses a number that rounds to the largest double, and narrates it as a JSON error",
     },
 ];
 
