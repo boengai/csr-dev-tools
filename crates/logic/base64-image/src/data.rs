@@ -35,13 +35,20 @@ pub(crate) fn read(uri: &str) -> Option<(Vec<u8>, bool)> {
 fn percent_decoded(text: &str) -> Vec<u8> {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while let Some(&byte) = bytes.get(at) {
+    // How many bytes of an escape are still to pass.
+    let mut passing = 0_u8;
+    for (at, &byte) in bytes.iter().enumerate() {
+        if passing > 0 {
+            passing -= 1;
+            continue;
+        }
         let escaped = (byte == b'%')
             .then(|| bytes.get(at + 1..at + 3).and_then(hex_byte))
             .flatten();
+        if escaped.is_some() {
+            passing = 2;
+        }
         decoded.push(escaped.unwrap_or(byte));
-        at += if escaped.is_some() { 3 } else { 1 };
     }
     decoded
 }

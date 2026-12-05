@@ -14,6 +14,17 @@ fn a_bmp_needs_its_header_a_known_depth_and_a_palette_where_it_has_one() {
         Some((23170, 23170))
     );
     assert_eq!(size_of(&sample_bmp(23171, 23171, 24, 0)), None);
+    // 2^29 pixels do not load, and no side is of more than 65535.
+    assert_eq!(size_of(&sample_bmp(32768, 16384, 24, 0)), None);
+    assert_eq!(
+        size_of(&sample_bmp(65535, 8191, 24, 0)),
+        Some((65535, 8191))
+    );
+    assert_eq!(size_of(&sample_bmp(65536, 1, 24, 0)), None);
+    assert_eq!(size_of(&sample_bmp(1, 65536, 24, 0)), None);
+    assert_eq!(size_of(&sample_bmp(1, -65536, 24, 0)), Some((1, 65536)));
+    assert_eq!(size_of(&sample_bmp(1, -65535, 24, 0)), Some((1, 65535)));
+    assert_eq!(size_of(&sample_bmp(1, 65535, 24, 0)), Some((1, 65535)));
     for bits in 0..=33 {
         let known = [1, 4, 8, 16, 24, 32].contains(&bits);
         assert_eq!(

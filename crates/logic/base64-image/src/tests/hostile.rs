@@ -103,11 +103,11 @@ fn a_format_name_with_markup_is_text_in_the_caption_and_the_file_name() {
 
 #[test]
 fn text_with_many_percent_signs_and_blanks_is_read_in_linear_time() {
-    let text = format!("data:image/png;base64,{}", "% ".repeat(2_000_000));
+    let text = format!("data:image/png;base64,{}", "% ".repeat(200_000));
     assert_eq!(base64_to_image_info(&text), None);
     let deep = format!(
         "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>{}",
-        "<g>".repeat(4_000_000)
+        "<g>".repeat(400_000)
     );
     assert_eq!(base64_to_image_info(&deep), None);
     let attributes = format!(

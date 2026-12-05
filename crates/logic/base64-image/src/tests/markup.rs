@@ -13,6 +13,8 @@ fn a_document_must_be_well_formed_xml_with_an_svg_root() {
     let s = "xmlns='http://www.w3.org/2000/svg' width='5' height='6'";
     for ok in [
         format!("<svg {s}/>"),
+        format!("<svg  {s}/>"),
+        format!("<svg\n\n{s}/>"),
         format!("<svg {s}></svg>"),
         format!("<?xml version='1.0'?><svg {s}/>"),
         format!("\u{feff}<svg {s}/>"),
@@ -43,6 +45,7 @@ fn a_document_that_is_not_is_not_loaded() {
     let s = "xmlns='http://www.w3.org/2000/svg' width='5' height='6'";
     for bad in [
         String::new(),
+        format!("<?xml?><svg {s}/>"),
         format!("<svg {s}>"),
         format!("<svg {s}"),
         "<svg xmlns='http://www.w3.org/2000/svg' width='5".to_owned(),

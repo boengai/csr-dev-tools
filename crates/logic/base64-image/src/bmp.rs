@@ -7,6 +7,10 @@ use crate::bytes::{le16, le32};
 /// The old bitmap header, with 16-bit sides and 3-byte palette entries.
 const CORE: u32 = 12;
 
+/// The longest width a bitmap may have, and the tallest from the bottom up. One
+/// stored from the top down (a negative height) has no limit but its pixels.
+const MAX_SIDE: u16 = u16::MAX;
+
 /// The bitmap header sizes a browser reads: the old one, the OS/2 ones, the
 /// Windows ones and the Windows 4 and 5 ones.
 fn header_size_known(size: u32) -> bool {
@@ -30,7 +34,9 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     let end = 14 + usize::try_from(header.min(40)).ok()?;
     bytes.get(..end)?;
     let (width, height) = (le32(bytes, 18)?, le32(bytes, 22)?);
-    let (bits, compression) = (le16(bytes, 28)?, le32(bytes, 30)?);
+    let bits = le16(bytes, 28)?;
+    // The header of 16 bytes ends before the compression: such a bitmap has none.
+    let compression = if header >= 20 { le32(bytes, 30)? } else { 0 };
     let colours = if header >= 40 {
         le32(bytes, 46).unwrap_or(0)
     } else {
@@ -38,9 +44,14 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     };
     let width = u32::try_from(i32::from_le_bytes(width.to_le_bytes())).ok()?;
     let height = i32::from_le_bytes(height.to_le_bytes());
-    // Run-length coding is for 8 and 4 bits, and bit fields for 16 and 32.
-    let coded = matches!((compression, bits), (0, _) | (1, 8) | (2, 4) | (3, 16 | 32));
-    (coded && palette_fits(bytes, end, 4, bits, colours)).then(|| (width, height.unsigned_abs()))
+    // Run-length coding is for 8 and 4 bits, and bit fields for 16 and 32. The
+    // 24 bit run-length coding is OS/2's, which the Windows headers do not have.
+    let os2 = !matches!(header, 40 | 52 | 56 | 108 | 124);
+    let coded = matches!((compression, bits), (0, _) | (1, 8) | (2, 4) | (3, 16 | 32))
+        || (compression == 4 && bits == 24 && os2);
+    let sides = width <= u32::from(MAX_SIDE) && height <= i32::from(MAX_SIDE);
+    (coded && sides && palette_fits(bytes, end, 4, bits, colours))
+        .then(|| (width, height.unsigned_abs()))
 }
 
 /// Whether the palette of a bitmap of up to 8 bits is in the bytes: one entry

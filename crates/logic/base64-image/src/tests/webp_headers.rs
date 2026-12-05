@@ -165,3 +165,19 @@ fn an_extended_webp_is_its_canvas_and_the_image_it_holds_must_agree() {
         None
     );
 }
+
+#[test]
+fn a_lossy_image_in_an_extended_webp_must_agree_with_the_canvas() {
+    let lossy = |width: u16, height: u16| {
+        let mut chunk = b"VP8 ".to_vec();
+        chunk.extend(12_u32.to_le_bytes());
+        chunk.extend([0x50, 0x01, 0x00, 0x9d, 0x01, 0x2a]);
+        chunk.extend(width.to_le_bytes());
+        chunk.extend(height.to_le_bytes());
+        chunk.resize(8 + 12, 0);
+        sample_webp(&[extended_chunk(9, 8), chunk].concat())
+    };
+    assert_eq!(size_of(&lossy(9, 8)), Some((9, 8)));
+    // Its first partition is in the chunk, so the image is read, and differs.
+    assert_eq!(size_of(&lossy(3, 2)), None);
+}

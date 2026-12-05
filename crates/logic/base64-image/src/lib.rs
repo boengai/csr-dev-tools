@@ -72,8 +72,13 @@ impl Base64Image {
 
 /// `base64ToImageInfo(source.trim())`, or `None` where `main` fails.
 pub fn base64_to_image_info(source: &str) -> Option<Base64Image> {
+    read(source, MAX_SOURCE_BYTES)
+}
+
+/// [`base64_to_image_info`] for a text of at most `limit` bytes once trimmed.
+fn read(source: &str, limit: usize) -> Option<Base64Image> {
     let input = trim(source);
-    if input.len() > MAX_SOURCE_BYTES {
+    if input.len() > limit {
         return None;
     }
     let (data_uri, base64_only) = if input.starts_with("data:") {

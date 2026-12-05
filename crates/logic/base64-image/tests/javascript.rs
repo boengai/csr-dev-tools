@@ -49,11 +49,38 @@ fn corpus() -> Result<Vec<Case>, serde_json::Error> {
 }
 
 /// Cases where the answers differ, with why.
-const DIFFERENT: &[(&str, &str)] = &[(
-    "bmp header size 124",
-    "a Windows 5 header cut short: the browser reads more of it than the 54 bytes of the case and waits, \
-     and at the end of the data it fails; here the sides and depth come from the first 40 bytes",
-)];
+const DIFFERENT: &[(&str, &str)] = &[
+    (
+        "bmp header size 124",
+        "a Windows 5 header cut short: the browser reads more of it than the 54 bytes of the case and waits, \
+         and at the end of the data it fails; here the sides and depth come from the first 40 bytes",
+    ),
+    (
+        "bmp header size 60 compression 3 with 16 bits",
+        "a bit-field bitmap under a header of 60, 64 or 124 bytes: the browser refuses it, where the masks \
+         are not read here and the bitmap is taken for one",
+    ),
+    (
+        "bmp header size 60 compression 3 with 32 bits",
+        "as the 16 bit one",
+    ),
+    (
+        "bmp header size 64 compression 3 with 16 bits",
+        "as the header of 60",
+    ),
+    (
+        "bmp header size 64 compression 3 with 32 bits",
+        "as the header of 60",
+    ),
+    (
+        "bmp header size 124 compression 3 with 16 bits",
+        "as the header of 60",
+    ),
+    (
+        "bmp header size 124 compression 3 with 32 bits",
+        "as the header of 60",
+    ),
+];
 
 fn agrees(case: &Case) -> bool {
     let input = case.text();

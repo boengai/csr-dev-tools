@@ -39,8 +39,31 @@ fn image(source: &str) -> Result<TransformerImage, String> {
     Ok(TransformerImage::new(
         info.caption(),
         info.filename(),
-        info.data_uri,
+        keep_whitespace(&info.data_uri),
     ))
+}
+
+/// The data URI with the tabs and line breaks of its data written as escapes.
+/// The size and the preview are of the bytes the URI's data holds, with them;
+/// Download reads the URL as the URL standard does, which drops them, so an SVG
+/// broken across lines would be saved with its tokens run together. The head
+/// (before the first comma) is left as it is.
+fn keep_whitespace(data_uri: &str) -> String {
+    let Some((head, data)) = data_uri.split_once(',') else {
+        return data_uri.to_owned();
+    };
+    let mut kept = String::with_capacity(data_uri.len());
+    kept.push_str(head);
+    kept.push(',');
+    for char in data.chars() {
+        match char {
+            '\t' => kept.push_str("%09"),
+            '\n' => kept.push_str("%0A"),
+            '\r' => kept.push_str("%0D"),
+            _ => kept.push(char),
+        }
+    }
+    kept
 }
 
 #[cfg(test)]

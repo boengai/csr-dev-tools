@@ -67,18 +67,20 @@ fn svg_uri_of_length(length: usize) -> String {
 }
 
 #[test]
+fn the_limit_is_sixteen_mebibytes() {
+    assert_eq!(MAX_SOURCE_BYTES, 16 * 1024 * 1024);
+    let refused = "A".repeat(MAX_SOURCE_BYTES + 1);
+    assert_eq!(base64_to_image_info(&refused), None);
+}
+
+#[test]
 fn a_text_over_the_limit_is_refused_and_one_at_it_is_read() {
-    assert!(base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES - 1)).is_some());
-    assert!(base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES)).is_some());
-    assert_eq!(
-        base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES + 1)),
-        None
-    );
+    let limit = 1000;
+    assert!(read(&svg_uri_of_length(limit - 1), limit).is_some());
+    assert!(read(&svg_uri_of_length(limit), limit).is_some());
+    assert_eq!(read(&svg_uri_of_length(limit + 1), limit), None);
     // The limit is of the text trimmed, as `main` trims it before it reads.
-    let blanks = " ".repeat(MAX_SOURCE_BYTES);
-    assert!(base64_to_image_info(&format!("{blanks}{}{blanks}", svg_uri_of_length(100))).is_some());
-    assert_eq!(
-        base64_to_image_info(&"A".repeat(MAX_SOURCE_BYTES + 1)),
-        None
-    );
+    let blanks = " ".repeat(limit);
+    let padded = format!("{blanks}{}{blanks}", svg_uri_of_length(100));
+    assert!(read(&padded, limit).is_some());
 }

@@ -11,9 +11,6 @@ const FIRST_CHUNK: usize = 12;
 pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     // The RIFF size counts what follows it, and may be less than the file.
     let riff = usize::try_from(le32(bytes, 4)?).ok()?;
-    if riff < FIRST_CHUNK - 4 {
-        return None;
-    }
     let bytes = bytes.get(..riff.saturating_add(8).min(bytes.len()))?;
     let size = usize::try_from(le32(bytes, FIRST_CHUNK + 4)?).ok()?;
     let body = bytes.get(FIRST_CHUNK + 8..)?;
@@ -26,9 +23,10 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
 }
 
 /// A key frame that is shown, in a profile that exists, its first partition
-/// within the chunk, the start code, and 14 bits each of width and height.
+/// within the chunk, the start code, and 14 bits each of width and height (a
+/// side of none is no image, which `raster` refuses).
 fn lossy(body: &[u8], chunk: usize) -> Option<(u32, u32)> {
-    let tag = u32::from(*body.first()?) | u32::from(le16(body, 1)?) << 8;
+    let tag = le24(body, 0)?;
     let (key_frame, profile, shown, partition) =
         (tag & 1 == 0, (tag >> 1) & 7, (tag >> 4) & 1, tag >> 5);
     let partition_fits = usize::try_from(partition).is_ok_and(|partition| partition < chunk);
@@ -39,7 +37,7 @@ fn lossy(body: &[u8], chunk: usize) -> Option<(u32, u32)> {
     }
     let side = |at: usize| Some(u32::from(le16(body, at)?) & 0x3fff);
     let (width, height) = (side(6)?, side(8)?);
-    (width > 0 && height > 0).then_some((width, height))
+    Some((width, height))
 }
 
 /// The signature byte, then 14 bits each of width and height, less one.
