@@ -94,7 +94,7 @@ pub fn parse_date_time_at(
     };
     moments
         .iter()
-        .find(|(_, candidate)| *candidate == minutes * MS_PER_MINUTE)
+        .find(|(_, candidate)| minutes.checked_mul(MS_PER_MINUTE) == Some(*candidate))
         .map(|(moment, _)| Some(*moment))
         .ok_or_else(|| format!("{zone} has no {date} {time} at {}", offset_text(minutes)))
 }
@@ -102,7 +102,8 @@ pub fn parse_date_time_at(
 /// An offset as the source writes it: `+05:30`, `-05:00`.
 pub(crate) fn offset_text(minutes: i64) -> String {
     let sign = if minutes < 0 { '-' } else { '+' };
-    format!("{sign}{:02}:{:02}", minutes.abs() / 60, minutes.abs() % 60)
+    let minutes = minutes.unsigned_abs();
+    format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
 /// How far `zone`'s clock is ahead of UTC at `ms`, in milliseconds.

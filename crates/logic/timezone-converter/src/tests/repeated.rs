@@ -205,6 +205,16 @@ fn an_offset_is_signed_minutes() {
     assert!(at(-60).is_err());
 }
 
+// The offset is a `pub` argument, so one past what `±HH:mm` can say is an offset
+// the zone never has, not an overflow.
+#[test]
+fn an_offset_too_big_to_be_a_time_is_an_offset_the_zone_never_has() {
+    for named in [i64::MAX, i64::MIN, 1 << 59, -(1 << 59)] {
+        let got = parse_date_time_at("2024-11-03", "01:30", Some(named), "UTC", &Fake);
+        assert!(got.is_err_and(|e| e.starts_with("UTC has no 2024-11-03 01:30 at ")));
+    }
+}
+
 #[test]
 fn an_offset_is_written_as_the_source_reads_it() {
     use crate::convert::offset_text;
@@ -213,6 +223,7 @@ fn an_offset_is_written_as_the_source_reads_it() {
     assert_eq!(offset_text(330), "+05:30");
     assert_eq!(offset_text(-570), "-09:30");
     assert_eq!(offset_text(765), "+12:45");
+    assert_eq!(offset_text(i64::MIN), "-153722867280912930:08");
 }
 
 // A zone whose offset has seconds, as Kolkata's was until 1906: +05:21:10 from
