@@ -1012,3 +1012,31 @@ fn a_self_referencing_message_is_sampled_as_before() {
     let sample = sample_of_m0("message M0 { M0 a = 1; int32 x = 2; }".to_string()).unwrap();
     assert_eq!(sample, "{\n  \"a\": {},\n  \"x\": 0\n}");
 }
+
+#[test]
+fn a_sequence_item_s_map_reads_block_scalars_and_flow_values() {
+    // The GitHub Actions `- run: |` shape: on main the value was `"|"` and the
+    // script was lost; after #709's refusals it was refused. It is read now.
+    assert_eq!(
+        as_json("- run: |\n    a\n    b\n  name: x").unwrap(),
+        serde_json::json!([{"run": "a\nb\n", "name": "x"}])
+    );
+    assert_eq!(
+        as_json("steps:\n  - name: x\n    run: >\n      a\n      b\n  - name: y").unwrap(),
+        serde_json::json!({"steps": [{"name": "x", "run": "a b\n"}, {"name": "y"}]})
+    );
+    assert_eq!(
+        as_json("- a: [1, 2]\n  b: {c: 3}").unwrap(),
+        serde_json::json!([{"a": [1, 2], "b": {"c": 3}}])
+    );
+}
+
+#[test]
+fn an_empty_block_scalar_does_not_take_the_next_key() {
+    assert_eq!(as_json("a: |\nb: 1").unwrap(), serde_json::json!({"a": "", "b": 1}));
+    assert_eq!(as_json("a: |").unwrap(), serde_json::json!({"a": ""}));
+    assert_eq!(
+        as_json("- run: >\n  name: x").unwrap(),
+        serde_json::json!([{"run": "", "name": "x"}])
+    );
+}

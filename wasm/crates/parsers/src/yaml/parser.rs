@@ -329,6 +329,37 @@ fn parse_block(
     Ok((parse_scalar(content), start + 1))
 }
 
+/// The value written on the line at `pos` after a key at `key_indent`: a block
+/// scalar (`|`, `>`, which takes the deeper lines after it), a flow collection
+/// or a plain scalar. Returns it and the line after it.
+fn parse_inline_value(
+    lines: &[Line<'_>],
+    pos: usize,
+    key_indent: usize,
+    value: &str,
+    depth: usize,
+) -> Result<(Value, usize), String> {
+    Ok(match value {
+        "|" | "|+" | "|-" => {
+            let (text, next) = collect_block_scalar(lines, pos + 1, key_indent, false, value);
+            (Value::String(text), next)
+        }
+        ">" | ">+" | ">-" => {
+            let (text, next) = collect_block_scalar(lines, pos + 1, key_indent, true, value);
+            (Value::String(text), next)
+        }
+        _ if value.starts_with('[') => (
+            parse_flow_sequence(&mut FlowParser::new(value, depth + 1))?,
+            pos + 1,
+        ),
+        _ if value.starts_with('{') => (
+            parse_flow_map(&mut FlowParser::new(value, depth + 1))?,
+            pos + 1,
+        ),
+        _ => (parse_scalar(value), pos + 1),
+    })
+}
+
 fn parse_map(
     lines: &[Line<'_>],
     start: usize,
@@ -365,32 +396,10 @@ fn parse_map(
             } else {
                 map.insert(key.to_string(), Value::Null);
             }
-        } else if value_trimmed == "|" || value_trimmed == "|+" || value_trimmed == "|-" {
-            // Literal block scalar
-            pos += 1;
-            let (text, new_pos) =
-                collect_block_scalar(lines, pos, base_indent, false, value_trimmed);
-            map.insert(key.to_string(), Value::String(text));
-            pos = new_pos;
-        } else if value_trimmed == ">" || value_trimmed == ">+" || value_trimmed == ">-" {
-            // Folded block scalar
-            pos += 1;
-            let (text, new_pos) =
-                collect_block_scalar(lines, pos, base_indent, true, value_trimmed);
-            map.insert(key.to_string(), Value::String(text));
-            pos = new_pos;
-        } else if value_trimmed.starts_with('[') {
-            // Flow sequence inline
-            let val = parse_flow_sequence(&mut FlowParser::new(value_trimmed, depth + 1))?;
-            map.insert(key.to_string(), val);
-            pos += 1;
-        } else if value_trimmed.starts_with('{') {
-            let val = parse_flow_map(&mut FlowParser::new(value_trimmed, depth + 1))?;
-            map.insert(key.to_string(), val);
-            pos += 1;
         } else {
-            map.insert(key.to_string(), parse_scalar(value_trimmed));
-            pos += 1;
+            let (val, new_pos) = parse_inline_value(lines, pos, base_indent, value_trimmed, depth)?;
+            map.insert(key.to_string(), val);
+            pos = new_pos;
         }
     }
 
@@ -454,8 +463,10 @@ fn parse_sequence(
                     inline_map.insert(key.to_string(), Value::Null);
                 }
             } else {
-                inline_map.insert(key.to_string(), parse_scalar(val_trimmed));
-                pos += 1;
+                let (val, new_pos) =
+                    parse_inline_value(lines, pos, base_indent + 2, val_trimmed, depth)?;
+                inline_map.insert(key.to_string(), val);
+                pos = new_pos;
             }
             // Collect remaining map entries at same indent as the dash content
             let item_indent = base_indent + 2;
@@ -474,8 +485,10 @@ fn parse_sequence(
                             inline_map.insert(k.to_string(), Value::Null);
                         }
                     } else {
-                        inline_map.insert(k.to_string(), parse_scalar(v_trimmed));
-                        pos += 1;
+                        let (val, new_pos) =
+                            parse_inline_value(lines, pos, item_indent, v_trimmed, depth)?;
+                        inline_map.insert(k.to_string(), val);
+                        pos = new_pos;
                     }
                 } else {
                     break;
@@ -501,11 +514,12 @@ fn collect_block_scalar(
     let mut pos = start;
     let mut text_lines = Vec::new();
 
-    // Determine the block indent from first non-empty line
-    let block_indent = if pos < lines.len() {
-        lines[pos].indent
-    } else {
-        parent_indent + 2
+    // Determine the block indent from first non-empty line. A line no deeper
+    // than the key is not the scalar's: the scalar is empty, and that line is
+    // the next entry's.
+    let block_indent = match lines.get(pos) {
+        Some(line) if line.indent > parent_indent => line.indent,
+        _ => return (String::new(), pos),
     };
 
     while pos < lines.len() && lines[pos].indent >= block_indent {
