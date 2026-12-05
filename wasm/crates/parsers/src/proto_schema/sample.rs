@@ -33,7 +33,9 @@ fn scalar_default(type_name: &str) -> Value {
 /// The sample of `message`, or `too_large` as soon as what has been generated
 /// is certain to print past the output limit. Nested messages are expanded in
 /// full, so a few messages that each hold many fields of the next one ask for a
-/// tree exponential in their number: the tree is counted while it is built.
+/// tree exponential in their number: the tree is counted while it is built. A
+/// chain of messages, each with a field of the next, is followed no deeper than
+/// the parsers' limit on nesting, so the recursion cannot run the stack out.
 pub fn generate_sample_json(
     message: &ProtobufMessageInfo,
     all_messages: &[ProtobufMessageInfo],
@@ -104,6 +106,9 @@ fn generate_sample_inner(
                 if visited.contains(&nested_msg.full_name) {
                     Value::Object(Map::new())
                 } else {
+                    // A chain of messages, each with a field of the next, is
+                    // followed no deeper than the parsers' limit on nesting.
+                    limits::check_depth(depth + 1)?;
                     let mut new_visited = visited.clone();
                     generate_sample_inner(nested_msg, ctx, &mut new_visited, written, depth + 1)?
                 }

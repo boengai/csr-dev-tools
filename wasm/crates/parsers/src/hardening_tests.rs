@@ -774,3 +774,54 @@ fn yaml_to_json_is_bounded_too() {
     assert_eq!(yaml_to_json_inner(&yaml, 16), Err(TOO_LARGE.to_string()));
     assert!(yaml_to_json_inner("[1, 2]", 16).is_ok());
 }
+
+// -- #677: a sample follows a chain of messages no deeper than the limit --
+
+/// `n` messages that each have a field of the next, and a last one with a number.
+fn message_chain(n: usize) -> String {
+    let messages: String = (0..n)
+        .map(|i| format!("message M{i} {{ M{} a = 1; }}\n", i + 1))
+        .collect();
+    format!("{messages}message M{n} {{ int32 x = 1; }}")
+}
+
+/// The sample of `M0` of `source`, on a thread with a wasm module's stack.
+fn sample_of_m0(source: String) -> Result<String, String> {
+    on_wasm_sized_stack(move || {
+        let parsed = parse_protobuf_schema(&source).unwrap_or_else(|_| unreachable!());
+        let parsed: serde_json::Value = serde_json::from_str(&parsed).unwrap();
+        let schema: proto_schema::types::ProtobufSchemaInfo =
+            serde_json::from_value(parsed["schema"].clone()).unwrap();
+        let message = schema.messages.iter().find(|m| m.name == "M0").unwrap();
+        proto_schema::sample::generate_sample_json(message, &schema.messages, &schema.enums)
+            .map(|value| limits::to_pretty(&value).unwrap())
+    })
+}
+
+const TOO_DEEP: &str = "Nesting is too deep (more than 128 levels)";
+
+#[test]
+fn a_chain_of_128_messages_has_a_sample() {
+    let sample = sample_of_m0(message_chain(128)).unwrap();
+    assert_eq!(sample.matches("\"a\"").count(), 128);
+    assert!(sample.contains("\"x\": 0"));
+}
+
+#[test]
+fn a_chain_of_129_messages_is_an_error() {
+    assert_eq!(sample_of_m0(message_chain(129)), Err(TOO_DEEP.to_string()));
+}
+
+#[test]
+fn a_chain_far_past_the_limit_is_an_error_not_a_stack_overflow() {
+    assert_eq!(
+        sample_of_m0(message_chain(10_000)),
+        Err(TOO_DEEP.to_string())
+    );
+}
+
+#[test]
+fn a_self_referencing_message_is_sampled_as_before() {
+    let sample = sample_of_m0("message M0 { M0 a = 1; int32 x = 2; }".to_string()).unwrap();
+    assert_eq!(sample, "{\n  \"a\": {},\n  \"x\": 0\n}");
+}
