@@ -44,6 +44,33 @@ fn the_deepest_schema_and_data_are_checked_without_overflowing_the_stack() {
     assert!(validate(&nested(120, "1", r#"{"a":"#, "}"), tree).is_ok());
 }
 
+/// WebAssembly's stack is 1 MiB. The deepest schema and data the bounds let
+/// through are answered on one that size, in a debug build, whose frames are
+/// the larger.
+#[test]
+fn the_deepest_request_is_answered_on_a_one_mebibyte_stack() {
+    let answered = std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(|| {
+            let data = nested(MAX_DEPTH, "1", "[", "]");
+            for keyword in ["not", "items", "contains", "additionalItems"] {
+                let schema = nested(
+                    MAX_DEPTH - 1,
+                    r#"{"type":"number"}"#,
+                    &format!(r#"{{"{keyword}":"#),
+                    "}",
+                );
+                assert!(validate(&data, &schema).is_ok(), "{keyword}");
+            }
+            let tree = r##"{"definitions":{"n":{"properties":{"a":{"$ref":"#/definitions/n"}},"anyOf":[{"$ref":"#/definitions/n"},true]}},"$ref":"#/definitions/n"}"##;
+            let data = nested(MAX_DEPTH - 1, "1", r#"{"a":"#, "}");
+            assert!(validate(&data, tree).is_ok());
+        })
+        .unwrap()
+        .join();
+    assert!(answered.is_ok(), "the stack overflowed or a check failed");
+}
+
 #[test]
 fn a_document_is_read_up_to_two_mebibytes_and_not_past_them() {
     let fits = format!(r#""{}""#, "x".repeat(MAX_INPUT_BYTES - 2));
