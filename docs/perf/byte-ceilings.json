@@ -97,7 +97,7 @@
   "wasm:IpSubnetCalculatorEntry": 72704,
   "wasm:JavascriptMinifierEntry": 129024,
   "wasm:JsonFormatterEntry": 96256,
-  "wasm:JsonSchemaValidatorEntry": 532480,
+  "wasm:JsonSchemaValidatorEntry": 709632,
   "wasm:JsonToCsvConverterEntry": 108544,
   "wasm:JsonToTomlConverterEntry": 115712,
   "wasm:JsonToTypescriptEntry": 108544,

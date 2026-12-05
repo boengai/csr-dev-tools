@@ -8,7 +8,6 @@ description = "JSON Schema Validator: JSON data checked against a schema (`main`
 
 [dependencies]
 logic-json-schema = { path = "../../logic/json-schema" }
-platform = { path = "../../platform" }
 registry = { path = "../../registry" }
 serde = { workspace = true }
 ui = { path = "../../ui" }
