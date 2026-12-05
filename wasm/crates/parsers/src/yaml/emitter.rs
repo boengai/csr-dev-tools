@@ -59,16 +59,21 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
             let indent_str = " ".repeat(depth * opts.indent);
             for item in arr {
                 out.push_str(&indent_str);
-                out.push_str("- ");
                 match item {
                     Value::Object(_) if is_block(item) => {
-                        // Inline the first key, indent rest
+                        // Inline the first key, indent rest. The dash is padded
+                        // so the first key starts in the rest's column, one
+                        // indent in: `-   a: 1` then `    b: 2` at indent 4.
+                        out.push('-');
+                        out.push_str(&" ".repeat(opts.indent.max(2) - 1));
                         emit_inline_map(item, out, depth, opts);
                     }
                     Value::Array(_) if is_block(item) => {
+                        out.push_str("- ");
                         emit_value(item, out, depth + 1, opts, false);
                     }
                     _ => {
+                        out.push_str("- ");
                         emit_scalar(item, out);
                         out.push('\n');
                     }

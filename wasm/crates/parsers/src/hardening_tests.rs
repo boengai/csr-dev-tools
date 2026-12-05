@@ -1453,3 +1453,19 @@ fn a_quoted_scalar_with_a_colon_is_not_a_key() {
         assert_round_trips(source);
     }
 }
+
+// -- Devin review on #733, round 8 --
+
+#[test]
+fn a_list_items_map_is_written_with_its_keys_in_one_column_at_any_indent() {
+    let source = "a:\n  - k: 1\n    m:\n      - n: 2\n        o: [3]\n    p: x\n  - q\n";
+    let value = as_json(source).unwrap();
+    for indent in [2, 3, 4, 8] {
+        let output = format_yaml_inner(source, indent, false).unwrap();
+        assert_eq!(as_json(&output).unwrap(), value, "indent {indent}:\n{output}");
+    }
+    assert_eq!(
+        format_yaml_inner("- a: 1\n  b: 2", 4, false).unwrap(),
+        "-   a: 1\n    b: 2\n"
+    );
+}
