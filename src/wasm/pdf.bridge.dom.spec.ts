@@ -48,7 +48,10 @@ describe('compile through the worker bridge (#350)', () => {
   it('gives the HTML compile the same limit and the caller signal', async () => {
     const { signal } = new AbortController()
     await compileHtmlToPdf('<p>a</p>', { signal })
-    expect(htmlBridgeMock.call).toHaveBeenCalledWith({ md: 'md:<p>a</p>' }, { signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS })
+    expect(htmlBridgeMock.call).toHaveBeenCalledWith(
+      { md: 'md:<p>a</p>' },
+      { signal, timeoutMs: PDF_COMPILE_TIMEOUT_MS },
+    )
   })
 
   it('compiles each Tool on its own worker, so one ending its compile leaves the other running', async () => {
