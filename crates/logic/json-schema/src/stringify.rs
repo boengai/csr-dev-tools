@@ -14,7 +14,8 @@ pub const MAX_OUTPUT_BYTES: usize = 4 << 20;
 pub(crate) fn stringify(value: &Value) -> Option<String> {
     let mut out = String::new();
     write(value, 0, &mut out)?;
-    Some(out)
+    // The closing lines are written after the last check.
+    (out.len() <= MAX_OUTPUT_BYTES).then_some(out)
 }
 
 /// A new line and its indent, or `None` once the text is past its limit.

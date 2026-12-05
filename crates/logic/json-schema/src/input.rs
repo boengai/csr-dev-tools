@@ -1,6 +1,6 @@
 //! The two documents, read as JSON, and what is refused before they are read.
 
-use serde_json::Value;
+use serde_json::{Number, Value};
 
 /// The most that is read of the data or of the schema, in bytes: each is
 /// checked alone. A schema compiles to a tree several times its size, and the
@@ -39,7 +39,7 @@ pub(crate) fn read(text: &str, document: Document) -> Result<Value, String> {
             MAX_INPUT_BYTES >> 20
         ));
     }
-    serde_json::from_str(text).map_err(|error| {
+    serde_json::from_str(text).map(as_doubles).map_err(|error| {
         if error.to_string().starts_with("recursion limit exceeded") {
             format!(
                 "The JSON {} nests more than {MAX_DEPTH} levels deep",
@@ -49,4 +49,32 @@ pub(crate) fn read(text: &str, document: Document) -> Result<Value, String> {
             format!("Invalid JSON in {} input", document.name())
         }
     })
+}
+
+/// The most an integer may be and be a double exactly: `2^53`.
+const EXACT: u64 = 1 << 53;
+
+/// Every number as `JSON.parse` has it, a double. `serde_json` keeps an integer
+/// that fits 64 bits as it is, so the check would compare `9007199254740993`
+/// exactly and the data would be written back as `9007199254740992`: the text
+/// the user copies would not pass the schema that passed it.
+fn as_doubles(mut document: Value) -> Value {
+    let mut pending = vec![&mut document];
+    while let Some(value) = pending.pop() {
+        match value {
+            Value::Number(number) => {
+                let wide = number.as_u64().is_some_and(|whole| whole > EXACT)
+                    || number
+                        .as_i64()
+                        .is_some_and(|whole| whole.unsigned_abs() > EXACT);
+                if let (true, Some(double)) = (wide, number.as_f64().and_then(Number::from_f64)) {
+                    *number = double;
+                }
+            }
+            Value::Array(items) => pending.extend(items.iter_mut()),
+            Value::Object(members) => pending.extend(members.values_mut()),
+            _ => {}
+        }
+    }
+    document
 }

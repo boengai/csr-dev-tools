@@ -71,3 +71,51 @@ fn a_result_too_long_to_show_is_a_message() {
     let message = check(&data, "{}").unwrap_err();
     assert_eq!(message, "The validated JSON is over 4 MiB once indented");
 }
+
+/// `JSON.parse` reads `9007199254740993` as `9007199254740992`, so the data is
+/// checked as `main` checks it and written as it was checked: the text that
+/// comes back passes the schema that passed it.
+#[test]
+fn an_integer_past_a_double_is_checked_as_it_is_written() {
+    let schema = r#"{"properties":{"id":{"const":9007199254740993}}}"#;
+    let Ok(Outcome::Valid(text)) = validate(r#"{"id":9007199254740993}"#, schema) else {
+        panic!("not valid")
+    };
+    assert_eq!(text, "{\n  \"id\": 9007199254740992\n}");
+    assert!(matches!(validate(&text, schema), Ok(Outcome::Valid(_))));
+    // The schema's number is read as a double too, so the neighbour is the same.
+    assert!(matches!(
+        validate(r#"{"id":9007199254740992}"#, schema),
+        Ok(Outcome::Valid(_))
+    ));
+    assert!(matches!(
+        validate(
+            r#"{"id":-9007199254740993}"#,
+            r#"{"minimum":-9007199254740992}"#
+        ),
+        Ok(Outcome::Valid(_))
+    ));
+}
+
+/// A request too large to list asks the engine for no error that holds the
+/// errors of every branch: the verdict is all it says.
+#[test]
+fn a_large_request_of_branches_says_only_that_it_is_invalid() {
+    for keyword in ["anyOf", "oneOf"] {
+        let branches = vec![r#"{"type":"integer"}"#; 40].join(",");
+        let schema = format!(r#"{{"items":{{"{keyword}":[{branches}]}}}}"#);
+        let failing = format!("[{}]", vec![r#""x""#; 5_000].join(","));
+        let Ok(Outcome::Invalid(found, more)) = validate(&failing, &schema) else {
+            panic!("{keyword}: not invalid")
+        };
+        assert_eq!((found.len(), more), (1, true), "{keyword}");
+        assert_eq!(found[0].keyword, "schema", "{keyword}");
+        if keyword == "anyOf" {
+            let conforming = format!("[{}]", vec!["1"; 5_000].join(","));
+            assert!(matches!(
+                validate(&conforming, &schema),
+                Ok(Outcome::Valid(_))
+            ));
+        }
+    }
+}

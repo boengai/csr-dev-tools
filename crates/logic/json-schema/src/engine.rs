@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::Violation;
 use crate::budget::Work;
+use crate::scan::mentions;
 use crate::wording::describe;
 
 /// The most violations that are collected. Data of many items can fail the
@@ -70,9 +71,9 @@ pub(crate) fn run(schema: &Value, data: &Value, work: Work) -> Found {
     match work {
         Work::Refuse => Found::TooMuch,
         Work::List => compile(schema).map_or(Found::NotASchema, |validator| list(&validator, data)),
-        Work::First => {
-            compile(schema).map_or(Found::NotASchema, |validator| first(&validator, data))
-        }
+        Work::First => compile(schema).map_or(Found::NotASchema, |validator| {
+            first(&validator, schema, data)
+        }),
     }
 }
 
@@ -91,8 +92,25 @@ fn list(validator: &Validator, data: &Value) -> Found {
     Found::Violations(found, more)
 }
 
-/// The first violation, which is built alone, and that there may be more.
-fn first(validator: &Validator, data: &Value) -> Found {
+/// The first violation, which is built alone, and that there may be more. The
+/// engine builds the error of an `anyOf` or `oneOf` with the errors of every
+/// branch inside it, which for a request this large is more than there is
+/// memory for: such a schema is only asked whether the data is valid.
+fn first(validator: &Validator, schema: &Value, data: &Value) -> Found {
+    if mentions(schema, &["anyOf", "oneOf"]) {
+        let found = if validator.is_valid(data) {
+            Vec::new()
+        } else {
+            vec![Violation {
+                path: "/".to_owned(),
+                keyword: "schema".to_owned(),
+                message: "the data does not conform to the schema; this request is too large to say where"
+                    .to_owned(),
+            }]
+        };
+        let more = !found.is_empty();
+        return Found::Violations(found, more);
+    }
     let mut found = Vec::new();
     if let Err(error) = validator.validate(data) {
         collect(&error, &mut found);

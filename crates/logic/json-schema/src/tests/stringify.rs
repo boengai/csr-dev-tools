@@ -88,3 +88,13 @@ fn text_past_the_limit_is_refused_and_text_at_it_is_not() {
     let flat = Value::Array(vec![Value::Bool(true); MAX_OUTPUT_BYTES / 10]);
     assert!(stringify(&flat).is_some());
 }
+
+/// The closing line is written after the last check, so it is counted too.
+#[test]
+fn the_closing_lines_count_toward_the_limit() {
+    // Each item is eight bytes with its comma, so this much is the limit before
+    // the closing newline and bracket.
+    let items = MAX_OUTPUT_BYTES / 8;
+    assert!(stringify(&Value::Array(vec![Value::Bool(true); items - 1])).is_some());
+    assert!(stringify(&Value::Array(vec![Value::Bool(true); items])).is_none());
+}

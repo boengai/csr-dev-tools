@@ -18,6 +18,7 @@ mod budget;
 mod engine;
 mod input;
 mod number;
+mod scan;
 mod stringify;
 #[cfg(test)]
 mod tests;
