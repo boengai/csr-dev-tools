@@ -33,35 +33,45 @@ fn write(value: &Value, level: usize, out: &mut String) -> Option<()> {
         Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
         Value::Number(number) => out.push_str(&js_number(number.as_f64().unwrap_or(f64::NAN))),
         Value::String(text) => quote(text, out),
-        Value::Array(items) if items.is_empty() => out.push_str("[]"),
-        Value::Array(items) => {
-            out.push('[');
-            for (place, item) in items.iter().enumerate() {
-                if place > 0 {
-                    out.push(',');
-                }
-                line(level + 1, out)?;
-                write(item, level + 1, out)?;
-            }
-            line(level, out)?;
-            out.push(']');
-        }
-        Value::Object(members) if members.is_empty() => out.push_str("{}"),
-        Value::Object(members) => {
-            out.push('{');
-            for (place, (key, item)) in in_order(members).into_iter().enumerate() {
-                if place > 0 {
-                    out.push(',');
-                }
-                line(level + 1, out)?;
-                quote(key, out);
-                out.push_str(": ");
-                write(item, level + 1, out)?;
-            }
-            line(level, out)?;
-            out.push('}');
-        }
+        Value::Array(items) => return write_items(items, level, out),
+        Value::Object(members) => return write_members(members, level, out),
     }
+    Some(())
+}
+
+/// An array: `[]` when empty, otherwise one item to a line.
+fn write_items(items: &[Value], level: usize, out: &mut String) -> Option<()> {
+    if items.is_empty() {
+        out.push_str("[]");
+        return Some(());
+    }
+    out.push('[');
+    for (place, item) in items.iter().enumerate() {
+        out.push_str(if place > 0 { "," } else { "" });
+        line(level + 1, out)?;
+        write(item, level + 1, out)?;
+    }
+    line(level, out)?;
+    out.push(']');
+    Some(())
+}
+
+/// An object: `{}` when empty, otherwise one member to a line.
+fn write_members(members: &Map<String, Value>, level: usize, out: &mut String) -> Option<()> {
+    if members.is_empty() {
+        out.push_str("{}");
+        return Some(());
+    }
+    out.push('{');
+    for (place, (key, item)) in in_order(members).into_iter().enumerate() {
+        out.push_str(if place > 0 { "," } else { "" });
+        line(level + 1, out)?;
+        quote(key, out);
+        out.push_str(": ");
+        write(item, level + 1, out)?;
+    }
+    line(level, out)?;
+    out.push('}');
     Some(())
 }
 
