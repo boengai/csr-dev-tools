@@ -15,11 +15,11 @@ use super::*;
 
 /// What `main` answered for one setting: the result, and the note beside it.
 #[derive(Deserialize)]
-struct Case {
-    source: String,
-    minify: String,
+pub(super) struct Case {
+    pub(super) source: String,
+    pub(super) minify: String,
     #[serde(rename = "minifyNote")]
-    minify_note: String,
+    pub(super) minify_note: String,
     beautify2: String,
     #[serde(rename = "beautify2Note")]
     beautify2_note: String,
@@ -52,12 +52,12 @@ struct Huge {
 }
 
 #[derive(Deserialize)]
-struct Corpus {
-    cases: Vec<Case>,
+pub(super) struct Corpus {
+    pub(super) cases: Vec<Case>,
     huge: Vec<Huge>,
 }
 
-fn corpus() -> Corpus {
+pub(super) fn corpus() -> Corpus {
     let corpus: Corpus =
         serde_json::from_str(include_str!("../../tests/javascript/corpus.json")).unwrap();
     assert!(corpus.cases.len() > 1500, "the corpus lost its cases");
@@ -67,7 +67,7 @@ fn corpus() -> Corpus {
 
 /// What each setting of the Tool makes of `source`, in the order the corpus
 /// keeps them: Minify, then Beautify with 2 spaces, 4 spaces and a tab.
-fn answers(source: &str) -> [String; 4] {
+pub(super) fn answers(source: &str) -> [String; 4] {
     [
         format(source, &chosen("minify", "2")),
         format(source, &chosen("beautify", "2")),
@@ -76,22 +76,11 @@ fn answers(source: &str) -> [String; 4] {
     ]
 }
 
-/// The three sources of the corpus that hold a tab inside a regular-expression
-/// literal. `main` minifies the tab to a space; `logic(formatter)` #750 keeps
-/// it, so under Minify the Tool is to answer otherwise on purpose. Until that
-/// merges they are not held to `main`'s Minify answer; the PR after it lists
-/// them as differences, each with the answer stated, and removes this list.
-const PENDING: [&str; 3] = [
-    "${|%${/\t/b//\t\u{2028}'\"%\r\n,",
-    "${/b&@<areturn=> \t-/*",
-    "é😀(${\u{a0}/|😀*`${a}`\t/re/g}b]\u{a0}",
-];
-
 #[test]
 fn every_source_is_processed_as_main_processes_it() {
     for case in corpus().cases {
         let blank = trim_js(&case.source).is_empty();
-        let pending = PENDING.contains(&case.source.as_str());
+        let differs = super::differences::is_listed(&case.source);
         let expected = [
             (case.minify, case.minify_note),
             (case.beautify2, case.beautify2_note),
@@ -110,7 +99,7 @@ fn every_source_is_processed_as_main_processes_it() {
                 continue;
             }
             // Minify is setting 0.
-            if pending && setting == 0 {
+            if differs && setting == 0 {
                 continue;
             }
             assert_eq!(*made, result, "{:?} under setting {setting}", case.source);

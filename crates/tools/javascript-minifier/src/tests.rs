@@ -5,6 +5,7 @@ use ui::shells::transformer::{Opens, Picks};
 
 use super::*;
 
+mod differences;
 mod javascript;
 
 /// What the Mode and Indent selects hold, and what `compute` makes of them.
