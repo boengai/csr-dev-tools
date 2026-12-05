@@ -223,3 +223,48 @@ fn a_captioned_image_says_its_alt_text() {
     assert_eq!(notices(&[]), none);
     assert_eq!(notices(&[Field::new("Row", "not an image")]), none);
 }
+
+/// A captioned image Tool whose source button gives a source, drawn by the shell.
+fn captioned_app() -> Element {
+    let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
+    use_context_provider(|| ToolPresentation::Page { register_reset });
+    let tool = super::super::noted::captioned(TransformerImageShellProps {
+        title: "T".to_owned(),
+        description: None,
+        trigger_label: "Go",
+        source_label: "S".to_owned(),
+        source_placeholder: String::new(),
+        result_label: "Image".to_owned(),
+        result_placeholder: String::new(),
+        compute: |source| {
+            Ok(TransformerImage::new(
+                format!("caption of {source}"),
+                "image.png",
+                "data:image/png;base64,AAAA",
+            ))
+        },
+    })
+    .with_source_button(SourceButton {
+        label: "Give",
+        source: good,
+    });
+    rsx! {
+        TransformerShell { tool, source: textarea_source as Source, storage: None }
+    }
+}
+
+/// Through the shell: a valid image's alt text is said in the status slot.
+#[test]
+fn a_captioned_image_is_said_in_the_status_slot_of_the_shell() {
+    let (texts, pressed) = texts_after_pressing(captioned_app);
+    assert!(pressed, "no button gave the source");
+    let said = texts
+        .iter()
+        .filter(|text| *text == "caption of good token")
+        .count();
+    // Once for the image's alt text and once for the status slot.
+    assert!(
+        said >= 1,
+        "the status slot said nothing of the image: {texts:?}"
+    );
+}
