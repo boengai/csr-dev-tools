@@ -3,18 +3,44 @@
 
 use super::*;
 
-/// A rule is `:host`, which the page's own rules for the host win over, or
-/// inside `:where()`, which has no specificity, so a `<style>` in the markup
-/// wins over it.
-#[test]
-fn every_rule_but_the_hosts_has_no_specificity() {
-    let rules: Vec<&str> = RULES
+/// The sheet's rules, with the lines of its one layer taken off.
+fn layered_rules() -> Vec<&'static str> {
+    let lines: Vec<&str> = RULES
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .collect();
+    let (open, rest) = lines.split_first().expect("the sheet is not empty");
+    let (close, rules) = rest.split_last().expect("the sheet has rules");
+    assert_eq!(*open, "@layer csr-pane-defaults {");
+    assert_eq!(*close, "}");
+    rules.to_vec()
+}
+
+/// Every rule is in the layer, so a `<style>` in the markup, which is in none,
+/// wins over it on any specificity and in either order. The layer is the whole
+/// sheet: a rule outside it would not lose to a pasted one on a tie.
+#[test]
+fn every_rule_is_in_the_one_layer() {
+    assert_eq!(RULES.matches("@layer").count(), 1);
+    assert!(RULES.trim_start().starts_with("@layer csr-pane-defaults {"));
+    assert!(RULES.trim_end().ends_with('}'));
+    let rules = layered_rules();
     assert!(rules.len() > 20, "{} rules", rules.len());
     for rule in rules {
+        assert!(
+            !rule.contains("@layer") && !rule.contains("!important"),
+            "{rule}"
+        );
+    }
+}
+
+/// A rule is `:host`, which the page's own rules for the host win over, or
+/// inside `:where()`, which has no specificity, so the defaults tie with each
+/// other and not with a pasted rule.
+#[test]
+fn every_rule_but_the_hosts_has_no_specificity() {
+    for rule in layered_rules() {
         assert!(
             rule.starts_with(":host {") || rule.starts_with(":where("),
             "{rule}"
@@ -26,7 +52,7 @@ fn every_rule_but_the_hosts_has_no_specificity() {
 /// that fetched would fetch for every pane.
 #[test]
 fn the_sheet_fetches_nothing() {
-    for needle in ["@import", "url(", "@font-face", "expression("] {
+    for needle in ["@import", "url(", "@font-face", "expression(", "<style"] {
         assert!(!RULES.contains(needle), "{needle}");
     }
 }

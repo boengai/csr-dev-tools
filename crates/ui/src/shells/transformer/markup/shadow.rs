@@ -7,8 +7,18 @@
 //! The page's rules do not reach the root either, so [`RULES`] is the pane's
 //! own stylesheet, adopted once: `main`'s `prose` over the elements markup
 //! holds, and the `[&_svg]` scale-down. The colours are `prose`'s own custom
-//! properties, which pass into the root from the host. Every rule is inside
-//! `:where()`, so it has no specificity and the markup's own `<style>` wins.
+//! properties, which pass into the root from the host. The whole sheet is one
+//! cascade layer, [`RULES`]'s `@layer csr-pane-defaults`: a rule outside any
+//! layer, as a plain rule of a `<style>` in the markup is, beats a layered one
+//! whatever its specificity and whichever sheet comes later. Without the layer, an adopted
+//! sheet is drawn after the root's own `<style>`, so on a specificity tie (a
+//! pasted `:where(svg) { … }` or `:host { … }`) the defaults would win. Every
+//! rule is also inside `:where()`, so the defaults do not outweigh one another.
+//! The sheet is still built with `replaceSync` and adopted (ADR-0034 §11), and
+//! the layer is the root's own: layers are per tree, so nothing of the page's
+//! is ordered by it. Its name is not one markup would pick. Markup that puts
+//! its own rules in a layer is ordered before it, since a root draws its adopted
+//! sheet after its `<style>`, so only its unlayered rules are certain to win.
 //!
 //! What markup does to the host: the host sits inside a wrapper that clips
 //! its paint and is the containing block of whatever it positions (`contain:
@@ -28,6 +38,7 @@ use platform::shadow::Shadow;
 
 /// The pane's stylesheet, for the root.
 const RULES: &str = r"
+@layer csr-pane-defaults {
 :host { display: block }
 :where(svg, img, video, canvas) { display: block; vertical-align: middle }
 :where(svg) { margin-inline: auto; height: auto; max-width: 100% }
@@ -52,6 +63,7 @@ const RULES: &str = r"
 :where(table) { border-collapse: collapse; font-size: 0.875em; width: 100% }
 :where(th) { border-bottom: 1px solid var(--tw-prose-th-borders); color: var(--tw-prose-headings); font-weight: 600; padding: 0.57em 0.86em; text-align: start }
 :where(td) { border-bottom: 1px solid var(--tw-prose-td-borders); padding: 0.57em 0.86em }
+}
 ";
 
 /// The sanitised `markup` on the ground the Tool names, inside a shadow root.
