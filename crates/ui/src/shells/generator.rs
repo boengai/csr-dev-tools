@@ -10,7 +10,7 @@
 //! rest: the options saved under the Tool's key, the status slot, the
 //! Generate button and its key, the output and what closing the dialog does.
 
-mod action;
+pub(in crate::shells) mod action;
 mod downloads;
 mod fields;
 mod files;

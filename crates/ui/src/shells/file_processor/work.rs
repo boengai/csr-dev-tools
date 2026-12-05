@@ -41,6 +41,7 @@ pub(super) fn work_area(work: Work<'_>) -> Element {
         picker: picker(noun, accept, on_files),
         output: text_blocks(&blocks, placeholder),
         output_footer: None,
+        rail: false,
     })
 }
 
@@ -54,6 +55,9 @@ pub(super) struct Panes {
     pub(super) output: Element,
     /// Under the output: Download, for a Tool that makes a file.
     pub(super) output_footer: Option<Element>,
+    /// The input pane is a rail of a fixed width, for a list of files, where
+    /// otherwise it takes half the width.
+    pub(super) rail: bool,
 }
 
 /// The button to choose another image: it swaps the image without closing,
@@ -80,11 +84,12 @@ pub(super) fn panes(panes: Panes) -> Element {
         picker,
         output,
         output_footer,
+        rail,
     } = panes;
     rsx! {
         div { class: "flex grow flex-col gap-4 tablet:min-h-0 tablet:flex-row",
             div {
-                class: "flex min-w-0 flex-col gap-2 tablet:min-h-0 tablet:flex-1",
+                class: if rail { "flex shrink-0 flex-col gap-2 tablet:min-h-0 tablet:w-72" } else { "flex min-w-0 flex-col gap-2 tablet:min-h-0 tablet:flex-1" },
                 "data-slot": "tool-input",
                 div { class: "flex grow flex-col gap-2 tablet:min-h-0", {input} }
                 div { class: "shrink-0", {picker} }
