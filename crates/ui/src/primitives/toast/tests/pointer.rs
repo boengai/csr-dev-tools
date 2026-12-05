@@ -28,7 +28,11 @@ fn a_toast_leaves_no_touch_gesture_to_the_browser() {
 #[test]
 fn the_region_pauses_the_toasts_on_a_pointer_move_and_resumes_them_on_leave() {
     let paused = |dom: &VirtualDom| dom.in_scope(ScopeId::APP, || BOARD.read().is_paused());
-    let mut dom = VirtualDom::new(|| rsx! { Toaster {} });
+    let mut dom = VirtualDom::new(|| {
+        rsx! {
+            Toaster {}
+        }
+    });
     let first = dom.rebuild_to_vec().edits;
     let moved =
         super::events::listener(&first, "pointermove").expect("the region listens for a move");
