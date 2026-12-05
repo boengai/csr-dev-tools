@@ -10,7 +10,7 @@ pub(crate) fn js_number(value: f64) -> String {
         return "0".to_owned();
     }
     let (digits, exponent) = digits_of(value.abs());
-    let sign = if value < 0.0 { "-" } else { "" };
+    let sign = if value.is_sign_negative() { "-" } else { "" };
     format!("{sign}{}", laid_out(&digits, exponent))
 }
 
@@ -51,7 +51,7 @@ fn laid_out(digits: &str, exponent: i32) -> String {
         }
         -6..=-1 => format!("0.{}{digits}", "0".repeat(places - 1)),
         _ => {
-            let sign = if exponent < 0 { '-' } else { '+' };
+            let sign = if exponent.is_negative() { '-' } else { '+' };
             match digits.split_at(1) {
                 (first, "") => format!("{first}e{sign}{places}"),
                 (first, rest) => format!("{first}.{rest}e{sign}{places}"),

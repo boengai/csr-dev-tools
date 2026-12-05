@@ -97,6 +97,17 @@ fn an_integer_past_a_double_is_checked_as_it_is_written() {
     ));
 }
 
+/// The same holds for an integer in a list, however deep: it passes the schema
+/// that its neighbour double passes.
+#[test]
+fn an_integer_in_a_list_is_checked_as_it_is_written() {
+    let schema = r#"{"properties":{"ids":{"items":{"items":{"const":9007199254740992}}}}}"#;
+    assert!(matches!(
+        validate(r#"{"ids":[[9007199254740993]]}"#, schema),
+        Ok(Outcome::Valid(_))
+    ));
+}
+
 /// A request too large to list asks the engine for no error that holds the
 /// errors of every branch: the verdict is all it says.
 #[test]

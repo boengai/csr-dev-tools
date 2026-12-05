@@ -51,9 +51,6 @@ pub(crate) fn read(text: &str, document: Document) -> Result<Value, String> {
     })
 }
 
-/// The most an integer may be and be a double exactly: `2^53`.
-const EXACT: u64 = 1 << 53;
-
 /// Every number as `JSON.parse` has it, a double. `serde_json` keeps an integer
 /// that fits 64 bits as it is, so the check would compare `9007199254740993`
 /// exactly and the data would be written back as `9007199254740992`: the text
@@ -63,11 +60,7 @@ fn as_doubles(mut document: Value) -> Value {
     while let Some(value) = pending.pop() {
         match value {
             Value::Number(number) => {
-                let wide = number.as_u64().is_some_and(|whole| whole > EXACT)
-                    || number
-                        .as_i64()
-                        .is_some_and(|whole| whole.unsigned_abs() > EXACT);
-                if let (true, Some(double)) = (wide, number.as_f64().and_then(Number::from_f64)) {
+                if let Some(double) = inexact(number) {
                     *number = double;
                 }
             }
@@ -77,4 +70,17 @@ fn as_doubles(mut document: Value) -> Value {
         }
     }
     document
+}
+
+/// The double that an integer is read as, when that is not the integer: one
+/// past 2^53 that is not a whole number of doubles.
+fn inexact(number: &Number) -> Option<Number> {
+    let whole = number
+        .as_i64()
+        .map(i128::from)
+        .or_else(|| number.as_u64().map(i128::from))?;
+    let double = number.as_f64()?;
+    (double.to_string() != whole.to_string())
+        .then(|| Number::from_f64(double))
+        .flatten()
 }

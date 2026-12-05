@@ -5,6 +5,7 @@ use super::*;
 
 mod bounds;
 mod budget;
+mod estimate;
 mod keywords;
 mod number;
 mod output;

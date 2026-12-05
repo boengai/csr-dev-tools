@@ -21,7 +21,7 @@ const BACKTRACK_LIMIT: usize = 100_000;
 /// The size of a compiled pattern, and of the cache its matcher grows, in
 /// bytes. A pattern past it is a schema that cannot be compiled.
 const PATTERN_BYTES: usize = 4 << 20;
-const PATTERN_CACHE_BYTES: usize = 1 << 20;
+const PATTERN_CACHE_BYTES: usize = 1_048_576;
 
 /// The draft a schema is written for: draft-07 unless `$schema` names another
 /// that is known, as `ajv` takes a schema with no `$schema`.

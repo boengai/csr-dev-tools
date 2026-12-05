@@ -72,6 +72,11 @@ pub(crate) struct Size {
 
 /// The size of `schema` (see [`Size`]).
 pub(crate) fn measure(schema: &Value) -> Size {
+    measure_within(schema, MAX_VISITS)
+}
+
+/// [`measure`] giving up after `visits` values, so that a test can reach it.
+fn measure_within(schema: &Value, visits: u64) -> Size {
     let id = ["$id", "id"]
         .iter()
         .find_map(|name| match schema.get(name) {
@@ -90,23 +95,22 @@ pub(crate) fn measure(schema: &Value) -> Size {
         lowest: usize::MAX,
         deepest: 0,
         visits: 0,
+        most: visits,
     };
     let work = walk.count(schema, 0, false);
     // A hit by a key that may overlap counts with the others of its target.
+    let wild = vec!["*".to_owned()];
     let mut fan = 1;
     for ((target, leads_to), hits) in &walk.hits {
-        let overlapping = walk
-            .hits
-            .get(&(*target, vec!["*".to_owned()]))
-            .copied()
-            .unwrap_or(0);
-        let own = if leads_to == &["*".to_owned()] {
+        let overlapping = if *leads_to == wild {
             0
         } else {
-            *hits
+            walk.hits
+                .get(&(*target, wild.clone()))
+                .copied()
+                .unwrap_or(0)
         };
-        fan = fan.max(own + overlapping);
-        fan = fan.max(*hits);
+        fan = fan.max(hits + overlapping);
     }
     Size { work, fan }
 }
@@ -115,6 +119,12 @@ pub(crate) fn measure(schema: &Value) -> Size {
 #[cfg(test)]
 pub(crate) fn expansion(schema: &Value) -> u64 {
     measure(schema).work
+}
+
+/// [`expansion`] giving up after `visits` values.
+#[cfg(test)]
+pub(crate) fn expansion_within(schema: &Value, visits: u64) -> u64 {
+    measure_within(schema, visits).work
 }
 
 struct Walk<'a> {
@@ -139,13 +149,14 @@ struct Walk<'a> {
     /// The deepest level reached so far, to give a target its height.
     deepest: usize,
     visits: u64,
+    most: u64,
 }
 
 impl<'a> Walk<'a> {
     fn count(&mut self, value: &'a Value, depth: usize, is_map: bool) -> u64 {
         self.deepest = self.deepest.max(depth);
         self.visits += 1;
-        if depth > MAX_EXPANSION_DEPTH || self.visits > MAX_VISITS {
+        if depth > MAX_EXPANSION_DEPTH || self.visits > self.most {
             return u64::MAX;
         }
         let mut total = 1_u64;

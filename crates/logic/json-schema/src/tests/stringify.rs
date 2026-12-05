@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::stringify::{MAX_OUTPUT_BYTES, stringify};
+use crate::stringify::{MAX_OUTPUT_BYTES, stringify, write};
 
 fn written(text: &str) -> String {
     stringify(&serde_json::from_str::<Value>(text).unwrap()).unwrap()
@@ -97,4 +97,32 @@ fn the_closing_lines_count_toward_the_limit() {
     let items = MAX_OUTPUT_BYTES / 8;
     assert!(stringify(&Value::Array(vec![Value::Bool(true); items - 1])).is_some());
     assert!(stringify(&Value::Array(vec![Value::Bool(true); items])).is_none());
+}
+
+/// The text stops growing at the first line that starts past the limit, rather
+/// than being written out whole and refused after.
+#[test]
+fn writing_stops_at_the_first_line_past_the_limit() {
+    let mut out = String::new();
+    let items = Value::Array(vec![Value::Bool(true); MAX_OUTPUT_BYTES / 8 + 1000]);
+    assert!(write(&items, 0, &mut out).is_none());
+    // Each item is eight bytes with its comma: this is the first line check
+    // that sees more than the limit.
+    assert_eq!(out.len(), MAX_OUTPUT_BYTES + 1);
+}
+
+/// A line that starts exactly at the limit is still written.
+#[test]
+fn a_line_that_starts_at_the_limit_is_written() {
+    let long = "x".repeat(MAX_OUTPUT_BYTES - 7);
+    let items = Value::Array(vec![
+        Value::String(long),
+        Value::Bool(true),
+        Value::Bool(true),
+    ]);
+    let mut out = String::new();
+    assert!(write(&items, 0, &mut out).is_none());
+    // The check before the second item sees the limit itself; the one before
+    // the third sees seven bytes more and one comma.
+    assert_eq!(out.len(), MAX_OUTPUT_BYTES + 8);
 }

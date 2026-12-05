@@ -55,21 +55,26 @@ pub(crate) fn is_meta_schema(reference: &str) -> bool {
 /// `%2F` and the like read back to the characters they stand for, as the
 /// engine reads a pointer in a reference.
 pub(crate) fn percent_decoded(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while let Some(&byte) = bytes.get(at) {
-        let hex = bytes
-            .get(at + 1..at + 3)
-            .and_then(|pair| std::str::from_utf8(pair).ok())
-            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
-        if let (b'%', Some(decoded)) = (byte, hex) {
-            out.push(decoded);
-            at += 3;
-        } else {
+    let mut parts = text.split('%');
+    let mut out: Vec<u8> = parts.next().unwrap_or_default().bytes().collect();
+    for part in parts {
+        if let Some((byte, rest)) = hex_pair(part) {
             out.push(byte);
-            at += 1;
+            out.extend(rest.bytes());
+        } else {
+            out.push(b'%');
+            out.extend(part.bytes());
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The byte two hex digits spell at the start of `text`, and what follows them.
+fn hex_pair(text: &str) -> Option<(u8, &str)> {
+    let (digits, rest) = text.split_at_checked(2)?;
+    let plain = digits.bytes().all(|byte| byte.is_ascii_hexdigit());
+    plain
+        .then(|| u8::from_str_radix(digits, 16).ok())
+        .flatten()
+        .map(|byte| (byte, rest))
 }

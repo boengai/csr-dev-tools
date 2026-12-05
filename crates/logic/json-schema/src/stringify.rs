@@ -28,7 +28,7 @@ fn line(level: usize, out: &mut String) -> Option<()> {
     Some(())
 }
 
-fn write(value: &Value, level: usize, out: &mut String) -> Option<()> {
+pub(crate) fn write(value: &Value, level: usize, out: &mut String) -> Option<()> {
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
