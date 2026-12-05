@@ -1,0 +1,26 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ replace references_ok -> bool with true
+@@ -55,22 +55,10 @@
+             .ok()
+             .and_then(char::from_u32)
+             .is_some_and(is_char)
+ }
+ 
+ /// Every `&` of `text` starts a reference that is one of the five, a character
+ /// that XML allows or an entity the document type declared.
+ pub(super) fn references_ok(text: &str, entities: &[&str]) -> bool {
+-    text.split('&').skip(1).all(|after| {
+-        let Some((reference, _)) = after.split_once(';') else {
+-            return false;
+-        };
+-        if let Some(digits) = reference.strip_prefix("#x") {
+-            numeric(digits, 16)
+-        } else if let Some(digits) = reference.strip_prefix('#') {
+-            numeric(digits, 10)
+-        } else {
+-            matches!(reference, "lt" | "gt" | "amp" | "apos" | "quot")
+-                || entities.contains(&reference)
+-        }
+-    })
++    true /* ~ changed by cargo-mutants ~ */
+ }

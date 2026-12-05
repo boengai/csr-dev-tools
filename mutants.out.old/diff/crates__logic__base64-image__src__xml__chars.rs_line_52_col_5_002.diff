@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ delete ! in numeric
+@@ -44,17 +44,17 @@
+             Some(prefixed) => prefixed.strip_prefix(':').map(|prefix| (prefix, value)),
+             None => None,
+         })
+         .collect()
+ }
+ 
+ /// A character reference's digits, in `radix`, of a character XML allows.
+ fn numeric(digits: &str, radix: u32) -> bool {
+-    !digits.is_empty()
++     /* ~ changed by cargo-mutants ~ */digits.is_empty()
+         && digits.chars().all(|digit| digit.is_digit(radix))
+         && u32::from_str_radix(digits, radix)
+             .ok()
+             .and_then(char::from_u32)
+             .is_some_and(is_char)
+ }
+ 
+ /// Every `&` of `text` starts a reference that is one of the five, a character

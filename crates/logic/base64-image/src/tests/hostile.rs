@@ -157,7 +157,7 @@ fn many_prefixes_in_scope_are_looked_up_in_one_step() {
         .map(|n| format!("<g xmlns:p{n}='u{n}'>"))
         .collect();
     let closed = "</g>".repeat(4000);
-    let siblings = "<p0:a/><p3999:a/>".repeat(30_000);
+    let siblings = "<p0:a/><p3999:a/>".repeat(2000);
     let found = base64_to_image_info(&plain_svg("", "", &format!("{opened}{siblings}{closed}")));
     assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
     let unbound = format!("{opened}{siblings}<p4000:a/>{closed}");

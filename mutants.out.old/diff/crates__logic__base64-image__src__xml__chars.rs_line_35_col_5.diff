@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ replace blank -> bool with true
+@@ -27,17 +27,17 @@
+     let mut parts = name.split(':');
+     let (first, second) = (parts.next(), parts.next());
+     parts.next().is_none()
+         && first.is_some_and(|part| !part.is_empty())
+         && second.is_none_or(|part| !part.is_empty())
+ }
+ 
+ pub(super) fn blank(letter: &str) -> bool {
+-    letter.starts_with([' ', '\t', '\r', '\n'])
++    true /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// `xmlns` and `xmlns:prefix` of an element's attributes.
+ pub(super) fn declarations<'a>(attributes: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
+     attributes
+         .iter()
+         .filter_map(|&(key, value)| match key.strip_prefix("xmlns") {
+             Some("") => Some(("", value)),

@@ -450,6 +450,7 @@ crates/logic/base64-image/src/webp.rs:85:5: replace image_at -> Option<(u32, u32
 crates/logic/base64-image/src/webp.rs:85:5: replace image_at -> Option<(u32, u32)> with Some((0, 1))
 crates/logic/base64-image/src/webp.rs:85:5: replace image_at -> Option<(u32, u32)> with Some((1, 0))
 crates/logic/base64-image/src/webp.rs:85:5: replace image_at -> Option<(u32, u32)> with Some((1, 1))
+crates/logic/base64-image/src/webp.rs:85:49: replace + with - in image_at
 crates/logic/base64-image/src/webp.rs:85:49: replace + with * in image_at
 crates/logic/base64-image/src/webp.rs:86:29: replace + with - in image_at
 crates/logic/base64-image/src/webp.rs:86:29: replace + with * in image_at
@@ -563,3 +564,22 @@ crates/logic/base64-image/src/xml/chars.rs:16:34: replace || with && in name_end
 crates/logic/base64-image/src/xml/chars.rs:20:34: delete ! in name_end
 crates/logic/base64-image/src/xml/chars.rs:27:5: replace qualified -> bool with true
 crates/logic/base64-image/src/xml/chars.rs:27:5: replace qualified -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:31:9: replace && with || in qualified
+crates/logic/base64-image/src/xml/chars.rs:30:9: replace && with || in qualified
+crates/logic/base64-image/src/xml/chars.rs:30:37: delete ! in qualified
+crates/logic/base64-image/src/xml/chars.rs:31:37: delete ! in qualified
+crates/logic/base64-image/src/xml/chars.rs:35:5: replace blank -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:35:5: replace blank -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![]
+crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "")]
+crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "xyzzy")]
+crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "")]
+crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "xyzzy")]
+crates/logic/base64-image/src/xml/chars.rs:52:5: replace numeric -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:52:5: replace numeric -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:54:9: replace && with || in numeric
+crates/logic/base64-image/src/xml/chars.rs:53:9: replace && with || in numeric
+crates/logic/base64-image/src/xml/chars.rs:52:5: delete ! in numeric
+crates/logic/base64-image/src/xml/chars.rs:63:5: replace references_ok -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:63:5: replace references_ok -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:73:17: replace || with && in references_ok
