@@ -1,5 +1,0 @@
-crates/logic/base64-image/src/lib.rs:75:5: replace base64_to_image_info -> Option<Base64Image> with Some(Default::default())
-crates/logic/base64-image/src/lib.rs:80:5: replace read -> Option<Base64Image> with Some(Default::default())
-crates/logic/base64-image/src/raster.rs:8:28: replace << with >>
-crates/logic/base64-image/src/xml.rs:29:5: replace parse -> Option<Root<'_>> with Some(Default::default())
-crates/logic/base64-image/src/xml.rs:147:17: delete match arm (None, b'"' | b'\'') in Parser<'a>::doctype

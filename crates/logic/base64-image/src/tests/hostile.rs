@@ -120,6 +120,11 @@ fn text_with_many_percent_signs_and_blanks_is_read_in_linear_time() {
     assert!(base64_to_image_info(&format!("data:image/svg+xml,{attributes}")).is_some());
 }
 
+/// `piece(0)` to `piece(count - 1)`, one after the other.
+fn each(count: usize, piece: impl Fn(usize) -> String) -> String {
+    (0..count).map(piece).collect()
+}
+
 /// An SVG data URI of `root`'s attributes and `inner`, with a doctype before it.
 fn plain_svg(doctype: &str, attributes: &str, inner: &str) -> String {
     format!(
@@ -138,7 +143,7 @@ fn a_tag_of_very_many_attributes_is_read_in_linear_time() {
              width='5' height='6' {attributes}/>"
         )
     };
-    let attributes: String = (0..100_000).map(|n| format!("a{n}='1' ")).collect();
+    let attributes: String = each(100_000, |n| format!("a{n}='1' "));
     let found = base64_to_image_info(&svg(&attributes));
     assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
     let repeated = format!("{attributes}a99999='2'");
@@ -147,8 +152,8 @@ fn a_tag_of_very_many_attributes_is_read_in_linear_time() {
 
 #[test]
 fn very_many_entities_and_references_are_read_in_linear_time() {
-    let declared: String = (0..40_000).map(|n| format!("<!ENTITY e{n} 'x'>")).collect();
-    let used: String = (0..40_000).map(|n| format!("&e{n};")).collect();
+    let declared: String = each(40_000, |n| format!("<!ENTITY e{n} 'x'>"));
+    let used: String = each(40_000, |n| format!("&e{n};"));
     let doctype = format!("<!DOCTYPE svg [{declared}]>");
     let found = base64_to_image_info(&plain_svg(&doctype, "", &used));
     assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
@@ -161,9 +166,7 @@ fn very_many_entities_and_references_are_read_in_linear_time() {
 
 #[test]
 fn many_prefixes_in_scope_are_looked_up_in_one_step() {
-    let opened: String = (0..4000)
-        .map(|n| format!("<g xmlns:p{n}='u{n}'>"))
-        .collect();
+    let opened: String = each(4000, |n| format!("<g xmlns:p{n}='u{n}'>"));
     let closed = "</g>".repeat(4000);
     let siblings = "<p0:a/><p3999:a/>".repeat(2000);
     let found = base64_to_image_info(&plain_svg("", "", &format!("{opened}{siblings}{closed}")));
