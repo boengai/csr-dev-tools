@@ -155,8 +155,18 @@ fn Region(host: Host) -> Element {
             // As on `main`, where a pointer over the list holds every toast.
             // On the page the list takes no pointer, so only a toast in a modal
             // is ever under one.
-            onpointermove: move |_| BOARD.write().pointer_moved(now()),
-            onpointerleave: move |_| BOARD.write().pointer_left(now()),
+            // A pointer moves many times a second: only the first, which pauses,
+            // and a leave that resumes, change what is drawn.
+            onpointermove: move |_| {
+                if !BOARD.peek().is_paused() {
+                    BOARD.write().pointer_moved(now());
+                }
+            },
+            onpointerleave: move |_| {
+                if BOARD.peek().is_paused() {
+                    BOARD.write().pointer_left(now());
+                }
+            },
             ol {
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
                 class: "{place}",

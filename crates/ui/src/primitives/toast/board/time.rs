@@ -50,6 +50,12 @@ impl Board {
         }
     }
 
+    /// Whether no toast expires: a move or a leave of the pointer changes
+    /// nothing while this is what it would set.
+    pub(in crate::primitives::toast) fn is_paused(&self) -> bool {
+        self.paused
+    }
+
     /// A pointer moved over the list. As on `main`, any pointer that moves
     /// there holds every toast: a mouse or a pen hovering, a finger held down
     /// and dragged. On the page no pointer reaches the list, so only a toast in

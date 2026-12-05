@@ -3,6 +3,8 @@ use std::rc::Rc;
 
 use dioxus::core::{AttributeValue, Mutation, NoOpMutations};
 
+mod events;
+
 use super::*;
 use crate::primitives::dialog::Dialog;
 use crate::primitives::stand_in::StandInBrowser;
@@ -199,6 +201,30 @@ fn a_toast_leaves_no_touch_gesture_to_the_browser() {
     let (mut dom, _owner, _browser) = open_dialog();
     let edits = toast_in(&mut dom, "Copied to clipboard");
     assert_eq!(takes_no_touch_gesture(&edits), [true]);
+}
+
+/// The region hears the pointer: a move over it pauses every toast and leaving
+/// resumes them.
+/// What `board/tests/pointer.rs` holds on the board is not reached without
+/// these two listeners.
+#[test]
+fn the_region_pauses_the_toasts_on_a_pointer_move_and_resumes_them_on_leave() {
+    let paused = |dom: &VirtualDom| dom.in_scope(ScopeId::APP, || BOARD.read().is_paused());
+    let mut dom = VirtualDom::new(|| rsx! { Toaster {} });
+    let first = dom.rebuild_to_vec().edits;
+    let moved = events::listener(&first, "pointermove").expect("the region listens for a move");
+    let left = events::listener(&first, "pointerleave").expect("the region listens for a leave");
+    let edits = toast_in(&mut dom, "Copied to clipboard");
+    assert!(draws_a_toast(&edits, "Copied to clipboard"));
+    assert!(!paused(&dom));
+
+    events::send(&dom, "pointermove", moved);
+    assert!(paused(&dom), "a move over the region holds the toasts");
+    settle(&mut dom);
+    events::send(&dom, "pointermove", moved);
+    assert!(paused(&dom), "a second move changes nothing");
+    events::send(&dom, "pointerleave", left);
+    assert!(!paused(&dom), "leaving lets them go on");
 }
 
 #[test]
