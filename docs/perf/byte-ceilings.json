@@ -128,7 +128,7 @@
   "wasm:StringEscapeUnescapeEntry": 122880,
   "wasm:SvgViewerEntry": 88064,
   "wasm:TextCaseConverterEntry": 94208,
-  "wasm:TextDiffCheckerEntry": 92160,
+  "wasm:TextDiffCheckerEntry": 94208,
   "wasm:TextSortDedupeEntry": 128000,
   "wasm:TimezoneConverterEntry": 123904,
   "wasm:UnixTimestampEntry": 67584,

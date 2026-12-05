@@ -180,3 +180,20 @@ fn a_blank_line_is_drawn_as_a_space() {
     }])));
     assert!(drawn.texts.contains(&" ") || drawn.written.iter().any(|text| text == " "));
 }
+
+/// A line's spaces are shown as they are: a change of indentation is a change
+/// the rows show.
+#[test]
+fn the_text_of_a_line_keeps_its_spaces() {
+    let drawn = draw(Some(with_rows(vec![DiffRow {
+        left: cell(1, "    four", Mark::Removed),
+        right: cell(1, "  two", Mark::Added),
+    }])));
+    assert!(drawn.written.iter().any(|text| text == "    four"));
+    assert!(
+        drawn
+            .attributes
+            .iter()
+            .any(|&(name, value)| name == "class" && value.contains("whitespace-pre-wrap"))
+    );
+}

@@ -37,3 +37,34 @@ fn a_diff_that_is_the_whole_of_it_says_nothing() {
         NONE
     );
 }
+
+/// A pair of lines of 300 words that all differ is 599 runs a side (the words
+/// and the spaces between them), 1,198 a row: the budget of 20,000 runs is
+/// 16 rows of them, and the 17th is drawn with no words marked.
+#[test]
+fn words_are_marked_in_the_rows_that_fit_the_budget_of_runs_and_it_is_said() {
+    let line = |tag: char| {
+        let words: Vec<String> = (0..300).map(|i| format!("{tag}{i}")).collect();
+        format!("{}\n", words.join(" "))
+    };
+    let shown = diff(&line('a').repeat(30), &line('b').repeat(30)).unwrap();
+    let marked = |row: &ui::shells::comparator::DiffRow| row.left.spans.is_some();
+    let fitting = shown.rows.iter().take_while(|row| marked(row)).count();
+    assert_eq!(fitting, 16);
+    assert!(
+        shown.rows[fitting..]
+            .iter()
+            .all(|row| row.left.spans.is_none() && row.right.spans.is_none())
+    );
+    assert_eq!(
+        shown.notices,
+        ["The words that changed are marked in the first 16 rows only."]
+    );
+}
+
+#[test]
+fn a_diff_with_runs_to_spare_marks_every_row_and_says_nothing() {
+    let shown = diff("a b c\n", "a x c\n").unwrap();
+    assert!(shown.rows[0].left.spans.is_some() && shown.rows[0].right.spans.is_some());
+    assert_eq!(shown.notices, NONE);
+}

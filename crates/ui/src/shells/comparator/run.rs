@@ -46,6 +46,9 @@ pub(super) struct Compare {
     original: Signal<String>,
     modified: Signal<String>,
     output: Signal<Output>,
+    /// Why a text cannot be edited, if one cannot: the Tool has no diff to show
+    /// while it holds, whatever is typed in the other.
+    fault: Signal<Option<String>>,
     /// The pending run. Replacing or clearing it cancels it.
     pending: Signal<Option<Timeout>>,
     run: Callback<()>,
@@ -89,6 +92,7 @@ pub(super) fn use_compare(compute: Compute, open: Open, key: &'static str) -> Co
         original,
         modified,
         output,
+        fault: use_signal(|| None),
         pending: use_signal(|| None),
         run,
         saving: use_signal(|| saving),
@@ -125,6 +129,11 @@ impl Compare {
     fn typed(&mut self) {
         self.pending.set(None);
         self.save_later();
+        // The text is kept, as the user typed it, but is not compared: a diff
+        // with a text that cannot be edited would hide why there is none.
+        if self.fault.peek().is_some() {
+            return;
+        }
         if blank(&self.original.peek(), &self.modified.peek()) {
             self.output.set(Ok(None));
             return;
@@ -141,6 +150,7 @@ impl Compare {
     /// diff: the status slot says so, whatever the texts hold.
     pub(super) fn fail(&mut self, message: String) {
         self.pending.set(None);
+        self.fault.set(Some(message.clone()));
         self.output.set(Err(message));
     }
 
@@ -150,7 +160,9 @@ impl Compare {
         self.original.set(String::new());
         self.modified.set(String::new());
         self.pending.set(None);
-        self.output.set(Ok(None));
+        // An editor that failed still has not mounted.
+        self.output
+            .set(self.fault.peek().clone().map_or(Ok(None), Err));
         self.writing.set(None);
         let saving = self.saving.peek().clone();
         saving.hold(String::new(), String::new());

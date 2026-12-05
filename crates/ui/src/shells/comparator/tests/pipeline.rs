@@ -118,6 +118,24 @@ fn a_fault_is_the_error_whatever_the_texts_hold() {
     });
 }
 
+/// An editor that never mounted cannot be fixed by typing in the other: the
+/// fault stays, and the text typed is kept and saved but not compared.
+#[test]
+fn a_fault_outlasts_typing_in_the_other_text_and_a_reset() {
+    let (vdom, mut compare) = mount();
+    vdom.in_runtime(|| {
+        compare.fail("no editor".to_owned());
+        compare.type_modified("b".to_owned());
+        assert_eq!(compare.output(), Err("no editor".to_owned()));
+        assert_eq!(compare.modified(), "b");
+        compare.type_modified(String::new());
+        assert_eq!(compare.output(), Err("no editor".to_owned()));
+        compare.reset();
+        assert_eq!(compare.output(), Err("no editor".to_owned()));
+    });
+    assert_eq!(computed(), 0);
+}
+
 #[test]
 fn reset_clears_both_texts_and_shows_the_empty_state() {
     let (vdom, mut compare) = mount();

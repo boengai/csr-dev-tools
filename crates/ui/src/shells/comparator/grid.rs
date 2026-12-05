@@ -15,13 +15,12 @@ pub(super) const EMPTY: &str = "Paste text into Original and Modified to see the
 
 /// The output region: `main`'s `data-slot="tool-output"`.
 pub(super) fn output(diff: Option<&Rc<Diff>>) -> Element {
-    let unified = diff.map_or_else(String::new, |diff| diff.unified.clone());
     rsx! {
         div { class: "contents", "data-slot": "tool-output",
             div { class: "flex items-center gap-1",
                 span { class: "text-body-sm font-medium text-gray-400", "Diff Output" }
                 // Disabled while there is no diff.
-                CopyButton { label: "diff", value: unified }
+                CopyDiff { diff: diff.cloned() }
             }
             div {
                 class: "overflow-auto rounded-lg border border-gray-800 bg-gray-950 font-mono text-sm",
@@ -39,6 +38,17 @@ pub(super) fn output(diff: Option<&Rc<Diff>>) -> Element {
                 }
             }
         }
+    }
+}
+
+/// The Copy of the unified diff. The patch is copied into the button only when
+/// the diff is a new one: the shell redraws on every keystroke, and a patch of
+/// megabytes must not be cloned for each.
+#[component]
+fn CopyDiff(diff: Option<Rc<Diff>>) -> Element {
+    let unified = diff.map_or_else(String::new, |diff| diff.unified.clone());
+    rsx! {
+        CopyButton { label: "diff", value: unified }
     }
 }
 
@@ -105,7 +115,7 @@ fn Cell(cell: DiffCell, right: bool) -> Element {
                 "data-state": state,
             }
             span {
-                class: "min-w-0 flex-1 py-px pl-2 text-gray-400 data-[state=added]:text-success data-[state=removed]:text-error",
+                class: "min-w-0 flex-1 py-px pl-2 text-gray-400 whitespace-pre-wrap data-[state=added]:text-success data-[state=removed]:text-error",
                 "data-state": state,
                 match (cell.mark, cell.spans) {
                     (Mark::Empty, _) => rsx! {},

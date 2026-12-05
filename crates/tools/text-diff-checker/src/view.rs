@@ -5,13 +5,44 @@ use ui::shells::comparator::{Change, Diff, DiffCell, DiffRow, DiffSpan, Mark};
 
 use super::thousands;
 
+/// The most runs of words the rows may mark in all. Each is a node of the
+/// page, and a text of many small changes in every line has far more of them
+/// than it has rows: the rows past it are drawn with no words marked.
+const MAX_MARKED_RUNS: usize = 20_000;
+
 pub(super) fn diff_of(compared: Comparison) -> Diff {
-    let notices = notices(&compared);
+    let mut notices = notices(&compared);
+    let (mut runs, mut unmarked_from) = (0, None);
+    let rows = compared
+        .rows
+        .into_iter()
+        .enumerate()
+        .map(|(place, row)| {
+            let wanted = runs_of(&row.left) + runs_of(&row.right);
+            let marked = unmarked_from.is_none() && runs + wanted <= MAX_MARKED_RUNS;
+            if marked {
+                runs += wanted;
+            } else {
+                unmarked_from.get_or_insert(place);
+            }
+            self::row(row, marked)
+        })
+        .collect();
+    if let Some(place) = unmarked_from {
+        notices.push(format!(
+            "The words that changed are marked in the first {} rows only.",
+            thousands(place)
+        ));
+    }
     Diff {
-        rows: compared.rows.into_iter().map(row).collect(),
+        rows,
         unified: compared.unified,
         notices,
     }
+}
+
+fn runs_of(cell: &Cell) -> usize {
+    cell.spans.as_ref().map_or(0, Vec::len)
 }
 
 /// What is true of the diff, and is not in it.
@@ -34,19 +65,20 @@ fn notices(compared: &Comparison) -> Vec<String> {
     notices
 }
 
-fn row(row: Row) -> DiffRow {
+fn row(row: Row, marked: bool) -> DiffRow {
     DiffRow {
-        left: cell(row.left),
-        right: cell(row.right),
+        left: cell(row.left, marked),
+        right: cell(row.right, marked),
     }
 }
 
-fn cell(cell: Cell) -> DiffCell {
+fn cell(cell: Cell, marked: bool) -> DiffCell {
     DiffCell {
         number: cell.number,
         text: cell.text,
         spans: cell
             .spans
+            .filter(|_| marked)
             .map(|spans| spans.into_iter().map(span).collect()),
         mark: match cell.kind {
             Kind::Unchanged => Mark::Unchanged,
