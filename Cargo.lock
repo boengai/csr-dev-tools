@@ -103,6 +103,7 @@ dependencies = [
  "tool-aes-encrypt-decrypt",
  "tool-aspect-ratio-calculator",
  "tool-base64-codec",
+ "tool-base64-to-image",
  "tool-box-shadow-generator",
  "tool-certificate-decoder",
  "tool-chmod-calculator",
@@ -3134,6 +3135,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-base64-image"
+version = "0.0.0"
+dependencies = [
+ "logic-base64-codec",
+ "logic-data-uri",
+ "logic-image-base64",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-bcrypt"
 version = "0.0.0"
 
@@ -5722,6 +5734,15 @@ name = "tool-base64-codec"
 version = "0.0.0"
 dependencies = [
  "logic-base64-codec",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-base64-to-image"
+version = "0.0.0"
+dependencies = [
+ "logic-base64-image",
  "registry",
  "ui",
 ]

@@ -1,0 +1,19 @@
+[package]
+name = "logic-base64-image"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Base64 to Image's text: a Base64 string or data URI read as the image `main` decodes it, with its size, its format and its caption (`main`'s `base64ToImageInfo` of `src/utils/image-base64.ts`)."
+
+[dependencies]
+logic-base64-codec = { path = "../base64-codec" }
+logic-data-uri = { path = "../data-uri" }
+logic-image-base64 = { path = "../image-base64" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
