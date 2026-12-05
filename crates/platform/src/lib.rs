@@ -30,6 +30,7 @@ pub mod locale;
 pub mod location;
 pub mod navigator;
 pub mod object_url;
+pub mod pointer;
 pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
