@@ -131,7 +131,7 @@ fn a_second_start_or_an_end_before_the_scan_is_no_jpeg_even_where_a_segment_foll
     for marker in [0xd8, 0xd9] {
         let bytes = [
             &jpeg[..2],
-            &[0xff, marker, 0xff, 0xe0, 0, 2][..],
+            &[0xff, marker, 0, 2][..],
             &jpeg[2..],
         ]
         .concat();
