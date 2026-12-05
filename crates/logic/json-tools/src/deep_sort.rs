@@ -31,11 +31,12 @@ fn sort_value(value: &Value) -> Value {
         }
         Value::Array(arr) => {
             let mut sorted: Vec<Value> = arr.iter().map(sort_value).collect();
-            sorted.sort_by(|a, b| {
-                let a_str = serde_json::to_string(a).unwrap_or_default();
-                let b_str = serde_json::to_string(b).unwrap_or_default();
-                a_str.cmp(&b_str)
-            });
+            // Each item's text is written once, not once per comparison: an
+            // array nested a hundred levels deep would otherwise write the
+            // text of the one below it again for every comparison at every
+            // level. It costs the texts of one array's items at a time, which
+            // are no more than the array's own size.
+            sorted.sort_by_cached_key(|item| serde_json::to_string(item).unwrap_or_default());
             Value::Array(sorted)
         }
         _ => value.clone(),
@@ -46,6 +47,54 @@ pub fn normalize_json(input: &str) -> Result<String, String> {
     let parsed: Value = serde_json::from_str(input).map_err(|e| e.to_string())?;
     let sorted = sort_value(&parsed);
     serde_json::to_string_pretty(&sorted).map_err(|e| e.to_string())
+}
+
+/// Why [`normalize_json_within`] gave no text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NormalizeError {
+    /// The input is not JSON: the reader's words, as [`normalize_json`] has them.
+    Invalid(String),
+    /// The text would be longer than the bytes allowed.
+    TooLong,
+}
+
+/// [`normalize_json`], unless its text would be longer than `max_len` bytes:
+/// two spaces of indent for each of 128 levels make a text many times the
+/// length of the input, so it is refused as it is written, not after it has
+/// filled the memory. The cap bounds the text, not the work of reading and
+/// sorting the input, which a caller bounds by the length it takes.
+pub fn normalize_json_within(input: &str, max_len: usize) -> Result<String, NormalizeError> {
+    let parsed: Value =
+        serde_json::from_str(input).map_err(|e| NormalizeError::Invalid(e.to_string()))?;
+    let mut out = Capped {
+        bytes: Vec::new(),
+        room: max_len,
+    };
+    // A parsed value always serializes: the one error is the buffer's refusal.
+    serde_json::to_writer_pretty(&mut out, &sort_value(&parsed))
+        .map_err(|_| NormalizeError::TooLong)?;
+    String::from_utf8(out.bytes).map_err(|e| NormalizeError::Invalid(e.to_string()))
+}
+
+/// A buffer that takes `room` more bytes and then refuses.
+struct Capped {
+    bytes: Vec<u8>,
+    room: usize,
+}
+
+impl std::io::Write for Capped {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if buf.len() > self.room {
+            return Err(std::io::Error::other("the text is too long"));
+        }
+        self.room -= buf.len();
+        self.bytes.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -145,5 +194,92 @@ mod tests {
             get_json_diff_error("  {invalid}", "Original").unwrap(),
             "Original JSON is invalid: key must be a string at line 1 column 2"
         );
+    }
+
+    #[test]
+    fn arrays_of_arrays_sort_by_each_items_text_as_before() {
+        assert_eq!(
+            deep_sort_json("[[2,1],[1],[1,[3,2]],[]]").unwrap(),
+            "[[1,2],[1,[2,3]],[1],[]]"
+        );
+        assert_eq!(
+            deep_sort_json(r#"[{"b":[2,1]},{"a":[]}]"#).unwrap(),
+            r#"[{"a":[]},{"b":[1,2]}]"#
+        );
+    }
+
+    #[test]
+    fn within_is_normalize_when_the_text_fits() {
+        for input in [
+            "{}",
+            "[1,[2,1]]",
+            r#"{"z":[{"d":1,"c":2}],"a":2}"#,
+            "\"x\"",
+            "7",
+        ] {
+            let whole = normalize_json(input).unwrap();
+            assert_eq!(normalize_json_within(input, whole.len()), Ok(whole.clone()));
+            assert_eq!(normalize_json_within(input, usize::MAX), Ok(whole));
+        }
+    }
+
+    /// The cap is on the text, to the byte: `[\n  1\n]` is 7 bytes.
+    #[test]
+    fn within_refuses_a_text_one_byte_over_the_cap() {
+        assert_eq!(normalize_json_within("[1]", 7), Ok("[\n  1\n]".to_owned()));
+        assert_eq!(
+            normalize_json_within("[1]", 6),
+            Err(NormalizeError::TooLong)
+        );
+        assert_eq!(
+            normalize_json_within("[1]", 0),
+            Err(NormalizeError::TooLong)
+        );
+        assert_eq!(normalize_json_within("7", 0), Err(NormalizeError::TooLong));
+        assert_eq!(normalize_json_within("7", 1), Ok("7".to_owned()));
+    }
+
+    #[test]
+    fn within_reports_the_parse_error_in_normalizes_words() {
+        assert_eq!(
+            normalize_json_within("{invalid}", 0),
+            Err(NormalizeError::Invalid(KEY_ERROR.to_owned()))
+        );
+        assert_eq!(
+            normalize_json_within("", usize::MAX),
+            Err(NormalizeError::Invalid(
+                "EOF while parsing a value at line 1 column 0".to_owned()
+            ))
+        );
+    }
+
+    /// 127 levels of array, and a million items at the bottom: about 260 MB
+    /// written, and refused at 8 MiB without writing more than that.
+    #[test]
+    fn a_text_that_indents_far_past_its_input_is_refused_not_written() {
+        let levels = 127;
+        let input = format!(
+            "{}{}{}",
+            "[".repeat(levels),
+            "1,".repeat(1_000_000) + "1",
+            "]".repeat(levels)
+        );
+        assert!(input.len() < 2_100_000);
+        assert_eq!(
+            normalize_json_within(&input, 8 * 1024 * 1024),
+            Err(NormalizeError::TooLong)
+        );
+    }
+
+    /// Each item's text is written once at each level: arrays nested a
+    /// hundred deep, with a long sibling at each level, come back in a moment
+    /// where writing the text again for each comparison would not.
+    #[test]
+    fn arrays_nested_deep_with_siblings_sort_in_linear_work() {
+        let mut text = "1".to_owned();
+        for _ in 0..100 {
+            text = format!("[{text},[{}],[3],[2]]", "1,".repeat(2_000) + "1");
+        }
+        assert!(normalize_json_within(&text, usize::MAX).is_ok());
     }
 }
