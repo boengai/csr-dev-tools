@@ -4,5 +4,6 @@
 pub mod css;
 pub mod html;
 pub mod js;
+mod regex;
 mod scan;
 pub mod sql;
