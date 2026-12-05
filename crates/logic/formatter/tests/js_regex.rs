@@ -30,7 +30,6 @@ fn a_regex_starts_where_a_slash_cannot_divide() {
         "||",
         "?",
         "{",
-        "}",
         ";",
         "+",
         "-",
@@ -156,4 +155,54 @@ fn the_closing_slash_ends_the_literal_even_after_an_opener() {
     // The body ends in `(`, where a slash could start a regex: the closing one
     // does not, so the tab after `b` is code and becomes a space.
     assert_eq!(minify("a=/\t(/ b\t/"), "a=/\t(/ b /");
+}
+
+#[test]
+fn a_comment_after_a_regex_with_no_tab_is_removed_as_it_was() {
+    // The closing slash of `/\d+/` follows a `+`, where a slash could start a
+    // regex: it must not, or the tab before the comment ends a literal that
+    // takes the comment's first slash.
+    assert_eq!(
+        minify("s.replace(/\\d+/g, '')\t// c\nnext()"),
+        "s.replace(/\\d+/g, '') next()"
+    );
+    assert_eq!(minify("x = /a*/\t// c\nb"), "x = /a*/ b");
+}
+
+#[test]
+fn a_comment_after_a_division_is_removed_as_it_was() {
+    assert_eq!(minify("i++ / 2\t// half\nz()"), "i++ / 2 z()");
+    assert_eq!(minify("i-- / 2\t/* half */ z()"), "i-- / 2 z()");
+    assert_eq!(minify("y = x / 2\t// half\nz()"), "y = x / 2 z()");
+}
+
+#[test]
+fn a_slash_after_a_postfix_operator_divides_and_after_a_prefix_one_starts_a_regex() {
+    assert_eq!(minify("x = i++ /2\t/3"), "x = i++ /2 /3");
+    assert_eq!(minify("x = i + /a\tb/"), "x = i + /a\tb/");
+}
+
+#[test]
+fn a_slash_after_a_closing_brace_divides() {
+    assert_eq!(minify("x = {}/2\t/3"), "x = {}/2 /3");
+}
+
+#[test]
+fn a_literal_is_not_one_when_a_comment_starts_at_its_closing_slash() {
+    assert_eq!(minify("x = /a\t//c\nb"), "x = /a b");
+    assert_eq!(minify("x = /a\t/*c*/b"), "x = /a b");
+}
+
+#[test]
+fn a_regex_after_a_spread_of_await_is_read_but_after_a_dot_it_is_a_member() {
+    assert_eq!(minify("f(...await /a\tb/)"), "f(...await /a\tb/)");
+    assert_eq!(minify("x.await /a\tb/"), "x.await /a b/");
+}
+
+#[test]
+fn the_closing_slash_of_a_regex_with_no_tab_does_not_start_another() {
+    // `+` before the closing slash is where a slash could start a regex; the
+    // tab and the slash after it would then be read as one with a tab in it.
+    assert_eq!(minify("x = /a+/\t/ 2"), "x = /a+/ / 2");
+    assert_eq!(minify("x = /a+/g\t/ 2"), "x = /a+/g / 2");
 }

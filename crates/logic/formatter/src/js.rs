@@ -171,6 +171,9 @@ pub fn minify(input: &str) -> String {
     let mut pending_space = false;
     let chars: Vec<char> = input.chars().collect();
     let mut rest = chars.as_slice();
+    // How much follows the closing `/` of a regex that holds no tab, which is
+    // read as text, so that `/` is not taken for the start of another.
+    let mut closes_at: Option<usize> = None;
 
     while let [first, tail @ ..] = rest {
         rest = match (*first, tail) {
@@ -188,7 +191,7 @@ pub fn minify(input: &str) -> String {
             }
             (c, _) => {
                 // Whether a `/` here starts a regex, which only the output so far tells.
-                let divides = c != '/' || !regex::may_start(&out);
+                let divides = c != '/' || closes_at == Some(tail.len()) || !regex::may_start(&out);
                 if pending_space && !out.is_empty() {
                     out.push(' ');
                 }
@@ -197,9 +200,12 @@ pub fn minify(input: &str) -> String {
                 match c {
                     '\'' | '"' | '`' => copy(&mut out, tail, string_or_template_len(tail, c)),
                     // A regex that holds a tab is copied as written: a tab in it matters.
-                    '/' if !divides => match regex::len_with_tab(tail) {
-                        Some(len) => copy(&mut out, tail, len),
-                        None => tail,
+                    '/' if !divides => match regex::literal(tail) {
+                        Some(literal) if literal.has_tab => copy(&mut out, tail, literal.len),
+                        found => {
+                            closes_at = found.map(|literal| tail.len() - literal.len);
+                            tail
+                        }
                     },
                     _ => tail,
                 }
