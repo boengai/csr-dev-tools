@@ -47,6 +47,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'javascript-minifier': { grep: /JavaScript Minifier/, testMatch: ['code-tools-extended.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
+  'json-schema-validator': { grep: /JSON Schema Validator/, testMatch: ['code-tools-extended.spec.ts'] },
   'json-to-csv-converter': { grep: /JSON to CSV/, testMatch: ['data-tools-extended.spec.ts'] },
   'json-to-toml-converter': { grep: /JSON to TOML/, testMatch: ['data-tools-extended.spec.ts'] },
   'json-to-typescript': { grep: /JSON to TypeScript/, testMatch: ['code-tools-extended.spec.ts'] },

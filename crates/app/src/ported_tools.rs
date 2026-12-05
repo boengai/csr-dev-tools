@@ -188,6 +188,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_json_formatter::ENTRY.later() }
         }
     };
+    ("json-schema-validator") => {
+        rsx! {
+            LazyTool { entry: tool_json_schema_validator::ENTRY.later() }
+        }
+    };
     ("json-to-csv-converter") => {
         rsx! {
             LazyTool { entry: tool_json_to_csv_converter::ENTRY.later() }
@@ -368,6 +373,7 @@ ported_tools![
     "ip-subnet-calculator",
     "javascript-minifier",
     "json-formatter",
+    "json-schema-validator",
     "json-to-csv-converter",
     "json-to-toml-converter",
     "json-to-typescript",
