@@ -227,7 +227,7 @@ pub fn file_bytes(uri: &str) -> Option<Vec<u8>> {
 
 /// `percent-decode`: each `%` and two hex digits as the byte, the rest as it
 /// was.
-fn percent_decoded(text: &str) -> Vec<u8> {
+pub fn percent_decoded(text: &str) -> Vec<u8> {
     let mut bytes = text.bytes();
     let mut decoded = Vec::with_capacity(text.len());
     while let Some(byte) = bytes.next() {

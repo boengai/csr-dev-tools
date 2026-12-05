@@ -7,7 +7,7 @@
 
 mod chars;
 
-use self::chars::{blank, declarations, is_char, name_end, numeric, qualified};
+use self::chars::{blank, declarations, is_char, name_end, qualified, references_ok};
 
 const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
 const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
@@ -183,7 +183,7 @@ impl<'a> Parser<'a> {
             }
             let rest = self.rest();
             let text = rest.get(..rest.find('<')?)?;
-            if text.contains("]]>") || !self.references_ok(text) {
+            if text.contains("]]>") || !references_ok(text, &self.entities) {
                 return None;
             }
             self.at += text.len();
@@ -234,7 +234,7 @@ impl<'a> Parser<'a> {
             };
             let value = self.until(quote)?;
             let repeated = attributes.iter().any(|&(seen, _)| seen == key);
-            if value.contains('<') || repeated || !self.references_ok(value) {
+            if value.contains('<') || repeated || !references_ok(value, &self.entities) {
                 return None;
             }
             attributes.push((key, value));
@@ -258,24 +258,6 @@ impl<'a> Parser<'a> {
             self.open.push(name);
         }
         Some(())
-    }
-
-    /// Every `&` starts a reference that is one of the five, a character that XML
-    /// allows or an entity the document type declared.
-    fn references_ok(&self, text: &str) -> bool {
-        text.split('&').skip(1).all(|after| {
-            let Some((reference, _)) = after.split_once(';') else {
-                return false;
-            };
-            if let Some(digits) = reference.strip_prefix("#x") {
-                numeric(digits, 16)
-            } else if let Some(digits) = reference.strip_prefix('#') {
-                numeric(digits, 10)
-            } else {
-                matches!(reference, "lt" | "gt" | "amp" | "apos" | "quot")
-                    || self.entities.contains(&reference)
-            }
-        })
     }
 
     /// The URI a prefix stands for here, `""` being the default namespace.

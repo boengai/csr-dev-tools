@@ -8,6 +8,7 @@
 //! keeps them, as `logic-data-uri`'s reading (the URL standard's) does not.
 
 use logic_base64_codec::atob;
+use logic_data_uri::percent_decoded;
 
 /// The bytes of a data URI that starts with `data:`, and whether its type is
 /// `image/svg+xml`, or `None` for a URI `fetch` rejects.
@@ -29,32 +30,4 @@ pub(crate) fn read(uri: &str) -> Option<(Vec<u8>, bool)> {
         return atob(&text).ok().map(|decoded| (decoded, svg));
     }
     Some((bytes, svg))
-}
-
-/// `percent-decode`: each `%` and two hex digits as the byte, the rest as it was.
-fn percent_decoded(text: &str) -> Vec<u8> {
-    let mut rest = text.bytes();
-    let mut decoded = Vec::with_capacity(text.len());
-    while let Some(byte) = rest.next() {
-        let mut ahead = rest.clone();
-        let pair = if byte == b'%' {
-            hex_pair(ahead.next(), ahead.next())
-        } else {
-            None
-        };
-        if let Some(value) = pair {
-            decoded.push(value);
-            rest = ahead;
-        } else {
-            decoded.push(byte);
-        }
-    }
-    decoded
-}
-
-/// The byte of two hex digits.
-fn hex_pair(high: Option<u8>, low: Option<u8>) -> Option<u8> {
-    let high = char::from(high?).to_digit(16)?;
-    let low = char::from(low?).to_digit(16)?;
-    u8::try_from(high * 16 + low).ok()
 }

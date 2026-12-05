@@ -129,12 +129,7 @@ fn an_exif_orientation_of_a_quarter_turn_swaps_the_sides_of_a_jpeg_and_a_png() {
 fn a_second_start_or_an_end_before_the_scan_is_no_jpeg_even_where_a_segment_follows() {
     let jpeg = sample_jpeg(7, 5, 8, None);
     for marker in [0xd8, 0xd9] {
-        let bytes = [
-            &jpeg[..2],
-            &[0xff, marker, 0, 2][..],
-            &jpeg[2..],
-        ]
-        .concat();
+        let bytes = [&jpeg[..2], &[0xff, marker, 0, 2][..], &jpeg[2..]].concat();
         assert_eq!(size_of(&bytes), None, "{marker:x}");
     }
 }

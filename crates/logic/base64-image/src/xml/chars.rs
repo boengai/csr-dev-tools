@@ -48,11 +48,29 @@ pub(super) fn declarations<'a>(attributes: &[(&'a str, &'a str)]) -> Vec<(&'a st
 }
 
 /// A character reference's digits, in `radix`, of a character XML allows.
-pub(super) fn numeric(digits: &str, radix: u32) -> bool {
+fn numeric(digits: &str, radix: u32) -> bool {
     !digits.is_empty()
         && digits.chars().all(|digit| digit.is_digit(radix))
         && u32::from_str_radix(digits, radix)
             .ok()
             .and_then(char::from_u32)
             .is_some_and(is_char)
+}
+
+/// Every `&` of `text` starts a reference that is one of the five, a character
+/// that XML allows or an entity the document type declared.
+pub(super) fn references_ok(text: &str, entities: &[&str]) -> bool {
+    text.split('&').skip(1).all(|after| {
+        let Some((reference, _)) = after.split_once(';') else {
+            return false;
+        };
+        if let Some(digits) = reference.strip_prefix("#x") {
+            numeric(digits, 16)
+        } else if let Some(digits) = reference.strip_prefix('#') {
+            numeric(digits, 10)
+        } else {
+            matches!(reference, "lt" | "gt" | "amp" | "apos" | "quot")
+                || entities.contains(&reference)
+        }
+    })
 }
