@@ -36,27 +36,66 @@ pub(super) fn work_area(work: Work<'_>) -> Element {
         blocks,
         on_files,
     } = work;
+    panes(Panes {
+        input: draw(source),
+        picker: picker(noun, accept, on_files),
+        output: text_blocks(&blocks, placeholder),
+        output_footer: None,
+    })
+}
+
+/// What fills the two panes of the work area.
+pub(super) struct Panes {
+    /// The image, as the Tool draws it.
+    pub(super) input: Element,
+    /// The button that swaps the image, under it.
+    pub(super) picker: Element,
+    /// What the Tool made of the image.
+    pub(super) output: Element,
+    /// Under the output: Download, for a Tool that makes a file.
+    pub(super) output_footer: Option<Element>,
+}
+
+/// The button to choose another image: it swaps the image without closing,
+/// since closing goes home on the Tool's own page.
+pub(super) fn picker(
+    noun: &str,
+    accept: &'static str,
+    on_files: Callback<Vec<FileRef>>,
+) -> Element {
+    rsx! {
+        Picker {
+            label: format!("Choose another {noun}"),
+            name: format!("{noun}-replace"),
+            accept,
+            on_files,
+        }
+    }
+}
+
+/// The two panes side by side from tablet width, and stacked below it.
+pub(super) fn panes(panes: Panes) -> Element {
+    let Panes {
+        input,
+        picker,
+        output,
+        output_footer,
+    } = panes;
     rsx! {
         div { class: "flex grow flex-col gap-4 tablet:min-h-0 tablet:flex-row",
             div {
                 class: "flex min-w-0 flex-col gap-2 tablet:min-h-0 tablet:flex-1",
                 "data-slot": "tool-input",
-                div { class: "flex grow flex-col gap-2 tablet:min-h-0", {draw(source)} }
-                // Swaps the image without closing: closing goes home on the
-                // Tool's own page.
-                div { class: "shrink-0",
-                    Picker {
-                        label: format!("Choose another {noun}"),
-                        name: format!("{noun}-replace"),
-                        accept,
-                        on_files,
-                    }
-                }
+                div { class: "flex grow flex-col gap-2 tablet:min-h-0", {input} }
+                div { class: "shrink-0", {picker} }
             }
             div {
                 class: "flex min-w-0 flex-col gap-2 tablet:min-h-0 tablet:flex-1",
                 "data-slot": "tool-output",
-                div { class: "flex grow flex-col tablet:min-h-0", {text_blocks(&blocks, placeholder)} }
+                div { class: "flex grow flex-col tablet:min-h-0", {output} }
+                if let Some(footer) = output_footer {
+                    div { class: "shrink-0", {footer} }
+                }
             }
         }
     }

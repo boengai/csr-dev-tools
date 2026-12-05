@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+use platform::image::Image;
 use platform::object_url::ObjectUrl;
 
 /// The image a person added, read and decoded: `main`'s `source` and `image`
@@ -16,6 +17,7 @@ pub struct Source {
     width: u32,
     height: u32,
     url: Option<ObjectUrl>,
+    image: Option<Image>,
 }
 
 impl Source {
@@ -37,7 +39,16 @@ impl Source {
             width,
             height,
             url,
+            image: None,
         }
+    }
+
+    /// The source with the decoded image the shell holds for the Tool, so that
+    /// a run draws it without decoding the file again.
+    #[must_use]
+    pub fn with_image(mut self, image: Image) -> Self {
+        self.image = Some(image);
+        self
     }
 
     /// The file's name.
@@ -68,6 +79,12 @@ impl Source {
     /// The image's own height in pixels.
     pub fn height(&self) -> u32 {
         self.height
+    }
+
+    /// The decoded image. `None` for a file the browser could not decode, which a
+    /// Tool of the `file` output is still handed (its run says why it fails).
+    pub fn image(&self) -> Option<&Image> {
+        self.image.as_ref()
     }
 
     /// A URL the page can show the image from, `main`'s `sourceUrl`. `None`

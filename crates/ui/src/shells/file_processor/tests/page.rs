@@ -10,12 +10,12 @@ use dioxus::prelude::*;
 #[derive(Default)]
 pub(crate) struct Page {
     attributes: Vec<(&'static str, String)>,
-    pub(super) texts: Vec<String>,
+    pub(in crate::shells::file_processor) texts: Vec<String>,
 }
 
 impl Page {
     /// The values `name` is set to, in the order drawn.
-    pub(super) fn attribute(&self, name: &str) -> Vec<String> {
+    pub(in crate::shells::file_processor) fn attribute(&self, name: &str) -> Vec<String> {
         self.attributes
             .iter()
             .filter(|(set, _)| *set == name)
@@ -23,7 +23,7 @@ impl Page {
             .collect()
     }
 
-    pub(super) fn has_text(&self, text: &str) -> bool {
+    pub(in crate::shells::file_processor) fn has_text(&self, text: &str) -> bool {
         self.texts.iter().any(|shown| shown == text)
     }
 }
@@ -85,7 +85,10 @@ impl WriteMutations for Page {
 }
 
 /// What `app`, given `props`, draws.
-pub(super) fn page<P: Clone + 'static>(app: fn(P) -> Element, props: P) -> Page {
+pub(in crate::shells::file_processor) fn page<P: Clone + 'static>(
+    app: fn(P) -> Element,
+    props: P,
+) -> Page {
     let mut page = Page::default();
     VirtualDom::new_with_props(app, props).rebuild(&mut page);
     page
