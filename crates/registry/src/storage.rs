@@ -136,6 +136,8 @@ impl StorageKey {
         Self("csr-dev-tools-string-escape-unescape-source");
     /// Text Case Converter's source (`{"source": …}`).
     pub const TEXT_CASE_CONVERTER: Self = Self("csr-dev-tools-text-case-converter");
+    /// Text Diff's two texts (`{"original": …, "modified": …}`).
+    pub const TEXT_DIFF: Self = Self("csr-dev-tools-text-diff");
     /// Text Sort & Dedupe's source and controls (`{"removeDuplicates": …,
     /// "removeEmpty": …, "sortMode": …, "source": …, "trimLines": …}`).
     pub const TEXT_SORT_DEDUPE: Self = Self("csr-dev-tools-text-sort-dedupe");
@@ -214,6 +216,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::STRING_ESCAPE_ESCAPE_SOURCE,
     StorageKey::STRING_ESCAPE_UNESCAPE_SOURCE,
     StorageKey::TEXT_CASE_CONVERTER,
+    StorageKey::TEXT_DIFF,
     StorageKey::TEXT_SORT_DEDUPE,
     StorageKey::TIMEZONE_CONVERTER,
     StorageKey::TIMEZONE_FAVORITES,

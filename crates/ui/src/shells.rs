@@ -2,6 +2,7 @@
 //! [`ToolView`](crate::entry::ToolView) with its own layout marker.
 
 pub mod codec;
+pub mod comparator;
 pub mod file_processor;
 pub mod generator;
 pub(crate) mod local_store;
