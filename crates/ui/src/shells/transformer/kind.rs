@@ -18,7 +18,7 @@ use dioxus::prelude::Element;
 
 use super::image::{TransformerImage, image_output, image_with_text_output};
 use super::keyed::pair;
-use super::markup::{light_markup_output, markup_output};
+use super::markup::{light_markup_output, markup_output, svg_output};
 use super::output::{fields_output, text_output};
 use crate::components::field_list::Field;
 use crate::text::trim_js;
@@ -152,6 +152,21 @@ pub struct Markup;
 /// output on a white pane, for SVG drawn in dark ink.
 pub struct LightMarkup;
 
+/// `main`'s `outputKind: 'markup'` for SVG Viewer: a white pane over SVG, which
+/// the shell sanitises as SVG only before the markup pass, with a Download.
+/// Its `compute` returns the SVG as it is.
+pub struct Svg;
+
+impl Kind for Svg {
+    type Compute = fn(&str) -> Result<String, String>;
+
+    const DRAW: Draw = svg_output;
+
+    fn compute(compute: Self::Compute) -> Compute {
+        Compute::Text(compute)
+    }
+}
+
 impl Kind for Markup {
     type Compute = fn(&str) -> Result<String, String>;
 
@@ -223,6 +238,7 @@ mod sealed {
     impl Sealed for super::Text {}
     impl Sealed for super::Markup {}
     impl Sealed for super::LightMarkup {}
+    impl Sealed for super::Svg {}
     impl Sealed for super::Image {}
     impl<F: super::TextForm> Sealed for super::ImageWithText<F> {}
 }
