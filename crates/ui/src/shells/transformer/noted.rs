@@ -2,7 +2,11 @@
 //! the JWT Decoder says in the status slot that a token has expired, and still
 //! decodes it.
 
-use super::{SourceButton, Tool, ToolView, Transformer, TransformerShellProps, code_source};
+use super::image::ImageView;
+use super::{
+    SourceButton, Tool, ToolView, Transformer, TransformerImageShellProps, TransformerShellProps,
+    code_source, textarea_source,
+};
 use crate::components::field_list::Field;
 
 /// What a valid result says, given its rows. Each is a status for assistive
@@ -33,6 +37,29 @@ impl ToolView<Transformer> {
     pub fn transformer_code_noted(tool: TransformerShellProps, notices: Notices) -> Self {
         Self::shell(code_noted(tool, notices), code_source, None)
     }
+
+    /// A Transformer Tool's view whose source is a `textarea` and whose output
+    /// is an `image` with a caption, `main`'s Base64 to Image
+    /// (`notices: (image) => [image.alt]`): the image's alt text is also said
+    /// in the status slot, beside a valid image and never beside an error. It
+    /// saves nothing.
+    pub fn transformer_textarea_captioned(tool: TransformerImageShellProps) -> Self {
+        Self::shell(captioned(tool), textarea_source, None)
+    }
+}
+
+/// The Tool of [`ToolView::transformer_textarea_captioned`]: its props, and the
+/// image's alt text as its notice.
+pub(super) fn captioned(tool: TransformerImageShellProps) -> Tool {
+    Tool::from(tool).with_notices(caption)
+}
+
+/// The alt text of the image in `rows`, and no notice for no image.
+fn caption(rows: &[Field]) -> Vec<String> {
+    ImageView::of(rows)
+        .map(|image| image.alt.to_owned())
+        .into_iter()
+        .collect()
 }
 
 /// The Tool of [`ToolView::transformer_code_noted`]: its props, the notices
