@@ -288,6 +288,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_string_escape_unescape::ENTRY.later() }
         }
     };
+    ("svg-viewer") => {
+        rsx! {
+            LazyTool { entry: tool_svg_viewer::ENTRY.later() }
+        }
+    };
     ("text-case-converter") => {
         rsx! {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
@@ -393,6 +398,7 @@ ported_tools![
     "sql-formatter",
     "ssh-key-fingerprint",
     "string-escape-unescape",
+    "svg-viewer",
     "text-case-converter",
     "text-sort-dedupe",
     "timezone-converter",
