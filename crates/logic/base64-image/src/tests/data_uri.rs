@@ -1,6 +1,5 @@
 //! A data URI's bytes, as a browser's `fetch` reads them.
 
-use super::*;
 use crate::data::read;
 
 fn bytes_of(uri: &str) -> Option<Vec<u8>> {
