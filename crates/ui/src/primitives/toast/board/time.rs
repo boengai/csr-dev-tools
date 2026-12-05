@@ -42,11 +42,35 @@ impl TimeLeft {
 impl Board {
     /// Focus came into the region, or left it.
     pub(in crate::primitives::toast) fn focus_changed(&mut self, in_region: bool, now: Duration) {
+        self.focus_inside = in_region;
         if in_region {
             self.pause(now);
         } else {
             self.resume(now);
         }
+    }
+
+    /// Whether no toast expires: a move or a leave of the pointer changes
+    /// nothing while this is what it would set.
+    pub(in crate::primitives::toast) fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    /// A pointer moved over the list. As on `main`, any pointer that moves
+    /// there holds every toast: a mouse or a pen hovering, a finger held down
+    /// and dragged. On the page no pointer reaches the list, so only a toast in
+    /// a modal is ever under one.
+    pub(in crate::primitives::toast) fn pointer_moved(&mut self, now: Duration) {
+        self.pause(now);
+    }
+
+    /// The pointer left the list. As on `main`, that resumes the toasts unless
+    /// focus is in the region, where a toast is being read or tabbed through.
+    pub(in crate::primitives::toast) fn pointer_left(&mut self, now: Duration) {
+        if self.focus_inside {
+            return;
+        }
+        self.resume(now);
     }
 
     /// The window lost focus.

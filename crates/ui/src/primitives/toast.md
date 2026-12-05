@@ -76,14 +76,14 @@ behaves in Chromium.
 - When the window loses focus, no toast expires. When it gets focus back, each
   goes on with the time it had left: a 3 s toast paused for 3 s goes at about
   6.2 s, as on `main`. A second blur does nothing.
-- The window and the region share one pause, as on `main`. So **the window
-  getting focus back resumes the toasts even while one has focus**, and a
-  focus leaving the region resumes them while the window has none. This is a
-  deliberate match (#356); keeping a focused toast paused would be a
-  `ux-improvement` (`docs/ux/parity.md`). In a real browser the focused toast
-  also gets `focusout` before the window's blur and `focusin` after its focus,
-  so it ends paused again; a script that sends only the window's events, as
-  the journey does, sees the restart.
+- The window, the region's focus and a pointer over the list share one
+  pause, as on `main`. So **the window getting focus back resumes the
+  toasts even while one has focus**, and a focus leaving the region resumes
+  them while the window has none. This is a deliberate match (#356); keeping
+  a focused toast paused would be a `ux-improvement` (`docs/ux/parity.md`). In
+  a real browser the focused toast also gets `focusout` before the window's
+  blur and `focusin` after its focus, so it ends paused again; a script that
+  sends only the window's events, as the journey does, sees the restart.
 - With no toast showing, nothing pauses, as on `main`, which listens only
   while a toast shows: a toast shown after the window lost focus, or while F8
   holds focus on the empty list, runs its time.
@@ -97,15 +97,31 @@ behaves in Chromium.
 
 ## Pointer
 
-- On the page, toasts take no pointer: a click goes to what is under them.
-- In a modal, a toast takes the click, so a click on one over the backdrop
-  does not close the modal, as on `main`. It does not take focus.
+- On the page, toasts take no pointer: a click goes to what is under them,
+  and no pointer can hover one.
+- In a modal, a toast takes the pointer, so a click on one over the
+  backdrop does not close the modal, as on `main`. It does not take focus.
+- **A pointer over a toast pauses every toast**, and moving it away
+  resumes each with the time it had left. It shares the one pause with
+  focus and the window (see above). Radix pauses on the viewport's
+  `pointermove`, so, as on `main` (#352), what pauses is a pointer that
+  moves over a toast: a mouse or a pen hovering, a finger held down and
+  dragged (a toast has `touch-action: none`, as Radix's has, so the browser
+  does not take the drag for a pan and cancel the pointer). A pointer that rests where a toast appears, a press with no move,
+  and a tap do not. Only a pointer in a modal can reach a toast at all,
+  because the list takes none on the page. Measured on `main` in Chromium
+  (#352; `WebKit` was not run, since it cannot start here), and written into
+  ADR-0034 §4's amendment of 2026-12-05.
+- A pointer leaving resumes the toasts unless focus is in the region, as
+  on `main`, where a toast being read keeps every toast held.
+- **Swipe is not built.** On `main`, a drag to the right on a toast in a
+  modal dismisses it, and a leftward one does nothing
+  ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394)).
 - A toast leaving a modal keeps taking the click for the last 50 ms of its
   exit, when it can no longer be seen (`main`: 67 to 90 ms). With reduced
   motion it is out of sight as soon as it starts leaving, so it then takes
   none: the click goes to what is under it. `main`'s exit ignores reduced
   motion.
-- No hover pause and no swipe (ADR-0034 §4).
 
 ## Motion
 
@@ -128,9 +144,8 @@ behaves in Chromium.
 - **The list's order:** newest first in the DOM, in a plain column, so Tab
   meets the newest first without Radix's focus proxies. `main` renders oldest
   first in a reversed column. The proxies are not built.
-- **Hover in a modal:** on `main`, a toast under a dialog's pointer lock takes
-  the pointer, so hovering pauses it there, and only there. Hover pause is not
-  built.
+- **Swipe in a modal:** `main` dismisses a toast on a drag to the right;
+  here nothing swipes one (#394).
 - No `data-state` or `data-swipe-direction`: nothing reads them.
 - No `duration`: no call site on `main` passes one.
 - **Window focus with no toast showing:** `main` does not hear it, so a pause

@@ -3,6 +3,9 @@ use std::rc::Rc;
 
 use dioxus::core::{AttributeValue, Mutation, NoOpMutations};
 
+mod events;
+mod pointer;
+
 use super::*;
 use crate::primitives::dialog::Dialog;
 use crate::primitives::stand_in::StandInBrowser;
@@ -181,26 +184,6 @@ fn a_toast_is_a_tab_stop_on_the_page() {
     let edits = toast_in(&mut dom, "Copied to clipboard");
     assert!(draws_a_toast(&edits, "Copied to clipboard"), "{edits:?}");
     assert_eq!(tab_indexes(&edits), [AttributeValue::Text("0".to_owned())]);
-}
-
-#[test]
-fn a_toast_takes_the_pointer_in_a_modal_and_not_on_the_page() {
-    let mut page = VirtualDom::new(|| {
-        rsx! {
-            Toaster {}
-        }
-    });
-    page.rebuild_in_place();
-    let edits = toast_in(&mut page, "Copied to clipboard");
-    assert_eq!(takes_the_pointer(&edits), [false], "a click goes under it");
-
-    let (mut dom, _owner, _browser) = open_dialog();
-    let edits = toast_in(&mut dom, "Copied to clipboard");
-    assert_eq!(
-        takes_the_pointer(&edits),
-        [true],
-        "under it is the backdrop, which would close the modal"
-    );
 }
 
 /// As on `main`, whose focus trap keeps focus out of the toasts.

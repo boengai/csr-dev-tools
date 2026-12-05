@@ -152,6 +152,21 @@ fn Region(host: Host) -> Element {
             tabindex: "-1",
             onfocusin: move |_| BOARD.write().focus_changed(true, now()),
             onfocusout: move |_| BOARD.write().focus_changed(false, now()),
+            // As on `main`, where a pointer over the list holds every toast.
+            // On the page the list takes no pointer, so only a toast in a modal
+            // is ever under one.
+            // A pointer moves many times a second: only the first, which pauses,
+            // and a leave that resumes, change what is drawn.
+            onpointermove: move |_| {
+                if !BOARD.peek().is_paused() {
+                    BOARD.write().pointer_moved(now());
+                }
+            },
+            onpointerleave: move |_| {
+                if BOARD.peek().is_paused() {
+                    BOARD.write().pointer_left(now());
+                }
+            },
             ol {
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
                 class: "{place}",
@@ -175,7 +190,7 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
     let id = toast.id;
     rsx! {
         li {
-            class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm select-none",
+            class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm touch-none select-none",
             // As on `main`: `motion`'s 200 ms, with 150 ms for the fade.
             class: "transition-[opacity,translate] duration-[150ms,200ms] ease-[ease-in-out] data-exiting:-translate-y-5 data-exiting:opacity-0",
             class: if !toast.moved { "starting:-translate-y-5 starting:opacity-0" },
