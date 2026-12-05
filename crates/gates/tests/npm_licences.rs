@@ -4,10 +4,17 @@
 
 use std::path::Path;
 
+use gates::npm_exceptions::{Exception, exceptions};
 use gates::npm_licences::{allowed_licences, check_declared, check_licences};
 
 fn read(path: &str) -> std::io::Result<String> {
     std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+}
+
+/// The repository's own list of exceptions.
+fn pinned() -> Result<Vec<Exception>, String> {
+    let json = read("npm-licence-exceptions.json").map_err(|error| error.to_string())?;
+    exceptions(&json)
 }
 
 fn allowed() -> Result<Vec<String>, String> {
@@ -32,6 +39,7 @@ fn the_fixture_fails_on_each_package_outside_the_list() {
     let found = check_licences(
         &read("fixtures/npm/licences.json").unwrap(),
         &allowed().unwrap(),
+        &[],
     )
     .unwrap();
     let at: Vec<&str> = found.iter().map(|finding| finding.at.as_str()).collect();
@@ -57,12 +65,15 @@ fn the_fixture_fails_on_each_package_outside_the_list() {
 fn output_that_is_not_pnpm_s_shape_is_an_error() {
     let allowed = allowed().unwrap();
     for json in ["", "[]", r#"{"MIT": {}}"#, r#"{"MIT": [{"versions": []}]}"#] {
-        assert!(check_licences(json, &allowed).is_err(), "read {json:?}");
+        assert!(
+            check_licences(json, &allowed, &[]).is_err(),
+            "read {json:?}"
+        );
     }
-    assert_eq!(check_licences("{}", &allowed).unwrap(), vec![]);
+    assert_eq!(check_licences("{}", &allowed, &[]).unwrap(), vec![]);
     // pnpm 10 prints this, not JSON, when there is nothing to list.
     assert_eq!(
-        check_licences("No licenses in packages found\n", &allowed).unwrap(),
+        check_licences("No licenses in packages found\n", &allowed, &[]).unwrap(),
         vec![]
     );
 }
@@ -126,7 +137,7 @@ fn npm_licence_check() {
     };
     let listing = read_var("GATES_NPM_LICENCES");
     let mut findings = check_declared(&read_var("GATES_NPM_PACKAGE"), &listing).unwrap();
-    findings.extend(check_licences(&listing, &allowed().unwrap()).unwrap());
+    findings.extend(check_licences(&listing, &allowed().unwrap(), &pinned().unwrap()).unwrap());
     let report: Vec<String> = findings.iter().map(ToString::to_string).collect();
     assert!(report.is_empty(), "{}", report.join("\n"));
 }

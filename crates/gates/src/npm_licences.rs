@@ -2,8 +2,11 @@
 //! packages are held to the licences `deny.toml` allows for crates.
 //! `scripts/npm-licences.sh` has pnpm print one package directory's
 //! (`pnpm licenses list --json --prod`, filtered to it); this judges them.
+//! A package outside the allowed list is let through only by an entry of
+//! `npm-licence-exceptions.json` that pins its exact name, version and licence.
 
 use crate::Finding;
+use crate::npm_exceptions::{Exception, excepted};
 
 /// `deny.toml`'s `[licenses] allow` list.
 pub fn allowed_licences(deny_toml: &str) -> Result<Vec<String>, String> {
@@ -77,8 +80,14 @@ fn listed_name<'a>(name: &'a str, spec: &'a serde_json::Value) -> &'a str {
 }
 
 /// One finding per package whose licence expression the allowed list does
-/// not satisfy, sorted by package. pnpm groups packages by expression.
-pub fn check_licences(pnpm_json: &str, allowed: &[String]) -> Result<Vec<Finding>, String> {
+/// not satisfy, sorted by package, unless an exception pins that package at
+/// that version (a package at two versions is judged for each). pnpm groups
+/// packages by expression.
+pub fn check_licences(
+    pnpm_json: &str,
+    allowed: &[String],
+    exceptions: &[Exception],
+) -> Result<Vec<Finding>, String> {
     if pnpm_json.trim() == NOTHING_LISTED {
         return Ok(Vec::new());
     }
@@ -109,17 +118,40 @@ pub fn check_licences(pnpm_json: &str, allowed: &[String]) -> Result<Vec<Finding
             let Some(message) = &verdict else {
                 continue;
             };
-            let versions: Vec<&str> = package
+            // pnpm lists a `file:` package with no version string. A version
+            // that is no string is never covered by a pin, so it cannot hide
+            // behind a pinned one, and is shown as written.
+            let listed: &[serde_json::Value] = package
                 .get("versions")
                 .and_then(serde_json::Value::as_array)
-                .map_or_else(Vec::new, |versions| {
-                    versions
-                        .iter()
-                        .filter_map(serde_json::Value::as_str)
-                        .collect()
-                });
-            let at = format!("{name}@{}", versions.join(", "));
-            findings.push(Finding::new("npm-licence", at, 0, message.clone()));
+                .map_or(&[], Vec::as_slice);
+            let uncovered: Vec<String> = listed
+                .iter()
+                .filter_map(|version| match version.as_str() {
+                    Some(text) => excepted(exceptions, name, text, expression)
+                        .is_none()
+                        .then(|| text.to_owned()),
+                    None => Some(version.to_string()),
+                })
+                .collect();
+            if uncovered.is_empty() && !listed.is_empty() {
+                continue;
+            }
+            let pinned: Vec<String> = exceptions
+                .iter()
+                .filter(|exception| exception.package == name)
+                .map(|exception| format!("{}@{}", exception.package, exception.version))
+                .collect();
+            let message = if pinned.is_empty() {
+                message.clone()
+            } else {
+                format!(
+                    "{message}; npm-licence-exceptions.json pins only {}, so this version needs a review",
+                    pinned.join(", ")
+                )
+            };
+            let at = format!("{name}@{}", uncovered.join(", "));
+            findings.push(Finding::new("npm-licence", at, 0, message));
         }
     }
     findings.sort_by(|a, b| a.at.cmp(&b.at));

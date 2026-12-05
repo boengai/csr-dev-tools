@@ -320,6 +320,35 @@ fi
 # The build empties its output directory, so it must refuse one that holds
 # anything but bridge outputs. These are stand-ins: never name the real
 # checkout here, which a build without the refusal would delete.
+# A package whose package.json names no licence takes that of the exception
+# pinned to its exact version (crates/gates/npm-licence-exceptions.json): a
+# stand-in `khroma@2.1.0` is read as MIT, and the same package at 2.1.1 is read
+# as naming none, so the check reports it.
+unnamed="$scratch/unnamed"
+cp -R "$root/$fixture/unnamed" "$unnamed"
+mv "$unnamed/packages" "$unnamed/node_modules"
+mkdir -p "$scratch/unnamed-out" "$scratch/unnamed-dist/assets"
+read_facts() {
+  node "$root/crates/gates/scripts/read-bridges.mjs" "$unnamed" "$scratch/unnamed-out" "$scratch/unnamed-dist" |
+    node -e 'const facts = JSON.parse(require("node:fs").readFileSync(0, "utf8")); process.stdout.write(JSON.stringify(facts.notices.unnamed ?? {}))'
+}
+# The read must succeed and list the package, so a crash or a missing entry is
+# no pass: the pinned version has its licence, and the next one has an entry
+# with no licence.
+pinned_facts=$(read_facts)
+if [[ "$pinned_facts" != *'"khroma@2.1.0":{"licence":"MIT"'* ]]; then
+  echo "::error::the bridge reader did not take the pinned exception's licence for khroma@2.1.0" >&2
+  missing=1
+fi
+# Not `sed -i`, whose argument differs between GNU and BSD.
+sed 's/"version": "2.1.0"/"version": "2.1.1"/' "$unnamed/node_modules/khroma/package.json" >"$scratch/khroma-package.json"
+mv "$scratch/khroma-package.json" "$unnamed/node_modules/khroma/package.json"
+bumped_facts=$(read_facts)
+if [[ "$bumped_facts" != *'"khroma@2.1.1":{"texts"'* || "$bumped_facts" == *'"licence"'* ]]; then
+  echo "::error::the bridge reader must list khroma@2.1.1 with no licence: only the pinned version has one" >&2
+  missing=1
+fi
+
 guard="$scratch/guard"
 mkdir -p "$guard/checkout"
 cp -R "$root/$styled" "$guard/checkout/js"
