@@ -323,6 +323,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_word_counter::ENTRY.later() }
         }
     };
+    ("yaml-formatter") => {
+        rsx! {
+            LazyTool { entry: tool_yaml_formatter::ENTRY.later() }
+        }
+    };
 }
 
 ported_tools![
@@ -384,7 +389,8 @@ ported_tools![
     "url-parser",
     "user-agent-parser",
     "uuid-generator",
-    "word-counter"
+    "word-counter",
+    "yaml-formatter"
 ];
 
 #[cfg(test)]

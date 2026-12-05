@@ -74,4 +74,5 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'user-agent-parser': { grep: /User Agent Parser/, testMatch: ['data-tools.spec.ts'] },
   'uuid-generator': { grep: /UUID Generator/, testMatch: ['utility-tools.spec.ts'] },
   'word-counter': { grep: /Word Counter/, testMatch: ['text-tools.spec.ts'] },
+  'yaml-formatter': { grep: /YAML Formatter/, testMatch: ['yaml-formatter.spec.ts', 'checkbox-focus.spec.ts'] },
 }
