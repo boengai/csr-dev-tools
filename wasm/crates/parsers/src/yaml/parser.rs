@@ -14,12 +14,7 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
         return Err("Empty input".into());
     }
     // Only the start is trimmed: a final block scalar's trailing spaces and
-    // blank lines are its text. A last line of only spaces that no line break
-    // ends is no line at all.
-    let input = match input.rfind('\n') {
-        Some(at) if input[at + 1..].trim().is_empty() => &input[..=at],
-        _ => input,
-    };
+    // blank lines are its text.
     let trimmed = input.trim_start();
 
     // `%YAML` and `%TAG` directives belong to the `---` after them, and are not
@@ -299,6 +294,9 @@ fn skip_leading_markers(input: &str, max_markers: usize) -> &str {
 struct Line<'a> {
     indent: usize,
     content: &'a str,
+    /// Does a line break end it? Only the input's last line may lack one, and
+    /// a block scalar that ends there has no final line break.
+    ends_line: bool,
 }
 
 /// The indent of a blank line inside a block scalar: deeper than any other, so
@@ -311,7 +309,9 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
     // indent of its text once its first line is read. Its lines are its text,
     // as written: a `#` line, a blank line and trailing spaces are kept.
     let mut block: Option<(usize, Option<usize>)> = None;
-    for line in input.lines() {
+    for piece in input.split_inclusive('\n') {
+        let ends_line = piece.ends_with('\n');
+        let line = piece.strip_suffix('\n').unwrap_or(piece);
         let indent = ascii_indent(line);
         if let Some((column, text_indent)) = block {
             // Only spaces and tabs make a line blank; its spaces past the
@@ -320,6 +320,7 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
                 out.push(Line {
                     indent: BLANK,
                     content: line,
+                    ends_line,
                 });
                 continue;
             }
@@ -332,6 +333,7 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
                 out.push(Line {
                     indent,
                     content: line,
+                    ends_line,
                 });
                 continue;
             }
@@ -343,11 +345,12 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
         if content_part.trim().is_empty() {
             continue;
         }
-        let content_part = strip_header_comment(content_part, indent);
+        let content_part = strip_header_comment(content_part);
         block = block_scalar_column(content_part, indent).map(|column| (column, None));
         out.push(Line {
             indent,
             content: content_part,
+            ends_line,
         });
     }
     out
@@ -363,12 +366,7 @@ fn ascii_indent(line: &str) -> usize {
 /// `indent` opens one: `key: |` (the key's column, after any `- `) or `- >-`
 /// (the dash's column).
 fn block_scalar_column(content: &str, indent: usize) -> Option<usize> {
-    let trimmed = content.trim();
-    let indicator = trimmed.rsplit(' ').next()?;
-    if !is_block_indicator(indicator) {
-        return None;
-    }
-    let mut rest = trimmed;
+    let mut rest = content.trim();
     let mut column = indent;
     let mut dash = None;
     while let Some(after) = rest.strip_prefix('-').filter(|after| after.starts_with(' ')) {
@@ -377,23 +375,44 @@ fn block_scalar_column(content: &str, indent: usize) -> Option<usize> {
         column += rest.len() - next.len();
         rest = next;
     }
-    if rest == indicator {
+    if is_block_indicator(rest) {
         return dash;
     }
-    rest[..rest.len() - indicator.len()]
-        .trim_end()
-        .ends_with(':')
-        .then_some(column)
+    // The value as `parse_map` and `parse_sequence` read it, so `a: "x: |`
+    // opens nothing.
+    let (_, value) = split_key_value(rest)?;
+    is_block_indicator(value.trim()).then_some(column)
 }
 
 /// `content` without a comment after its block scalar header: `a: |- # note`
-/// reads as `a: |-`. Any other line is returned as it is.
-fn strip_header_comment(content: &str, indent: usize) -> &str {
-    content
-        .match_indices(" #")
-        .map(|(at, _)| content[..at].trim_end())
-        .find(|head| block_scalar_column(head, indent).is_some())
-        .unwrap_or(content)
+/// reads as `a: |-`. Any other line is returned as it is. The value is found
+/// once, as `parse_map` reads it, so a quoted `a: "x: | #y"` is kept whole.
+fn strip_header_comment(content: &str) -> &str {
+    let Some(value) = written_value(content) else {
+        return content;
+    };
+    let indicator = if value[1..].starts_with(['-', '+']) { 2 } else { 1 };
+    let after = &value[indicator..];
+    if after.starts_with([' ', '\t']) && after.trim_start().starts_with('#') {
+        &content[..content.len() - after.len()]
+    } else {
+        content
+    }
+}
+
+/// The value written on a line, after any `- ` and a `key: `, when it starts
+/// like a block scalar header. It is the end of `content`.
+fn written_value(content: &str) -> Option<&str> {
+    let mut rest = content.trim_start();
+    while let Some(after) = rest.strip_prefix('-').filter(|after| after.starts_with(' ')) {
+        rest = after.trim_start();
+    }
+    let value = if rest.starts_with(['|', '>']) {
+        rest
+    } else {
+        split_key_value(rest)?.1.trim_start()
+    };
+    value.starts_with(['|', '>']).then_some(value)
 }
 
 fn is_block_indicator(value: &str) -> bool {
@@ -662,7 +681,8 @@ fn collect_block_scalar(
             // No text: `+` keeps the blank lines, the others drop them.
             let end = first.unwrap_or(lines.len());
             let kept = if indicator.ends_with('+') {
-                "\n".repeat(end.saturating_sub(start))
+                let blank = &lines[start.min(end)..end];
+                "\n".repeat(blank.iter().filter(|line| line.ends_line).count())
             } else {
                 String::new()
             };
@@ -671,24 +691,27 @@ fn collect_block_scalar(
     };
 
     let mut pos = start;
+    // Each line's text and whether a line break ends it.
     let mut text_lines = Vec::new();
     while pos < lines.len() && lines[pos].indent >= block_indent {
         let line = &lines[pos];
-        text_lines.push(if line.indent == BLANK {
+        let text = if line.indent == BLANK {
             line.content.get(block_indent..).unwrap_or("")
         } else {
             &line.content[block_indent..]
-        });
+        };
+        text_lines.push((text, line.ends_line));
         pos += 1;
     }
 
     // Trailing blank lines belong to the chomping, not to the text.
     let kept = text_lines
         .iter()
-        .rposition(|line| !line.is_empty())
+        .rposition(|(text, _)| !text.is_empty())
         .map_or(0, |last| last + 1);
-    let trailing = text_lines.len() - kept;
-    text_lines.truncate(kept);
+    let trailing_breaks = text_lines[kept..].iter().filter(|(_, ends)| *ends).count();
+    let final_break = kept > 0 && text_lines[kept - 1].1;
+    let text_lines: Vec<&str> = text_lines[..kept].iter().map(|(text, _)| *text).collect();
 
     let mut result = String::new();
     if folded {
@@ -721,13 +744,14 @@ fn collect_block_scalar(
     }
 
     // `-` strips the final line break, clip (the default) keeps one, and `+`
-    // keeps it and the blank lines after it.
-    if result.is_empty() || indicator.ends_with('-') {
+    // keeps it and the blank lines after it. Text that ends the input with no
+    // line break has none to keep.
+    if !final_break || indicator.ends_with('-') {
         return (result, pos);
     }
     result.push('\n');
     if indicator.ends_with('+') {
-        result.push_str(&"\n".repeat(trailing));
+        result.push_str(&"\n".repeat(trailing_breaks));
     }
     (result, pos)
 }

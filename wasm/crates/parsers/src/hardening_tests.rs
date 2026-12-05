@@ -1091,7 +1091,7 @@ fn a_trailing_comma_in_a_flow_collection_adds_nothing() {
 fn a_block_scalar_s_chomping_indicator_is_kept() {
     assert_eq!(
         as_json("a: |-\n  x\nb: >-\n  y\n  z\nc: |+\n  w\nd: |\n  v").unwrap(),
-        serde_json::json!({"a": "x", "b": "y z", "c": "w\n", "d": "v\n"})
+        serde_json::json!({"a": "x", "b": "y z", "c": "w\n", "d": "v"})
     );
     assert_eq!(
         as_json("- run: |-\n    echo hello\n  name: Demo").unwrap(),
@@ -1214,15 +1214,15 @@ fn a_multibyte_space_in_a_block_scalar_is_text_not_indent() {
 fn a_folded_scalar_keeps_the_breaks_around_a_more_indented_line() {
     assert_eq!(
         as_json("- >\n  hello\n    indented\n  world").unwrap(),
-        serde_json::json!(["hello\n  indented\nworld\n"])
+        serde_json::json!(["hello\n  indented\nworld"])
     );
-    assert_eq!(as_json("a: >\n  p\n\n    q\n  r").unwrap(), serde_json::json!({"a": "p\n\n  q\nr\n"}));
+    assert_eq!(as_json("a: >\n  p\n\n    q\n  r").unwrap(), serde_json::json!({"a": "p\n\n  q\nr"}));
 }
 
 #[test]
 fn a_literal_scalar_keeps_trailing_spaces_and_final_blank_lines() {
     assert_eq!(as_json("- |\n  hello  \n- world").unwrap(), serde_json::json!(["hello  \n", "world"]));
-    assert_eq!(as_json("a: |\n  end  ").unwrap(), serde_json::json!({"a": "end  \n"}));
+    assert_eq!(as_json("a: |\n  end  ").unwrap(), serde_json::json!({"a": "end  "}));
     assert_eq!(as_json("a: |+\n  x\n\n\n").unwrap(), serde_json::json!({"a": "x\n\n\n"}));
 }
 
@@ -1382,4 +1382,55 @@ fn a_keep_scalar_of_only_blank_lines_keeps_them() {
 #[test]
 fn a_reserved_directive_named_like_tag_is_skipped() {
     assert_eq!(as_json("%TAGGED x\n---\na: 1\n").unwrap(), serde_json::json!({"a": 1}));
+}
+
+// -- Devin review on #733, round 6 --
+
+#[test]
+fn a_quoted_value_that_reads_like_a_header_and_comment_is_kept_whole() {
+    assert_eq!(as_json("a: \"x: | #y\"").unwrap(), serde_json::json!({"a": "x: | #y"}));
+    assert_eq!(as_json("a: 'k: | # c'\nb: 1").unwrap(), serde_json::json!({"a": "k: | # c", "b": 1}));
+    assert_eq!(as_json("\"k #\": | # c\n  t\n").unwrap(), serde_json::json!({"k #": "t\n"}));
+}
+
+#[test]
+fn a_long_line_of_hashes_is_read_in_linear_time() {
+    let line = format!("k:\n{}a: {}", " ".repeat(100_000), "x #".repeat(80_000));
+    let started = std::time::Instant::now();
+    let _ = as_json(&line);
+    assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_block_scalar_at_the_end_without_a_line_break_has_none() {
+    let cases = [
+        ("a: |\n  text", r#"{"a": "text"}"#),
+        ("a: >\n  one\n  two", r#"{"a": "one two"}"#),
+        ("a: |+\n  text", r#"{"a": "text"}"#),
+        ("a: |-\n  text", r#"{"a": "text"}"#),
+        ("- run: |\n    echo 1", r#"[{"run": "echo 1"}]"#),
+        ("a: |\n  x\n   \n  y", r#"{"a": "x\n \ny"}"#),
+        ("a: |\n  text\nb: 1", r#"{"a": "text\n", "b": 1}"#),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_eq!(as_json(source).unwrap(), expected, "{source:?}");
+        assert_round_trips(source);
+    }
+}
+
+#[test]
+fn an_unterminated_last_line_keeps_its_spaces_past_the_indent() {
+    let cases = [
+        ("a: |\n  x\n    ", r#"{"a": "x\n  "}"#),
+        ("a: |\n  x\n  ", r#"{"a": "x\n"}"#),
+        ("a: |+\n  x\n\n  ", r#"{"a": "x\n\n"}"#),
+        ("a: |+\n  x\n\n    ", r#"{"a": "x\n\n  "}"#),
+        ("a: |+\n\n", r#"{"a": "\n"}"#),
+        ("a: |+\n\n  ", r#"{"a": "\n"}"#),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_eq!(as_json(source).unwrap(), expected, "{source:?}");
+    }
 }
