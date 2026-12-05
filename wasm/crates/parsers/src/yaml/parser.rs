@@ -29,7 +29,7 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     // reader could resolve.
     if trimmed[..trimmed.len() - source.len()]
         .lines()
-        .any(|line| line.starts_with("%TAG"))
+        .any(|line| line.split_whitespace().next() == Some("%TAG"))
     {
         return Err("a %TAG directive is not supported".into());
     }
@@ -314,10 +314,12 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
     for line in input.lines() {
         let indent = ascii_indent(line);
         if let Some((column, text_indent)) = block {
-            if line.trim().is_empty() {
+            // Only spaces and tabs make a line blank; its spaces past the
+            // text's indent are text.
+            if line.trim_matches([' ', '\t']).is_empty() {
                 out.push(Line {
                     indent: BLANK,
-                    content: "",
+                    content: line,
                 });
                 continue;
             }
@@ -341,6 +343,7 @@ fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
         if content_part.trim().is_empty() {
             continue;
         }
+        let content_part = strip_header_comment(content_part, indent);
         block = block_scalar_column(content_part, indent).map(|column| (column, None));
         out.push(Line {
             indent,
@@ -381,6 +384,16 @@ fn block_scalar_column(content: &str, indent: usize) -> Option<usize> {
         .trim_end()
         .ends_with(':')
         .then_some(column)
+}
+
+/// `content` without a comment after its block scalar header: `a: |- # note`
+/// reads as `a: |-`. Any other line is returned as it is.
+fn strip_header_comment(content: &str, indent: usize) -> &str {
+    content
+        .match_indices(" #")
+        .map(|(at, _)| content[..at].trim_end())
+        .find(|head| block_scalar_column(head, indent).is_some())
+        .unwrap_or(content)
 }
 
 fn is_block_indicator(value: &str) -> bool {
@@ -592,6 +605,10 @@ fn parse_sequence(
             }
             // Collect remaining map entries at same indent as the dash content
             while pos < lines.len() && lines[pos].indent >= item_indent {
+                if lines[pos].indent > item_indent {
+                    // Nothing took this deeper line (`- a: &x` then `b: 1`).
+                    return Err(over_indented(lines, pos));
+                }
                 let sub_content = lines[pos].content.trim_start();
                 if let Some((k, v)) = split_key_value(sub_content) {
                     let v_trimmed = v.trim();
@@ -641,7 +658,16 @@ fn collect_block_scalar(
         .map(|offset| start + offset);
     let block_indent = match first.map(|at| lines[at].indent) {
         Some(indent) if indent > parent_indent => indent,
-        _ => return (String::new(), first.unwrap_or(lines.len())),
+        _ => {
+            // No text: `+` keeps the blank lines, the others drop them.
+            let end = first.unwrap_or(lines.len());
+            let kept = if indicator.ends_with('+') {
+                "\n".repeat(end.saturating_sub(start))
+            } else {
+                String::new()
+            };
+            return (kept, end);
+        }
     };
 
     let mut pos = start;
@@ -649,7 +675,7 @@ fn collect_block_scalar(
     while pos < lines.len() && lines[pos].indent >= block_indent {
         let line = &lines[pos];
         text_lines.push(if line.indent == BLANK {
-            ""
+            line.content.get(block_indent..).unwrap_or("")
         } else {
             &line.content[block_indent..]
         });

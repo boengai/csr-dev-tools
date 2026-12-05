@@ -1341,3 +1341,45 @@ fn an_empty_first_key_in_a_list_item_does_not_take_its_siblings() {
     assert_eq!(as_json("- a:\n    b: 1\n  c: 2").unwrap(), serde_json::json!([{"a": {"b": 1}, "c": 2}]));
     assert_eq!(as_json("- a:\n  - 1\n  b: 2").unwrap(), serde_json::json!([{"a": [1], "b": 2}]));
 }
+
+// -- Devin review on #733, round 5 --
+
+#[test]
+fn an_anchor_on_a_list_item_maps_value_is_refused_not_flattened() {
+    assert_refused("- a: &x\n    b: 1", "anchor on a block collection");
+    assert_refused("- k: 1\n  a: &x\n    b: 1", "anchor on a block collection");
+    assert_refused("- a: 1\n    b: 2", "unexpected indentation");
+}
+
+#[test]
+fn a_comment_after_a_block_scalar_header_is_read() {
+    assert_eq!(
+        as_json("a: |- # details\n  text\nb: 1").unwrap(),
+        serde_json::json!({"a": "text", "b": 1})
+    );
+    assert_eq!(as_json("- |+ # c\n  t\n").unwrap(), serde_json::json!(["t\n"]));
+    assert_eq!(as_json("- a: |  # c\n    t\n").unwrap(), serde_json::json!([{"a": "t\n"}]));
+    assert_eq!(as_json("a: x | # y").unwrap(), serde_json::json!({"a": "x | # y"}));
+}
+
+#[test]
+fn a_whitespace_only_line_in_a_block_scalar_keeps_its_text() {
+    assert_eq!(as_json("a: |\n  x\n   \n  y\n").unwrap(), serde_json::json!({"a": "x\n \ny\n"}));
+    assert_eq!(as_json("a: |\n  x\n    \n").unwrap(), serde_json::json!({"a": "x\n  \n"}));
+    assert_eq!(
+        as_json("a: |\n  x\n  \u{a0}\n  y\n").unwrap(),
+        serde_json::json!({"a": "x\n\u{a0}\ny\n"})
+    );
+}
+
+#[test]
+fn a_keep_scalar_of_only_blank_lines_keeps_them() {
+    assert_eq!(as_json("a: |+\n\n\nb: 1\n").unwrap(), serde_json::json!({"a": "\n\n", "b": 1}));
+    assert_eq!(as_json("a: >+\n\n\nb: 1\n").unwrap(), serde_json::json!({"a": "\n\n", "b": 1}));
+    assert_eq!(as_json("a: |\n\n\nb: 1\n").unwrap(), serde_json::json!({"a": "", "b": 1}));
+}
+
+#[test]
+fn a_reserved_directive_named_like_tag_is_skipped() {
+    assert_eq!(as_json("%TAGGED x\n---\na: 1\n").unwrap(), serde_json::json!({"a": 1}));
+}
