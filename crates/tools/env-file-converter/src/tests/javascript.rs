@@ -4,7 +4,9 @@
 //! covers quoting, `export` and inline comments, values with `=` in them,
 //! repeated and invalid keys, keys JavaScript orders first, every kind of line
 //! `.env` warns of, JSON and YAML of every scalar type, nested values, blank
-//! sources and what is not JSON or YAML.
+//! sources and what is not JSON or YAML. Where the Tool answers otherwise on
+//! purpose (#747), the case is in `tests/javascript/differences.json` and
+//! `differences.rs` holds it to the answer stated there.
 
 use serde::Deserialize;
 use ui::text::trim_js;
@@ -12,27 +14,27 @@ use ui::text::trim_js;
 use super::*;
 
 #[derive(Deserialize)]
-struct Case {
-    mode: String,
-    input: String,
+pub(super) struct Case {
+    pub(super) mode: String,
+    pub(super) input: String,
     /// `main` does not convert a blank source: its codec shell shows the empty state.
     #[serde(default)]
-    blank: bool,
+    pub(super) blank: bool,
     /// What `main` answered, and whether it converted.
-    ok: Option<bool>,
-    text: Option<String>,
+    pub(super) ok: Option<bool>,
+    pub(super) text: Option<String>,
     /// The one notice `main` shows beside the output, if it shows one.
-    notice: Option<String>,
+    pub(super) notice: Option<String>,
 }
 
-fn corpus() -> Vec<Case> {
+pub(super) fn corpus() -> Vec<Case> {
     let cases: Vec<Case> =
         serde_json::from_str(include_str!("../../tests/javascript/corpus.json")).unwrap();
     assert!(cases.len() > 2300, "the corpus lost its cases");
     cases
 }
 
-fn mode(key: &str) -> &'static NotedMode {
+pub(super) fn mode(key: &str) -> &'static NotedMode {
     MODES.iter().find(|mode| mode.key == key).unwrap()
 }
 
@@ -44,7 +46,7 @@ fn mode(key: &str) -> &'static NotedMode {
 ///   its key and this Tool refuses without one (the JSON parser stops at 128);
 /// - a number JSON writes out of the range of a double, which JavaScript reads as
 ///   `Infinity` and `serde_json` refuses.
-fn differs_on_purpose(case: &Case) -> bool {
+pub(super) fn differs_on_purpose(case: &Case) -> bool {
     let proto = matches!(case.mode.as_str(), "env-to-json" | "env-to-yaml")
         && logic_env::parse_env(&case.input)
             .is_ok_and(|parsed| parsed.entries.iter().any(|(key, _)| key == "__proto__"));
@@ -70,7 +72,7 @@ fn is_the_engines(text: &str) -> bool {
 #[test]
 fn every_source_converts_as_main_converts_it() {
     for case in corpus().into_iter().filter(|case| !case.blank) {
-        if differs_on_purpose(&case) {
+        if differs_on_purpose(&case) || super::differences::is_listed(&case) {
             continue;
         }
         let answer = (mode(&case.mode).convert)(&case.input);

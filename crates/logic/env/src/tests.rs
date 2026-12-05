@@ -3,9 +3,11 @@
 
 use super::*;
 
+mod dotenv;
 mod numbers;
 mod parsing;
 mod writing;
+mod yaml;
 
 fn pairs(entries: &[(&str, &str)]) -> Vec<(String, String)> {
     entries

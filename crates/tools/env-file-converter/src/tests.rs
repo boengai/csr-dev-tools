@@ -6,5 +6,6 @@
 
 use super::*;
 
+mod differences;
 mod javascript;
 mod modes;

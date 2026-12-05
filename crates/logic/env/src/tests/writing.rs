@@ -62,7 +62,7 @@ fn a_value_that_could_be_misread_is_quoted() {
 fn the_keys_are_written_as_they_are() {
     assert_eq!(
         json_to_env(r#"{"a b":"1","":"2","x=y":"3"}"#).unwrap(),
-        "a b=1\n=2\nx=y=3"
+        "a b=1\n=2\n\"x=y\"=3"
     );
 }
 
@@ -163,5 +163,20 @@ fn a_mapping_nested_past_the_parsers_depth_is_refused_as_nested() {
     assert_eq!(
         mapping_to_env(&json),
         Err("A value is nested too deeply — .env only supports flat key=value pairs".to_owned())
+    );
+}
+
+/// The two floats `main`'s `parsers` wasm reads wrongly (#754): `json_to_env`
+/// reads a number as `JSON.parse` does, correctly rounded, and writes it as
+/// JavaScript does.
+#[test]
+fn the_two_floats_the_json_xml_port_found_are_written_as_javascript_writes_them() {
+    assert_eq!(
+        json_to_env(r#"{"A":1.0000000000000003,"B":1.7976931348623158e308}"#).unwrap(),
+        "A=1.0000000000000002\nB=1.7976931348623157e+308"
+    );
+    assert_eq!(
+        mapping_to_env(r#"{"A":1.0000000000000003,"B":1.7976931348623158e308}"#).unwrap(),
+        "A=1.0000000000000002\nB=1.7976931348623157e+308"
     );
 }

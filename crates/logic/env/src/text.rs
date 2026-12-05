@@ -12,6 +12,11 @@ pub(crate) fn trim(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
+/// `text.trimStart()`.
+pub(crate) fn trim_start(text: &str) -> &str {
+    text.trim_start_matches(is_space)
+}
+
 /// `String(value)` of a finite number: the shortest digits that read back as
 /// it, with no exponent from 1e-6 up to 1e21, and no sign on zero.
 pub(crate) fn number_text(value: f64) -> String {
