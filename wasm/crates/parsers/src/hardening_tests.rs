@@ -1190,3 +1190,130 @@ fn bare_carriage_returns_end_lines() {
     assert_refused("%YAML 1.2\r%TAG ! tag:x:\r---\ra: 1", "%TAG");
     assert_eq!(as_json("a: 1\rb: 2").unwrap(), serde_json::json!({"a": 1, "b": 2}));
 }
+
+// -- Devin review on #733, round 3 --
+
+#[test]
+fn a_plain_scalar_is_not_read_as_quoted() {
+    assert_eq!(
+        as_json("a: 11\nb: level\nc: [11, level, 'q']\nd: xyzx").unwrap(),
+        serde_json::json!({"a": 11, "b": "level", "c": [11, "level", "q"], "d": "xyzx"})
+    );
+    assert_eq!(as_json("11: a\nlevel: b").unwrap(), serde_json::json!({"11": "a", "level": "b"}));
+}
+
+#[test]
+fn a_multibyte_space_in_a_block_scalar_is_text_not_indent() {
+    assert_eq!(
+        as_json("a: |\n  \u{a0}first\n   \u{a0}#second\nb: 1").unwrap(),
+        serde_json::json!({"a": "\u{a0}first\n \u{a0}#second\n", "b": 1})
+    );
+}
+
+#[test]
+fn a_folded_scalar_keeps_the_breaks_around_a_more_indented_line() {
+    assert_eq!(
+        as_json("- >\n  hello\n    indented\n  world").unwrap(),
+        serde_json::json!(["hello\n  indented\nworld\n"])
+    );
+    assert_eq!(as_json("a: >\n  p\n\n    q\n  r").unwrap(), serde_json::json!({"a": "p\n\n  q\nr\n"}));
+}
+
+#[test]
+fn a_literal_scalar_keeps_trailing_spaces_and_final_blank_lines() {
+    assert_eq!(as_json("- |\n  hello  \n- world").unwrap(), serde_json::json!(["hello  \n", "world"]));
+    assert_eq!(as_json("a: |\n  end  ").unwrap(), serde_json::json!({"a": "end  \n"}));
+    assert_eq!(as_json("a: |+\n  x\n\n\n").unwrap(), serde_json::json!({"a": "x\n\n\n"}));
+}
+
+#[test]
+fn a_comment_below_a_block_scalar_s_text_is_a_comment() {
+    assert_eq!(as_json("a: |\n    x\n  # comment\nb: 1").unwrap(), serde_json::json!({"a": "x\n", "b": 1}));
+}
+
+#[test]
+fn a_document_marker_string_is_quoted() {
+    for value in ["---", "...", "--- x", "... y"] {
+        let json = serde_json::json!(value);
+        assert_eq!(as_json(&emitted(json.clone())).unwrap(), json, "{value}");
+        let json = serde_json::json!([value]);
+        assert_eq!(as_json(&emitted(json.clone())).unwrap(), json, "{value}");
+    }
+}
+
+#[test]
+fn only_yaml_and_tag_lines_are_directives() {
+    assert_eq!(as_json("%a: 1\n---").unwrap(), serde_json::json!({"%a": 1}));
+}
+
+/// Real files, each read as PyYAML 6 reads it (YAML 1.2's `on` is a string, not
+/// 1.1's `true`), and the formatter's output read back as the same value.
+#[test]
+fn real_world_documents_read_as_a_yaml_library_reads_them() {
+    let cases: [(&str, &str); 2] = [
+        (r###"apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+    tier: "frontend"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        env:
+        - name: MODE
+          value: production
+        - name: EMPTY
+          value: ""
+        args: ["--port", "80", "--verbose"]
+        resources: {}
+"###, r###"{"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "web", "labels": {"app": "web", "tier": "frontend"}}, "spec": {"replicas": 3, "selector": {"matchLabels": {"app": "web"}}, "template": {"metadata": {"labels": {"app": "web"}}, "spec": {"containers": [{"name": "web", "image": "nginx:1.25", "ports": [{"containerPort": 80, "protocol": "TCP"}], "env": [{"name": "MODE", "value": "production"}, {"name": "EMPTY", "value": ""}], "args": ["--port", "80", "--verbose"], "resources": {}}]}}}}"###),
+        (r###"name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          #!/bin/sh
+          set -e
+          # install deps
+          npm ci
+
+          npm test -- --coverage
+      - name: Folded
+        run: >
+          echo one
+          echo two
+      - name: Strip
+        run: |-
+          echo stripped
+        env:
+          TOKEN: ${{ secrets.TOKEN }}
+"###, r###"{"name": "CI", "on": {"push": {"branches": ["main"]}, "pull_request": null}, "jobs": {"build": {"runs-on": "ubuntu-latest", "steps": [{"uses": "actions/checkout@v4"}, {"name": "Install", "run": "#!/bin/sh\nset -e\n# install deps\nnpm ci\n\nnpm test -- --coverage\n"}, {"name": "Folded", "run": "echo one echo two\n"}, {"name": "Strip", "run": "echo stripped", "env": {"TOKEN": "${{ secrets.TOKEN }}"}}]}}}"###),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_eq!(as_json(source).unwrap(), expected, "{source}");
+        assert_round_trips(source);
+    }
+}

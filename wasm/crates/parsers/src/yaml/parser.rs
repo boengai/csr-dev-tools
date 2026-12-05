@@ -10,10 +10,12 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     } else {
         input
     };
-    let trimmed = input.trim();
-    if trimmed.is_empty() {
+    if input.trim().is_empty() {
         return Err("Empty input".into());
     }
+    // Only the start is trimmed: a final block scalar's trailing spaces and
+    // blank lines are its text.
+    let trimmed = input.trim_start();
 
     // `%YAML` and `%TAG` directives belong to the `---` after them, and are not
     // part of the document.
@@ -149,7 +151,7 @@ fn skip_directives(input: &str) -> &str {
             .strip_prefix("\r\n")
             .or_else(|| after.strip_prefix(['\n', '\r']))
             .unwrap_or(after);
-        if line.starts_with('%') {
+        if line.starts_with("%YAML") || line.starts_with("%TAG") {
             directives = true;
         } else if directives && line.starts_with("---") && ends_document(line) {
             return rest;
@@ -293,41 +295,53 @@ const BLANK: usize = usize::MAX;
 
 fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
     let mut out = Vec::new();
-    // Inside a block scalar: the column its text must be deeper than. Its lines
-    // are its text, so a `#` or blank line there is kept, not dropped.
-    let mut block: Option<usize> = None;
+    // Inside a block scalar: the column its text must be deeper than, and the
+    // indent of its text once its first line is read. Its lines are its text,
+    // as written: a `#` line, a blank line and trailing spaces are kept.
+    let mut block: Option<(usize, Option<usize>)> = None;
     for line in input.lines() {
-        let stripped = line.trim_end();
-        let indent = stripped.len() - stripped.trim_start().len();
-        if let Some(column) = block {
-            if stripped.is_empty() {
+        let indent = ascii_indent(line);
+        if let Some((column, text_indent)) = block {
+            if line.trim().is_empty() {
                 out.push(Line {
                     indent: BLANK,
                     content: "",
                 });
                 continue;
             }
-            if indent > column {
+            let inside = match text_indent {
+                Some(text_indent) => indent >= text_indent,
+                None => indent > column,
+            };
+            if inside {
+                block = Some((column, Some(text_indent.unwrap_or(indent))));
                 out.push(Line {
                     indent,
-                    content: stripped,
+                    content: line,
                 });
                 continue;
             }
             block = None;
         }
+        let stripped = line.trim_end();
         // Remove comment-only lines
         let content_part = strip_inline_comment(stripped);
         if content_part.trim().is_empty() {
             continue;
         }
-        block = block_scalar_column(content_part, indent);
+        block = block_scalar_column(content_part, indent).map(|column| (column, None));
         out.push(Line {
             indent,
             content: content_part,
         });
     }
     out
+}
+
+/// The leading spaces and tabs of `line`. Other whitespace is text: counting
+/// it would cut a block scalar's lines inside a character.
+fn ascii_indent(line: &str) -> usize {
+    line.len() - line.trim_start_matches([' ', '\t']).len()
 }
 
 /// The column a block scalar's text must be deeper than, if the line at
@@ -639,20 +653,29 @@ fn collect_block_scalar(
 
     let mut result = String::new();
     if folded {
-        // A line break between two lines of text folds to a space; a blank line
-        // is a line break.
-        let mut after_text = false;
+        // A line break between two lines of text folds to a space, and one
+        // followed by blank lines is dropped for them. A line indented more
+        // than the text keeps the breaks around it.
+        let mut previous_more: Option<bool> = None;
+        let mut blanks = 0;
         for line in &text_lines {
             if line.is_empty() {
-                result.push('\n');
-                after_text = false;
-            } else {
-                if after_text {
-                    result.push(' ');
-                }
-                result.push_str(line);
-                after_text = true;
+                blanks += 1;
+                continue;
             }
+            let more = line.starts_with([' ', '\t']);
+            if let Some(previous_more) = previous_more {
+                let folds = !previous_more && !more;
+                if blanks == 0 {
+                    result.push(if folds { ' ' } else { '\n' });
+                } else if !folds {
+                    result.push('\n');
+                }
+            }
+            result.push_str(&"\n".repeat(blanks));
+            result.push_str(line);
+            previous_more = Some(more);
+            blanks = 0;
         }
     } else {
         result = text_lines.join("\n");
@@ -734,6 +757,9 @@ fn parse_scalar(s: &str) -> Value {
 fn quoted_end(s: &str) -> Option<usize> {
     let bytes = s.as_bytes();
     let quote = *bytes.first()?;
+    if !matches!(quote, b'"' | b'\'') {
+        return None;
+    }
     let mut at = 1;
     while at < bytes.len() {
         match bytes[at] {

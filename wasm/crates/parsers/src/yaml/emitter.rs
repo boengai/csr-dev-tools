@@ -77,7 +77,13 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
         }
         _ => {
             if top_level {
-                emit_scalar(value, out);
+                // At the start of a line, `---` and `...` are document markers.
+                match value {
+                    Value::String(text) if text.starts_with("---") || text.starts_with("...") => {
+                        out.push_str(&double_quoted(text));
+                    }
+                    _ => emit_scalar(value, out),
+                }
                 out.push('\n');
             }
         }
@@ -177,6 +183,7 @@ fn needs_quoting(s: &str) -> bool {
         '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
     ]) || s == "-"
         || s.starts_with("- ")
+
         || s.starts_with(char::is_whitespace)
         || s.ends_with(char::is_whitespace)
     {
