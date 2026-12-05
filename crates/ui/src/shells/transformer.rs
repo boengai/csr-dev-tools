@@ -1,13 +1,11 @@
 //! `TransformerShell`, `main`'s `src/components/common/transformer/` (the
-//! spec, `docs/ux/transformer.md`): input in one direction, output as you
-//! type. Each output kind and source lands in its own `ui(transformer)` PR (ADR-0038 §3).
+//! spec, `docs/ux/transformer.md`): input in one direction, output as you type.
 //!
 //! A Tool's module holds only the source and the output it uses (each Tool's
-//! module has a byte ceiling). The shell draws the source through a function
-//! pointer, so the one a Tool never names is left out: that keeps `CodeMirror`
-//! out of a Tool that edits plain text, in its module and in its page. The output is the
-//! shell's type parameter, chosen by the props a Tool builds: the type of
-//! `compute` says which output kind it is, and no other is drawn.
+//! module has a byte ceiling). The shell draws the source and the output
+//! through function pointers, so the ones a Tool never names are left out:
+//! that keeps `CodeMirror` out of a Tool that edits plain text. The output is
+//! the shell's type parameter, chosen by the props a Tool builds.
 
 mod adjust;
 mod choice;
@@ -24,6 +22,7 @@ mod options;
 mod output;
 mod pickers;
 mod presets;
+mod rewrite;
 mod run;
 mod saved;
 mod second;
@@ -57,6 +56,7 @@ pub use self::noted::Notices;
 pub use self::options::{Options, OptionsSelect, Picked};
 pub use self::pickers::{Picker, Pickers};
 pub use self::presets::{Preset, Presets};
+pub use self::rewrite::{Rewrite, Rewritten};
 use self::run::use_transform;
 pub use self::saved::Stored;
 use self::saved::{Fields as SourceOnly, Storage, saved};
