@@ -54,7 +54,8 @@ impl PartialEq for Shadow {
 
 impl Shadow {
     /// Attaches an open shadow root to `host`, or takes the one it already has,
-    /// and has it adopt a constructed stylesheet made of `rules`. `rules` is
+    /// and has it adopt a constructed stylesheet made of `rules`, in place of any
+    /// it adopted before: the root is the caller's own, for one pane. `rules` is
     /// text that is part of the program and holds no value from the user, which
     /// is why it is `'static`.
     ///

@@ -15,6 +15,10 @@ pub(super) struct Root {
 
 impl Root {
     pub(super) fn attach(host: &ElementRef, rules: &str) -> Result<Self, Error> {
+        // The sheet first: a browser that cannot build one leaves the element as
+        // it was, and not with a root that holds nothing.
+        let sheet = new_sheet()?;
+        call(&sheet, "replaceSync", &[rules], "CSSStyleSheet.replaceSync")?;
         let host: &JsValue = host.element().as_ref();
         let existing = get(host, "shadowRoot", "Element.shadowRoot")?;
         let root = if existing.is_object() {
@@ -25,8 +29,6 @@ impl Root {
             let arguments = Array::of1(&init);
             call_with(host, "attachShadow", &arguments, "Element.attachShadow")?
         };
-        let sheet = new_sheet()?;
-        call(&sheet, "replaceSync", &[rules], "CSSStyleSheet.replaceSync")?;
         set(&root, "adoptedStyleSheets", &Array::of1(&sheet))?;
         Ok(Self { root })
     }
