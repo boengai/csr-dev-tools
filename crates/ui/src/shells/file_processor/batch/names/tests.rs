@@ -106,6 +106,16 @@ fn a_long_name_numbered_stays_within_its_limit() {
 }
 
 #[test]
+fn a_name_with_a_very_long_extension_numbered_stays_within_its_limit() {
+    let mut names = Names::default();
+    let odd = format!("a.{}", "b".repeat(MAX_NAME_BYTES - 2));
+    let first = names.claim(&odd);
+    let second = names.claim(&odd);
+    assert_ne!(first, second);
+    assert!(second.len() <= MAX_NAME_BYTES && second.ends_with("-1"));
+}
+
+#[test]
 fn the_zip_is_named_for_the_tool_and_the_time() {
     assert_eq!(
         zip_name("converted", 1700),

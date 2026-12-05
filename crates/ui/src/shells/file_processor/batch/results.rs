@@ -7,6 +7,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::compare::{Pane, compare, original_pane, thumb};
+use super::file::Item;
 use super::format::{count, details, dimensions, file_size};
 use super::made::Made;
 use super::queue::ROW_LIST;
@@ -87,8 +88,8 @@ fn failed_row(file: &Finished, reason: &str) -> Element {
 }
 
 /// The original of a result, and the result.
-fn before_and_after<C: Controls>(tool: &BatchProps<C>, file: &Finished, made: &Made) -> Element {
-    let (item, output) = (&file.item, made.output());
+fn before_and_after<C: Controls>(tool: &BatchProps<C>, item: &Item, made: &Made) -> Element {
+    let output = made.output();
     let result = Pane {
         caption: tool.result_label.to_owned(),
         url: made.url(),
@@ -107,6 +108,7 @@ fn before_and_after<C: Controls>(tool: &BatchProps<C>, file: &Finished, made: &M
 /// the result picked.
 pub(super) fn results<C: Controls>(tool: &BatchProps<C>, run: BatchRun<C>) -> Element {
     let all = run.s().results.cloned();
+    let live = run.items();
     let done: Vec<&Rc<Finished>> = all.iter().filter(|file| file.made().is_some()).collect();
     let picked = *run.s().picked_result.read();
     let shown = done
@@ -167,7 +169,15 @@ pub(super) fn results<C: Controls>(tool: &BatchProps<C>, run: BatchRun<C>) -> El
         input: listing,
         picker: footer,
         output: shown
-            .and_then(|file| Some(before_and_after(tool, file, file.made()?)))
+            .and_then(|file| {
+                // The scan may have finished after the run began: the queue's
+                // item has the thumbnail and size the run's copy was without.
+                let item = live
+                    .iter()
+                    .find(|item| item.id == file.item.id)
+                    .unwrap_or(&file.item);
+                Some(before_and_after(tool, item, file.made()?))
+            })
             .unwrap_or_else(|| rsx! {}),
         output_footer: Some(download),
         rail: true,

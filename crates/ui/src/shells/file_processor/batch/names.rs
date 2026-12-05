@@ -39,9 +39,17 @@ fn shorten(name: &str) -> String {
     if name.len() <= MAX_NAME_BYTES {
         return name.to_owned();
     }
+    let (stem, extension) = parts(name);
+    fit(stem, extension)
+}
+
+/// A name as its stem and its extension, where only a short extension is one:
+/// a long one is part of the stem, so that a number added to the name always
+/// has room.
+fn parts(name: &str) -> (&str, &str) {
     match split(name) {
-        (stem, extension) if extension.len() <= MAX_EXTENSION_BYTES => fit(stem, extension),
-        _ => fit(name, ""),
+        (stem, extension) if extension.len() <= MAX_EXTENSION_BYTES => (stem, extension),
+        _ => (name, ""),
     }
 }
 
@@ -94,7 +102,7 @@ impl Names {
     }
 
     fn next_free(&mut self, wanted: &str, key: String) -> String {
-        let (stem, extension) = split(wanted);
+        let (stem, extension) = parts(wanted);
         let mut number = self.resume.get(&key).copied().unwrap_or(0);
         loop {
             number += 1;
