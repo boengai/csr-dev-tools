@@ -13,9 +13,9 @@ mod index;
 pub use logic_unix_timestamp::Local;
 
 pub use self::compute::{
-    DEFAULT_TARGETS, INVALID, Row, city_of, compute, format_now, initial_targets,
+    DEFAULT_TARGETS, INVALID, Row, city_of, compute, format_now, initial_targets, now_text,
 };
-pub use self::convert::{Conversion, convert, parse_date_time};
+pub use self::convert::{Conversion, convert, parse_date_time, parse_date_time_at};
 pub use self::index::{Entry, build_index, matches, parse_offset_to_minutes, search, zone_list};
 
 /// What a zone calls a moment, in `en-US`: the short name (`EST`, or `GMT+9`

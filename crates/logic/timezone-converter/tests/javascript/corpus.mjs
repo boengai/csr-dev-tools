@@ -105,6 +105,24 @@ const parseFixed = (date, time, zone) => {
   }
 }
 const DAY = 86_400_000
+// The deliberate difference "Now in the second pass": a source that ends with
+// an offset, `2024-11-03 01:30 -05:00`, which `main` does not read (it answers
+// that the source is no date and time). The offset names which of a repeated
+// clock's two moments is meant, and must be one the zone has at that clock.
+const offsetText = (ms) => {
+  const minutes = Math.abs(ms) / 60_000
+  return `${ms < 0 ? '-' : '+'}${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+const parseNamed = (date, time, zone, named) => {
+  const [y, mo, d] = date.split('-').map(Number)
+  const [h, mi, sec = 0] = time.split(':').map(Number)
+  const clock = Date.UTC(y, mo - 1, d, h, mi, sec)
+  const before = offsetAt(zone, clock - DAY)
+  const after = offsetAt(zone, clock + DAY)
+  const moments = [before, after].map((candidate) => [clock - candidate, candidate]).filter(([moment, candidate]) => offsetAt(zone, moment) === candidate)
+  const found = moments.find(([, candidate]) => candidate === named)
+  return found ? { value: found[0] } : { error: `${zone} has no ${date} ${time} at ${offsetText(named)}` }
+}
 const INVALID = 'Enter a date and time as YYYY-MM-DD HH:mm (e.g. 2026-11-10 14:30)'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const rowsOf = (ms, targets) => {
@@ -230,6 +248,27 @@ for (const source of ['', 'next tuesday', '2026-11-10', '14:30', '2026-11-10  14
 compute.push(computeRow('2026-11-10 14:30', 'UTC', []))
 compute.push(computeRow('2026-11-10 14:30', 'UTC', ['UTC', 'Mars/Olympus']))
 compute.push(computeRow('2026-11-10 14:30', 'Mars/Olympus', ['UTC']))
+
+// A source with an offset: the clocks around each change of clocks, with each
+// offset the zone has a day either side of the clock, and two it never has.
+const CHANGE_DAYS = ['2024-03-10', '2024-03-31', '2024-04-07', '2024-04-28', '2024-09-29', '2024-10-06', '2024-10-27', '2024-11-03', '2024-01-15', '2024-07-15']
+const OFFSET_ZONES = ['America/New_York', 'Europe/London', 'Europe/Dublin', 'Australia/Sydney', 'Australia/Lord_Howe', 'Pacific/Chatham', 'America/Sao_Paulo', 'Asia/Kolkata', 'UTC']
+let variant = 0
+for (const zone of OFFSET_ZONES) {
+  for (const [date, time] of MOMENTS.filter(([d, t]) => CHANGE_DAYS.includes(d) && t.length === 5)) {
+    const clock = Date.UTC(...date.split('-').map(Number).map((n, i) => (i === 1 ? n - 1 : n)), ...time.split(':').map(Number))
+    const offsets = [...new Set([offsetAt(zone, clock - DAY), offsetAt(zone, clock + DAY), 9 * 3_600_000, -(23 * 60 + 59) * 60_000])]
+    for (const named of offsets) {
+      variant += 1
+      const source = `${date}${variant % 2 ? ' ' : 'T'}${time}${variant % 3 ? ' ' : ''}${offsetText(named)}`
+      const targets = ['UTC', ZONES[variant % ZONES.length]]
+      const row = { source, sourceTz: zone, targets, ...message(() => computeConversion({ source, sourceTz: zone, targetTzIds: targets })) }
+      const moment = parseNamed(date, time, zone, named)
+      row.fixed = moment.error ? moment : rowsOf(moment.value, targets)
+      compute.push(row)
+    }
+  }
+}
 
 // The list, at a moment, with the zones this Node has.
 const NOW = 1_700_000_000_000

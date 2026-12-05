@@ -58,6 +58,21 @@ pub fn parse_date_time(
     zone: &str,
     zones: &impl Zones,
 ) -> Result<Option<i64>, String> {
+    parse_date_time_at(date, time, None, zone, zones)
+}
+
+/// [`parse_date_time`] with the offset the source names, in minutes. A clock a
+/// zone repeats has two moments, and its offset says which: Now in the second
+/// pass writes it (`main` has no such form, and answers that the source is no
+/// date and time). The offset must be one the zone has at that clock, so it is
+/// an error where it is not, not a fall back to the first moment.
+pub fn parse_date_time_at(
+    date: &str,
+    time: &str,
+    named: Option<i64>,
+    zone: &str,
+    zones: &impl Zones,
+) -> Result<Option<i64>, String> {
     let Some(fields) = fields_of(date, time) else {
         return Ok(None);
     };
@@ -68,16 +83,31 @@ pub fn parse_date_time(
     for candidate in [before, after] {
         let moment = clock - candidate;
         if offset(zone, moment, zones)? == candidate {
-            moments.push(moment);
+            moments.push((moment, candidate));
         }
     }
-    // A clock the zone skips has no moment: it is read with the offset from
-    // before the change, which puts it after the change.
-    Ok(Some(moments.into_iter().min().unwrap_or(clock - before)))
+    let Some(minutes) = named else {
+        // A clock the zone skips has no moment: it is read with the offset
+        // from before the change, which puts it after the change.
+        let first = moments.iter().map(|(moment, _)| *moment).min();
+        return Ok(Some(first.unwrap_or(clock - before)));
+    };
+    moments
+        .iter()
+        .find(|(_, candidate)| minutes.checked_mul(MS_PER_MINUTE) == Some(*candidate))
+        .map(|(moment, _)| Some(*moment))
+        .ok_or_else(|| format!("{zone} has no {date} {time} at {}", offset_text(minutes)))
+}
+
+/// An offset as the source writes it: `+05:30`, `-05:00`.
+pub(crate) fn offset_text(minutes: i64) -> String {
+    let sign = if minutes < 0 { '-' } else { '+' };
+    let minutes = minutes.unsigned_abs();
+    format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
 /// How far `zone`'s clock is ahead of UTC at `ms`, in milliseconds.
-fn offset(zone: &str, ms: i64, zones: &impl Zones) -> Result<i64, String> {
+pub(crate) fn offset(zone: &str, ms: i64, zones: &impl Zones) -> Result<i64, String> {
     let clock = zones
         .time(zone, ms)
         .ok_or_else(|| no_clock(zone, ms, zones))?;

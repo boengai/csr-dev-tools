@@ -1,7 +1,7 @@
 //! The browser's time zones and clock, as the logic asks for them. Where there
 //! is none (the native tests) it answers nothing.
 
-use logic_timezone_converter::{Local, Name, Zones, format_now};
+use logic_timezone_converter::{Local, Name, Zones, now_text};
 
 /// The browser's `Intl`, through the platform layer.
 pub(super) struct Browser;
@@ -34,16 +34,10 @@ pub(super) fn local_zone() -> String {
 }
 
 /// What Now writes into the source: the current time as `zone`, the source zone
-/// the source is read in, reads it. There is none where there is no clock or
-/// the zone is not one the browser knows, and the source stays as it is.
+/// the source is read in, reads it, and in the second pass through a repeated
+/// hour the pass's offset too, so the source names the moment it was pressed
+/// at. There is none where there is no clock or the zone is not one the
+/// browser knows, and the source stays as it is.
 pub(super) fn now(zone: &str) -> Option<String> {
-    let clock = platform::intl::zone_time(zone, platform::date::now().ok()?).ok()??;
-    Some(format_now(Local {
-        year: clock.year,
-        month: clock.month,
-        day: clock.day,
-        hour: clock.hour,
-        minute: clock.minute,
-        second: clock.second,
-    }))
+    now_text(platform::date::now().ok()?, zone, &Browser)
 }
