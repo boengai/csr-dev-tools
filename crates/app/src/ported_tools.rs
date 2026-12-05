@@ -173,6 +173,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_image_compressor::ENTRY.later() }
         }
     };
+    ("image-cropper") => {
+        rsx! {
+            LazyTool { entry: tool_image_cropper::ENTRY.later() }
+        }
+    };
     ("image-to-base64") => {
         rsx! {
             LazyTool { entry: tool_image_to_base64::ENTRY.later() }
@@ -385,6 +390,7 @@ ported_tools![
     "http-status-codes",
     "image-color-picker",
     "image-compressor",
+    "image-cropper",
     "image-to-base64",
     "ip-subnet-calculator",
     "javascript-minifier",

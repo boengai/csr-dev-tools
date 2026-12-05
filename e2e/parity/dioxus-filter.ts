@@ -44,6 +44,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'http-status-codes': { grep: /HTTP Status Codes/, testMatch: ['data-tools.spec.ts'] },
   'image-color-picker': { grep: /Image Color Picker/, testMatch: ['image-tools.spec.ts'] },
   'image-compressor': { grep: /Image Compressor/, testMatch: ['image-tools.spec.ts'] },
+  'image-cropper': { grep: /Image Cropper/, testMatch: ['image-tools.spec.ts'] },
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'javascript-minifier': { grep: /JavaScript Minifier/, testMatch: ['code-tools-extended.spec.ts'] },
