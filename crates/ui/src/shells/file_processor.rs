@@ -1,8 +1,8 @@
 //! `FileProcessorShell`, `main`'s `src/components/common/file-processor/` (the
 //! spec, `docs/ux/file-processor.md`): upload a file, process it, take the
 //! result. Built so far: the single mode, with its derived `text` output and its
-//! `file` output ([`file`]). Each other mode and output kind lands in its own
-//! `ui(file-processor)` PR (ADR-0038 §3).
+//! `file` output ([`file`]), and the batch mode (`multiple`, [`batch`]). Each
+//! other output kind lands in its own `ui(file-processor)` PR (ADR-0038 §3).
 //!
 //! The Tool draws the image it is given and makes its blocks of text, or its
 //! file; the shell owns the rest: the tile's button, the upload area that is the
@@ -10,6 +10,7 @@
 //! closing the dialog does. It saves nothing: files are never saved.
 
 mod accept;
+mod batch;
 mod file;
 mod intake;
 mod props;
@@ -20,6 +21,9 @@ mod work;
 use dioxus::prelude::*;
 use platform::file::FileRef;
 
+pub use self::batch::{
+    ActionIcon, BatchOutput, BatchProps, Noun, OutputName, ProcessItem, Ready, ZipFiles,
+};
 pub use self::file::{
     Controls, DownloadName, DrawControls, DrawResult, FileControls, FileOutput, FileProps,
     ProcessFile, ResultView, use_file_controls,

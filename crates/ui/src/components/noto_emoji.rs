@@ -9,6 +9,8 @@ use dioxus::prelude::*;
 pub enum Emoji {
     /// What a Tool's page shows while the Tool loads.
     FlyingSaucer,
+    /// What a batch of files shows while it is processed.
+    Robot,
     /// What Color Converter shows beside a format that has no color yet.
     ThinkingFace,
 }
@@ -17,6 +19,7 @@ impl Emoji {
     fn code_point(self) -> &'static str {
         match self {
             Self::FlyingSaucer => "1f6f8",
+            Self::Robot => "1f916",
             Self::ThinkingFace => "1f914",
         }
     }
@@ -25,6 +28,7 @@ impl Emoji {
     fn name(self) -> &'static str {
         match self {
             Self::FlyingSaucer => "flying-saucer",
+            Self::Robot => "robot",
             Self::ThinkingFace => "thinking-face",
         }
     }
