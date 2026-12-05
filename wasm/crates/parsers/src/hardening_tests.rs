@@ -1112,3 +1112,81 @@ fn a_tag_directive_is_refused_not_dropped() {
     assert_refused("%TAG !e! tag:example.com,2000:\n---\na: !e!foo bar", "%TAG");
     assert_refused("%YAML 1.2\n%TAG ! tag:example.com,2000:\n---\na: 1", "%TAG");
 }
+
+// -- Devin review on #733, round 2 --
+
+/// The formatter's output reads back as the value its source did.
+fn assert_round_trips(source: &str) {
+    let out = formatted(source).unwrap_or_else(|e| panic!("{source:?}: {e}"));
+    assert_eq!(as_json(&out).unwrap_or_else(|e| panic!("{out:?}: {e}")), as_json(source).unwrap(), "{source:?} -> {out:?}");
+}
+
+#[test]
+fn single_and_double_quotes_decode_differently() {
+    assert_eq!(
+        as_json(r#"a: {'a\n': 1, "a\n": 2}"#).unwrap(),
+        serde_json::json!({"a": {"a\\n": 1, "a\n": 2}})
+    );
+    assert_eq!(
+        as_json(r#"a: ['it''s, ok', 'x\ty', "q\\n"]"#).unwrap(),
+        serde_json::json!({"a": ["it's, ok", "x\\ty", "q\\n"]})
+    );
+    assert_eq!(as_json(r#"'k''s': 1"#).unwrap(), serde_json::json!({"k's": 1}));
+    assert_eq!(as_json(r#""a\"b": 1"#).unwrap(), serde_json::json!({"a\"b": 1}));
+    assert_eq!(as_json(r#""line\nbreak": 1"#).unwrap(), serde_json::json!({"line\nbreak": 1}));
+}
+
+#[test]
+fn a_string_that_would_read_as_something_else_is_quoted() {
+    for source in [
+        r#"["[one,two]"]"#,
+        r#"a: "{x}""#,
+        r#"a: "- x""#,
+        r#"a: "|""#,
+        r#"a: "'q""#,
+        r#"a: "%x""#,
+        r#"a: "@x""#,
+        r#"a: " lead""#,
+        r#"a: "trail ""#,
+        "a: \"x\\ry\"",
+    ] {
+        assert_round_trips(source);
+    }
+}
+
+#[test]
+fn a_key_that_would_read_as_something_else_is_quoted() {
+    let value = serde_json::json!({"true": 1, "True": 2, "1": 3, "null": 4, "line\nbreak": 5, "q\"k": 6});
+    let yaml = emitted(value.clone());
+    assert_eq!(as_json(&yaml).unwrap(), value, "{yaml}");
+    assert_round_trips(r#"{"true": 1, "True": 2}"#);
+}
+
+#[test]
+fn a_flow_collection_or_block_scalar_after_a_dash_is_read() {
+    assert_eq!(as_json("- []\n- {}\n- [1, x]\n- {a: 1}").unwrap(), serde_json::json!([[], {}, [1, "x"], {"a": 1}]));
+    assert_eq!(as_json("- |\n  a\n  b\n- x").unwrap(), serde_json::json!(["a\nb\n", "x"]));
+    let value = serde_json::json!([[], {}, {"a": []}]);
+    assert_eq!(as_json(&emitted(value.clone())).unwrap(), value);
+}
+
+#[test]
+fn a_block_scalar_keeps_its_comment_and_blank_lines() {
+    assert_eq!(
+        as_json("- run: |\n    #!/bin/sh\n    echo a # not a comment\n\n    echo b\n  name: x").unwrap(),
+        serde_json::json!([{"run": "#!/bin/sh\necho a # not a comment\n\necho b\n", "name": "x"}])
+    );
+    assert_eq!(
+        as_json("a: |+\n  x\n\n\nb: >\n  p\n  q\n\n  r\nc: |-\n  s\n\n").unwrap(),
+        serde_json::json!({"a": "x\n\n\n", "b": "p q\nr\n", "c": "s"})
+    );
+    // `#` lines outside a block scalar are still comments.
+    assert_eq!(as_json("a: |\n  x\n# c\nb: 1").unwrap(), serde_json::json!({"a": "x\n", "b": 1}));
+}
+
+#[test]
+fn bare_carriage_returns_end_lines() {
+    assert_refused("a: 1\r---\rb: 2", "second document");
+    assert_refused("%YAML 1.2\r%TAG ! tag:x:\r---\ra: 1", "%TAG");
+    assert_eq!(as_json("a: 1\rb: 2").unwrap(), serde_json::json!({"a": 1, "b": 2}));
+}

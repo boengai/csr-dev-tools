@@ -2,6 +2,14 @@ use crate::limits;
 use serde_json::{Map, Value};
 
 pub fn yaml_to_value(input: &str) -> Result<Value, String> {
+    // A bare `\r` ends a line as `\r\n` does; `lines()` splits on `\n` only.
+    let normalized;
+    let input = if input.contains('\r') {
+        normalized = input.replace("\r\n", "\n").replace('\r', "\n");
+        normalized.as_str()
+    } else {
+        input
+    };
     let trimmed = input.trim();
     if trimmed.is_empty() {
         return Err("Empty input".into());
@@ -279,23 +287,78 @@ struct Line<'a> {
     content: &'a str,
 }
 
+/// The indent of a blank line inside a block scalar: deeper than any other, so
+/// the scalar takes it, and never the indent a scalar's text is cut at.
+const BLANK: usize = usize::MAX;
+
 fn preprocess_lines(input: &str) -> Vec<Line<'_>> {
-    input
-        .lines()
-        .filter_map(|line| {
-            let stripped = line.trim_end();
-            // Remove comment-only lines
-            let content_part = strip_inline_comment(stripped);
-            if content_part.trim().is_empty() {
-                return None;
+    let mut out = Vec::new();
+    // Inside a block scalar: the column its text must be deeper than. Its lines
+    // are its text, so a `#` or blank line there is kept, not dropped.
+    let mut block: Option<usize> = None;
+    for line in input.lines() {
+        let stripped = line.trim_end();
+        let indent = stripped.len() - stripped.trim_start().len();
+        if let Some(column) = block {
+            if stripped.is_empty() {
+                out.push(Line {
+                    indent: BLANK,
+                    content: "",
+                });
+                continue;
             }
-            let indent = stripped.len() - stripped.trim_start().len();
-            Some(Line {
-                indent,
-                content: content_part,
-            })
-        })
-        .collect()
+            if indent > column {
+                out.push(Line {
+                    indent,
+                    content: stripped,
+                });
+                continue;
+            }
+            block = None;
+        }
+        // Remove comment-only lines
+        let content_part = strip_inline_comment(stripped);
+        if content_part.trim().is_empty() {
+            continue;
+        }
+        block = block_scalar_column(content_part, indent);
+        out.push(Line {
+            indent,
+            content: content_part,
+        });
+    }
+    out
+}
+
+/// The column a block scalar's text must be deeper than, if the line at
+/// `indent` opens one: `key: |` (the key's column, after any `- `) or `- >-`
+/// (the dash's column).
+fn block_scalar_column(content: &str, indent: usize) -> Option<usize> {
+    let trimmed = content.trim();
+    let indicator = trimmed.rsplit(' ').next()?;
+    if !is_block_indicator(indicator) {
+        return None;
+    }
+    let mut rest = trimmed;
+    let mut column = indent;
+    let mut dash = None;
+    while let Some(after) = rest.strip_prefix('-').filter(|after| after.starts_with(' ')) {
+        dash = Some(column);
+        let next = after.trim_start();
+        column += rest.len() - next.len();
+        rest = next;
+    }
+    if rest == indicator {
+        return dash;
+    }
+    rest[..rest.len() - indicator.len()]
+        .trim_end()
+        .ends_with(':')
+        .then_some(column)
+}
+
+fn is_block_indicator(value: &str) -> bool {
+    matches!(value, "|" | "|-" | "|+" | ">" | ">-" | ">+")
 }
 
 fn strip_inline_comment(line: &str) -> &str {
@@ -411,14 +474,14 @@ fn parse_map(
             pos += 1;
             if pos < lines.len() && takes_nested_value(&lines[pos], base_indent) {
                 let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
-                map.insert(key.to_string(), val);
+                map.insert(key_text(key), val);
                 pos = new_pos;
             } else {
-                map.insert(key.to_string(), Value::Null);
+                map.insert(key_text(key), Value::Null);
             }
         } else {
             let (val, new_pos) = parse_inline_value(lines, pos, base_indent, value_trimmed, depth)?;
-            map.insert(key.to_string(), val);
+            map.insert(key_text(key), val);
             pos = new_pos;
         }
     }
@@ -470,6 +533,15 @@ fn parse_sequence(
             } else {
                 arr.push(Value::Null);
             }
+        } else if after_trimmed.starts_with('[')
+            || after_trimmed.starts_with('{')
+            || is_block_indicator(after_trimmed)
+        {
+            // `- [1]`, `- {a: 1}`, `- |`: the item's value is written after the
+            // dash, and a block scalar's text is deeper than the dash.
+            let (val, new_pos) = parse_inline_value(lines, pos, base_indent, after_trimmed, depth)?;
+            arr.push(val);
+            pos = new_pos;
         } else if after_trimmed.contains(": ") || after_trimmed.ends_with(':') {
             // Inline map in sequence item — collect as nested map
             // Create a temporary line set for the inline key-value + subsequent indented lines
@@ -480,15 +552,15 @@ fn parse_sequence(
                 pos += 1;
                 if pos < lines.len() && lines[pos].indent > base_indent {
                     let (val, new_pos) = parse_block(lines, pos, lines[pos].indent, depth + 1)?;
-                    inline_map.insert(key.to_string(), val);
+                    inline_map.insert(key_text(key), val);
                     pos = new_pos;
                 } else {
-                    inline_map.insert(key.to_string(), Value::Null);
+                    inline_map.insert(key_text(key), Value::Null);
                 }
             } else {
                 let (val, new_pos) =
                     parse_inline_value(lines, pos, item_indent, val_trimmed, depth)?;
-                inline_map.insert(key.to_string(), val);
+                inline_map.insert(key_text(key), val);
                 pos = new_pos;
             }
             // Collect remaining map entries at same indent as the dash content
@@ -501,15 +573,15 @@ fn parse_sequence(
                         if pos < lines.len() && takes_nested_value(&lines[pos], item_indent) {
                             let (val, new_pos) =
                                 parse_block(lines, pos, lines[pos].indent, depth + 1)?;
-                            inline_map.insert(k.to_string(), val);
+                            inline_map.insert(key_text(k), val);
                             pos = new_pos;
                         } else {
-                            inline_map.insert(k.to_string(), Value::Null);
+                            inline_map.insert(key_text(k), Value::Null);
                         }
                     } else {
                         let (val, new_pos) =
                             parse_inline_value(lines, pos, item_indent, v_trimmed, depth)?;
-                        inline_map.insert(k.to_string(), val);
+                        inline_map.insert(key_text(k), val);
                         pos = new_pos;
                     }
                 } else {
@@ -533,45 +605,77 @@ fn collect_block_scalar(
     folded: bool,
     indicator: &str,
 ) -> (String, usize) {
-    let mut pos = start;
-    let mut text_lines = Vec::new();
-
-    // Determine the block indent from first non-empty line. A line no deeper
-    // than the key is not the scalar's: the scalar is empty, and that line is
-    // the next entry's.
-    let block_indent = match lines.get(pos) {
-        Some(line) if line.indent > parent_indent => line.indent,
-        _ => return (String::new(), pos),
+    // The text is cut at the indent of its first line that is not blank. A
+    // line no deeper than the key is not the scalar's: the scalar is empty,
+    // and that line is the next entry's.
+    let first = lines[start.min(lines.len())..]
+        .iter()
+        .position(|line| line.indent != BLANK)
+        .map(|offset| start + offset);
+    let block_indent = match first.map(|at| lines[at].indent) {
+        Some(indent) if indent > parent_indent => indent,
+        _ => return (String::new(), first.unwrap_or(lines.len())),
     };
 
+    let mut pos = start;
+    let mut text_lines = Vec::new();
     while pos < lines.len() && lines[pos].indent >= block_indent {
-        let content = &lines[pos].content[block_indent.min(lines[pos].content.len())..];
-        text_lines.push(content);
+        let line = &lines[pos];
+        text_lines.push(if line.indent == BLANK {
+            ""
+        } else {
+            &line.content[block_indent..]
+        });
         pos += 1;
     }
 
-    let result = if folded {
-        text_lines.join(" ")
-    } else {
-        text_lines.join("\n")
-    };
+    // Trailing blank lines belong to the chomping, not to the text.
+    let kept = text_lines
+        .iter()
+        .rposition(|line| !line.is_empty())
+        .map_or(0, |last| last + 1);
+    let trailing = text_lines.len() - kept;
+    text_lines.truncate(kept);
 
-    // `-` strips the final line break; clip (the default) and `+` keep one.
-    // Blank lines are not kept in `lines`, so `+` has no more to keep.
-    if indicator.ends_with('-') {
-        (result, pos)
+    let mut result = String::new();
+    if folded {
+        // A line break between two lines of text folds to a space; a blank line
+        // is a line break.
+        let mut after_text = false;
+        for line in &text_lines {
+            if line.is_empty() {
+                result.push('\n');
+                after_text = false;
+            } else {
+                if after_text {
+                    result.push(' ');
+                }
+                result.push_str(line);
+                after_text = true;
+            }
+        }
     } else {
-        (result + "\n", pos)
+        result = text_lines.join("\n");
     }
+
+    // `-` strips the final line break, clip (the default) keeps one, and `+`
+    // keeps it and the blank lines after it.
+    if result.is_empty() || indicator.ends_with('-') {
+        return (result, pos);
+    }
+    result.push('\n');
+    if indicator.ends_with('+') {
+        result.push_str(&"\n".repeat(trailing));
+    }
+    (result, pos)
 }
 
 fn split_key_value(content: &str) -> Option<(&str, &str)> {
-    // Handle quoted keys
+    // Handle quoted keys: the key is returned with its quotes, for `key_text`.
     if content.starts_with('"') || content.starts_with('\'') {
-        let quote = content.as_bytes()[0];
-        if let Some(end) = content[1..].find(quote as char) {
-            let key = &content[1..end + 1];
-            let rest = &content[end + 2..];
+        if let Some(end) = quoted_end(content) {
+            let key = &content[..end];
+            let rest = &content[end..];
             if rest.starts_with(": ") {
                 return Some((key, &rest[2..]));
             } else if rest == ":" {
@@ -593,11 +697,8 @@ fn split_key_value(content: &str) -> Option<(&str, &str)> {
 
 fn parse_scalar(s: &str) -> Value {
     // Quoted strings
-    if s.len() >= 2
-        && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')))
-    {
-        let inner = &s[1..s.len() - 1];
-        return Value::String(unescape_yaml_string(inner));
+    if s.len() >= 2 && quoted_end(s) == Some(s.len()) {
+        return Value::String(unquote(s));
     }
 
     // Null
@@ -627,11 +728,67 @@ fn parse_scalar(s: &str) -> Value {
     Value::String(s.to_string())
 }
 
-fn unescape_yaml_string(s: &str) -> String {
-    s.replace("\\n", "\n")
-        .replace("\\t", "\t")
-        .replace("\\\\", "\\")
-        .replace("\\\"", "\"")
+/// The end (just past the closing quote) of the quoted scalar `s` starts with.
+/// In double quotes a backslash escapes the next character; in single quotes
+/// `''` is a quote.
+fn quoted_end(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let quote = *bytes.first()?;
+    let mut at = 1;
+    while at < bytes.len() {
+        match bytes[at] {
+            b'\\' if quote == b'"' => at += 2,
+            c if c == quote => {
+                if quote == b'\'' && bytes.get(at + 1) == Some(&b'\'') {
+                    at += 2;
+                } else {
+                    return Some(at + 1);
+                }
+            }
+            _ => at += 1,
+        }
+    }
+    None
+}
+
+/// The text of the quoted scalar `s` (quotes included). A single-quoted one
+/// keeps its backslashes; a double-quoted one is decoded in one pass, so one
+/// escape cannot make another.
+fn unquote(s: &str) -> String {
+    let inner = &s[1..s.len() - 1];
+    if s.starts_with('\'') {
+        return inner.replace("''", "'");
+    }
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some('0') => out.push('\0'),
+            Some(escaped @ ('\\' | '"' | '/' | ' ')) => out.push(escaped),
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+/// A block map key as text: a quoted one is decoded, a plain one is as written.
+fn key_text(key: &str) -> String {
+    if (key.starts_with('"') || key.starts_with('\'')) && quoted_end(key) == Some(key.len()) {
+        unquote(key)
+    } else {
+        key.to_string()
+    }
 }
 
 // --- Flow parser (inline [a, b] and {a: 1}) ---
@@ -776,38 +933,16 @@ fn parse_flow_map_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
 /// The quoted scalar at the parser's position, quotes included, so a comma or
 /// bracket inside it is not read as the collection's.
 fn scan_quoted<'a>(p: &mut FlowParser<'a>) -> Result<&'a str, String> {
-    let bytes = p.input.as_bytes();
-    let quote = bytes[p.pos];
-    let start = p.pos;
-    p.pos += 1;
-    while p.pos < bytes.len() {
-        let ch = bytes[p.pos];
-        if quote == b'"' && ch == b'\\' {
-            p.pos += 2;
-            continue;
-        }
-        if ch == quote {
-            // `''` is a quote inside a single-quoted scalar.
-            if quote == b'\'' && bytes.get(p.pos + 1) == Some(&b'\'') {
-                p.pos += 2;
-                continue;
-            }
-            p.pos += 1;
-            return Ok(&p.input[start..p.pos]);
-        }
-        p.pos += 1;
-    }
-    Err("Unclosed quote in flow collection".into())
+    let rest = p.remaining();
+    let end = quoted_end(rest).ok_or("Unclosed quote in flow collection")?;
+    p.pos += end;
+    Ok(&rest[..end])
 }
 
 fn parse_flow_key(p: &mut FlowParser<'_>) -> Result<String, String> {
     p.skip_whitespace();
     if matches!(p.peek(), Some('"' | '\'')) {
-        let raw = scan_quoted(p)?;
-        return Ok(match parse_scalar(raw) {
-            Value::String(key) => key,
-            other => other.to_string(),
-        });
+        return Ok(unquote(scan_quoted(p)?));
     }
     let start = p.pos;
     while p.pos < p.input.len() {

@@ -134,9 +134,7 @@ fn emit_scalar(value: &Value, out: &mut String) {
         Value::Number(n) => out.push_str(&n.to_string()),
         Value::String(s) => {
             if needs_quoting(s) {
-                out.push('"');
-                out.push_str(&s.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n"));
-                out.push('"');
+                out.push_str(&double_quoted(s));
             } else {
                 out.push_str(s);
             }
@@ -145,11 +143,43 @@ fn emit_scalar(value: &Value, out: &mut String) {
     }
 }
 
+/// `s` in double quotes, escaped so it reads back as itself.
+fn double_quoted(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\0' => out.push_str("\\0"),
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
 fn needs_quoting(s: &str) -> bool {
     if s.is_empty() {
         return true;
     }
-    if s.contains('\n') || s.contains(':') || s.contains('#') {
+    if s.contains(['\n', '\r', '\t', '\0', ':', '#']) {
+        return true;
+    }
+    // A plain scalar cannot start with an indicator, or with or end in a
+    // space: it would read back as a collection, a block scalar or shorter.
+    // `&`, `*` and `!` are left plain: the reader keeps a scalar's anchor,
+    // alias or tag as its text, and the formatter writes it back as one.
+    if s.starts_with([
+        '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
+    ]) || s == "-"
+        || s.starts_with("- ")
+        || s.starts_with(char::is_whitespace)
+        || s.ends_with(char::is_whitespace)
+    {
         return true;
     }
     // Quote if it looks like a boolean, null, or number
@@ -177,9 +207,11 @@ fn yaml_escape_key(key: &str) -> String {
         || key.contains('!')
         || key.contains('%')
         || key.contains('@')
-        || key.is_empty()
+        || key.contains('"')
+        || key.contains('\'')
+        || needs_quoting(key)
     {
-        format!("\"{}\"", key.replace('"', "\\\""))
+        double_quoted(key)
     } else {
         key.to_string()
     }
