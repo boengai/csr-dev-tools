@@ -41,6 +41,10 @@ pub enum Compute {
     /// A `text` output of a Tool with a key and a pair of choices: `compute`
     /// takes the source, the key and the two options chosen.
     Keyed(fn(&str, &str, [&str; 2]) -> Result<String, String>),
+    /// A `text` output of a Tool with a second input, held as the choice:
+    /// `compute` takes the source and the second input, and is run only while
+    /// neither is blank.
+    Second(fn(&str, &str) -> Result<String, String>),
 }
 
 impl Compute {
@@ -50,7 +54,12 @@ impl Compute {
     /// empty: that is the empty state, not an error. The output is shared, so
     /// reading it, as the shell does on every keystroke, copies none of it.
     pub(super) fn run(self, source: &str, choice: &str, key: &str) -> Result<Rc<[Field]>, String> {
-        if trim_js(source).is_empty() || (matches!(self, Self::Keyed(_)) && key.is_empty()) {
+        let waiting = match self {
+            Self::Keyed(_) => key.is_empty(),
+            Self::Second(_) => trim_js(choice).is_empty(),
+            _ => false,
+        };
+        if trim_js(source).is_empty() || waiting {
             return Ok(Rc::from([]));
         }
         match self {
@@ -62,6 +71,9 @@ impl Compute {
                 compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
             }
             Self::ChosenFields(compute) => compute(source, choice).map(Rc::from),
+            Self::Second(compute) => {
+                compute(source, choice).map(|text| Rc::from([Field::new("", text)]))
+            }
             Self::Keyed(compute) => {
                 compute(source, key, pair(choice)).map(|text| Rc::from([Field::new("", text)]))
             }
@@ -80,6 +92,7 @@ impl PartialEq for Compute {
             (Self::Chosen(a), Self::Chosen(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::ChosenFields(a), Self::ChosenFields(b)) => std::ptr::fn_addr_eq(*a, *b),
             (Self::Keyed(a), Self::Keyed(b)) => std::ptr::fn_addr_eq(*a, *b),
+            (Self::Second(a), Self::Second(b)) => std::ptr::fn_addr_eq(*a, *b),
             _ => false,
         }
     }

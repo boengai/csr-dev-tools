@@ -7,8 +7,9 @@ use super::kind::{Compute, Draw, Fields, Kind, Text};
 use super::noted::{self, Notices};
 use super::options::{Options, OptionsRow};
 use super::pickers::{Pickers, PickersRow};
+use super::second::SecondControl;
 use super::selects::{Selects, SelectsRow};
-use super::source_button::{DrawSourceButton, SourceButton, source_button_control};
+use super::source_button::SourceControl;
 
 /// What a Transformer Tool hands its shell: [`TransformerShellProps`] for a
 /// `fields` output, [`TransformerTextShellProps`] for a `text` one. `K` is the
@@ -162,33 +163,12 @@ pub(super) struct Tool {
     pub(super) source_button: Option<SourceControl>,
     /// What a valid result says in the status slot.
     pub(super) notices: Option<Notices>,
-}
-
-/// A [`SourceButton`] and the function that draws it.
-#[derive(Clone, Copy)]
-pub(super) struct SourceControl {
-    pub(super) button: SourceButton,
-    pub(super) draw: DrawSourceButton,
-}
-
-impl PartialEq for SourceControl {
-    fn eq(&self, other: &Self) -> bool {
-        self.button == other.button && std::ptr::fn_addr_eq(self.draw, other.draw)
-    }
+    /// The second input, under the source, and how it is drawn. Only a Tool
+    /// with one holds the drawing.
+    pub(super) second: Option<SecondControl>,
 }
 
 impl Tool {
-    /// This Tool with a [`SourceButton`] above its status slot.
-    pub(super) fn with_source_button(self, button: SourceButton) -> Self {
-        Self {
-            source_button: Some(SourceControl {
-                button,
-                draw: source_button_control,
-            }),
-            ..self
-        }
-    }
-
     /// This Tool with a [`Pickers`] row above its status slot, which names the
     /// output as the Tool does.
     pub(super) fn with_pickers(self, pickers: Pickers) -> Self {
@@ -220,6 +200,7 @@ macro_rules! controlled_tool {
             controls: Some(ControlSet::new($controls)),
             source_button: None,
             notices: None,
+            second: None,
         }
     };
 }
@@ -277,6 +258,7 @@ impl<K: Kind> From<TransformerProps<K>> for Tool {
             controls: None,
             source_button: None,
             notices: None,
+            second: None,
         }
     }
 }
@@ -289,6 +271,7 @@ impl PartialEq for Tool {
             && self.controls == other.controls
             && self.source_button == other.source_button
             && noted::same(self.notices, other.notices)
+            && self.second == other.second
             && (&self.title, &self.description, self.trigger_label)
                 == (&other.title, &other.description, other.trigger_label)
             && (&self.source_label, &self.source_placeholder)

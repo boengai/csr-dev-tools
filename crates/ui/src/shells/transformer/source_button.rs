@@ -9,6 +9,7 @@
 
 use dioxus::prelude::*;
 
+use super::tool::Tool;
 use crate::components::button::{Button, ButtonSize};
 
 /// A button that gives the source a new text.
@@ -39,6 +40,32 @@ pub(super) fn source_button_control(button: &SourceButton, on_press: Callback<()
                 on_click: move |()| on_press.call(()),
                 "{button.label}"
             }
+        }
+    }
+}
+
+/// A [`SourceButton`] and the function that draws it.
+#[derive(Clone, Copy)]
+pub(super) struct SourceControl {
+    pub(super) button: SourceButton,
+    pub(super) draw: DrawSourceButton,
+}
+
+impl PartialEq for SourceControl {
+    fn eq(&self, other: &Self) -> bool {
+        self.button == other.button && std::ptr::fn_addr_eq(self.draw, other.draw)
+    }
+}
+
+impl Tool {
+    /// This Tool with a [`SourceButton`] above its status slot.
+    pub(super) fn with_source_button(self, button: SourceButton) -> Self {
+        Self {
+            source_button: Some(SourceControl {
+                button,
+                draw: source_button_control,
+            }),
+            ..self
         }
     }
 }

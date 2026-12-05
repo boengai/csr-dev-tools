@@ -114,6 +114,7 @@ fn adjust_tool<K: ImageKind>(props: TransformerAdjustShellProps) -> Tool {
         })),
         source_button: None,
         notices: None,
+        second: None,
     }
 }
 
