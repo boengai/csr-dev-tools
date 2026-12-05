@@ -1,3 +1,5 @@
+use crate::scan::push_indent;
+
 fn is_line_terminator(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
 }
@@ -137,9 +139,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
             }
             if i < len {
                 result.push('\n');
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
             }
             continue;
         }
@@ -165,9 +165,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
         if ch == '{' {
             depth += 1;
             result.push_str(" {\n");
-            for _ in 0..depth {
-                result.push_str(&indent_str);
-            }
+            push_indent(&mut result, &indent_str, depth);
             i += 1;
             // Skip whitespace after {
             while i < len && (chars[i] == ' ' || chars[i] == '\t' || chars[i] == '\n' || chars[i] == '\r') {
@@ -184,9 +182,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
             let trimmed = result.trim_end().len();
             result.truncate(trimmed);
             result.push('\n');
-            for _ in 0..depth {
-                result.push_str(&indent_str);
-            }
+            push_indent(&mut result, &indent_str, depth);
             result.push('}');
             result.push('\n');
             // Add indent for next line if there's more content
@@ -196,9 +192,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 i += 1;
             }
             if i < len {
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
             }
             continue;
         }
@@ -213,9 +207,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
             // If next char is not } and not end, add newline + indent
             if i < len && chars[i] != '}' {
                 result.push('\n');
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
             }
             continue;
         }
