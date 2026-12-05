@@ -67,6 +67,7 @@ tool-ssh-key-fingerprint = { path = "../tools/ssh-key-fingerprint" }
 tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }
 tool-svg-viewer = { path = "../tools/svg-viewer" }
 tool-text-case-converter = { path = "../tools/text-case-converter" }
+tool-text-diff-checker = { path = "../tools/text-diff-checker" }
 tool-text-sort-dedupe = { path = "../tools/text-sort-dedupe" }
 tool-timezone-converter = { path = "../tools/timezone-converter" }
 tool-unix-timestamp = { path = "../tools/unix-timestamp" }

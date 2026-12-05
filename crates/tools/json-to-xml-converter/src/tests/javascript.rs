@@ -12,9 +12,9 @@ use ui::text::trim_js;
 use super::*;
 
 #[derive(Deserialize)]
-struct Case {
-    mode: String,
-    input: String,
+pub(super) struct Case {
+    pub(super) mode: String,
+    pub(super) input: String,
     /// `main` does not convert a blank source: its codec shell shows the empty state.
     #[serde(default)]
     blank: bool,
@@ -23,7 +23,7 @@ struct Case {
     text: Option<String>,
 }
 
-fn corpus() -> Vec<Case> {
+pub(super) fn corpus() -> Vec<Case> {
     let cases: Vec<Case> =
         serde_json::from_str(include_str!("../../tests/javascript/corpus.json")).unwrap();
     assert!(cases.len() > 2200, "the corpus lost its cases");

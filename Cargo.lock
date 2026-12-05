@@ -163,6 +163,7 @@ dependencies = [
  "tool-string-escape-unescape",
  "tool-svg-viewer",
  "tool-text-case-converter",
+ "tool-text-diff-checker",
  "tool-text-sort-dedupe",
  "tool-timezone-converter",
  "tool-unix-timestamp",
@@ -6544,6 +6545,17 @@ version = "0.0.0"
 dependencies = [
  "logic-text-case",
  "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-text-diff-checker"
+version = "0.0.0"
+dependencies = [
+ "logic-diff",
+ "registry",
+ "serde",
+ "serde_json",
  "ui",
 ]
 

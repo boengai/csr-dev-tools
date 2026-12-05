@@ -313,6 +313,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_text_case_converter::ENTRY.later() }
         }
     };
+    ("text-diff-checker") => {
+        rsx! {
+            LazyTool { entry: tool_text_diff_checker::ENTRY.later() }
+        }
+    };
     ("text-sort-dedupe") => {
         rsx! {
             LazyTool { entry: tool_text_sort_dedupe::ENTRY.later() }
@@ -418,6 +423,7 @@ ported_tools![
     "string-escape-unescape",
     "svg-viewer",
     "text-case-converter",
+    "text-diff-checker",
     "text-sort-dedupe",
     "timezone-converter",
     "unix-timestamp",

@@ -218,8 +218,11 @@ The rules that follow from it:
     exactly.
   - Timers pause on focus and on window blur.
   - Escape closes a toast that has focus.
-  - Hover pause and swipe are not built: neither works today, because
-    the viewport is `pointer-events-none`.
+  - A pointer moving over a toast pauses every toast, as it does on
+    `main`, where only a toast in a modal can be reached, because the
+    viewport is `pointer-events-none` on the page (see
+    [the amendment of 2026-12-05](#amendment-2026-12-05-pause-on-hover-inside-a-dialog)).
+    Swipe is not built.
 - **A toast host.** While a modal is open, the toast list draws inside the
   topmost modal frame, its **toast host**. Otherwise it draws on the page.
   Without the host, a toast would be inert and unannounced under the
@@ -619,3 +622,52 @@ section 5's stylesheet. Three choices go beyond section 5's wording.
   carry over unchanged. Tailwind writes it `--optimize`d but not minified,
   so its diff stays readable. Its brotli cost is 2,074 bytes on the home
   page.
+
+## Amendment, 2026-12-05: pause on hover inside a dialog
+
+[Issue 352](https://github.com/boengai/csr-dev-tools/issues/352) asked
+what React's toast does when a pointer is over it. Section 4 said hover
+pause "does not work today, because the viewport is `pointer-events-none`".
+That is true on the page and **wrong inside a modal**.
+
+**What `main` does.** Radix's `ToastViewport` listens on its wrapper for
+`pointermove` (pause) and `pointerleave` (resume, unless focus is inside),
+as well as `focusin`/`focusout` and the window's `blur`/`focus`. All of them
+share one flag. On the page the viewport takes no pointer, so no pointer
+event reaches it. In a modal, Radix gives each toast above the dialog
+`pointer-events: auto`, so a pointer can reach it. Measured in Chromium
+(Playwright build 1248) on `main`'s React tree (a 1.5 s success toast
+raised from Base64's Copy in a dashboard dialog, with a script moving the
+pointer and polling the DOM for the toast; WebKit was not run, since it
+cannot start on the machine that did this):
+
+| Pointer | In a modal | On the page |
+|---|---|---|
+| Mouse moves onto the toast, then away 3.7 s later | held; gone about a second after it leaves | not held |
+| Mouse enters and leaves within 0.5 s | held 0.5 s, then goes on with the time it had left | not held |
+| Pen hovers (`pointerType: pen`) | held while it moves there | not measured |
+| A pointer already resting where the toast appears, no move | not held | not measured |
+| A press and release on the toast, no move | not held | not measured |
+| Touch tap | not held | not measured |
+| Touch drag left 80 px, held 3 s | held; goes on after release | not measured |
+| Touch drag right 80 px | the toast is dismissed (Radix's swipe) | not measured |
+
+The page column was measured with a mouse only.
+
+So what pauses is a pointer that **moves** over a toast, of any type. Only
+a pointer in a modal can do it.
+
+**What the Dioxus toast does now.** The same: the toast region listens for
+`pointermove` (pause) and `pointerleave` (resume, unless focus is inside),
+sharing the one pause with focus and the window, and a toast carries
+`touch-action: none` as Radix's root does, so a dragging finger keeps
+sending `pointermove` and is not taken for a pan. It is built test-first
+(`crates/ui/src/primitives/toast/board/tests/pointer.rs`) and measured in
+the same scenarios on the built app (Chromium): every row above matches but
+the last.
+
+**Swipe is still not built.** A drag to the right on a toast in a modal
+dismisses it on `main` ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394));
+here the toast is paused while the finger is down and goes on after it lifts.
+
+Section 4's line is corrected to say so.
