@@ -8,6 +8,7 @@ mod diff;
 mod grid;
 mod run;
 mod saved;
+mod view;
 
 use dioxus::prelude::*;
 use registry::StorageKey;
@@ -15,6 +16,7 @@ use registry::StorageKey;
 pub use self::diff::{Change, Diff, DiffCell, DiffRow, DiffSpan, Mark};
 use self::run::{Compute, Open, use_compare};
 use self::saved::open_local;
+pub use self::view::{Over, Shape, thousands, too_large};
 use crate::components::code_field::CodeField;
 use crate::components::tool_status::ToolStatus;
 use crate::entry::{Comparator, ToolView};

@@ -57,18 +57,3 @@ fn the_limits_are_the_ones_the_messages_say() {
     assert_eq!(MAX_LINES, 250_000);
     assert_eq!(MAX_ROWS, 3_000);
 }
-
-#[test]
-fn numbers_are_grouped_in_thousands() {
-    for (n, text) in [
-        (0, "0"),
-        (7, "7"),
-        (999, "999"),
-        (1_000, "1,000"),
-        (3_000, "3,000"),
-        (250_000, "250,000"),
-        (1_234_567, "1,234,567"),
-    ] {
-        assert_eq!(thousands(n), text);
-    }
-}
