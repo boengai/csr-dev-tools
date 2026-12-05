@@ -98,7 +98,7 @@ impl<'a> Parser<'a> {
 
     /// Blanks, comments, instructions and, once, a document type.
     fn misc(&mut self, mut doctype: bool) -> Option<()> {
-        loop {
+        for _ in 0..=self.text.len() {
             self.blanks();
             if self.eat("<!--") {
                 self.comment()?;
@@ -111,6 +111,7 @@ impl<'a> Parser<'a> {
                 return Some(());
             }
         }
+        None
     }
 
     /// A comment's text may not hold `--`.
@@ -163,34 +164,45 @@ impl<'a> Parser<'a> {
     /// A start tag, then everything up to the end tag of the element it opens,
     /// children included: the open elements are in a list, not in the stack.
     fn element(&mut self) -> Option<()> {
-        loop {
+        // Each pass reads at least one byte, so no more than this many are made.
+        for _ in 0..=self.text.len() {
             self.start_tag()?;
-            while !self.open.is_empty() {
-                let rest = self.rest();
-                let text = rest.get(..rest.find('<')?)?;
-                if text.contains("]]>") || !self.references_ok(text) {
-                    return None;
-                }
-                self.at += text.len();
-                if self.eat("</") {
-                    (self.name()? == self.open.pop()?).then_some(())?;
-                    self.blanks();
-                    self.eat(">").then_some(())?;
-                    self.scopes.pop();
-                } else if self.eat("<!--") {
-                    self.comment()?;
-                } else if self.eat("<![CDATA[") {
-                    self.until("]]>")?;
-                } else if self.eat("<?") {
-                    self.instruction()?;
-                } else {
-                    break;
-                }
-            }
-            if self.open.is_empty() {
+            if self.content()? {
                 return Some(());
             }
         }
+        None
+    }
+
+    /// The text and markup inside the open elements, up to the next start tag
+    /// (`false`) or the end tag of the root (`true`).
+    fn content(&mut self) -> Option<bool> {
+        for _ in 0..=self.text.len() {
+            if self.open.is_empty() {
+                return Some(true);
+            }
+            let rest = self.rest();
+            let text = rest.get(..rest.find('<')?)?;
+            if text.contains("]]>") || !self.references_ok(text) {
+                return None;
+            }
+            self.at += text.len();
+            if self.eat("</") {
+                (self.name()? == self.open.pop()?).then_some(())?;
+                self.blanks();
+                self.eat(">").then_some(())?;
+                self.scopes.pop();
+            } else if self.eat("<!--") {
+                self.comment()?;
+            } else if self.eat("<![CDATA[") {
+                self.until("]]>")?;
+            } else if self.eat("<?") {
+                self.instruction()?;
+            } else {
+                return Some(false);
+            }
+        }
+        None
     }
 
     /// A start tag: its name, and attributes that are quoted, free of `<`,

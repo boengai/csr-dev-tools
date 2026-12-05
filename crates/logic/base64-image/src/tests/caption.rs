@@ -54,14 +54,31 @@ fn the_data_uri_is_what_the_image_is_drawn_from() {
     assert_eq!(info_of(&format!("  {uri}  ")).data_uri, uri);
 }
 
+/// An SVG data URI of exactly `length` bytes: a comment fills it.
+fn svg_uri_of_length(length: usize) -> String {
+    let (head, tail) = (
+        "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><!--",
+        "--></svg>",
+    );
+    format!(
+        "{head}{}{tail}",
+        "a".repeat(length - head.len() - tail.len())
+    )
+}
+
 #[test]
 fn a_text_over_the_limit_is_refused_and_one_at_it_is_read() {
-    let padding = MAX_SOURCE_BYTES;
-    assert_eq!(base64_to_image_info(&"A".repeat(padding + 1)), None);
-    let png = encode(&sample_png(3, 2));
-    // A PNG's Base64 and then blanks, up to the limit: trimmed first, so it is read.
-    let blanks = " ".repeat(padding - png.len());
-    assert!(base64_to_image_info(&format!("{png}{blanks}")).is_some());
-    let long = format!("{png}{}", "=".repeat(padding));
-    assert_eq!(base64_to_image_info(&long), None);
+    assert!(base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES - 1)).is_some());
+    assert!(base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES)).is_some());
+    assert_eq!(
+        base64_to_image_info(&svg_uri_of_length(MAX_SOURCE_BYTES + 1)),
+        None
+    );
+    // The limit is of the text trimmed, as `main` trims it before it reads.
+    let blanks = " ".repeat(MAX_SOURCE_BYTES);
+    assert!(base64_to_image_info(&format!("{blanks}{}{blanks}", svg_uri_of_length(100))).is_some());
+    assert_eq!(
+        base64_to_image_info(&"A".repeat(MAX_SOURCE_BYTES + 1)),
+        None
+    );
 }

@@ -36,12 +36,11 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     } else {
         0
     };
-    let width = i32::try_from(width).ok().filter(|&width| width > 0)?;
+    let width = u32::try_from(i32::from_le_bytes(width.to_le_bytes())).ok()?;
     let height = i32::from_le_bytes(height.to_le_bytes());
     // Run-length coding is for 8 and 4 bits, and bit fields for 16 and 32.
     let coded = matches!((compression, bits), (0, _) | (1, 8) | (2, 4) | (3, 16 | 32));
-    (coded && palette_fits(bytes, end, 4, bits, colours))
-        .then(|| (width.unsigned_abs(), height.unsigned_abs()))
+    (coded && palette_fits(bytes, end, 4, bits, colours)).then(|| (width, height.unsigned_abs()))
 }
 
 /// Whether the palette of a bitmap of up to 8 bits is in the bytes: one entry

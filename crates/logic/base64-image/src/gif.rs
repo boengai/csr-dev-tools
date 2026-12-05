@@ -16,13 +16,13 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
         // The global colour table: 2 to the power of its size, plus one, colours.
         at += 3 * (2_usize << (flags & 7));
     }
-    loop {
+    // Each block is at least two bytes, so no more than this many are read.
+    for _ in 0..bytes.len() {
         match *bytes.get(at)? {
             EXTENSION => {
-                bytes.get(at + 1)?;
                 at += 2;
                 // Sub-blocks, each with its length first, up to an empty one.
-                loop {
+                for _ in 0..bytes.len() {
                     let length = usize::from(*bytes.get(at)?);
                     at += 1;
                     if length == 0 {
@@ -44,4 +44,5 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
             _ => return None,
         }
     }
+    None
 }

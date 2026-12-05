@@ -14,14 +14,11 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     let mut at = 2_usize;
     let mut size = None;
     let mut turned = None;
-    loop {
+    // Each marker is at least two bytes, so no more than this many are read.
+    for _ in 0..bytes.len() {
         // Bytes before a marker are skipped, and any number of `0xff` fill.
-        while *bytes.get(at)? != 0xff {
-            at += 1;
-        }
-        while *bytes.get(at)? == 0xff {
-            at += 1;
-        }
+        at += bytes.get(at..)?.iter().position(|&byte| byte == 0xff)?;
+        at += bytes.get(at..)?.iter().position(|&byte| byte != 0xff)?;
         let marker = *bytes.get(at)?;
         at += 1;
         match marker {
@@ -61,6 +58,7 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
             }
         }
     }
+    None
 }
 
 /// The size of a frame header: 8 or 12 bits of precision, the height, the width

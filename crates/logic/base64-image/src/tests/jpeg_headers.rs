@@ -124,3 +124,46 @@ fn an_exif_orientation_of_a_quarter_turn_swaps_the_sides_of_a_jpeg_and_a_png() {
     let second = [sample_jpeg(7, 5, 8, Some(&sample_tiff(true, 1)))[..].to_vec()].concat();
     assert_eq!(size_of(&second), Some((7, 5)));
 }
+
+#[test]
+fn a_second_start_or_an_end_before_the_scan_is_no_jpeg_even_where_a_segment_follows() {
+    let jpeg = sample_jpeg(7, 5, 8, None);
+    for marker in [0xd8, 0xd9] {
+        let bytes = [
+            &jpeg[..2],
+            &[0xff, marker, 0xff, 0xe0, 0, 2][..],
+            &jpeg[2..],
+        ]
+        .concat();
+        assert_eq!(size_of(&bytes), None, "{marker:x}");
+    }
+}
+
+#[test]
+fn only_the_first_exif_block_is_read_and_another_app_block_is_not_one() {
+    let exif = |orientation: u16| {
+        let tiff = sample_tiff(true, orientation);
+        let body = [b"Exif\0\0".as_slice(), &tiff].concat();
+        let length = u16::try_from(body.len() + 2).unwrap().to_be_bytes();
+        [&[0xff, 0xe1][..], &length, &body].concat()
+    };
+    let xmp = [&[0xff, 0xe1, 0, 6][..], b"xmp\0"].concat();
+    let jpeg = sample_jpeg(7, 5, 8, None);
+    let with =
+        |blocks: &[Vec<u8>]| size_of(&[&jpeg[..2], &blocks.concat()[..], &jpeg[2..]].concat());
+    assert_eq!(with(&[exif(1), exif(6)]), Some((7, 5)));
+    assert_eq!(with(&[exif(6), exif(1)]), Some((5, 7)));
+    assert_eq!(with(&[xmp.clone(), exif(6)]), Some((5, 7)));
+    assert_eq!(with(&[exif(6), xmp]), Some((5, 7)));
+}
+
+#[test]
+fn a_frame_of_no_components_is_none_even_where_its_length_says_so() {
+    let mut bytes = vec![0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 5, 0, 7, 0];
+    bytes.extend([0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]);
+    assert_eq!(size_of(&bytes), None);
+    bytes.splice(5..6, [11]);
+    bytes[11] = 1;
+    bytes.splice(12..12, [1, 0x11, 0]);
+    assert_eq!(size_of(&bytes), Some((7, 5)));
+}

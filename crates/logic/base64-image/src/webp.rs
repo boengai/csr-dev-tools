@@ -60,7 +60,8 @@ fn extended(bytes: &[u8], body: &[u8], size: usize) -> Option<(u32, u32)> {
         le24(body, 7)?.checked_add(1)?,
     );
     let mut at = FIRST_CHUNK + 8 + size;
-    loop {
+    // Each chunk is at least eight bytes, so no more than this many are read.
+    for _ in 0..bytes.len() {
         at += at & 1;
         let length = usize::try_from(le32(bytes, at + 4)?).ok()?;
         match slice(bytes, at, 4)? {
@@ -78,6 +79,7 @@ fn extended(bytes: &[u8], body: &[u8], size: usize) -> Option<(u32, u32)> {
             }
         }
     }
+    None
 }
 
 /// The size in the image chunk at `at`, if it is one and its header is whole.

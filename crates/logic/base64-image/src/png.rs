@@ -59,7 +59,8 @@ fn header(chunks: &[u8]) -> Option<(u32, u32)> {
 /// `IEND` comes: each chunk before it is whole.
 fn turned_before_data(mut chunks: &[u8]) -> Option<bool> {
     let mut turned = false;
-    loop {
+    // Each chunk is at least twelve bytes, so no more than this many are read.
+    for _ in 0..chunks.len() {
         let (length, name) = (be32(chunks, 0)?, slice(chunks, 4, 4)?);
         match name {
             b"IDAT" => return Some(turned),
@@ -73,6 +74,7 @@ fn turned_before_data(mut chunks: &[u8]) -> Option<bool> {
         let whole = usize::try_from(length).ok()?.checked_add(12)?;
         chunks = chunks.get(whole..)?;
     }
+    None
 }
 
 /// The CRC-32 of the PNG standard.

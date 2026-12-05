@@ -38,6 +38,7 @@ fn info_of(text: &str) -> Base64Image {
 
 mod bmp_headers;
 mod caption;
+mod data_uri;
 mod format;
 mod gif_headers;
 mod hostile;
