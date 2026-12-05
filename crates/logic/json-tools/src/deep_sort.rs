@@ -20,7 +20,7 @@ pub fn get_json_diff_error(input: &str, label: &str) -> Option<String> {
 
 /// The sorted value, with no limit on the work.
 fn sorted(value: &Value) -> Result<Value, String> {
-    let mut work = usize::MAX;
+    let mut work = u64::MAX;
     sort_value(value, &mut work).map_err(|OutOfWork| "sorting ran out of room".to_owned())
 }
 
@@ -28,8 +28,10 @@ fn sorted(value: &Value) -> Result<Value, String> {
 struct OutOfWork;
 
 /// `value` with its object keys and array items sorted. `work` is the bytes
-/// of item text the sort may still write, and each byte written takes one.
-fn sort_value(value: &Value, work: &mut usize) -> Result<Value, OutOfWork> {
+/// of item text the sort may still write, and each byte written takes one. It
+/// is a `u64` so that the sort with no limit is not limited by the 4 GiB a
+/// `usize` holds in wasm32.
+fn sort_value(value: &Value, work: &mut u64) -> Result<Value, OutOfWork> {
     match value {
         Value::Object(map) => {
             let mut sorted: serde_json::Map<String, Value> = serde_json::Map::new();
@@ -41,20 +43,26 @@ fn sort_value(value: &Value, work: &mut usize) -> Result<Value, OutOfWork> {
             Ok(Value::Object(sorted))
         }
         Value::Array(arr) => {
-            // Each item's text is written once, not once per comparison: an
-            // array nested a hundred levels deep would otherwise write the
-            // text of the one below it again for every comparison at every
-            // level. It costs the texts of one array's items at a time, which
-            // are no more than the array's own size.
-            let mut keyed = Vec::with_capacity(arr.len());
+            let mut items = Vec::with_capacity(arr.len());
             for item in arr {
-                let item = sort_value(item, work)?;
-                keyed.push((text_within(&item, work)?, item));
+                items.push(sort_value(item, work)?);
             }
-            keyed.sort_by(|a, b| a.0.cmp(&b.0));
-            Ok(Value::Array(
-                keyed.into_iter().map(|(_, item)| item).collect(),
-            ))
+            // One item has nothing to be sorted against, so its text is not
+            // written.
+            if items.len() > 1 {
+                // Each item's text is written once, not once per comparison:
+                // an array nested a hundred levels deep would otherwise write
+                // the text of the one below it again for every comparison at
+                // every level. It costs the texts of one array's items at a
+                // time, which are no more than the array's own size.
+                let mut keyed = Vec::with_capacity(items.len());
+                for item in items {
+                    keyed.push((text_within(&item, work)?, item));
+                }
+                keyed.sort_by(|a, b| a.0.cmp(&b.0));
+                items = keyed.into_iter().map(|(_, item)| item).collect();
+            }
+            Ok(Value::Array(items))
         }
         _ => Ok(value.clone()),
     }
@@ -62,13 +70,13 @@ fn sort_value(value: &Value, work: &mut usize) -> Result<Value, OutOfWork> {
 
 /// The text of `item`, unless it is more than `work` bytes: the text is
 /// refused as it is written, so no more than `work` bytes of it are.
-fn text_within(item: &Value, work: &mut usize) -> Result<Vec<u8>, OutOfWork> {
+fn text_within(item: &Value, work: &mut u64) -> Result<Vec<u8>, OutOfWork> {
     let mut text = Capped {
         bytes: Vec::new(),
-        room: *work,
+        room: usize::try_from(*work).unwrap_or(usize::MAX),
     };
     serde_json::to_writer(&mut text, item).map_err(|_| OutOfWork)?;
-    *work -= text.bytes.len();
+    *work = work.saturating_sub(u64::try_from(text.bytes.len()).unwrap_or(u64::MAX));
     Ok(text.bytes)
 }
 
@@ -94,7 +102,7 @@ pub enum NormalizeError {
 /// level of arrays above it, so a long text in arrays nested 127 deep is
 /// written 127 times. Eight lets a document be nested eight levels deep at
 /// its full length, or deeper when it is shorter.
-const WORK_PER_BYTE: usize = 8;
+const WORK_PER_BYTE: u64 = 8;
 
 /// [`normalize_json`], unless its text would be longer than `max_len` bytes:
 /// two spaces of indent for each of 128 levels make a text many times the
@@ -110,7 +118,9 @@ pub fn normalize_json_within(input: &str, max_len: usize) -> Result<String, Norm
         bytes: Vec::new(),
         room: max_len,
     };
-    let mut work = max_len.saturating_mul(WORK_PER_BYTE);
+    let mut work = u64::try_from(max_len)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(WORK_PER_BYTE);
     let sorted = sort_value(&parsed, &mut work).map_err(|OutOfWork| NormalizeError::TooMuchWork)?;
     // A parsed value always serializes: the one error is the buffer's refusal.
     serde_json::to_writer_pretty(&mut out, &sorted).map_err(|_| NormalizeError::TooLong)?;
@@ -338,11 +348,27 @@ mod tests {
     /// `1` for the inner array's item and `[1]` for the outer's.
     #[test]
     fn an_item_is_counted_at_each_level_above_it() {
-        let value: Value = serde_json::from_str("[[1]]").unwrap();
-        let mut work = 4;
+        let value: Value = serde_json::from_str("[[2,1],3]").unwrap();
+        // The inner array writes `2` and `1`; the outer writes `[1,2]` and `3`.
+        let mut work = 8;
         assert!(sort_value(&value, &mut work).is_ok());
         assert_eq!(work, 0);
-        assert!(sort_value(&value, &mut 3).is_err());
+        assert!(sort_value(&value, &mut 7).is_err());
+    }
+
+    /// One item has nothing to be sorted against: its text is not written.
+    #[test]
+    fn an_array_of_one_item_writes_no_text() {
+        let text = format!(
+            "{}\"{}\"{}",
+            "[".repeat(100),
+            "x".repeat(1000),
+            "]".repeat(100)
+        );
+        let value: Value = serde_json::from_str(&text).unwrap();
+        let mut work = 0;
+        assert!(sort_value(&value, &mut work).is_ok());
+        assert_eq!(work, 0);
     }
 
     /// A long text in arrays nested 127 deep is written at each level: 127
@@ -379,21 +405,35 @@ mod tests {
     /// The work allowed is eight times the cap, to the byte.
     #[test]
     fn the_work_allowed_is_eight_times_the_cap() {
-        let input = format!("{}\"{}\"{}", "[".repeat(9), "x".repeat(200), "]".repeat(9));
+        let input = format!(
+            "{}\"{}\"{}",
+            "[".repeat(9),
+            "x".repeat(200),
+            ",1]".repeat(9)
+        );
         let value: Value = serde_json::from_str(&input).unwrap();
-        let mut left = usize::MAX;
+        let mut left = u64::MAX;
         assert!(sort_value(&value, &mut left).is_ok());
-        let work = usize::MAX - left;
+        let work = u64::MAX - left;
         assert!(work > 8 * 200);
-        let enough = work.div_ceil(WORK_PER_BYTE);
+        let cap = |work: u64| usize::try_from(work).unwrap();
         assert_ne!(
-            normalize_json_within(&input, enough),
+            normalize_json_within(&input, cap(work.div_ceil(WORK_PER_BYTE))),
             Err(NormalizeError::TooMuchWork)
         );
         assert_eq!(
-            normalize_json_within(&input, (work - 1) / WORK_PER_BYTE),
+            normalize_json_within(&input, cap((work - 1) / WORK_PER_BYTE)),
             Err(NormalizeError::TooMuchWork)
         );
         assert_eq!(WORK_PER_BYTE, 8);
+    }
+
+    /// A sort with no limit is not stopped by the work it has done.
+    #[test]
+    fn the_sort_with_no_limit_is_never_out_of_work() {
+        let mut left = u64::MAX;
+        let value: Value = serde_json::from_str("[2,1]").unwrap();
+        assert!(sort_value(&value, &mut left).is_ok());
+        assert_eq!(left, u64::MAX - 2);
     }
 }
