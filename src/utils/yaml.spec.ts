@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { formatYaml, getYamlParseError, jsonToYaml, yamlToJson } from '@/utils'
+import { narrateParseError } from '@/utils/parse-error-narrators'
 
 describe('yaml utilities', () => {
   describe('formatYaml', () => {
@@ -50,6 +51,19 @@ describe('yaml utilities', () => {
 
     it('should throw on whitespace-only string', async () => {
       await expect(formatYaml('   ')).rejects.toThrow('Empty input')
+    })
+
+    it('says once that YAML it would cut short is invalid (#709)', async () => {
+      await expect(narrateParseError('yaml', 'a: 1\n---\nb: 2')).resolves.toBe(
+        'Invalid YAML: multiple documents are not supported, a second document starts at `---`',
+      )
+      await expect(narrateParseError('yaml', 'a: 1\n  b: 2')).resolves.toBe(
+        'Invalid YAML: unexpected indentation: "b: 2"',
+      )
+    })
+
+    it('reads a leading document start marker (#709)', async () => {
+      await expect(formatYaml('---\na: 1')).resolves.toBe('a: 1\n')
     })
 
     it('should throw on invalid YAML', async () => {

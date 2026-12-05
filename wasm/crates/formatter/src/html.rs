@@ -1,3 +1,5 @@
+use crate::scan::push_indent;
+
 const VOID_ELEMENTS: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
     "source", "track", "wbr",
@@ -35,23 +37,21 @@ fn tokenize(input: &str) -> Vec<Token> {
     let mut tokens = Vec::new();
     let chars: Vec<char> = input.chars().collect();
     let len = chars.len();
+    let ends = Ends::of(&chars);
     let mut i = 0;
 
     while i < len {
         if chars[i] == '<' {
             // Check for comment
-            if i + 3 < len && chars[i + 1] == '!' && chars[i + 2] == '-' && chars[i + 3] == '-' {
-                // Find end of comment
-                if let Some(end) = find_comment_end(&chars, i + 4) {
-                    let comment: String = chars[i..end].iter().collect();
-                    tokens.push(Token::Comment(comment));
-                    i = end;
-                    continue;
-                }
+            if let Some(end) = ends.comment_end(&chars, i) {
+                let comment: String = chars[i..end].iter().collect();
+                tokens.push(Token::Comment(comment));
+                i = end;
+                continue;
             }
 
             // Find the closing >
-            if let Some(close) = find_tag_end(&chars, i + 1) {
+            if let Some(close) = ends.tag_end(i) {
                 let tag_str: String = chars[i..=close].iter().collect();
                 let inner: String = chars[i + 1..close].iter().collect();
                 let inner_trimmed = inner.trim();
@@ -83,42 +83,90 @@ fn tokenize(input: &str) -> Vec<Token> {
     tokens
 }
 
-fn find_comment_end(chars: &[char], start: usize) -> Option<usize> {
-    let len = chars.len();
-    let mut i = start;
-    while i + 2 < len {
-        if chars[i] == '-' && chars[i + 1] == '-' && chars[i + 2] == '>' {
-            return Some(i + 3);
-        }
-        i += 1;
-    }
-    None
+/// No such place.
+const NONE: usize = usize::MAX;
+
+/// What a scan that starts at a `<` would find, worked out once from the end of
+/// the text. A `<` that nothing closes would otherwise read to the end of the
+/// text, and so would the next, and the next: the squares of the length. Only
+/// the `<` are kept, so the memory goes with how much markup there is, not with
+/// the length of the text.
+struct Ends {
+    /// One for each `<`, in the order they come.
+    lts: Vec<Lt>,
 }
 
-fn find_tag_end(chars: &[char], start: usize) -> Option<usize> {
-    let len = chars.len();
-    let mut i = start;
-    let mut in_quote = false;
-    let mut quote_char = '"';
+struct Lt {
+    at: usize,
+    /// The first `>` after it outside quotes.
+    tag: usize,
+    /// The start of the first `-->` that begins four or more places after it.
+    comment: usize,
+}
 
-    while i < len {
-        if in_quote {
-            if chars[i] == quote_char {
-                in_quote = false;
+impl Ends {
+    fn of(chars: &[char]) -> Self {
+        // What a scan that starts at the next place finds, if it starts outside
+        // quotes, in a single quote or in a double quote.
+        let mut scan = [NONE; 3];
+        // The start of the first `-->` at or after each of the next four places.
+        let mut dashes = [NONE; 4];
+        let mut lts = Vec::new();
+        for (at, &c) in chars.iter().enumerate().rev() {
+            let [outside, single, double] = scan;
+            scan = [
+                match c {
+                    '>' => at,
+                    '"' => double,
+                    '\'' => single,
+                    _ => outside,
+                },
+                if c == '\'' { outside } else { single },
+                if c == '"' { outside } else { double },
+            ];
+            if c == '<' {
+                // The `<` is no quote and no `>`, so a scan from it is one from the next.
+                lts.push(Lt {
+                    at,
+                    tag: scan[0],
+                    comment: dashes[3],
+                });
             }
-        } else {
-            match chars[i] {
-                '"' | '\'' => {
-                    in_quote = true;
-                    quote_char = chars[i];
-                }
-                '>' => return Some(i),
-                _ => {}
-            }
+            let here = if chars[at..].starts_with(&['-', '-', '>']) {
+                at
+            } else {
+                dashes[0]
+            };
+            dashes = [here, dashes[0], dashes[1], dashes[2]];
         }
-        i += 1;
+        lts.reverse();
+        Self { lts }
     }
-    None
+
+    fn lt(&self, at: usize) -> Option<&Lt> {
+        let found = self.lts.binary_search_by_key(&at, |lt| lt.at);
+        found.ok().map(|index| &self.lts[index])
+    }
+
+    /// The index just past the `-->` that closes the comment the `<` at `at`
+    /// opens, if one does.
+    fn comment_end(&self, chars: &[char], at: usize) -> Option<usize> {
+        let opens = chars.get(at + 1..at + 4) == Some(&['!', '-', '-']);
+        let end = self.lt(at)?.comment;
+        // `end` is `NONE` when nothing closes it: no sum is made then.
+        if opens && end != NONE {
+            Some(end + 3)
+        } else {
+            None
+        }
+    }
+
+    /// The index of the `>` that closes the tag the `<` at `at` opens. A `>`
+    /// inside quotes does not.
+    fn tag_end(&self, at: usize) -> Option<usize> {
+        let end = self.lt(at)?.tag;
+        (end != NONE).then_some(end)
+    }
 }
 
 pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
@@ -144,9 +192,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 if !result.is_empty() {
                     result.push('\n');
                 }
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 result.push_str(tag);
                 if !is_void_element(name) {
                     depth += 1;
@@ -159,27 +205,21 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 if !result.is_empty() {
                     result.push('\n');
                 }
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 result.push_str(tag);
             }
             Token::SelfClosing(tag) => {
                 if !result.is_empty() {
                     result.push('\n');
                 }
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 result.push_str(tag);
             }
             Token::Comment(comment) => {
                 if !result.is_empty() {
                     result.push('\n');
                 }
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 result.push_str(comment);
             }
             Token::Text(text) => {
@@ -188,9 +228,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                     if !result.is_empty() {
                         result.push('\n');
                     }
-                    for _ in 0..depth {
-                        result.push_str(&indent_str);
-                    }
+                    push_indent(&mut result, &indent_str, depth);
                     result.push_str(trimmed);
                 }
             }

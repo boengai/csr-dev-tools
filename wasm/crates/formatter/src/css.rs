@@ -1,3 +1,5 @@
+use crate::scan::push_indent;
+
 /// Index of the char that ends the statement starting at `from`: the first `{`, `;` or
 /// `}` outside strings, comments and parentheses (`chars.len()` if there is none).
 fn statement_end(chars: &[char], from: usize) -> usize {
@@ -244,9 +246,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                 result.truncate(trimmed_len);
                 depth += 1;
                 result.push_str(" {\n");
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 in_line_start = true;
                 stmt_started = false;
                 decl_colon_seen = false;
@@ -261,14 +261,10 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
                     depth -= 1;
                 }
                 result.push('\n');
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 result.push_str("}\n");
                 if depth > 0 {
-                    for _ in 0..depth {
-                        result.push_str(&indent_str);
-                    }
+                    push_indent(&mut result, &indent_str, depth);
                 }
                 in_line_start = true;
                 stmt_started = false;
@@ -278,9 +274,7 @@ pub fn format(input: &str, indent: u32, use_tabs: bool) -> String {
             }
             ';' => {
                 result.push_str(";\n");
-                for _ in 0..depth {
-                    result.push_str(&indent_str);
-                }
+                push_indent(&mut result, &indent_str, depth);
                 in_line_start = true;
                 stmt_started = false;
                 decl_colon_seen = false;

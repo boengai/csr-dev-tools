@@ -10,3 +10,9 @@ export type CompileResultDto = {
 
 /** Request payload posted to `src/workers/pdf.worker.ts` (the bridge adds `id`). */
 export type PdfWorkerRequest = { md: string }
+
+/** Optional second argument of the PDF compiles; `ToolComputeContext` is assignable to it. */
+export type PdfCompileOptions = {
+  /** Aborted when a newer compile replaces this one, or on unmount. */
+  signal?: AbortSignal
+}

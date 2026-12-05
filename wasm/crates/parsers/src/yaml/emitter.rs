@@ -22,7 +22,7 @@ pub fn value_to_yaml(value: &Value, options: &EmitOptions) -> String {
 
 fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions, top_level: bool) {
     match value {
-        Value::Object(map) => {
+        Value::Object(map) if !map.is_empty() => {
             let keys: Vec<&String> = if opts.sort_keys {
                 let mut ks: Vec<&String> = map.keys().collect();
                 ks.sort();
@@ -41,7 +41,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 out.push_str(&yaml_escape_key(key));
                 out.push(':');
                 match val {
-                    Value::Object(_) | Value::Array(_) => {
+                    Value::Object(_) | Value::Array(_) if is_block(val) => {
                         emit_value(val, out, depth + 1, opts, false);
                     }
                     _ => {
@@ -52,23 +52,28 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 }
             }
         }
-        Value::Array(arr) => {
+        Value::Array(arr) if !arr.is_empty() => {
             if !top_level {
                 out.push('\n');
             }
             let indent_str = " ".repeat(depth * opts.indent);
             for item in arr {
                 out.push_str(&indent_str);
-                out.push_str("- ");
                 match item {
-                    Value::Object(_) => {
-                        // Inline the first key, indent rest
+                    Value::Object(_) if is_block(item) => {
+                        // Inline the first key, indent rest. The dash is padded
+                        // so the first key starts in the rest's column, one
+                        // indent in: `-   a: 1` then `    b: 2` at indent 4.
+                        out.push('-');
+                        out.push_str(&" ".repeat(opts.indent.max(2) - 1));
                         emit_inline_map(item, out, depth, opts);
                     }
-                    Value::Array(_) => {
+                    Value::Array(_) if is_block(item) => {
+                        out.push_str("- ");
                         emit_value(item, out, depth + 1, opts, false);
                     }
                     _ => {
+                        out.push_str("- ");
                         emit_scalar(item, out);
                         out.push('\n');
                     }
@@ -77,10 +82,27 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
         }
         _ => {
             if top_level {
-                emit_scalar(value, out);
+                // At the start of a line, `---` and `...` are document markers.
+                match value {
+                    Value::String(text) if text.starts_with("---") || text.starts_with("...") => {
+                        out.push_str(&double_quoted(text));
+                    }
+                    _ => emit_scalar(value, out),
+                }
                 out.push('\n');
             }
         }
+    }
+}
+
+/// Is `value` written as an indented block? An empty list or map is not: it has
+/// no lines to write, so it is written inline as `[]` or `{}`, or it would read
+/// back as null.
+fn is_block(value: &Value) -> bool {
+    match value {
+        Value::Object(map) => !map.is_empty(),
+        Value::Array(arr) => !arr.is_empty(),
+        _ => false,
     }
 }
 
@@ -103,7 +125,7 @@ fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOpt
             out.push(':');
             let val = &map[*key];
             match val {
-                Value::Object(_) | Value::Array(_) => {
+                Value::Object(_) | Value::Array(_) if is_block(val) => {
                     emit_value(val, out, depth + 2, opts, false);
                 }
                 _ => {
@@ -123,9 +145,7 @@ fn emit_scalar(value: &Value, out: &mut String) {
         Value::Number(n) => out.push_str(&n.to_string()),
         Value::String(s) => {
             if needs_quoting(s) {
-                out.push('"');
-                out.push_str(&s.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n"));
-                out.push('"');
+                out.push_str(&double_quoted(s));
             } else {
                 out.push_str(s);
             }
@@ -134,11 +154,44 @@ fn emit_scalar(value: &Value, out: &mut String) {
     }
 }
 
+/// `s` in double quotes, escaped so it reads back as itself.
+fn double_quoted(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\0' => out.push_str("\\0"),
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
 fn needs_quoting(s: &str) -> bool {
     if s.is_empty() {
         return true;
     }
-    if s.contains('\n') || s.contains(':') || s.contains('#') {
+    if s.contains(['\n', '\r', '\t', '\0', ':', '#']) {
+        return true;
+    }
+    // A plain scalar cannot start with an indicator, or with or end in a
+    // space: it would read back as a collection, a block scalar or shorter.
+    // `&`, `*` and `!` are left plain: the reader keeps a scalar's anchor,
+    // alias or tag as its text, and the formatter writes it back as one.
+    if s.starts_with([
+        '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
+    ]) || s == "-"
+        || s.starts_with("- ")
+
+        || s.starts_with(char::is_whitespace)
+        || s.ends_with(char::is_whitespace)
+    {
         return true;
     }
     // Quote if it looks like a boolean, null, or number
@@ -166,9 +219,11 @@ fn yaml_escape_key(key: &str) -> String {
         || key.contains('!')
         || key.contains('%')
         || key.contains('@')
-        || key.is_empty()
+        || key.contains('"')
+        || key.contains('\'')
+        || needs_quoting(key)
     {
-        format!("\"{}\"", key.replace('"', "\\\""))
+        double_quoted(key)
     } else {
         key.to_string()
     }

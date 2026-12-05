@@ -3,6 +3,7 @@ use wasm_bindgen::prelude::*;
 mod css;
 mod html;
 mod js;
+mod scan;
 mod sql;
 
 #[wasm_bindgen]
