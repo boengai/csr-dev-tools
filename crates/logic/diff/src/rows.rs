@@ -7,6 +7,11 @@ use crate::budget::Budget;
 use crate::changes::words;
 use crate::types::DiffChange;
 
+/// The most bytes, of a removed line and the added line beside it together,
+/// whose words are marked. A pair of longer lines is drawn with none marked:
+/// the diff of the words is a token and a step for every word of both.
+pub const MAX_MARKED_BYTES: usize = 64 * 1024;
+
 /// What a cell holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -161,6 +166,14 @@ impl Builder<'_, '_> {
 
     /// A removed line beside an added one, the words that changed marked.
     fn changed(&mut self, left: usize, right: usize, old: &str, new: &str) -> Row {
+        // Marking words keeps a token, and a step of the diff, for every word of
+        // both lines: past this a line is drawn as it is, with no words marked.
+        if old.len() + new.len() > MAX_MARKED_BYTES {
+            return Row {
+                left: cell(Some(left), old, None, Kind::Removed),
+                right: cell(Some(right), new, None, Kind::Added),
+            };
+        }
         let (mut old_spans, mut new_spans) = (Vec::new(), Vec::new());
         for part in words(old, new, self.budget) {
             if part.added {

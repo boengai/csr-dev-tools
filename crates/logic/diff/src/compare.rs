@@ -5,7 +5,7 @@ use crate::budget::Budget;
 use crate::changes::runs;
 use crate::myers::diff_ops;
 use crate::rows::{Row, side_by_side};
-use crate::tokens::split_lines;
+use crate::tokens::{count_lines, split_lines};
 use crate::unified::unified;
 
 /// The most text, both sides together, that is compared. `main` has no limit,
@@ -51,10 +51,12 @@ pub fn compare(original: &str, modified: &str) -> Result<Comparison, TooLarge> {
     if original.len() + modified.len() > MAX_BYTES {
         return Err(TooLarge::Bytes);
     }
-    let (old, new) = (split_lines(original), split_lines(modified));
-    if old.len() + new.len() > MAX_LINES {
+    // Counted first: 8 MiB of newlines are 8 million lines, and taking them
+    // is what the limit is there to spare.
+    if count_lines(original) + count_lines(modified) > MAX_LINES {
         return Err(TooLarge::Lines);
     }
+    let (old, new) = (split_lines(original), split_lines(modified));
     let script = diff_ops(&old, &new, &mut Budget::new());
     let unified = unified(&script.ops, 3);
     let changes = runs(script.ops);

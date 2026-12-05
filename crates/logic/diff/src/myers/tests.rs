@@ -149,18 +149,57 @@ fn a_search_that_fits_is_minimal() {
     assert!(!script(&["a"], &["b"], 5).minimal);
 }
 
+/// The smallest budget that tells two tokens apart, and what it is left with.
+fn cost_of(a: &str, b: &str) -> usize {
+    (1..=64)
+        .find(|&units| same(a, b, &mut Budget::of(units)).is_some())
+        .unwrap()
+}
+
+#[test]
+fn a_comparison_costs_the_bytes_the_two_tokens_share_from_their_start() {
+    let (a, b) = ("a".repeat(64), "b".repeat(64));
+    // Equal: read to the end, one unit and one more for each 32 bytes.
+    assert_eq!(cost_of(&a, &a), 3);
+    assert_eq!(cost_of(&"a".repeat(100), &"a".repeat(100)), 4);
+    assert_eq!(cost_of("", ""), 1);
+    // The same length, different from the start: no more than the unit.
+    assert_eq!(cost_of(&a, &b), 1);
+    // Different at the last byte: the first 32 are read and then the next.
+    let (late_a, late_b) = (
+        format!("{}x", "a".repeat(63)),
+        format!("{}y", "a".repeat(63)),
+    );
+    assert_eq!(cost_of(&late_a, &late_b), 2);
+    let (later_a, later_b) = (
+        format!("{}x", "a".repeat(95)),
+        format!("{}y", "a".repeat(95)),
+    );
+    assert_eq!(cost_of(&later_a, &later_b), 3);
+    // Another length: told apart at once.
+    assert_eq!(cost_of(&a, "b"), 1);
+    assert_eq!(cost_of("a", "b"), 1);
+    assert_eq!(same(&a, &a, &mut Budget::of(2)), None);
+    assert_eq!(same(&a, &b, &mut Budget::of(1)), Some(false));
+    assert_eq!(same("a", "a", &mut Budget::of(1)), Some(true));
+}
+
 #[test]
 fn the_comparisons_of_the_snake_are_what_the_budget_pays_for() {
-    // The same lists, longer tokens: each comparison of two of one length is
-    // one unit and one more for every 32 bytes: the same search costs 8, not 6.
+    // Tokens of 64 bytes that differ from the start: a comparison is a unit,
+    // and the search costs what it did for `a` against `b`.
     let (a, b) = ("a".repeat(64), "b".repeat(64));
     let (old, new) = ([a.as_str()], [b.as_str()]);
-    assert!(script(&old, &new, 8).minimal);
-    assert!(!script(&old, &new, 7).minimal);
-    assert_eq!(compare_cost(&a, &b), 3);
-    assert_eq!(compare_cost(&a, "b"), 1);
-    assert_eq!(compare_cost("a", "b"), 1);
-    assert_eq!(compare_cost("", ""), 1);
+    assert!(script(&old, &new, 6).minimal);
+    assert!(!script(&old, &new, 5).minimal);
+    // A token the lists share is read to its end, one more unit for each 32
+    // bytes: 3 for it, and 6 more for the search after it, as for `a`, `b`.
+    let (old, new) = ([a.as_str(), "x"], [a.as_str(), "y"]);
+    assert!(script(&old, &new, 9).minimal);
+    assert!(!script(&old, &new, 8).minimal);
+    let (old, new) = (["a", "x"], ["a", "y"]);
+    assert!(script(&old, &new, 7).minimal);
+    assert!(!script(&old, &new, 6).minimal);
 }
 
 #[test]

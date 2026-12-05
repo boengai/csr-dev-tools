@@ -33,10 +33,32 @@ pub(crate) fn diff_ops<'a>(old: &[&'a str], new: &[&'a str], budget: &mut Budget
     }
 }
 
-/// What comparing two tokens costs: a unit, and for two of one length, one
-/// more for each 32 bytes, as `==` reads them to the end when they are equal.
-fn compare_cost(a: &str, b: &str) -> usize {
-    1 + if a.len() == b.len() { a.len() / 32 } else { 0 }
+/// Whether two tokens are the same, and what telling cost: a unit, and one
+/// more for each 32 bytes the two share from their start, since `==` reads on
+/// while they agree. Tokens of another length are told apart at once, and two
+/// that differ at their start cost no more than that unit.
+fn same(a: &str, b: &str, budget: &mut Budget) -> Option<bool> {
+    let equal = a == b;
+    let read = if equal {
+        a.len() / 32
+    } else if a.len() == b.len() {
+        agreed_chunks(a, b)
+    } else {
+        0
+    };
+    budget.spend(1 + read)?;
+    Some(equal)
+}
+
+/// How many whole chunks of 32 bytes the two start with in common.
+fn agreed_chunks(a: &str, b: &str) -> usize {
+    a.as_bytes()
+        .as_chunks::<32>()
+        .0
+        .iter()
+        .zip(b.as_bytes().as_chunks::<32>().0)
+        .take_while(|(x, y)| x == y)
+        .count()
 }
 
 /// The furthest `x` reached on each diagonal of one round: the diagonals `-d`
@@ -77,11 +99,7 @@ fn search(old: &[&str], new: &[&str], budget: &mut Budget) -> Option<(Vec<Round>
             budget.spend(1)?;
 
             // Follow diagonal (matching elements)
-            while x < old.len() && y < new.len() {
-                budget.spend(compare_cost(old[x], new[y]))?;
-                if old[x] != new[y] {
-                    break;
-                }
+            while x < old.len() && y < new.len() && same(old[x], new[y], budget)? {
                 x += 1;
                 y += 1;
             }

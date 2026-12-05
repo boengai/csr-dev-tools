@@ -12,6 +12,6 @@ mod unified;
 
 pub use changes::{diff_lines, diff_words};
 pub use compare::{Comparison, MAX_BYTES, MAX_LINES, MAX_ROWS, TooLarge, compare};
-pub use rows::{Cell, Kind, Row, Span, SpanKind};
+pub use rows::{Cell, Kind, MAX_MARKED_BYTES, Row, Span, SpanKind};
 pub use types::DiffChange;
 pub use unified::create_unified_diff;

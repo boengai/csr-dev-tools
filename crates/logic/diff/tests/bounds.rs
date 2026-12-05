@@ -4,8 +4,8 @@
 //! lines each way, all different, take it to a gigabyte).
 
 use logic_diff::{
-    Kind, MAX_BYTES, MAX_LINES, MAX_ROWS, TooLarge, compare, create_unified_diff, diff_lines,
-    diff_words,
+    Kind, MAX_BYTES, MAX_LINES, MAX_MARKED_BYTES, MAX_ROWS, SpanKind, TooLarge, compare,
+    create_unified_diff, diff_lines, diff_words,
 };
 
 fn numbered(prefix: &str, count: usize) -> String {
@@ -86,27 +86,66 @@ fn long_lines_of_one_length_that_differ_late_cost_their_length() {
     assert_eq!(compared.rows[0].left.kind, Kind::Removed);
 }
 
+/// Whether any word of the line is marked as not equal.
+fn marked(cell: &logic_diff::Cell) -> bool {
+    cell.spans
+        .as_ref()
+        .is_some_and(|spans| spans.iter().any(|span| span.kind != SpanKind::Equal))
+}
+
+/// Whether any word of the line is marked as equal.
+fn matched(cell: &logic_diff::Cell) -> bool {
+    cell.spans
+        .as_ref()
+        .is_some_and(|spans| spans.iter().any(|span| span.kind == SpanKind::Equal))
+}
+
 #[test]
-fn a_pair_of_very_long_lines_is_marked_from_their_common_head_and_tail() {
-    // One line each, 400,000 words, a word differing in the middle: the words
+fn a_pair_of_long_lines_is_marked_from_their_common_head_and_tail() {
+    // One line each, 14,000 words, a word differing in the middle: the words
     // diff is the shortest, since the budget is plenty for one change.
-    let words = |middle: &str| format!("{}{middle} {}", "w ".repeat(200_000), "z ".repeat(200_000));
+    let words = |middle: &str| format!("{}{middle} {}", "w ".repeat(7_000), "z ".repeat(7_000));
     let compared = compare(&format!("{}\n", words("a")), &format!("{}\n", words("b"))).unwrap();
     let spans = compared.rows[0].left.spans.as_ref().unwrap();
     assert_eq!(
         spans
             .iter()
-            .filter(|span| span.kind != logic_diff::SpanKind::Equal)
+            .filter(|span| span.kind != SpanKind::Equal)
             .count(),
         1
     );
 }
 
 #[test]
+fn a_pair_of_lines_past_the_limit_is_drawn_with_no_words_marked() {
+    // Two lines of one word each: the pair is marked up to the limit, in bytes
+    // of both lines together, and not a byte past it.
+    let pair = |bytes: usize| {
+        let (old, new) = ("a".repeat(bytes / 2), "b".repeat(bytes - bytes / 2));
+        compare(&format!("{old}\n"), &format!("{new}\n"))
+            .unwrap()
+            .rows
+    };
+    let at = pair(MAX_MARKED_BYTES);
+    assert!(marked(&at[0].left) && marked(&at[0].right));
+    let past = pair(MAX_MARKED_BYTES + 1);
+    assert_eq!(past.len(), 1);
+    assert_eq!(past[0].left.spans, None);
+    assert_eq!(past[0].right.spans, None);
+    assert_eq!(past[0].left.kind, Kind::Removed);
+    assert_eq!(past[0].right.kind, Kind::Added);
+    assert_eq!(
+        past[0].left.text.len() + past[0].right.text.len(),
+        MAX_MARKED_BYTES + 1
+    );
+}
+
+#[test]
 fn many_pairs_of_lines_share_one_budget_for_their_words() {
     // 1,000 pairs, each of 100 words that all differ: separately each pair is
-    // a search of 200 edits, together they are over the budget. Every pair
-    // still has spans that rebuild its line.
+    // a search of 200 edits that finds the spaces they share, together they
+    // are over the budget. The first pairs have those spaces marked as equal;
+    // once the budget is spent the pairs that follow are drawn as one change.
     let word_line = |tag: &str, i: usize| {
         (0..100)
             .map(|w| format!("{tag}{i}_{w}"))
@@ -117,6 +156,11 @@ fn many_pairs_of_lines_share_one_budget_for_their_words() {
     let new: String = (0..1_000).map(|i| word_line("n", i) + "\n").collect();
     let compared = compare(&old, &new).unwrap();
     assert_eq!(compared.rows.len(), 1_000);
+    assert!(matched(&compared.rows[0].left), "the first pair is exact");
+    assert!(
+        !matched(&compared.rows[999].left),
+        "the last pair has nothing left to search with"
+    );
     for row in &compared.rows {
         let joined = |cell: &logic_diff::Cell| -> String {
             cell.spans
@@ -129,6 +173,48 @@ fn many_pairs_of_lines_share_one_budget_for_their_words() {
         assert_eq!(joined(&row.left), row.left.text);
         assert_eq!(joined(&row.right), row.right.text);
     }
+}
+
+/// Long lines that differ at their start are told apart at their start: a
+/// change in a text of wide lines is as cheap to find as in one of narrow lines.
+#[test]
+fn long_lines_that_differ_from_the_start_are_cheap_to_tell_apart() {
+    // 1,000 lines of 2,048 bytes, each led by an id as wide as the next. 550
+    // lines of another text go in front, and the last line changes: 552 edits,
+    // which is 150,000 diagonals, each of them comparing lines of one length.
+    let line = |tag: char, i: usize| format!("{tag}{i:05} {}\n", "a ".repeat(1_020));
+    let body: String = (0..999).map(|i| line('u', i)).collect();
+    let old = format!("{body}{}", line('o', 0));
+    let new = format!(
+        "{}{body}{}",
+        (0..550).map(|i| line('p', i)).collect::<String>(),
+        line('n', 0)
+    );
+    let compared = compare(&old, &new).unwrap();
+    assert!(compared.minimal);
+    assert_eq!(compared.total_rows, 1_000 + 550);
+    // Only the last line has a partner, so only it has words marked.
+    let paired = compared
+        .rows
+        .iter()
+        .filter(|row| row.left.spans.is_some())
+        .count();
+    assert_eq!(paired, 1);
+}
+
+#[test]
+fn text_of_newlines_is_refused_before_its_lines_are_taken() {
+    // 4 MiB of nothing but newlines on each side: 8 million lines.
+    let newlines = "\n".repeat(MAX_BYTES / 2);
+    assert_eq!(compare(&newlines, &newlines).unwrap_err(), TooLarge::Lines);
+    // The limit is in lines, both texts together, and counts a last line with
+    // no newline.
+    let at = numbered("", MAX_LINES / 2);
+    assert!(compare(&at, &at).is_ok());
+    assert_eq!(
+        compare(&at, &format!("{at}x")).unwrap_err(),
+        TooLarge::Lines
+    );
 }
 
 #[test]
