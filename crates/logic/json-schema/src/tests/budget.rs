@@ -2,7 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::budget::{LIMITS, Limits, MAX_LISTED_WORK, MAX_WORK, Work, expansion, work_for};
+use crate::budget::{LIMITS, Limits, MAX_LISTED_WORK, MAX_WORK, Work, work_for};
+use crate::measure::expansion;
 use crate::scan::nodes;
 
 fn work(schema: &Value, data: &Value) -> Work {
@@ -213,4 +214,39 @@ fn a_long_string_is_more_than_one_node() {
     let schema = json!({"pattern": "a"});
     assert_eq!(work(&schema, &json!("x".repeat(100))), Work::List);
     assert_eq!(work(&schema, &json!("x".repeat(1_000_000))), Work::First);
+}
+
+/// `left` and `right` are different children: each value is checked once, so
+/// a tree of either is listed however deep it is, and only two paths to the
+/// same child are walked twice as often.
+#[test]
+fn a_tree_schema_is_not_walked_twice_as_often_each_level() {
+    let tree = json!({"definitions": {"node": {"properties": {
+        "left": {"$ref": "#/definitions/node"},
+        "right": {"$ref": "#/definitions/node"}
+    }}}, "$ref": "#/definitions/node"});
+    let nested = |depth: usize| (0..depth).fold(json!(1), |inner, _| json!({"left": inner}));
+    assert_eq!(work(&tree, &nested(100)), Work::List);
+}
+
+/// Two branches that each reach a definition that reaches the first again are
+/// two paths to the same child.
+#[test]
+fn two_branches_through_a_shared_definition_are_two_paths() {
+    let schema = json!({"definitions": {
+        "a": {"anyOf": [{"$ref": "#/definitions/b"}, {"$ref": "#/definitions/b"}]},
+        "b": {"properties": {"x": {"$ref": "#/definitions/a"}}}
+    }, "$ref": "#/definitions/a"});
+    let nested = |depth: usize| (0..depth).fold(json!(1), |inner, _| json!({"x": inner}));
+    assert_eq!(work(&schema, &nested(5)), Work::List);
+    assert_eq!(work(&schema, &nested(60)), Work::Refuse);
+}
+
+/// A `$ref` in an example, a constant or an enum is data, not a reference.
+#[test]
+fn a_ref_in_a_literal_is_not_followed() {
+    let refs = vec![json!({"$ref": "#"}); 5];
+    let schema = json!({"type": "object", "examples": refs, "default": {"$ref": "#"}, "properties": {"enum": {"type": "string"}}});
+    let nested = (0..60).fold(json!(1), |inner, _| json!({"a": inner}));
+    assert_eq!(work(&schema, &nested), Work::List);
 }

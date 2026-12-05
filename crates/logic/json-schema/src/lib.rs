@@ -17,6 +17,7 @@
 mod budget;
 mod engine;
 mod input;
+mod measure;
 mod number;
 mod scan;
 mod stringify;

@@ -243,3 +243,24 @@ fn a_wide_unique_items_check_is_not_quadratic() {
         Ok(Outcome::Valid(_))
     ));
 }
+
+/// A property name may be as long as the document, and the message holds the
+/// path of every violation.
+#[test]
+fn a_long_property_name_is_cut_in_a_path() {
+    let name = "k".repeat(100_000);
+    let data = format!(r#"{{"{name}":1}}"#);
+    let Ok(Outcome::Invalid(found, _)) =
+        validate(&data, r#"{"additionalProperties":{"type":"string"}}"#)
+    else {
+        panic!("not invalid")
+    };
+    assert_eq!(found[0].path.chars().count(), 201); // 200 of the path and "…"
+    assert!(found[0].path.ends_with('…'));
+    assert!(
+        check(&data, r#"{"additionalProperties":{"type":"string"}}"#)
+            .unwrap_err()
+            .len()
+            < 1_000
+    );
+}

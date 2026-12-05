@@ -134,9 +134,20 @@ fn collect(error: &ValidationError<'_>, found: &mut Vec<Violation>) {
         path: if path.is_empty() {
             "/".to_owned()
         } else {
-            path
+            cut(&path)
         },
         keyword: error.kind().keyword().to_owned(),
         message: describe(error.kind()),
     });
+}
+
+/// The most characters of a path that are kept: a property name may be as long
+/// as the document, and the message holds a path for each violation.
+const MAX_PATH_CHARS: usize = 200;
+
+fn cut(path: &str) -> String {
+    if path.chars().nth(MAX_PATH_CHARS).is_none() {
+        return path.to_owned();
+    }
+    path.chars().take(MAX_PATH_CHARS).chain(['…']).collect()
 }
