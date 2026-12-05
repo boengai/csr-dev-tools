@@ -307,6 +307,25 @@ const optionals = ({ optionalDependencies, peerDependencies, peerDependenciesMet
 ]
 
 /**
+ * The exceptions of the npm licence check (`crates/gates/npm-licence-exceptions.json`,
+ * "Dependencies"), by `<name>@<version>`, that stand for a licence the package's
+ * own `package.json` does not name: those listed as `Unknown`.
+ */
+const unnamedLicences = new Map(
+  readJson(join(import.meta.dirname, '..', 'npm-licence-exceptions.json'))
+    .filter((exception) => exception.listed_as === 'Unknown')
+    .map(({ licence, package: name, version }) => [`${name}@${version}`, licence]),
+)
+
+/**
+ * The licence id of a package: the `license` string of its `package.json`, or,
+ * when it names none, that of an exception pinned to this exact version. Any
+ * other form, such as the old `licenses` list, names none.
+ */
+const licenceOf = ({ license, name, version }) =>
+  typeof license === 'string' && license !== '' ? license : unnamedLicences.get(`${name}@${version}`)
+
+/**
  * Every package a bridge may bundle, by `<name>@<version>`, with the licence id
  * its package.json names and its licence files' text: what its sources import,
  * and all that those must have. That is more than a build takes when it shakes
@@ -322,9 +341,9 @@ const bundledBy = ({ entry }) => {
   const root = realpathSync(packageDir)
   const queue = names.map((name) => [root, name])
   const listed = (dir, manifest, extra) => {
+    const licence = licenceOf(manifest)
     packages[`${manifest.name}@${manifest.version}`] = {
-      // Any other form, such as the old `licenses` list, names none.
-      ...(typeof manifest.license === 'string' ? { licence: manifest.license } : {}),
+      ...(licence === undefined ? {} : { licence }),
       texts: licenceTexts(dir),
       ...extra,
     }
