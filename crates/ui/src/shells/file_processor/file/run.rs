@@ -154,6 +154,10 @@ impl<C: Controls> FileRun<C> {
         self.intake.source()
     }
 
+    pub(super) fn controls_signal(&self) -> Signal<C> {
+        self.controls
+    }
+
     pub(super) fn controls(&self) -> C {
         self.controls.cloned()
     }
