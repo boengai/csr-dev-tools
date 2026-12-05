@@ -67,6 +67,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'sql-formatter': { grep: /SQL Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'ssh-key-fingerprint': { grep: /SSH Key Fingerprint/, testMatch: ['ssh-key-fingerprint.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },
+  'svg-viewer': { grep: /SVG Viewer/, testMatch: ['image-tools.spec.ts'] },
   'text-case-converter': { grep: /Text Case Converter/, testMatch: ['text-tools.spec.ts'] },
   'text-sort-dedupe': { grep: /Text Sort/, testMatch: ['text-tools.spec.ts'] },
   'timezone-converter': { grep: /Timezone Converter/, testMatch: ['timezone-converter.spec.ts'] },
