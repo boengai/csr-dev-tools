@@ -13,6 +13,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+import Ajv from 'ajv'
+
 const { validateJsonSchema } = await import('../../../../../src/utils/json-schema.ts')
 
 // What `main` shows: `computeValidation` over `describeErrors`.
@@ -30,7 +32,6 @@ const asked = (source, schema) => {
 
 // Why ajv refused a schema, as its own message says it (`validateJsonSchema`
 // keeps only "Invalid JSON Schema"): the case is compiled again to read it.
-import Ajv from 'ajv'
 const reasonOf = (schema) => {
   try {
     new Ajv({ allErrors: true }).compile(JSON.parse(schema))
