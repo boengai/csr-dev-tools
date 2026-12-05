@@ -103,12 +103,33 @@ const packagesOf = (moduleIds: Array<string>) => {
 /** The line that opens and closes a section's heading in a licences file. */
 const DIVIDER = '='.repeat(80)
 
+/**
+ * The licence ids that the npm licence check's exceptions
+ * (crates/gates/npm-licence-exceptions.json) give to a package whose
+ * package.json names none, by `<name>@<version>`: the entries listed as
+ * `Unknown`, which is how pnpm lists such a package. One is pinned to an exact
+ * version, so a bumped package has no id here until a `gates` PR reviews it.
+ */
+const unnamedLicences = new Map(
+  (
+    JSON.parse(readFileSync(join(checkout, 'crates/gates/npm-licence-exceptions.json'), 'utf8')) as Array<{
+      licence: string
+      listed_as?: string
+      package: string
+      version: string
+    }>
+  )
+    .filter((exception) => exception.listed_as === 'Unknown')
+    .map(({ licence, package: name, version }) => [`${name}@${version}`, licence]),
+)
+
 /** A package's section of a licences file. */
 const sectionOf = (dir: string) => {
-  const { license, name, version } = manifestOf(dir)
+  const { license: named, name, version } = manifestOf(dir)
   const label = `${name}@${version}`
-  if (typeof license !== 'string' || license === '') {
-    throw new Error(`bridge notices: ${label} names no license in its package.json`)
+  const license = typeof named === 'string' && named !== '' ? named : unnamedLicences.get(label)
+  if (license === undefined) {
+    throw new Error(`bridge notices: ${label} names no license in its package.json, and no exception gives one`)
   }
   const texts = readdirSync(dir)
     .filter((file) => /^(licen[cs]e|copying|notice)([-.].*)?$/i.test(file) && !/\.([cm]?[jt]s|json)$/i.test(file))

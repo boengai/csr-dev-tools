@@ -210,6 +210,9 @@ importers:
       jsonpath-plus:
         specifier: 11.2.0
         version: 11.2.0
+      mermaid:
+        specifier: 12.1.0
+        version: 12.1.0
 
 packages:
 
