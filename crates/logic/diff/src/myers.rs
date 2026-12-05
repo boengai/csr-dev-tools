@@ -1,4 +1,7 @@
-//! The Myers diff: a shortest edit script between two lists of tokens.
+//! The Myers diff: a shortest edit script between two lists of tokens, found
+//! within a work budget.
+
+use crate::budget::Budget;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Op {
@@ -7,97 +10,125 @@ pub(crate) enum Op {
     Insert,
 }
 
-/// The script that turns `old` into `new`, one token at a time.
-pub(crate) fn diff_ops<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<(Op, &'a str)> {
-    let n = old.len();
-    let m = new.len();
-
-    if n == 0 && m == 0 {
-        return Vec::new();
-    }
-
-    if n == 0 {
-        return new.iter().map(|&token| (Op::Insert, token)).collect();
-    }
-
-    if m == 0 {
-        return old.iter().map(|&token| (Op::Delete, token)).collect();
-    }
-
-    backtrack(old, new, &search(old, new))
+/// The tokens turned into one list of edits: what was found, and whether it is
+/// the shortest there is.
+pub(crate) struct Script<'a> {
+    pub(crate) ops: Vec<(Op, &'a str)>,
+    /// `false` when the budget ran out, and the script is the coarse one.
+    pub(crate) minimal: bool,
 }
 
-/// The slot of diagonal `k` (`x - y`) in a round's list, whose middle slot is
-/// diagonal 0.
-fn slot(round: &[usize], k: isize) -> usize {
-    (round.len() / 2).wrapping_add_signed(k)
+/// The script that turns `old` into `new`, one token at a time. Past `budget`
+/// it is the coarse one ([`coarse`]) and not the shortest.
+pub(crate) fn diff_ops<'a>(old: &[&'a str], new: &[&'a str], budget: &mut Budget) -> Script<'a> {
+    if old.is_empty() || new.is_empty() {
+        return coarse(old, new);
+    }
+    match search(old, new, budget) {
+        Some((trace, end)) => Script {
+            ops: backtrack(old, new, &trace, end),
+            minimal: true,
+        },
+        None => coarse(old, new),
+    }
 }
 
-/// Whether the path to diagonal `k` in round `d` comes down from `k + 1` (an
-/// insertion) rather than right from `k - 1` (a deletion). A tie goes right.
-fn comes_down(furthest: &[usize], k: isize, d: isize) -> bool {
-    k == -d || (k != d && furthest[slot(furthest, k - 1)] < furthest[slot(furthest, k + 1)])
+/// What comparing two tokens costs: a unit, and for two of one length, one
+/// more for each 32 bytes, as `==` reads them to the end when they are equal.
+fn compare_cost(a: &str, b: &str) -> usize {
+    1 + if a.len() == b.len() { a.len() / 32 } else { 0 }
+}
+
+/// The furthest `x` reached on each diagonal of one round: the diagonals `-d`
+/// to `d`, two apart, so the diagonal at place `i` is `k = 2i - d`. A table of
+/// every diagonal for every round is `O(D·(N+M))`; this is `O(D²)`, and the
+/// budget holds `D²` to a size.
+type Round = Vec<usize>;
+
+/// Whether the path to the diagonal at place `i` in round `d` comes down from
+/// the diagonal above it (an insertion) rather than right from the one below
+/// (a deletion). A tie goes right. `before` is the round before `d`: its place
+/// `i` is the diagonal above, and its place `i - 1` the one below.
+fn comes_down(before: &Round, i: usize, d: usize) -> bool {
+    i == 0 || (i != d && before[i - 1] < before[i])
 }
 
 /// For each round `d`, the furthest `x` reached on each diagonal before it, up
-/// to the round that reaches the end of both lists.
-fn search(old: &[&str], new: &[&str]) -> Vec<Vec<usize>> {
-    let max = (old.len() + new.len()).cast_signed();
-    // One slot for each diagonal from -max to max.
-    let mut furthest = vec![0usize; (-max..=max).count()];
-    let mut trace: Vec<Vec<usize>> = Vec::new();
+/// to the round that reaches the end of both lists. `None` once the work of
+/// the rounds has used the budget up. With the trace, the place of the diagonal
+/// the last round ended on.
+fn search(old: &[&str], new: &[&str], budget: &mut Budget) -> Option<(Vec<Round>, usize)> {
+    let max = old.len() + new.len();
+    let mut trace: Vec<Round> = Vec::new();
+    let mut before: Round = Vec::new();
 
     for d in 0..=max {
-        trace.push(furthest.clone());
-        let mut next = furthest.clone();
-        for k in (-d..=d).step_by(2) {
-            let mut x = if comes_down(&furthest, k, d) {
-                furthest[slot(&furthest, k + 1)]
+        let mut round: Round = Vec::with_capacity(d + 1);
+        for i in 0..=d {
+            let mut x = if d == 0 {
+                0
+            } else if comes_down(&before, i, d) {
+                before[i]
             } else {
-                furthest[slot(&furthest, k - 1)] + 1
+                before[i - 1] + 1
             };
-            let mut y = x.wrapping_add_signed(-k);
+            // On diagonal `2i - d`, `y = x - k`.
+            let mut y = x + d - 2 * i;
+            budget.spend(1)?;
 
             // Follow diagonal (matching elements)
-            while x < old.len() && y < new.len() && old[x] == new[y] {
+            while x < old.len() && y < new.len() {
+                budget.spend(compare_cost(old[x], new[y]))?;
+                if old[x] != new[y] {
+                    break;
+                }
                 x += 1;
                 y += 1;
             }
 
-            next[slot(&furthest, k)] = x;
+            round.push(x);
 
             if x >= old.len() && y >= new.len() {
-                return trace;
+                trace.push(before);
+                return Some((trace, i));
             }
         }
-        furthest = next;
+        trace.push(before);
+        before = round;
     }
 
-    trace
+    None
 }
 
 /// Walks the trace from the end of both lists back to their start.
-fn backtrack<'a>(old: &[&'a str], new: &[&'a str], trace: &[Vec<usize>]) -> Vec<(Op, &'a str)> {
+fn backtrack<'a>(
+    old: &[&'a str],
+    new: &[&'a str],
+    trace: &[Round],
+    end: usize,
+) -> Vec<(Op, &'a str)> {
     let equal = |&token: &&'a str| (Op::Equal, token);
     let mut ops = Vec::new();
     let mut x = old.len();
-    let mut k = x.cast_signed() - new.len().cast_signed();
+    let mut i = end;
 
-    for (d, furthest) in trace.iter().enumerate().skip(1).rev() {
-        let down = comes_down(furthest, k, d.cast_signed());
-        let from_k = if down { k + 1 } else { k - 1 };
-        let from_x = furthest[slot(furthest, from_k)];
+    for (d, before) in trace.iter().enumerate().skip(1).rev() {
+        let down = comes_down(before, i, d);
+        // The place the path came from, in `before`.
+        let from = if down { i } else { i - 1 };
+        let from_x = before[from];
         // One edit leads from there to this diagonal; the rest of the way to
         // `x` is equal tokens.
         let after_edit = if down { from_x } else { from_x + 1 };
         ops.extend(old[after_edit..x].iter().rev().map(equal));
         ops.push(if down {
-            (Op::Insert, new[from_x.wrapping_add_signed(-from_k)])
+            // `y = x - k` on the diagonal `2·from - (d - 1)`.
+            (Op::Insert, new[from_x + d - 1 - 2 * from])
         } else {
             (Op::Delete, old[from_x])
         });
         x = from_x;
-        k = from_k;
+        i = from;
     }
 
     // Round 0 has no edit: all that is left is equal.
@@ -105,3 +136,31 @@ fn backtrack<'a>(old: &[&'a str], new: &[&'a str], trace: &[Vec<usize>]) -> Vec<
     ops.reverse();
     ops
 }
+
+/// The script that needs no search: the tokens `old` and `new` start with and
+/// end with in common stay, and what lies between them is removed, then added.
+/// It turns `old` into `new`, and is the shortest only when one of the two
+/// middles is empty, which is also all it claims.
+fn coarse<'a>(old: &[&'a str], new: &[&'a str]) -> Script<'a> {
+    let head = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+    let tail = old[head..]
+        .iter()
+        .rev()
+        .zip(new[head..].iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let equal = |&token: &&'a str| (Op::Equal, token);
+    let removed = &old[head..old.len() - tail];
+    let added = &new[head..new.len() - tail];
+    let mut ops: Vec<(Op, &'a str)> = old[..head].iter().map(equal).collect();
+    ops.extend(removed.iter().map(|&token| (Op::Delete, token)));
+    ops.extend(added.iter().map(|&token| (Op::Insert, token)));
+    ops.extend(old[old.len() - tail..].iter().map(equal));
+    Script {
+        ops,
+        minimal: removed.is_empty() || added.is_empty(),
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -2,13 +2,25 @@
 
 use std::ops::Range;
 
+use crate::budget::Budget;
 use crate::myers::{Op, diff_ops};
 use crate::tokens::split_lines;
 
-/// Create a unified diff string with context lines.
+/// Create a unified diff string with context lines. As bounded as
+/// [`diff_lines`](crate::diff_lines): past the work a diff may do, its hunk is
+/// all of the old lines removed and all of the new added, between the lines
+/// the texts start and end with in common.
 pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> String {
-    let ops = diff_ops(&split_lines(old_text), &split_lines(new_text));
+    let script = diff_ops(
+        &split_lines(old_text),
+        &split_lines(new_text),
+        &mut Budget::new(),
+    );
+    unified(&script.ops, context)
+}
 
+/// The unified diff of the lines `ops` turn the old text into the new.
+pub(crate) fn unified(ops: &[(Op, &str)], context: u32) -> String {
     if ops.is_empty() {
         return String::new();
     }
@@ -17,7 +29,7 @@ pub fn create_unified_diff(old_text: &str, new_text: &str, context: u32) -> Stri
     let mut output = "--- text\n+++ text\n".to_string();
     // The next line of each side, and how many ops lie before it.
     let (mut old_line, mut new_line, mut passed) = (1, 1, 0);
-    for range in hunk_ranges(&ops, context as usize) {
+    for range in hunk_ranges(ops, context as usize) {
         // No change lies between two hunks, so each op there is a line of both
         // sides. Counting on from the last hunk reads each op once.
         let gap = range.start - passed;
@@ -65,7 +77,8 @@ fn hunk_ranges(ops: &[(Op, &str)], context: usize) -> Vec<Range<usize>> {
         .filter(|(_, (op, _))| *op != Op::Equal)
     {
         let start = i.saturating_sub(context);
-        let end = (i + 1 + context).min(ops.len());
+        // A `context` near the largest `u32` overflows `usize` on wasm32.
+        let end = i.saturating_add(context).saturating_add(1).min(ops.len());
         match ranges.last_mut() {
             Some(last) if start <= last.end => last.end = end,
             _ => ranges.push(start..end),
@@ -89,5 +102,35 @@ fn marked(op: Op, line: &str) -> [&str; 3] {
     match line.strip_suffix('\n') {
         Some(content) => [mark, content, "\n"],
         None => [mark, line, "\n\\ No newline at end of file\n"],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #317: a context at the largest `usize` (a `u32` on wasm32) reaches the
+    /// end of the ops, and does not wrap around to the start of them.
+    #[test]
+    fn a_context_as_large_as_it_can_be_covers_every_op() {
+        let ops = [(Op::Equal, "a\n"), (Op::Delete, "b\n"), (Op::Equal, "c\n")];
+        let only = |context| {
+            let ranges = hunk_ranges(&ops, context);
+            assert_eq!(ranges.len(), 1);
+            ranges[0].clone()
+        };
+        assert_eq!(only(usize::MAX), 0..3);
+        assert_eq!(only(usize::MAX - 1), 0..3);
+        assert_eq!(only(0), 1..2);
+    }
+
+    #[test]
+    fn the_largest_u32_context_is_the_whole_text() {
+        let diff = create_unified_diff("a\nb\nc\n", "a\nx\nc\n", u32::MAX);
+        assert_eq!(diff, create_unified_diff("a\nb\nc\n", "a\nx\nc\n", 3));
+        assert_eq!(
+            diff,
+            "--- text\n+++ text\n@@ -1,3 +1,3 @@\n a\n-b\n+x\n c\n"
+        );
     }
 }
