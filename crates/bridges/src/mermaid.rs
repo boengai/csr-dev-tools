@@ -8,7 +8,9 @@
 //! main thread, because mermaid measures text in the document.
 //!
 //! It is the largest bridge by far, so nothing loads it until [`render`] runs
-//! on a diagram. A blank diagram does not load it either.
+//! on a diagram. A diagram of spaces, tabs and line breaks does not load it
+//! either; any other blank text, such as no-break spaces, is the bridge's to
+//! judge, so it loads first.
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
@@ -43,14 +45,18 @@ pub struct Rendered {
 ///
 /// Nothing a render makes stays in the page, whether it succeeded or not. Two
 /// calls at once are drawn one after the other, and each gets its own id.
-/// Mermaid's size limits are the ones React has: 50,000 characters, counted
-/// after the directives are removed, and 500 edges.
+/// Mermaid's size limits are the ones React has: 500 edges, over which mermaid
+/// throws (`Edge limit exceeded`), and 50,000 characters, counted after the
+/// directives are removed, over which it throws nothing and draws a one-box
+/// flowchart that says the text size was exceeded. That is a successful
+/// [`Rendered`], as in React; a caller that wants a limit of its own checks the
+/// length first.
 ///
 /// # Errors
 ///
 /// [`BridgeError::Load`] if the bridge did not load, so the next call tries
 /// again. [`BridgeError::Engine`], with mermaid's own message, as React shows
-/// it, if the text is not a diagram it can draw or is over a limit, and
+/// it, if the text is not a diagram it can draw or has too many edges, and
 /// `Empty diagram input` if it is blank, or holds only directives.
 #[cfg_attr(
     not(target_arch = "wasm32"),
@@ -60,7 +66,10 @@ pub struct Rendered {
     )
 )]
 pub async fn render(url: &str, source: &str) -> Result<Rendered, BridgeError> {
-    if source.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r')) {
+    if source
+        .chars()
+        .all(|c| matches!(c, ' ' | '\t' | '\n' | '\r'))
+    {
         return Err(BridgeError::Engine(EMPTY.to_owned()));
     }
     #[cfg(target_arch = "wasm32")]
@@ -98,7 +107,12 @@ mod tests {
     /// JavaScript trims what Rust's `trim` leaves, and the reverse.
     #[test]
     fn any_other_text_asks_for_the_bridge() {
-        for text in ["flowchart TD\n  A --> B", "%%{init: {}}%%", "\u{a0}", "\u{85}"] {
+        for text in [
+            "flowchart TD\n  A --> B",
+            "%%{init: {}}%%",
+            "\u{a0}",
+            "\u{85}",
+        ] {
             assert_eq!(
                 now(render("/bridge.js", text)).map(Result::err),
                 Some(Some(BridgeError::Load(

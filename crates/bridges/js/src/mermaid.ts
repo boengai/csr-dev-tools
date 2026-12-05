@@ -81,9 +81,11 @@ const failure = (thrown: unknown): Error =>
 /**
  * Draws `code`. Rejects with mermaid's own message for text it cannot draw, as
  * React shows it, and with `Empty diagram input` for a blank one. Mermaid's size
- * limits stay at their defaults: 50,000 characters, counted after the
- * directives go, and 500 edges. Nothing it draws stays in the document, whether
- * the render succeeded or not.
+ * limits stay at their defaults, as in React. Over 500 edges it throws `Edge
+ * limit exceeded`. Over 50,000 characters, counted after the directives go, it
+ * throws nothing: it draws a one-box flowchart that says the text size was
+ * exceeded, and that is what `render` returns, as React shows it. Nothing it
+ * draws stays in the document, whether the render succeeded or not.
  */
 export const render = async (code: string): Promise<Rendered> => {
   const source = stripDirectives(code)
