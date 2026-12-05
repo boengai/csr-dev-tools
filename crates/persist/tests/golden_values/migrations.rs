@@ -14,7 +14,7 @@ const MERMAID: &str = "csr-dev-tools-mermaid-renderer";
 const SCHEMA: &str = "csr-dev-tools-json-schema-validator";
 const PATH: &str = "csr-dev-tools-jsonpath-evaluator-v2";
 
-/// The entries of the keys a migration writes. The handoff is #248's.
+/// The entries of the keys a migration writes. The handoff is `handoff`'s.
 pub(crate) fn is_migrating(entry: &Entry) -> bool {
     [MERMAID, SCHEMA, PATH].contains(&entry.key.as_str()) && entry.shape != "handoff"
 }
