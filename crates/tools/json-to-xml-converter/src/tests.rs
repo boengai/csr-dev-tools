@@ -14,6 +14,7 @@ fn to_xml(source: &str) -> String {
 }
 
 mod bounds;
+mod differences;
 mod javascript;
 mod to_json_cases;
 mod to_xml_cases;
