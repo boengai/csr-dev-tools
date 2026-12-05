@@ -214,3 +214,50 @@ fn an_offset_is_written_as_the_source_reads_it() {
     assert_eq!(offset_text(-570), "-09:30");
     assert_eq!(offset_text(765), "+12:45");
 }
+
+// A zone whose offset has seconds, as Kolkata's was until 1906: +05:21:10 from
+// `SWITCH` on, and an hour more before it, so that its clocks go back at it.
+struct Odd;
+const SWITCH: i64 = 1_000_000_000_000;
+const ODD_OFFSET: i64 = (5 * 3_600 + 21 * 60 + 10) * 1_000;
+
+impl crate::Zones for Odd {
+    fn time(&self, _zone: &str, ms: i64) -> Option<Local> {
+        let shift = if ms < SWITCH {
+            ODD_OFFSET + HOUR
+        } else {
+            ODD_OFFSET
+        };
+        let (year, month, day, hour, minute, second) = super::fake::fields(ms + shift);
+        Some(Local {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+        })
+    }
+
+    fn name(&self, _zone: &str, _ms: i64) -> Option<crate::Name> {
+        None
+    }
+}
+
+// 2001-09-09 01:46:40 UTC, 07:07:50 there: the clocks read from then to an hour
+// later are ones they read the hour before.
+#[test]
+fn now_in_a_zone_whose_offset_has_seconds_does_not_mistake_a_minute_for_a_repeat() {
+    // Two hours on, the minute at 09:07 happens once; it starts 50 s before.
+    let after = now_text(SWITCH + 2 * HOUR, "Odd/Zone", &Odd);
+    assert_eq!(after.as_deref(), Some("2001-09-09 09:07"));
+    let before = now_text(SWITCH - 30 * MINUTE + 5_000, "Odd/Zone", &Odd);
+    assert_eq!(before.as_deref(), Some("2001-09-09 07:37"));
+}
+
+#[test]
+fn now_in_a_repeat_it_cannot_name_is_the_clock_alone() {
+    // 07:37:55, the second time: an offset of 5 h 21 min 10 s is not `±HH:mm`.
+    let second = now_text(SWITCH + 30 * MINUTE + 5_000, "Odd/Zone", &Odd);
+    assert_eq!(second.as_deref(), Some("2001-09-09 07:37"));
+}

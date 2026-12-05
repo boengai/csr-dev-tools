@@ -51,15 +51,24 @@ pub fn format_now(clock: crate::Local) -> String {
 /// with the pass's offset (`2024-11-03 01:30 -05:00`), which the source reads.
 /// It is `None` where `zone` has no clock at `ms`.
 pub fn now_text(ms: i64, zone: &str, zones: &impl Zones) -> Option<String> {
-    let text = format_now(zones.time(zone, ms)?);
-    let minute = ms.div_euclid(MS_PER_MINUTE) * MS_PER_MINUTE;
+    let clock = zones.time(zone, ms)?;
+    let text = format_now(clock);
+    // The moment the zone's clock last read the minute's start, which needs no
+    // whole-minute offset.
+    let minute = ms - i64::from(clock.second) * 1_000 - ms.rem_euclid(1_000);
     let Some((date, time, _)) = date_time(&text) else {
         return Some(text);
     };
     match parse_date_time(date, time, zone, zones) {
         Ok(Some(read)) if read != minute => {
+            // An offset the source cannot write (a part of a minute, in a
+            // zone's past) leaves the clock as it is.
             let offset = offset(zone, minute, zones).ok()?;
-            Some(format!("{text} {}", offset_text(offset / MS_PER_MINUTE)))
+            Some(if offset % MS_PER_MINUTE == 0 {
+                format!("{text} {}", offset_text(offset / MS_PER_MINUTE))
+            } else {
+                text
+            })
         }
         _ => Some(text),
     }
