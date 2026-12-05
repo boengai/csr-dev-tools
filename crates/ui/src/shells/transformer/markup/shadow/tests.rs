@@ -12,7 +12,7 @@ fn layered_rules() -> Vec<&'static str> {
         .collect();
     let (open, rest) = lines.split_first().expect("the sheet is not empty");
     let (close, rules) = rest.split_last().expect("the sheet has rules");
-    assert_eq!(*open, "@layer pane {");
+    assert_eq!(*open, "@layer csr-pane-defaults {");
     assert_eq!(*close, "}");
     rules.to_vec()
 }
@@ -23,7 +23,7 @@ fn layered_rules() -> Vec<&'static str> {
 #[test]
 fn every_rule_is_in_the_one_layer() {
     assert_eq!(RULES.matches("@layer").count(), 1);
-    assert!(RULES.trim_start().starts_with("@layer pane {"));
+    assert!(RULES.trim_start().starts_with("@layer csr-pane-defaults {"));
     assert!(RULES.trim_end().ends_with('}'));
     let rules = layered_rules();
     assert!(rules.len() > 20, "{} rules", rules.len());
