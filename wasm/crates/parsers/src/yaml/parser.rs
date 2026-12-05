@@ -10,6 +10,14 @@ pub fn yaml_to_value(input: &str) -> Result<Value, String> {
     // `%YAML` and `%TAG` directives belong to the `---` after them, and are not
     // part of the document.
     let source = skip_directives(trimmed);
+    // A `%TAG` handle would be written without its declaration, which no
+    // reader could resolve.
+    if trimmed[..trimmed.len() - source.len()]
+        .lines()
+        .any(|line| line.starts_with("%TAG"))
+    {
+        return Err("a %TAG directive is not supported".into());
+    }
     let lines = preprocess_lines(source);
     if lines.is_empty() {
         return Ok(Value::Null);
@@ -348,14 +356,26 @@ fn parse_inline_value(
             let (text, next) = collect_block_scalar(lines, pos + 1, key_indent, true, value);
             (Value::String(text), next)
         }
-        _ if value.starts_with('[') => (
-            parse_flow_sequence(&mut FlowParser::new(value, depth + 1))?,
-            pos + 1,
-        ),
-        _ if value.starts_with('{') => (
-            parse_flow_map(&mut FlowParser::new(value, depth + 1))?,
-            pos + 1,
-        ),
+        _ if value.starts_with('[') || value.starts_with('{') => {
+            let mut parser = FlowParser::new(value, depth + 1);
+            let collection = if value.starts_with('[') {
+                parse_flow_sequence(&mut parser)?
+            } else {
+                parse_flow_map(&mut parser)?
+            };
+            let before_rest = parser.remaining().len();
+            parser.skip_whitespace();
+            let rest = parser.remaining();
+            // A comment may follow, after a space.
+            let comment = rest.starts_with('#') && rest.len() < before_rest;
+            if !rest.is_empty() && !comment {
+                return Err(format!(
+                    "unexpected text after a flow collection: {}",
+                    snippet(rest)
+                ));
+            }
+            (collection, pos + 1)
+        }
         _ => (parse_scalar(value), pos + 1),
     })
 }
@@ -435,6 +455,9 @@ fn parse_sequence(
         }
 
         let after_dash = if content == "-" { "" } else { &content[2..] };
+        // A map in this item starts where its first key does, which may be more
+        // than one space after the dash.
+        let item_indent = base_indent + content.len() - after_dash.trim_start().len();
         let after_trimmed = after_dash.trim();
 
         if after_trimmed.is_empty() {
@@ -464,12 +487,11 @@ fn parse_sequence(
                 }
             } else {
                 let (val, new_pos) =
-                    parse_inline_value(lines, pos, base_indent + 2, val_trimmed, depth)?;
+                    parse_inline_value(lines, pos, item_indent, val_trimmed, depth)?;
                 inline_map.insert(key.to_string(), val);
                 pos = new_pos;
             }
             // Collect remaining map entries at same indent as the dash content
-            let item_indent = base_indent + 2;
             while pos < lines.len() && lines[pos].indent >= item_indent {
                 let sub_content = lines[pos].content.trim_start();
                 if let Some((k, v)) = split_key_value(sub_content) {
@@ -509,7 +531,7 @@ fn collect_block_scalar(
     start: usize,
     parent_indent: usize,
     folded: bool,
-    _chomping: &str,
+    indicator: &str,
 ) -> (String, usize) {
     let mut pos = start;
     let mut text_lines = Vec::new();
@@ -534,8 +556,13 @@ fn collect_block_scalar(
         text_lines.join("\n")
     };
 
-    // Default chomp: clip (single trailing newline)
-    (result + "\n", pos)
+    // `-` strips the final line break; clip (the default) and `+` keep one.
+    // Blank lines are not kept in `lines`, so `+` has no more to keep.
+    if indicator.ends_with('-') {
+        (result, pos)
+    } else {
+        (result + "\n", pos)
+    }
 }
 
 fn split_key_value(content: &str) -> Option<(&str, &str)> {
@@ -675,6 +702,11 @@ fn parse_flow_sequence_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
         match p.peek() {
             Some(',') => {
                 p.advance(1);
+                p.skip_whitespace();
+                if p.peek() == Some(']') {
+                    p.advance(1);
+                    break;
+                }
             }
             Some(']') => {
                 p.advance(1);
@@ -724,6 +756,11 @@ fn parse_flow_map_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
         match p.peek() {
             Some(',') => {
                 p.advance(1);
+                p.skip_whitespace();
+                if p.peek() == Some('}') {
+                    p.advance(1);
+                    break;
+                }
             }
             Some('}') => {
                 p.advance(1);
@@ -736,8 +773,42 @@ fn parse_flow_map_body(p: &mut FlowParser<'_>) -> Result<Value, String> {
     Ok(Value::Object(map))
 }
 
+/// The quoted scalar at the parser's position, quotes included, so a comma or
+/// bracket inside it is not read as the collection's.
+fn scan_quoted<'a>(p: &mut FlowParser<'a>) -> Result<&'a str, String> {
+    let bytes = p.input.as_bytes();
+    let quote = bytes[p.pos];
+    let start = p.pos;
+    p.pos += 1;
+    while p.pos < bytes.len() {
+        let ch = bytes[p.pos];
+        if quote == b'"' && ch == b'\\' {
+            p.pos += 2;
+            continue;
+        }
+        if ch == quote {
+            // `''` is a quote inside a single-quoted scalar.
+            if quote == b'\'' && bytes.get(p.pos + 1) == Some(&b'\'') {
+                p.pos += 2;
+                continue;
+            }
+            p.pos += 1;
+            return Ok(&p.input[start..p.pos]);
+        }
+        p.pos += 1;
+    }
+    Err("Unclosed quote in flow collection".into())
+}
+
 fn parse_flow_key(p: &mut FlowParser<'_>) -> Result<String, String> {
     p.skip_whitespace();
+    if matches!(p.peek(), Some('"' | '\'')) {
+        let raw = scan_quoted(p)?;
+        return Ok(match parse_scalar(raw) {
+            Value::String(key) => key,
+            other => other.to_string(),
+        });
+    }
     let start = p.pos;
     while p.pos < p.input.len() {
         let ch = p.input.as_bytes()[p.pos];
@@ -758,6 +829,7 @@ fn parse_flow_value(p: &mut FlowParser<'_>) -> Result<Value, String> {
     match p.peek() {
         Some('[') => parse_flow_sequence(p),
         Some('{') => parse_flow_map(p),
+        Some('"' | '\'') => Ok(parse_scalar(scan_quoted(p)?)),
         _ => {
             let start = p.pos;
             while p.pos < p.input.len() {

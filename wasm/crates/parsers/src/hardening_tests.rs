@@ -866,7 +866,6 @@ fn a_leading_document_start_marker_is_read() {
 fn a_directive_before_the_document_start_marker_is_read() {
     for source in [
         "%YAML 1.2\n---\na: 1",
-        "%YAML 1.2\n%TAG ! tag:example.com,2000:\n---\na: 1",
         "# c\n%YAML 1.2\n# d\n---\na: 1",
     ] {
         assert_eq!(formatted(source).unwrap(), "a: 1\n", "{source:?}");
@@ -1039,4 +1038,77 @@ fn an_empty_block_scalar_does_not_take_the_next_key() {
         as_json("- run: >\n  name: x").unwrap(),
         serde_json::json!([{"run": "", "name": "x"}])
     );
+}
+
+// -- Devin review on #733 --
+
+fn emitted(json: serde_json::Value) -> String {
+    yaml::emitter::value_to_yaml(&json, &yaml::emitter::EmitOptions::default())
+}
+
+#[test]
+fn a_sequence_item_s_map_starts_where_its_first_key_does() {
+    assert_eq!(
+        as_json("-   run: |\n    name: demo").unwrap(),
+        serde_json::json!([{"run": "", "name": "demo"}])
+    );
+    assert_eq!(
+        as_json("-   a: 1\n    b: 2\n-   c: 3").unwrap(),
+        serde_json::json!([{"a": 1, "b": 2}, {"c": 3}])
+    );
+}
+
+#[test]
+fn an_empty_collection_is_written_as_one() {
+    assert_eq!(formatted("- args: []\n  env: {}").unwrap(), "- args: []\n  env: {}\n");
+    assert_eq!(formatted("a: []\nb: {}").unwrap(), "a: []\nb: {}\n");
+    assert_eq!(formatted("- []\n- {}").unwrap(), "- []\n- {}\n");
+    assert_eq!(emitted(serde_json::json!({"a": [], "b": [{}], "c": {"d": []}})), "a: []\nb:\n  - {}\nc:\n  d: []\n");
+    assert_eq!(emitted(serde_json::json!([])), "[]\n");
+    assert_eq!(emitted(serde_json::json!({})), "{}\n");
+}
+
+#[test]
+fn a_quoted_flow_scalar_keeps_its_commas_and_brackets() {
+    assert_eq!(
+        as_json("- args: [\"one,two\"]\n  env: {\"NAME\": demo, 'k,2': \"a}b\"}").unwrap(),
+        serde_json::json!([{"args": ["one,two"], "env": {"NAME": "demo", "k,2": "a}b"}}])
+    );
+    assert_eq!(
+        as_json("a: ['x, y', \"]\", \"q\\\"]\"]").unwrap(),
+        serde_json::json!({"a": ["x, y", "]", "q\"]"]})
+    );
+}
+
+#[test]
+fn a_trailing_comma_in_a_flow_collection_adds_nothing() {
+    assert_eq!(as_json("a: [hello,]").unwrap(), serde_json::json!({"a": ["hello"]}));
+    assert_eq!(as_json("a: [hello, ]\nb: {c: 1, }").unwrap(), serde_json::json!({"a": ["hello"], "b": {"c": 1}}));
+    assert_eq!(as_json("- args: [x,]").unwrap(), serde_json::json!([{"args": ["x"]}]));
+}
+
+#[test]
+fn a_block_scalar_s_chomping_indicator_is_kept() {
+    assert_eq!(
+        as_json("a: |-\n  x\nb: >-\n  y\n  z\nc: |+\n  w\nd: |\n  v").unwrap(),
+        serde_json::json!({"a": "x", "b": "y z", "c": "w\n", "d": "v\n"})
+    );
+    assert_eq!(
+        as_json("- run: |-\n    echo hello\n  name: Demo").unwrap(),
+        serde_json::json!([{"run": "echo hello", "name": "Demo"}])
+    );
+}
+
+#[test]
+fn text_after_a_flow_collection_is_refused_not_dropped() {
+    assert_refused("- a: [1] ignored", "ignored");
+    assert_refused("a: [1] ignored", "ignored");
+    assert_refused("a: {b: 1} c", "c");
+    assert_eq!(as_json("a: [1] # c").unwrap(), serde_json::json!({"a": [1]}));
+}
+
+#[test]
+fn a_tag_directive_is_refused_not_dropped() {
+    assert_refused("%TAG !e! tag:example.com,2000:\n---\na: !e!foo bar", "%TAG");
+    assert_refused("%YAML 1.2\n%TAG ! tag:example.com,2000:\n---\na: 1", "%TAG");
 }

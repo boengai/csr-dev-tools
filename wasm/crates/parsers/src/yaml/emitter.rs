@@ -22,7 +22,7 @@ pub fn value_to_yaml(value: &Value, options: &EmitOptions) -> String {
 
 fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions, top_level: bool) {
     match value {
-        Value::Object(map) => {
+        Value::Object(map) if !map.is_empty() => {
             let keys: Vec<&String> = if opts.sort_keys {
                 let mut ks: Vec<&String> = map.keys().collect();
                 ks.sort();
@@ -41,7 +41,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 out.push_str(&yaml_escape_key(key));
                 out.push(':');
                 match val {
-                    Value::Object(_) | Value::Array(_) => {
+                    Value::Object(_) | Value::Array(_) if is_block(val) => {
                         emit_value(val, out, depth + 1, opts, false);
                     }
                     _ => {
@@ -52,7 +52,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 }
             }
         }
-        Value::Array(arr) => {
+        Value::Array(arr) if !arr.is_empty() => {
             if !top_level {
                 out.push('\n');
             }
@@ -61,11 +61,11 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 out.push_str(&indent_str);
                 out.push_str("- ");
                 match item {
-                    Value::Object(_) => {
+                    Value::Object(_) if is_block(item) => {
                         // Inline the first key, indent rest
                         emit_inline_map(item, out, depth, opts);
                     }
-                    Value::Array(_) => {
+                    Value::Array(_) if is_block(item) => {
                         emit_value(item, out, depth + 1, opts, false);
                     }
                     _ => {
@@ -81,6 +81,17 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                 out.push('\n');
             }
         }
+    }
+}
+
+/// Is `value` written as an indented block? An empty list or map is not: it has
+/// no lines to write, so it is written inline as `[]` or `{}`, or it would read
+/// back as null.
+fn is_block(value: &Value) -> bool {
+    match value {
+        Value::Object(map) => !map.is_empty(),
+        Value::Array(arr) => !arr.is_empty(),
+        _ => false,
     }
 }
 
@@ -103,7 +114,7 @@ fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOpt
             out.push(':');
             let val = &map[*key];
             match val {
-                Value::Object(_) | Value::Array(_) => {
+                Value::Object(_) | Value::Array(_) if is_block(val) => {
                     emit_value(val, out, depth + 2, opts, false);
                 }
                 _ => {
