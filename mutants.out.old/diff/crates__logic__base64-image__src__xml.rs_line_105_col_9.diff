@@ -1,0 +1,34 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::misc -> Option<()> with None
+@@ -97,30 +97,17 @@
+         self.misc(true)?;
+         self.element()?;
+         self.misc(false)?;
+         self.rest().is_empty().then_some(())
+     }
+ 
+     /// Blanks, comments, instructions and, once, a document type.
+     fn misc(&mut self, mut doctype: bool) -> Option<()> {
+-        for _ in 0..=self.text.len() {
+-            self.blanks();
+-            if self.eat("<!--") {
+-                self.comment()?;
+-            } else if self.eat("<?") {
+-                self.instruction()?;
+-            } else if doctype && self.eat("<!DOCTYPE") {
+-                doctype = false;
+-                self.doctype()?;
+-            } else {
+-                return Some(());
+-            }
+-        }
+-        None
++        None /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// A comment's text may not hold `--`.
+     fn comment(&mut self) -> Option<()> {
+         self.until("--")?;
+         self.eat(">").then_some(())
+     }
+ 

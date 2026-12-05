@@ -464,122 +464,122 @@ crates/logic/base64-image/src/webp.rs:96:5: replace same -> Option<(u32, u32)> w
 crates/logic/base64-image/src/webp.rs:97:23: replace match guard size != canvas with true in same
 crates/logic/base64-image/src/webp.rs:97:23: replace match guard size != canvas with false in same
 crates/logic/base64-image/src/webp.rs:97:28: replace != with == in same
-crates/logic/base64-image/src/xml.rs:25:5: replace parse -> Option<Root<'_>> with None
-crates/logic/base64-image/src/xml.rs:25:8: delete ! in parse
-crates/logic/base64-image/src/xml.rs:54:9: replace Parser<'a>::rest -> &'a str with ""
-crates/logic/base64-image/src/xml.rs:54:9: replace Parser<'a>::rest -> &'a str with "xyzzy"
-crates/logic/base64-image/src/xml.rs:58:9: replace Parser<'a>::eat -> bool with true
-crates/logic/base64-image/src/xml.rs:58:9: replace Parser<'a>::eat -> bool with false
-crates/logic/base64-image/src/xml.rs:60:21: replace += with -= in Parser<'a>::eat
-crates/logic/base64-image/src/xml.rs:60:21: replace += with *= in Parser<'a>::eat
-crates/logic/base64-image/src/xml.rs:67:9: replace Parser<'a>::blanks -> bool with true
-crates/logic/base64-image/src/xml.rs:67:9: replace Parser<'a>::blanks -> bool with false
-crates/logic/base64-image/src/xml.rs:69:17: replace += with -= in Parser<'a>::blanks
-crates/logic/base64-image/src/xml.rs:69:17: replace += with *= in Parser<'a>::blanks
-crates/logic/base64-image/src/xml.rs:69:31: replace - with + in Parser<'a>::blanks
-crates/logic/base64-image/src/xml.rs:69:31: replace - with / in Parser<'a>::blanks
-crates/logic/base64-image/src/xml.rs:70:23: replace != with == in Parser<'a>::blanks
-crates/logic/base64-image/src/xml.rs:75:9: replace Parser<'a>::until -> Option<&'a str> with None
-crates/logic/base64-image/src/xml.rs:75:9: replace Parser<'a>::until -> Option<&'a str> with Some("")
-crates/logic/base64-image/src/xml.rs:75:9: replace Parser<'a>::until -> Option<&'a str> with Some("xyzzy")
-crates/logic/base64-image/src/xml.rs:76:17: replace += with -= in Parser<'a>::until
-crates/logic/base64-image/src/xml.rs:76:17: replace += with *= in Parser<'a>::until
-crates/logic/base64-image/src/xml.rs:76:33: replace + with - in Parser<'a>::until
-crates/logic/base64-image/src/xml.rs:76:33: replace + with * in Parser<'a>::until
-crates/logic/base64-image/src/xml.rs:81:9: replace Parser<'a>::name -> Option<&'a str> with None
-crates/logic/base64-image/src/xml.rs:81:9: replace Parser<'a>::name -> Option<&'a str> with Some("")
-crates/logic/base64-image/src/xml.rs:81:9: replace Parser<'a>::name -> Option<&'a str> with Some("xyzzy")
-crates/logic/base64-image/src/xml.rs:83:17: replace += with -= in Parser<'a>::name
-crates/logic/base64-image/src/xml.rs:83:17: replace += with *= in Parser<'a>::name
-crates/logic/base64-image/src/xml.rs:90:9: replace Parser<'a>::document -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:90:9: replace Parser<'a>::document -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:90:45: replace && with || in Parser<'a>::document
-crates/logic/base64-image/src/xml.rs:101:9: replace Parser<'a>::misc -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:101:9: replace Parser<'a>::misc -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:107:31: replace && with || in Parser<'a>::misc
-crates/logic/base64-image/src/xml.rs:119:9: replace Parser<'a>::comment -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:119:9: replace Parser<'a>::comment -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:125:9: replace Parser<'a>::instruction -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:125:9: replace Parser<'a>::instruction -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:128:12: delete ! in Parser<'a>::instruction
-crates/logic/base64-image/src/xml.rs:138:9: replace Parser<'a>::doctype -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:138:9: replace Parser<'a>::doctype -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:144:17: delete match arm (None, b'[') in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:145:17: delete match arm (None, b']') in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:142:36: replace match guard open == byte with true in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:142:36: replace match guard open == byte with false in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:146:33: replace match guard !subset with true in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:146:33: replace match guard !subset with false in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:142:41: replace == with != in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:146:33: delete ! in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:149:56: replace + with - in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:149:56: replace + with * in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:155:29: replace += with -= in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:155:29: replace += with *= in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:155:35: replace + with - in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:155:35: replace + with * in Parser<'a>::doctype
-crates/logic/base64-image/src/xml.rs:168:9: replace Parser<'a>::element -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:168:9: replace Parser<'a>::element -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:180:9: replace Parser<'a>::content -> Option<bool> with None
-crates/logic/base64-image/src/xml.rs:180:9: replace Parser<'a>::content -> Option<bool> with Some(true)
-crates/logic/base64-image/src/xml.rs:180:9: replace Parser<'a>::content -> Option<bool> with Some(false)
-crates/logic/base64-image/src/xml.rs:186:37: replace || with && in Parser<'a>::content
-crates/logic/base64-image/src/xml.rs:186:40: delete ! in Parser<'a>::content
-crates/logic/base64-image/src/xml.rs:189:21: replace += with -= in Parser<'a>::content
-crates/logic/base64-image/src/xml.rs:189:21: replace += with *= in Parser<'a>::content
-crates/logic/base64-image/src/xml.rs:191:31: replace == with != in Parser<'a>::content
-crates/logic/base64-image/src/xml.rs:212:9: replace Parser<'a>::start_tag -> Option<()> with None
-crates/logic/base64-image/src/xml.rs:212:9: replace Parser<'a>::start_tag -> Option<()> with Some(())
-crates/logic/base64-image/src/xml.rs:212:41: replace || with && in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:212:28: replace >= with < in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:212:44: delete ! in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:236:68: replace == with != in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:237:48: replace || with && in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:237:36: replace || with && in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:237:51: delete ! in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:243:37: replace && with || in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:245:13: replace && with || in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:248:16: replace && with || in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:251:59: replace && with || in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:251:36: replace == with != in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:251:86: replace == with != in Parser<'a>::start_tag
-crates/logic/base64-image/src/xml.rs:265:9: replace Parser<'a>::namespace -> Option<&'a str> with None
-crates/logic/base64-image/src/xml.rs:265:9: replace Parser<'a>::namespace -> Option<&'a str> with Some("")
-crates/logic/base64-image/src/xml.rs:265:9: replace Parser<'a>::namespace -> Option<&'a str> with Some("xyzzy")
-crates/logic/base64-image/src/xml.rs:265:19: replace == with != in Parser<'a>::namespace
-crates/logic/base64-image/src/xml.rs:272:46: replace == with != in Parser<'a>::namespace
-crates/logic/base64-image/src/xml.rs:277:9: replace Parser<'a>::resolves -> bool with true
-crates/logic/base64-image/src/xml.rs:277:9: replace Parser<'a>::resolves -> bool with false
-crates/logic/base64-image/src/xml.rs:283:9: replace Parser<'a>::resolves_attribute -> bool with true
-crates/logic/base64-image/src/xml.rs:283:9: replace Parser<'a>::resolves_attribute -> bool with false
-crates/logic/base64-image/src/xml.rs:283:35: replace || with && in Parser<'a>::resolves_attribute
-crates/logic/base64-image/src/xml/chars.rs:5:5: replace is_char -> bool with true
-crates/logic/base64-image/src/xml/chars.rs:5:5: replace is_char -> bool with false
-crates/logic/base64-image/src/xml/chars.rs:10:5: replace name_end -> Option<usize> with None
-crates/logic/base64-image/src/xml/chars.rs:10:5: replace name_end -> Option<usize> with Some(0)
-crates/logic/base64-image/src/xml/chars.rs:10:5: replace name_end -> Option<usize> with Some(1)
-crates/logic/base64-image/src/xml/chars.rs:12:8: delete ! in name_end
-crates/logic/base64-image/src/xml/chars.rs:12:32: replace || with && in name_end
-crates/logic/base64-image/src/xml/chars.rs:16:34: replace || with && in name_end
-crates/logic/base64-image/src/xml/chars.rs:20:34: delete ! in name_end
-crates/logic/base64-image/src/xml/chars.rs:27:5: replace qualified -> bool with true
-crates/logic/base64-image/src/xml/chars.rs:27:5: replace qualified -> bool with false
-crates/logic/base64-image/src/xml/chars.rs:31:9: replace && with || in qualified
-crates/logic/base64-image/src/xml/chars.rs:30:9: replace && with || in qualified
-crates/logic/base64-image/src/xml/chars.rs:30:37: delete ! in qualified
-crates/logic/base64-image/src/xml/chars.rs:31:37: delete ! in qualified
-crates/logic/base64-image/src/xml/chars.rs:35:5: replace blank -> bool with true
-crates/logic/base64-image/src/xml/chars.rs:35:5: replace blank -> bool with false
-crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![]
-crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "")]
-crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "xyzzy")]
-crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "")]
-crates/logic/base64-image/src/xml/chars.rs:40:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "xyzzy")]
-crates/logic/base64-image/src/xml/chars.rs:52:5: replace numeric -> bool with true
-crates/logic/base64-image/src/xml/chars.rs:52:5: replace numeric -> bool with false
-crates/logic/base64-image/src/xml/chars.rs:54:9: replace && with || in numeric
-crates/logic/base64-image/src/xml/chars.rs:53:9: replace && with || in numeric
-crates/logic/base64-image/src/xml/chars.rs:52:5: delete ! in numeric
-crates/logic/base64-image/src/xml/chars.rs:63:5: replace references_ok -> bool with true
-crates/logic/base64-image/src/xml/chars.rs:63:5: replace references_ok -> bool with false
-crates/logic/base64-image/src/xml/chars.rs:73:17: replace || with && in references_ok
+crates/logic/base64-image/src/xml.rs:29:5: replace parse -> Option<Root<'_>> with None
+crates/logic/base64-image/src/xml.rs:29:8: delete ! in parse
+crates/logic/base64-image/src/xml.rs:58:9: replace Parser<'a>::rest -> &'a str with ""
+crates/logic/base64-image/src/xml.rs:58:9: replace Parser<'a>::rest -> &'a str with "xyzzy"
+crates/logic/base64-image/src/xml.rs:62:9: replace Parser<'a>::eat -> bool with true
+crates/logic/base64-image/src/xml.rs:62:9: replace Parser<'a>::eat -> bool with false
+crates/logic/base64-image/src/xml.rs:64:21: replace += with -= in Parser<'a>::eat
+crates/logic/base64-image/src/xml.rs:64:21: replace += with *= in Parser<'a>::eat
+crates/logic/base64-image/src/xml.rs:71:9: replace Parser<'a>::blanks -> bool with true
+crates/logic/base64-image/src/xml.rs:71:9: replace Parser<'a>::blanks -> bool with false
+crates/logic/base64-image/src/xml.rs:73:17: replace += with -= in Parser<'a>::blanks
+crates/logic/base64-image/src/xml.rs:73:17: replace += with *= in Parser<'a>::blanks
+crates/logic/base64-image/src/xml.rs:73:31: replace - with + in Parser<'a>::blanks
+crates/logic/base64-image/src/xml.rs:73:31: replace - with / in Parser<'a>::blanks
+crates/logic/base64-image/src/xml.rs:74:23: replace != with == in Parser<'a>::blanks
+crates/logic/base64-image/src/xml.rs:79:9: replace Parser<'a>::until -> Option<&'a str> with None
+crates/logic/base64-image/src/xml.rs:79:9: replace Parser<'a>::until -> Option<&'a str> with Some("")
+crates/logic/base64-image/src/xml.rs:79:9: replace Parser<'a>::until -> Option<&'a str> with Some("xyzzy")
+crates/logic/base64-image/src/xml.rs:80:17: replace += with -= in Parser<'a>::until
+crates/logic/base64-image/src/xml.rs:80:17: replace += with *= in Parser<'a>::until
+crates/logic/base64-image/src/xml.rs:80:33: replace + with - in Parser<'a>::until
+crates/logic/base64-image/src/xml.rs:80:33: replace + with * in Parser<'a>::until
+crates/logic/base64-image/src/xml.rs:85:9: replace Parser<'a>::name -> Option<&'a str> with None
+crates/logic/base64-image/src/xml.rs:85:9: replace Parser<'a>::name -> Option<&'a str> with Some("")
+crates/logic/base64-image/src/xml.rs:85:9: replace Parser<'a>::name -> Option<&'a str> with Some("xyzzy")
+crates/logic/base64-image/src/xml.rs:87:17: replace += with -= in Parser<'a>::name
+crates/logic/base64-image/src/xml.rs:87:17: replace += with *= in Parser<'a>::name
+crates/logic/base64-image/src/xml.rs:94:9: replace Parser<'a>::document -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:94:9: replace Parser<'a>::document -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:94:45: replace && with || in Parser<'a>::document
+crates/logic/base64-image/src/xml.rs:105:9: replace Parser<'a>::misc -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:105:9: replace Parser<'a>::misc -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:111:31: replace && with || in Parser<'a>::misc
+crates/logic/base64-image/src/xml.rs:123:9: replace Parser<'a>::comment -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:123:9: replace Parser<'a>::comment -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:129:9: replace Parser<'a>::instruction -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:129:9: replace Parser<'a>::instruction -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:132:12: delete ! in Parser<'a>::instruction
+crates/logic/base64-image/src/xml.rs:142:9: replace Parser<'a>::doctype -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:142:9: replace Parser<'a>::doctype -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:148:17: delete match arm (None, b'[') in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:149:17: delete match arm (None, b']') in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:146:36: replace match guard open == byte with true in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:146:36: replace match guard open == byte with false in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:150:33: replace match guard !subset with true in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:150:33: replace match guard !subset with false in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:146:41: replace == with != in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:150:33: delete ! in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:153:56: replace + with - in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:153:56: replace + with * in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:159:29: replace += with -= in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:159:29: replace += with *= in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:159:35: replace + with - in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:159:35: replace + with * in Parser<'a>::doctype
+crates/logic/base64-image/src/xml.rs:172:9: replace Parser<'a>::element -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:172:9: replace Parser<'a>::element -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:184:9: replace Parser<'a>::content -> Option<bool> with None
+crates/logic/base64-image/src/xml.rs:184:9: replace Parser<'a>::content -> Option<bool> with Some(true)
+crates/logic/base64-image/src/xml.rs:184:9: replace Parser<'a>::content -> Option<bool> with Some(false)
+crates/logic/base64-image/src/xml.rs:190:37: replace || with && in Parser<'a>::content
+crates/logic/base64-image/src/xml.rs:190:40: delete ! in Parser<'a>::content
+crates/logic/base64-image/src/xml.rs:193:21: replace += with -= in Parser<'a>::content
+crates/logic/base64-image/src/xml.rs:195:31: replace == with != in Parser<'a>::content
+crates/logic/base64-image/src/xml.rs:216:9: replace Parser<'a>::start_tag -> Option<()> with None
+crates/logic/base64-image/src/xml.rs:216:9: replace Parser<'a>::start_tag -> Option<()> with Some(())
+crates/logic/base64-image/src/xml.rs:216:41: replace || with && in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:216:28: replace >= with < in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:216:44: delete ! in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:241:57: replace || with && in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:241:36: replace || with && in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:241:39: delete ! in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:241:60: delete ! in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:247:37: replace && with || in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:249:13: replace && with || in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:252:16: replace && with || in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:257:59: replace && with || in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:257:36: replace == with != in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:257:86: replace == with != in Parser<'a>::start_tag
+crates/logic/base64-image/src/xml.rs:270:9: replace Parser<'a>::resolves -> bool with true
+crates/logic/base64-image/src/xml.rs:270:9: replace Parser<'a>::resolves -> bool with false
+crates/logic/base64-image/src/xml.rs:276:9: replace Parser<'a>::resolves_attribute -> bool with true
+crates/logic/base64-image/src/xml.rs:276:9: replace Parser<'a>::resolves_attribute -> bool with false
+crates/logic/base64-image/src/xml.rs:276:35: replace || with && in Parser<'a>::resolves_attribute
+crates/logic/base64-image/src/xml/chars.rs:7:5: replace is_char -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:7:5: replace is_char -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:12:5: replace name_end -> Option<usize> with None
+crates/logic/base64-image/src/xml/chars.rs:12:5: replace name_end -> Option<usize> with Some(0)
+crates/logic/base64-image/src/xml/chars.rs:12:5: replace name_end -> Option<usize> with Some(1)
+crates/logic/base64-image/src/xml/chars.rs:14:8: delete ! in name_end
+crates/logic/base64-image/src/xml/chars.rs:14:32: replace || with && in name_end
+crates/logic/base64-image/src/xml/chars.rs:18:34: replace || with && in name_end
+crates/logic/base64-image/src/xml/chars.rs:22:34: delete ! in name_end
+crates/logic/base64-image/src/xml/chars.rs:29:5: replace qualified -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:29:5: replace qualified -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:33:9: replace && with || in qualified
+crates/logic/base64-image/src/xml/chars.rs:32:9: replace && with || in qualified
+crates/logic/base64-image/src/xml/chars.rs:32:37: delete ! in qualified
+crates/logic/base64-image/src/xml/chars.rs:33:37: delete ! in qualified
+crates/logic/base64-image/src/xml/chars.rs:37:5: replace blank -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:37:5: replace blank -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:42:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![]
+crates/logic/base64-image/src/xml/chars.rs:42:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "")]
+crates/logic/base64-image/src/xml/chars.rs:42:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("", "xyzzy")]
+crates/logic/base64-image/src/xml/chars.rs:42:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "")]
+crates/logic/base64-image/src/xml/chars.rs:42:5: replace declarations -> Vec<(&'a str, &'a str)> with vec![("xyzzy", "xyzzy")]
+crates/logic/base64-image/src/xml/chars.rs:54:5: replace numeric -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:54:5: replace numeric -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:56:9: replace && with || in numeric
+crates/logic/base64-image/src/xml/chars.rs:55:9: replace && with || in numeric
+crates/logic/base64-image/src/xml/chars.rs:54:5: delete ! in numeric
+crates/logic/base64-image/src/xml/chars.rs:65:5: replace references_ok -> bool with true
+crates/logic/base64-image/src/xml/chars.rs:65:5: replace references_ok -> bool with false
+crates/logic/base64-image/src/xml/chars.rs:75:17: replace || with && in references_ok
+crates/logic/base64-image/src/xml/scope.rs:19:9: replace Scopes<'a>::open with ()
+crates/logic/base64-image/src/xml/scope.rs:29:9: replace Scopes<'a>::close with ()
+crates/logic/base64-image/src/xml/scope.rs:38:9: replace Scopes<'a>::namespace -> Option<&'a str> with None
+crates/logic/base64-image/src/xml/scope.rs:38:9: replace Scopes<'a>::namespace -> Option<&'a str> with Some("")
+crates/logic/base64-image/src/xml/scope.rs:38:9: replace Scopes<'a>::namespace -> Option<&'a str> with Some("xyzzy")
+crates/logic/base64-image/src/xml/scope.rs:38:19: replace == with != in Scopes<'a>::namespace

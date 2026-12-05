@@ -1,0 +1,26 @@
+--- crates/logic/base64-image/src/xml/scope.rs
++++ replace Scopes<'a>::open with ()
+@@ -11,22 +11,17 @@
+     bound: HashMap<&'a str, Vec<&'a str>>,
+     /// The prefixes each open element declares.
+     declared: Vec<Vec<&'a str>>,
+ }
+ 
+ impl<'a> Scopes<'a> {
+     /// An element opens, declaring `declarations`: a prefix and its URI.
+     pub(super) fn open(&mut self, declarations: Vec<(&'a str, &'a str)>) {
+-        let mut prefixes = Vec::with_capacity(declarations.len());
+-        for (prefix, uri) in declarations {
+-            self.bound.entry(prefix).or_default().push(uri);
+-            prefixes.push(prefix);
+-        }
+-        self.declared.push(prefixes);
++        () /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The innermost open element closes.
+     pub(super) fn close(&mut self) {
+         for prefix in self.declared.pop().unwrap_or_default() {
+             if let Some(uris) = self.bound.get_mut(prefix) {
+                 uris.pop();
+             }

@@ -1,0 +1,1 @@
+crates/logic/base64-image/src/xml.rs:193:21: replace += with *= in Parser<'a>::content

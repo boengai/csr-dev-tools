@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace += with -= in Parser<'a>::doctype
+@@ -151,17 +151,17 @@
+                     let declared = text.get(..at)?;
+                     for (found, _) in declared.match_indices("<!ENTITY") {
+                         let after = declared.get(found + 8..).unwrap_or_default();
+                         let name = after.trim_start_matches([' ', '\t', '\r', '\n']);
+                         if let Some(end) = name_end(name) {
+                             self.entities.extend(name.get(..end));
+                         }
+                     }
+-                    self.at += at + 1;
++                    self.at -= /* ~ changed by cargo-mutants ~ */ at + 1;
+                     return Some(());
+                 }
+                 _ => {}
+             }
+         }
+         None
+     }
+ 

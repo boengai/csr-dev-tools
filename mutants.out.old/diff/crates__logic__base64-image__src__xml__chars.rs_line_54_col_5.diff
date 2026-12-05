@@ -1,0 +1,26 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ replace numeric -> bool with true
+@@ -46,22 +46,17 @@
+             Some(prefixed) => prefixed.strip_prefix(':').map(|prefix| (prefix, value)),
+             None => None,
+         })
+         .collect()
+ }
+ 
+ /// A character reference's digits, in `radix`, of a character XML allows.
+ fn numeric(digits: &str, radix: u32) -> bool {
+-    !digits.is_empty()
+-        && digits.chars().all(|digit| digit.is_digit(radix))
+-        && u32::from_str_radix(digits, radix)
+-            .ok()
+-            .and_then(char::from_u32)
+-            .is_some_and(is_char)
++    true /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// Every `&` of `text` starts a reference that is one of the five, a character
+ /// that XML allows or an entity the document type declared.
+ pub(super) fn references_ok(text: &str, entities: &HashSet<&str>) -> bool {
+     text.split('&').skip(1).all(|after| {
+         let Some((reference, _)) = after.split_once(';') else {
+             return false;

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::resolves -> bool with false
+@@ -262,17 +262,16 @@
+             self.scopes.close();
+         } else {
+             self.open.push(name);
+         }
+         Some(())
+     }
+ 
+     fn resolves(&self, name: &str) -> bool {
+-        name.split_once(':')
+-            .is_none_or(|(prefix, _)| self.scopes.namespace(prefix).is_some())
++        false /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// An attribute's prefix is declared, or is `xmlns`, which declares.
+     fn resolves_attribute(&self, key: &str) -> bool {
+         key.starts_with("xmlns:") || self.resolves(key)
+     }
+ }

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace || with && in Parser<'a>::start_tag
+@@ -208,17 +208,17 @@
+         }
+         None
+     }
+ 
+     /// A start tag: its name, and attributes that are quoted, free of `<`,
+     /// not repeated and each in a namespace in scope. An element it does not end
+     /// is left open.
+     fn start_tag(&mut self) -> Option<()> {
+-        if self.open.len() >= MAX_DEPTH || !self.eat("<") {
++        if self.open.len() >= MAX_DEPTH && /* ~ changed by cargo-mutants ~ */ !self.eat("<") {
+             return None;
+         }
+         let name = self.name()?;
+         let mut attributes: Vec<(&str, &str)> = Vec::new();
+         let mut keys: HashSet<&str> = HashSet::new();
+         let empty = loop {
+             let separated = self.blanks();
+             if self.eat("/>") {

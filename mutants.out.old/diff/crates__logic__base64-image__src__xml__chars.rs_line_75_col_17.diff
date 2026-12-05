@@ -1,0 +1,16 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ replace || with && in references_ok
+@@ -67,12 +67,12 @@
+             return false;
+         };
+         if let Some(digits) = reference.strip_prefix("#x") {
+             numeric(digits, 16)
+         } else if let Some(digits) = reference.strip_prefix('#') {
+             numeric(digits, 10)
+         } else {
+             matches!(reference, "lt" | "gt" | "amp" | "apos" | "quot")
+-                || entities.contains(reference)
++                && /* ~ changed by cargo-mutants ~ */ entities.contains(reference)
+         }
+     })
+ }

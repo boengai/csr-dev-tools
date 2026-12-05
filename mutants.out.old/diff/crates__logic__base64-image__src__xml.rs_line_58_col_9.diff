@@ -1,25 +1,21 @@
 --- crates/logic/base64-image/src/xml.rs
-+++ replace Parser<'a>::eat -> bool with true
-@@ -50,21 +50,17 @@
++++ replace Parser<'a>::rest -> &'a str with ""
+@@ -50,17 +50,17 @@
+     scopes: Scopes<'a>,
+     /// The names of the open elements.
+     open: Vec<&'a str>,
+     root: Option<Root<'a>>,
  }
  
  impl<'a> Parser<'a> {
      fn rest(&self) -> &'a str {
-         self.text.get(self.at..).unwrap_or_default()
+-        self.text.get(self.at..).unwrap_or_default()
++        "" /* ~ changed by cargo-mutants ~ */
      }
  
      fn eat(&mut self, literal: &str) -> bool {
--        let found = self.rest().starts_with(literal);
--        if found {
--            self.at += literal.len();
--        }
--        found
-+        true /* ~ changed by cargo-mutants ~ */
-     }
- 
-     /// Blanks, as XML has them: whether there were any.
-     fn blanks(&mut self) -> bool {
-         let rest = self.rest();
-         let trimmed = rest.trim_start_matches([' ', '\t', '\r', '\n']);
-         self.at += rest.len() - trimmed.len();
-         trimmed.len() != rest.len()
+         let found = self.rest().starts_with(literal);
+         if found {
+             self.at += literal.len();
+         }
+         found

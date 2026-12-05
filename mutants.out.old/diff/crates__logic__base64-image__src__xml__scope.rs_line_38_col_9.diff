@@ -1,0 +1,18 @@
+--- crates/logic/base64-image/src/xml/scope.rs
++++ replace Scopes<'a>::namespace -> Option<&'a str> with None
+@@ -30,14 +30,11 @@
+             if let Some(uris) = self.bound.get_mut(prefix) {
+                 uris.pop();
+             }
+         }
+     }
+ 
+     /// The URI a prefix stands for here, `""` being the default namespace.
+     pub(super) fn namespace(&self, prefix: &str) -> Option<&'a str> {
+-        if prefix == "xml" {
+-            return Some(XML_NAMESPACE);
+-        }
+-        self.bound.get(prefix)?.last().copied()
++        None /* ~ changed by cargo-mutants ~ */
+     }
+ }

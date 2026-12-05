@@ -1,0 +1,33 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace parse -> Option<Root<'_>> with Some(Default::default())
+@@ -21,29 +21,17 @@
+ 
+ /// The root element of a well-formed document in the SVG namespace.
+ pub(crate) struct Root<'a> {
+     pub(crate) attributes: Vec<(&'a str, &'a str)>,
+ }
+ 
+ /// The root of `text` if it is a well-formed XML document whose root is `svg`.
+ pub(crate) fn parse(text: &str) -> Option<Root<'_>> {
+-    if !text.chars().all(is_char) {
+-        return None;
+-    }
+-    let mut parser = Parser {
+-        text,
+-        at: 0,
+-        entities: HashSet::new(),
+-        scopes: Scopes::default(),
+-        open: Vec::new(),
+-        root: None,
+-    };
+-    parser.document()?;
+-    parser.root
++    Some(Default::default()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ struct Parser<'a> {
+     text: &'a str,
+     at: usize,
+     /// The entities a document type declares.
+     entities: HashSet<&'a str>,
+     /// The namespaces the open elements declare.

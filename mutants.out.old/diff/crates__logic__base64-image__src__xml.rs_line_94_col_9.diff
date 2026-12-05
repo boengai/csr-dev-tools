@@ -1,0 +1,27 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::document -> Option<()> with None
+@@ -86,23 +86,17 @@
+         let name = rest.get(..name_end(rest)?)?;
+         self.at += name.len();
+         Some(name)
+     }
+ 
+     /// The document: an XML declaration only at the very start, then the prolog,
+     /// one element and what follows it (comments, instructions, blanks).
+     fn document(&mut self) -> Option<()> {
+-        if self.rest().starts_with("<?xml") && self.rest().get(5..6).is_some_and(blank) {
+-            self.until("?>")?;
+-        }
+-        self.misc(true)?;
+-        self.element()?;
+-        self.misc(false)?;
+-        self.rest().is_empty().then_some(())
++        None /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// Blanks, comments, instructions and, once, a document type.
+     fn misc(&mut self, mut doctype: bool) -> Option<()> {
+         for _ in 0..=self.text.len() {
+             self.blanks();
+             if self.eat("<!--") {
+                 self.comment()?;

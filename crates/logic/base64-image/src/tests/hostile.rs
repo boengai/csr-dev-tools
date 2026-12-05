@@ -130,11 +130,19 @@ fn plain_svg(doctype: &str, attributes: &str, inner: &str) -> String {
 
 #[test]
 fn a_tag_of_very_many_attributes_is_read_in_linear_time() {
+    // An empty root, so no content is read: a reader that stalls there would
+    // take the whole tag again for every byte of it.
+    let svg = |attributes: &str| {
+        format!(
+            "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' \
+             width='5' height='6' {attributes}/>"
+        )
+    };
     let attributes: String = (0..100_000).map(|n| format!("a{n}='1' ")).collect();
-    let found = base64_to_image_info(&plain_svg("", &attributes, ""));
+    let found = base64_to_image_info(&svg(&attributes));
     assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
     let repeated = format!("{attributes}a99999='2'");
-    assert_eq!(base64_to_image_info(&plain_svg("", &repeated, "")), None);
+    assert_eq!(base64_to_image_info(&svg(&repeated)), None);
 }
 
 #[test]

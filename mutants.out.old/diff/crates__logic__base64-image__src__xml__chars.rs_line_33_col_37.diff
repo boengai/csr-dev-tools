@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ delete ! in qualified
+@@ -25,17 +25,17 @@
+ }
+ 
+ /// A name of one part or of a prefix and a part, none of them empty.
+ pub(super) fn qualified(name: &str) -> bool {
+     let mut parts = name.split(':');
+     let (first, second) = (parts.next(), parts.next());
+     parts.next().is_none()
+         && first.is_some_and(|part| !part.is_empty())
+-        && second.is_none_or(|part| !part.is_empty())
++        && second.is_none_or(|part|  /* ~ changed by cargo-mutants ~ */part.is_empty())
+ }
+ 
+ pub(super) fn blank(letter: &str) -> bool {
+     letter.starts_with([' ', '\t', '\r', '\n'])
+ }
+ 
+ /// `xmlns` and `xmlns:prefix` of an element's attributes.
+ pub(super) fn declarations<'a>(attributes: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
