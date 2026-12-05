@@ -106,7 +106,8 @@ behaves in Chromium.
   focus and the window (see above). Radix pauses on the viewport's
   `pointermove`, so, as on `main` (#352), what pauses is a pointer that
   moves over a toast: a mouse or a pen hovering, a finger held down and
-  dragged. A pointer that rests where a toast appears, a press with no move,
+  dragged (a toast has `touch-action: none`, as Radix's has, so the browser
+  does not take the drag for a pan and cancel the pointer). A pointer that rests where a toast appears, a press with no move,
   and a tap do not. Only a pointer in a modal can reach a toast at all,
   because the list takes none on the page. Measured on `main` in Chromium
   (#352; WebKit was not run, since it cannot start here), and written into

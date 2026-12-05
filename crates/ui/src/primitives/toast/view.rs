@@ -180,7 +180,7 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
     let id = toast.id;
     rsx! {
         li {
-            class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm select-none",
+            class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm touch-none select-none",
             // As on `main`: `motion`'s 200 ms, with 150 ms for the fade.
             class: "transition-[opacity,translate] duration-[150ms,200ms] ease-[ease-in-out] data-exiting:-translate-y-5 data-exiting:opacity-0",
             class: if !toast.moved { "starting:-translate-y-5 starting:opacity-0" },
