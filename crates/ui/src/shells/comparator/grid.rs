@@ -115,7 +115,7 @@ fn Cell(cell: DiffCell, right: bool) -> Element {
                 "data-state": state,
             }
             span {
-                class: "min-w-0 flex-1 py-px pl-2 text-gray-400 whitespace-pre-wrap data-[state=added]:text-success data-[state=removed]:text-error",
+                class: "min-w-0 flex-1 py-px pl-2 text-gray-400 whitespace-pre-wrap [overflow-wrap:anywhere] data-[state=added]:text-success data-[state=removed]:text-error",
                 "data-state": state,
                 match (cell.mark, cell.spans) {
                     (Mark::Empty, _) => rsx! {},

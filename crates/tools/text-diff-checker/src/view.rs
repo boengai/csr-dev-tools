@@ -50,7 +50,7 @@ fn notices(compared: &Comparison) -> Vec<String> {
     let mut notices = Vec::new();
     if !compared.minimal {
         notices.push(
-            "The texts differ in so many places that this is not the shortest diff: everything \
+            "The texts differ in so many places that this diff may not be the shortest: everything \
              between the lines they start and end with in common is shown as removed, then added."
                 .to_owned(),
         );

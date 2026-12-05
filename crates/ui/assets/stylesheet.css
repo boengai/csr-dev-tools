@@ -2039,6 +2039,10 @@
     letter-spacing: var(--tracking-normal);
   }
 
+  .\[overflow-wrap\:anywhere\] {
+    overflow-wrap: anywhere;
+  }
+
   .break-all {
     word-break: break-all;
   }
