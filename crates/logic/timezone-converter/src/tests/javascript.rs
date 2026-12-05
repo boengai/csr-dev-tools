@@ -14,8 +14,8 @@ use std::collections::HashMap;
 
 use self::corpus::{Answer, Corpus, Fixed, corpus};
 use crate::{
-    Local, Name, Zones, build_index, city_of, compute, convert, initial_targets, parse_date_time,
-    parse_offset_to_minutes, search, zone_list,
+    INVALID, Local, Name, Zones, build_index, city_of, compute, convert, initial_targets,
+    parse_date_time, parse_offset_to_minutes, search, zone_list,
 };
 
 // The browser's answers, as Node gave them. The one zone no browser knows
@@ -86,6 +86,29 @@ fn a_date_and_time_in_a_zone_is_the_moment_main_gives() {
         assert_eq!(got, want, "{} {} in {}", case.date, case.time, case.zone);
     }
     assert!(corpus.parse.len() > 1_000);
+}
+
+// The deliberate difference "Now in the second pass": `main` reads no offset
+// after the time, so a source with one is no date and time to it. The rows
+// whose only answer from `main` is that, and which have the reference's own
+// (checked by `the_rows_are_the_ones_the_component_makes`), are those sources.
+#[test]
+fn a_source_with_an_offset_is_one_main_does_not_read() {
+    let corpus = corpus();
+    let named: Vec<_> = corpus
+        .compute
+        .iter()
+        .filter(|case| case.value.is_none() && case.fixed.is_some())
+        .collect();
+    assert!(named.len() > 1_000);
+    for case in named {
+        assert_eq!(case.error.as_deref(), Some(INVALID), "{:?}", case.source);
+        assert!(
+            case.source.ends_with(|c: char| c.is_ascii_digit()) && case.source.contains(':'),
+            "{:?}",
+            case.source
+        );
+    }
 }
 
 #[test]

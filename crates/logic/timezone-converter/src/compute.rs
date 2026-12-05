@@ -1,6 +1,7 @@
 //! What `TimezoneConverter.tsx` makes of its source and its zones.
 
-use crate::{Zones, convert, parse_date_time};
+use crate::convert::{offset, offset_text};
+use crate::{Zones, convert, parse_date_time, parse_date_time_at};
 
 /// Why there is no output for a source that is not blank and is no date and
 /// time.
@@ -8,6 +9,8 @@ pub const INVALID: &str = "Enter a date and time as YYYY-MM-DD HH:mm (e.g. 2026-
 
 /// The zones a Tool opens on, before the zone of the page is taken out of them.
 pub const DEFAULT_TARGETS: [&str; 4] = ["UTC", "America/New_York", "Europe/London", "Asia/Tokyo"];
+
+const MS_PER_MINUTE: i64 = 60_000;
 
 /// A row of the converted times.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,6 +45,26 @@ pub fn format_now(clock: crate::Local) -> String {
     )
 }
 
+/// What Now writes into the source: the clock `zone` reads at `ms`, as
+/// [`format_now`] has it. In the second pass through a repeated clock (the hour
+/// after clocks go back) that text alone reads as the first pass, so it ends
+/// with the pass's offset (`2024-11-03 01:30 -05:00`), which the source reads.
+/// It is `None` where `zone` has no clock at `ms`.
+pub fn now_text(ms: i64, zone: &str, zones: &impl Zones) -> Option<String> {
+    let text = format_now(zones.time(zone, ms)?);
+    let minute = ms.div_euclid(MS_PER_MINUTE) * MS_PER_MINUTE;
+    let Some((date, time, _)) = date_time(&text) else {
+        return Some(text);
+    };
+    match parse_date_time(date, time, zone, zones) {
+        Ok(Some(read)) if read != minute => {
+            let offset = offset(zone, minute, zones).ok()?;
+            Some(format!("{text} {}", offset_text(offset / MS_PER_MINUTE)))
+        }
+        _ => Some(text),
+    }
+}
+
 /// `computeConversion`: the moment `source` names in `source_zone`, in each of
 /// `targets`. `source` is trimmed by the caller, as `String.prototype.trim`
 /// does.
@@ -52,7 +75,7 @@ pub fn compute(
     zones: &impl Zones,
 ) -> Result<Vec<Row>, String> {
     let ms = date_time(source)
-        .map(|(date, time)| parse_date_time(date, time, source_zone, zones))
+        .map(|(date, time, named)| parse_date_time_at(date, time, named, source_zone, zones))
         .transpose()?
         .flatten()
         .ok_or_else(|| INVALID.to_owned())?;
@@ -78,9 +101,17 @@ pub fn compute(
 
 /// The date and the time of `YYYY-MM-DD HH:mm` or `YYYY-MM-DDTHH:mm`, each
 /// with one or two digits but the year's four and the minute's two, and an
-/// optional `:ss`.
-fn date_time(source: &str) -> Option<(&str, &str)> {
-    let (date, time) = source.split_once([' ', 'T'])?;
+/// optional `:ss`; then the offset in minutes if the time ends with one,
+/// `+HH:mm` or `-HH:mm`, with or without a space before it.
+fn date_time(source: &str) -> Option<(&str, &str, Option<i64>)> {
+    let (date, rest) = source.split_once([' ', 'T'])?;
+    let (time, named) = match rest.find(['+', '-']) {
+        Some(at) => {
+            let (time, offset) = rest.split_at_checked(at)?;
+            (time.trim_end(), Some(offset_minutes(offset)?))
+        }
+        None => (rest, None),
+    };
     let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
         lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
     };
@@ -94,5 +125,23 @@ fn date_time(source: &str) -> Option<(&str, &str)> {
         }
         _ => false,
     };
-    (date_fits && time_fits).then_some((date, time))
+    (date_fits && time_fits).then_some((date, time, named))
+}
+
+/// `+HH:mm` or `-HH:mm` as signed minutes: two digits each, the hours up to 23
+/// and the minutes up to 59.
+fn offset_minutes(text: &str) -> Option<i64> {
+    let sign = match text.chars().next()? {
+        '+' => 1,
+        '-' => -1,
+        _ => return None,
+    };
+    let (hours, minutes) = text.get(1..)?.split_once(':')?;
+    let two = |part: &str, most: i64| {
+        let fits = part.len() == 2 && part.bytes().all(|byte| byte.is_ascii_digit());
+        part.parse::<i64>()
+            .ok()
+            .filter(|value| fits && *value <= most)
+    };
+    Some(sign * (two(hours, 23)? * 60 + two(minutes, 59)?))
 }
