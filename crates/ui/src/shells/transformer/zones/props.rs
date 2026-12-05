@@ -47,6 +47,7 @@ impl From<TransformerZonesShellProps> for Tool {
             result_placeholder: props.result_placeholder,
             source_button: None,
             notices: None,
+            second: None,
         }
     }
 }

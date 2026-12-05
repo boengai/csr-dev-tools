@@ -120,9 +120,34 @@ pub(super) fn saved<F: Stored>(storage_key: StorageKey) -> Storage {
     }
 }
 
+/// An older shape of what a Tool saves, moved to the current one when the Tool
+/// opens, before it reads what it saved (ADR-0032 decision 3).
+pub(super) trait Migration {
+    fn run(store: &dyn Store, key: &str);
+}
+
+/// [`saved`] for a Tool whose older shape `M` is moved first.
+pub(super) fn saved_migrating<F: Stored, M: Migration>(storage_key: StorageKey) -> Storage {
+    Storage {
+        key: storage_key,
+        open: open_migrated::<F, M>,
+    }
+}
+
 /// Opens the fields saved in `localStorage` under `key`.
 fn open_local<F: Stored>(key: &'static str) -> Opened {
-    let (saving, source, choice) = Saving::<F>::open(Rc::new(LocalStore), key);
+    open_in::<F>(Rc::new(LocalStore), key)
+}
+
+/// Moves what an older version saved under `key`, then opens it.
+fn open_migrated<F: Stored, M: Migration>(key: &'static str) -> Opened {
+    let store = Rc::new(LocalStore);
+    M::run(&*store, key);
+    open_in::<F>(store, key)
+}
+
+fn open_in<F: Stored>(store: Rc<dyn Store>, key: &str) -> Opened {
+    let (saving, source, choice) = Saving::<F>::open(store, key);
     (saving, source, choice)
 }
 

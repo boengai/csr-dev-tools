@@ -227,6 +227,15 @@ impl Transform {
         self.save_now();
     }
 
+    /// [`reset`](Self::reset), and for a Tool whose choice is a `second` input,
+    /// clears that too.
+    pub(super) fn reset_of(&mut self, second: bool) {
+        if second {
+            self.choice.set(String::new());
+        }
+        self.reset();
+    }
+
     /// A source set by the Tool, not typed, as `main`'s `setFieldsImmediate`
     /// sets one: it runs and is saved at once, with no pause for more
     /// keystrokes. A blank one is the empty state.
@@ -944,6 +953,77 @@ mod tests {
             transform.input("x".to_owned());
             assert_eq!(transform.key(), "");
             assert!(!transform.output().unwrap().is_empty());
+        });
+    }
+    /// A Tool with a second input, held as its choice, saved with the source
+    /// (`Sorted`'s `sort` stands in for the second input's field).
+    fn second() -> (VirtualDom, Transform) {
+        mount_opening(
+            Compute::Second(|source, second| Ok(format!("{source}|{second}"))),
+            "",
+            Some(open_sorted),
+        )
+    }
+
+    /// Either input blank is the empty state, not an error, for the source and
+    /// for the second input alike.
+    #[test]
+    fn a_tool_with_a_second_input_waits_for_both() {
+        let (vdom, mut transform) = second();
+        vdom.in_runtime(|| {
+            transform.input("data".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            transform.choose_later("schema".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "data|schema");
+            transform.choose_later("  \n".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+            transform.choose_later("again".to_owned());
+            transform.input(String::new());
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    /// A second input typed is run and saved once the user pauses, with the
+    /// source; the host has no timers, so both happen at once.
+    #[test]
+    fn a_second_input_is_saved_with_the_source() {
+        let store = saved_in(&[(KEY, r#"{"sort":"s","source":"d"}"#)]);
+        let (vdom, mut transform) = second();
+        vdom.in_runtime(|| {
+            assert_eq!(transform.choice(), "s");
+            assert_eq!(transform.output().unwrap()[0].value, "d|s");
+            transform.choose_later("t".to_owned());
+            assert_eq!(transform.output().unwrap()[0].value, "d|t");
+        });
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"t","source":"d"}"#);
+    }
+
+    /// Reset clears the second input with the source, and saves both cleared.
+    #[test]
+    fn reset_clears_the_second_input_with_the_source() {
+        let store = saved_in(&[(KEY, r#"{"sort":"s","source":"d"}"#)]);
+        let (vdom, mut transform) = second();
+        vdom.in_runtime(|| {
+            transform.reset_of(true);
+            assert_eq!(transform.source(), "");
+            assert_eq!(transform.choice(), "");
+            assert!(transform.output().unwrap().is_empty());
+        });
+        assert_eq!(store.snapshot()[KEY], r#"{"sort":"","source":""}"#);
+        vdom.in_runtime(|| {
+            transform.input("d".to_owned());
+            assert!(transform.output().unwrap().is_empty());
+        });
+    }
+
+    /// A first input restored with no second one is waiting, not wrong.
+    #[test]
+    fn a_saved_source_with_no_second_input_opens_on_the_empty_state() {
+        saved_in(&[(KEY, r#"{"source":"d"}"#)]);
+        let (vdom, transform) = second();
+        vdom.in_runtime(|| {
+            assert_eq!(transform.source(), "d");
+            assert!(transform.output().unwrap().is_empty());
         });
     }
 }

@@ -25,6 +25,7 @@ mod pickers;
 mod presets;
 mod run;
 mod saved;
+mod second;
 mod select_check;
 mod selects;
 mod source;
@@ -55,6 +56,7 @@ pub use self::presets::{Preset, Presets};
 use self::run::use_transform;
 pub use self::saved::Stored;
 use self::saved::{Fields as SourceOnly, Storage, saved};
+pub use self::second::{SecondSource, TransformerSecondShellProps};
 pub use self::select_check::{RowCheck, SelectCheck, TransformerSelectCheckShellProps};
 pub use self::selects::{Picks, RowSelect, Selects};
 use self::source::{Source, code_source, text_source, textarea_source};
@@ -222,6 +224,7 @@ fn TransformerShell(props: ShellProps) -> Element {
         controls,
         source_button,
         notices,
+        second,
     } = tool;
     let initial = controls
         .as_ref()
@@ -257,8 +260,8 @@ fn TransformerShell(props: ShellProps) -> Element {
             title,
             description,
             triggers: vec![trigger_label],
-            // Clears the source and keeps the controls.
-            on_reset: move |()| transform.reset(),
+            // Clears the source and the second input, and keeps the controls.
+            on_reset: move |()| transform.reset_of(second.is_some()),
             div { class: "flex w-full grow flex-col gap-4",
                 if let Some(controls) = &controls {
                     {controls.get().draw(transform)}
@@ -278,6 +281,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                                 &transform,
                             )
                         }
+                        {second.as_ref().map(|second| second.field(&transform))}
                     },
                     output: rsx! {
                         {draw(&result_label, &result_placeholder, &rows)}
