@@ -73,14 +73,16 @@ fn as_doubles(mut document: Value) -> Value {
 }
 
 /// The double that an integer is read as, when that is not the integer: one
-/// past 2^53 that is not a whole number of doubles.
+/// past 2^53 that is not a whole number of doubles. The double is spelt in
+/// full (`{:.0}`), not by its shortest digits, which would pass
+/// `1000000000000000100` for `1000000000000000128`, the double it is.
 fn inexact(number: &Number) -> Option<Number> {
     let whole = number
         .as_i64()
         .map(i128::from)
         .or_else(|| number.as_u64().map(i128::from))?;
     let double = number.as_f64()?;
-    (double.to_string() != whole.to_string())
+    (format!("{double:.0}") != whole.to_string())
         .then(|| Number::from_f64(double))
         .flatten()
 }

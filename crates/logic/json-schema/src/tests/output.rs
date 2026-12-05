@@ -97,6 +97,22 @@ fn an_integer_past_a_double_is_checked_as_it_is_written() {
     ));
 }
 
+/// Two integers that round to the same double are the same number, whichever
+/// of them spells that double with the fewer digits.
+#[test]
+fn integers_that_round_to_one_double_are_equal() {
+    // 1e18 is exact; the doubles near it are 128 apart, so 100 rounds up to 128.
+    let schema = r#"{"const":1000000000000000128}"#;
+    assert!(matches!(
+        validate("1000000000000000100", schema),
+        Ok(Outcome::Valid(_))
+    ));
+    assert!(matches!(
+        validate("1000000000000000128", r#"{"const":1000000000000000100}"#),
+        Ok(Outcome::Valid(_))
+    ));
+}
+
 /// The same holds for an integer in a list, however deep: it passes the schema
 /// that its neighbour double passes.
 #[test]
