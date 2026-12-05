@@ -42,13 +42,14 @@ pub(super) fn selection(crop: Crop, session: Session, config: Config) -> Element
             },
             onkeydown: move |event| session.key(&event, config, None),
             if !drawing {
-                for ord in Handle::ALL.into_iter().filter(|ord| ord.is_corner() || !only_corners) {
-                    {handle(ord, session, config)}
-                }
+                // The bars first, so that a handle on a corner is above them.
                 if !only_corners {
                     for ord in [Handle::N, Handle::E, Handle::S, Handle::W] {
                         {bar(ord, session, config)}
                     }
+                }
+                for ord in Handle::ALL.into_iter().filter(|ord| ord.is_corner() || !only_corners) {
+                    {handle(ord, session, config)}
                 }
             }
         }

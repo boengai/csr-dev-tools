@@ -33,7 +33,9 @@ component. Pointer capture is `platform::pointer` (ADR-0039 §3).
 - **The crop is told on every move** (`on_change`), and once more when the
   pointer is released or cancelled (`on_complete`), with the crop as it was
   last told. A press that moves nothing still ends with `on_complete`.
-- **Only the pointer that pressed** moves it: a second finger is ignored.
+- **Only the pointer that pressed** moves it: a second finger, pressing while
+  a drag is on, is ignored. Only the main button grabs, so a right click opens
+  the browser's menu and leaves the crop alone.
 - The image and the crop take no touch scrolling (`touch-action: none`), so a
   drag is not taken by the page.
 - On a coarse pointer the handles are 44 px (`main` sets

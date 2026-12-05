@@ -75,28 +75,30 @@ pub fn CropBox(
                 session.frame.set(ElementRef::from_mounted(&event).ok());
                 session.mounted.set(Some(event.data()));
             },
-            onresize: move |event| {
-                if let Ok(size) = event.get_border_box_size() {
-                    let size = Size {
-                        width: size.width,
-                        height: size.height,
-                    };
-                    if size.width > 0.0 && size != *session.size.peek() {
-                        session.size.set(size);
-                        on_resize.call(size);
-                    }
-                }
-            },
             onpointerdown: move |event| session.press(&event, config, Grab::Draw),
             onpointermove: move |event| session.moved(&event, config),
             onpointerup: move |event| session.release(&event, config),
             onpointercancel: move |event| session.release(&event, config),
             div { class: "overflow-hidden",
+                // The image is measured, not the frame: in a column that
+                // stretches its children the frame is wider than the image.
                 img {
                     class: "block max-h-[65vh] max-w-full",
                     alt,
                     src,
                     draggable: "false",
+                    onresize: move |event| {
+                        if let Ok(size) = event.get_border_box_size() {
+                            let size = Size {
+                                width: size.width,
+                                height: size.height,
+                            };
+                            if size.width > 0.0 && size != *session.size.peek() {
+                                session.size.set(size);
+                                on_resize.call(size);
+                            }
+                        }
+                    },
                 }
             }
             if let Some(crop) = shown {

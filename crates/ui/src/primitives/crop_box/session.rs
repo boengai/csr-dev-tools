@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use dioxus::html::MountedData;
+use dioxus::html::input_data::MouseButton;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
@@ -96,6 +97,12 @@ impl Session {
     /// The pointer went down to `grab`. The box takes the pointer, and the drag
     /// begins once the image's place is known.
     pub(super) fn press(self, event: &PointerEvent, config: Config, grab: Grab) {
+        // Only the main button, a finger or a pen tip grabs: a right click opens
+        // the browser's menu, and does not clear the crop. A second finger does
+        // not take a drag from the first.
+        if event.trigger_button() != Some(MouseButton::Primary) || self.active.peek().is_some() {
+            return;
+        }
         event.prevent_default();
         let pointer_id = event.pointer_id();
         if let Some(frame) = self.frame.peek().as_ref() {
@@ -115,6 +122,9 @@ impl Session {
             let Ok(rect) = mounted.get_client_rect().await else {
                 return;
             };
+            if this.active.peek().is_some() {
+                return;
+            }
             let origin = (rect.origin.x, rect.origin.y);
             let pointer = (px - origin.0, py - origin.1);
             let crop = this.latest.peek().unwrap_or_default();
