@@ -162,8 +162,10 @@ async fn read(
         size,
         url,
     );
+    // Only a Tool that draws the image itself is handed it: the decoded image
+    // is held until another file replaces it or the dialog closes.
     Some(match image {
-        Some(image) => source.with_image(image),
-        None => source,
+        Some(image) if decoding == Decoding::Lenient => source.with_image(image),
+        _ => source,
     })
 }

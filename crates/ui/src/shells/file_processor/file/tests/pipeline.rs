@@ -166,7 +166,9 @@ fn closing_drops_the_file_the_controls_and_the_run_awaited() {
         assert_eq!(run.controls(), Quality(80));
         assert!(!run.shown().pending());
     });
+    // The edit overtook the first run, and the close overtook the edit's.
     answer(0, Ok(jpeg(5)));
+    answer(1, Ok(jpeg(6)));
     settle(&mut vdom);
     vdom.in_scope(ScopeId::APP, || {
         assert_eq!(made_len(&run), None, "a file arrived after the close");
