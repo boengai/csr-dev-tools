@@ -54,6 +54,9 @@ impl StorageKey {
     pub const JAVASCRIPT_MINIFIER: Self = Self("csr-dev-tools-javascript-minifier");
     /// JSON Formatter's source (`{"source": …}`).
     pub const JSON_FORMATTER: Self = Self("csr-dev-tools-json-formatter");
+    /// JSON Schema Validator's data and schema
+    /// (`{"schema": …, "source": …}`).
+    pub const JSON_SCHEMA_VALIDATOR: Self = Self("csr-dev-tools-json-schema-validator");
     /// JSON to TypeScript's source and controls (`{"optionalProps": …,
     /// "rootName": …, "source": …, "useInterface": …}`).
     pub const JSON_TO_TYPESCRIPT: Self = Self("csr-dev-tools-json-to-typescript");
@@ -175,6 +178,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::HTML_FORMATTER,
     StorageKey::JAVASCRIPT_MINIFIER,
     StorageKey::JSON_FORMATTER,
+    StorageKey::JSON_SCHEMA_VALIDATOR,
     StorageKey::JSON_TO_TYPESCRIPT,
     StorageKey::JSON_TO_CSV_MODE,
     StorageKey::JSON_TO_CSV_SOURCE,
