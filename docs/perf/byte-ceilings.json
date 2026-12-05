@@ -141,5 +141,5 @@
   "wasm:WordCounterEntry": 87040,
   "wasm:YamlFormatterEntry": 142336,
   "wasm:chunks": 1024,
-  "wasm:main": 274432
+  "wasm:main": 280576
 }
