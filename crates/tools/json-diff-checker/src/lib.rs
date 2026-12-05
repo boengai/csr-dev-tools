@@ -45,7 +45,7 @@ fn diff(original: &str, modified: &str) -> Result<Diff, String> {
     {
         return Err(error);
     }
-    compared(UNABLE, &normalized(original)?, &normalized(modified)?)
+    compared(FORMATTED, &normalized(original)?, &normalized(modified)?)
 }
 
 /// `main`'s `normalizeJson` of a text, or nothing for a blank one (as
@@ -59,12 +59,16 @@ fn normalized(text: &str) -> Result<String, String> {
     }
     normalize_json_within(text, MAX_BYTES).map_err(|error| match error {
         NormalizeError::Invalid(reason) => reason,
-        NormalizeError::TooLong => too_large(UNABLE, Over::Bytes(MAX_BYTES)),
+        NormalizeError::TooLong => too_large(FORMATTED, Over::Bytes(MAX_BYTES)),
     })
 }
 
 /// `main`'s `errorFallback`.
 const UNABLE: &str = "Unable to compute JSON diff";
+
+/// What is said when it is the texts as written back, with their indent, that
+/// are too much to compare, and not the texts as they were entered.
+const FORMATTED: &str = "Unable to compute JSON diff once formatted";
 
 ui::comparison!(logic_diff);
 

@@ -9,6 +9,9 @@ use logic_diff::MAX_BYTES;
 use super::diff;
 
 const TOO_LARGE: &str = "Unable to compute JSON diff — the two texts together are over 8 MiB";
+/// The same, of the texts once they are written back with their indent.
+const TOO_LARGE_FORMATTED: &str =
+    "Unable to compute JSON diff once formatted — the two texts together are over 8 MiB";
 
 #[test]
 fn texts_over_the_bytes_the_comparison_takes_are_refused_unread() {
@@ -41,8 +44,8 @@ fn a_document_that_indents_far_past_its_size_is_refused_not_written() {
         "]".repeat(levels)
     );
     assert!(text.len() < MAX_BYTES);
-    assert_eq!(diff(&text, "[]").unwrap_err(), TOO_LARGE);
-    assert_eq!(diff("[]", &text).unwrap_err(), TOO_LARGE);
+    assert_eq!(diff(&text, "[]").unwrap_err(), TOO_LARGE_FORMATTED);
+    assert_eq!(diff("[]", &text).unwrap_err(), TOO_LARGE_FORMATTED);
 }
 
 #[test]
@@ -91,6 +94,6 @@ fn a_document_of_more_lines_than_the_comparison_takes_is_refused() {
     let text = format!("[{}0]", "0,".repeat(300_000));
     assert_eq!(
         diff(&text, "[]").unwrap_err(),
-        "Unable to compute JSON diff — the two texts together are over 250,000 lines"
+        "Unable to compute JSON diff once formatted — the two texts together are over 250,000 lines"
     );
 }
