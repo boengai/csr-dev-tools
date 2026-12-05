@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/gif.rs
++++ replace & with | in dimensions
+@@ -7,17 +7,17 @@
+ /// The extension block's and the image descriptor's first bytes.
+ const EXTENSION: u8 = 0x21;
+ const IMAGE: u8 = 0x2c;
+ 
+ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+     let (screen_width, screen_height) = (le16(bytes, 6)?, le16(bytes, 8)?);
+     let flags = *bytes.get(10)?;
+     let mut at = 13_usize;
+-    if flags & 0x80 != 0 {
++    if flags | /* ~ changed by cargo-mutants ~ */ 0x80 != 0 {
+         // The global colour table: 2 to the power of its size, plus one, colours.
+         at += 3 * (2_usize << (flags & 7));
+     }
+     // Each block is at least two bytes, so no more than this many are read.
+     for _ in 0..bytes.len() {
+         match *bytes.get(at)? {
+             EXTENSION => {
+                 at += 2;

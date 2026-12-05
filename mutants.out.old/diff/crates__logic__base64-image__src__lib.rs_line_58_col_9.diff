@@ -1,0 +1,27 @@
+--- crates/logic/base64-image/src/lib.rs
++++ replace Base64Image::caption -> String with String::new()
+@@ -50,23 +50,17 @@
+     pub width: u32,
+     pub height: u32,
+ }
+ 
+ impl Base64Image {
+     /// `Base64ToImage.tsx`'s `alt`, which is also its notice:
+     /// "16×16 PNG image, about 1.2 KB".
+     pub fn caption(&self) -> String {
+-        format!(
+-            "{}\u{d7}{} {} image, about {}",
+-            self.width,
+-            self.height,
+-            self.format.to_uppercase(),
+-            format_file_size(self.estimated_size)
+-        )
++        String::new() /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// `Base64ToImage.tsx`'s `filename`.
+     pub fn filename(&self) -> String {
+         format!("image.{}", self.format)
+     }
+ }
+ 

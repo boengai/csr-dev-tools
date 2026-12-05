@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ replace match guard !matches!(marker, 0xc4 | 0xc8 | 0xcc) with false in dimensions
+@@ -41,17 +41,17 @@
+                                 (width, height)
+                             }
+                         });
+                     }
+                     // The first EXIF block is the one a browser reads.
+                     0xe1 if turned.is_none() => {
+                         turned = segment.get(2..)?.strip_prefix(b"Exif\0\0").map(exif::turns);
+                     }
+-                    0xc0..=0xcf if !matches!(marker, 0xc4 | 0xc8 | 0xcc) => {
++                    0xc0..=0xcf if false /* ~ changed by cargo-mutants ~ */ => {
+                         if size.is_some() {
+                             return None;
+                         }
+                         size = Some(frame(marker, segment)?);
+                     }
+                     _ => {}
+                 }
+                 at += length;

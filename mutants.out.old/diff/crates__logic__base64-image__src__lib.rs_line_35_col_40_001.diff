@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/lib.rs
++++ replace * with /
+@@ -27,17 +27,17 @@
+ use logic_data_uri::trim;
+ use logic_image_base64::format_file_size;
+ 
+ pub use self::dims::dimensions;
+ 
+ /// The longest text that is read, 16 MiB. `main` has no limit, and the page
+ /// holds the text, the bytes it decodes to and the data URI the image is drawn
+ /// from, so a text this long is refused before any of it is read.
+-pub const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
++pub const MAX_SOURCE_BYTES: usize = 16 / /* ~ changed by cargo-mutants ~ */ 1024 * 1024;
+ 
+ /// The reason `main`'s Tool shows for every failure: `fetch` that fails, an image
+ /// that does not load, and here also a text that is too long.
+ pub const INVALID: &str = "Invalid Base64 image data";
+ 
+ /// What `base64ToImageInfo` answers, `main`'s `Base64ImageInfo`.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Base64Image {

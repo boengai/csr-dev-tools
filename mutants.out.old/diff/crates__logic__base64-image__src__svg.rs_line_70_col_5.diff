@@ -1,0 +1,23 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace side -> u32 with 0
+@@ -62,19 +62,17 @@
+         (None, None, Some(ratio)) => (DEFAULT_HEIGHT * ratio, DEFAULT_HEIGHT),
+         (None, None, None) => (DEFAULT_WIDTH, DEFAULT_HEIGHT),
+     }
+ }
+ 
+ /// A side as a whole number of pixels: rounded, and no less than none and no
+ /// more than a browser reports.
+ fn side(pixels: f64) -> u32 {
+-    format!("{:.0}", pixels.round().clamp(0.0, MAX_SIDE))
+-        .parse()
+-        .unwrap_or(0)
++    0 /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// A length in pixels, or `None` for `auto`, a percentage and what is no length.
+ /// A unit of the viewport has no viewport to measure and is none.
+ fn length(text: &str) -> Option<f64> {
+     let text = text.trim_matches([' ', '\t', '\r', '\n', '\x0c']);
+     let end = number_end(text)?;
+     let value: f64 = text.get(..end)?.parse().ok()?;

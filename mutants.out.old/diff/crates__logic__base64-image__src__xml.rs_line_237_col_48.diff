@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace || with && in Parser<'a>::start_tag
+@@ -229,17 +229,17 @@
+             self.blanks();
+             let quote = if self.eat("\"") {
+                 "\""
+             } else {
+                 self.eat("'").then_some("'")?
+             };
+             let value = self.until(quote)?;
+             let repeated = attributes.iter().any(|&(seen, _)| seen == key);
+-            if value.contains('<') || repeated || !references_ok(value, &self.entities) {
++            if value.contains('<') || repeated && /* ~ changed by cargo-mutants ~ */ !references_ok(value, &self.entities) {
+                 return None;
+             }
+             attributes.push((key, value));
+         };
+         self.scopes.push(declarations(&attributes));
+         let named = qualified(name) && attributes.iter().all(|&(key, _)| qualified(key));
+         let in_scope = self.resolves(name)
+             && attributes

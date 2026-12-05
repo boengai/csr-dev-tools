@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/png.rs
++++ replace == with != in crc32
+@@ -78,17 +78,17 @@
+ }
+ 
+ /// The CRC-32 of the PNG standard.
+ pub(crate) fn crc32(bytes: &[u8]) -> u32 {
+     let mut crc = u32::MAX;
+     for &byte in bytes {
+         crc ^= u32::from(byte);
+         for _ in 0..8 {
+-            crc = if crc & 1 == 1 {
++            crc = if crc & 1 != /* ~ changed by cargo-mutants ~ */ 1 {
+                 (crc >> 1) ^ 0xedb8_8320
+             } else {
+                 crc >> 1
+             };
+         }
+     }
+     !crc
+ }

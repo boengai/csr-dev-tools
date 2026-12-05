@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace + with - in number_end
+@@ -130,17 +130,17 @@
+     } else {
+         0
+     };
+     if whole == 0 && fraction == 0 {
+         return None;
+     }
+     // A point is a part of the number only with digits after it.
+     if fraction > 0 {
+-        end += 1 + fraction;
++        end += 1 - /* ~ changed by cargo-mutants ~ */ fraction;
+     }
+     if matches!(bytes.get(end), Some(b'e' | b'E')) {
+         let sign = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
+         let exponent = digits(end + 1 + sign);
+         if exponent > 0 {
+             end += 1 + sign + exponent;
+         }
+     }

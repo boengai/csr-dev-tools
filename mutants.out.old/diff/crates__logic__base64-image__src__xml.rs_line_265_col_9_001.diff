@@ -1,0 +1,29 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::namespace -> Option<&'a str> with Some("")
+@@ -257,25 +257,17 @@
+         } else {
+             self.open.push(name);
+         }
+         Some(())
+     }
+ 
+     /// The URI a prefix stands for here, `""` being the default namespace.
+     fn namespace(&self, prefix: &str) -> Option<&'a str> {
+-        if prefix == "xml" {
+-            return Some(XML_NAMESPACE);
+-        }
+-        self.scopes
+-            .iter()
+-            .rev()
+-            .flat_map(|scope| scope.iter().rev())
+-            .find(|&&(declared, _)| declared == prefix)
+-            .map(|&(_, uri)| uri)
++        Some("") /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     fn resolves(&self, name: &str) -> bool {
+         name.split_once(':')
+             .is_none_or(|(prefix, _)| self.namespace(prefix).is_some())
+     }
+ 
+     /// An attribute's prefix is declared, or is `xmlns`, which declares.

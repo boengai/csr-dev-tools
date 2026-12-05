@@ -1,0 +1,15 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ replace && with || in frame
+@@ -70,11 +70,11 @@
+     let (height, width) = (be16(segment, 3)?, be16(segment, 5)?);
+     let differential = matches!(marker, 0xc5..=0xc7 | 0xcd..=0xcf);
+     let fits = components > 0 && segment.len() == 8 + 3 * components;
+     let sides = 1..=MAX_SIDE;
+     (!differential
+         && matches!(precision, 8 | 12)
+         && fits
+         && sides.contains(&width)
+-        && sides.contains(&height))
++        || /* ~ changed by cargo-mutants ~ */ sides.contains(&height))
+     .then_some((u32::from(width), u32::from(height)))
+ }

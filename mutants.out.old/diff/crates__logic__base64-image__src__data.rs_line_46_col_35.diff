@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/data.rs
++++ replace + with - in percent_decoded
+@@ -38,17 +38,17 @@
+     // How many bytes of an escape are still to pass.
+     let mut passing = 0_u8;
+     for (at, &byte) in bytes.iter().enumerate() {
+         if passing > 0 {
+             passing -= 1;
+             continue;
+         }
+         let escaped = (byte == b'%')
+-            .then(|| bytes.get(at + 1..at + 3).and_then(hex_byte))
++            .then(|| bytes.get(at - /* ~ changed by cargo-mutants ~ */ 1..at + 3).and_then(hex_byte))
+             .flatten();
+         if escaped.is_some() {
+             passing = 2;
+         }
+         decoded.push(escaped.unwrap_or(byte));
+     }
+     decoded
+ }

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/lib.rs
++++ replace Base64Image::filename -> String with "xyzzy".into()
+@@ -61,17 +61,17 @@
+             self.height,
+             self.format.to_uppercase(),
+             format_file_size(self.estimated_size)
+         )
+     }
+ 
+     /// `Base64ToImage.tsx`'s `filename`.
+     pub fn filename(&self) -> String {
+-        format!("image.{}", self.format)
++        "xyzzy".into() /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// `base64ToImageInfo(source.trim())`, or `None` where `main` fails.
+ pub fn base64_to_image_info(source: &str) -> Option<Base64Image> {
+     read(source, MAX_SOURCE_BYTES)
+ }
+ 

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/png.rs
++++ replace == with != in header
+@@ -41,17 +41,17 @@
+     let allowed = match colour {
+         0 => matches!(depth, 1 | 2 | 4 | 8 | 16),
+         3 => matches!(depth, 1 | 2 | 4 | 8),
+         2 | 4 | 6 => matches!(depth, 8 | 16),
+         _ => false,
+     };
+     let sides = 1..=MAX_SIDE;
+     (allowed
+-        && compression == 0
++        && compression != /* ~ changed by cargo-mutants ~ */ 0
+         && filter == 0
+         && interlace <= 1
+         && sides.contains(&width)
+         && sides.contains(&height))
+     .then_some((width, height))
+ }
+ 
+ /// Whether an EXIF chunk before the first chunk of image data (`IDAT`) turns the

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/webp.rs
++++ replace != with == in lossy
+@@ -26,17 +26,17 @@
+ /// within the chunk, the start code, and 14 bits each of width and height (a
+ /// side of none is no image, which `raster` refuses).
+ fn lossy(body: &[u8], chunk: usize) -> Option<(u32, u32)> {
+     let tag = le24(body, 0)?;
+     let (key_frame, profile, shown, partition) =
+         (tag & 1 == 0, (tag >> 1) & 7, (tag >> 4) & 1, tag >> 5);
+     let partition_fits = usize::try_from(partition).is_ok_and(|partition| partition < chunk);
+     if !(key_frame && profile <= 3 && shown == 1 && partition_fits)
+-        || slice(body, 3, 3)? != [0x9d, 0x01, 0x2a]
++        || slice(body, 3, 3)? == /* ~ changed by cargo-mutants ~ */ [0x9d, 0x01, 0x2a]
+     {
+         return None;
+     }
+     let side = |at: usize| Some(u32::from(le16(body, at)?) & 0x3fff);
+     let (width, height) = (side(6)?, side(8)?);
+     Some((width, height))
+ }
+ 

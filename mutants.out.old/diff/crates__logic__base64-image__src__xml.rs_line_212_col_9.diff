@@ -1,0 +1,69 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::start_tag -> Option<()> with None
+@@ -204,65 +204,17 @@
+         }
+         None
+     }
+ 
+     /// A start tag: its name, and attributes that are quoted, free of `<`,
+     /// not repeated and each in a namespace in scope. An element it does not end
+     /// is left open.
+     fn start_tag(&mut self) -> Option<()> {
+-        if self.open.len() >= MAX_DEPTH || !self.eat("<") {
+-            return None;
+-        }
+-        let name = self.name()?;
+-        let mut attributes: Vec<(&str, &str)> = Vec::new();
+-        let empty = loop {
+-            let separated = self.blanks();
+-            if self.eat("/>") {
+-                break true;
+-            }
+-            if self.eat(">") {
+-                break false;
+-            }
+-            separated.then_some(())?;
+-            let key = self.name()?;
+-            self.blanks();
+-            self.eat("=").then_some(())?;
+-            self.blanks();
+-            let quote = if self.eat("\"") {
+-                "\""
+-            } else {
+-                self.eat("'").then_some("'")?
+-            };
+-            let value = self.until(quote)?;
+-            let repeated = attributes.iter().any(|&(seen, _)| seen == key);
+-            if value.contains('<') || repeated || !references_ok(value, &self.entities) {
+-                return None;
+-            }
+-            attributes.push((key, value));
+-        };
+-        self.scopes.push(declarations(&attributes));
+-        let named = qualified(name) && attributes.iter().all(|&(key, _)| qualified(key));
+-        let in_scope = self.resolves(name)
+-            && attributes
+-                .iter()
+-                .all(|&(key, _)| self.resolves_attribute(key));
+-        (named && in_scope).then_some(())?;
+-        if self.root.is_none() {
+-            let namespace = self.namespace(name.split_once(':').map_or("", |(prefix, _)| prefix));
+-            let is_svg = namespace == Some(SVG_NAMESPACE) && name.rsplit(':').next() == Some("svg");
+-            is_svg.then_some(())?;
+-            self.root = Some(Root { attributes });
+-        }
+-        if empty {
+-            self.scopes.pop();
+-        } else {
+-            self.open.push(name);
+-        }
+-        Some(())
++        None /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The URI a prefix stands for here, `""` being the default namespace.
+     fn namespace(&self, prefix: &str) -> Option<&'a str> {
+         if prefix == "xml" {
+             return Some(XML_NAMESPACE);
+         }
+         self.scopes

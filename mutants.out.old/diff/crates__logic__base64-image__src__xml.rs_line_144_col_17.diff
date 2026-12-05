@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ delete match arm (None, b'[') in Parser<'a>::doctype
+@@ -136,17 +136,17 @@
+     /// entities its subset declares.
+     fn doctype(&mut self) -> Option<()> {
+         let (mut quote, mut subset) = (None, false);
+         let text = self.rest();
+         for (at, byte) in text.bytes().enumerate() {
+             match (quote, byte) {
+                 (Some(open), _) if open == byte => quote = None,
+                 (None, b'"' | b'\'') => quote = Some(byte),
+-                (None, b'[') => subset = true,
++                 /* ~ changed by cargo-mutants ~ */
+                 (None, b']') => subset = false,
+                 (None, b'>') if !subset => {
+                     let declared = text.get(..at)?;
+                     for (found, _) in declared.match_indices("<!ENTITY") {
+                         let after = declared.get(found + 8..).unwrap_or_default();
+                         let name = after.trim_start_matches([' ', '\t', '\r', '\n']);
+                         if let Some(end) = name_end(name) {
+                             self.entities.extend(name.get(..end));

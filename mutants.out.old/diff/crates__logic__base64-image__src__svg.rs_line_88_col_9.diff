@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/svg.rs
++++ delete match arm "in" in length
+@@ -80,17 +80,17 @@
+     let value: f64 = text.get(..end)?.parse().ok()?;
+     let per_unit = match text.get(end..)?.to_ascii_lowercase().as_str() {
+         "" | "px" => 1.0,
+         "pt" => 4.0 / 3.0,
+         "pc" | "em" => 16.0,
+         "mm" => 96.0 / 25.4,
+         "cm" => 96.0 / 2.54,
+         "q" => 96.0 / 101.6,
+-        "in" => 96.0,
++         /* ~ changed by cargo-mutants ~ */
+         "ex" => 9.0,
+         "vw" | "vh" | "vmin" | "vmax" => 0.0,
+         _ => return None,
+     };
+     Some(value * per_unit)
+ }
+ 
+ /// The proportions of a `viewBox` of four numbers, if it is none the box is

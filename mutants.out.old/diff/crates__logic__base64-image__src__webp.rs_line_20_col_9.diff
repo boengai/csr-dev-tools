@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/webp.rs
++++ delete match arm b"VP8X" in dimensions
+@@ -12,17 +12,17 @@
+     // The RIFF size counts what follows it, and may be less than the file.
+     let riff = usize::try_from(le32(bytes, 4)?).ok()?;
+     let bytes = bytes.get(..riff.saturating_add(8).min(bytes.len()))?;
+     let size = usize::try_from(le32(bytes, FIRST_CHUNK + 4)?).ok()?;
+     let body = bytes.get(FIRST_CHUNK + 8..)?;
+     match slice(bytes, FIRST_CHUNK, 4)? {
+         b"VP8 " => lossy(body, size),
+         b"VP8L" => lossless(body),
+-        b"VP8X" => extended(bytes, body, size),
++         /* ~ changed by cargo-mutants ~ */
+         _ => None,
+     }
+ }
+ 
+ /// A key frame that is shown, in a profile that exists, its first partition
+ /// within the chunk, the start code, and 14 bits each of width and height (a
+ /// side of none is no image, which `raster` refuses).
+ fn lossy(body: &[u8], chunk: usize) -> Option<(u32, u32)> {

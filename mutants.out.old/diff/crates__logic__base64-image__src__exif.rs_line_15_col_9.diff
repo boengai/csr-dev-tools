@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/exif.rs
++++ delete match arm Some(b"II") in turns
+@@ -7,17 +7,17 @@
+ const ORIENTATION: u16 = 0x112;
+ 
+ /// Whether the first directory of the TIFF block `tiff` has an orientation that
+ /// turns the image by a quarter (5 to 8), and none of an orientation that is
+ /// missing, is out of range or is in a block that is cut short.
+ pub(crate) fn turns(tiff: &[u8]) -> bool {
+     let big = match tiff.get(..2) {
+         Some(b"MM") => true,
+-        Some(b"II") => false,
++         /* ~ changed by cargo-mutants ~ */
+         _ => return false,
+     };
+     let short = |at: usize| if big { be16(tiff, at) } else { le16(tiff, at) };
+     let long = |at: usize| if big { be32(tiff, at) } else { le32(tiff, at) };
+     let orientation = || -> Option<u16> {
+         if short(2)? != 42 {
+             return None;
+         }

@@ -1,0 +1,29 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ delete match arm START_OF_SCAN in dimensions
+@@ -28,25 +28,17 @@
+             0xd8 | 0xd9 => return None,
+             _ => {
+                 let length = usize::from(be16(bytes, at)?);
+                 let segment = slice(bytes, at, length)?;
+                 if length < 2 {
+                     return None;
+                 }
+                 match marker {
+-                    START_OF_SCAN => {
+-                        return size.map(|(width, height)| {
+-                            if turned == Some(true) {
+-                                (height, width)
+-                            } else {
+-                                (width, height)
+-                            }
+-                        });
+-                    }
++                     /* ~ changed by cargo-mutants ~ */
+                     // The first EXIF block is the one a browser reads.
+                     0xe1 if turned.is_none() => {
+                         turned = segment.get(2..)?.strip_prefix(b"Exif\0\0").map(exif::turns);
+                     }
+                     0xc0..=0xcf if !matches!(marker, 0xc4 | 0xc8 | 0xcc) => {
+                         if size.is_some() {
+                             return None;
+                         }

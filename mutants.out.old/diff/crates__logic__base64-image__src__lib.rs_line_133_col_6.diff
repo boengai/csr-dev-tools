@@ -1,0 +1,17 @@
+--- crates/logic/base64-image/src/lib.rs
++++ delete ! in declared_format
+@@ -125,13 +125,13 @@
+         .iter()
+         .find(|(_, prefix)| base64.starts_with(prefix))
+         .map(|(format, _)| *format)
+ }
+ 
+ /// `dataUri.match(/^data:image\/([^;]+);/)?.[1]`.
+ fn declared_format(data_uri: &str) -> Option<&str> {
+     let (format, _) = data_uri.strip_prefix("data:image/")?.split_once(';')?;
+-    (!format.is_empty()).then_some(format)
++    ( /* ~ changed by cargo-mutants ~ */format.is_empty()).then_some(format)
+ }
+ 
+ #[cfg(test)]
+ mod tests;

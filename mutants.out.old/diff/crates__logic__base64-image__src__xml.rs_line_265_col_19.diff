@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace == with != in Parser<'a>::namespace
+@@ -257,17 +257,17 @@
+         } else {
+             self.open.push(name);
+         }
+         Some(())
+     }
+ 
+     /// The URI a prefix stands for here, `""` being the default namespace.
+     fn namespace(&self, prefix: &str) -> Option<&'a str> {
+-        if prefix == "xml" {
++        if prefix != /* ~ changed by cargo-mutants ~ */ "xml" {
+             return Some(XML_NAMESPACE);
+         }
+         self.scopes
+             .iter()
+             .rev()
+             .flat_map(|scope| scope.iter().rev())
+             .find(|&&(declared, _)| declared == prefix)
+             .map(|&(_, uri)| uri)

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace + with - in number_end
+@@ -121,17 +121,17 @@
+             .skip(from)
+             .take_while(|byte| byte.is_ascii_digit())
+             .count()
+     };
+     let mut end = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
+     let whole = digits(end);
+     end += whole;
+     let fraction = if bytes.get(end) == Some(&b'.') {
+-        digits(end + 1)
++        digits(end - /* ~ changed by cargo-mutants ~ */ 1)
+     } else {
+         0
+     };
+     if whole == 0 && fraction == 0 {
+         return None;
+     }
+     // A point is a part of the number only with digits after it.
+     if fraction > 0 {

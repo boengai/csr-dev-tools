@@ -1,0 +1,28 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace dimensions -> Option<(u32, u32)> with Some((1, 1))
+@@ -8,24 +8,17 @@
+ const MAX_SIDE: f64 = 33_554_428.0;
+ const DEFAULT_WIDTH: f64 = 300.0;
+ const DEFAULT_HEIGHT: f64 = 150.0;
+ 
+ /// The size of `bytes` read as an SVG document, in UTF-8 or in UTF-16 with its
+ /// byte order mark, or `None` if it is not well-formed XML with an `svg` root
+ /// in the SVG namespace.
+ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+-    let text = text_of(bytes)?;
+-    let root = xml::parse(text.strip_prefix('\u{feff}').unwrap_or(&text))?;
+-    let (width, height) = size(
+-        attribute(&root, "width").and_then(length),
+-        attribute(&root, "height").and_then(length),
+-        attribute(&root, "viewBox").and_then(ratio),
+-    );
+-    Some((side(width), side(height)))
++    Some((1, 1)) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ fn text_of(bytes: &[u8]) -> Option<String> {
+     let units = |rest: &[u8], unit: fn([u8; 2]) -> u16| -> Option<String> {
+         let (pairs, odd) = rest.as_chunks::<2>();
+         let units: Vec<u16> = pairs.iter().map(|&pair| unit(pair)).collect();
+         odd.is_empty().then_some(())?;
+         String::from_utf16(&units).ok()

@@ -1,0 +1,32 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace size -> (f64, f64) with (0.0, -1.0)
+@@ -45,28 +45,17 @@
+         .find(|&&(key, _)| key == name)
+         .map(|&(_, value)| value)
+ }
+ 
+ /// The pixels each side gets. A side with no length takes the other's by the
+ /// `viewBox`'s ratio, or the default, and with neither the size is the default
+ /// as large as it can be with that ratio, a box 300 by 150.
+ fn size(width: Option<f64>, height: Option<f64>, ratio: Option<f64>) -> (f64, f64) {
+-    match (width, height, ratio) {
+-        (Some(width), Some(height), _) => (width, height),
+-        (Some(width), None, Some(ratio)) => (width, width / ratio),
+-        (Some(width), None, None) => (width, DEFAULT_HEIGHT),
+-        (None, Some(height), Some(ratio)) => (height * ratio, height),
+-        (None, Some(height), None) => (DEFAULT_WIDTH, height),
+-        (None, None, Some(ratio)) if ratio >= DEFAULT_WIDTH / DEFAULT_HEIGHT => {
+-            (DEFAULT_WIDTH, DEFAULT_WIDTH / ratio)
+-        }
+-        (None, None, Some(ratio)) => (DEFAULT_HEIGHT * ratio, DEFAULT_HEIGHT),
+-        (None, None, None) => (DEFAULT_WIDTH, DEFAULT_HEIGHT),
+-    }
++    (0.0, -1.0) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// A side as a whole number of pixels: rounded, and no less than none and no
+ /// more than a browser reports.
+ fn side(pixels: f64) -> u32 {
+     format!("{:.0}", pixels.round().clamp(0.0, MAX_SIDE))
+         .parse()
+         .unwrap_or(0)

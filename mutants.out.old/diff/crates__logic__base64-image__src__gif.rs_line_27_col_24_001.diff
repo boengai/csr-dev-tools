@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/gif.rs
++++ replace += with *= in dimensions
+@@ -19,17 +19,17 @@
+     // Each block is at least two bytes, so no more than this many are read.
+     for _ in 0..bytes.len() {
+         match *bytes.get(at)? {
+             EXTENSION => {
+                 at += 2;
+                 // Sub-blocks, each with its length first, up to an empty one.
+                 for _ in 0..bytes.len() {
+                     let length = usize::from(*bytes.get(at)?);
+-                    at += 1;
++                    at *= /* ~ changed by cargo-mutants ~ */ 1;
+                     if length == 0 {
+                         break;
+                     }
+                     at += length;
+                     bytes.get(..at)?;
+                 }
+             }
+             IMAGE => {

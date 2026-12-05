@@ -1,0 +1,15 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace || with && in Parser<'a>::resolves_attribute
+@@ -275,11 +275,11 @@
+ 
+     fn resolves(&self, name: &str) -> bool {
+         name.split_once(':')
+             .is_none_or(|(prefix, _)| self.namespace(prefix).is_some())
+     }
+ 
+     /// An attribute's prefix is declared, or is `xmlns`, which declares.
+     fn resolves_attribute(&self, key: &str) -> bool {
+-        key.starts_with("xmlns:") || self.resolves(key)
++        key.starts_with("xmlns:") && /* ~ changed by cargo-mutants ~ */ self.resolves(key)
+     }
+ }

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml/chars.rs
++++ delete ! in name_end
+@@ -12,17 +12,17 @@
+     if !(first.is_alphabetic() || matches!(first, '_' | ':')) {
+         return None;
+     }
+     let continues = |letter: char| {
+         letter.is_alphanumeric() || matches!(letter, '_' | ':' | '-' | '.' | '\u{b7}')
+     };
+     Some(
+         letters
+-            .find(|&(_, letter)| !continues(letter))
++            .find(|&(_, letter)|  /* ~ changed by cargo-mutants ~ */continues(letter))
+             .map_or(text.len(), |(at, _)| at),
+     )
+ }
+ 
+ /// A name of one part or of a prefix and a part, none of them empty.
+ pub(super) fn qualified(name: &str) -> bool {
+     let mut parts = name.split(':');
+     let (first, second) = (parts.next(), parts.next());

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/bmp.rs
++++ replace >= with < in dimensions
+@@ -31,17 +31,17 @@
+         return None;
+     }
+     // Of a header that is longer, the sides and the first fields are read.
+     let end = 14 + usize::try_from(header.min(40)).ok()?;
+     bytes.get(..end)?;
+     let (width, height) = (le32(bytes, 18)?, le32(bytes, 22)?);
+     let bits = le16(bytes, 28)?;
+     // The header of 16 bytes ends before the compression: such a bitmap has none.
+-    let compression = if header >= 20 { le32(bytes, 30)? } else { 0 };
++    let compression = if header < /* ~ changed by cargo-mutants ~ */ 20 { le32(bytes, 30)? } else { 0 };
+     let colours = if header >= 40 {
+         le32(bytes, 46).unwrap_or(0)
+     } else {
+         0
+     };
+     let width = u32::try_from(i32::from_le_bytes(width.to_le_bytes())).ok()?;
+     let height = i32::from_le_bytes(height.to_le_bytes());
+     // Run-length coding is for 8 and 4 bits, and bit fields for 16 and 32. The

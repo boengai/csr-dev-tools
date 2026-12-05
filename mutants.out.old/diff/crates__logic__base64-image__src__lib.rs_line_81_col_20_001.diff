@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/lib.rs
++++ replace > with < in read
+@@ -73,17 +73,17 @@
+ /// `base64ToImageInfo(source.trim())`, or `None` where `main` fails.
+ pub fn base64_to_image_info(source: &str) -> Option<Base64Image> {
+     read(source, MAX_SOURCE_BYTES)
+ }
+ 
+ /// [`base64_to_image_info`] for a text of at most `limit` bytes once trimmed.
+ fn read(source: &str, limit: usize) -> Option<Base64Image> {
+     let input = trim(source);
+-    if input.len() > limit {
++    if input.len() < /* ~ changed by cargo-mutants ~ */ limit {
+         return None;
+     }
+     let (data_uri, base64_only) = if input.starts_with("data:") {
+         // `input.split(',')[1]`: what is between the first comma and the next.
+         (
+             input.to_owned(),
+             input.split(',').nth(1).unwrap_or_default(),
+         )

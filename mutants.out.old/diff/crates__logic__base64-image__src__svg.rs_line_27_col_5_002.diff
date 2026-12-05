@@ -1,0 +1,33 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace text_of -> Option<String> with Some("xyzzy".into())
+@@ -19,29 +19,17 @@
+         attribute(&root, "width").and_then(length),
+         attribute(&root, "height").and_then(length),
+         attribute(&root, "viewBox").and_then(ratio),
+     );
+     Some((side(width), side(height)))
+ }
+ 
+ fn text_of(bytes: &[u8]) -> Option<String> {
+-    let units = |rest: &[u8], unit: fn([u8; 2]) -> u16| -> Option<String> {
+-        let (pairs, odd) = rest.as_chunks::<2>();
+-        let units: Vec<u16> = pairs.iter().map(|&pair| unit(pair)).collect();
+-        odd.is_empty().then_some(())?;
+-        String::from_utf16(&units).ok()
+-    };
+-    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
+-        units(rest, u16::from_le_bytes)
+-    } else if let Some(rest) = bytes.strip_prefix(&[0xfe, 0xff]) {
+-        units(rest, u16::from_be_bytes)
+-    } else {
+-        String::from_utf8(bytes.to_vec()).ok()
+-    }
++    Some("xyzzy".into()) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ fn attribute<'a>(root: &Root<'a>, name: &str) -> Option<&'a str> {
+     root.attributes
+         .iter()
+         .find(|&&(key, _)| key == name)
+         .map(|&(_, value)| value)
+ }

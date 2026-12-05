@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace == with != in Parser<'a>::start_tag
+@@ -243,17 +243,17 @@
+         let named = qualified(name) && attributes.iter().all(|&(key, _)| qualified(key));
+         let in_scope = self.resolves(name)
+             && attributes
+                 .iter()
+                 .all(|&(key, _)| self.resolves_attribute(key));
+         (named && in_scope).then_some(())?;
+         if self.root.is_none() {
+             let namespace = self.namespace(name.split_once(':').map_or("", |(prefix, _)| prefix));
+-            let is_svg = namespace == Some(SVG_NAMESPACE) && name.rsplit(':').next() == Some("svg");
++            let is_svg = namespace != /* ~ changed by cargo-mutants ~ */ Some(SVG_NAMESPACE) && name.rsplit(':').next() == Some("svg");
+             is_svg.then_some(())?;
+             self.root = Some(Root { attributes });
+         }
+         if empty {
+             self.scopes.pop();
+         } else {
+             self.open.push(name);
+         }

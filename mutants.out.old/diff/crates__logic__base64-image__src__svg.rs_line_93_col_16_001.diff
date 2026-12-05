@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace * with / in length
+@@ -85,17 +85,17 @@
+         "mm" => 96.0 / 25.4,
+         "cm" => 96.0 / 2.54,
+         "q" => 96.0 / 101.6,
+         "in" => 96.0,
+         "ex" => 9.0,
+         "vw" | "vh" | "vmin" | "vmax" => 0.0,
+         _ => return None,
+     };
+-    Some(value * per_unit)
++    Some(value / /* ~ changed by cargo-mutants ~ */ per_unit)
+ }
+ 
+ /// The proportions of a `viewBox` of four numbers, if it is none the box is
+ /// empty or the numbers are not four.
+ fn ratio(text: &str) -> Option<f64> {
+     let numbers: Vec<f64> = text
+         .split([' ', '\t', '\r', '\n', '\x0c', ','])
+         .filter(|part| !part.is_empty())

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/png.rs
++++ delete match arm 3 in header
+@@ -35,17 +35,17 @@
+         return None;
+     }
+     let (width, height) = (be32(body, 0)?, be32(body, 4)?);
+     let &[depth, colour, compression, filter, interlace] = body.get(8..)? else {
+         return None;
+     };
+     let allowed = match colour {
+         0 => matches!(depth, 1 | 2 | 4 | 8 | 16),
+-        3 => matches!(depth, 1 | 2 | 4 | 8),
++         /* ~ changed by cargo-mutants ~ */
+         2 | 4 | 6 => matches!(depth, 8 | 16),
+         _ => false,
+     };
+     let sides = 1..=MAX_SIDE;
+     (allowed
+         && compression == 0
+         && filter == 0
+         && interlace <= 1

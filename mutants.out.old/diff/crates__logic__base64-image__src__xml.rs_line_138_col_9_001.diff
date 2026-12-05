@@ -1,0 +1,44 @@
+--- crates/logic/base64-image/src/xml.rs
++++ replace Parser<'a>::doctype -> Option<()> with Some(())
+@@ -130,40 +130,17 @@
+             self.until("?>")?;
+         }
+         Some(())
+     }
+ 
+     /// A document type, to its `>` outside any quote or internal subset, and the
+     /// entities its subset declares.
+     fn doctype(&mut self) -> Option<()> {
+-        let (mut quote, mut subset) = (None, false);
+-        let text = self.rest();
+-        for (at, byte) in text.bytes().enumerate() {
+-            match (quote, byte) {
+-                (Some(open), _) if open == byte => quote = None,
+-                (None, b'"' | b'\'') => quote = Some(byte),
+-                (None, b'[') => subset = true,
+-                (None, b']') => subset = false,
+-                (None, b'>') if !subset => {
+-                    let declared = text.get(..at)?;
+-                    for (found, _) in declared.match_indices("<!ENTITY") {
+-                        let after = declared.get(found + 8..).unwrap_or_default();
+-                        let name = after.trim_start_matches([' ', '\t', '\r', '\n']);
+-                        if let Some(end) = name_end(name) {
+-                            self.entities.extend(name.get(..end));
+-                        }
+-                    }
+-                    self.at += at + 1;
+-                    return Some(());
+-                }
+-                _ => {}
+-            }
+-        }
+-        None
++        Some(()) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// A start tag, then everything up to the end tag of the element it opens,
+     /// children included: the open elements are in a list, not in the stack.
+     fn element(&mut self) -> Option<()> {
+         // Each pass reads at least one byte, so no more than this many are made.
+         for _ in 0..=self.text.len() {
+             self.start_tag()?;

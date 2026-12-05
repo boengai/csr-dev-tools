@@ -1,0 +1,14 @@
+--- crates/logic/base64-image/src/data.rs
++++ replace * with / in hex_byte
+@@ -54,10 +54,10 @@
+ }
+ 
+ /// The byte two hex digits write.
+ fn hex_byte(digits: &[u8]) -> Option<u8> {
+     let &[high, low] = digits else {
+         return None;
+     };
+     let value = |digit: u8| char::from(digit).to_digit(16);
+-    u8::try_from(value(high)? * 16 + value(low)?).ok()
++    u8::try_from(value(high)? / /* ~ changed by cargo-mutants ~ */ 16 + value(low)?).ok()
+ }

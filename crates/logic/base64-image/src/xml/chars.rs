@@ -1,5 +1,7 @@
 //! What XML says of characters, names and references.
 
+use std::collections::HashSet;
+
 /// Which characters XML 1.0 allows.
 pub(super) fn is_char(letter: char) -> bool {
     matches!(letter, '\t' | '\n' | '\r' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..)
@@ -59,7 +61,7 @@ fn numeric(digits: &str, radix: u32) -> bool {
 
 /// Every `&` of `text` starts a reference that is one of the five, a character
 /// that XML allows or an entity the document type declared.
-pub(super) fn references_ok(text: &str, entities: &[&str]) -> bool {
+pub(super) fn references_ok(text: &str, entities: &HashSet<&str>) -> bool {
     text.split('&').skip(1).all(|after| {
         let Some((reference, _)) = after.split_once(';') else {
             return false;
@@ -70,7 +72,7 @@ pub(super) fn references_ok(text: &str, entities: &[&str]) -> bool {
             numeric(digits, 10)
         } else {
             matches!(reference, "lt" | "gt" | "amp" | "apos" | "quot")
-                || entities.contains(&reference)
+                || entities.contains(reference)
         }
     })
 }

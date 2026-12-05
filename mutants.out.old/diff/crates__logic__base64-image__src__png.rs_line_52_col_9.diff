@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/png.rs
++++ replace && with || in header
+@@ -44,17 +44,17 @@
+         2 | 4 | 6 => matches!(depth, 8 | 16),
+         _ => false,
+     };
+     let sides = 1..=MAX_SIDE;
+     (allowed
+         && compression == 0
+         && filter == 0
+         && interlace <= 1
+-        && sides.contains(&width)
++        || /* ~ changed by cargo-mutants ~ */ sides.contains(&width)
+         && sides.contains(&height))
+     .then_some((width, height))
+ }
+ 
+ /// Whether an EXIF chunk before the first chunk of image data (`IDAT`) turns the
+ /// image by a quarter, or `None` if no `IDAT` starts before the data ends or an
+ /// `IEND` comes: each chunk before it is whole.
+ fn turned_before_data(mut chunks: &[u8]) -> Option<bool> {

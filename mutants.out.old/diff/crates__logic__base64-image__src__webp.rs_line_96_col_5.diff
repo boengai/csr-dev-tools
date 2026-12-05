@@ -1,0 +1,17 @@
+--- crates/logic/base64-image/src/webp.rs
++++ replace same -> Option<(u32, u32)> with None
+@@ -88,13 +88,10 @@
+         b"VP8 " => lossy(data, length),
+         b"VP8L" => lossless(data),
+         _ => None,
+     }
+ }
+ 
+ /// The canvas, if the image's size is not found or is the canvas's.
+ fn same(canvas: (u32, u32), image: Option<(u32, u32)>) -> Option<(u32, u32)> {
+-    match image {
+-        Some(size) if size != canvas => None,
+-        _ => Some(canvas),
+-    }
++    None /* ~ changed by cargo-mutants ~ */
+ }

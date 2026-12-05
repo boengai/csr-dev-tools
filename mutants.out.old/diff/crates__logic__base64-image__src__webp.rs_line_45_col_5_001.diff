@@ -1,0 +1,25 @@
+--- crates/logic/base64-image/src/webp.rs
++++ replace lossless -> Option<(u32, u32)> with Some((0, 0))
+@@ -37,21 +37,17 @@
+     }
+     let side = |at: usize| Some(u32::from(le16(body, at)?) & 0x3fff);
+     let (width, height) = (side(6)?, side(8)?);
+     Some((width, height))
+ }
+ 
+ /// The signature byte, then 14 bits each of width and height, less one.
+ fn lossless(body: &[u8]) -> Option<(u32, u32)> {
+-    if *body.first()? != 0x2f {
+-        return None;
+-    }
+-    let bits = le32(body, 1)?;
+-    Some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
++    Some((0, 0)) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// The canvas, less one in 24 bits each, and the chunks up to the first of the
+ /// image: its alpha, its frame or its data. The image's own size, if its header
+ /// is in the bytes, is the canvas's.
+ fn extended(bytes: &[u8], body: &[u8], size: usize) -> Option<(u32, u32)> {
+     let canvas = (
+         le24(body, 4)?.checked_add(1)?,

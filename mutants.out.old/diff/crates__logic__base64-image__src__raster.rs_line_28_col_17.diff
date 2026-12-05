@@ -1,0 +1,14 @@
+--- crates/logic/base64-image/src/raster.rs
++++ replace && with || in dimensions
+@@ -20,10 +20,10 @@
+     } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+         webp::dimensions(bytes)?
+     } else if bytes.starts_with(b"BM") {
+         bmp::dimensions(bytes)?
+     } else {
+         return None;
+     };
+     let pixels = u64::from(width) * u64::from(height);
+-    (pixels > 0 && pixels <= MAX_PIXELS).then_some((width, height))
++    (pixels > 0 || /* ~ changed by cargo-mutants ~ */ pixels <= MAX_PIXELS).then_some((width, height))
+ }

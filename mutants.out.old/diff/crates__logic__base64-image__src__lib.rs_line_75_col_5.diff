@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/lib.rs
++++ replace base64_to_image_info -> Option<Base64Image> with None
+@@ -67,17 +67,17 @@
+     /// `Base64ToImage.tsx`'s `filename`.
+     pub fn filename(&self) -> String {
+         format!("image.{}", self.format)
+     }
+ }
+ 
+ /// `base64ToImageInfo(source.trim())`, or `None` where `main` fails.
+ pub fn base64_to_image_info(source: &str) -> Option<Base64Image> {
+-    read(source, MAX_SOURCE_BYTES)
++    None /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// [`base64_to_image_info`] for a text of at most `limit` bytes once trimmed.
+ fn read(source: &str, limit: usize) -> Option<Base64Image> {
+     let input = trim(source);
+     if input.len() > limit {
+         return None;
+     }

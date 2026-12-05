@@ -6,8 +6,12 @@
 //! document may nest as deep as a browser reads, and no deeper.
 
 mod chars;
+mod scope;
+
+use std::collections::HashSet;
 
 use self::chars::{blank, declarations, is_char, name_end, qualified, references_ok};
+use self::scope::Scopes;
 
 const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
 const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
@@ -28,8 +32,8 @@ pub(crate) fn parse(text: &str) -> Option<Root<'_>> {
     let mut parser = Parser {
         text,
         at: 0,
-        entities: Vec::new(),
-        scopes: Vec::new(),
+        entities: HashSet::new(),
+        scopes: Scopes::default(),
         open: Vec::new(),
         root: None,
     };
@@ -41,9 +45,9 @@ struct Parser<'a> {
     text: &'a str,
     at: usize,
     /// The entities a document type declares.
-    entities: Vec<&'a str>,
-    /// The namespaces each open element declares: a prefix, `""` for none, and its URI.
-    scopes: Vec<Vec<(&'a str, &'a str)>>,
+    entities: HashSet<&'a str>,
+    /// The namespaces the open elements declare.
+    scopes: Scopes<'a>,
     /// The names of the open elements.
     open: Vec<&'a str>,
     root: Option<Root<'a>>,
@@ -191,7 +195,7 @@ impl<'a> Parser<'a> {
                 (self.name()? == self.open.pop()?).then_some(())?;
                 self.blanks();
                 self.eat(">").then_some(())?;
-                self.scopes.pop();
+                self.scopes.close();
             } else if self.eat("<!--") {
                 self.comment()?;
             } else if self.eat("<![CDATA[") {
@@ -214,6 +218,7 @@ impl<'a> Parser<'a> {
         }
         let name = self.name()?;
         let mut attributes: Vec<(&str, &str)> = Vec::new();
+        let mut keys: HashSet<&str> = HashSet::new();
         let empty = loop {
             let separated = self.blanks();
             if self.eat("/>") {
@@ -233,13 +238,12 @@ impl<'a> Parser<'a> {
                 self.eat("'").then_some("'")?
             };
             let value = self.until(quote)?;
-            let repeated = attributes.iter().any(|&(seen, _)| seen == key);
-            if value.contains('<') || repeated || !references_ok(value, &self.entities) {
+            if value.contains('<') || !keys.insert(key) || !references_ok(value, &self.entities) {
                 return None;
             }
             attributes.push((key, value));
         };
-        self.scopes.push(declarations(&attributes));
+        self.scopes.open(declarations(&attributes));
         let named = qualified(name) && attributes.iter().all(|&(key, _)| qualified(key));
         let in_scope = self.resolves(name)
             && attributes
@@ -247,35 +251,24 @@ impl<'a> Parser<'a> {
                 .all(|&(key, _)| self.resolves_attribute(key));
         (named && in_scope).then_some(())?;
         if self.root.is_none() {
-            let namespace = self.namespace(name.split_once(':').map_or("", |(prefix, _)| prefix));
+            let namespace = self
+                .scopes
+                .namespace(name.split_once(':').map_or("", |(prefix, _)| prefix));
             let is_svg = namespace == Some(SVG_NAMESPACE) && name.rsplit(':').next() == Some("svg");
             is_svg.then_some(())?;
             self.root = Some(Root { attributes });
         }
         if empty {
-            self.scopes.pop();
+            self.scopes.close();
         } else {
             self.open.push(name);
         }
         Some(())
     }
 
-    /// The URI a prefix stands for here, `""` being the default namespace.
-    fn namespace(&self, prefix: &str) -> Option<&'a str> {
-        if prefix == "xml" {
-            return Some(XML_NAMESPACE);
-        }
-        self.scopes
-            .iter()
-            .rev()
-            .flat_map(|scope| scope.iter().rev())
-            .find(|&&(declared, _)| declared == prefix)
-            .map(|&(_, uri)| uri)
-    }
-
     fn resolves(&self, name: &str) -> bool {
         name.split_once(':')
-            .is_none_or(|(prefix, _)| self.namespace(prefix).is_some())
+            .is_none_or(|(prefix, _)| self.scopes.namespace(prefix).is_some())
     }
 
     /// An attribute's prefix is declared, or is `xmlns`, which declares.

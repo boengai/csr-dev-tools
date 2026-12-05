@@ -1,0 +1,24 @@
+--- crates/logic/base64-image/src/svg.rs
++++ replace attribute -> Option<&'a str> with Some("")
+@@ -35,20 +35,17 @@
+     } else if let Some(rest) = bytes.strip_prefix(&[0xfe, 0xff]) {
+         units(rest, u16::from_be_bytes)
+     } else {
+         String::from_utf8(bytes.to_vec()).ok()
+     }
+ }
+ 
+ fn attribute<'a>(root: &Root<'a>, name: &str) -> Option<&'a str> {
+-    root.attributes
+-        .iter()
+-        .find(|&&(key, _)| key == name)
+-        .map(|&(_, value)| value)
++    Some("") /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// The pixels each side gets. A side with no length takes the other's by the
+ /// `viewBox`'s ratio, or the default, and with neither the size is the default
+ /// as large as it can be with that ratio, a box 300 by 150.
+ fn size(width: Option<f64>, height: Option<f64>, ratio: Option<f64>) -> (f64, f64) {
+     match (width, height, ratio) {
+         (Some(width), Some(height), _) => (width, height),

@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/raster.rs
++++ replace && with || in dimensions
+@@ -12,17 +12,17 @@
+ /// pixel or of more than it decodes.
+ pub(crate) fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+     let (width, height) = if bytes.starts_with(&png::SIGNATURE) {
+         png::dimensions(bytes)?
+     } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+         jpeg::dimensions(bytes)?
+     } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+         gif::dimensions(bytes)?
+-    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
++    } else if bytes.starts_with(b"RIFF") || /* ~ changed by cargo-mutants ~ */ bytes.get(8..12) == Some(b"WEBP") {
+         webp::dimensions(bytes)?
+     } else if bytes.starts_with(b"BM") {
+         bmp::dimensions(bytes)?
+     } else {
+         return None;
+     };
+     let pixels = u64::from(width) * u64::from(height);
+     (pixels > 0 && pixels <= MAX_PIXELS).then_some((width, height))

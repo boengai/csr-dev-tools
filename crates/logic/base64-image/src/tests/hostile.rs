@@ -119,3 +119,57 @@ fn text_with_many_percent_signs_and_blanks_is_read_in_linear_time() {
     );
     assert!(base64_to_image_info(&format!("data:image/svg+xml,{attributes}")).is_some());
 }
+
+/// An SVG data URI of `root`'s attributes and `inner`, with a doctype before it.
+fn plain_svg(doctype: &str, attributes: &str, inner: &str) -> String {
+    format!(
+        "data:image/svg+xml,{doctype}<svg xmlns='http://www.w3.org/2000/svg' \
+         width='5' height='6' {attributes}>{inner}</svg>"
+    )
+}
+
+#[test]
+fn a_tag_of_very_many_attributes_is_read_in_linear_time() {
+    let attributes: String = (0..100_000).map(|n| format!("a{n}='1' ")).collect();
+    let found = base64_to_image_info(&plain_svg("", &attributes, ""));
+    assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
+    let repeated = format!("{attributes}a99999='2'");
+    assert_eq!(base64_to_image_info(&plain_svg("", &repeated, "")), None);
+}
+
+#[test]
+fn very_many_entities_and_references_are_read_in_linear_time() {
+    let declared: String = (0..40_000).map(|n| format!("<!ENTITY e{n} 'x'>")).collect();
+    let used: String = (0..40_000).map(|n| format!("&e{n};")).collect();
+    let doctype = format!("<!DOCTYPE svg [{declared}]>");
+    let found = base64_to_image_info(&plain_svg(&doctype, "", &used));
+    assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
+    let undeclared = format!("{used}&e40000;");
+    assert_eq!(
+        base64_to_image_info(&plain_svg(&doctype, "", &undeclared)),
+        None
+    );
+}
+
+#[test]
+fn many_prefixes_in_scope_are_looked_up_in_one_step() {
+    let opened: String = (0..4000)
+        .map(|n| format!("<g xmlns:p{n}='u{n}'>"))
+        .collect();
+    let closed = "</g>".repeat(4000);
+    let siblings = "<p0:a/><p3999:a/>".repeat(30_000);
+    let found = base64_to_image_info(&plain_svg("", "", &format!("{opened}{siblings}{closed}")));
+    assert_eq!(found.map(|found| (found.width, found.height)), Some((5, 6)));
+    let unbound = format!("{opened}{siblings}<p4000:a/>{closed}");
+    assert_eq!(base64_to_image_info(&plain_svg("", "", &unbound)), None);
+}
+
+#[test]
+fn a_prefix_goes_out_of_scope_with_its_element() {
+    let inner = "<g xmlns:p='u'><p:a/></g><g xmlns:p='v'><p:a/></g>";
+    assert!(base64_to_image_info(&plain_svg("", "", inner)).is_some());
+    let after = "<g xmlns:p='u'/><p:a/>";
+    assert_eq!(base64_to_image_info(&plain_svg("", "", after)), None);
+    let shadowed = "<g xmlns:p='u'><g xmlns:p='v'/><p:a/></g>";
+    assert!(base64_to_image_info(&plain_svg("", "", shadowed)).is_some());
+}

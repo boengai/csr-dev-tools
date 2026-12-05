@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ replace += with -= in dimensions
+@@ -49,17 +49,17 @@
+                     0xc0..=0xcf if !matches!(marker, 0xc4 | 0xc8 | 0xcc) => {
+                         if size.is_some() {
+                             return None;
+                         }
+                         size = Some(frame(marker, segment)?);
+                     }
+                     _ => {}
+                 }
+-                at += length;
++                at -= /* ~ changed by cargo-mutants ~ */ length;
+             }
+         }
+     }
+     None
+ }
+ 
+ /// The size of a frame header: 8 or 12 bits of precision, the height, the width
+ /// and a component count that its length fits, in a frame that is not

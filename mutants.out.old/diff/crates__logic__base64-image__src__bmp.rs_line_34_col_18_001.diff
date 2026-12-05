@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/bmp.rs
++++ replace + with * in dimensions
+@@ -26,17 +26,17 @@
+         let (width, height, bits) = (le16(bytes, 18)?, le16(bytes, 20)?, le16(bytes, 24)?);
+         return palette_fits(bytes, 26, 3, bits, 0)
+             .then_some((u32::from(width), u32::from(height)));
+     }
+     if !header_size_known(header) {
+         return None;
+     }
+     // Of a header that is longer, the sides and the first fields are read.
+-    let end = 14 + usize::try_from(header.min(40)).ok()?;
++    let end = 14 * /* ~ changed by cargo-mutants ~ */ usize::try_from(header.min(40)).ok()?;
+     bytes.get(..end)?;
+     let (width, height) = (le32(bytes, 18)?, le32(bytes, 22)?);
+     let bits = le16(bytes, 28)?;
+     // The header of 16 bytes ends before the compression: such a bitmap has none.
+     let compression = if header >= 20 { le32(bytes, 30)? } else { 0 };
+     let colours = if header >= 40 {
+         le32(bytes, 46).unwrap_or(0)
+     } else {

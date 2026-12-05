@@ -1,0 +1,19 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ delete ! in frame
+@@ -66,15 +66,15 @@
+ /// differential, which a browser does not load.
+ fn frame(marker: u8, segment: &[u8]) -> Option<(u32, u32)> {
+     let precision = *segment.get(2)?;
+     let components = usize::from(*segment.get(7)?);
+     let (height, width) = (be16(segment, 3)?, be16(segment, 5)?);
+     let differential = matches!(marker, 0xc5..=0xc7 | 0xcd..=0xcf);
+     let fits = components > 0 && segment.len() == 8 + 3 * components;
+     let sides = 1..=MAX_SIDE;
+-    (!differential
++    ( /* ~ changed by cargo-mutants ~ */differential
+         && matches!(precision, 8 | 12)
+         && fits
+         && sides.contains(&width)
+         && sides.contains(&height))
+     .then_some((u32::from(width), u32::from(height)))
+ }

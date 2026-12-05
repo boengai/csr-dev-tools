@@ -1,0 +1,21 @@
+--- crates/logic/base64-image/src/jpeg.rs
++++ replace += with -= in dimensions
+@@ -15,17 +15,17 @@
+     let mut size = None;
+     let mut turned = None;
+     // Each marker is at least two bytes, so no more than this many are read.
+     for _ in 0..bytes.len() {
+         // Bytes before a marker are skipped, and any number of `0xff` fill.
+         at += bytes.get(at..)?.iter().position(|&byte| byte == 0xff)?;
+         at += bytes.get(at..)?.iter().position(|&byte| byte != 0xff)?;
+         let marker = *bytes.get(at)?;
+-        at += 1;
++        at -= /* ~ changed by cargo-mutants ~ */ 1;
+         match marker {
+             // A stuffed zero, a temporary marker and a restart carry nothing.
+             0x00 | 0x01 | 0xd0..=0xd7 => {}
+             // A second start of image, or the end before any scan.
+             0xd8 | 0xd9 => return None,
+             _ => {
+                 let length = usize::from(be16(bytes, at)?);
+                 let segment = slice(bytes, at, length)?;
