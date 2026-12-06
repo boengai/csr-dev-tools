@@ -29,13 +29,20 @@ use crate::shells::file_processor::Picker;
 ///
 /// ```no_run
 /// # use dioxus::prelude::*;
-/// # use ui::kits::sortable_pdf::{PageGrid, PdfBytes, SortablePdfLayout, skipped_notice, use_pdf_pages};
+/// # use ui::kits::sortable_pdf::{Compiled, PageGrid, SortablePdfLayout, use_pdf_compile, use_pdf_pages};
 /// fn combine() -> Element {
 ///     let pages = use_pdf_pages();
+///     let compile = use_pdf_compile(
+///         move || pages.bag().items(),
+///         Vec::is_empty,
+///         |_pages| async move { Ok(Compiled::default()) },
+///     );
 ///     rsx! {
 ///         SortablePdfLayout {
 ///             accept: "application/pdf",
-///             bytes: PdfBytes::default(),
+///             bytes: compile.bytes(),
+///             compile_skipped: compile.skipped(),
+///             error: compile.error(),
 ///             filename_slug: "combined",
 ///             on_files: move |files| pages.add(files),
 ///             skipped: pages.bag().skipped(),

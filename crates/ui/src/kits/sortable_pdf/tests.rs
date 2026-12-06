@@ -3,6 +3,7 @@
 
 mod bag;
 mod cards;
+mod compile;
 mod layout;
 
 use dioxus::prelude::*;

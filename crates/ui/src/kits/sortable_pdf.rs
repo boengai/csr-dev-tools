@@ -3,7 +3,7 @@
 //! download it", which Combine PDF and Image to PDF are made of.
 //!
 //! A Tool builds its own `custom` view from these parts, and keeps what is its
-//! own: the compile (`compute` on `main`), its cards' extra rows and its
+//! own: what its compile does with the cards, its cards' extra rows and its
 //! controls.
 //!
 //! - [`SortablePdfLayout`]: the status slot, the upload button with the Tool's
@@ -11,6 +11,8 @@
 //!   and [`PdfBytesPreview`], two views of the one [`PdfBytes`] the Tool
 //!   compiled. An error hides both, so that no download is of bytes the
 //!   source no longer makes.
+//! - [`use_pdf_compile`]: the Tool's compile, debounced and stale-safe, which
+//!   gives the layout its `bytes`, `compile_skipped` and `error`.
 //! - [`SortableBag`], `main`'s `useSortableItems`: the items, in order, and the
 //!   names of the files that were skipped.
 //! - [`SortablePdfGrid`] holds the cards, one [`ThumbCard`] for each of the
@@ -26,6 +28,7 @@
 mod bag;
 mod bytes;
 mod cards;
+mod compile;
 mod download;
 mod grid;
 mod layout;
@@ -37,6 +40,7 @@ mod tests;
 pub use self::bag::{Entry, SortableBag, skipped_notice, use_sortable_bag};
 pub use self::bytes::PdfBytes;
 pub use self::cards::{LoadingCard, LoadingFile, PageCard, ThumbCard, ThumbFit};
+pub use self::compile::{Compile, Compiled, use_pdf_compile};
 pub use self::download::DownloadPdfButton;
 pub use self::grid::{PageGrid, SortablePdfGrid};
 pub use self::layout::SortablePdfLayout;
