@@ -242,9 +242,10 @@ const notices = (name: string): Plugin => ({
  */
 const copyFiles = (name: string, copies: Record<string, string>) => {
   for (const [file, source] of Object.entries(copies)) {
-    // A name that is a file of the outputs, as `refusal` reads one: no directory in it.
-    if (!/^bridge-[a-z0-9.-]+\.(js|mjs|css|wasm)$/.test(file)) {
-      throw new Error(`bridge ${name}: ${file} is not the name of a bridge output file`)
+    // A name that is a text file of the outputs, as `refusal` reads one: no directory
+    // in it, and no `.wasm`, which the banner would corrupt.
+    if (!/^bridge-[a-z0-9.-]+\.(js|mjs|css)$/.test(file)) {
+      throw new Error(`bridge ${name}: ${file} is not the name of a bridge output file that can start with a banner`)
     }
     const [, packageName = '', inside = ''] = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(source) ?? []
     const dir = installed(root, packageName)

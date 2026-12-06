@@ -82,14 +82,17 @@ describe('the pdf.js bridge', () => {
     await doc.close()
   })
 
-  it('discard closes the document an open gives, and an open that fails is no error', async () => {
+  it('discard stops a load at once, so the open rejects, and closes a document it is given', async () => {
     const opening = open(WORKER, await pdfOf(1))
     discard(opening)
-    const doc = await opening
-    await expect(doc.close()).resolves.toBeUndefined()
+    await expect(opening).rejects.toThrow()
+
+    const doc = await open(WORKER, await pdfOf(1))
+    discard(doc)
     await expect(doc.renderPage(0, 1)).rejects.toThrow('The PDF document is closed.')
 
     discard(open(WORKER, new TextEncoder().encode('not a pdf')))
+    // Nothing is left unhandled for vitest to report.
     await new Promise((resolve) => setTimeout(resolve, 50))
   })
 })

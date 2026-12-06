@@ -43,19 +43,11 @@ export type Doc = {
  */
 const MAX_PIXELS = 16_777_216
 
-/**
- * Opens a PDF file. `workerUrl` is where pdf.js finds its worker, the asset!()
- * URL of `bridge-pdfjs.worker.mjs`. `bytes` is taken over: pdf.js hands the
- * buffer to its worker, which leaves the caller's view empty, so the facade
- * passes a copy.
- *
- * pdf.js 6 has no `new Function` left, so it needs no `'unsafe-eval'` of the
- * post-migration CSP, and no option turns it off. `verbosity: 0` keeps its
- * warnings out of the console: only errors are left.
- */
-export const open = async (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
-  GlobalWorkerOptions.workerSrc = workerUrl
-  const task: PDFDocumentLoadingTask = getDocument({ data: bytes, verbosity: 0 })
+/** The load that each pending `open` started, so `discard` can stop it before it ends. */
+const loading = new WeakMap<Promise<Doc>, PDFDocumentLoadingTask>()
+
+/** The document of a load that has started, as a handle. */
+const finish = async (task: PDFDocumentLoadingTask): Promise<Doc> => {
   let pdf: PDFDocumentProxy
   try {
     pdf = await task.promise
@@ -104,15 +96,44 @@ export const open = async (workerUrl: string, bytes: Uint8Array): Promise<Doc> =
 }
 
 /**
- * Closes a document, or the one that `opening` will give once it does, and
- * reports nothing. The facade calls it when it drops a `Doc`, which has nowhere
- * to report to, and when it drops an `open` that has not ended, so that the
- * worker the load started is not left running with no one holding its document.
- * A load that fails has already stopped its own.
+ * Opens a PDF file. `workerUrl` is where pdf.js finds its worker, the asset!()
+ * URL of `bridge-pdfjs.worker.mjs`. `bytes` is taken over: pdf.js hands the
+ * buffer to its worker, which leaves the caller's view empty, so the facade
+ * passes a copy.
+ *
+ * pdf.js 6 has no `new Function` left, so it needs no `'unsafe-eval'` of the
+ * post-migration CSP, and no option turns it off. `verbosity: 0` keeps its
+ * warnings out of the console: only errors are left.
+ */
+export const open = (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
+  GlobalWorkerOptions.workerSrc = workerUrl
+  let task: PDFDocumentLoadingTask
+  try {
+    task = getDocument({ data: bytes, verbosity: 0 })
+  } catch (thrown) {
+    return Promise.reject(thrown)
+  }
+  const opening = finish(task)
+  loading.set(opening, task)
+  return opening
+}
+
+/**
+ * Closes a document, or stops the load that `opening` is, and reports nothing.
+ * The facade calls it when it drops a `Doc`, which has nowhere to report to, and
+ * when it drops an `open` that has not ended, so the worker the load started is
+ * not left parsing, or running, with no one holding its document. React's preview
+ * does the same when its effect ends: `loadingTask.destroy()`, at once, not after
+ * the parse. The `open` it stops rejects, and nobody reads that.
  */
 export const discard = (opening: Doc | Promise<Doc>): void => {
-  void Promise.resolve(opening).then(
-    (doc) => doc.close().catch(() => undefined),
-    () => undefined,
-  )
+  if (opening instanceof Promise) {
+    void loading
+      .get(opening)
+      ?.destroy()
+      .catch(() => undefined)
+    opening.catch(() => undefined)
+    return
+  }
+  void opening.close().catch(() => undefined)
 }

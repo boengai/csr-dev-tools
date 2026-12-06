@@ -98,16 +98,25 @@ describe('opening', () => {
     expect(pdfjs.destroy).toHaveBeenCalledTimes(1)
   })
 
-  it('discard closes the document a pending open gives, and not one that failed', async () => {
+  it('discard destroys a pending load at once, not after its parse, and reads its rejection', async () => {
+    const parse = Promise.withResolvers<unknown>()
+    pdfjs.load = () => parse.promise
     const pending = open('/worker.mjs', new Uint8Array())
     discard(pending)
-    await pending
-    await vi.waitFor(() => expect(pdfjs.destroy).toHaveBeenCalledTimes(1))
+    expect(pdfjs.destroy).toHaveBeenCalledTimes(1)
+    // pdf.js rejects the load it was told to destroy; no one reads that but discard.
+    parse.reject(new Error('Loading aborted'))
+    await expect(pending).rejects.toThrow('Loading aborted')
+  })
 
-    pdfjs.destroy.mockClear()
+  it('discard closes a document it is given, and a failed open is no error', async () => {
+    const doc = await open('/worker.mjs', new Uint8Array())
+    discard(doc)
+    expect(pdfjs.destroy).toHaveBeenCalledTimes(1)
+
     pdfjs.load = () => Promise.reject(new Error('Invalid PDF structure.'))
     discard(open('/worker.mjs', new Uint8Array()))
-    await vi.waitFor(() => expect(pdfjs.destroy).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(pdfjs.destroy.mock.calls.length).toBeGreaterThan(1))
   })
 })
 
