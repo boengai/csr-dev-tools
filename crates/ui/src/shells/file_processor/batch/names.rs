@@ -11,11 +11,13 @@ const MAX_NAME_BYTES: usize = 255;
 const MAX_EXTENSION_BYTES: usize = 16;
 /// What a name with nothing safe in it becomes.
 const FALLBACK: &str = "file";
+/// The most parts of a ZIP path that are folders and a name.
+const MAX_DEPTH: usize = 8;
 
 /// `name` as one path part, with nothing that leaves its folder: a separator, a
 /// colon (a drive), a control character (a NUL) and a part made of dots are
 /// replaced or refused. A name beyond [`MAX_NAME_BYTES`] is cut from its stem.
-pub(super) fn safe(name: &str) -> String {
+pub(in crate::shells::file_processor) fn safe(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .map(|letter| {
@@ -79,8 +81,10 @@ fn split(name: &str) -> (&str, &str) {
 /// extractor on a case-insensitive file system would let `A.png` overwrite
 /// `a.png`.
 #[derive(Default)]
-pub(super) struct Names {
+pub(in crate::shells::file_processor) struct Names {
     taken: HashSet<String>,
+    /// The folders of the paths given, for a name that a folder already has.
+    folders: HashSet<String>,
     /// The last number that made a name free, by the name that was asked for, so
     /// that a thousand files of one name do not each count from 1.
     resume: HashMap<String, u64>,
@@ -89,25 +93,61 @@ pub(super) struct Names {
 impl Names {
     /// The safe form of `wanted`, or, if that is taken, `a-1.webp`, `a-2.webp`,
     /// … until one is free, as `main`'s `dedupeFileName`. It is taken from now.
-    pub(super) fn claim(&mut self, wanted: &str) -> String {
-        let wanted = safe(wanted);
-        let key = wanted.to_lowercase();
-        let name = if self.taken.contains(&key) {
-            self.next_free(&wanted, key)
+    pub(in crate::shells::file_processor) fn claim(&mut self, wanted: &str) -> String {
+        self.take("", &safe(wanted))
+    }
+
+    /// [`Names::claim`] for a path inside a ZIP, where `/` separates folders: each
+    /// part is made safe by itself, so that a folder stays one, and a path of
+    /// more than [`MAX_DEPTH`] parts keeps the rest in its last. A number made
+    /// to tell two paths apart goes in the last part. A file and a folder of one
+    /// name cannot both be extracted: a name a folder has is numbered, and a
+    /// path under a name a file has is kept as one name, folders joined by `_`.
+    pub(in crate::shells::file_processor) fn claim_path(&mut self, wanted: &str) -> String {
+        let mut parts: Vec<String> = wanted
+            .splitn(MAX_DEPTH, '/')
+            .filter(|part| !part.is_empty())
+            .map(safe)
+            .collect();
+        let name = parts.pop().unwrap_or_else(|| FALLBACK.to_owned());
+        let mut folder = String::new();
+        let mut inside = Vec::new();
+        for part in &parts {
+            folder = folder + part + "/";
+            inside.push(folder.trim_end_matches('/').to_lowercase());
+        }
+        if inside.iter().any(|path| self.taken.contains(path)) {
+            return self.take("", &safe(wanted));
+        }
+        self.folders.extend(inside);
+        let name = self.take(&folder, &name);
+        folder + &name
+    }
+
+    /// `wanted` in `folder`, or the first free number of it. What is compared is
+    /// the whole path, and what is kept is the name.
+    fn take(&mut self, folder: &str, wanted: &str) -> String {
+        let key = format!("{folder}{wanted}").to_lowercase();
+        let name = if self.is_taken(&key) {
+            self.next_free(folder, wanted, key)
         } else {
-            wanted
+            wanted.to_owned()
         };
-        self.taken.insert(name.to_lowercase());
+        self.taken.insert(format!("{folder}{name}").to_lowercase());
         name
     }
 
-    fn next_free(&mut self, wanted: &str, key: String) -> String {
+    fn is_taken(&self, key: &str) -> bool {
+        self.taken.contains(key) || self.folders.contains(key)
+    }
+
+    fn next_free(&mut self, folder: &str, wanted: &str, key: String) -> String {
         let (stem, extension) = parts(wanted);
         let mut number = self.resume.get(&key).copied().unwrap_or(0);
         loop {
             number += 1;
             let candidate = fit(stem, &format!("-{number}{extension}"));
-            if !self.taken.contains(&candidate.to_lowercase()) {
+            if !self.is_taken(&format!("{folder}{candidate}").to_lowercase()) {
                 self.resume.insert(key, number);
                 return candidate;
             }
@@ -116,7 +156,7 @@ impl Names {
 }
 
 /// `csr-dev-tools_<prefix>_<time>.zip`, as `main`'s `mintZipName`.
-pub(super) fn zip_name(prefix: &str, now: i64) -> String {
+pub(in crate::shells::file_processor) fn zip_name(prefix: &str, now: i64) -> String {
     format!("csr-dev-tools_{prefix}_{now}.zip")
 }
 

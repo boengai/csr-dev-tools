@@ -130,7 +130,7 @@ fn text_blocks(blocks: &[TextBlock], placeholder: &str) -> Element {
 }
 
 /// One block: the label with its details and Copy, then the value.
-fn text_block(block: &TextBlock) -> Element {
+pub(in crate::shells::file_processor) fn text_block(block: &TextBlock) -> Element {
     let TextBlock {
         label,
         details,

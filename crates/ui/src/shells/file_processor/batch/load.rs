@@ -10,16 +10,10 @@ use platform::object_url::ObjectUrl;
 use super::file::Item;
 use crate::shells::file_processor::props::Source;
 
-/// The most a file may hold to be read. The whole file is in memory while it is
-/// decoded, and more than once, so a file past this fails by itself instead of
-/// taking the page with it.
-pub(super) const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
+pub(super) use crate::shells::file_processor::intake::{MAX_FILE_BYTES, TOO_LARGE};
 
 /// `main`'s `describeError` for a failure with no message.
 pub(super) const UNREADABLE: &str = "Could not process this file";
-
-/// Why a file past [`MAX_FILE_BYTES`] has no result.
-pub(super) const TOO_LARGE: &str = "Image is too large to process";
 
 /// What reading a file taught: its size in pixels, and an image to show it by.
 pub(super) struct Scanned {

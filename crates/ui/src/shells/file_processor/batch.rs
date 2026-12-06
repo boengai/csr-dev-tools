@@ -25,12 +25,12 @@ mod file;
 mod format;
 mod load;
 mod made;
-mod names;
+pub(in crate::shells::file_processor) mod names;
 mod preview;
 mod process;
 mod queue;
 mod results;
-mod save;
+pub(in crate::shells::file_processor) mod save;
 mod state;
 mod view;
 

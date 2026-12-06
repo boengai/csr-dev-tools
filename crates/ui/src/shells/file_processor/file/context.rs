@@ -46,8 +46,17 @@ pub fn use_file_controls<C: Controls>() -> FileControls<C> {
 /// Makes the controls of `run` available to the panes under this component.
 pub(super) fn provide<C: Controls>(run: &FileRun<C>) {
     let run = *run;
+    provide_controls(run.controls_signal(), move |edit| run.edit(edit));
+}
+
+/// Makes `controls` and the way to change them available to the panes under this
+/// component, for a pipeline that is not [`FileRun`].
+pub(in crate::shells::file_processor) fn provide_controls<C: Controls>(
+    controls: Signal<C>,
+    edit: impl Fn(Edit<C>) + 'static,
+) {
     use_context_provider(|| FileControls {
-        controls: run.controls_signal(),
-        edit: Callback::new(move |edit: Edit<C>| run.edit(edit)),
+        controls,
+        edit: Callback::new(edit),
     });
 }
