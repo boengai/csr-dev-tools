@@ -53,26 +53,30 @@ describe('the pdf-lib bridge', () => {
     const out = await merge([
       { bytes: a, pages: [0] },
       { bytes: b, pages: [0] },
-      { bytes: a.slice(), pages: [1] },
-      { bytes: b.slice(), pages: [1] },
+      { bytes: a, pages: [1] },
+      { bytes: b, pages: [1] },
     ])
 
-    // The copies of a file are told apart by their bytes, not by identity.
     expect(load).toHaveBeenCalledTimes(2)
     expect(await widthsOf(out.pdf)).toEqual([100, 200, 101, 201])
   })
 
-  it('reads a file once for any number of entries', async () => {
+  it('reads a file once for any number of entries, and equal bytes in another array as another file', async () => {
     const a = await pdfOf([100, 101, 102])
     const load = vi.spyOn(PDFDocument, 'load')
 
     await merge([
       { bytes: a, pages: [0] },
-      { bytes: a.slice(), pages: [1] },
-      { bytes: a.slice(), pages: [2] },
+      { bytes: a, pages: [1] },
+      { bytes: a, pages: [2] },
     ])
-
     expect(load).toHaveBeenCalledTimes(1)
+
+    await merge([
+      { bytes: a, pages: [0] },
+      { bytes: a.slice(), pages: [1] },
+    ])
+    expect(load).toHaveBeenCalledTimes(1 + 2)
   })
 
   it('takes the same page twice', async () => {
@@ -90,6 +94,23 @@ describe('the pdf-lib bridge', () => {
 
     expect(await widthsOf(out.pdf)).toEqual([100, 101])
     expect(out.skipped).toEqual([])
+  })
+
+  it('gives a page taken twice annotations of its own', async () => {
+    const a = await pdfOf([100], (doc) => {
+      const link = doc.context.register(
+        doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 10, 10], Border: [0, 0, 0] }),
+      )
+      doc.getPage(0).node.set(PDFName.of('Annots'), doc.context.obj([link]))
+    })
+
+    const out = await merge([{ bytes: a, pages: [0, 0, 0] }])
+
+    const refs = (await PDFDocument.load(out.pdf))
+      .getPages()
+      .map((page) => page.node.lookup(PDFName.of('Annots'), PDFArray).get(0)?.toString())
+    expect(refs).toHaveLength(3)
+    expect(new Set(refs).size).toBe(3)
   })
 
   it('keeps every page annotation', async () => {
@@ -116,7 +137,7 @@ describe('the pdf-lib bridge', () => {
         { bytes: bytes('not a pdf'), pages: [0] },
         { bytes: good, pages: [1] },
         { bytes: new Uint8Array(0), pages: [0] },
-        { bytes: good.slice(), pages: [0] },
+        { bytes: good, pages: [0] },
       ])
 
       expect(out.skipped).toEqual([0, 2])
@@ -141,7 +162,7 @@ describe('the pdf-lib bridge', () => {
       const out = await merge([
         { bytes: bad, pages: [0] },
         { bytes: await pdfOf([100]), pages: [0] },
-        { bytes: bad.slice(), pages: [1] },
+        { bytes: bad, pages: [1] },
       ])
 
       expect(out.skipped).toEqual([0, 2])

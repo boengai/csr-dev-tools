@@ -19,8 +19,9 @@ use crate::BridgeError;
 ///
 /// A file that Combine PDF takes pages from in a different order than the file
 /// holds, or between the pages of another file, is named by more than one
-/// entry, each with its own run of pages. The bridge reads each distinct file
-/// once, however many entries hold its bytes.
+/// entry, each with its own run of pages. The entries pass the same slice, and
+/// the bridge reads that file once, copying it into the page once. Two slices
+/// with equal bytes in different places are two files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Source<'a> {
     /// The file, decrypted.
@@ -51,7 +52,7 @@ pub struct Merged {
 ///
 /// The files are copied into the page's JavaScript heap, so none of the
 /// borrowed bytes is needed once the call has started. An entry that names no
-/// page is not read, and with no page named at all there is nothing to merge:
+/// page is neither copied nor read, and with no page named at all there is nothing to merge:
 /// the bridge is not loaded and [`Merged::default`] comes back.
 ///
 /// The output is what pdf-lib's `copyPages` makes: every page annotation is

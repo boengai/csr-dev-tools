@@ -25,15 +25,6 @@ type Merged = {
   skipped: Array<number>
 }
 
-/** A file this call has read: its bytes, and its document, or `null` for a file that could not be read. */
-type Read = { bytes: Uint8Array; document: PDFDocument | null }
-
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
-  return true
-}
-
 /**
  * Reads a PDF for copying, or says it cannot. pdf-lib does not decrypt: with
  * `ignoreEncryption` it copies blank pages out of an encrypted file (React's
@@ -54,14 +45,36 @@ const read = async (bytes: Uint8Array): Promise<PDFDocument | null> => {
 const isPage = (page: number, count: number): boolean => Number.isInteger(page) && page >= 0 && page < count
 
 /**
+ * Splits `pages` into runs that name no page twice, in order. One `copyPages`
+ * call copies the objects two pages share (an annotation, a resource) once, so
+ * a page taken twice in one call would have the same annotation objects on both
+ * copies, which a PDF may not have. Each run is its own call, with objects of
+ * its own.
+ */
+const runsOf = (pages: Array<number>): Array<Array<number>> => {
+  const runs: Array<Array<number>> = []
+  let run = new Set<number>()
+  for (const page of pages) {
+    if (run.has(page)) {
+      runs.push([...run])
+      run = new Set()
+    }
+    run.add(page)
+  }
+  runs.push([...run])
+  return runs
+}
+
+/**
  * Copies the pages `sources` name, entry by entry and in the order given, into
  * one new PDF.
  *
- * A file is read once per call, however many entries hold its bytes, so a
- * caller can interleave the pages of two files by naming each more than once.
+ * A file is read once per call, however many entries hold its `bytes` (the same
+ * `Uint8Array`, not an equal one), so a caller can interleave the pages of two
+ * files by naming each more than once.
  * An entry with no pages is not read. An entry whose file cannot be read adds
  * nothing, and its index goes in `skipped`, once for each entry. The same page
- * may be taken twice. A page the file does not have is passed over without a
+ * may be taken twice, and each copy has its own annotations. A page the file does not have is passed over without a
  * word, as React does. A file that reads but fails while it is copied rejects
  * the merge, and so does `save`.
  *
@@ -71,25 +84,23 @@ const isPage = (page: number, count: number): boolean => Number.isInteger(page) 
  */
 export const merge = async (sources: ArrayLike<Source>): Promise<Merged> => {
   const merged = await PDFDocument.create()
-  const seen: Array<Read> = []
+  const seen = new Map<Uint8Array, PDFDocument | null>()
   const skipped: Array<number> = []
 
   for (let index = 0; index < sources.length; index++) {
     const { bytes, pages } = sources[index] as Source
     if (pages.length === 0) continue
-    let file = seen.find((known) => sameBytes(known.bytes, bytes))
-    if (!file) {
-      file = { bytes, document: await read(bytes) }
-      seen.push(file)
-    }
-    if (!file.document) {
+    if (!seen.has(bytes)) seen.set(bytes, await read(bytes))
+    const document = seen.get(bytes)
+    if (!document) {
       skipped.push(index)
       continue
     }
-    const count = file.document.getPageCount()
+    const count = document.getPageCount()
     const wanted = Array.from(pages).filter((page) => isPage(page, count))
-    if (wanted.length === 0) continue
-    for (const page of await merged.copyPages(file.document, wanted)) merged.addPage(page)
+    for (const run of wanted.length === 0 ? [] : runsOf(wanted)) {
+      for (const page of await merged.copyPages(document, run)) merged.addPage(page)
+    }
   }
 
   const pageCount = merged.getPageCount()
