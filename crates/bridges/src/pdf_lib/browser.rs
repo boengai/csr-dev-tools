@@ -1,5 +1,7 @@
 //! The binding to the pdf-lib bridge's export.
 
+use std::collections::HashMap;
+
 use js_sys::{Array, Promise, Uint8Array, Uint32Array};
 use wasm_bindgen::prelude::wasm_bindgen;
 use wasm_bindgen::{JsCast, JsValue};
@@ -49,21 +51,17 @@ pub(super) async fn merge(url: &str, sources: &[Source<'_>]) -> Result<Merged, B
     // `wasm` while the merge waits cannot detach what the bridge reads. An
     // entry that names no page needs no copy, and entries over the same slice
     // share one, which is how the bridge knows they are one file.
-    let mut copies: Vec<(&[u8], Uint8Array)> = Vec::new();
+    let mut copies: HashMap<(usize, usize), Uint8Array> = HashMap::new();
     let list = Array::new();
     for source in sources {
         let entry = Entry::new();
         let bytes = if source.pages.is_empty() {
             Uint8Array::new_with_length(0)
-        } else if let Some((_, copy)) = copies
-            .iter()
-            .find(|(known, _)| std::ptr::eq(*known, source.bytes))
-        {
-            copy.clone()
         } else {
-            let copy = Uint8Array::from(source.bytes);
-            copies.push((source.bytes, copy.clone()));
-            copy
+            copies
+                .entry((source.bytes.as_ptr().addr(), source.bytes.len()))
+                .or_insert_with(|| Uint8Array::from(source.bytes))
+                .clone()
         };
         entry.set_bytes(&bytes);
         entry.set_pages(&Uint32Array::from(source.pages));
