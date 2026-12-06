@@ -314,6 +314,23 @@ jobs:
             exit 1
           fi
 
+      # `dx` 0.7.10 does not hash a folder asset's name, so the worker build names
+      # each worker's folder with a hash of its files and writes the names into
+      # `workers/folders.rs`, where the `asset!()` calls read them (ADR-0040 §2,
+      # #790). The build step above has just written it from this checkout's
+      # workers: a committed copy that differs, or one that is not committed at
+      # all (`git status` shows an untracked file, `git diff` would not), names a
+      # folder the build did not make.
+      - name: Worker folder names are what the worker build writes now
+        if: ${{ !cancelled() }}
+        run: |
+          file=crates/platform/src/workers/folders.rs
+          if [[ -n "$(git status --porcelain -- "$file")" ]]; then
+            git diff -- "$file" || true
+            echo "::error file=$file::workers/folders.rs is stale: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            exit 1
+          fi
+
       # The stylesheet is built by our pinned, checksummed Tailwind (ADR-0034
       # §5), not dx's, which discards its errors: a Tailwind error fails here,
       # and so does a committed stylesheet that is not what Tailwind writes now.

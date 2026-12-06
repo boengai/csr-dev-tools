@@ -4,6 +4,8 @@
 - **Date:** 2026-11-29
 - **Amended:** 2026-12-06. The gates PR (#251) settled two of the points
   not verified. See [its amendment](#amendment-2026-12-06-what-the-gates-pr-verified).
+- **Amended:** 2026-12-06. The maintainer settled #790: the build names a
+  worker folder with a hash, because `dx` does not. See [its amendment](#amendment-2026-12-06-the-build-names-the-worker-folder-790).
 - **Amended:** 2026-12-06. The worker bridge (#173) fixed the worker side of
   the protocol, and a probe build showed that `dx` does not hash a folder
   asset's name. See [its amendment](#amendment-2026-12-06-the-worker-bridge-and-what-a-probe-build-showed).
@@ -99,9 +101,11 @@ and background removal
 - **Each worker is a folder asset, the regex worker too.** Builds write
   each worker to a gitignored folder, `crates/platform/assets/workers/worker-<name>/`,
   because `asset!()` cannot reach outside its crate (ADR-0035 §11), and
-  `dx` ships the folder through `asset!()`. The folder name carries the
-  content hash (`assets/worker-<name>-dxh<hex>/`). The files inside keep
-  their names, so the glue's relative URL for its wasm still resolves.
+  `dx` ships the folder through `asset!()`. `dx` 0.7.10 does not hash a
+  folder's name, so `build-workers.ts` does, as `worker-<name>-dxh<hash of its
+  files>`, and writes it into the committed `crates/platform/src/workers/folders.rs`
+  that holds the `asset!()` literals (#790). The files inside keep their names,
+  so the glue's relative URL for its wasm still resolves.
 - **Every worker starts at `entry.js`** in its folder, so the bridge spawns
   every kind the same way.
 - **One enum holds every worker URL.** The `asset!()` calls live in
@@ -115,7 +119,9 @@ and background removal
   worker or a Rust one, proves it before it merges: it builds, changes one
   byte of a file in the folder (`entry.js` for the regex worker), rebuilds,
   checks that the folder name changed, and shows the result in its PR
-  body. The first Rust worker PR repeats the proof with a change to the
+  body. The naming script's own tests and a probe build did this for the
+  naming (amendment of 2026-12-06, #790), so a worker PR shows its own
+  folder's name and the change to it. The first Rust worker PR repeats the proof with a change to the
   wasm alone, even if the regex worker proved it first, because a wasm-only
   change is what a Rust fix ships. `dx` is pinned at `=0.7.10`, so this holds until
   a `dx` upgrade (see Revisit when).
@@ -374,3 +380,34 @@ third point of "Not verified".
   would call the folder a stray. Section 2's fallback, a content hash in the
   folder name written by the build, is the first worker PR's to settle, with
   the options in #790; the bridge spawns whatever URL `WorkerPackage` gives it.
+
+## Amendment, 2026-12-06: the build names the worker folder (#790)
+
+The maintainer chose option 1 of #790, and the second amendment's "the first
+worker PR settles it" is settled.
+
+- **The name.** `scripts/dioxus/build-workers.ts` (`pnpm run dioxus:workers`,
+  run after `dioxus:assets`) renames each folder under
+  `crates/platform/assets/workers/` from `worker-<name>` to
+  `worker-<name>-dxh<hash>`, the hash being 16 hex digits of a SHA-256 over the
+  folder's files, their paths and their bytes. A change to any file, or a file
+  added, removed or renamed, changes the name.
+- **Rust sees it through a generated file.** `asset!()` takes a string literal,
+  so the build writes one `asset!()` static per folder into
+  `crates/platform/src/workers/folders.rs`, committed, and `WorkerPackage`'s URLs
+  read it. CI fails a copy that is not what the build wrote in that run, or that
+  is not committed. Section 6's `worker-<name>-dxh<hex>` reading holds as
+  written: `dx` ships the folder under the name it is given.
+- **Why not the other two options.** A `build.rs` hash with `?v=` would have
+  left the folder unhashed and changed the byte check's name rule; a hashed JS
+  asset per worker would have given up the files keeping their names, which the
+  glue's relative wasm URL relies on.
+- **Proof.** The script's tests (`build-workers.spec.ts`), and a probe build
+  recorded on #790: a stand-in worker folder through the real script, `dx
+  build --release --platform web --package app --wasm-split` and the CSP run's
+  server, where the bridge spawned it in Chromium and a file change moved the
+  folder's name in `dist`.
+- **Left to the first Rust worker.** The wasm must come out the same on every
+  machine, or the committed name differs from CI's on every run: it builds with
+  `--remap-path-prefix` for the checkout and the cargo home. Section 1 is
+  unchanged otherwise.
