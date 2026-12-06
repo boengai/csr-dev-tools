@@ -36,16 +36,15 @@ fn extract_type(base: &str, rest: &[&str]) -> (String, usize) {
         return (base.to_owned(), 0);
     }
     let mut raw = base.to_owned();
-    let mut taken = String::new();
     let mut consumed = 0;
     for token in rest {
-        taken.push_str(token);
+        raw.push_str(token);
         consumed += 1;
-        if taken.contains(')') {
+        // The tokens before it have no `)`, or the loop would have ended.
+        if token.contains(')') {
             break;
         }
     }
-    raw.push_str(&taken);
     (raw, consumed)
 }
 

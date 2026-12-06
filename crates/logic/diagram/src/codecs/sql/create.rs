@@ -5,8 +5,7 @@ use std::collections::HashMap;
 
 use super::types::map_column_type;
 use crate::schema::{
-    ColumnType, DiagramSchema, RelationKind, SchemaRelationship, SchemaTable, SqlDialect,
-    TableColumn,
+    ColumnType, RelationKind, SchemaRelationship, SchemaTable, SqlDialect, TableColumn,
 };
 
 /// The end of a `CREATE TABLE` of the dialect, from its closing parenthesis.
@@ -172,16 +171,15 @@ pub(super) fn generate_junction_table(
     ))
 }
 
-/// `generateInlineForeignKeys`: the `FOREIGN KEY` lines of a table, for SQLite.
+/// `generateInlineForeignKeys`: the `FOREIGN KEY` lines of a table, for SQLite,
+/// from the relations that are not many to many and that point at it.
 pub(super) fn inline_foreign_keys(
     table: &SchemaTable,
-    schema: &DiagramSchema,
+    relations_to_table: &[&SchemaRelationship],
     tables: &HashMap<&str, &SchemaTable>,
 ) -> Vec<String> {
-    schema
-        .relationships
+    relations_to_table
         .iter()
-        .filter(|relation| !is_many_to_many(relation) && relation.target_table_id == table.id)
         .filter_map(|relation| {
             let source = *tables.get(relation.source_table_id.as_str())?;
             let source_column = column_by_id(source, &relation.source_column_id)?;

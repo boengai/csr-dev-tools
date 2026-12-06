@@ -184,12 +184,16 @@ fn build_relationships(
     relationships
 }
 
-/// `Unsupported statement near line …`, and the line `Failed to parse CREATE
-/// TABLE statement` is said on: where the statement first appears in the text.
-fn line_of(cleaned: &str, statement: &str) -> u32 {
-    let before = cleaned.find(statement).and_then(|at| cleaned.get(..at));
-    let newlines = before.unwrap_or_default().matches('\n').count();
-    u32::try_from(newlines + 1).unwrap_or(u32::MAX)
+/// The line an error is said on: where the statement first appears in the text,
+/// as `indexOf` finds it (not always where this one is), by the line breaks
+/// before it. `newlines` are the offsets of the breaks.
+fn line_of(cleaned: &str, newlines: &[usize], statement: &str) -> u32 {
+    let at = cleaned.find(statement).unwrap_or(0);
+    // A statement never starts with a line break, so `at` is never one of the offsets.
+    let before = newlines
+        .binary_search(&at)
+        .unwrap_or_else(|breaks_before| breaks_before);
+    u32::try_from(before + 1).unwrap_or(u32::MAX)
 }
 
 /// `parseSqlDdl`: the tables of the `CREATE TABLE` statements of the text, laid
@@ -202,10 +206,11 @@ pub fn parse_sql_ddl(sql: &str, dialect: SqlDialect, minters: &mut dyn IdMinters
     }
     let cleaned = strip_comments(sql);
     let tag = dialect.as_str();
+    let newlines: Vec<usize> = cleaned.match_indices('\n').map(|(at, _)| at).collect();
     let mut parsed = Vec::new();
     let mut errors = Vec::new();
     for statement in cleaned.split(';').map(trim).filter(|s| !s.is_empty()) {
-        let line = || line_of(&cleaned, statement);
+        let line = || line_of(&cleaned, &newlines, statement);
         if !has_create_table(statement) {
             let line = line();
             let head = prefix_units(statement, 60);

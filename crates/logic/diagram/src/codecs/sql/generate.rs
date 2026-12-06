@@ -8,16 +8,17 @@ use super::create::{
 };
 use super::order::sorted;
 use crate::codecs::text::trim_end;
-use crate::schema::{DiagramSchema, SchemaTable, SqlDialect};
+use crate::schema::{DiagramSchema, SchemaRelationship, SchemaTable, SqlDialect};
 
 /// A SQLite table with the keys that point at it written into it, before its
 /// closing `);`.
 fn sqlite_table(
     table: &SchemaTable,
-    schema: &DiagramSchema,
+    into: &HashMap<&str, Vec<&SchemaRelationship>>,
     by_id: &HashMap<&str, &SchemaTable>,
 ) -> String {
-    let keys = inline_foreign_keys(table, schema, by_id);
+    let relations = into.get(table.id.as_str()).map_or(&[][..], Vec::as_slice);
+    let keys = inline_foreign_keys(table, relations, by_id);
     let create = generate_create_table(table, SqlDialect::Sqlite);
     if keys.is_empty() {
         return create;
@@ -36,11 +37,20 @@ pub fn generate_sql(schema: &DiagramSchema, dialect: SqlDialect) -> String {
         return String::new();
     }
     let by_id = tables_by_id(&schema.tables);
+    // For SQLite: the relations that are not many to many, by the table they point at.
+    let mut into: HashMap<&str, Vec<&SchemaRelationship>> = HashMap::new();
+    if dialect == SqlDialect::Sqlite {
+        for relation in schema.relationships.iter().filter(|r| !is_many_to_many(r)) {
+            into.entry(relation.target_table_id.as_str())
+                .or_default()
+                .push(relation);
+        }
+    }
     let mut parts: Vec<String> = sorted(&schema.tables, &schema.relationships)
         .into_iter()
         .map(|table| {
             if dialect == SqlDialect::Sqlite {
-                sqlite_table(table, schema, &by_id)
+                sqlite_table(table, &into, &by_id)
             } else {
                 generate_create_table(table, dialect)
             }
