@@ -139,6 +139,51 @@ mod spec {
         assert_eq!(reads, 1);
     }
 
+    /// The same size twice in a row is given again, at its own position; a
+    /// size in between is its own, and the one after it is made again.
+    #[test]
+    fn a_size_drawn_twice_is_the_same_pixels_at_each_place() {
+        let rgba = gradient(64, 64);
+        let mut drawer = WholeDrawer::new(
+            Size {
+                width: 64,
+                height: 64,
+            },
+            2.0,
+        );
+        let mut at = |x: f64, side: f64| {
+            drawer
+                .draw(rect(x, 1.0, side, side), |tile| -> Result<_, String> {
+                    Ok(read_from(&rgba, 64, tile))
+                })
+                .unwrap()
+        };
+        let first = at(2.0, 16.0);
+        let again = at(30.0, 16.0);
+        let other = at(2.0, 32.0);
+        let back = at(2.0, 16.0);
+        let (
+            WholeDraw::Pixels {
+                pixels: one, x: x1, ..
+            },
+            WholeDraw::Pixels {
+                pixels: two, x: x2, ..
+            },
+        ) = (first, again)
+        else {
+            unreachable!("a reduction is resampled")
+        };
+        assert_eq!((one.width(), x1, x2), (16, 2.0, 30.0));
+        assert_eq!(one, two);
+        let (WholeDraw::Pixels { pixels: big, .. }, WholeDraw::Pixels { pixels: small, .. }) =
+            (other, back)
+        else {
+            unreachable!("a reduction is resampled")
+        };
+        assert_eq!((big.width(), small.width()), (32, 16));
+        assert_eq!(small, one);
+    }
+
     #[test]
     fn an_image_past_a_tile_is_read_in_tiles() {
         let rgba = gradient(4100, 3);

@@ -53,6 +53,9 @@ pub struct WholeDrawer {
     reducing_gap: f64,
     pixels: Option<PreparedPixels>,
     reduced: ReduceCache,
+    /// The last reduction, which a draw of the same size is given again: a
+    /// splash screen of a square image is the same size in both orientations.
+    last: Option<RgbaPixels>,
 }
 
 impl WholeDrawer {
@@ -64,6 +67,7 @@ impl WholeDrawer {
             reducing_gap,
             pixels: None,
             reduced: ReduceCache::new(),
+            last: None,
         }
     }
 
@@ -87,6 +91,13 @@ impl WholeDrawer {
         else {
             return Ok(WholeDraw::Image);
         };
+        let (x, y) = (position.x, position.y);
+        if let Some(last) = &self.last
+            && (last.width(), last.height()) == (size.width, size.height)
+        {
+            let pixels = last.clone();
+            return Ok(WholeDraw::Pixels { pixels, x, y });
+        }
         let pixels = match &mut self.pixels {
             Some(pixels) => pixels,
             unread => {
@@ -97,12 +108,9 @@ impl WholeDrawer {
             reducing_gap: Some(self.reducing_gap),
             reduce_cache: Some(&mut self.reduced),
         };
-        resample_prepared(pixels, whole, size.width, size.height, options)
-            .map(|pixels| WholeDraw::Pixels {
-                pixels,
-                x: position.x,
-                y: position.y,
-            })
-            .map_err(DrawError::Resample)
+        let pixels = resample_prepared(pixels, whole, size.width, size.height, options)
+            .map_err(DrawError::Resample)?;
+        self.last = Some(pixels.clone());
+        Ok(WholeDraw::Pixels { pixels, x, y })
     }
 }
