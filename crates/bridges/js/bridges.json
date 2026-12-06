@@ -27,5 +27,6 @@
     "entry": "src/pdfjs.ts",
     "files": ["bridge-pdfjs.js", "bridge-pdfjs.LICENSES.txt", "bridge-pdfjs.worker.mjs"]
   },
-  "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] }
+  "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] },
+  "worker-regex": { "entry": "src/worker-regex.ts", "files": ["worker-regex/entry.js"] }
 }

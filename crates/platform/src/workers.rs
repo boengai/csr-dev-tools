@@ -37,6 +37,12 @@ pub enum WorkerPackage {
     /// The bcrypt worker (`crates/workers/bcrypt`): hashes and verifies, with the
     /// caller's salt. Its request is bytes, which that crate lays out.
     Bcrypt,
+    /// The JavaScript regex worker (`crates/bridges/js/src/worker-regex.ts`): runs a
+    /// user's `RegExp`. Its request and result are JSON text, which that folder's
+    /// `worker-regex.execute.ts` lays out. The timeout and "the latest call wins"
+    /// are the caller's, with [`crate::worker::CallOptions::timeout`] and
+    /// [`crate::worker::WorkerBridge::cancel`].
+    Regex,
 }
 
 impl WorkerPackage {
@@ -53,6 +59,7 @@ impl WorkerPackage {
     fn folder_url(self) -> String {
         match self {
             Self::Bcrypt => folders::BCRYPT.to_string(),
+            Self::Regex => folders::REGEX.to_string(),
         }
     }
 }

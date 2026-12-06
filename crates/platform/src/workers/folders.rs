@@ -15,11 +15,21 @@ use dioxus::prelude::*;
 
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
-pub(crate) const NAMES: [&str; 1] = ["worker-bcrypt-dxh7410209c22421845"];
+pub(crate) const NAMES: [&str; 2] = [
+    "worker-bcrypt-dxh7410209c22421845",
+    "worker-regex-dxhe34910c08f8ad664",
+];
 
 /// The `bcrypt` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BCRYPT: Asset = asset!(
     "/assets/workers/worker-bcrypt-dxh7410209c22421845",
+    AssetOptions::folder()
+);
+
+/// The `regex` worker's folder.
+#[cfg(target_arch = "wasm32")]
+pub(crate) static REGEX: Asset = asset!(
+    "/assets/workers/worker-regex-dxhe34910c08f8ad664",
     AssetOptions::folder()
 );
