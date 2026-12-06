@@ -38,3 +38,90 @@ fn a_meta_tag_is_added_once_and_then_edited_in_place() {
         .map(|tags| tags.length());
     assert_eq!(tags, Some(1));
 }
+
+#[wasm_bindgen_test]
+async fn png_is_always_writable_and_the_others_come_back_as_themselves() {
+    use platform::image::{Format, writable_formats};
+
+    let found = writable_formats().await;
+    assert!(found.contains(&Format::Png));
+    assert!(found.contains(&Format::Jpeg));
+    // In `Format::ALL` order, each at most once.
+    let order: Vec<usize> = found
+        .iter()
+        .filter_map(|format| Format::ALL.iter().position(|each| each == format))
+        .collect();
+    assert_eq!(order.len(), found.len());
+    assert!(order.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
+/// A canvas of `side` pixels each way filled with `color`.
+fn filled(side: u32, color: &str) -> Result<platform::image::Canvas, platform::Error> {
+    use platform::image::{Canvas, Rect};
+
+    let canvas = Canvas::new(side, side)?;
+    canvas.set_fill_color(color)?;
+    canvas.fill_rect(Rect {
+        x: 0.0,
+        y: 0.0,
+        width: f64::from(side),
+        height: f64::from(side),
+    })?;
+    Ok(canvas)
+}
+
+/// The 4 by 4 PNG made in the page, red on the left half and blue on the right,
+/// read back in the two halves.
+async fn halves_of_an_image() -> Result<(Vec<u8>, Vec<u8>), platform::Error> {
+    use platform::image::{Canvas, Format, Rect, decode};
+
+    let canvas = filled(4, "#ff0000")?;
+    canvas.set_fill_color("#0000ff")?;
+    canvas.fill_rect(Rect {
+        x: 2.0,
+        y: 0.0,
+        width: 2.0,
+        height: 4.0,
+    })?;
+    let file = canvas.encode(Format::Png, None).await?;
+    let image = decode(&file.bytes, "image/png").await?;
+
+    let scratch = Canvas::new_readable(2, 4)?;
+    let left = scratch.read_image_tile(&image, 0, 0, 2, 4)?;
+    let right = scratch.read_image_tile(&image, 2, 0, 2, 4)?;
+    Ok((left.into_rgba(), right.into_rgba()))
+}
+
+#[wasm_bindgen_test]
+async fn a_tile_of_an_image_is_read_at_its_own_size() {
+    let red = [255, 0, 0, 255].repeat(8);
+    let blue = [0, 0, 255, 255].repeat(8);
+    assert_eq!(halves_of_an_image().await, Ok((red, blue)));
+}
+
+/// What a half-transparent red pixel drawn at the top left of a blue canvas
+/// leaves in the canvas's four pixels.
+fn red_over_blue() -> Result<Vec<u8>, platform::Error> {
+    use platform::image::Pixels;
+
+    let canvas = filled(2, "#0000ff")?;
+    let red = Pixels::new(1, 1, vec![255, 0, 0, 128]).ok_or(platform::Error::Unsupported)?;
+    canvas.draw_pixels(&red, 0.0, 0.0)?;
+    Ok(canvas.read_pixels(0, 0, 2, 2)?.into_rgba())
+}
+
+#[wasm_bindgen_test]
+fn pixels_are_drawn_over_what_the_canvas_holds() {
+    let rgba = red_over_blue().unwrap_or_default();
+    assert_eq!(rgba.len(), 16);
+    assert_eq!(
+        rgba[4..8],
+        [0, 0, 255, 255],
+        "the pixel beside is untouched"
+    );
+    assert!(
+        rgba[0] > 100 && rgba[2] > 100 && rgba[3] == 255,
+        "red over blue: {:?}",
+        &rgba[..4]
+    );
+}

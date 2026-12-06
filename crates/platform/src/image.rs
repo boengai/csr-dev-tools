@@ -17,7 +17,7 @@ mod encode;
 
 pub use canvas::{Canvas, TextAlign, TextBaseline};
 pub use decode::{Image, decode};
-pub use encode::{Encoded, Format};
+pub use encode::{Encoded, Format, writable_formats};
 
 /// A rectangle in canvas pixels. The browser takes fractions, so these are
 /// not rounded.

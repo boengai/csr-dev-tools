@@ -120,6 +120,49 @@ impl Canvas {
 
 /// Pixels: `getImageData` and `putImageData`.
 impl Canvas {
+    /// The part of `image` at `x`, `y` of its own pixels, `width` by `height`,
+    /// read through this canvas as `main`'s `readImagePixels` reads a tile: the
+    /// canvas is cleared, the whole image is drawn at its own size and offset so
+    /// that the tile lands at the canvas's top left, and that corner is read.
+    /// The whole image is always drawn with the 5-argument `drawImage`
+    /// ([`Canvas::draw_image`]), since the 9-argument form mis-maps an SVG
+    /// that has only a `viewBox`. The canvas must be at least `width` by
+    /// `height`, and is best made with [`Canvas::new_readable`].
+    pub fn read_image_tile(
+        &self,
+        image: &Image,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+    ) -> Result<Pixels, Error> {
+        self.clear_rect(Rect {
+            x: 0.0,
+            y: 0.0,
+            width: f64::from(width),
+            height: f64::from(height),
+        })?;
+        self.draw_image(
+            image,
+            Rect {
+                x: -f64::from(x),
+                y: -f64::from(y),
+                width: f64::from(image.width()),
+                height: f64::from(image.height()),
+            },
+        )?;
+        self.read_pixels(0, 0, width, height)
+    }
+
+    /// The pixels drawn unscaled with their top left at `x`, `y`, over what the
+    /// canvas holds: `putImageData` replaces what it covers, alpha and all,
+    /// so they are put on a canvas of their own and that is drawn here.
+    pub fn draw_pixels(&self, pixels: &Pixels, x: f64, y: f64) -> Result<(), Error> {
+        let holder = Self::new(pixels.width(), pixels.height())?;
+        holder.write_pixels(pixels, 0, 0)?;
+        self.draw_canvas(&holder, x, y)
+    }
+
     /// `getImageData`: the pixels of the `width` by `height` region whose top
     /// left is at `x`, `y`. A region outside the canvas reads as transparent
     /// black, and an empty one, or a canvas that taints, is [`Error::Browser`].
@@ -195,5 +238,10 @@ mod tests {
         assert_eq!(canvas.draw_canvas(&canvas, 0.0, 0.0), unsupported);
         assert_eq!(canvas.read_pixels(0, 0, 1, 1), Err(Error::Unsupported));
         assert_eq!(canvas.write_pixels(&pixels, 0, 0), unsupported);
+        assert_eq!(canvas.draw_pixels(&pixels, 0.0, 0.0), unsupported);
+        assert_eq!(
+            canvas.read_image_tile(&image, 0, 0, 1, 1),
+            Err(Error::Unsupported)
+        );
     }
 }
