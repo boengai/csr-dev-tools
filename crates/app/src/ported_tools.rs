@@ -78,6 +78,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_color_palette_generator::ENTRY.later() }
         }
     };
+    ("combine-pdf") => {
+        rsx! {
+            LazyTool { entry: tool_combine_pdf::ENTRY.later() }
+        }
+    };
     ("cron-expression-parser") => {
         rsx! {
             LazyTool { entry: tool_cron_expression_parser::ENTRY.later() }
@@ -411,6 +416,7 @@ ported_tools![
     "chmod-calculator",
     "color-converter",
     "color-palette-generator",
+    "combine-pdf",
     "cron-expression-parser",
     "crontab-generator",
     "css-animation-builder",

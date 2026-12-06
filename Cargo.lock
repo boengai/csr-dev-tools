@@ -117,6 +117,7 @@ dependencies = [
  "tool-chmod-calculator",
  "tool-color-converter",
  "tool-color-palette-generator",
+ "tool-combine-pdf",
  "tool-cron-expression-parser",
  "tool-crontab-generator",
  "tool-css-animation-builder",
@@ -6122,6 +6123,18 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-combine-pdf"
+version = "0.0.0"
+dependencies = [
+ "bridges",
+ "dioxus",
+ "logic-pdf-decrypt",
+ "platform",
+ "registry",
  "ui",
 ]
 
