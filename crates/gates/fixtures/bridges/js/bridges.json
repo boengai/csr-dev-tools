@@ -1,4 +1,4 @@
 {
-  "bad": { "entry": "src/bad.ts", "files": ["bridge-bad.js", "bridge-bad.worker.js"] },
+  "bad": { "entry": "src/bad.ts", "files": ["bridge-bad.js", "bridge-bad.worker.js", "bridge-bad.decoder.mjs"] },
   "clean": { "entry": "src/clean.ts", "files": ["bridge-clean.js", "bridge-clean.css"] }
 }
