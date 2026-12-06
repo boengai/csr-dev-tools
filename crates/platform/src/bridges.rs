@@ -99,3 +99,28 @@ static PDF_LIB_LICENCES: Asset = asset!(
     "/assets/bridges/bridge-pdf-lib.LICENSES.txt",
     AssetOptions::builder().with_hash_suffix(false)
 );
+
+/// The pdf.js bridge: one opened PDF behind a handle, for Combine PDF's
+/// thumbnails and the previews of the PDF Tools (ADR-0033 §2). `bridges::pdfjs`
+/// is its facade.
+pub static PDFJS: Asset = asset!(
+    "/assets/bridges/bridge-pdfjs.js",
+    AssetOptions::js().with_minify(false)
+);
+
+/// The worker pdf.js starts for each document it opens, which the facade takes
+/// as `worker_url`. pdf.js ships it as a file of its own, so it is one file
+/// here too: `dx` hashes the name of a file and not of a folder's files. It is
+/// pdf.js's own minified file, copied as it is, so no `js()` options: those
+/// would rename it `.js`, and the byte check reads the `.mjs`.
+pub static PDFJS_WORKER: Asset = asset!(
+    "/assets/bridges/bridge-pdfjs.worker.mjs",
+    AssetOptions::builder()
+);
+
+/// The licences of what `bridge:pdfjs` bundles, and of the worker it copies.
+#[used]
+static PDFJS_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-pdfjs.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);

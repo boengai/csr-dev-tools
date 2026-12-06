@@ -18,6 +18,7 @@ pub mod jsonpath;
 mod loader;
 pub mod mermaid;
 pub mod pdf_lib;
+pub mod pdfjs;
 mod sanitized;
 #[cfg(test)]
 mod testing;
