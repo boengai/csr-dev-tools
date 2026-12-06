@@ -3,6 +3,8 @@
 
 use logic_diagram::{DiagramDocument, DiagramStorage, MemoryStorage};
 
+use logic_diagram::operations::tables::NewTable;
+
 use crate::rig::{counter, entry, rig, saved};
 
 #[test]
@@ -246,4 +248,19 @@ fn an_editor_can_start_from_a_document() {
     };
     let editor = logic_diagram::DiagramEditor::with_document(parts, document.clone());
     assert_eq!(editor.document(), &document);
+}
+
+#[test]
+fn a_subscription_ends_alone() {
+    let (mut rig, _) = rig();
+    let (first, on_first) = counter();
+    let (second, on_second) = counter();
+    let one = rig.editor.subscribe(move |_| on_first());
+    rig.editor.subscribe(move |_| on_second());
+    rig.editor.unsubscribe(one);
+    rig.editor.add_table(NewTable {
+        name: "a".to_owned(),
+        position: None,
+    });
+    assert_eq!((first.get(), second.get()), (0, 1));
 }

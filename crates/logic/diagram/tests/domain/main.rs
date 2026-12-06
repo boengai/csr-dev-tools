@@ -15,6 +15,8 @@ mod basics;
 #[cfg(test)]
 mod columns;
 #[cfg(test)]
+mod dbml;
+#[cfg(test)]
 mod lifecycle;
 #[cfg(test)]
 mod relations;

@@ -49,9 +49,9 @@ pub fn apply_dbml(
         return (document, result);
     }
     let document = DiagramDocument {
-        dbml_text: doc.dbml_text.clone(),
         dbml_source: DbmlSource::Editor,
         dbml_errors: parsed.errors.clone(),
+        // The text stays as typed: `schema_to_document` keeps the base's.
         ..schema_to_document(&parsed.schema(), doc)
     };
     let result = ImportResult {

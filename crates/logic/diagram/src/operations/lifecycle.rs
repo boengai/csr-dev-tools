@@ -3,11 +3,6 @@ use std::collections::BTreeMap;
 use crate::document::{ColumnRef, DiagramDocument, EditorRelation, EditorTable};
 use crate::schema::{DiagramSchema, SchemaRelationship, SchemaTable};
 
-/// `newDiagram`: an empty, unsaved diagram.
-pub fn new_diagram() -> DiagramDocument {
-    DiagramDocument::default()
-}
-
 /// `setDiagramName`.
 pub fn set_diagram_name(doc: &DiagramDocument, name: &str) -> DiagramDocument {
     DiagramDocument {

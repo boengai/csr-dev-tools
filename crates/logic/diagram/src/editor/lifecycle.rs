@@ -2,7 +2,7 @@
 
 use super::DiagramEditor;
 use crate::document::{DEFAULT_DIAGRAM_NAME, DiagramDocument};
-use crate::operations::lifecycle::{new_diagram, schema_to_document};
+use crate::operations::lifecycle::schema_to_document;
 use crate::schema::DiagramIndexEntry;
 
 /// `String#trim`: Unicode white space and the byte order mark, but not U+0085.
@@ -93,16 +93,22 @@ impl DiagramEditor {
     /// "Untitled Diagram 2", "... 3" that no saved diagram has.
     pub fn new_diagram(&mut self) {
         let taken = self.parts.storage.load_index();
-        let is_taken = |name: &str| taken.iter().any(|entry| entry.name == name);
-        let mut name = DEFAULT_DIAGRAM_NAME.to_owned();
-        let mut count = 1;
-        while is_taken(&name) {
-            count += 1;
-            name = format!("{DEFAULT_DIAGRAM_NAME} {count}");
-        }
+        let name_of = |count: usize| match count {
+            1 => DEFAULT_DIAGRAM_NAME.to_owned(),
+            _ => format!("{DEFAULT_DIAGRAM_NAME} {count}"),
+        };
+        let is_taken = |count: &usize| {
+            let name = name_of(*count);
+            taken.iter().any(|entry| entry.name == name)
+        };
+        // With n names taken, one of the first n + 1 candidates is free.
+        let count = (1..=taken.len() + 1)
+            .find(|count| !is_taken(count))
+            .unwrap_or_default();
+        let name = name_of(count);
         self.apply_lifecycle(DiagramDocument {
             diagram_name: name,
-            ..new_diagram()
+            ..DiagramDocument::default()
         });
     }
 

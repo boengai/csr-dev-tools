@@ -12,4 +12,6 @@ mod persistence;
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
+mod shared;
+#[cfg(test)]
 mod store;

@@ -174,17 +174,17 @@ pub struct Position {
     pub y: f64,
 }
 
-/// A whole number below 2^53, which a double holds exactly.
-#[expect(clippy::cast_possible_truncation, reason = "whole and below 2^53")]
+/// A whole number up to 2^53, which a double holds exactly.
+#[expect(clippy::cast_possible_truncation, reason = "whole and within 2^53")]
 const fn exact(value: f64) -> i64 {
     value as i64
 }
 
 /// A number as `JSON.stringify` writes it: a whole one within the range of
-/// doubles that count exactly has no fraction.
+/// doubles that count exactly (up to 2^53) has no fraction.
 fn coordinate<S: Serializer>(value: f64, serializer: S) -> Result<S::Ok, S::Error> {
     const EXACT: f64 = 9_007_199_254_740_992.0;
-    if value.fract() == 0.0 && value.abs() < EXACT {
+    if value.fract() == 0.0 && value.abs() <= EXACT {
         serializer.serialize_i64(exact(value))
     } else {
         serializer.serialize_f64(value)

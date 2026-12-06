@@ -80,7 +80,8 @@ impl<N: FnMut() -> u64> IdMinters for TimestampMinters<N> {
 pub fn base36(mut value: u64) -> String {
     const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
     let mut reversed = Vec::new();
-    loop {
+    // A `u64` has at most 13 base-36 digits.
+    for _ in 0..13 {
         let digit = usize::try_from(value % 36).unwrap_or(0);
         reversed.push(DIGITS.get(digit).copied().map_or('0', char::from));
         value /= 36;

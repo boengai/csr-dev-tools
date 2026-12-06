@@ -70,8 +70,21 @@ impl Codecs for FakeCodecs {
             .collect()
     }
 
+    /// A line that starts with `Oops` is one it could not read, beside the tables.
     fn parse_dbml(&self, text: &str, minters: &mut dyn IdMinters) -> ParseResult {
-        read(&names_after(text, "Table "), minters, "Expected a Table")
+        let mut result = read(&names_after(text, "Table "), minters, "Expected a Table");
+        if !result.tables.is_empty() {
+            result.errors = text
+                .lines()
+                .enumerate()
+                .filter(|(_, line)| line.trim().starts_with("Oops"))
+                .map(|(at, line)| DbmlError {
+                    line: u32::try_from(at + 1).unwrap_or(1),
+                    message: line.trim().to_owned(),
+                })
+                .collect();
+        }
+        result
     }
 
     fn generate_sql(&self, schema: &DiagramSchema, dialect: SqlDialect) -> String {

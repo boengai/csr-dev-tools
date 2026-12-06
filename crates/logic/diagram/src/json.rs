@@ -26,13 +26,12 @@ pub fn replace_lone_surrogates(text: &str) -> Cow<'_, str> {
     let bytes = text.as_bytes();
     let mut out = String::new();
     let mut copied = 0;
-    let mut at = 0;
-    while let Some(slash) = bytes
-        .get(at..)
-        .and_then(|rest| rest.iter().position(|&byte| byte == b'\\'))
-        .map(|offset| at + offset)
-    {
-        at = match unit_at(bytes, slash) {
+    let mut resume = 0;
+    for slash in (0..bytes.len()).filter(|&at| bytes.get(at) == Some(&b'\\')) {
+        if slash < resume {
+            continue;
+        }
+        resume = match unit_at(bytes, slash) {
             Some(unit)
                 if HIGH.contains(&unit)
                     && unit_at(bytes, slash + 6).is_some_and(|next| LOW.contains(&next)) =>
@@ -45,7 +44,8 @@ pub fn replace_lone_surrogates(text: &str) -> Cow<'_, str> {
                 copied = slash + 6;
                 copied
             }
-            Some(_) => slash + 6,
+            // A whole escape holds no backslash: the next one is found as it is.
+            Some(_) => resume,
             None => slash + 2,
         };
     }

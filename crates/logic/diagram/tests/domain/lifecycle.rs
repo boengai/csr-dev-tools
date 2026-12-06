@@ -5,7 +5,7 @@ use logic_diagram::operations::dbml::{apply_dbml, regenerate_dbml, set_dbml_text
 use logic_diagram::operations::export::{to_dbml, to_mermaid, to_sql, to_typescript};
 use logic_diagram::operations::import::{import_from_json_schema, import_from_sql};
 use logic_diagram::operations::lifecycle::{
-    merge_schema_into_document, new_diagram, schema_to_document, set_diagram_name,
+    merge_schema_into_document, schema_to_document, set_diagram_name,
 };
 use logic_diagram::operations::tables::add_table;
 use logic_diagram::{DbmlSource, DiagramDocument, IdMinters, SequentialMinters, SqlDialect};
@@ -18,7 +18,7 @@ const JSON_SCHEMA: &str = r#"{"$schema":"http://json-schema.org/draft-07/schema#
 
 #[test]
 fn a_new_diagram_is_empty_and_has_the_default_name() {
-    let doc = new_diagram();
+    let doc = DiagramDocument::default();
     assert_eq!(doc.diagram_name, "Untitled Diagram");
     assert_eq!(doc.tables.len(), 0);
 }
