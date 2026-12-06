@@ -250,11 +250,13 @@ const copyFiles = (name: string, copies: Record<string, string>) => {
     const [, packageName = '', inside = ''] = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(source) ?? []
     const dir = installed(root, packageName)
     const path = dir === undefined ? undefined : resolve(dir, inside)
-    if (dir === undefined || path === undefined || !within(path, dir)) {
+    // The real path, so a link inside the package cannot lead out of it; `dir` is real already.
+    const actual = path !== undefined && existsSync(path) ? realpathSync.native(path) : undefined
+    if (dir === undefined || actual === undefined || !within(actual, dir)) {
       throw new Error(`bridge ${name}: ${file} is copied from ${source}, which is not a file of an installed package`)
     }
     const target = join(outDir, file)
-    copyFileSync(path, target)
+    copyFileSync(actual, target)
     writeFileSync(target, `/*! Licences: bridge-${name}.LICENSES.txt */\n${readFileSync(target, 'utf8')}`)
   }
 }

@@ -43,14 +43,19 @@ export type Doc = {
  */
 const MAX_PIXELS = 16_777_216
 
-/** The load that each pending `open` started, so `discard` can stop it before it ends. */
-const loading = new WeakMap<Promise<Doc>, PDFDocumentLoadingTask>()
+/** What `discard` stops a pending `open` with: its load, and a way to end its promise at once. */
+const loading = new WeakMap<Promise<Doc>, { cancel: () => void; task: PDFDocumentLoadingTask }>()
 
-/** The document of a load that has started, as a handle. */
-const finish = async (task: PDFDocumentLoadingTask): Promise<Doc> => {
+/**
+ * The document of a load that has started, as a handle. `cancelled` rejects when
+ * `discard` says so, and ends this promise at once: pdf.js may stop a load it is
+ * told to destroy without ever settling its own promise, which would leave the
+ * caller's callbacks held.
+ */
+const finish = async (task: PDFDocumentLoadingTask, cancelled: Promise<never>): Promise<Doc> => {
   let pdf: PDFDocumentProxy
   try {
-    pdf = await task.promise
+    pdf = await Promise.race([task.promise, cancelled])
   } catch (thrown) {
     // The task owns a worker by now, which a rejected load does not stop.
     await task.destroy().catch(() => undefined)
@@ -113,8 +118,12 @@ export const open = (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
   } catch (thrown) {
     return Promise.reject(thrown)
   }
-  const opening = finish(task)
-  loading.set(opening, task)
+  let cancel = () => {}
+  const cancelled = new Promise<never>((_, reject) => {
+    cancel = () => reject(new Error('Loading aborted'))
+  })
+  const opening = finish(task, cancelled)
+  loading.set(opening, { cancel, task })
   return opening
 }
 
@@ -124,14 +133,14 @@ export const open = (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
  * when it drops an `open` that has not ended, so the worker the load started is
  * not left parsing, or running, with no one holding its document. React's preview
  * does the same when its effect ends: `loadingTask.destroy()`, at once, not after
- * the parse. The `open` it stops rejects, and nobody reads that.
+ * the parse. The `open` it stops rejects (`Loading aborted`) whatever pdf.js
+ * does with its own promise, and nobody reads that.
  */
 export const discard = (opening: Doc | Promise<Doc>): void => {
   if (opening instanceof Promise) {
-    void loading
-      .get(opening)
-      ?.destroy()
-      .catch(() => undefined)
+    const load = loading.get(opening)
+    load?.cancel()
+    void load?.task.destroy().catch(() => undefined)
     opening.catch(() => undefined)
     return
   }

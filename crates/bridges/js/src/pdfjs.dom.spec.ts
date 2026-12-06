@@ -109,6 +109,14 @@ describe('opening', () => {
     await expect(pending).rejects.toThrow('Loading aborted')
   })
 
+  it('discard ends the open even when pdf.js never settles its own promise', async () => {
+    pdfjs.load = () => new Promise(() => {})
+    const pending = open('/worker.mjs', new Uint8Array())
+    discard(pending)
+    await expect(pending).rejects.toThrow('Loading aborted')
+    expect(pdfjs.destroy).toHaveBeenCalled()
+  })
+
   it('discard closes a document it is given, and a failed open is no error', async () => {
     const doc = await open('/worker.mjs', new Uint8Array())
     discard(doc)
