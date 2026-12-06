@@ -235,6 +235,11 @@ describe('workers/folders.rs', () => {
     }
   })
 
+  it('refuses a worker named for the list beside the statics', () => {
+    build('names')
+    expect(() => nameWorkerFolders(workers)).toThrow('so no worker has the name names')
+  })
+
   it('refuses a name rustfmt would lay out differently', () => {
     build('x'.repeat(41))
     expect(() => nameWorkerFolders(workers)).toThrow('at most 40 characters')
@@ -290,6 +295,15 @@ describe('drift', () => {
 })
 
 describe('the script', () => {
+  it('builds when it is run through a symlink, and not nothing', () => {
+    build('regex')
+    const link = join(root, 'linked-build-workers.ts')
+    symlinkSync(join(import.meta.dirname, 'build-workers.ts'), link)
+    const out = execFileSync(process.execPath, [link, workers, file], { encoding: 'utf8' })
+    expect(out).toMatch(/^worker-regex-dxh[0-9a-f]{16}\n$/)
+    expect(existsSync(file)).toBe(true)
+  })
+
   it('names the folders it is given, and prints each', () => {
     build('regex')
     const out = execFileSync(process.execPath, [join(import.meta.dirname, 'build-workers.ts'), workers, file], {

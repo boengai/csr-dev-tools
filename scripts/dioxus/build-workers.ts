@@ -17,7 +17,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 const CHECKOUT = join(import.meta.dirname, '../..')
 const WORKERS_DIR = join(CHECKOUT, 'crates/platform/assets/workers')
@@ -26,6 +25,9 @@ const FOLDERS_FILE = join(CHECKOUT, 'crates/platform/src/workers/folders.rs')
 const ASSET_ROOT = '/assets/workers'
 /** Sixteen hex digits, the 64 bits `dx` keeps of a file's hash in its name. */
 const HASH_LENGTH = 16
+const identOf = (name: string): string => name.toUpperCase().replaceAll('-', '_')
+/** The list the generated file holds beside each worker's static, which a static of that name would redefine. */
+const RESERVED_IDENT = 'NAMES'
 /** Longer names are laid out by rustfmt in ways `renderWorkerFolders` does not follow. */
 const MAX_NAME_LENGTH = 40
 const FOLDER = /^worker-([a-z][a-z0-9]*(?:-[a-z0-9]+)*?)(?:-dxh([0-9a-f]+))?$/
@@ -79,6 +81,11 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
       throw new Error(`${join(dir, entry.name)} is not a worker folder: worker-<name> or worker-<name>-dxh<hash>`)
     }
     const [, name = '', hash] = match
+    if (identOf(name) === RESERVED_IDENT) {
+      throw new Error(
+        `${join(dir, entry.name)}: ${RESERVED_IDENT} is the name of the list in workers/folders.rs, so no worker has the name ${name}`,
+      )
+    }
     if (name.length > MAX_NAME_LENGTH) {
       throw new Error(`${join(dir, entry.name)}: a worker's name is at most ${MAX_NAME_LENGTH} characters`)
     }
@@ -108,8 +115,6 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
   }
   return plan.map(({ folder, name }) => ({ folder, name }))
 }
-
-const identOf = (name: string): string => name.toUpperCase().replaceAll('-', '_')
 
 /**
  * The text of workers/folders.rs: one `asset!()` static per worker, named by the
@@ -167,7 +172,9 @@ export const buildWorkers = (workersDir: string, file: string): Array<WorkerFold
   return workers
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// `import.meta.main`, not a comparison of paths: a path through a symlink would not match, and the
+// script would exit 0 having built nothing.
+if (import.meta.main) {
   const [workersDir = WORKERS_DIR, file = FOLDERS_FILE] = process.argv.slice(2)
   for (const { folder } of buildWorkers(workersDir, file)) process.stdout.write(`${folder}\n`)
 }
