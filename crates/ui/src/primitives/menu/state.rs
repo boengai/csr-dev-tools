@@ -152,6 +152,7 @@ impl State {
         let outcome = keys::on_menu(
             key,
             shift,
+            event.is_auto_repeating(),
             &self.items.read(),
             (self.highlighted)(),
             &mut self.typed.write(),
@@ -159,7 +160,12 @@ impl State {
         );
         match outcome {
             OnMenu::Ignore => {}
-            OnMenu::Hold => event.prevent_default(),
+            OnMenu::Hold => {
+                event.prevent_default();
+                // A dialog around the menu moves focus on Tab before this
+                // runs: put it back, as the menu holds it.
+                self.focus_highlighted();
+            }
             OnMenu::Highlight(index) => {
                 event.prevent_default();
                 self.highlighted.set(Some(index));

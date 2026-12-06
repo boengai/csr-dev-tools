@@ -62,7 +62,8 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
   highlighted. From there **the Down arrow, Page Up and Home** go to the first
   item, and **the Up arrow, Page Down and End** to the last, as in Radix.
 - **Hovering an item with the mouse gives it focus,** and the keys go on from
-  it. Leaving it gives focus to the menu again, with no item highlighted.
+  it. An item that takes focus any other way (a press on it) is the highlighted
+  one too, so Enter picks it. Leaving it gives focus to the menu again, with no item highlighted.
 - **The Up and Down arrows** move to the previous and the next item, and stop
   at the ends. **Home and Page Up** go to the first, **End and Page Down** to
   the last. With Shift held these keys are not the menu's, as in Radix.
@@ -78,8 +79,11 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
 - **Escape** closes the menu without a pick. It is the menu's: inside a modal
   the key goes no further, so the modal stays open and a second Escape closes
   it.
+- **A held Enter or Space** picks nothing: the press that opened the menu may
+  still be down, and its auto-repeat is not a second press.
 - **Tab and Shift+Tab** do nothing while the menu is open. Focus stays on the
-  item and the menu stays open.
+  item and the menu stays open. A dialog around the menu moves focus on Tab
+  before the menu sees the key, so the menu puts focus back where it was.
 - **A press outside the menu** closes it, with no pick, and goes no further:
   what is under it is not clicked. The menu sits on a transparent layer the
   size of the page, so the press lands on the layer.
@@ -136,10 +140,10 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
 
 ## Known limits
 
-- **WebKit and Firefox are not run here.** The Chromium journey passes on
+- **`WebKit` and `Firefox` are not run here.** The Chromium journey passes on
   this primitive on a throwaway page (DB Diagram's toolbar, with and without a
-  dialog around it). `main`'s journey runs on WebKit as well, and a WebKit
-  machine cannot be had locally, so the first WebKit run is the CI parity
+  dialog around it). `main`'s journey runs on `WebKit` as well, and a `WebKit`
+  machine cannot be had locally, so the first `WebKit` run is the CI parity
   suite after the page is ported (#220).
 - **The menu is placed once.** A trigger that moves, or a window that is
   resized, while the menu is open leaves it where it was. `main`'s Floating UI

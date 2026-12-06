@@ -26,7 +26,7 @@ pub(super) fn Layer(list_id: String, trigger_id: String) -> Element {
             popover: "manual",
             class: "fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0",
             onmounted: move |event: MountedEvent| {
-                state.popup.layer.set(ElementRef::from_mounted(&event).ok())
+                state.popup.layer.set(ElementRef::from_mounted(&event).ok());
             },
             // The press must not move focus: it goes back to the trigger.
             onmousedown: move |event| {
@@ -77,6 +77,8 @@ pub(super) fn ItemRow(index: usize, item: MenuItem) -> Element {
             "data-highlighted": highlighted.then_some(""),
             "data-testid": item.test_id.clone(),
             onmounted: move |event: MountedEvent| state.row_mounted(index, event.data()),
+            // A press on a row focuses it, with or without a hover first.
+            onfocus: move |_| state.hover(index),
             onmouseenter: move |_| state.hover(index),
             onmouseleave: move |_| state.unhover(index),
             onclick: move |_| state.select(index),

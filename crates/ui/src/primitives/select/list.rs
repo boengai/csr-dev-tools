@@ -24,7 +24,7 @@ pub(super) fn Layer(
             popover: "manual",
             class: "fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0",
             onmounted: move |event: MountedEvent| {
-                state.popup.layer.set(ElementRef::from_mounted(&event).ok())
+                state.popup.layer.set(ElementRef::from_mounted(&event).ok());
             },
             onmousedown: move |_| state.close(),
             onkeydown: move |event| state.on_key(&event),
@@ -38,7 +38,7 @@ pub(super) fn Layer(
                 "aria-labelledby": labelled_by,
                 "data-side": data_side,
                 onmounted: move |event: MountedEvent| {
-                    state.popup.list.set(ElementRef::from_mounted(&event).ok())
+                    state.popup.list.set(ElementRef::from_mounted(&event).ok());
                 },
                 onmousedown: move |event| event.stop_propagation(),
                 for (index, option) in state.options.read().iter().enumerate() {

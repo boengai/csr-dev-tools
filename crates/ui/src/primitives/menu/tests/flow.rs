@@ -99,3 +99,79 @@ fn labels_are_what_tells_two_item_lists_apart() {
         "`active` is no change of rows, a missing item is"
     );
 }
+
+mod close_rules {
+    use std::cell::RefCell;
+
+    use dioxus::dioxus_core::NoOpMutations;
+
+    use super::{item, note};
+    use crate::primitives::menu::effects::use_effects;
+    use crate::primitives::menu::state::use_state;
+    use crate::primitives::menu::*;
+
+    /// The menu's items and its `disabled`, as signals the test can write.
+    type Inputs = (Signal<Vec<MenuItem>>, Signal<bool>);
+
+    thread_local! {
+        /// What the app hands the test to change it from outside.
+        static INPUTS: RefCell<Option<Inputs>> = const { RefCell::new(None) };
+    }
+
+    fn app() -> Element {
+        let items = use_signal(|| vec![item("A"), item("B")]);
+        let disabled = use_signal(|| false);
+        let state = use_state(items.into());
+        use_effects(&state, disabled());
+        use_hook(move || {
+            INPUTS.with_borrow_mut(|inputs| *inputs = Some((items, disabled)));
+            state.open_list(Some(0));
+        });
+        // The state's own signal is read after each render, once effects have run.
+        note(format!("open {}", (state.open)()));
+        rsx! {}
+    }
+
+    /// Renders the app open, changes one input and renders again: what the
+    /// menu said after each render.
+    fn after(change: impl FnOnce(&mut Signal<Vec<MenuItem>>, &mut Signal<bool>)) -> Vec<String> {
+        super::super::NOTES.with_borrow_mut(Vec::clear);
+        let mut dom = VirtualDom::new(app);
+        drop(dom.rebuild_to_vec());
+        let (mut items, mut disabled) = INPUTS.with_borrow(|inputs| inputs.expect("the app ran"));
+        dom.in_scope(ScopeId::APP, || change(&mut items, &mut disabled));
+        dom.render_immediate(&mut NoOpMutations);
+        dom.render_immediate(&mut NoOpMutations);
+        super::super::NOTES.with_borrow(Clone::clone)
+    }
+
+    #[test]
+    fn changed_labels_close_an_open_menu() {
+        let notes = after(|items, _| items.set(vec![item("A"), item("C")]));
+        assert_eq!(
+            notes.last().map(String::as_str),
+            Some("open false"),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn disabling_closes_an_open_menu() {
+        let notes = after(|_, disabled| disabled.set(true));
+        assert_eq!(
+            notes.last().map(String::as_str),
+            Some("open false"),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_change_of_active_leaves_it_open() {
+        let notes = after(|items, _| items.set(vec![item("A").active(true), item("B")]));
+        assert_eq!(
+            notes.last().map(String::as_str),
+            Some("open true"),
+            "{notes:?}"
+        );
+    }
+}

@@ -39,10 +39,12 @@ pub(super) fn on_trigger(key: ListKey) -> OnTrigger {
 }
 
 /// The key in the open menu, with `highlighted` the item that has focus, or
-/// `None` while focus is on the menu itself. `shift` is held.
+/// `None` while focus is on the menu itself. `shift` is held, and `repeat` is
+/// set for a key the keyboard is repeating because it is held down.
 pub(super) fn on_menu(
     key: ListKey,
     shift: bool,
+    repeat: bool,
     items: &[impl Candidate],
     highlighted: Option<usize>,
     typeahead: &mut Typeahead,
@@ -80,6 +82,8 @@ pub(super) fn on_menu(
         ListKey::Space if typeahead.is_typing(now) || highlighted.is_none() => {
             search(' ', items, highlighted, typeahead, now)
         }
+        // The press that opened the menu may still be held: it picks nothing.
+        ListKey::Enter | ListKey::Space if repeat => OnMenu::Hold,
         ListKey::Enter | ListKey::Space => highlighted.map_or(OnMenu::Ignore, OnMenu::Select),
         ListKey::Letter(letter) => search(letter, items, highlighted, typeahead, now),
         ListKey::Escape | ListKey::Tab => OnMenu::Ignore,
@@ -122,6 +126,7 @@ mod tests {
     fn press(key: ListKey, highlighted: Option<usize>) -> OnMenu {
         on_menu(
             key,
+            false,
             false,
             &items(),
             highlighted,
@@ -189,13 +194,22 @@ mod tests {
             ListKey::PageUp,
             ListKey::PageDown,
         ] {
-            let moved = on_menu(key, true, &items(), Some(1), &mut Typeahead::default(), NOW);
+            let moved = on_menu(
+                key,
+                true,
+                false,
+                &items(),
+                Some(1),
+                &mut Typeahead::default(),
+                NOW,
+            );
             assert_eq!(moved, OnMenu::Ignore, "{key:?}");
         }
         // Shift is how a capital letter is typed, and Shift+Tab is a Tab.
         let capital = on_menu(
             ListKey::Letter('E'),
             true,
+            false,
             &items(),
             Some(0),
             &mut Typeahead::default(),
@@ -205,6 +219,7 @@ mod tests {
         let back = on_menu(
             ListKey::Tab,
             true,
+            false,
             &items(),
             Some(1),
             &mut Typeahead::default(),
@@ -226,6 +241,22 @@ mod tests {
     }
 
     #[test]
+    fn a_held_enter_or_space_is_not_a_pick() {
+        for key in [ListKey::Enter, ListKey::Space] {
+            let held = on_menu(
+                key,
+                false,
+                true,
+                &items(),
+                Some(0),
+                &mut Typeahead::default(),
+                NOW,
+            );
+            assert_eq!(held, OnMenu::Hold, "{key:?}");
+        }
+    }
+
+    #[test]
     fn escape_closes_and_tab_is_held_with_or_without_items() {
         assert_eq!(press(ListKey::Escape, Some(1)), OnMenu::Close);
         assert_eq!(press(ListKey::Tab, Some(1)), OnMenu::Hold);
@@ -233,15 +264,31 @@ mod tests {
         let mut typeahead = Typeahead::default();
         let none: [Item; 0] = [];
         assert_eq!(
-            on_menu(ListKey::Escape, false, &none, None, &mut typeahead, NOW),
+            on_menu(
+                ListKey::Escape,
+                false,
+                false,
+                &none,
+                None,
+                &mut typeahead,
+                NOW
+            ),
             OnMenu::Close
         );
         assert_eq!(
-            on_menu(ListKey::Tab, false, &none, None, &mut typeahead, NOW),
+            on_menu(ListKey::Tab, false, false, &none, None, &mut typeahead, NOW),
             OnMenu::Hold
         );
         assert_eq!(
-            on_menu(ListKey::ArrowDown, false, &none, None, &mut typeahead, NOW),
+            on_menu(
+                ListKey::ArrowDown,
+                false,
+                false,
+                &none,
+                None,
+                &mut typeahead,
+                NOW
+            ),
             OnMenu::Ignore,
             "no item to go to, and no panic"
         );
@@ -267,6 +314,7 @@ mod tests {
         let mut at = |key, millis: u64, highlighted| {
             on_menu(
                 key,
+                false,
                 false,
                 &items,
                 highlighted,
