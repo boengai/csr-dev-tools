@@ -50,8 +50,7 @@ ADR-0034 §1 says to start from dnd-kit's defaults.
   which would end the pointer's events.
 - Where a finger is concerned the handle has no `touch-action`, as on `main`:
   the browser may take the gesture for a scroll and cancel the drag. A touch
-  drag is not made reliable here; the keyboard is the way that works for a
-  finger-less drag.
+  drag is not made reliable here.
 
 ## Keys and focus
 
@@ -98,6 +97,13 @@ Deliberate, and the only ones:
 
 - **The announcements name an item by its `label`** (the file name), where
   dnd-kit says its id. The ids on `main` are random UUIDs, which no one can use.
+- **A pick up is read as "Picked up".** dnd-kit announces that and then, in the
+  same tick, "moved over" the card's own place, so what its region holds, and
+  what a screen reader is left with, is the second. Here the region holds the
+  first.
+- **Tab drops the card where it is,** and focus stays on the handle, as dnd-kit's
+  key table says. On `main` the card is in fact left held, with the keys going
+  on to the document, and focus moves on to the next element.
 - **A held card is given up when its handle loses focus,** by a click
   elsewhere or by the window. dnd-kit leaves it held, with the keys going to
   whatever is focused.
