@@ -56,6 +56,7 @@ const makePng = async (page: Page, color: string): Promise<Buffer> => {
 
 const handles = (page: Page): Locator => toolSurface(page).locator('[aria-roledescription="sortable"]')
 const handle = (page: Page, name: string): Locator => toolSurface(page).getByRole('button', { exact: true, name })
+const held = (page: Page): Locator => handles(page).and(page.locator('[aria-pressed="true"]'))
 const live = (page: Page): Locator => page.locator('[role="status"][aria-live="assertive"]')
 
 /** The cards' pictures' names in the order they stand in. */
@@ -93,6 +94,7 @@ const press = async (page: Page, key: string, said: RegExp, message: string): Pr
  */
 const pickUp = async (page: Page, key: string): Promise<void> => {
   await press(page, key, PICKED, `${key} picks it up`)
+  await expect(held(page), 'one card is held').toHaveCount(1)
   await page.waitForTimeout(150)
 }
 
@@ -182,6 +184,7 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     await expect(live(page), 'nothing is said yet').toHaveText('')
     await page.mouse.move(from.x + 26, from.y + 20)
     await expect(live(page), 'six pixels pick it up').toHaveText(PICKED)
+    await expect(held(page), 'the card is held').toHaveCount(1)
     const picked = (await live(page).textContent()) ?? ''
     await page.mouse.move(to.x + 20, to.y + 20, { steps: 10 })
     await expect
