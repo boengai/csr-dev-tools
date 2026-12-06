@@ -135,9 +135,10 @@ pub(crate) fn Playground() -> Element {
         let text = output();
         let playground = ready().then(|| showing.borrow().clone()).flatten();
         if let Some(playground) = playground
-            && let Err(error) = playground.set_output(&text)
+            && playground.set_output(&text).is_err()
         {
-            fault.set(Some(error.to_string()));
+            // The diagnostics are still the TypeScript worker's, so this is no fault of the status slot.
+            toast::error("Failed to show the JavaScript output");
         }
     });
 
