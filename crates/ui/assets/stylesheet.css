@@ -1087,6 +1087,11 @@
     aspect-ratio: var(--aspect-video);
   }
 
+  .size-2 {
+    width: calc(var(--spacing) * 2);
+    height: calc(var(--spacing) * 2);
+  }
+
   .size-3 {
     width: calc(var(--spacing) * 3);
     height: calc(var(--spacing) * 3);
@@ -2563,6 +2568,10 @@
 
   .peer-checked\:visible:is(:where(.peer):checked ~ *) {
     visibility: visible;
+  }
+
+  .peer-disabled\:opacity-50:is(:where(.peer):disabled ~ *) {
+    opacity: .5;
   }
 
   .backdrop\:bg-black\/50::backdrop {

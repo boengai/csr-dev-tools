@@ -4,6 +4,7 @@ pub mod checkbox;
 pub mod crop_box;
 pub mod dialog;
 mod modal_frame;
+pub mod radio;
 pub mod select;
 pub mod slider;
 pub mod tabs;
