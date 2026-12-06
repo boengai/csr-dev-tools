@@ -207,7 +207,18 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     await page.mouse.move(from.x + 20, from.y + 20)
     await page.mouse.down()
     await page.mouse.move(from.x + 40, from.y + 20, { steps: 3 })
+    const picked = (await live(page).textContent()) ?? ''
     await page.mouse.move(to.x + 20, to.y + 20, { steps: 8 })
+    // Escape must have a reorder to prevent: wait until the card is over another.
+    await expect
+      .poll(
+        async () => {
+          const now = (await live(page).textContent()) ?? ''
+          return now !== picked && OVER.test(now)
+        },
+        { message: 'the card is over another card' },
+      )
+      .toBe(true)
     await page.keyboard.press('Escape')
     await expect(live(page), 'Escape gives it up').toHaveText(CANCELLED)
     await page.mouse.up()
