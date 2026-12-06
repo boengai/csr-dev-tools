@@ -10,6 +10,17 @@ pub(crate) struct Rect {
     pub(crate) height: f64,
 }
 
+impl Rect {
+    pub(crate) const fn get(&self) -> logic_diagram::geometry::Rect {
+        logic_diagram::geometry::Rect {
+            x: self.x,
+            y: self.y,
+            width: self.width,
+            height: self.height,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 pub(crate) struct Xy {
     pub(crate) x: f64,
@@ -32,6 +43,23 @@ pub(crate) struct Bend {
     pub(crate) next: [f64; 2],
     pub(crate) size: f64,
     pub(crate) text: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Bounds {
+    #[serde(rename = "bounds")]
+    pub(crate) rect: Rect,
+    pub(crate) pane: [f64; 2],
+    pub(crate) padding: f64,
+    pub(crate) viewport: [f64; 3],
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Fit {
+    pub(crate) nodes: Vec<Rect>,
+    pub(crate) pane: [f64; 2],
+    pub(crate) padding: f64,
+    pub(crate) viewport: Option<[f64; 3]>,
 }
 
 #[derive(Deserialize)]
@@ -62,6 +90,17 @@ pub(crate) struct Handles {
 }
 
 #[derive(Deserialize)]
+pub(crate) struct Minimap {
+    pub(crate) nodes: Vec<Rect>,
+    pub(crate) pane: [f64; 2],
+    #[serde(rename = "fitView")]
+    pub(crate) fit_view: bool,
+    pub(crate) element: Option<[f64; 2]>,
+    #[serde(rename = "viewBox")]
+    pub(crate) view_box: [f64; 4],
+}
+
+#[derive(Deserialize)]
 pub(crate) struct Number {
     pub(crate) value: f64,
     pub(crate) text: String,
@@ -89,7 +128,10 @@ pub(crate) struct Zoom {
 pub(crate) struct Corpus {
     pub(crate) autopan: Vec<Autopan>,
     pub(crate) bends: Vec<Bend>,
+    pub(crate) bounds: Vec<Bounds>,
+    pub(crate) fit: Vec<Fit>,
     pub(crate) handles: Vec<Handles>,
+    pub(crate) minimap: Vec<Minimap>,
     pub(crate) numbers: Vec<Number>,
     pub(crate) points: Vec<Points>,
     pub(crate) zoom: Vec<Zoom>,
