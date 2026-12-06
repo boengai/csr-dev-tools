@@ -80,9 +80,16 @@ impl Grid {
         }
         let point = event.client_coordinates();
         let mut gesture = self.gesture;
-        let outcome = gesture
-            .write()
-            .moved(event.pointer_id(), (point.x, point.y));
+        // The button is no longer down, and its release was not seen (the pointer
+        // could not be captured): the gesture is over, and a pointer that only
+        // hovers must not go on dragging.
+        let outcome = if event.held_buttons().contains(MouseButton::Primary) {
+            gesture
+                .write()
+                .moved(event.pointer_id(), (point.x, point.y))
+        } else {
+            gesture.write().cancel()
+        };
         self.settle(outcome);
     }
 
