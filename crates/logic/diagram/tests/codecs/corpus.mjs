@@ -10,6 +10,10 @@
 //   sql.json    `parseSqlDdl`, `generateSql`, `generateCreateTable`,
 //               `generateForeignKeys` and `mapColumnType` (codecs/sql.ts)
 //   dbml.json   `parseDbml` and `generateDbml` (codecs/dbml.ts)
+//   json-schema.json  `parseJsonSchema` (codecs/json-schema.ts), from the text of a schema: its keys
+//               stay in the order they were written, where JavaScript puts the whole numbers first
+//   typescript.json   `generateTypeScript` (codecs/typescript.ts)
+//   mermaid.json      `generateMermaidER` (codecs/mermaid.ts)
 // Each part of the crate that adds a codec adds its file to `FILES`.
 // A parser's answer is cut to what the Rust types hold, strings are well
 // formed (the Rust build reads half an emoji as U+FFFD, ADR-0032 decision 4),
@@ -33,6 +37,9 @@ const load = (file) => server.ssrLoadModule(`/src/diagram/${file}`)
 const { createSequentialIdMinters } = await load('id-minters.ts')
 const sql = await load('codecs/sql.ts')
 const dbml = await load('codecs/dbml.ts')
+const jsonSchema = await load('codecs/json-schema.ts')
+const typescript = await load('codecs/typescript.ts')
+const mermaid = await load('codecs/mermaid.ts')
 
 // Seeded, so the corpus is the same on every run.
 export const random = (seed) => () => {
@@ -193,11 +200,11 @@ const schemaOf = (rnd, shape = {}) => {
       columns.push({
         constraints: flags(rnd),
         id: `c${t}_${columns.length % (shape.idMod ?? 99)}`,
-        name: rnd() < 0.8 ? ['id', 'user_id', 'name', 'email', 'a', 'b'][columns.length % 6] : pick(rnd, shape.names ?? NAMES_OUT),
+        name: rnd() < (shape.plain ?? 0.8) ? ['id', 'user_id', 'name', 'email', 'a', 'b'][columns.length % 6] : pick(rnd, shape.names ?? NAMES_OUT),
         type: rnd() < 0.92 ? pick(rnd, COLUMN_TYPES) : pick(rnd, shape.weird ?? ['FOO', 'CHAR', 'toString', 'int ']),
       })
     }
-    tables.push({ columns, id: rnd() < 0.05 && t > 0 ? 't0' : `t${t}`, name: rnd() < 0.8 ? ['users', 'posts', 'tags', 'items', 'logs'][t % 5] : pick(rnd, shape.names ?? NAMES_OUT), position: { x: t * 600, y: 0 } })
+    tables.push({ columns, id: rnd() < 0.05 && t > 0 ? 't0' : `t${t}`, name: rnd() < (shape.plain ?? 0.8) ? ['users', 'posts', 'tags', 'items', 'logs'][t % 5] : pick(rnd, shape.names ?? NAMES_OUT), position: { x: t * 600, y: 0 } })
   }
   const relationships = []
   for (let r = Math.floor(rnd() * 5); r > 0; r--) {
@@ -359,8 +366,127 @@ const dbmlPrototypeRows = PROTOTYPE_NAMES.map((name) => {
   return { name, out, reads: reads && { errors: reads.errors, types: reads.tables.map((t) => t.columns.map((c) => c.type ?? null)) } }
 })
 
+// ---- TypeScript and Mermaid out ----
+const WORDS = ['user_profile', 'USER-NAME', '  lead', 'a_b_c', 'x__y', 'ßeta', '😀face', 'İstanbul', 'Σίσυφος ΣΑΣ', 'a b', 'a\tb', 'a\n\nb', '_a_b', '__', '-', '_', '', ' ', 'é_ü', 'user_Id', 'a_é', 'a_1', 'a_B', '__a', 'my-table_name x', 'ǆ_ǆ', 'ﬁne_print', 'x\u0085y', 'x﻿y', 'x y', 'x　y', 'a_b-', 'Ünï cødé']
+const exportSchemas = (seed, count, extra = {}) => {
+  const rnd = random(seed)
+  const shape = () => ({ idMod: rnd() < 0.3 ? 3 : 99, kinds: ['1:1', '1:N', '1:N', 'N:M', 'weird', 'mixed Case', ''], names: WORDS, plain: 0.3, weird: ['FOO', 'CHAR', 'int ', 'Mixed Case', '', 'ß'], ...extra })
+  const schemas = [{ relationships: [], tables: [] }]
+  for (let i = 0; i < count; i++) schemas.push(schemaOf(rnd, shape()))
+  for (let i = 0; i < count / 8; i++) schemas.push(schemaOf(rnd, { ...shape(), tables: 3 + Math.floor(rnd() * 3) }))
+  return schemas
+}
+const exportRows = (write) => exportSchemas(2453, 240).map((schema) => ({ out: attempt(() => write(schema)), schema }))
+const typescriptRows = exportRows(typescript.generateTypeScript)
+const mermaidRows = exportRows(mermaid.generateMermaidER)
+const prototypeSchema = (name) => {
+  const column = { constraints: { isForeignKey: false, isNullable: true, isPrimaryKey: false, isUnique: false }, id: 'c', name: 'c', type: name }
+  const table = (id) => ({ columns: [column], id, name: id, position: { x: 0, y: 0 } })
+  const relationship = { id: 'r', relationType: name, sourceColumnId: 'c', sourceTableId: 'a', targetColumnId: 'c', targetTableId: 'b' }
+  return { relationships: [relationship], tables: [table('a'), table('b')] }
+}
+const prototypeRows = (write) => PROTOTYPE_NAMES.map((name) => ({ name, out: attempt(() => write(prototypeSchema(name))) }))
+
+// ---- JSON Schema in ----
+const text = JSON.stringify
+const object = (pairs) => `{${pairs.map(([key, value]) => `${text(key)}:${value}`).join(',')}}`
+const J_NAMES = ['User', 'Post', 'Tag', 'user_account', 'x y', '', '2', '10', '1', '0', '01', '4294967294', '4294967295', '-1', '1.5', '__proto__', 'ünï']
+const J_PROPS = ['id', 'id', 'user_id', 'name', 'owner', 'author', 'Id', 'tags', '0', '1', '2', '10', '__proto__', 'é']
+const J_TYPES = ['string', 'string', 'integer', 'number', 'boolean', 'array', 'object', 'null', '', 'String', 'INTEGER', ' string', 'any', 'str\u0000ing']
+const J_TYPE_VALUES = [...J_TYPES.map(text), '5', '0', 'true', 'false', 'null', '["string"]', '["array","x"]', '[]', '[null]', '[["integer"]]', '{}', '{"a":1}', '[{}]', '[1,2]', '[1.5e21]', '[true,"x"]', '{"toString":1}', '[{"toString":null}]', '{"valueOf":1,"toString":"a"}', '[[],[]]']
+const J_REFS = ['#/definitions/User', '#/definitions/User', '#/$defs/Post', '#/$defs/User', '#/definitions/Post', '#/definitions/', '#/definitions/x\ny', '#/definitions/Nope', 'definitions/User', '#/definitions/User/extra', 'foo#/$defs/User', '', 'a #/definitions/\n#/definitions/User', '#/definitions/ User', '#/definitions/\nUser', '#/defs/User', '#/definitions/x y', '#/$defs/ünï', '#/definitions/2', '#/definitions/__proto__', '#/definitions/#/definitions/User', '##/definitions/Tag', '#/definitions/Tag\r']
+const J_REF_VALUES = [...J_REFS.map(text), '5', 'true', '{}', '[]', 'null', '0', 'false', '["#/definitions/User"]']
+const J_REQUIRED = ['[]', '["id"]', '["id","name"]', '["name"]', '["user_id","owner"]', '[1,"id",null]', '"id"', '"name"', '""', 'null', '5', '0', 'true', 'false', '{}', '{"a":1}', '["__proto__"]', '[["id"]]', '"ab😀"']
+const prop = (rnd) => {
+  const r = rnd()
+  if (r < 0.06) return pick(rnd, ['null', '5', '"x"', 'true', 'false', '0', '""'])
+  if (r < 0.1) return pick(rnd, ['[]', '[1]', '{}', '["type"]', '[{"type":"string"}]'])
+  const pairs = []
+  if (rnd() < 0.7) pairs.push(['type', rnd() < 0.8 ? text(pick(rnd, J_TYPES.slice(0, 8))) : pick(rnd, J_TYPE_VALUES)])
+  if (rnd() < 0.35) pairs.push(['$ref', rnd() < 0.93 ? text(pick(rnd, J_REFS)) : pick(rnd, J_REF_VALUES)])
+  if (rnd() < 0.1) pairs.push(['description', '"d"'])
+  if (rnd() < 0.1) pairs.push(['type', pick(rnd, J_TYPE_VALUES)])
+  return object(pairs)
+}
+const properties = (rnd) => {
+  const r = rnd()
+  if (r < 0.04) return pick(rnd, ['null', '5', '"id"', 'true', 'false', '0', '""', '[]', '{}'])
+  if (r < 0.08) return `[${Array.from({ length: Math.floor(rnd() * 3) }, () => prop(rnd)).join(',')}]`
+  const pairs = []
+  for (let i = Math.floor(rnd() * 5); i >= 0; i--) pairs.push([pick(rnd, J_PROPS), prop(rnd)])
+  return object(pairs)
+}
+const definition = (rnd) => {
+  const r = rnd()
+  if (r < 0.06) return pick(rnd, ['null', '5', '"s"', 'true', 'false', '0', '""'])
+  if (r < 0.1) return pick(rnd, ['[]', '[1]', '[{"properties":{"a":{}}}]', '{}'])
+  const pairs = [['type', '"object"']]
+  if (rnd() < 0.9) pairs.push(['properties', properties(rnd)])
+  if (rnd() < 0.5) pairs.push(['required', rnd() < 0.9 ? pick(rnd, J_REQUIRED.slice(0, 9)) : pick(rnd, J_REQUIRED)])
+  return object(pairs)
+}
+const definitions = (rnd) => {
+  const r = rnd()
+  if (r < 0.03) return pick(rnd, ['null', '5', '"defs"', 'true', 'false', '0', '""', '[]', '{}'])
+  if (r < 0.1) return `[${Array.from({ length: Math.floor(rnd() * 3) }, () => definition(rnd)).join(',')}]`
+  const pairs = []
+  for (let i = Math.floor(rnd() * 4) + 1; i > 0; i--) pairs.push([pick(rnd, J_NAMES), definition(rnd)])
+  return object(pairs)
+}
+const schemaText = (rnd) => {
+  const r = rnd()
+  if (r < 0.04) return pick(rnd, ['null', '5', '"x"', 'true', '[]', '{}', '[{"definitions":{}}]', '0'])
+  const key = rnd() < 0.6 ? 'definitions' : '$defs'
+  const pairs = [[key, definitions(rnd)]]
+  if (rnd() < 0.12) pairs.push([key === 'definitions' ? '$defs' : 'definitions', definitions(rnd)])
+  if (rnd() < 0.1) pairs.unshift(['definitions', pick(rnd, ['null', 'false', '0', '""'])])
+  return object(pairs)
+}
+// A schema whose references mostly agree with its definitions, so that relations are made.
+const linkedRoot = (rnd) => {
+  const names = ['User', 'Post', 'Tag', 'Comment'].slice(0, 2 + Math.floor(rnd() * 3))
+  const pairs = names.map((name) => {
+    const props = [[rnd() < 0.7 ? 'id' : 'key', '{"type":"integer"}']]
+    for (let i = Math.floor(rnd() * 3); i > 0; i--) props.push([pick(rnd, ['owner', 'parent', 'tag_id', 'author']), object([['$ref', text(`#/${pick(rnd, ['definitions', '$defs'])}/${pick(rnd, [...names, 'Ghost'])}`)]])])
+    return [name, object([['properties', object(props)], ['required', pick(rnd, ['["id"]', '["owner"]', '[]'])]])]
+  })
+  return object([[rnd() < 0.5 ? 'definitions' : '$defs', object(pairs)]])
+}
+const SPEC_JSON = [
+  'null', '5', '"x"', '[]', '{}', '{"definitions":{}}', '{"$defs":{}}', '{"definitions":null,"$defs":{"A":{"properties":{"id":{"type":"integer"}}}}}', '{"definitions":"nope"}', '{"definitions":[]}',
+  '{"definitions":{"User":{"type":"object","properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":"string"}},"required":["name"]}}}',
+  '{"definitions":{"A":{"properties":{"x":{"type":"string"}}},"B":"not an object","C":null,"D":{"properties":{"y":{"type":"integer"}}}}}',
+  '{"definitions":{"User":{"properties":{"id":{"type":"integer"}}},"Post":{"properties":{"id":{"type":"integer"},"author":{"$ref":"#/definitions/User"}}}}}',
+  '{"$defs":{"User":{"properties":{"id":{"type":"integer"}}},"Post":{"properties":{"id":{"type":"integer"},"author":{"$ref":"#/$defs/User"}}}}}',
+  '{"definitions":{"A":{"properties":{"x":{"$ref":"#/definitions/Missing"}}}}}',
+  '{"definitions":{"A":{"properties":{"flags":{"type":"array"},"meta":{"type":"object"},"n":{"type":"number"},"b":{"type":"boolean"},"z":{"type":"null"}}}}}',
+  '{"definitions":{"A":{"properties":{"ok":{"type":"string"},"bad":null,"worse":"x"}}}}',
+  '{"definitions":{"10":{"properties":{"id":{}}},"2":{"properties":{"id":{}}},"a":{"properties":{"id":{}}},"1":{"properties":{"id":{}}}}}',
+  '{"definitions":{"A":{"properties":{"x":{"type":"string"}},"required":5}}}',
+  '{"definitions":{"A":{"properties":{"x":{"$ref":5}}}}}',
+]
+const jsonParseRows = []
+const recordJson = (input) => jsonParseRows.push({ out: attempt(() => normalize(jsonSchema.parseJsonSchema(JSON.parse(input), createSequentialIdMinters()))), text: input })
+for (const input of SPEC_JSON) recordJson(input)
+{
+  const rnd = random(2454)
+  for (let i = 0; i < 520; i++) recordJson(schemaText(rnd))
+  for (let i = 0; i < 160; i++) recordJson(linkedRoot(rnd))
+}
+// A type named like a property of `Object.prototype` (differences.rs): `main` reads it from a plain object.
+const jsonPrototypeRows = PROTOTYPE_NAMES.map((name) => {
+  const out = jsonSchema.parseJsonSchema(JSON.parse(`{"definitions":{"A":{"properties":{"p":{"type":${text(name)}}}}}}`), createSequentialIdMinters())
+  return { name, types: out.tables.map((t) => t.columns.map((c) => (typeof c.type === 'string' ? c.type : typeof c.type))) }
+})
+
 await server.close()
-const FILES = { 'dbml.json': { generate: rows(dbmlGenerateRows), parse: rows(dbmlParseRows), prototypes: rows(dbmlPrototypeRows) }, 'sql.json': { generate: rows(generateRows), parse: rows(parseRows), types: rows(typeRows) } }
+const FILES = {
+  'dbml.json': { generate: rows(dbmlGenerateRows), parse: rows(dbmlParseRows), prototypes: rows(dbmlPrototypeRows) },
+  'json-schema.json': { parse: rows(jsonParseRows), prototypes: rows(jsonPrototypeRows) },
+  'mermaid.json': { generate: rows(mermaidRows), prototypes: rows(prototypeRows(mermaid.generateMermaidER)) },
+  'sql.json': { generate: rows(generateRows), parse: rows(parseRows), types: rows(typeRows) },
+  'typescript.json': { generate: rows(typescriptRows), prototypes: rows(prototypeRows(typescript.generateTypeScript)) },
+}
 const dir = path.join(import.meta.dirname, 'corpus')
 fs.mkdirSync(dir, { recursive: true })
 for (const [file, sections] of Object.entries(FILES)) {

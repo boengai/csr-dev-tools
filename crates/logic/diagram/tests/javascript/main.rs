@@ -6,10 +6,6 @@
 //! `differences`: each says what `main` does, and the test checks what this
 //! crate does instead.
 
-#[path = "../support/fake_codecs.rs"]
-#[cfg(test)]
-mod fake_codecs;
-
 #[cfg(test)]
 mod differences;
 #[cfg(test)]

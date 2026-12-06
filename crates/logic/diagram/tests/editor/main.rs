@@ -2,10 +2,6 @@
 //! the caller's: where a spec advanced a fake timer, these check that a save is
 //! due, and `flush` is the timer firing.
 
-#[path = "../support/fake_codecs.rs"]
-#[cfg(test)]
-mod fake_codecs;
-
 #[cfg(test)]
 mod autosave;
 #[cfg(test)]

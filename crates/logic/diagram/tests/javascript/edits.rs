@@ -8,14 +8,13 @@ use logic_diagram::operations::columns::{ColumnPatch, ConstraintPatch};
 use logic_diagram::operations::relations::{NewRelation, RelationPatch};
 use logic_diagram::operations::tables::NewTable;
 use logic_diagram::{
-    ColumnConstraint, ColumnRef, ColumnType, DiagramEditor, EditorParts, Extra, MemoryStorage,
-    Position, RelationKind, SequentialMinters, TableColumn,
+    ColumnConstraint, ColumnRef, ColumnType, DiagramCodecs, DiagramEditor, EditorParts, Extra,
+    MemoryStorage, Position, RelationKind, SequentialMinters, TableColumn,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::corpus;
-use crate::fake_codecs::FakeCodecs;
 
 #[derive(Deserialize)]
 pub(crate) struct Script {
@@ -157,7 +156,7 @@ fn every_edit_does_to_the_document_what_main_s_editor_does() {
     for script in scripts {
         let parts = EditorParts {
             storage: Box::new(MemoryStorage::default()),
-            codecs: Box::new(FakeCodecs),
+            codecs: Box::new(DiagramCodecs),
             minters: Box::new(SequentialMinters::default()),
             clock: Box::new(|| "t".to_owned()),
         };

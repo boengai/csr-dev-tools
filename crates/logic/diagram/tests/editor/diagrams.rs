@@ -242,7 +242,7 @@ fn an_editor_can_start_from_a_document() {
     };
     let parts = logic_diagram::EditorParts {
         storage: Box::new(MemoryStorage::default()),
-        codecs: Box::new(crate::fake_codecs::FakeCodecs),
+        codecs: Box::new(logic_diagram::DiagramCodecs),
         minters: Box::new(logic_diagram::SequentialMinters::default()),
         clock: Box::new(String::new),
     };
