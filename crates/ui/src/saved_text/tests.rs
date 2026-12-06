@@ -5,6 +5,7 @@
 use std::cell::Cell;
 
 use persist::MemoryStore;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 use crate::test_support::stores::{Closed, Flaky};
@@ -31,7 +32,7 @@ fn mount(saved: Option<&str>) -> (VirtualDom, SavedText) {
     }
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
-        let text = use_saved_text_in(KEY, store);
+        let text = use_saved_value_in::<String>(KEY, store);
         use_context::<Kept>().0.set(Some(text));
         rsx! {}
     })
@@ -137,4 +138,88 @@ fn closing_the_tool_writes_the_held_text() {
     assert_eq!(written(), None);
     drop(vdom);
     assert_eq!(written().as_deref(), Some(r#""held when closed""#));
+}
+
+/// A value of fields, as the Codec saves its five: a JSON object, in the order
+/// the struct declares.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Fields {
+    format: String,
+    source: String,
+}
+
+/// Where the test component leaves its fields.
+#[derive(Clone, Default)]
+struct KeptFields(Rc<Cell<Option<SavedValue<Fields>>>>);
+
+fn mount_fields(saved: Option<&str>) -> (VirtualDom, SavedValue<Fields>) {
+    if let Some(saved) = saved {
+        STORE.with(|store| store.set(KEY, saved).unwrap());
+    }
+    let kept = KeptFields::default();
+    let mut vdom = VirtualDom::new(|| {
+        let fields = use_saved_value_in::<Fields>(KEY, store);
+        use_context::<KeptFields>().0.set(Some(fields));
+        rsx! {}
+    })
+    .with_root_context(kept.clone());
+    vdom.rebuild_in_place();
+    let fields = kept.0.get().unwrap();
+    (vdom, fields)
+}
+
+/// What is saved is laid over the defaults: a field that is absent or of the
+/// wrong type takes its default, and reading writes nothing.
+#[test]
+fn saved_fields_are_laid_over_the_defaults() {
+    for (saved, format, source) in [
+        (r#"{"format":"hex","source":"0801"}"#, "hex", "0801"),
+        (r#"{"source":"0801"}"#, "", "0801"),
+        (r#"{"format":3,"source":"0801"}"#, "", "0801"),
+        ("{}", "", ""),
+        ("[]", "", ""),
+        ("not json", "", ""),
+    ] {
+        let (vdom, fields) = mount_fields(Some(saved));
+        let want = Fields {
+            format: format.to_owned(),
+            source: source.to_owned(),
+        };
+        vdom.in_runtime(|| assert_eq!(fields.get(), want, "{saved}"));
+        assert_eq!(written().as_deref(), Some(saved), "{saved}");
+    }
+}
+
+/// A write puts the fields back in the order the struct declares, keeps a
+/// field the struct does not name, and happens at once when the Tool sets it.
+#[test]
+fn set_fields_are_written_at_once_and_keep_what_they_do_not_name() {
+    let (vdom, mut fields) = mount_fields(Some(r#"{"source":"a","other":[1],"format":"hex"}"#));
+    vdom.in_runtime(|| {
+        fields.set(Fields {
+            format: "binary".to_owned(),
+            source: "b".to_owned(),
+        });
+        assert_eq!(fields.get().source, "b");
+    });
+    assert_eq!(
+        written().as_deref(),
+        Some(r#"{"source":"b","other":[1],"format":"binary"}"#)
+    );
+}
+
+/// With nothing saved, the first write is the whole struct, in its order.
+#[test]
+fn fields_typed_with_nothing_saved_are_written_whole() {
+    let (vdom, mut fields) = mount_fields(None);
+    vdom.in_runtime(|| {
+        fields.typed(Fields {
+            format: "hex".to_owned(),
+            source: "x".to_owned(),
+        });
+    });
+    assert_eq!(
+        written().as_deref(),
+        Some(r#"{"format":"hex","source":"x"}"#)
+    );
 }
