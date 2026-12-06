@@ -104,6 +104,7 @@ name = "app"
 version = "0.0.0"
 dependencies = [
  "dioxus",
+ "log",
  "platform",
  "registry",
  "tool-aes-encrypt-decrypt",

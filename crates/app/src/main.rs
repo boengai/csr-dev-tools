@@ -27,6 +27,11 @@ fn main() {
     // Named so `platform` is linked: dx then ships the Engine bridges its
     // asset!() calls name.
     std::hint::black_box(&platform::bridges::PROBE);
+    // Called so `log`'s zero-sized `NOP` stays in the main module: a Tool whose
+    // module alone reaches `log` (Combine PDF, through lopdf) leaves it unused
+    // there, and wasm-split fails the build on a zero-sized data symbol it
+    // would wipe ("Failed to find data symbol").
+    std::hint::black_box(log::logger());
     // `#root`, not dx's default `#main`: src/index.css styles `#root`, and
     // index.html holds it, since a missing id renders into a detached element.
     LaunchBuilder::new()
