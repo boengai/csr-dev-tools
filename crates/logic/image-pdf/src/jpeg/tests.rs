@@ -106,10 +106,10 @@ fn the_pdf_holds_the_jpegs_own_bytes() {
 }
 
 #[test]
-fn a_jpegs_bytes_come_out_of_the_allowance() {
+fn half_a_jpegs_bytes_come_out_of_the_allowance() {
     let jpeg = header(4, 4, 3);
     let mut pdf = crate::Pdf {
-        room: u64::try_from(jpeg.len()).unwrap(),
+        room: u64::try_from(jpeg.len()).unwrap() / 2,
         ..crate::Pdf::new(crate::Layout::Grid)
     };
     let mut add = || pdf.add(crate::Kind::Jpeg, jpeg.clone(), crate::Rotation::None);

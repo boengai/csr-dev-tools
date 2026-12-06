@@ -162,7 +162,7 @@ fn the_file_carries_no_tags_and_no_metadata_stream() {
 
 #[test]
 fn the_images_of_one_pdf_share_one_allowance() {
-    assert_eq!(Pdf::new(Layout::Grid).room, 500_000_000);
+    assert_eq!(Pdf::new(Layout::Grid).room, 250_000_000);
     let mut pdf = Pdf {
         room: 32,
         ..Pdf::new(Layout::Grid)

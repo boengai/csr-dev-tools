@@ -112,11 +112,12 @@ pub struct Pdf {
     room: u64,
 }
 
-/// What all the images of one PDF may come to, in PNG pixels and JPEG bytes. A
-/// pixel is held as up to four bytes until the PDF is written, and a JPEG's byte
-/// is held about four times over (the file, the PDF, its preview). wasm's memory
-/// ends at 4 GB: past it the page stops working, with nothing said.
-const ALLOWANCE: u64 = 500_000_000;
+/// What all the images of one PDF may come to, in PNG pixels, a JPEG's byte
+/// counting as half of one. A pixel that does not compress is four bytes while
+/// it is held and four more in each copy of the PDF, which the writer asks for
+/// in one piece of at most 2 GiB; wasm's memory ends at 4 GB. Past either the
+/// page stops working, with nothing said.
+const ALLOWANCE: u64 = 250_000_000;
 
 impl Pdf {
     pub fn new(layout: Layout) -> Self {
@@ -137,11 +138,11 @@ impl Pdf {
                 (image, u64::from(width).saturating_mul(u64::from(height)))
             }
             Kind::Jpeg => {
-                let length = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-                if length > self.room {
+                let cost = u64::try_from(bytes.len()).unwrap_or(u64::MAX) / 2;
+                if cost > self.room {
                     return Err(Error::TooLargeTogether);
                 }
-                (jpeg::image(bytes)?, length)
+                (jpeg::image(bytes)?, cost)
             }
         };
         self.room = self.room.saturating_sub(cost);
