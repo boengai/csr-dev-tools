@@ -126,6 +126,7 @@ dependencies = [
  "tool-data-uri-generator",
  "tool-env-file-converter",
  "tool-escaped-json-stringifier",
+ "tool-favicon-generator",
  "tool-graphql-schema-viewer",
  "tool-hash-generator",
  "tool-hmac-generator",
@@ -3427,6 +3428,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-favicon"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-formatter"
 version = "0.0.0"
 
@@ -6147,6 +6156,19 @@ name = "tool-escaped-json-stringifier"
 version = "0.0.0"
 dependencies = [
  "logic-escaped-json",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-favicon-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-favicon",
+ "logic-resample",
+ "logic-zip",
+ "platform",
  "registry",
  "ui",
 ]

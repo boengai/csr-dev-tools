@@ -1,0 +1,15 @@
+[package]
+name = "logic-favicon"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Favicon Generator's numbers and words: the six sizes with their file names, the HTML link tags, and the letterbox each size is drawn into (`main`'s `utils/favicon.ts`)."
+
+[dev-dependencies]
+serde = { workspace = true }
+# The corpus holds doubles to the last bit; the default parser can be a bit out.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

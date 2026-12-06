@@ -35,6 +35,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },
   'env-file-converter': { grep: /ENV File Converter/, testMatch: ['env-file-converter.spec.ts'] },
   'escaped-json-stringifier': { grep: /Escaped JSON Stringifier/, testMatch: ['escaped-json-stringifier.spec.ts'] },
+  'favicon-generator': { grep: /Favicon Generator/, testMatch: ['image-tools.spec.ts'] },
   'graphql-schema-viewer': { grep: /GraphQL Schema Viewer/, testMatch: ['graphql-schema-viewer.spec.ts'] },
   'hash-generator': { grep: /Hash Generator/, testMatch: ['crypto-tools.spec.ts'] },
   'hmac-generator': { grep: /HMAC Generator/, testMatch: ['crypto-tools.spec.ts'] },
