@@ -15,16 +15,22 @@ impl Syntax {
             match word {
                 "return" | "typeof" | "instanceof" | "in" | "new" | "delete" | "void" | "throw"
                 | "case" | "yield" | "await" | "extends" | "function" | "class" | "if"
-                | "while" | "for" | "with" | "var" | "let" | "const" => Prev::Operator,
-                // In `for (x of`, after a name or a group (`(x)`): not `for (of of`.
-                "of" if in_for && matches!(prev, Prev::Operand | Prev::Group) => Prev::Operator,
+                | "while" | "for" | "with" | "var" | "const" => Prev::Operator,
+                // In `for (x of`, after a name or a group (`(x)`): not `for (of of`
+                // or `for (let of of`, where the first is the binding.
+                "of" if in_for
+                    && !self.after_let
+                    && matches!(prev, Prev::Operand | Prev::Group) =>
+                {
+                    Prev::Operator
+                }
                 "else" | "do" | "try" | "catch" | "finally" => Prev::Statement,
                 _ => Prev::Operand,
             }
         };
         if !member && matches!(word, "function" | "class") {
             let brace = self.expression_body();
-            self.bodies.push((self.parens.len(), brace));
+            self.bodies.push((self.depth(), brace));
         }
         let before_async = self.async_prev.unwrap_or(prev);
         self.set(next);
@@ -33,6 +39,8 @@ impl Syntax {
         if !member && word == "async" {
             self.async_prev = Some(before_async);
         }
+        // `let` is a keyword before a binding and a name before a `/`.
+        self.after_let = !member && word == "let";
         self.head = match word {
             _ if member => Head::No,
             "if" | "while" | "with" => Head::Control,

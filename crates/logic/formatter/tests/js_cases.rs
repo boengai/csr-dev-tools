@@ -4,6 +4,8 @@
 //! field named `function` or `class`. A tab is the probe: the tab inside a regex
 //! is kept, one around a division is a space.
 
+use std::time::{Duration, Instant};
+
 use logic_formatter::js::minify;
 
 /// The source is a regex that holds a tab: it comes out as it went in, with a
@@ -98,4 +100,66 @@ fn a_field_called_function_or_class_opens_no_body() {
     divides("class A { static function = {} / 2\t/ 3 }");
     divides("class A { function = function () {} / 2\t/ 3 }");
     kept("class A { function = 1; m() {}\n}\n/a\tb/.test(y)");
+}
+
+#[test]
+fn let_is_a_name_before_a_slash_and_a_keyword_before_a_binding() {
+    // Devin, round 2: a tab and a comment after `let /` read the comment's slash as a regex's.
+    assert_eq!(
+        minify("var let = 10; let / 2\t// note\n; run();"),
+        "var let = 10; let / 2 ; run();"
+    );
+    divides("x = let / 2\t/ 3");
+    kept("for (let of of /a\tb/.exec(s)) use(x)");
+    kept("for (var of of /a\tb/.exec(s)) use(x)");
+    kept("for (const of of /a\tb/.exec(s)) use(x)");
+    kept("for (const x of /a\tb/.exec(s)) use(x)");
+    divides("for (let of = of / 2\t/ 3;;) use(x)");
+}
+
+#[test]
+fn a_number_takes_one_dot_and_the_next_is_a_member() {
+    assert_eq!(
+        minify("x = 1..if(0) / \"\t///\".length"),
+        "x = 1..if(0) / \"\t///\".length"
+    );
+    divides("x = 1.5.if(0) / 2\t/ 3");
+    divides("x = 1..for(0) / 2\t/ 3");
+    divides("x = 1.5.toFixed() / 2\t/ 3");
+    divides("x = 1. / 2\t/ 3");
+    divides("x = 1.e3 / 2\t/ 3");
+}
+
+#[test]
+fn a_class_body_is_found_after_a_heritage_that_holds_brackets() {
+    let divided = "x = class extends bases[{}]() {} / \"\t///\".length";
+    assert_eq!(minify(divided), divided);
+    divides("x = class extends (class {}) {} / 2\t/ 3");
+    divides("x = class extends f({}) {} / 2\t/ 3");
+    divides(
+        "x = class extends {}.x {} / 2\t/ 3"
+            .replace("{}.x", "o[{}]")
+            .as_str(),
+    );
+    kept("class A extends B[{}]() {}\n/a\tb/.test(y)");
+    kept("class A extends (class {}) {}\n/a\tb/.test(y)");
+    kept("function f(a = [{}], b = {}) {}\n/a\tb/.test(y)");
+}
+
+/// A property called `class` queues a body each: the work of dropping them is
+/// that of the ones dropped, not of all that are queued at each assignment.
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a native test: only wasm32 traps on Instant::now"
+)]
+fn many_property_names_called_class_are_dropped_in_linear_time() {
+    let source = format!(
+        "x = {{{}other: ({}0)}}",
+        "class:0,".repeat(30_000),
+        "a=0,".repeat(30_000)
+    );
+    let start = Instant::now();
+    let _ = minify(&source);
+    assert!(start.elapsed() < Duration::from_secs(1));
 }

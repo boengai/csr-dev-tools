@@ -36,6 +36,7 @@
 
 use crate::regex;
 
+mod bracket;
 mod word;
 
 /// The last token read, as far as the next `/`, `{` and `function` care.
@@ -95,9 +96,11 @@ pub(crate) struct Syntax {
     /// The head of each `(` open.
     parens: Vec<Head>,
     braces: Vec<Brace>,
-    /// What the `{` of each `function` or `class` read opens, and how many `(` were
-    /// open there (its parameters and heritage are deeper, and may hold more).
+    /// What the `{` of each `function` or `class` read opens, and how many
+    /// brackets were open there (its parameters and heritage are deeper).
     bodies: Vec<(usize, Brace)>,
+    /// The last word was `let`, which a `for (let of of` binds.
+    after_let: bool,
     /// What stood before the `async` just read, which a `function` after it is
     /// judged by.
     async_prev: Option<Prev>,
@@ -122,6 +125,7 @@ impl Syntax {
             braces: Vec::new(),
             bodies: Vec::new(),
             async_prev: None,
+            after_let: false,
             ternary: 0,
             outer_ternary: Vec::new(),
             member: false,
@@ -134,6 +138,7 @@ impl Syntax {
         self.head = Head::No;
         self.member = false;
         self.async_prev = None;
+        self.after_let = false;
     }
 
     /// A line break, which ends a regex that was looked for in vain.
@@ -167,81 +172,6 @@ impl Syntax {
             _ => {
                 self.blocked = true;
                 Slash::Plain
-            }
-        }
-    }
-
-    /// Forgets the bodies of the `function`s and `class`es that a `;`, `=` or `}`
-    /// at their depth shows to be a property name (`{class: 1}`, a field) or a
-    /// statement's end.
-    fn end_body(&mut self) {
-        let depth = self.parens.len();
-        self.bodies.retain(|&(at, _)| at < depth);
-    }
-
-    fn open_brace(&mut self) -> Brace {
-        let depth = self.parens.len();
-        if let Some(&(_, brace)) = self.bodies.last().filter(|&&(at, _)| at == depth) {
-            self.bodies.pop();
-            return brace;
-        }
-        match self.prev {
-            Prev::Statement | Prev::Group | Prev::Arrow => Brace::Block,
-            Prev::Colon if self.braces.last() != Some(&Brace::Object) => Brace::Block,
-            _ => Brace::Object,
-        }
-    }
-
-    /// An opening bracket: what is open inside it starts with no `?` open.
-    fn open(&mut self) {
-        self.outer_ternary.push(std::mem::take(&mut self.ternary));
-    }
-
-    /// A closing bracket: back to the `?` that were open outside it.
-    fn close(&mut self) {
-        self.ternary = self.outer_ternary.pop().unwrap_or(0);
-    }
-
-    /// A bracket, which the stacks of what is open follow.
-    fn bracket(&mut self, bracket: char) -> Prev {
-        match bracket {
-            '(' => {
-                self.parens.push(self.head);
-                self.open();
-                Prev::Operator
-            }
-            ')' => {
-                self.close();
-                match self.parens.pop() {
-                    Some(Head::Control | Head::For) => Prev::Statement,
-                    _ => Prev::Group,
-                }
-            }
-            '[' => {
-                self.open();
-                Prev::Operator
-            }
-            ']' => {
-                self.close();
-                Prev::Operand
-            }
-            '{' => {
-                let brace = self.open_brace();
-                self.open();
-                self.braces.push(brace);
-                if brace == Brace::Block {
-                    Prev::Statement
-                } else {
-                    Prev::Operator
-                }
-            }
-            _ => {
-                self.end_body();
-                self.close();
-                match self.braces.pop() {
-                    Some(Brace::Object) => Prev::Operand,
-                    _ => Prev::Statement,
-                }
             }
         }
     }

@@ -15,13 +15,13 @@ pub(crate) fn is_word(c: char) -> bool {
 }
 
 /// How many of `chars` are the word or number that starts them. A number takes
-/// its `.` (`1.`, `1.5`, `1..toString`), a name does not (`a.b` is two words).
-/// The sign of an exponent (`1e+3`) is no part of it: the `+` is read as an
-/// operator and the `3` as an operand, which ends the same way.
+/// one `.` (`1.`, `1.5`; in `1..toString` the second is a member's), a name none
+/// (`a.b` is two words). An exponent's sign is no part of it: the `+` is read as
+/// an operator and the digits after it as an operand, which ends the same way.
 pub(crate) fn word_len(chars: &[char]) -> usize {
-    let number = chars.first().is_some_and(char::is_ascii_digit);
+    let mut dot = !chars.first().is_some_and(char::is_ascii_digit);
     chars
         .iter()
-        .take_while(|&&c| is_word(c) || (number && c == '.'))
+        .take_while(|&&c| is_word(c) || (c == '.' && !std::mem::replace(&mut dot, true)))
         .count()
 }
