@@ -445,6 +445,10 @@
     inset-inline: 0;
   }
 
+  .-top-2 {
+    top: calc(var(--spacing) * -2);
+  }
+
   .top-0 {
     top: 0;
   }
@@ -463,6 +467,10 @@
 
   .top-\[calc\(\(100\%-100dvh\)\/2\)\] {
     top: calc(50% - 50dvh);
+  }
+
+  .-right-2 {
+    right: calc(var(--spacing) * -2);
   }
 
   .right-0 {
@@ -1083,6 +1091,10 @@
     display: table;
   }
 
+  .aspect-square {
+    aspect-ratio: 1;
+  }
+
   .aspect-video {
     aspect-ratio: var(--aspect-video);
   }
@@ -1489,6 +1501,10 @@
     cursor: e-resize;
   }
 
+  .cursor-grab {
+    cursor: grab;
+  }
+
   .cursor-move {
     cursor: move;
   }
@@ -1571,6 +1587,10 @@
 
   .flex-wrap {
     flex-wrap: wrap;
+  }
+
+  .place-items-center {
+    place-items: center;
   }
 
   .items-baseline {
@@ -2271,6 +2291,10 @@
     opacity: 0;
   }
 
+  .opacity-40 {
+    opacity: .4;
+  }
+
   .opacity-50 {
     opacity: .5;
   }
@@ -2400,6 +2424,11 @@
   .duration-200 {
     --tw-duration: .2s;
     transition-duration: .2s;
+  }
+
+  .duration-250 {
+    --tw-duration: .25s;
+    transition-duration: .25s;
   }
 
   .duration-300 {
@@ -2947,6 +2976,10 @@
   .focus\:outline-solid:focus {
     --tw-outline-style: solid;
     outline-style: solid;
+  }
+
+  .focus-visible\:opacity-100:focus-visible {
+    opacity: 1;
   }
 
   .focus-visible\:ring-2:focus-visible {

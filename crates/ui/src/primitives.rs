@@ -7,6 +7,7 @@ mod modal_frame;
 pub mod radio;
 pub mod select;
 pub mod slider;
+pub mod sortable_grid;
 pub mod tabs;
 pub mod toast;
 #[cfg(test)]
