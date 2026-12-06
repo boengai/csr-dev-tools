@@ -116,6 +116,8 @@ fn a_name_ends_in_one_of_the_extensions_in_any_case() {
     for name in ["pdf", "a.pdf.txt", "apdf", "a.pdf ", "a.txt", ""] {
         assert!(!has_extension(name, &pdf), "{name}");
     }
+    // The list may be written in any case too.
+    assert!(has_extension("a.pdf", &["PDF"]) && has_extension("a.PDF", &["Pdf"]));
     let images = ["png", "jpg", "jpeg"];
     assert!(has_extension("a.JPEG", &images));
     assert!(has_extension("a.png", &images));

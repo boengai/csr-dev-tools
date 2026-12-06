@@ -142,7 +142,7 @@ pub(super) fn has_extension(name: &str, extensions: &[&str]) -> bool {
     let lower = name.to_lowercase();
     extensions.iter().any(|extension| {
         lower
-            .strip_suffix(extension)
+            .strip_suffix(&extension.to_lowercase())
             .is_some_and(|stem| stem.ends_with('.'))
     })
 }
