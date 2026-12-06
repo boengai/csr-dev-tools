@@ -10,7 +10,11 @@ mod bend;
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
+mod fit;
+#[cfg(test)]
 mod handles;
+#[cfg(test)]
+mod minimap;
 #[cfg(test)]
 mod numbers;
 #[cfg(test)]

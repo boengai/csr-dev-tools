@@ -234,8 +234,34 @@ for (let i = 0; i < 80; i++) {
 }
 
 // ---- minimap ----
+// `renderToString` runs no effect, and `defaultViewport` reaches the store in one: a panned pane is rendered on the client, in jsdom, as the library itself puts the viewport in.
+const { createRoot } = require('react-dom/client')
+let paneSize = [1280, 720]
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+globalThis.requestAnimationFrame = (call) => setTimeout(call, 0)
+globalThis.cancelAnimationFrame = clearTimeout
+globalThis.DOMMatrixReadOnly = class { constructor() { this.m22 = 1 } }
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true })
+Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetWidth', { get: () => paneSize[0] })
+Object.defineProperty(dom.window.HTMLElement.prototype, 'offsetHeight', { get: () => paneSize[1] })
+const renderPanned = async (nodes, size, viewport, miniProps) => {
+  paneSize = size
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const view = createRoot(host)
+  const props = { nodes, edges: [], width: size[0], height: size[1], defaultViewport: { x: viewport[0], y: viewport[1], zoom: viewport[2] } }
+  await React.act(async () => { view.render(React.createElement(flow.ReactFlow, props, React.createElement(flow.MiniMap, miniProps))) })
+  await React.act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+  const html = host.innerHTML
+  await React.act(async () => { view.unmount() })
+  host.remove()
+  return html
+}
 const minimap = []
 const sizes = [[800, 600], [1024, 768], [1280, 720]]
+// Where the pane is when it is not fitted: at the origin, and panned and zoomed.
+const viewports = [[0, 0, 1], [-120, -60, 2], [300, 180, 0.5], [-35.5, 12.25, 1.2]]
 for (let i = 0; i < 60; i++) {
   const count = pick([0, 1, 2, 3, 6])
   const nodes = Array.from({ length: count }, (_, at) => ({ id: `n${at}`, position: { x: num() * 2, y: num() * 2 }, data: {}, width: pick([150, 300, 360]), height: pick([90, 200, 330]) }))
@@ -244,15 +270,18 @@ for (let i = 0; i < 60; i++) {
   const fitView = i % 2 === 0 && count > 0
   const element = pick([null, null, [260, 120]])
   const miniProps = { pannable: true, zoomable: true, ...(element ? { style: { width: element[0], height: element[1] } } : {}) }
-  const html = renderToString(React.createElement(flow.ReactFlow, { nodes, edges: [], width: size[0], height: size[1], fitView }, React.createElement(flow.MiniMap, miniProps)))
+  const viewport = viewports[i % 4]
+  const html = fitView
+    ? renderToString(React.createElement(flow.ReactFlow, { nodes, edges: [], width: size[0], height: size[1], fitView }, React.createElement(flow.MiniMap, miniProps)))
+    : await renderPanned(nodes, size, viewport, miniProps)
   const tag = html.match(/<svg[^>]*react-flow__minimap-svg[^>]*>/)?.[0]
   const box = tag.match(/viewBox="([^"]*)"/)[1]
-  minimap.push({ nodes: nodes.map((n) => ({ x: n.position.x, y: n.position.y, width: n.width, height: n.height })), pane: size, fitView, element, viewBox: box.split(' ').map(Number) })
+  minimap.push({ viewport, nodes: nodes.map((n) => ({ x: n.position.x, y: n.position.y, width: n.width, height: n.height })), pane: size, fitView, element, viewBox: box.split(' ').map(Number) })
 }
 
 const rows = (list) => `[\n${list.map((row) => JSON.stringify(row)).join(',\n')}\n]`
 // What the tests of this crate read: a later part of the crate adds the sections it reads to this list.
-const EMITTED = ['autopan', 'bends', 'handles', 'numbers', 'points', 'zoom']
+const EMITTED = ['autopan', 'bends', 'bounds', 'fit', 'handles', 'minimap', 'numbers', 'points', 'zoom']
 const sections = { autopan, bends, bounds, fit, handles, minimap, numbers, path: path_rows, points, relationship, zoom }
 console.log(`{\n${EMITTED.map((key) => `"${key}": ${rows(sections[key])}`).join(',\n')}\n}`)
 process.exit(0)
