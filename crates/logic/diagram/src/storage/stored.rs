@@ -42,7 +42,7 @@ impl<T: TextStore> StoredDiagrams<T> {
     fn read_or_empty(&self) -> Store {
         match self.read() {
             Ok(Read::Store(store)) => store,
-            Ok(Read::Corrupt(_) | Read::TooDeep) | Err(_) => Store::empty(),
+            Ok(Read::Corrupt(_) | Read::Unsupported) | Err(_) => Store::empty(),
         }
     }
 
@@ -53,7 +53,7 @@ impl<T: TextStore> StoredDiagrams<T> {
     fn update<R>(&self, change: impl FnOnce(&mut Store) -> R) -> Result<R, StorageFailure> {
         let mut store = match self.read()? {
             Read::Store(store) => store,
-            Read::TooDeep => return Err(StorageFailure::Unavailable),
+            Read::Unsupported => return Err(StorageFailure::Unavailable),
             Read::Corrupt(raw) => {
                 let backed_up = self
                     .text
@@ -66,7 +66,12 @@ impl<T: TextStore> StoredDiagrams<T> {
             }
         };
         let out = change(&mut store);
-        self.text.set(STORAGE_KEY, &store.to_text())?;
+        let text = store.to_text();
+        // A value nested so deep that the next read refuses it would hide every diagram.
+        if !matches!(Store::read(&text), Read::Store(_)) {
+            return Err(StorageFailure::Unavailable);
+        }
+        self.text.set(STORAGE_KEY, &text)?;
         Ok(out)
     }
 }

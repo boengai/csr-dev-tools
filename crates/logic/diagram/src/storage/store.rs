@@ -19,9 +19,15 @@ pub(super) struct Store {
 pub(super) enum Read {
     Store(Store),
     Corrupt(String),
-    /// JSON nested deeper than the parser reads. `main` reads it, so it is no
-    /// damage: it is left as it is, as a store that cannot be read is.
-    TooDeep,
+    /// JSON that is not damaged but that the parser cannot hold: nested deeper
+    /// than it reads, or a number beyond an `f64` (`1e400`). `main` reads it,
+    /// so it is left as it is, as a store that cannot be read is.
+    Unsupported,
+}
+
+/// Whether the parser refused JSON that is well formed (`serde_json`'s two limits).
+fn is_beyond_the_parser(message: &str) -> bool {
+    message.starts_with("recursion limit exceeded") || message.starts_with("number out of range")
 }
 
 impl Store {
@@ -38,8 +44,8 @@ impl Store {
     pub(super) fn read(raw: &str) -> Read {
         let stored = match serde_json::from_str::<Value>(&replace_lone_surrogates(raw)) {
             Ok(Value::Object(stored)) => stored,
-            Err(error) if error.to_string().starts_with("recursion limit exceeded") => {
-                return Read::TooDeep;
+            Err(error) if is_beyond_the_parser(&error.to_string()) => {
+                return Read::Unsupported;
             }
             _ => return Read::Corrupt(raw.to_owned()),
         };
