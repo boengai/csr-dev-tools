@@ -128,6 +128,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_escaped_json_stringifier::ENTRY.later() }
         }
     };
+    ("favicon-generator") => {
+        rsx! {
+            LazyTool { entry: tool_favicon_generator::ENTRY.later() }
+        }
+    };
     ("graphql-schema-viewer") => {
         rsx! {
             LazyTool { entry: tool_graphql_schema_viewer::ENTRY.later() }
@@ -396,6 +401,7 @@ ported_tools![
     "data-uri-generator",
     "env-file-converter",
     "escaped-json-stringifier",
+    "favicon-generator",
     "graphql-schema-viewer",
     "hash-generator",
     "hmac-generator",
