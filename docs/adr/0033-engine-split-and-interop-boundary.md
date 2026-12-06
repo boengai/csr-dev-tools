@@ -261,8 +261,11 @@ The facades decided now:
   - any `new URL('…', import.meta.url)`.
 
   A computed `import()` is allowed only from a per-bridge allow-list, with
-  a comment naming the URL it reaches. There are two: Monaco's diff
-  module and pdf.js's fallback worker. ONNX Runtime's module left the
+  a comment naming the URL it reaches. There are three: Monaco's diff
+  module, pdf.js's fallback worker, and the decoder fallback inside pdf.js's
+  own worker file, which imports a JBIG2 or JPEG 2000 decoder from a `wasmUrl`
+  that no `asset!()` gives, as React's build gives none (amended 2026-12-06, when the pdf.js bridge shipped the
+  worker as a file of its own). ONNX Runtime's module left the
   list when the tract trial passed. Each bridge
   also declares the exact files its build emits, and any other file fails
   CI.
@@ -827,7 +830,7 @@ choices, and the gates were built with a probe bridge.
   same script.
 - **The output check** is Decision 3's, parsed with Vite's parser
   (`docs/quality/gates.md` → "Engine bridges"). The allow-list covers
-  computed `import()` only. It is a gate file and holds the two Decision 3
+  computed `import()` only. It is a gate file and holds the three Decision 3
   names. The check also fails when what `dist-dioxus` ships differs from
   what it parsed, and when a bridge's source imports a package its
   `package.json` does not list in `dependencies`, which the licence check

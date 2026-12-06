@@ -12,8 +12,9 @@ use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, licences_of,
 use crate::bridge_notices::check_notices;
 
 /// The bridges whose output may hold a computed `import()`, one per entry, each
-/// with the URL it reaches (ADR-0033 §3 names these two). Each entry allows one.
-pub const COMPUTED_IMPORTS: [(&str, &str); 2] = [
+/// with the URL it reaches (ADR-0033 §3 names these three). Each entry allows
+/// one, so a bridge with two has two entries.
+pub const COMPUTED_IMPORTS: [(&str, &str); 3] = [
     (
         "monaco",
         "Monaco's diff module, at the URL its asset!() gives",
@@ -21,6 +22,10 @@ pub const COMPUTED_IMPORTS: [(&str, &str); 2] = [
     (
         "pdfjs",
         "pdf.js's fallback worker, at the workerSrc URL its asset!() gives",
+    ),
+    (
+        "pdfjs",
+        "pdf.js's decoder fallback, in its worker file: a JBIG2 or JPEG 2000 module at a wasmUrl that no asset!() gives, so it fails and those images are not drawn, as in React",
     ),
 ];
 

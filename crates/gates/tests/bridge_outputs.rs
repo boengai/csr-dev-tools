@@ -74,12 +74,23 @@ fn a_computed_import_needs_its_bridge_on_the_allow_list() {
         found(&facts, &[("probe", "x")]).unwrap(),
         vec![at("bridge-output", "probe")]
     );
+
+    // A bridge with two entries, as pdf.js has (its fallback worker, and the
+    // decoder fallback in its worker file), may hold two, and not a third.
+    let two = [("probe", "x"), ("probe", "y")];
+    assert_eq!(found(&facts, &two).unwrap(), vec![]);
+    facts["outputs"]["bridge-probe.js"]["computedImports"] =
+        json!(["import(e)", "import(t)", "import(n)"]);
+    assert_eq!(
+        found(&facts, &two).unwrap(),
+        vec![at("bridge-output", "probe")]
+    );
 }
 
 #[test]
-fn the_allow_list_is_the_two_adr_0033_names() {
+fn the_allow_list_is_the_adr_0033_names() {
     let bridges: Vec<&str> = COMPUTED_IMPORTS.iter().map(|(bridge, _)| *bridge).collect();
-    assert_eq!(bridges, vec!["monaco", "pdfjs"]);
+    assert_eq!(bridges, vec!["monaco", "pdfjs", "pdfjs"]);
     assert!(COMPUTED_IMPORTS.iter().all(|(_, url)| !url.is_empty()));
 }
 
