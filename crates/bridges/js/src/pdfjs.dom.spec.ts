@@ -117,6 +117,14 @@ describe('opening', () => {
     expect(pdfjs.destroy).toHaveBeenCalled()
   })
 
+  it('discard ends the open without waiting for the teardown of its worker', async () => {
+    pdfjs.load = () => new Promise(() => {})
+    pdfjs.destroy.mockReturnValue(new Promise(() => {}))
+    const pending = open('/worker.mjs', new Uint8Array())
+    discard(pending)
+    await expect(pending).rejects.toThrow('Loading aborted')
+  })
+
   it('discard closes a document it is given, and a failed open is no error', async () => {
     const doc = await open('/worker.mjs', new Uint8Array())
     discard(doc)

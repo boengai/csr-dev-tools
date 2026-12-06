@@ -57,8 +57,10 @@ const finish = async (task: PDFDocumentLoadingTask, cancelled: Promise<never>): 
   try {
     pdf = await Promise.race([task.promise, cancelled])
   } catch (thrown) {
-    // The task owns a worker by now, which a rejected load does not stop.
-    await task.destroy().catch(() => undefined)
+    // The task owns a worker by now, which a rejected load does not stop. Not
+    // waited for: a stop that waits for a worker still starting would hold the
+    // rejection back, and `open` must end when it is told to.
+    void task.destroy().catch(() => undefined)
     throw thrown
   }
 
