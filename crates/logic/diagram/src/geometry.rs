@@ -10,6 +10,7 @@ mod fit;
 mod handles;
 mod minimap;
 mod number;
+mod path;
 mod types;
 mod zoom;
 
@@ -21,5 +22,8 @@ pub use fit::{
 pub use handles::{HandleBox, handle_position, measure_handle};
 pub use minimap::{MINIMAP_HEIGHT, MINIMAP_OFFSET_SCALE, MINIMAP_WIDTH, MiniMap, minimap};
 pub use number::js_number;
+pub use path::{
+    EDGE_HANDLE_HALF, SmoothStep, SmoothStepOptions, relationship_path, smooth_step_path,
+};
 pub use types::{Point, Rect, Side, Size, Viewport};
 pub use zoom::{MAX_ZOOM, MIN_ZOOM, ZOOM_STEP};

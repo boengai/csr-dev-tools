@@ -18,6 +18,8 @@ mod minimap;
 #[cfg(test)]
 mod numbers;
 #[cfg(test)]
+mod path;
+#[cfg(test)]
 mod pure;
 #[cfg(test)]
 mod zoom;

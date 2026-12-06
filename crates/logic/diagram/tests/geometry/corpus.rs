@@ -108,11 +108,45 @@ pub(crate) struct Number {
 }
 
 #[derive(Deserialize)]
+pub(crate) struct PathOptions {
+    #[serde(rename = "borderRadius")]
+    pub(crate) border_radius: Option<f64>,
+    pub(crate) offset: Option<f64>,
+    #[serde(rename = "stepPosition")]
+    pub(crate) step_position: Option<f64>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Path {
+    pub(crate) source: [f64; 2],
+    pub(crate) target: [f64; 2],
+    #[serde(rename = "sourceSide")]
+    pub(crate) source_side: String,
+    #[serde(rename = "targetSide")]
+    pub(crate) target_side: String,
+    pub(crate) options: PathOptions,
+    #[serde(rename = "path")]
+    pub(crate) d: String,
+    pub(crate) label: [f64; 2],
+    pub(crate) offset: [f64; 2],
+}
+
+#[derive(Deserialize)]
 pub(crate) struct Points {
     pub(crate) viewport: [f64; 3],
     pub(crate) point: Xy,
     pub(crate) flow: Xy,
     pub(crate) screen: Xy,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Relationship {
+    pub(crate) source: [f64; 2],
+    pub(crate) target: [f64; 2],
+    #[serde(rename = "path")]
+    pub(crate) d: String,
+    pub(crate) label: [f64; 2],
+    pub(crate) offset: [f64; 2],
 }
 
 #[derive(Deserialize)]
@@ -134,7 +168,9 @@ pub(crate) struct Corpus {
     pub(crate) handles: Vec<Handles>,
     pub(crate) minimap: Vec<Minimap>,
     pub(crate) numbers: Vec<Number>,
+    pub(crate) path: Vec<Path>,
     pub(crate) points: Vec<Points>,
+    pub(crate) relationship: Vec<Relationship>,
     pub(crate) zoom: Vec<Zoom>,
 }
 
