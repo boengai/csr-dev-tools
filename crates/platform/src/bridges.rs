@@ -85,3 +85,17 @@ static MERMAID_LICENCES: Asset = asset!(
     "/assets/bridges/bridge-mermaid.LICENSES.txt",
     AssetOptions::builder().with_hash_suffix(false)
 );
+
+/// The pdf-lib bridge: Combine PDF's page merge (ADR-0033 §2), one file.
+/// `bridges::pdf_lib` is its facade.
+pub static PDF_LIB: Asset = asset!(
+    "/assets/bridges/bridge-pdf-lib.js",
+    AssetOptions::js().with_minify(false)
+);
+
+/// The licences of what `bridge:pdf-lib` bundles.
+#[used]
+static PDF_LIB_LICENCES: Asset = asset!(
+    "/assets/bridges/bridge-pdf-lib.LICENSES.txt",
+    AssetOptions::builder().with_hash_suffix(false)
+);
