@@ -9,6 +9,7 @@
 // It writes one file per codec to `corpus/`:
 //   sql.json    `parseSqlDdl`, `generateSql`, `generateCreateTable`,
 //               `generateForeignKeys` and `mapColumnType` (codecs/sql.ts)
+//   dbml.json   `parseDbml` and `generateDbml` (codecs/dbml.ts)
 // Each part of the crate that adds a codec adds its file to `FILES`.
 // A parser's answer is cut to what the Rust types hold, strings are well
 // formed (the Rust build reads half an emoji as U+FFFD, ADR-0032 decision 4),
@@ -31,6 +32,7 @@ const server = await createServer({
 const load = (file) => server.ssrLoadModule(`/src/diagram/${file}`)
 const { createSequentialIdMinters } = await load('id-minters.ts')
 const sql = await load('codecs/sql.ts')
+const dbml = await load('codecs/dbml.ts')
 
 // Seeded, so the corpus is the same on every run.
 export const random = (seed) => () => {
@@ -190,12 +192,12 @@ const schemaOf = (rnd, shape = {}) => {
     for (let c = Math.floor(rnd() * 5); c > 0; c--) {
       columns.push({
         constraints: flags(rnd),
-        id: `c${t}_${columns.length}`,
-        name: rnd() < 0.8 ? ['id', 'user_id', 'name', 'email', 'a', 'b'][columns.length % 6] : pick(rnd, NAMES_OUT),
-        type: rnd() < 0.92 ? pick(rnd, COLUMN_TYPES) : pick(rnd, ['FOO', 'CHAR', 'toString', 'int ']),
+        id: `c${t}_${columns.length % (shape.idMod ?? 99)}`,
+        name: rnd() < 0.8 ? ['id', 'user_id', 'name', 'email', 'a', 'b'][columns.length % 6] : pick(rnd, shape.names ?? NAMES_OUT),
+        type: rnd() < 0.92 ? pick(rnd, COLUMN_TYPES) : pick(rnd, shape.weird ?? ['FOO', 'CHAR', 'toString', 'int ']),
       })
     }
-    tables.push({ columns, id: rnd() < 0.05 && t > 0 ? 't0' : `t${t}`, name: rnd() < 0.8 ? ['users', 'posts', 'tags', 'items', 'logs'][t % 5] : pick(rnd, NAMES_OUT), position: { x: t * 600, y: 0 } })
+    tables.push({ columns, id: rnd() < 0.05 && t > 0 ? 't0' : `t${t}`, name: rnd() < 0.8 ? ['users', 'posts', 'tags', 'items', 'logs'][t % 5] : pick(rnd, shape.names ?? NAMES_OUT), position: { x: t * 600, y: 0 } })
   }
   const relationships = []
   for (let r = Math.floor(rnd() * 5); r > 0; r--) {
@@ -203,7 +205,7 @@ const schemaOf = (rnd, shape = {}) => {
     const source = some()
     const target = some()
     const column = (table) => (table.columns.length && rnd() < 0.9 ? pick(rnd, table.columns).id : 'no-column')
-    relationships.push({ id: `r${r}`, relationType: pick(rnd, KINDS), sourceColumnId: column(source), sourceTableId: source.id, targetColumnId: column(target), targetTableId: target.id })
+    relationships.push({ id: `r${r}`, relationType: pick(rnd, shape.kinds ?? KINDS), sourceColumnId: column(source), sourceTableId: source.id, targetColumnId: column(target), targetTableId: target.id })
   }
   return { relationships, tables }
 }
@@ -242,8 +244,123 @@ const recordGenerate = (schema) =>
 const typeRows = []
 for (const type of [...COLUMN_TYPES, 'CHAR', 'toString', '__proto__', 'constructor', 'hasOwnProperty', '', 'int']) for (const dialect of DIALECTS) typeRows.push({ dialect, out: sql.mapColumnType(type, dialect), type })
 
+// ---- DBML ----
+const SPEC_DBML = [
+  '',
+  'Table users {\n  id serial [pk]\n  name varchar [not null]\n  bio text [null]\n}',
+  'Table users {\n  email varchar [unique]\n}',
+  'Table users {\n  id int [pk]\n}\n\nTable posts {\n  id int [pk]\n  user_id int [not null]\n}\n\nRef: users.id < posts.user_id',
+  'Table users {\n  id int [pk]\n}\n\nTable profiles {\n  user_id int [pk]\n}\n\nRef: users.id - profiles.user_id',
+  'Table tags {\n  id int [pk]\n}\n\nTable posts {\n  id int [pk]\n}\n\nRef: tags.id <> posts.id',
+  'Table users {\n  id int [pk]\n}\n\nTable posts {\n  user_id int [not null]\n}\n\nRef: posts.user_id > users.id',
+  'Table users {\n  id int [pk]\n  name varchar',
+  'Table users {\n  id serial [pk]\n  data unknowntype\n}',
+  'Ref: broken syntax',
+  '// This is a comment\nTable users {\n  id int [pk]\n  // Another comment\n  name varchar\n}',
+  'Table a {\n  id int [pk]\n}\n\nTable b {\n  id int [pk]\n}\n\nTable c {\n  id int [pk]\n}\n\nTable d {\n  id int [pk]\n}',
+  'Table users {\n  id int [pk]\n}\n\nTable posts {\n  id int [pk]\n  user_id int [ref: > users.id]\n}',
+  'Table users\n{\n  id int [pk]\n}',
+  'Table users\n  id int\n}\nTable b {\n}',
+  'Table a {\n  x int\nTable b {\n  y int\n}',
+  '  \n\n',
+  'Table t {\n  [a b]\n  a int [] [pk]\n  x int [null, not null]\n  y int [not null, null]\n  z [pk] int [unique]\n}',
+]
+const D_TABLES = ['users', 'users', 'posts', 'Users', 'tags', 'a', 'x1']
+const D_HEAD = ['Table {name} {', 'table {name}{', 'Table {name}', 'TABLE  {name}  {  ', 'Table {name} {}', 'Table {name} {{', 'Table "{name}" {', 'Table {name} extra {', 'Table  {name}\t{']
+const D_COLUMNS = [
+  'id serial [pk]', 'id int [pk]', 'name varchar [not null]', 'bio text [null]', 'email varchar [unique]', 'user_id int [ref: > users.id]', 'user_id int [ref: - Users.ID]', 'z int [pk, not null, unique]',
+  'a int [primary key]', 'b int []', 'c int [ ]', 'd int [increment]', "e int [note: 'x']", 'f varchar(255)', 'h', 'i int [pk', 'j int pk]', 'k int [pk] [unique]', 'l [pk]', 'm int [ref: > users.id, unique]',
+  'n int [ref:>users.id]', 'o int [REF: < Users.Id]', 'p int [ref: users.id]', 'q int [ref: > .id]', '"name" int', '{', '}', 'r int extra [pk]', 's Integer', 't JSONB', 'u BOOL', 'v unknowntype', 'w date [null, unique]',
+  'x int [ pk , NOT NULL ]', 'y int [[pk]', 'a int [x] [pk]', 'b  uuid   [pk]  ', 'c timestamp [ref: > users.id, ref: > posts.id]', 'd float [ref: >> users.id]', 'e decimal [ref: > users.]', 'f blob [pk]]', 'g bigint[pk]',
+  'name int [note: "a]b"]', 'x int\t[null]', 'k int [not null]  ', 'a [b] int', 'n int', 'é int',
+]
+const D_REFS = ['Ref: users.id < posts.user_id', 'ref : a.b > c.d', 'Ref: users.id - posts.id', 'Ref: tags.id <> posts.id', 'Ref:users.id<posts.user_id', 'Ref: broken syntax', 'Ref: a.b < c', 'Ref: x.y < z.w', 'Ref: users.zzz < posts.id', 'Ref name: a.b < c.d', 'Ref: posts.user_id > users.id', 'REF: Users.ID < Posts.USER_ID', 'Ref: users.id <> <> posts.id', 'Ref: users.id >< posts.id', 'Ref:', 'Ref']
+const D_OTHER = ['Enum x {', 'Project p {', 'garbage', '// c', '-- c', '/* c */', 'Note: hi', 'Table', 'Table {', '}', '{', '']
+const dbmlBlock = (rnd) => {
+  const name = pick(rnd, D_TABLES)
+  const lines = [pick(rnd, D_HEAD).replaceAll('{name}', name)]
+  if (rnd() < 0.1) lines.push('{')
+  for (let i = Math.floor(rnd() * 5); i > 0; i--) lines.push(pick(rnd, SPACES.slice(0, 2)).trim() + (rnd() < 0.15 ? '  ' : '') + pick(rnd, D_COLUMNS))
+  if (rnd() < 0.9) lines.push('}')
+  return lines.join(pick(rnd, ['\n', '\n', '\n', '\r\n']))
+}
+const dbmlScript = (rnd) => {
+  const parts = []
+  for (let i = Math.floor(rnd() * 4); i >= 0; i--) {
+    parts.push(rnd() < 0.8 ? dbmlBlock(rnd) : pick(rnd, D_OTHER))
+    if (rnd() < 0.4) parts.push(pick(rnd, D_REFS))
+  }
+  return parts.join(pick(rnd, ['\n', '\n\n', '\n']))
+}
+const dbmlNoise = (rnd, text) => {
+  const chars = [...text]
+  for (let i = 1 + Math.floor(rnd() * 3); i > 0; i--) {
+    const at = Math.floor(rnd() * (chars.length + 1))
+    const kind = rnd()
+    const noise = pick(rnd, ['[', ']', '.', '<', '>', '-', ':', '{', '}', ',', ' ', '\n', '\t', ' ', ' ', 'ß', 'İ', '/', 'é'])
+    if (kind < 0.35) chars.splice(at, 1)
+    else if (kind < 0.7) chars.splice(at, 0, noise)
+    else if (kind < 0.85) chars.splice(at, 1, noise)
+    else chars.splice(at, 0, ...chars.slice(at, at + 1 + Math.floor(rnd() * 8)))
+  }
+  return chars.join('')
+}
+// A script whose tables and references mostly agree, so that relations are made.
+const dbmlLinked = (rnd) => {
+  const names = ['users', 'posts', 'tags', 'Users'].slice(0, 2 + Math.floor(rnd() * 3))
+  const columnNames = ['id', 'user_id', 'tag_id', 'Id']
+  const blocks = names.map((name) => {
+    const lines = [`Table ${name} {`]
+    for (const column of columnNames.filter((c, i) => i === 0 || rnd() < 0.6)) {
+      const reference = rnd() < 0.3 ? `ref: ${pick(rnd, ['>', '-', '<', '>'])} ${pick(rnd, names)}.${pick(rnd, columnNames)}` : ''
+      const tags = [pick(rnd, ['pk', 'unique', 'null', 'not null', '']), reference].filter(Boolean).join(', ')
+      lines.push(`  ${column} ${pick(rnd, ['int', 'serial', 'varchar', 'uuid'])}${tags ? ` [${tags}]` : ''}`)
+    }
+    lines.push('}')
+    return lines.join('\n')
+  })
+  for (let i = Math.floor(rnd() * 4); i > 0; i--) blocks.push(`Ref: ${pick(rnd, names)}.${pick(rnd, columnNames)} ${pick(rnd, ['<', '>', '-', '<>'])} ${pick(rnd, [...names, 'ghost'])}.${pick(rnd, [...columnNames, 'nope'])}`)
+  return blocks.join('\n\n')
+}
+const dbmlParseRows = []
+const recordDbml = (text) => dbmlParseRows.push({ dbml: text, out: attempt(() => normalize(dbml.parseDbml(text, createSequentialIdMinters()))) })
+for (const text of SPEC_DBML) recordDbml(text)
+{
+  const rnd = random(2451)
+  for (let i = 0; i < 560; i++) {
+    const text = dbmlScript(rnd)
+    recordDbml(text)
+    if (i % 2 === 0) recordDbml(dbmlNoise(rnd, text))
+  }
+  for (let i = 0; i < 160; i++) {
+    const text = dbmlLinked(rnd)
+    recordDbml(text)
+    if (i % 4 === 0) recordDbml(dbmlNoise(rnd, text))
+  }
+}
+const dbmlGenerateRows = []
+{
+  const rnd = random(2452)
+  const shape = () => ({ idMod: rnd() < 0.3 ? 3 : 99, kinds: ['1:1', '1:N', '1:N', 'N:M', 'weird', 'mixed Case'], names: [...NAMES_OUT, '', ' '], weird: ['FOO', 'CHAR', 'int ', 'Mixed Case', ''] })
+  const schemas = [{ relationships: [], tables: [] }]
+  for (let i = 0; i < 220; i++) schemas.push(schemaOf(rnd, shape()))
+  for (let i = 0; i < 30; i++) schemas.push(schemaOf(rnd, { ...shape(), tables: 3 + Math.floor(rnd() * 3) }))
+  for (const schema of schemas) dbmlGenerateRows.push({ out: attempt(() => dbml.generateDbml(schema)), schema })
+}
+// What `main` makes of a name that is a property of `Object.prototype`, which its maps are plain objects of: the Rust build reads
+// them as types and kinds it does not know (differences.rs).
+const PROTOTYPE_NAMES = ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString', 'valueOf', '__proto__']
+const dbmlPrototypeRows = PROTOTYPE_NAMES.map((name) => {
+  const column = { constraints: { isForeignKey: false, isNullable: true, isPrimaryKey: false, isUnique: false }, id: 'c', name: 'c', type: name }
+  const table = (id) => ({ columns: [column], id, name: id, position: { x: 0, y: 0 } })
+  const relationship = { id: 'r', relationType: name, sourceColumnId: 'c', sourceTableId: 'a', targetColumnId: 'c', targetTableId: 'b' }
+  const reads = ['constructor', '__proto__'].includes(name) ? attempt(() => normalize(dbml.parseDbml(`Table t {\n  c ${name}\n}`, createSequentialIdMinters()))) : null
+  const out = attempt(() => dbml.generateDbml({ relationships: [relationship], tables: [table('a'), table('b')] }))
+  return { name, out, reads: reads && { errors: reads.errors, types: reads.tables.map((t) => t.columns.map((c) => c.type ?? null)) } }
+})
+
 await server.close()
-const FILES = { 'sql.json': { generate: rows(generateRows), parse: rows(parseRows), types: rows(typeRows) } }
+const FILES = { 'dbml.json': { generate: rows(dbmlGenerateRows), parse: rows(dbmlParseRows), prototypes: rows(dbmlPrototypeRows) }, 'sql.json': { generate: rows(generateRows), parse: rows(parseRows), types: rows(typeRows) } }
 const dir = path.join(import.meta.dirname, 'corpus')
 fs.mkdirSync(dir, { recursive: true })
 for (const [file, sections] of Object.entries(FILES)) {

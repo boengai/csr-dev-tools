@@ -5,7 +5,7 @@ use logic_diagram::{
     TableColumn,
 };
 
-pub(super) fn table(name: &str, id: &str, columns: Vec<TableColumn>) -> SchemaTable {
+pub(crate) fn table(name: &str, id: &str, columns: Vec<TableColumn>) -> SchemaTable {
     SchemaTable {
         columns,
         id: id.to_owned(),
@@ -15,7 +15,7 @@ pub(super) fn table(name: &str, id: &str, columns: Vec<TableColumn>) -> SchemaTa
 }
 
 /// `makeColumn`: nullable, with `set` applied to the four flags.
-pub(super) fn column(
+pub(crate) fn column(
     name: &str,
     id: &str,
     column_type: ColumnType,
@@ -35,19 +35,19 @@ pub(super) fn column(
     }
 }
 
-pub(super) fn plain(_: &mut ColumnConstraint) {}
+pub(crate) fn plain(_: &mut ColumnConstraint) {}
 
-pub(super) fn key(c: &mut ColumnConstraint) {
+pub(crate) fn key(c: &mut ColumnConstraint) {
     c.is_primary_key = true;
     c.is_nullable = false;
     c.is_unique = true;
 }
 
-pub(super) fn required(c: &mut ColumnConstraint) {
+pub(crate) fn required(c: &mut ColumnConstraint) {
     c.is_nullable = false;
 }
 
-pub(super) fn relation(
+pub(crate) fn relation(
     id: &str,
     kind: RelationKind,
     source: (&str, &str),
@@ -63,7 +63,7 @@ pub(super) fn relation(
     }
 }
 
-pub(super) fn users_and_posts() -> (Vec<SchemaTable>, Vec<SchemaRelationship>) {
+pub(crate) fn users_and_posts() -> (Vec<SchemaTable>, Vec<SchemaRelationship>) {
     let users = table(
         "users",
         "t1",

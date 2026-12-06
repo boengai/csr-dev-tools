@@ -8,6 +8,12 @@
 //! instead.
 
 #[cfg(test)]
+mod build;
+#[cfg(test)]
+mod dbml;
+#[cfg(test)]
+mod dbml_corpus;
+#[cfg(test)]
 mod differences;
 #[cfg(test)]
 mod rows;
