@@ -3,21 +3,29 @@
 //! import and export codecs, which a later crate part adds behind [`Codecs`].
 //!
 //! - **The document and what is done to it:** [`DiagramDocument`], the
-//!   [`operations`], id minting, the layout grid and the projection the canvas
-//!   draws.
+//!   [`operations`], [`DiagramEditor`], id minting, the layout grid and the
+//!   projection the canvas draws.
+//! - **Saving:** [`DiagramStorage`] and the store that keeps every diagram in
+//!   one `localStorage` value, read item by item (ADR-0032 decisions 4 and 7).
+//!   Only a [`TextStore`] touches the browser, and it is an adapter.
 //!
-//! The rest of the crate (saving, the editor, the canvas geometry) follows in
-//! later parts. There is no timer and no clock here.
+//! There is no timer and no clock here. The editor's autosave is due after a
+//! change, and the caller runs the debounce.
 
 mod codecs;
 mod defaults;
 mod document;
+mod editor;
+mod fields;
 mod json;
 mod layout;
 mod minters;
 pub mod operations;
+mod persistence;
 mod projections;
+mod restore;
 mod schema;
+mod storage;
 
 pub use codecs::{Codecs, ParseResult};
 pub use defaults::default_column;
@@ -25,15 +33,22 @@ pub use document::{
     ColumnRef, DEFAULT_DIAGRAM_NAME, DbmlError, DbmlSource, DiagramDocument, EditorRelation,
     EditorTable, ImportResult,
 };
+pub use editor::{AUTOSAVE_MS, DiagramEditor, EditorParts, Subscription};
 pub use json::{parse_text, replace_lone_surrogates};
 pub use layout::grid_positions;
 pub use minters::{IdMinters, SequentialMinters, TimestampMinters, base36, diagram_id};
+pub use persistence::{deserialize_diagram, serialize_diagram, validate_diagram_schema};
 pub use projections::{
     FlowEdge, FlowNode, FlowProjection, HandleKind, column_handle_id, document_to_flow,
     parse_column_handle_id,
 };
+pub use restore::{restore_index, restore_schema};
 pub use schema::{
     ColumnConstraint, ColumnId, ColumnType, DiagramIndexEntry, DiagramSchema, Extra, Position,
     RelationId, RelationKind, SchemaRelationship, SchemaTable, SqlDialect, StorageFailure,
     StorageStatus, TableColumn, TableId,
+};
+pub use storage::{
+    BACKUP_KEY, DiagramStorage, MemoryStorage, MemoryTextStore, STORAGE_KEY, StoredDiagrams,
+    TextStore,
 };
