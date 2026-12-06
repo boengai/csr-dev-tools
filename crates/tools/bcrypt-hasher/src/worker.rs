@@ -13,6 +13,16 @@ use platform::workers::WorkerPackage;
 const HASH: u8 = 1;
 const VERIFY: u8 = 2;
 const SALT_LENGTH: usize = 16;
+/// The bytes of a password bcrypt reads.
+const LONGEST_PASSWORD: usize = 72;
+
+/// What of `password` the worker is sent: its first 72 bytes, which are all
+/// bcrypt reads, so a long paste is not copied across for nothing. A cut in
+/// the middle of a character is no matter: the worker takes bytes.
+fn read_by_bcrypt(password: &str) -> &[u8] {
+    let bytes = password.as_bytes();
+    bytes.get(..LONGEST_PASSWORD).unwrap_or(bytes)
+}
 
 /// Why a call has no answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,12 +45,12 @@ pub(crate) fn cancel() {
     bridge().cancel();
 }
 
-/// A hash request for `password` at `cost`, with the 16-byte `salt` the worker
-/// is not given a source of.
+/// A hash request for `password` (its first 72 bytes) at `cost`, with the
+/// 16-byte `salt` the worker is not given a source of.
 pub(crate) fn hash_request(password: &str, cost: u32, salt: [u8; SALT_LENGTH]) -> Vec<u8> {
     let mut request = vec![HASH, u8::try_from(cost).unwrap_or(u8::MAX)];
     request.extend_from_slice(&salt);
-    request.extend_from_slice(password.as_bytes());
+    request.extend_from_slice(read_by_bcrypt(password));
     request
 }
 
@@ -51,7 +61,7 @@ pub(crate) fn verify_request(password: &str, hash: &str) -> Option<Vec<u8>> {
     let mut request = vec![VERIFY];
     request.extend_from_slice(&length.to_le_bytes());
     request.extend_from_slice(hash.as_bytes());
-    request.extend_from_slice(password.as_bytes());
+    request.extend_from_slice(read_by_bcrypt(password));
     Some(request)
 }
 

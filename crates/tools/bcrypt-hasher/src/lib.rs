@@ -18,7 +18,7 @@
 //!
 //! - the password box sits in a `fieldset` that is disabled while a run goes,
 //!   and hears Enter as it comes up: its Show button is disabled with it, which
-//!   `main`'s is not;
+//!   `main`'s is not, so a password that is shown is masked while a run goes;
 //! - the hash editor of the Verify tab is `inert` and dimmed while a run goes,
 //!   where `main`'s is not editable and dimmed.
 

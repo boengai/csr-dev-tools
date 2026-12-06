@@ -22,7 +22,9 @@ pub(crate) fn PasswordField(
     on_enter: EventHandler<()>,
 ) -> Element {
     let mut visible = use_signal(|| false);
-    let shown = visible();
+    // A password shown when a run starts is masked until it ends: the Show
+    // button is disabled with the box, and could not hide it.
+    let shown = visible() && !disabled;
     rsx! {
         fieldset {
             disabled,

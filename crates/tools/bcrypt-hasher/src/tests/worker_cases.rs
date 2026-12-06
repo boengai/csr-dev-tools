@@ -30,9 +30,16 @@ fn a_hash_request_is_1_the_cost_the_salt_and_the_password() {
 }
 
 #[test]
-fn a_password_is_sent_whole_and_the_worker_reads_72_bytes_of_it() {
-    let long = "x".repeat(100);
-    assert_eq!(hash_request(&long, 4, [0; 16]).len(), 18 + 100);
+fn a_password_is_sent_as_far_as_bcrypt_reads_it() {
+    let salt = [0; 16];
+    let long = "x".repeat(100_000);
+    assert_eq!(hash_request(&long, 4, salt).len(), 18 + 72);
+    assert_eq!(hash_request(&"x".repeat(72), 4, salt).len(), 18 + 72);
+    assert_eq!(hash_request(&"x".repeat(71), 4, salt).len(), 18 + 71);
+    assert_eq!(verify_request(&long, HASH).unwrap().len(), 3 + 60 + 72);
+    // The first 72 bytes are the ones that go, even through a character.
+    let wide = "é".repeat(40);
+    assert_eq!(&hash_request(&wide, 4, salt)[18..], &wide.as_bytes()[..72]);
 }
 
 #[test]
