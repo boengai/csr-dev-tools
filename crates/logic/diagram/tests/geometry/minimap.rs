@@ -10,7 +10,7 @@ use crate::corpus::corpus;
 fn the_view_box_is_the_one_the_minimap_renders() {
     let rows = corpus().minimap;
     assert!(rows.len() >= 60);
-    let (mut fitted, mut empty) = (0, 0);
+    let (mut fitted, mut empty, mut panned_empty) = (0, 0, 0);
     for row in rows {
         let nodes: Vec<Rect> = row.nodes.iter().map(crate::corpus::Rect::get).collect();
         let pane = Size {
@@ -20,7 +20,11 @@ fn the_view_box_is_the_one_the_minimap_renders() {
         let viewport = if row.fit_view {
             fit_view(&nodes, pane, FIT_PADDING).unwrap_or_default_viewport()
         } else {
-            Viewport::default()
+            Viewport {
+                x: row.viewport[0],
+                y: row.viewport[1],
+                zoom: row.viewport[2],
+            }
         };
         let element = row.element.map_or(
             Size {
@@ -42,8 +46,9 @@ fn the_view_box_is_the_one_the_minimap_renders() {
         );
         fitted += usize::from(row.fit_view && !nodes.is_empty());
         empty += usize::from(nodes.is_empty());
+        panned_empty += usize::from(nodes.is_empty() && !row.fit_view && row.viewport[0] != 0.0);
     }
-    assert!(fitted > 15 && empty > 2);
+    assert!(fitted > 15 && empty > 2 && panned_empty > 0);
 }
 
 trait OrDefault {

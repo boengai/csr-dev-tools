@@ -91,6 +91,7 @@ pub(crate) struct Handles {
 
 #[derive(Deserialize)]
 pub(crate) struct Minimap {
+    pub(crate) viewport: [f64; 3],
     pub(crate) nodes: Vec<Rect>,
     pub(crate) pane: [f64; 2],
     #[serde(rename = "fitView")]
