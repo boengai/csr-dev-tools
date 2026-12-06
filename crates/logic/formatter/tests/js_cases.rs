@@ -198,3 +198,13 @@ fn an_expression_in_a_for_head_after_a_semicolon_is_no_statement() {
     kept("for (;;) { a; {} /a\tb/.test(s) }");
     kept("if (a) { for (;;) {} b; {} /a\tb/.test(s) }");
 }
+
+#[test]
+fn of_in_a_body_inside_a_for_head_is_a_name() {
+    // Devin, round 5: the head's `of` was read inside a function in the head, so
+    // the `/` after a name was a regex, and the string after it lost its tail.
+    divides("for (f = function () { {} of / 2\t'a///' }; ;) {}");
+    divides("for (f of function () { x of / 2\t'a///' }) {}");
+    // The head's own `of` still starts an expression.
+    kept("for (x of /a\tb/.exec(s)) {}");
+}

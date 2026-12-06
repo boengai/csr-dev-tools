@@ -8,7 +8,8 @@ impl Syntax {
     /// A word or a number, just read.
     pub(crate) fn word(&mut self, word: &str) {
         let (member, head, prev) = (self.member, self.head, self.prev);
-        let in_for = self.parens.last() == Some(&Head::For);
+        // `of` is the keyword of the head itself, not of a body inside it.
+        let in_for = self.for_heads.last() == Some(&self.depth());
         let next = if member || word.starts_with(|c: char| c.is_ascii_digit()) {
             Prev::Operand
         } else {
