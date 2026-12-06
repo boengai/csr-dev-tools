@@ -45,6 +45,36 @@ fn fit_view_is_what_fit_viewport_does_to_the_measured_nodes() {
     assert!(empty > 5 && fitted > 100);
 }
 
+/// `fitViewport` of the library, run on a far node of each size below with a
+/// good one at the origin: `[540, 310, 2]` every time.
+#[test]
+fn a_node_whose_size_is_nothing_or_not_a_number_is_not_counted() {
+    let good = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 100.0,
+        height: 50.0,
+    };
+    let alone = fit_view(&[good], pane([1280.0, 720.0]), FIT_PADDING);
+    assert_eq!(alone.map(|v| [v.x, v.y, v.zoom]), Some([540.0, 310.0, 2.0]));
+    for (width, height) in [
+        (f64::NAN, 40.0),
+        (40.0, f64::NAN),
+        (0.0, 40.0),
+        (40.0, 0.0),
+        (-0.0, 40.0),
+    ] {
+        let far = Rect {
+            x: 5000.0,
+            y: 5000.0,
+            width,
+            height,
+        };
+        let got = fit_view(&[good, far], pane([1280.0, 720.0]), FIT_PADDING);
+        assert_eq!(got, alone, "a far node of {width} by {height}");
+    }
+}
+
 #[test]
 fn the_paddings_are_the_mount_s_and_the_toolbar_s() {
     assert_eq!(FIT_PADDING, 0.1);

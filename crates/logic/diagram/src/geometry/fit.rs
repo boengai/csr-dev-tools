@@ -70,9 +70,16 @@ pub fn viewport_for_bounds(bounds: Rect, pane: Size, padding: f64) -> Viewport {
     }
 }
 
+/// Whether a measured size counts: `Boolean(width && height)` is false for 0 and
+/// for `NaN`.
+fn counted(size: f64) -> bool {
+    !size.is_nan() && !equal(size, 0.0)
+}
+
 /// `fitView`: the viewport that holds the measured `nodes` in `pane`, or none
-/// where there are no nodes. A node with no measured width or height is not
-/// counted, and where none is, the bounds are the zero rectangle.
+/// where there are no nodes. A node with no measured width or height (none, or
+/// not a number) is not counted, and where none is, the bounds are the zero
+/// rectangle.
 #[must_use]
 pub fn fit_view(nodes: &[Rect], pane: Size, padding: f64) -> Option<Viewport> {
     if nodes.is_empty() {
@@ -80,7 +87,7 @@ pub fn fit_view(nodes: &[Rect], pane: Size, padding: f64) -> Option<Viewport> {
     }
     let measured: Vec<Rect> = nodes
         .iter()
-        .filter(|node| !equal(node.width, 0.0) && !equal(node.height, 0.0))
+        .filter(|node| counted(node.width) && counted(node.height))
         .copied()
         .collect();
     Some(viewport_for_bounds(nodes_bounds(&measured), pane, padding))
