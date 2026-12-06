@@ -126,21 +126,45 @@ fn GoHome() -> Element {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use dioxus::history::History;
+    use dioxus::prelude::*;
+    use registry::TOOLS;
 
     use crate::history::mount::visit;
+    use crate::ported_tools::tool_view;
 
-    /// `typescript-playground`, the last Tool in the port order (ADR-0038),
-    /// is a registry Tool that is not ported; `nope` is no Tool.
+    /// The path of a registry Tool that has no view yet, if one is left: the
+    /// port order is a soft one, so no Tool is named here, and a port that
+    /// lands cannot break this test. A view is made in a running app, so the
+    /// search runs in one.
+    fn an_unported_tool() -> Option<String> {
+        thread_local! {
+            static FOUND: Cell<Option<&'static str>> = const { Cell::new(None) };
+        }
+        fn app() -> Element {
+            let left = TOOLS.iter().find(|tool| tool_view(tool.key).is_none());
+            FOUND.with(|found| found.set(left.map(|tool| tool.key.as_str())));
+            VNode::empty()
+        }
+        VirtualDom::new(app).rebuild_in_place();
+        FOUND.with(Cell::get).map(|key| format!("/tools/{key}"))
+    }
+
+    /// `nope` is no Tool, and a registry Tool that is not ported is one with
+    /// nothing to show: both go home.
     #[test]
     fn a_url_with_nothing_to_show_goes_home() {
-        for url in [
-            "/about",
-            "/tools",
-            "/tools/nope",
-            "/tools/typescript-playground",
-        ] {
-            assert_eq!(visit(url).current_route(), "/", "{url}");
+        let mut urls = vec![
+            "/about".to_owned(),
+            "/tools".to_owned(),
+            "/tools/nope".to_owned(),
+        ];
+        // None once every Tool is ported.
+        urls.extend(an_unported_tool());
+        for url in urls {
+            assert_eq!(visit(&url).current_route(), "/", "{url}");
         }
     }
 
