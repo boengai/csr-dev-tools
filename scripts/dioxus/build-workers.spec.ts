@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   existsSync,
   statSync,
@@ -208,6 +208,30 @@ describe('workers/folders.rs', () => {
     expect(renderWorkerFolders([])).toContain('pub(crate) const NAMES: [&str; 0] = [];')
     expect(buildWorkers(workers, file)).toEqual([])
     expect(readFileSync(file, 'utf8')).toBe(renderWorkerFolders([]))
+  })
+
+  it('is rustfmt-canonical for any worker name the script takes', () => {
+    // The lengths where the layout of NAMES changes, with one, two and three workers: the
+    // generated file is checked by CI after `cargo fmt`, so a layout it does not follow would fail.
+    // rustfmt is the repository's toolchain, which `ci` has and a bare checkout may not.
+    const rustfmt = spawnSync('rustfmt', ['--version'])
+    if (rustfmt.status !== 0) return
+    for (const count of [1, 2, 3]) {
+      for (const length of [1, 10, 29, 30, 31, 32, 33, 34, 40]) {
+        const named = Array.from({ length: count }, (_, i) => `${'abc'[i]}${'x'.repeat(length - 1)}`)
+        const text = renderWorkerFolders(named.map((name) => ({ folder: `worker-${name}-dxh0123456789abcdef`, name })))
+        const checked = spawnSync('rustfmt', ['--edition', '2024', '--check', '--config', 'style_edition=2024'], {
+          encoding: 'utf8',
+          input: text,
+        })
+        expect(checked.status, `${count} workers named of ${length}: ${checked.stdout}`).toBe(0)
+      }
+    }
+  })
+
+  it('refuses a name rustfmt would lay out differently', () => {
+    build('x'.repeat(41))
+    expect(() => nameWorkerFolders(workers)).toThrow('at most 40 characters')
   })
 
   it('lists every folder in NAMES, one line while rustfmt keeps it on one, and a line each after', () => {

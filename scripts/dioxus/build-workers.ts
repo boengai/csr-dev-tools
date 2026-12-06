@@ -26,6 +26,8 @@ const FOLDERS_FILE = join(CHECKOUT, 'crates/platform/src/workers/folders.rs')
 const ASSET_ROOT = '/assets/workers'
 /** Sixteen hex digits, the 64 bits `dx` keeps of a file's hash in its name. */
 const HASH_LENGTH = 16
+/** Longer names are laid out by rustfmt in ways `renderWorkerFolders` does not follow. */
+const MAX_NAME_LENGTH = 40
 const FOLDER = /^worker-([a-z][a-z0-9]*(?:-[a-z0-9]+)*?)(?:-dxh([0-9a-f]+))?$/
 
 export type WorkerFolder = {
@@ -77,6 +79,9 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
       throw new Error(`${join(dir, entry.name)} is not a worker folder: worker-<name> or worker-<name>-dxh<hash>`)
     }
     const [, name = '', hash] = match
+    if (name.length > MAX_NAME_LENGTH) {
+      throw new Error(`${join(dir, entry.name)}: a worker's name is at most ${MAX_NAME_LENGTH} characters`)
+    }
     found.set(name, [...(found.get(name) ?? []), { hash, path: entry.name }])
   }
   // Every folder is read and judged before any is renamed or removed, so a failure
@@ -126,9 +131,22 @@ export const renderWorkerFolders = (workers: Array<WorkerFolder>): string => {
   ]
   const quoted = workers.map(({ folder }) => `"${folder}"`)
   const flat = quoted.join(', ')
-  // rustfmt keeps an array on one line up to `array_width`, 60 columns; past that, one element a line.
-  const list = flat.length <= 60 ? `[${flat}]` : `[\n${quoted.map((name) => `    ${name},\n`).join('')}]`
-  const names = `/// Every worker's folder, in worker-name order.\n#[cfg(test)]\npub(crate) const NAMES: [&str; ${workers.length}] = ${list};`
+  const head = `pub(crate) const NAMES: [&str; ${workers.length}] =`
+  // rustfmt's rule for an array of strings: on one line while the elements fit `array_width`, 60
+  // columns; a lone element may also fit while the whole line fits `max_width`, 100, or on the line
+  // under the `=`; else one element a line.
+  const vertical = `[\n${quoted.map((name) => `    ${name},\n`).join('')}]`
+  const value =
+    workers.length !== 1
+      ? flat.length <= 60
+        ? ` [${flat}]`
+        : ` ${vertical}`
+      : head.length + flat.length + 4 <= 100
+        ? ` [${flat}]`
+        : flat.length + 7 <= 100
+          ? `\n    [${flat}]`
+          : ` ${vertical}`
+  const names = `/// Every worker's folder, in worker-name order.\n#[cfg(test)]\n${head}${value};`
   const statics = workers.map(
     ({ folder, name }) =>
       `/// The \`${name}\` worker's folder.\n#[cfg(target_arch = "wasm32")]\npub(crate) static ${identOf(name)}: Asset = asset!(\n    "${ASSET_ROOT}/${folder}",\n    AssetOptions::folder()\n);`,
