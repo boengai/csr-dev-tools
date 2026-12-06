@@ -45,6 +45,8 @@ pub(crate) fn PasswordField(
                         class: "cursor-pointer text-body-xs text-gray-400 transition-colors hover:text-primary",
                         r#type: "button",
                         "aria-label": if shown { "Hide password" } else { "Show password" },
+                        // Enter on this button is a press of it, not of the box.
+                        onkeydown: move |event| event.stop_propagation(),
                         onclick: move |_| visible.set(!shown),
                         if shown {
                             "Hide"
