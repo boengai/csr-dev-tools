@@ -179,3 +179,19 @@ fn a_property_called_class_or_function_is_dropped_at_its_colon() {
     // A conditional's colon is no property's.
     divides("x = a ? class {} : function () {} / 2\t/ 3");
 }
+
+#[test]
+fn an_expression_in_a_for_head_after_a_semicolon_is_no_statement() {
+    // Devin, round 4: the `;` of a head made the next `{}` a block, so the `/`
+    // after it started a regex and took the first slash of the comment.
+    assert_eq!(
+        minify("for (;; i = {} / 2\t// note\n) {}"),
+        "for (;; i = {} / 2 ) {}"
+    );
+    divides("for (i = 0; i < n; f = function () {} / 2\t/ 3) {}");
+    divides("for (; x = class {} / 2\t/ 3;) {}");
+    // A `;` inside a body in the head ends a statement; a regex follows its block.
+    kept("for (f = function () { a; {} /a\tb/.test(s); }; ;) {}");
+    // The body of a loop is a statement: a regex after its block.
+    kept("for (;;) {}\n/a\tb/.test(y)");
+}

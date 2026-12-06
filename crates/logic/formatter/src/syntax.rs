@@ -15,6 +15,8 @@
 //!   after a colon in a block (a label, a `case`); an object literal elsewhere,
 //!   after `return` and `yield` too, even across a line break. The colon of a
 //!   conditional (a `?` counted in each bracket) is an operator.
+//!   The `;` of a `for (` head separates expressions: what follows is an operand's
+//!   place, not a statement's.
 //! - A `function` or `class` is an expression after an operator, `=>`, or the
 //!   colon of an object, and a declaration anywhere else; an `async` before it
 //!   is read as a name, and what stood before the `async` judges. One that is a
@@ -95,6 +97,8 @@ pub(crate) struct Syntax {
     head: Head,
     /// The head of each `(` open.
     parens: Vec<Head>,
+    /// The depth of each `for (` open, whose own `;` separates clauses.
+    for_heads: Vec<usize>,
     braces: Vec<Brace>,
     /// What the `{` of each `function` or `class` read opens, and how many
     /// brackets were open there (its parameters and heritage are deeper).
@@ -122,6 +126,7 @@ impl Syntax {
             prev: Prev::Statement,
             head: Head::No,
             parens: Vec::new(),
+            for_heads: Vec::new(),
             braces: Vec::new(),
             bodies: Vec::new(),
             async_prev: None,
@@ -211,9 +216,18 @@ impl Syntax {
                 (1, Prev::Operator)
             }
             [c @ ('(' | ')' | '[' | ']' | '{' | '}'), ..] => (1, self.bracket(*c)),
+            // The `;` of a `for` head separates expressions, not statements.
             [';', ..] => {
                 self.end_body();
-                (1, Prev::Statement)
+                let clause = self.for_heads.last() == Some(&self.depth());
+                (
+                    1,
+                    if clause {
+                        Prev::Operator
+                    } else {
+                        Prev::Statement
+                    },
+                )
             }
             // The colon of a conditional is an operator; any other is a label's,
             // a `case`'s or a property's.

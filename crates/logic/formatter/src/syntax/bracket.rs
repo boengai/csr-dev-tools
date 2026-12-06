@@ -48,9 +48,15 @@ impl Syntax {
             '(' => {
                 self.parens.push(self.head);
                 self.open();
+                if self.head == Head::For {
+                    self.for_heads.push(self.depth());
+                }
                 Prev::Operator
             }
             ')' => {
+                if self.parens.last() == Some(&Head::For) {
+                    self.for_heads.pop();
+                }
                 self.close();
                 match self.parens.pop() {
                     Some(Head::Control | Head::For) => Prev::Statement,
