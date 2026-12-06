@@ -60,3 +60,26 @@ fn an_escaped_backslash_is_not_the_start_of_an_escape() {
     assert_eq!(read(r"abc\\\ud83dz"), r"abc\\\ufffdz");
     assert_eq!(read(r"\\\ude00"), r"\\\ufffd");
 }
+
+#[test]
+fn a_store_nested_deeper_than_the_parser_reads_is_never_replaced() {
+    use crate::rig::{rig_with, sample_entry};
+    use logic_diagram::{STORAGE_KEY, StorageFailure};
+
+    let deep = format!("[{}{}]", "[".repeat(200), "]".repeat(200));
+    let text = format!(
+        r#"{{"diagrams":{{"a":{{"tables":[],"relationships":[],"x":{deep}}}}},"index":[]}}"#
+    );
+    let rig = rig_with(&[(STORAGE_KEY, &text)]);
+    assert_eq!(rig.storage.load_index().len(), 0);
+    assert_eq!(
+        rig.storage.save_index(&[sample_entry()]),
+        Err(StorageFailure::Unavailable)
+    );
+    assert_eq!(rig.text.snapshot()[STORAGE_KEY], text);
+    assert!(
+        !rig.text
+            .snapshot()
+            .contains_key("csr-dev-tools-db-diagrams-corrupt-backup")
+    );
+}

@@ -2,7 +2,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::json::parse_text;
+use crate::json::replace_lone_surrogates;
 use crate::restore::restore_index;
 use crate::schema::DiagramIndexEntry;
 
@@ -19,6 +19,9 @@ pub(super) struct Store {
 pub(super) enum Read {
     Store(Store),
     Corrupt(String),
+    /// JSON nested deeper than the parser reads. `main` reads it, so it is no
+    /// damage: it is left as it is, as a store that cannot be read is.
+    TooDeep,
 }
 
 impl Store {
@@ -33,8 +36,12 @@ impl Store {
     /// The store `raw` holds, if it is JSON, an object, with a `diagrams`
     /// object. A missing or damaged index is rebuilt from the diagrams.
     pub(super) fn read(raw: &str) -> Read {
-        let Ok(Value::Object(stored)) = parse_text::<Value>(raw) else {
-            return Read::Corrupt(raw.to_owned());
+        let stored = match serde_json::from_str::<Value>(&replace_lone_surrogates(raw)) {
+            Ok(Value::Object(stored)) => stored,
+            Err(error) if error.to_string().starts_with("recursion limit exceeded") => {
+                return Read::TooDeep;
+            }
+            _ => return Read::Corrupt(raw.to_owned()),
         };
         let Some(Value::Object(diagrams)) = stored.get("diagrams").cloned() else {
             return Read::Corrupt(raw.to_owned());

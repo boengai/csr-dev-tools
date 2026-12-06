@@ -42,7 +42,7 @@ impl<T: TextStore> StoredDiagrams<T> {
     fn read_or_empty(&self) -> Store {
         match self.read() {
             Ok(Read::Store(store)) => store,
-            Ok(Read::Corrupt(_)) | Err(_) => Store::empty(),
+            Ok(Read::Corrupt(_) | Read::TooDeep) | Err(_) => Store::empty(),
         }
     }
 
@@ -53,6 +53,7 @@ impl<T: TextStore> StoredDiagrams<T> {
     fn update<R>(&self, change: impl FnOnce(&mut Store) -> R) -> Result<R, StorageFailure> {
         let mut store = match self.read()? {
             Read::Store(store) => store,
+            Read::TooDeep => return Err(StorageFailure::Unavailable),
             Read::Corrupt(raw) => {
                 let backed_up = self
                     .text
