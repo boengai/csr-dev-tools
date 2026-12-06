@@ -1,0 +1,98 @@
+//! The requests the worker is sent, and what is made of its answers.
+
+use std::future::Future;
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
+
+use platform::worker::{Payload, WorkerError};
+
+use super::super::worker::*;
+use super::HASH;
+
+/// What the future is ready with, or panics if it waits.
+fn ready<T>(future: impl Future<Output = T>) -> T {
+    let mut context = Context::from_waker(Waker::noop());
+    let Poll::Ready(value) = pin!(future).poll(&mut context) else {
+        unreachable!("the host settles at once")
+    };
+    value
+}
+
+#[test]
+fn a_hash_request_is_1_the_cost_the_salt_and_the_password() {
+    let salt = [7_u8; 16];
+    let request = hash_request("pässword", 12, salt);
+    assert_eq!(request[0], 1);
+    assert_eq!(request[1], 12);
+    assert_eq!(request[2..18], salt);
+    assert_eq!(&request[18..], "pässword".as_bytes());
+    assert_eq!(hash_request("", 4, salt).len(), 18);
+}
+
+#[test]
+fn a_password_is_sent_whole_and_the_worker_reads_72_bytes_of_it() {
+    let long = "x".repeat(100);
+    assert_eq!(hash_request(&long, 4, [0; 16]).len(), 18 + 100);
+}
+
+#[test]
+fn a_verify_request_is_2_the_length_of_the_hash_the_hash_and_the_password() {
+    let request = verify_request("secret", HASH).unwrap();
+    assert_eq!(request[0], 2);
+    assert_eq!(request[1..3], [60, 0]);
+    assert_eq!(&request[3..63], HASH.as_bytes());
+    assert_eq!(&request[63..], b"secret");
+}
+
+#[test]
+fn a_hash_longer_than_a_length_of_two_bytes_is_not_sent() {
+    assert_eq!(verify_request("p", &"a".repeat(65_536)), None);
+    assert!(verify_request("p", &"a".repeat(65_535)).is_some());
+}
+
+#[test]
+fn the_text_answered_is_the_answer() {
+    assert_eq!(
+        answer(Ok(Payload::text("$2b$04$x"))),
+        Ok("$2b$04$x".to_owned())
+    );
+}
+
+#[test]
+fn a_cancelled_call_is_not_a_failure_and_anything_else_is_one() {
+    assert_eq!(answer(Err(WorkerError::Cancelled)), Err(Failure::Cancelled));
+    for error in [
+        WorkerError::Unsupported,
+        WorkerError::TimedOut,
+        WorkerError::Handler("Cost 17 is too slow".to_owned()),
+        WorkerError::Failed("trap".to_owned()),
+        WorkerError::Browser {
+            call: "worker",
+            message: String::new(),
+        },
+    ] {
+        assert_eq!(
+            answer(Err(error.clone())),
+            Err(Failure::Failed),
+            "{error:?}"
+        );
+    }
+    assert_eq!(answer(Ok(Payload::bytes([1]))), Err(Failure::Failed));
+}
+
+#[test]
+fn a_hash_with_a_character_outside_ascii_does_not_match_and_asks_no_worker() {
+    let hash = format!("$2b$04${}", "é".repeat(53));
+    let verified = ready(verify("password".to_owned(), hash)).unwrap();
+    assert!(!verified.matched);
+}
+
+#[test]
+fn with_no_browser_a_hash_and_a_verify_fail() {
+    // The host has no random source and no worker.
+    assert_eq!(ready(hash("p".to_owned(), 4)), Err(Failure::Failed));
+    assert_eq!(
+        ready(verify("p".to_owned(), HASH.to_owned())),
+        Err(Failure::Failed)
+    );
+}

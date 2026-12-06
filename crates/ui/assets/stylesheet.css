@@ -1797,6 +1797,16 @@
     border-color: var(--color-error);
   }
 
+  .border-error\/50 {
+    border-color: #dd385880;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-error\/50 {
+      border-color: color-mix(in oklab, var(--color-error) 50%, transparent);
+    }
+  }
+
   .border-gray-200 {
     border-color: var(--color-gray-200);
   }
@@ -1827,6 +1837,16 @@
 
   .border-success {
     border-color: var(--color-success);
+  }
+
+  .border-success\/50 {
+    border-color: #00ac7780;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-success\/50 {
+      border-color: color-mix(in oklab, var(--color-success) 50%, transparent);
+    }
   }
 
   .border-warning {
@@ -1895,6 +1915,16 @@
     background-color: var(--color-error);
   }
 
+  .bg-error\/10 {
+    background-color: #dd38581a;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-error\/10 {
+      background-color: color-mix(in oklab, var(--color-error) 10%, transparent);
+    }
+  }
+
   .bg-error\/25 {
     background-color: #dd385840;
   }
@@ -1949,6 +1979,16 @@
 
   .bg-success {
     background-color: var(--color-success);
+  }
+
+  .bg-success\/10 {
+    background-color: #00ac771a;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-success\/10 {
+      background-color: color-mix(in oklab, var(--color-success) 10%, transparent);
+    }
   }
 
   .bg-success\/25 {
@@ -3527,6 +3567,10 @@
 
   .\[\&_\.cm-editor\]\:min-h-0 .cm-editor {
     min-height: 0;
+  }
+
+  .\[\&_\.cm-editor\]\:min-h-\[60px\] .cm-editor {
+    min-height: 60px;
   }
 
   .\[\&_\.cm-editor\]\:flex-1 .cm-editor {

@@ -1,0 +1,16 @@
+[package]
+name = "tool-bcrypt-hasher"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Bcrypt Hasher: bcrypt hashes of a password at a chosen cost, and a password checked against a hash, on the bcrypt worker (`main`'s `BcryptHasher.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true
