@@ -1,0 +1,19 @@
+[package]
+name = "tool-splash-screen-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Splash Screen Generator: an image drawn to iOS splash screens and Android and PWA icons, with the HTML meta tags and the manifest that name them, and a ZIP (`main`'s `SplashScreenGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-resample = { path = "../../logic/resample" }
+logic-splash-screen = { path = "../../logic/splash-screen" }
+logic-zip = { path = "../../logic/zip" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

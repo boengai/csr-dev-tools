@@ -70,6 +70,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'px-to-rem': { grep: /PX to REM/, testMatch: ['utility-tools.spec.ts'] },
   'qr-code-generator': { grep: /QR Code Generator/, testMatch: ['image-tools.spec.ts'] },
   'rsa-key-generator': { grep: /RSA Key Generator/, testMatch: ['rsa-key-generator.spec.ts'] },
+  'splash-screen-generator': { grep: /Splash Screen Generator/, testMatch: ['image-tools.spec.ts'] },
   'sql-formatter': { grep: /SQL Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'ssh-key-fingerprint': { grep: /SSH Key Fingerprint/, testMatch: ['ssh-key-fingerprint.spec.ts'] },
   'string-escape-unescape': { grep: /String Escape/, testMatch: ['select-focus.spec.ts', 'utility-tools.spec.ts'] },

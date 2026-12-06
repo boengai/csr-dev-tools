@@ -161,6 +161,7 @@ dependencies = [
  "tool-px-to-rem",
  "tool-qr-code-generator",
  "tool-rsa-key-generator",
+ "tool-splash-screen-generator",
  "tool-sql-formatter",
  "tool-ssh-key-fingerprint",
  "tool-string-escape-unescape",
@@ -3684,6 +3685,14 @@ name = "logic-shared"
 version = "0.0.0"
 
 [[package]]
+name = "logic-splash-screen"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-ssh-fingerprint"
 version = "0.0.0"
 dependencies = [
@@ -6586,6 +6595,19 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-splash-screen-generator"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-resample",
+ "logic-splash-screen",
+ "logic-zip",
+ "platform",
+ "registry",
  "ui",
 ]
 
