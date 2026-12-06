@@ -1,0 +1,16 @@
+[package]
+name = "logic-diagram"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "DB Diagram's domain: the schema types, the operations on a document, layout and projections (`main`'s `src/diagram/`, ADR-0039 §4)."
+
+[dependencies]
+serde = { workspace = true }
+# `preserve_order` keeps a stored store's key order and `float_roundtrip` its
+# numbers, as React's `JSON.parse` has them.
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+
+[lints]
+workspace = true
