@@ -43,6 +43,8 @@ pub mod shadow;
 pub mod storage;
 pub mod stylesheet;
 pub mod timers;
+pub mod worker;
+pub mod workers;
 
 pub use element::ElementRef;
 pub use error::Error;
