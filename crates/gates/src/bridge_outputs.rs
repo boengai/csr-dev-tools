@@ -8,8 +8,10 @@ use std::collections::BTreeSet;
 use crate::Finding;
 pub use crate::bridge_facts::Facts;
 use crate::bridge_facts::Loads;
-use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, licences_of, shipped_from};
+use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, worker_entry, worker_of_key};
 use crate::bridge_notices::check_notices;
+use crate::bridge_shipped::check_shipped;
+use crate::worker_files::is_js_worker;
 
 /// The output files that may hold a computed `import()`, one per entry, each
 /// with the URL it reaches (ADR-0033 §3 names these three). Each entry allows
@@ -64,6 +66,10 @@ fn check_manifest(facts: &Facts) -> Vec<Finding> {
         if !is_bridge_name(name) {
             report(name, "is not a kebab-case bridge name".into());
         }
+        if let Some(worker) = worker_of_key(name) {
+            check_worker_files(name, worker, &bridge.files, &mut report);
+            continue;
+        }
         let module = format!("bridge-{name}.js");
         if !bridge.files.contains(&module) {
             report(name, format!("does not declare its module, {module}"));
@@ -78,6 +84,31 @@ fn check_manifest(facts: &Facts) -> Vec<Finding> {
         }
     }
     findings
+}
+
+/// A JavaScript-built worker declares its `entry.js` and nothing else: its folder
+/// holds that file alone (`worker_files::expected_files`), so a smaller or larger
+/// output could not pass the byte check anyway. A Rust worker has no entry here:
+/// its entry is the build's generated template, which imports its glue.
+fn check_worker_files(
+    key: &str,
+    worker: &str,
+    files: &[String],
+    report: &mut impl FnMut(&str, String),
+) {
+    if !is_js_worker(worker) {
+        report(
+            key,
+            format!(
+                "`{worker}` is not a JavaScript worker: a Rust worker is built by build-workers.ts and has no entry in bridges.json, and no bridge is named `worker-…`"
+            ),
+        );
+        return;
+    }
+    let entry = worker_entry(worker);
+    if files != [entry.clone()] {
+        report(key, format!("declares exactly its entry, {entry}"));
+    }
 }
 
 /// The build writes exactly the files the manifest declares.
@@ -151,54 +182,6 @@ fn check_computed(facts: &Facts, computed: &[(&str, &str)]) -> Vec<Finding> {
         }
     }
     findings
-}
-
-/// What was parsed is what ships: dx copies each output under a hashed name,
-/// unchanged, and nothing else ships under a bridge's name.
-fn check_shipped(facts: &Facts) -> Vec<Finding> {
-    let mut findings = Vec::new();
-    let mut shipped = BTreeSet::new();
-    for (path, sha256) in &facts.shipped {
-        if !path.starts_with("assets/bridge-") {
-            continue;
-        }
-        let output = output_of(path).and_then(|name| Some((facts.outputs.get(&name)?, name)));
-        let message = match output {
-            Some((output, name)) => {
-                shipped.insert(name);
-                (output.sha256 != *sha256).then_some(
-                    "does not hold the bytes the bridge build wrote: its asset!() must turn dx's minifier off",
-                )
-            }
-            None => Some("is named as a bridge's file, but the bridge build wrote none like it"),
-        };
-        findings.extend(message.map(|message| finding("bridge-shipped", path, message)));
-    }
-    findings.extend(
-        facts
-            .outputs
-            .keys()
-            .filter(|file| !shipped.contains(*file))
-            .map(|file| {
-                let hash = match licences_of(file) {
-                    Some(_) => ", with `with_hash_suffix(false)`",
-                    None => "",
-                };
-                let message =
-                    format!("is not in the Dioxus build: `platform` needs its asset!(){hash}");
-                finding("bridge-shipped", file, message)
-            }),
-    );
-    findings
-}
-
-/// The output a shipped `bridge-*` file is a copy of. dx hashes each file's
-/// name but the licences file's, which the module's banner names.
-fn output_of(path: &str) -> Option<String> {
-    path.strip_prefix("assets/")
-        .filter(|file| licences_of(file).is_some())
-        .map(str::to_owned)
-        .or_else(|| shipped_from(path))
 }
 
 /// The licence check judges the bridges package's `dependencies` (and what they

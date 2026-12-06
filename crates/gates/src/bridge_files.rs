@@ -26,6 +26,31 @@ pub fn bridge_of(file: &str) -> Option<&str> {
     named.then_some(name)
 }
 
+/// The JavaScript-built worker a `bridges.json` key names, if it is one: the
+/// regex worker is `worker-regex` there, and no bridge may be named `worker-…`.
+/// Its one output, `entry.js`, is built into its own folder (ADR-0040 §4).
+pub fn worker_of_key(key: &str) -> Option<&str> {
+    key.strip_prefix("worker-")
+        .filter(|name| is_bridge_name(name))
+}
+
+/// A JS worker's output file in the facts and in `bridges.json`:
+/// `worker-<name>/entry.js`. The build names the folder `worker-<name>-dxh<hash>`
+/// (ADR-0040 §2), and the reader drops the hash, so the facts hold one key
+/// whatever the files hash to.
+pub fn worker_entry(name: &str) -> String {
+    format!("worker-{name}/entry.js")
+}
+
+/// The worker and file of a path in the Dioxus build that is under a worker's
+/// folder: `assets/worker-<name>-dxh<hex>/<file>`.
+pub fn shipped_worker(path: &str) -> Option<(&str, &str)> {
+    let (folder, file) = path.strip_prefix("assets/")?.split_once('/')?;
+    let (name, hash) = folder.strip_prefix("worker-")?.rsplit_once("-dxh")?;
+    let hashed = !hash.is_empty() && hash.bytes().all(|b| b.is_ascii_hexdigit());
+    (hashed && is_bridge_name(name) && !file.is_empty()).then_some((name, file))
+}
+
 /// A bridge is named in kebab-case, as its `bridge(<name>)` PR is titled.
 pub fn is_bridge_name(name: &str) -> bool {
     !name.is_empty()

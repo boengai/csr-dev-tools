@@ -7,16 +7,21 @@
 // the hashes of the outputs and of what the Dioxus build ships. It reads syntax trees, from Vite's own parser, because
 // text such as `from` and `import(` is also in strings and grammar data. The
 // `gates` crate judges what it prints (tests/bridge_outputs.rs).
-// Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist>
+// A JavaScript-built worker (the regex worker, ADR-0040 §4) is declared in bridges.json as
+// `worker-<name>`, with the one file `worker-<name>/entry.js`. Its output is in the workers
+// directory, as `worker-<name>-dxh<hash>/entry.js` once the worker build has named the folder
+// (or `worker-<name>/` before), and is read as that one key, whatever the hash is.
+// Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist> [<workers>]
+// <workers> is `workers` beside <outputs> when not given, and need not exist.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, posix, relative, sep } from 'node:path'
 
 import { parseSync, Visitor } from 'vite'
 
-const [packageDir, outputDir, dist] = process.argv.slice(2)
+const [packageDir, outputDir, dist, workersArg] = process.argv.slice(2)
 if (!dist) {
-  process.stderr.write('usage: read-bridges.mjs <bridges-package> <outputs> <dist>\n')
+  process.stderr.write('usage: read-bridges.mjs <bridges-package> <outputs> <dist> [<workers>]\n')
   process.exit(2)
 }
 
@@ -162,8 +167,8 @@ const parsedSource = (name) => {
 const isLegal = (value) => value.startsWith('!') || value.includes('@license') || value.includes('@preserve')
 
 /** An output's loads, and each comment a minifier must keep, without its delimiters. */
-const parsedOutput = (name) => {
-  const code = read(outputDir, name)
+const parsedOutput = (name, dir = outputDir, file = name) => {
+  const code = read(dir, file)
   const { comments, program } = parse(name, code)
   const legalComments = comments.map((comment) => comment.value).filter(isLegal)
   return { ...loadsOf(code, program), legalComments }
@@ -174,6 +179,38 @@ const packageFiles = walk(packageDir, (name) => name === 'node_modules')
 const sources = packageFiles.files.filter(
   (name) => /\.[cm]?[jt]sx?$/.test(name) && name !== 'build.ts' && !/\.spec\.[cm]?[jt]sx?$/.test(name),
 )
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const manifest = readJson(join(packageDir, 'bridges.json'))
+
+const workersDir = workersArg ?? join(outputDir, '..', 'workers')
+/** The folder a worker's build wrote: `worker-<name>`, or that with its hash. */
+const workerFolder = (key) => {
+  const found = existsSync(workersDir)
+    ? readdirSync(workersDir, { withFileTypes: true }).filter(
+        (entry) =>
+          entry.isDirectory() &&
+          (entry.name === key ||
+            (entry.name.startsWith(`${key}-dxh`) && /^[0-9a-f]+$/.test(entry.name.slice(key.length + 4)))),
+      )
+    : []
+  if (found.length > 1)
+    throw new Error(`${workersDir} holds ${found.length} builds of ${key}: ${found.map((e) => e.name).join(', ')}`)
+  return found[0]?.name
+}
+/** Each file of each declared JavaScript worker's folder, keyed `worker-<name>/<file>`. */
+const workerOutputs = Object.keys(manifest)
+  .filter((key) => key.startsWith('worker-'))
+  .flatMap((key) => {
+    const folder = workerFolder(key)
+    if (folder === undefined) return []
+    return built(join(workersDir, folder)).map((file) => [
+      `${key}/${file}`,
+      {
+        sha256: sha256(join(workersDir, folder, file)),
+        ...(/\.m?js$/.test(file) ? parsedOutput(`${key}/${file}`, join(workersDir, folder), file) : {}),
+      },
+    ])
+  })
 const outputs = built(outputDir).map((name) => [
   name,
   {
@@ -182,8 +219,6 @@ const outputs = built(outputDir).map((name) => [
     ...(name.endsWith('.LICENSES.txt') ? { text: read(outputDir, name) } : {}),
   },
 ])
-const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
-const manifest = readJson(join(packageDir, 'bridges.json'))
 const loadsBySource = Object.fromEntries(sources.map((name) => [name, parsedSource(name)]))
 
 // What each bridge bundles is worked out here, from the sources and each
@@ -409,7 +444,7 @@ process.stdout.write(
     embedded: embeddedOf(),
     manifest,
     notices: Object.fromEntries(Object.entries(manifest).map(([name, bridge]) => [name, bundledBy(bridge)])),
-    outputs: Object.fromEntries(outputs),
+    outputs: Object.fromEntries([...outputs, ...workerOutputs]),
     shipped: Object.fromEntries(
       built(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
     ),
