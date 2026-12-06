@@ -12,8 +12,9 @@ use crate::Mode;
 pub const ASPECT_RATIO: &str = "Invalid target aspect ratio: width cannot be zero";
 
 /// Why there is no file when the canvas would hold more pixels than a page
-/// will ask the browser for (2^26, `main`'s own buffering limit): `main`
-/// bounds nothing, and a box of a million pixels each way is no image.
+/// will ask the browser for (2^26, `main`'s own buffering limit), or has a side
+/// longer than a canvas can have (65,535): `main` bounds nothing, and a box of a
+/// million pixels each way is no image.
 pub const TOO_LARGE: &str = "Image is too large to resize";
 
 /// The canvas the file is made on and the part of the image drawn over all of
@@ -62,15 +63,20 @@ pub fn layout(
     })
 }
 
-/// A whole number of pixels a canvas can be, or none.
+/// The most pixels along a side of a canvas, which desktop browsers allow
+/// (`canvas.ts` says so): a longer side is a canvas the browser would refuse,
+/// after a resample that builds a filter entry for each pixel of it.
+const MAX_SIDE: f64 = 65_535.0;
+
+/// A whole number of pixels a canvas can be along a side, or none.
 fn pixels(value: f64) -> Option<u32> {
-    if !(1.0..=f64::from(u32::MAX)).contains(&value) {
+    if !(1.0..=MAX_SIDE).contains(&value) {
         return None;
     }
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "the value is between 1 and u32::MAX"
+        reason = "the value is between 1 and 65,535"
     )]
     Some(value as u32)
 }

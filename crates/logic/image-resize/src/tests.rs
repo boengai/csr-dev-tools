@@ -281,3 +281,13 @@ fn javascript_reads_only_decimals_and_whole_radix_numbers() {
     assert_eq!(js_number("-Infinity"), f64::NEG_INFINITY);
     assert_eq!(js_number("+Infinity"), f64::INFINITY);
 }
+
+#[test]
+fn a_side_longer_than_a_canvas_can_have_is_refused() {
+    let longest = layout(Mode::Stretch, (100, 2), Some(1.0), Some(65_535.0));
+    assert_eq!(longest.map(|layout| layout.canvas), Ok((1, 65_535)));
+    let longer = layout(Mode::Stretch, (100, 2), Some(1.0), Some(65_536.0));
+    assert_eq!(longer.map(|layout| layout.canvas), Err(TOO_LARGE));
+    let wide = layout(Mode::Stretch, (100, 2), Some(65_536.0), Some(1.0));
+    assert_eq!(wide.map(|layout| layout.canvas), Err(TOO_LARGE));
+}
