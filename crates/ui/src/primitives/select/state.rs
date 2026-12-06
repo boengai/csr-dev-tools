@@ -7,14 +7,12 @@ use std::time::Duration;
 
 use dioxus::events::MountedData;
 use dioxus::prelude::*;
-use platform::ElementRef;
 use platform::clock;
-use platform::popup::Side;
 
 use super::SelectOption;
-use super::event::key_of;
 use super::keys::{self, Key, OnList, OnTrigger};
-use super::typeahead::Typeahead;
+use crate::primitives::list_keys::{Typeahead, key_of};
+use crate::primitives::popup::{Popup, use_popup};
 
 #[derive(Clone, Copy)]
 pub(super) struct State {
@@ -27,13 +25,7 @@ pub(super) struct State {
     /// The option that has focus while the list is open.
     pub(super) highlighted: Signal<Option<usize>>,
     typed: Signal<Typeahead>,
-    pub(super) trigger: Signal<Option<ElementRef>>,
-    pub(super) layer: Signal<Option<ElementRef>>,
-    pub(super) list: Signal<Option<ElementRef>>,
-    pub(super) side: Signal<Side>,
-    /// Set once the list is in the top layer and placed: only then can an
-    /// option take focus.
-    pub(super) shown: Signal<bool>,
+    pub(super) popup: Popup,
     pub(super) trigger_mounted: CopyValue<Option<Rc<MountedData>>>,
     pub(super) option_mounted: CopyValue<Vec<Option<Rc<MountedData>>>>,
     /// The options the list opened with: its rows and highlight are
@@ -62,11 +54,7 @@ pub(super) fn use_state(
         open: use_signal(|| false),
         highlighted: use_signal(|| None),
         typed: use_signal(Typeahead::default),
-        trigger: use_signal(|| None),
-        layer: use_signal(|| None),
-        list: use_signal(|| None),
-        side: use_signal(|| Side::Bottom),
-        shown: use_signal(|| false),
+        popup: use_popup(),
         trigger_mounted: use_hook(|| CopyValue::new(None)),
         option_mounted: use_hook(|| CopyValue::new(Vec::new())),
         opened_with: use_hook(|| CopyValue::new(Vec::new())),
@@ -101,9 +89,7 @@ impl State {
     /// Closes the list and puts focus back on the trigger.
     pub(super) fn close(mut self) {
         self.open.set(false);
-        self.shown.set(false);
-        self.layer.set(None);
-        self.list.set(None);
+        self.popup.take_down();
         self.highlighted.set(None);
         self.typed.set(Typeahead::default());
         self.option_mounted.write().clear();
@@ -145,7 +131,7 @@ impl State {
 
     /// Focuses the highlighted option, once the list is placed.
     pub(super) fn focus_highlighted(self) {
-        if !(self.shown)() {
+        if !(self.popup.shown)() {
             return;
         }
         let Some(index) = (self.highlighted)() else {

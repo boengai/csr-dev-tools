@@ -1,52 +1,16 @@
-use std::collections::HashMap;
-
-use dioxus::core::{AttributeValue, Mutation};
+use dioxus::core::AttributeValue;
 
 use super::list::OptionRow;
 use super::state::use_state;
 use super::*;
+use crate::test_support::drawn::{draw, is_unset};
+use crate::test_support::text;
 
 fn options() -> Vec<SelectOption> {
     vec![
         SelectOption::new("html", "HTML"),
         SelectOption::new("json", "JSON"),
     ]
-}
-
-/// The attributes and text a first render draws, by name, and what it
-/// creates. Ones that never vary live in the template and are not listed.
-struct Drawn {
-    attributes: HashMap<&'static str, AttributeValue>,
-    texts: Vec<String>,
-}
-
-fn draw(app: fn() -> Element) -> Drawn {
-    let edits = VirtualDom::new(app).rebuild_to_vec().edits;
-    let mut drawn = Drawn {
-        attributes: HashMap::new(),
-        texts: Vec::new(),
-    };
-    for edit in edits {
-        match edit {
-            Mutation::SetAttribute { name, value, .. } => {
-                drawn.attributes.insert(name, value);
-            }
-            Mutation::CreateTextNode { value, .. } => drawn.texts.push(value),
-            _ => {}
-        }
-    }
-    drawn
-}
-
-fn text(value: &str) -> AttributeValue {
-    AttributeValue::Text(value.to_owned())
-}
-
-fn is_unset(drawn: &Drawn, name: &str) -> bool {
-    matches!(
-        drawn.attributes.get(name),
-        None | Some(AttributeValue::None)
-    )
 }
 
 #[test]

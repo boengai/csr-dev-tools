@@ -50,6 +50,9 @@ pub(crate) static EVENT_CONVERTER: Mutex<()> = Mutex::new(());
 #[path = "test_support/tests/click.rs"]
 pub(crate) mod click;
 
+#[path = "test_support/tests/drawn.rs"]
+pub(crate) mod drawn;
+
 #[path = "test_support/tests/stores.rs"]
 pub(crate) mod stores;
 

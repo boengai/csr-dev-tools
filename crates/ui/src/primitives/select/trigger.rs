@@ -50,7 +50,7 @@ pub(super) fn Trigger(
             "data-placeholder": placeholder_shown.then_some(""),
             disabled,
             onmounted: move |event: MountedEvent| {
-                state.trigger.set(ElementRef::from_mounted(&event).ok());
+                state.popup.trigger.set(ElementRef::from_mounted(&event).ok());
                 state.trigger_mounted.set(Some(event.data()));
             },
             onclick: move |_| {

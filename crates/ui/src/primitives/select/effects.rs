@@ -2,11 +2,10 @@
 //! top layer, move focus with the highlight, and close it when it can no
 //! longer stand.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use platform::popup::{self, Shown};
 
 use super::state::State;
+use crate::primitives::popup::Put;
 
 pub(super) fn use_effects(state: &State, disabled: bool) {
     let state = *state;
@@ -36,28 +35,11 @@ fn use_close_rules(state: &State, disabled: bool) {
 
 /// The list is mounted: put it in the top layer, under the trigger.
 fn use_placement(state: &State) {
-    let mut state = *state;
+    let state = *state;
     use_effect(move || {
-        let (Some(layer), Some(list)) = ((state.layer)(), (state.list)()) else {
-            return;
-        };
-        let Some(anchor) = state.trigger.peek().clone() else {
-            return;
-        };
-        match popup::show(&layer) {
-            Ok(Shown::TopLayer) => match popup::place_under(&list, &anchor) {
-                Ok(placed) => state.side.set(placed),
-                Err(error) => warn!("the select's list cannot be placed: {error}"),
-            },
-            // No `popover` in this browser: the list stays where its CSS puts it.
-            Ok(Shown::InPlace) => {}
-            Err(error) => {
-                // A list that cannot open must not leave the trigger saying it is expanded.
-                warn!("the select's list cannot be shown in the top layer: {error}");
-                state.close();
-                return;
-            }
+        if state.popup.put_up("select's list") == Put::Failed {
+            // A list that cannot open must not leave the trigger saying it is expanded.
+            state.close();
         }
-        state.shown.set(true);
     });
 }

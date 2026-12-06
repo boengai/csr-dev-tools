@@ -1,14 +1,12 @@
 #![doc = include_str!("select.md")]
 
 mod effects;
-mod event;
 mod keys;
 mod list;
 mod state;
 #[cfg(test)]
 mod tests;
 mod trigger;
-mod typeahead;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -18,6 +16,7 @@ use self::effects::use_effects;
 use self::list::Layer;
 use self::state::use_state;
 use self::trigger::Trigger;
+use super::list_keys::Candidate;
 
 /// One choice: what the caller stores, what the user reads, and whether it
 /// can be picked.
@@ -35,6 +34,16 @@ impl SelectOption {
             label: label.into(),
             disabled: false,
         }
+    }
+}
+
+impl Candidate for SelectOption {
+    fn label(&self) -> &str {
+        &self.label
+    }
+
+    fn disabled(&self) -> bool {
+        self.disabled
     }
 }
 
