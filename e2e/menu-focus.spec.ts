@@ -87,6 +87,11 @@ const openWithClick = async (page: Page, spec: MenuSpec): Promise<void> => {
  * a menu moves focus a moment after the key (Radix in a timer, the hand-built menu in a task), so a check made at once
  * would pass on a focus that is about to move.
  */
+// Every action of the toolbar opens a panel with a test id that ends in "-panel": none open means nothing was picked.
+const expectNothingPicked = async (page: Page, why: string): Promise<void> => {
+  await expect(page.locator('[data-testid$="-panel"]'), why).toHaveCount(0)
+}
+
 const settle = (page: Page): Promise<void> =>
   page.evaluate(
     () =>
@@ -333,7 +338,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       // Bottom-left corner: nothing there but the page.
       await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
       await expectClosed(page, IMPORT)
-      await expect(page.getByTestId('import-json-schema-panel'), 'nothing was picked').toHaveCount(0)
+      await expectNothingPicked(page, 'nothing was picked')
       await expect(trigger(page, IMPORT), 'focus is back on the trigger').toBeFocused()
     })
 
@@ -409,6 +414,9 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
       await expectFocusOnItem(page, second, 'Shift+Tab leaves focus where it was')
       await page.keyboard.press('Escape')
       await expectClosed(page, spec)
+      // Focus goes back to the trigger a moment after the menu closes; moving it on before then would be undone.
+      await expect(trigger(page, spec), 'focus is back on the trigger').toBeFocused()
+      await settle(page)
     }
     await expectStillOpen(page, dialog, 'the dialog is still open')
   })
@@ -431,6 +439,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     // The bottom-left corner of the page is the backdrop, or the dialog's own corner.
     await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
     await expectClosed(page, IMPORT)
+    await expectNothingPicked(page, 'nothing was picked')
     await expectStillOpen(page, dialog, 'the dialog is still open')
   })
 
@@ -443,6 +452,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     expect(box, 'the dialog is on the page').not.toBeNull()
     await page.mouse.click(box!.x + box!.width / 2, box!.y + 10)
     await expectClosed(page, IMPORT)
+    await expectNothingPicked(page, 'nothing was picked')
     await expectStillOpen(page, dialog, 'the dialog is still open')
   })
 })
