@@ -4,6 +4,9 @@
 - **Date:** 2026-11-29
 - **Amended:** 2026-12-06. The gates PR (#251) settled two of the points
   not verified. See [its amendment](#amendment-2026-12-06-what-the-gates-pr-verified).
+- **Amended:** 2026-12-06. The worker bridge (#173) fixed the worker side of
+  the protocol, and a probe build showed that `dx` does not hash a folder
+  asset's name. See [its amendment](#amendment-2026-12-06-the-worker-bridge-and-what-a-probe-build-showed).
 
 ## Context
 
@@ -326,3 +329,48 @@ The `gates` PR of section 8 (#251) checked two points of "Not verified".
   `assets/worker-<name>-dxh<hex>/<file>`; a Rust worker's `<name>.js` and
   `<name>_bg.wasm` are what `wasm-bindgen --target web --out-name <name>`
   writes, so the build script passes that and ships no `.d.ts`.
+
+## Amendment, 2026-12-06: the worker bridge, and what a probe build showed
+
+The worker bridge PR (#173, `platform(worker)`) brings `platform::worker` and
+`platform::workers`. Section 3 left two things to it, and its work settled a
+third point of "Not verified".
+
+- **The bridge.** `WorkerBridge::new(package)` (or `WorkerBridge::shared(package)`,
+  the page's one bridge to that package) spawns `<folder>/entry.js` as a module
+  worker on the first call, and again after the worker was dropped. `call(payload,
+  options)` sends at once and returns a future of `Result<Payload, WorkerError>`.
+  A `Payload` is text or bytes; `CallOptions` holds a timeout and a progress
+  callback; `cancel()` terminates the worker. Nothing in the API is a `web-sys`
+  type, and on the host every call is `WorkerError::Unsupported`. The state
+  machine has no browser in it, so its rules run in native tests, and the bridge
+  is proven in a browser on a stand-in worker (`gates.md` → "Browser tests").
+- **The worker side of the protocol (section 3's "stays in Rust").** The request
+  is `{ id, payload }`, the payload a string or a `Uint8Array`, and the reply is
+  one of `{ id, result }` (a string or a `Uint8Array`), `{ id, error }` (a
+  string) and `{ id, progress }` (a number, not an end). The generated `entry.js`
+  sets `onmessage` synchronously, starts `init()` on the first message, and hands
+  each payload to the package's one exported function, **`handle(payload,
+  progress)`**, which returns a string or bytes, or throws. A thrown error is an
+  `{ id, error }`, except a `WebAssembly.RuntimeError` (a panic), which the entry
+  lets escape: the worker's `error` event fires, and the bridge drops a worker
+  whose memory a trap left half-written and ends every call in flight. A
+  `Uint8Array` result's buffer is transferred, not copied; the bridge transfers
+  the request's bytes the same way. An `id` that no call in flight has, and a
+  message with no numeric `id`, are ignored.
+- **Abort.** Any abort, `cancel()` or a call's timeout, terminates the worker and
+  ends every call in flight with `Cancelled` or `TimedOut`, since termination is
+  the only way to stop a runaway synchronous job (regex, #200; the JSON Schema
+  deadline, #725). A call whose future is dropped is forgotten and its late reply
+  ignored; the worker goes on. Dropping the last `WorkerBridge` handle terminates
+  the worker.
+- **The folder is not hashed (#790).** Section 2's "the folder name carries the
+  content hash" does not hold on `dx` 0.7.10. A probe build over a folder of
+  `entry.js`, `probe.js` and `probe_bg.wasm` shipped it as `assets/worker-probe/`
+  with `AssetOptions::folder()` and with `.with_hash_suffix(true)` alike
+  (`FolderAssetOptions::into_asset_options` sets `add_hash: false`), the files
+  inside keeping their names. With `/assets/*` cached as immutable, that serves
+  a stale worker for good, and the byte check's `worker-<name>-dxh<hex>` reading
+  would call the folder a stray. Section 2's fallback, a content hash in the
+  folder name written by the build, is the first worker PR's to settle, with
+  the options in #790; the bridge spawns whatever URL `WorkerPackage` gives it.
