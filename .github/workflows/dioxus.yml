@@ -230,10 +230,12 @@ jobs:
           fi
           # The runner passes a test binary that has no browser test, so a harness left
           # declared after its last test was deleted would stay green: some binary must
-          # have run one.
+          # have passed one, and an `#[ignore]`d test is not a pass. `pipefail`, so that
+          # `tee` does not hide a failing `cargo test`.
+          set -o pipefail
           cargo test -p platform --target wasm32-unknown-unknown --lib --tests 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
-          if ! grep -Eq '^running [1-9][0-9]* tests?$' "$RUNNER_TEMP/browser-tests.log"; then
-            echo "::error::platform declares the browser test harness but no test ran in the browser"
+          if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/browser-tests.log"; then
+            echo "::error::platform declares the browser test harness but no test passed in the browser"
             exit 1
           fi
 
