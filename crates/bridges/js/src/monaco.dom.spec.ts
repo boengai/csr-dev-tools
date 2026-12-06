@@ -214,6 +214,34 @@ describe('the Monaco bridge’s workers', () => {
     await vi.waitFor(() => expect(running()).toEqual([]))
   })
 
+  it('ends a mount taken back before its editors are made, and makes none', async () => {
+    const cancel = { cancelled: false }
+    const taken = bridge.mount(
+      URLS,
+      { doc: 'const a = 1', jsParentId: 'js', theme: 'light', tsParentId: 'ts' },
+      () => undefined,
+      () => undefined,
+      cancel,
+    )
+    cancel.cancelled = true
+    await expect(taken).rejects.toThrow('The mount was cancelled')
+    expect(document.querySelector('.monaco-editor')).toBeNull()
+    expect(running()).toEqual([])
+  })
+
+  it('keeps a pending emit when only the editor worker fails', async () => {
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    const waiting = playground.emit()
+    const outcome = vi.fn()
+    waiting.then(outcome, outcome)
+    running(URLS.editorWorker)[0]?.fail()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(outcome).not.toHaveBeenCalled()
+    playground.dispose()
+    await expect(waiting).rejects.toThrow('The playground is closed')
+  })
+
   it('leaves the models it did not make, and those an editor of someone else shows, when it closes', async () => {
     const monaco = (
       globalThis as unknown as {

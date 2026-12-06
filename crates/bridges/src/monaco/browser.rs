@@ -23,6 +23,7 @@ extern "C" {
         options: &Object,
         on_change: &Closure<dyn FnMut()>,
         on_markers: &Closure<dyn FnMut(Array)>,
+        cancel: &Object,
     ) -> Promise;
 
     /// Takes down the playground, or the one a promise will give, and reports nothing.
@@ -114,6 +115,8 @@ type Callbacks = (Closure<dyn FnMut()>, Closure<dyn FnMut(Array)>);
 /// callbacks live until then, since the playground may still call one before it
 /// is taken down, and a dropped closure called panics.
 struct Mounting {
+    /// The bridge reads its `cancelled` before it makes an editor.
+    cancel: Object,
     module: Module,
     promise: Promise,
     callbacks: Option<Callbacks>,
@@ -129,6 +132,14 @@ impl Mounting {
 impl Drop for Mounting {
     fn drop(&mut self) {
         if let Some(callbacks) = self.callbacks.take() {
+            // A mount that has not made its editors makes none; one that has is discarded below.
+            // A plain object cannot refuse the write, so there is no error to report.
+            Reflect::set(
+                &self.cancel,
+                &JsValue::from_str("cancelled"),
+                &JsValue::TRUE,
+            )
+            .ok();
             let module: Module = self.module.clone().unchecked_into();
             let promise = self.promise.clone();
             spawn_local(async move {
@@ -162,13 +173,18 @@ impl Mounted {
         let on_change = Closure::<dyn FnMut()>::new(on_change);
         let on_markers =
             Closure::<dyn FnMut(Array)>::new(move |raw: Array| on_markers(markers(&raw)));
+        let cancel = Object::new();
+        Reflect::set(&cancel, &JsValue::from_str("cancelled"), &JsValue::FALSE)
+            .map_err(|thrown| engine(&thrown))?;
         let promise = module.mount(
             &object(&urls.entries())?,
             &object(&options.entries())?,
             &on_change,
             &on_markers,
+            &cancel,
         );
         let mounting = Mounting {
+            cancel,
             module,
             promise: promise.clone(),
             callbacks: Some((on_change, on_markers)),

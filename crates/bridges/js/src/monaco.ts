@@ -51,6 +51,9 @@ export type Marker = {
   severity: number
 }
 
+/** What a caller sets to `cancelled` to take back a `mount` that has not made its editors yet. */
+export type Cancel = { cancelled: boolean }
+
 /** React's `EDITOR_OPTIONS`. */
 const EDITOR_OPTIONS = {
   automaticLayout: true,
@@ -193,7 +196,13 @@ export class Playground {
     mounted += 1
     if (mounted === 1) watchingModels = editor.onDidCreateModel((model) => madeWhileMounted.add(model))
     this.#disposables.push(
-      { dispose: onWorkerFailure((label) => this.#failPending(new Error(`Monaco's ${label} worker failed`))) },
+      {
+        // `emit` asks the TypeScript worker only: the editor worker failing does not end it.
+        dispose: onWorkerFailure((label) => {
+          if (label !== 'typescript' && label !== 'javascript') return
+          this.#failPending(new Error(`Monaco's ${label} worker failed`))
+        }),
+      },
       // Any change of the document, a `setValue` included, as React's `onChange` has it.
       this.#tsModel.onDidChangeContent(() => onChange()),
       editor.onDidChangeMarkers((resources) => {
@@ -304,15 +313,19 @@ export class Playground {
  * Links the stylesheet, hands the workers' URLs to Monaco, sets the compiler
  * options, and mounts the two editors. `onChange` hears each change of the
  * TypeScript document, and `onMarkers` the markers of its model after each change
- * of them, all of them, whatever their severity.
+ * of them, all of them, whatever their severity. A `cancel` set before the stylesheet
+ * is linked ends the mount with an error and makes no editor.
  */
 export const mount = async (
   urls: Urls,
   options: Options,
   onChange: () => void,
   onMarkers: (markers: Array<Marker>) => void,
+  cancel: Cancel = { cancelled: false },
 ): Promise<Playground> => {
   await link(urls.stylesheet)
+  // A dropped mount makes nothing: the editors would take the page's theme before it could take them down.
+  if (cancel.cancelled) throw new Error('The mount was cancelled')
   setWorkerUrls(urls)
   // Setting the options stops the language service's worker, so a second playground leaves them be.
   if (mounted === 0) {
