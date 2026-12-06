@@ -39,10 +39,18 @@ const next = (limit) => {
   return Math.floor((seed / 4294967296) * limit)
 }
 
-// A long text as the corpus keeps it: its length (in UTF-16 units) and both ends.
+// A long text as the corpus keeps it: its length (in UTF-16 units), both ends
 const KEEP = 2000
+// and a checksum of every unit between them (FNV-1a over the UTF-16 units).
+const checksum = (text) => {
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0
+  return hash
+}
 const kept = (text) =>
-  text.length <= KEEP ? text : { head: text.slice(0, 160), length: text.length, tail: text.slice(-160) }
+  text.length <= KEEP
+    ? text
+    : { head: text.slice(0, 160), length: text.length, sum: checksum(text), tail: text.slice(-160) }
 
 const call = (fn, args) => {
   try {

@@ -86,7 +86,14 @@ fn units(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-/// A long text as the corpus keeps it: its length and both ends.
+/// FNV-1a over the UTF-16 units, as `codec_corpus.mjs` sums a long text.
+fn checksum(units: &[u16]) -> u32 {
+    units.iter().fold(2_166_136_261_u32, |hash, unit| {
+        (hash ^ u32::from(*unit)).wrapping_mul(16_777_619)
+    })
+}
+
+/// A long text as the corpus keeps it: its length, a checksum and both ends.
 fn kept(text: &str) -> Value {
     if units(text) <= 2000 {
         return Value::String(text.to_owned());
@@ -94,7 +101,7 @@ fn kept(text: &str) -> Value {
     let units: Vec<u16> = text.encode_utf16().collect();
     let head = String::from_utf16_lossy(&units[..160]);
     let tail = String::from_utf16_lossy(&units[units.len() - 160..]);
-    serde_json::json!({ "head": head, "length": units.len(), "tail": tail })
+    serde_json::json!({ "head": head, "length": units.len(), "sum": checksum(&units), "tail": tail })
 }
 
 fn text(schemas: &BTreeMap<String, String>, arg: &Value, built: Option<&str>) -> String {

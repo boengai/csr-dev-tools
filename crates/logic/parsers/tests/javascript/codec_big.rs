@@ -21,7 +21,7 @@ fn numbered(n: usize, each: impl Fn(usize) -> String, separator: &str) -> String
 
 pub(super) fn build(template: &str, n: usize) -> String {
     match template {
-        "selfDepthHex" => (0..n).fold("0801".to_owned(), |body, _| {
+        "selfDepthHex" => (0..n).fold("1001".to_owned(), |body, _| {
             format!("0a{}{body}", varint_hex(body.len() / 2))
         }),
         "jsonDepth" => format!("{}{{}}{}", "{\"a\":".repeat(n), "}".repeat(n)),

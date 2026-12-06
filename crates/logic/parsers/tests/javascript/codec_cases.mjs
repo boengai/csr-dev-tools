@@ -59,10 +59,22 @@ message Q {
   required string r = 1;
   optional int32 o = 2 [default = 5];
   repeated int32 p = 3 [packed = true];
-  optional group G = 4 { optional int32 x = 1; }
-  extensions 100 to 199;
   reserved 20, 21;
   reserved "old";
+}`
+
+// Neither a group nor an extension range is a syntax the parser reads, so a schema
+// that has one never reaches a field.
+const PROTO2_GROUP = `syntax = "proto2";
+message Q {
+  required string r = 1;
+  optional group G = 4 { optional int32 x = 1; }
+}`
+
+const PROTO2_EXTENSIONS = `syntax = "proto2";
+message Q {
+  required string r = 1;
+  extensions 100 to 199;
 }`
 
 const NESTED = `syntax = "proto3";
@@ -88,7 +100,7 @@ const EMPTY = `syntax = "proto3"; message E {}`
 const TWO = `syntax = "proto3"; message One { int32 a = 1; } message Two { string b = 1; One one = 2; }`
 const DUP = `syntax = "proto3"; message X { int32 a = 1; message Y { int32 b = 1; } } message Y { string c = 1; }`
 
-export const SCHEMAS = { SCALARS, PERSON, PACKED, PROTO2, NESTED, SELF, KEYWORDS, BIGID, ONEOF, MAPS, EMPTY, TWO, DUP }
+export const SCHEMAS = { SCALARS, PERSON, PACKED, PROTO2, PROTO2_GROUP, PROTO2_EXTENSIONS, NESTED, SELF, KEYWORDS, BIGID, ONEOF, MAPS, EMPTY, TWO, DUP }
 
 const j = JSON.stringify
 
@@ -209,7 +221,9 @@ export const ENCODES = [
   ['packed non array', PACKED, 'P', j({ a: 5 })],
   ['packed unpacked', PACKED, 'P', j({ j: [1, 2] })],
   ['packed big', PACKED, 'P', j({ a: Array.from({ length: 500 }, (_, i) => i * 1000 - 5000) })],
-  ['proto2 all', PROTO2, 'Q', j({ r: 'a', o: 3, p: [1, 2], G: { x: 1 } })],
+  ['proto2 all', PROTO2, 'Q', j({ r: 'a', o: 3, p: [1, 2] })],
+  ['proto2 group', PROTO2_GROUP, 'Q', j({ r: 'a', G: { x: 1 } })],
+  ['proto2 extensions', PROTO2_EXTENSIONS, 'Q', j({ r: 'a' })],
   ['proto2 required missing', PROTO2, 'Q', '{}'],
   ['proto2 default', PROTO2, 'Q', j({ r: 'a' })],
   ['nested deep', NESTED, 'A', j({ b: { c: { deep: 'd', xs: [1, 2] }, n: 3 }, bs: [{ n: 1 }, { c: { deep: 'e' } }], name: 'n' })],
@@ -304,7 +318,7 @@ export const WIRE = [
   ['fixed32 short', '5501 02'.replace(' ', '')],
   ['fixed64 short', '590102030405'],
   ['floats', '75000080bf 79000000000000f0bf'.replace(' ', '')],
-  ['float nan', '757fc00000 79000000000000f87f'.replace(' ', '')],
+  ['float nan', '750000c07f 79000000000000f87f'.replace(' ', '')],
   ['float inf', '750000807f 79000000000000f07f'.replace(' ', '')],
   ['float subnormal', '7501000000 790100000000000000'.replace(' ', '')],
   ['float negative zero', '7500000080'],
@@ -436,7 +450,7 @@ export const TEMPLATES = {
   // A message nested `n` deep in the schema, as the data nests: `a = 1` in `A`.
   selfDepthHex: (n) => {
     // each level: tag 0a, length, then the inner bytes
-    let body = '0801'
+    let body = '1001'
     for (let i = 0; i < n; i += 1) {
       const len = body.length / 2
       const lenHex = varintHex(len)
