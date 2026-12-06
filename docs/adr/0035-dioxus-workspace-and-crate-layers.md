@@ -369,7 +369,7 @@ decided in conversation on 2026-11-27.
 | What | Where |
 |---|---|
 | dx configuration | `crates/app/Dioxus.toml`. No `tailwind.css` at the app crate root: dx would run its own Tailwind 4.1.5 and ignore its errors. |
-| Stylesheet | The input is `src/index.css`, as ADR-0034 decides. Tailwind writes the generated CSS into `crates/ui`, because `asset!()` cannot reach outside its crate, and `ui` exports it as a `pub static` `Asset`. Its `@source` scan covers `crates/**/*.rs`. Generated files that hold class names never sit under a gitignored path, because Tailwind skips them. |
+| Stylesheet | The input is `src/index.css`, as ADR-0034 decides. Tailwind writes the generated CSS into `crates/ui`, because `asset!()` cannot reach outside its crate, and `ui` exports it as a `pub static` `Asset`. Its `@source` scan covers `crates/**/*.rs`, except `crates/gates` and `crates/logic`. Generated files that hold class names never sit under a gitignored path, because Tailwind skips them. |
 | Build, stamping and registry generator | TypeScript in `scripts/dioxus/` |
 | Engine bridges | `crates/bridges/js/` (section 8) |
 | End-to-end specs | The shared `e2e/` (`docs/ux/parity.md`). There is no `dioxus/e2e`. |
