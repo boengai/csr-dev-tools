@@ -23,7 +23,19 @@ pub(super) enum Decoding {
     /// It is shown without an image, and a run says why it fails: `main`'s
     /// single mode decodes in the Tool's run.
     Lenient,
+    /// It is a toast, as with `Required`, and the Tool is handed the decoded
+    /// image: `main`'s `assets` mode decodes once when the file is added, and
+    /// the Tool draws it to many sizes.
+    Held,
 }
+
+/// The most a file may hold to be read in a mode that limits it. The whole file
+/// is in memory while it is decoded, and more than once, so a file past this
+/// is refused instead of taking the page with it.
+pub(super) const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
+
+/// Why a file past [`MAX_FILE_BYTES`] has no result.
+pub(super) const TOO_LARGE: &str = "Image is too large to process";
 
 /// The image added, and what makes a file asked for stale.
 #[derive(Clone, Copy)]
@@ -35,6 +47,8 @@ pub(super) struct Intake {
     accept: &'static str,
     reject_label: &'static str,
     decoding: Decoding,
+    /// The most bytes of a file taken, where a mode limits it.
+    limit: Option<u64>,
 }
 
 /// A Tool's intake. It starts with no image.
@@ -49,10 +63,18 @@ pub(super) fn use_intake(
         accept,
         reject_label,
         decoding,
+        limit: None,
     }
 }
 
 impl Intake {
+    /// The intake that takes no file of more than `bytes`.
+    #[must_use]
+    pub(super) fn limited(mut self, bytes: u64) -> Self {
+        self.limit = Some(bytes);
+        self
+    }
+
     pub(super) fn source(&self) -> Option<Rc<Source>> {
         self.source.cloned()
     }
@@ -67,7 +89,7 @@ impl Intake {
     pub(super) fn add(&mut self, files: &[FileRef], shown: impl FnOnce(Source) + 'static) {
         let Some(file) = files.first() else { return };
         let mime_type = file.mime_type();
-        let Some(ticket) = self.ask(&file.name(), &mime_type) else {
+        let Some(ticket) = self.ask(&file.name(), &mime_type, file.size()) else {
             return;
         };
         let (mut intake, file, decoding) = (*self, file.clone(), self.decoding);
@@ -79,16 +101,20 @@ impl Intake {
         });
     }
 
-    /// Whether a file of this name and type is one to read, and its ticket if
-    /// so. One the Tool does not `accept` is a toast, because reading a file is
-    /// an action, and leaves what is shown as it was.
-    pub(super) fn ask(&mut self, name: &str, mime_type: &str) -> Option<u64> {
-        if accept::matches(self.accept, name, mime_type) {
-            Some(self.next_ticket())
-        } else {
+    /// Whether a file of this name, type and size is one to read, and its ticket
+    /// if so. One the Tool does not `accept` is a toast, because reading a file
+    /// is an action, and so is one past the limit, which is never read. Either
+    /// leaves what is shown as it was.
+    pub(super) fn ask(&mut self, name: &str, mime_type: &str, size: u64) -> Option<u64> {
+        if !accept::matches(self.accept, name, mime_type) {
             toast::error(self.reject_label);
-            None
+            return None;
         }
+        if self.limit.is_some_and(|limit| size > limit) {
+            toast::error(TOO_LARGE);
+            return None;
+        }
+        Some(self.next_ticket())
     }
 
     /// An image has been read, or could not be. One that is not the latest
@@ -145,7 +171,7 @@ async fn read(
         .await
         .inspect_err(|error| warn!("an image could not be decoded: {error}"))
         .ok();
-    if !wanted() || (image.is_none() && decoding == Decoding::Required) {
+    if !wanted() || (image.is_none() && decoding != Decoding::Lenient) {
         return None;
     }
     let url = ObjectUrl::new(&bytes, &mime_type)
@@ -165,7 +191,7 @@ async fn read(
     // Only a Tool that draws the image itself is handed it: the decoded image
     // is held until another file replaces it or the dialog closes.
     Some(match image {
-        Some(image) if decoding == Decoding::Lenient => source.with_image(image),
+        Some(image) if decoding != Decoding::Required => source.with_image(image),
         _ => source,
     })
 }

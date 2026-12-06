@@ -4,7 +4,7 @@
 //! owns the controls and their reset, the debounce, the stale-safe run, the
 //! result's object URL, the status slot and Download.
 
-mod context;
+pub(super) mod context;
 mod run;
 mod view;
 

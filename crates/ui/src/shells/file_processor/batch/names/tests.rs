@@ -122,3 +122,48 @@ fn the_zip_is_named_for_the_tool_and_the_time() {
         "csr-dev-tools_converted_1700.zip"
     );
 }
+
+/// A ZIP path keeps its folders, and `main`'s `icons/maskable/x.png` is one.
+#[test]
+fn a_path_keeps_its_folders() {
+    let mut names = Names::default();
+    assert_eq!(
+        names.claim_path("icons/maskable/x.png"),
+        "icons/maskable/x.png"
+    );
+    assert_eq!(names.claim_path("manifest.json"), "manifest.json");
+}
+
+#[test]
+fn nothing_in_a_path_leaves_its_folder() {
+    let mut names = Names::default();
+    assert_eq!(names.claim_path("../../etc/passwd"), "file/file/etc/passwd");
+    assert_eq!(names.claim_path("/abs//a.png"), "abs/a.png");
+    assert_eq!(names.claim_path("a\\b/C:x.png"), "a_b/C_x.png");
+    assert_eq!(names.claim_path("a\0/b.png"), "a_/b.png");
+    assert_eq!(names.claim_path("./a.png"), "file/a.png");
+    assert_eq!(names.claim_path(""), "file");
+    assert_eq!(names.claim_path("///"), "file-1");
+}
+
+#[test]
+fn a_path_taken_gets_a_number_in_its_name_not_its_folder() {
+    let mut names = Names::default();
+    assert_eq!(names.claim_path("icons/a.png"), "icons/a.png");
+    assert_eq!(names.claim_path("icons/a.png"), "icons/a-1.png");
+    assert_eq!(names.claim_path("ICONS/A.png"), "ICONS/A-2.png");
+    // The same name in another folder is another path.
+    assert_eq!(names.claim_path("other/a.png"), "other/a.png");
+    assert_eq!(names.claim_path("a.png"), "a.png");
+}
+
+#[test]
+fn a_deep_path_keeps_its_depth_bounded() {
+    let mut names = Names::default();
+    let deep = vec!["d"; 100].join("/") + "/x.png";
+    let path = names.claim_path(&deep);
+    assert_eq!(path.matches('/').count(), MAX_DEPTH - 1);
+    assert!(path.ends_with("_x.png"), "{path}");
+    let long = vec!["a".repeat(400); 20].join("/");
+    assert!(names.claim_path(&long).len() <= MAX_DEPTH * (MAX_NAME_BYTES + 1));
+}

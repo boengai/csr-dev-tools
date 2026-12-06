@@ -60,7 +60,7 @@ impl Processor {
     /// so: see [`Intake::ask`].
     #[cfg(test)]
     pub(super) fn ask(&mut self, name: &str, mime_type: &str) -> Option<u64> {
-        self.intake.ask(name, mime_type)
+        self.intake.ask(name, mime_type, 100)
     }
 
     /// An image has been read, or could not be: see [`Intake::arrived`].
