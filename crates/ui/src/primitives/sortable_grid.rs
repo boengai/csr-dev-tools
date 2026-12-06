@@ -94,6 +94,12 @@ pub fn SortableGrid(
 ) -> Element {
     let grid = use_grid(items, on_move);
     use_context_provider(|| grid);
+    // A drag whose cards are no longer the owner's is given up at once, and not
+    // when the next event finds it out.
+    use_effect(move || {
+        items.read();
+        grid.fresh();
+    });
     rsx! {
         div { class: "flex flex-wrap gap-3",
             {children}

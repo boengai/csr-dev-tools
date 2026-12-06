@@ -45,7 +45,11 @@ ADR-0034 §1 says to start from dnd-kit's defaults.
 - **Releasing** drops it where it is over: the owner is told `Move { from, to }`
   unless that is where it was. **Escape** gives the drag up, and the pointer
   that is still down moves nothing. A `pointercancel` gives it up too.
-- A drag that began with a pointer is not taken by a second pointer.
+- A drag that began with a pointer is not taken by a second pointer, and its
+  moves and release are the pressing pointer's only.
+- A pointer that is moving with its button no longer down (a release the grid
+  never saw) gives the drag up, so that a mouse that only hovers does not go on
+  dragging.
 - The handle takes no native drag of its picture (`dragstart` is cancelled),
   which would end the pointer's events.
 - Where a finger is concerned the handle has no `touch-action`, as on `main`:
@@ -70,6 +74,9 @@ ADR-0034 §1 says to start from dnd-kit's defaults.
   grid, as the key is the drag's.
 - After a move the **focus is on the moved card's handle** again: the browser
   drops focus from a node it moves.
+- The keys are read by what they mean, so the keypad's Enter and arrows work as
+  the main ones do (dnd-kit reads the physical key, and the keypad's Enter does
+  nothing there).
 - Other keys on a handle do what they do on any element.
 
 ## What is announced
@@ -116,6 +123,12 @@ Deliberate, and the only ones:
 - **The status region and the instructions are inside the grid,** not at the
   end of `<body>`, so they are inside a modal dialog's top layer, which the
   rest of the page is inert to.
+- **Not made, as in dnd-kit:** a click (the `button` role's activation by a
+  screen reader's virtual cursor) does not pick a card up; the keys do. A card
+  that a pointer picks up by crossing another in its first move says "Picked up"
+  and not the card it is over until the next one. A horizontal arrow compares
+  left edges only, so beside a card of another size (a loading card) it may go
+  to another row.
 - **No auto scroll.** dnd-kit scrolls a container near its edge during a drag.
   The cards' places are read when the drag begins, so a page that scrolls
   under a held pointer moves the cards under it.

@@ -117,11 +117,11 @@ impl Gesture {
             } if pressed == pointer
                 && (at.0 - from.0).hypot(at.1 - from.1) > ACTIVATION_DISTANCE =>
             {
-                let drag = Drag::by_pointer(ids, rects, active, from, at);
+                let drag = Drag::by_pointer(pointer, ids, rects, active, from, at);
                 self.state = State::Dragging(drag);
                 Outcome::Picked(active)
             }
-            State::Dragging(mut drag) if drag.mode == Mode::Pointer => {
+            State::Dragging(mut drag) if drag.is_dragged_by(pointer) => {
                 let outcome = if drag.pointer_to(at) {
                     Outcome::Over {
                         active: drag.active,
@@ -150,7 +150,7 @@ impl Gesture {
                 self.state = State::Idle;
                 Outcome::Nothing
             }
-            State::Dragging(drag) if drag.mode == Mode::Pointer => self.drop_card(),
+            State::Dragging(drag) if drag.is_dragged_by(pointer) => self.drop_card(),
             _ => Outcome::Nothing,
         }
     }
@@ -163,6 +163,14 @@ impl Gesture {
         }
         self.serial += 1;
         Some(self.serial)
+    }
+
+    /// A key start that is still reading the cards' places is not to pick
+    /// anything up: the handle it was for has lost focus.
+    pub(super) fn forget_pending_key(&mut self) {
+        if self.state == State::Idle {
+            self.serial += 1;
+        }
     }
 
     /// The cards' places are read, for the key start numbered `serial`: the card

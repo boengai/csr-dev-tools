@@ -88,11 +88,12 @@ impl Grid {
             .map_or_else(String::new, |item| item.label.clone())
     }
 
-    /// How the card with this id is shown now: `None` when no card is dragged.
+    /// How the card with this id is shown now: `None` when no card is dragged,
+    /// and for a card that was not there when the drag began.
     pub(super) fn motion(&self, id: &str) -> Option<Motion> {
-        let index = self.index_of(id)?;
         let gesture = self.gesture.read();
         let drag = gesture.drag()?;
+        let index = drag.index_of(id)?;
         Some(Motion {
             offset: drag.offset(index),
             held: index == drag.active,
@@ -148,10 +149,14 @@ impl Grid {
         self.announcement.set(text);
         if let Outcome::Dropped { from, to } = outcome
             && from != to
-            && let Some(item) = self.items.peek().get(from)
         {
-            self.refocus.set(Some(item.id.clone()));
-            self.on_move.call(Move { from, to });
+            // Read before the owner is told: its change may write the signal
+            // that `items` reads, which a held read would refuse.
+            let moved = self.items.peek().get(from).map(|item| item.id.clone());
+            if let Some(id) = moved {
+                self.refocus.set(Some(id));
+                self.on_move.call(Move { from, to });
+            }
         }
     }
 

@@ -10,13 +10,27 @@ use super::drag::Mode;
 use super::grid::Grid;
 use super::layout::Arrow;
 
-fn arrow(code: Code) -> Option<Arrow> {
-    match code {
-        Code::ArrowLeft => Some(Arrow::Left),
-        Code::ArrowRight => Some(Arrow::Right),
-        Code::ArrowUp => Some(Arrow::Up),
-        Code::ArrowDown => Some(Arrow::Down),
-        _ => None,
+/// What a key on a handle asks for. The logical key is read, not the physical
+/// one, so that the keypad's Enter and arrows work as the main ones do.
+enum Pressed {
+    Pick,
+    Tab,
+    Escape,
+    Arrow(Arrow),
+    Other,
+}
+
+fn pressed(event: &KeyboardEvent) -> Pressed {
+    match event.key() {
+        Key::Enter => Pressed::Pick,
+        Key::Character(text) if text == " " => Pressed::Pick,
+        Key::Tab => Pressed::Tab,
+        Key::Escape => Pressed::Escape,
+        Key::ArrowLeft => Pressed::Arrow(Arrow::Left),
+        Key::ArrowRight => Pressed::Arrow(Arrow::Right),
+        Key::ArrowUp => Pressed::Arrow(Arrow::Up),
+        Key::ArrowDown => Pressed::Arrow(Arrow::Down),
+        _ => Pressed::Other,
     }
 }
 
@@ -88,27 +102,24 @@ impl Grid {
         if !self.fresh() {
             return;
         }
-        let code = event.code();
         let mode = self.gesture.peek().mode();
         let mut gesture = self.gesture;
-        match (mode, code) {
-            (None, Code::Space | Code::Enter) => {
+        match (mode, pressed(event)) {
+            (None, Pressed::Pick) => {
                 event.prevent_default();
                 self.pick_up(id);
             }
-            (Some(Mode::Keyboard), Code::Space | Code::Enter | Code::Tab) => {
+            (Some(Mode::Keyboard), Pressed::Pick | Pressed::Tab) => {
                 event.prevent_default();
                 let outcome = gesture.write().drop_card();
                 self.settle(outcome);
             }
-            (Some(Mode::Keyboard), code) if arrow(code).is_some() => {
+            (Some(Mode::Keyboard), Pressed::Arrow(key)) => {
                 event.prevent_default();
-                if let Some(key) = arrow(code) {
-                    let outcome = gesture.write().arrow(key);
-                    self.settle(outcome);
-                }
+                let outcome = gesture.write().arrow(key);
+                self.settle(outcome);
             }
-            (Some(_), Code::Escape) => {
+            (Some(_), Pressed::Escape) => {
                 // The dialog around the grid would close on this key: it is the
                 // drag's.
                 event.prevent_default();
@@ -140,10 +151,12 @@ impl Grid {
     /// The handle lost focus: a card the keyboard holds is let go where it was,
     /// since the keys that move it go to the focused element.
     pub(super) fn blurred(self) {
+        let mut gesture = self.gesture;
         if self.gesture.peek().mode() != Some(Mode::Keyboard) {
+            // A pick up that is still reading the cards' places is given up too.
+            gesture.write().forget_pending_key();
             return;
         }
-        let mut gesture = self.gesture;
         let outcome = gesture.write().cancel();
         self.settle(outcome);
     }

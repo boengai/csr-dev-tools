@@ -1,6 +1,8 @@
 //! A drag that is under way: which card, where it would land, and where every
 //! card is shown meanwhile (dnd-kit's `rectSortingStrategy`).
 
+use std::collections::HashMap;
+
 use super::layout::{Arrow, Rect, closest_center, step};
 
 /// What moves the dragged card.
@@ -16,6 +18,10 @@ pub(super) struct Drag {
     /// The ids of the cards, in order, as the drag began. A drop is told to the
     /// owner only while they are still the owner's.
     pub(super) ids: Vec<String>,
+    /// Where each id stands in `ids`, so that a card finds its place at once.
+    index: HashMap<String, usize>,
+    /// The pointer that drags the card, when a pointer does.
+    pointer: Option<i32>,
     pub(super) rects: Vec<Rect>,
     pub(super) active: usize,
     /// The card whose place the dragged one is over, or the dragged card itself.
@@ -27,6 +33,7 @@ pub(super) struct Drag {
 
 impl Drag {
     pub(super) fn by_pointer(
+        pointer: i32,
         ids: Vec<String>,
         rects: Vec<Rect>,
         active: usize,
@@ -35,6 +42,8 @@ impl Drag {
     ) -> Self {
         let mut drag = Self {
             mode: Mode::Pointer,
+            index: indexed(&ids),
+            pointer: Some(pointer),
             ids,
             rects,
             active,
@@ -49,6 +58,8 @@ impl Drag {
     pub(super) fn by_keyboard(ids: Vec<String>, rects: Vec<Rect>, active: usize) -> Self {
         Self {
             mode: Mode::Keyboard,
+            index: indexed(&ids),
+            pointer: None,
             ids,
             rects,
             active,
@@ -56,6 +67,16 @@ impl Drag {
             origin: (0.0, 0.0),
             delta: (0.0, 0.0),
         }
+    }
+
+    /// Whether `pointer` is the one that drags the card.
+    pub(super) fn is_dragged_by(&self, pointer: i32) -> bool {
+        self.pointer == Some(pointer)
+    }
+
+    /// The place of the card with this id, as the drag began.
+    pub(super) fn index_of(&self, id: &str) -> Option<usize> {
+        self.index.get(id).copied()
     }
 
     /// The pointer is at `at`. Whether the card it is over has changed.
@@ -118,4 +139,11 @@ impl Drag {
             _ => (0.0, 0.0),
         }
     }
+}
+
+fn indexed(ids: &[String]) -> HashMap<String, usize> {
+    ids.iter()
+        .enumerate()
+        .map(|(index, id)| (id.clone(), index))
+        .collect()
 }

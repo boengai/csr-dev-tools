@@ -162,3 +162,29 @@ fn a_press_on_a_card_the_keyboard_holds_gives_that_drag_up() {
     assert_eq!(outcome, Outcome::Cancelled(0));
     assert!(gesture.mode().is_none());
 }
+
+#[test]
+fn another_pointer_does_not_move_or_drop_a_card_that_is_being_dragged() {
+    let mut gesture = pressed(0);
+    gesture.moved(1, (90.0, 50.0));
+    assert_eq!(gesture.moved(2, (165.0, 50.0)), Outcome::Nothing);
+    assert_eq!(gesture.released(2), Outcome::Nothing);
+    assert_eq!(gesture.mode(), Some(Mode::Pointer));
+    assert_eq!(gesture.released(1), Outcome::Dropped { from: 0, to: 0 });
+}
+
+#[test]
+fn a_key_start_whose_handle_lost_focus_before_the_places_were_read_picks_nothing_up() {
+    let mut gesture = Gesture::default();
+    let serial = gesture.begin_key().unwrap();
+    gesture.forget_pending_key();
+    assert_eq!(gesture.keyed(serial, ids(6), six(), 0), Outcome::Nothing);
+    assert!(gesture.is_idle());
+}
+
+#[test]
+fn forgetting_a_pending_key_leaves_a_drag_that_is_on_alone() {
+    let mut gesture = keyboard(0);
+    gesture.forget_pending_key();
+    assert_eq!(gesture.mode(), Some(Mode::Keyboard));
+}
