@@ -260,8 +260,9 @@ The facades decided now:
   - any `import()` whose target is written as a fixed string;
   - any `new URL('…', import.meta.url)`.
 
-  A computed `import()` is allowed only from a per-bridge allow-list, with
-  a comment naming the URL it reaches. There are three: Monaco's diff
+  A computed `import()` is allowed only from an allow-list of output
+  files (one entry for each import, amended 2026-12-06; it was per bridge),
+  with a comment naming the URL it reaches. There are three: Monaco's diff
   module, pdf.js's fallback worker, and the decoder fallback inside pdf.js's
   own worker file, which imports a JBIG2 or JPEG 2000 decoder from a `wasmUrl`
   that no `asset!()` gives, as React's build gives none (amended 2026-12-06, when the pdf.js bridge shipped the
