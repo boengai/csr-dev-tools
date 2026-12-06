@@ -19,6 +19,25 @@ pub enum Format {
 }
 
 impl Format {
+    /// Every format, in the order `main` probes them
+    /// (`ENCODABLE_FORMAT_CANDIDATES`).
+    pub const ALL: [Self; 6] = [
+        Self::Png,
+        Self::Jpeg,
+        Self::Webp,
+        Self::Gif,
+        Self::Bmp,
+        Self::Avif,
+    ];
+
+    /// The format whose type is `mime_type`, spelt whole and as
+    /// [`Format::mime_type`] spells it; `None` for any other.
+    pub fn from_mime_type(mime_type: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|format| format.mime_type() == mime_type)
+    }
+
     /// The type `toBlob` is asked for.
     pub fn mime_type(self) -> &'static str {
         match self {
@@ -42,6 +61,24 @@ impl Format {
             Self::Png | Self::Gif | Self::Bmp => None,
         }
     }
+}
+
+/// The formats this browser writes, `main`'s `detectEncodableImageFormats`, in
+/// [`Format::ALL`] order. A type it cannot write comes back from `toBlob` as
+/// PNG, so each is asked of a canvas of one pixel and kept if the file is of
+/// the type asked for. Where there is no browser, none is.
+pub async fn writable_formats() -> Vec<Format> {
+    let mut found = Vec::new();
+    for format in Format::ALL {
+        let Ok(canvas) = Canvas::new(1, 1) else {
+            continue;
+        };
+        let written = canvas.encode(format, None).await;
+        if written.is_ok_and(|file| file.mime_type == format.mime_type()) {
+            found.push(format);
+        }
+    }
+    found
 }
 
 /// The file `toBlob` wrote.
@@ -148,6 +185,43 @@ mod tests {
                 "image/bmp"
             ]
         );
+    }
+
+    #[test]
+    fn the_formats_are_in_the_order_main_probes_them() {
+        assert_eq!(
+            Format::ALL.map(Format::mime_type),
+            [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif",
+                "image/bmp",
+                "image/avif"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_format_is_found_by_its_whole_type() {
+        for format in Format::ALL {
+            assert_eq!(Format::from_mime_type(format.mime_type()), Some(format));
+        }
+        for other in ["image/PNG", "png", "", "image/svg+xml", "image/png "] {
+            assert_eq!(Format::from_mime_type(other), None, "{other:?}");
+        }
+    }
+
+    #[test]
+    fn where_there_is_no_browser_none_is_writable() {
+        let mut probe = std::pin::pin!(writable_formats());
+        let std::task::Poll::Ready(found) = probe
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(std::task::Waker::noop()))
+        else {
+            unreachable!("with no browser nothing waits")
+        };
+        assert_eq!(found, []);
     }
 
     #[test]
