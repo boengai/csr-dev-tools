@@ -266,7 +266,6 @@ fn a_brace_opens_a_block_or_an_object_by_what_comes_before_it() {
     kept("{ function f() {}\n/a\tb/.test(y) }");
     divides("x = {{}} / 2\t/ 3");
     divides("x = [{}, {}] / 2\t/ 3");
-    divides("x = a ? {} : {} / 2\t/ 3".replace(": {}", ", {}").as_str());
     divides("f(x, {}) / 2\t/ 3");
     divides("x = {} / 2\t/ 3");
     divides("x = y\n{} / 2\t/ 3");

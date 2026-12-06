@@ -179,7 +179,7 @@ pub fn minify(input: &str) -> String {
 
     while let [first, tail @ ..] = rest {
         let live = text_until.is_none_or(|end| rest.len() <= end);
-        rest = match (*first, tail) {
+        let after = match (*first, tail) {
             ('/', ['/', body @ ..]) => {
                 pending_space = true;
                 &body[run_len(body, is_not_line_terminator)..]
@@ -190,9 +190,6 @@ pub fn minify(input: &str) -> String {
             }
             (c, _) if c.is_whitespace() => {
                 pending_space = true;
-                if is_line_terminator(c) {
-                    syntax.line_break();
-                }
                 tail
             }
             (c, _) => {
@@ -238,6 +235,13 @@ pub fn minify(input: &str) -> String {
                 }
             }
         };
+        // A line break ends a regex that was looked for in vain, wherever it is
+        // read: in whitespace, a block comment, a string or a template.
+        let (read, _) = rest.split_at(rest.len() - after.len());
+        if read.iter().any(|&c| is_line_terminator(c)) {
+            syntax.line_break();
+        }
+        rest = after;
     }
 
     out

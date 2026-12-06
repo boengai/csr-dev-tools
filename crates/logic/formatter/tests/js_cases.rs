@@ -1,0 +1,101 @@
+//! Cases that Devin found on #792, one reading each of the tokenizer: nested
+//! function bodies, a line break inside a string, a comment or a template, an
+//! `async` function, a conditional's colon, the delimiter of a `for` head, and a
+//! field named `function` or `class`. A tab is the probe: the tab inside a regex
+//! is kept, one around a division is a space.
+
+use logic_formatter::js::minify;
+
+/// The source is a regex that holds a tab: it comes out as it went in, with a
+/// line break a space.
+fn kept(source: &str) {
+    assert_eq!(minify(source), source.replace('\n', " "), "{source:?}");
+}
+
+/// The source divides: its tabs and line breaks are whitespace, and become a
+/// space each.
+fn divides(source: &str) {
+    let spaced = source.replace(['\t', '\n'], " ");
+    assert_eq!(minify(source), spaced.replace("  ", " "), "{source:?}");
+}
+
+#[test]
+fn a_function_in_a_parameter_default_leaves_the_outer_body_its_kind() {
+    divides("x = function (a = function () {}) {} / 2\t/ 3");
+    divides("x = function (a = class {}, b = function () {}) {} / 2\t/ 3");
+    divides("x = function (a = () => function () {}) {} / 2\t/ 3");
+    kept("function f(a = function () {}) {}\n/a\tb/.test(y)");
+    kept("class A extends f(function () {}) {}\n/a\tb/.test(y)");
+    // Devin: the tab before the comment let a regex take its first slash.
+    assert_eq!(
+        minify("n = function (a = function () {}) {} / y\t// note\n; ran = true;"),
+        "n = function (a = function () {}) {} / y ; ran = true;"
+    );
+}
+
+#[test]
+fn a_line_break_in_a_comment_a_string_or_a_template_ends_a_search_in_vain() {
+    assert_eq!(minify("x = /( /* \n */ /c\td/"), "x = /( /c\td/");
+    // A string and a template are copied as written, line break included.
+    let template = "x = /[ `a\nb`, /c\td/";
+    assert_eq!(minify(template), template);
+    let continued = "x = /[ 'a\\\nb', /c\td/";
+    assert_eq!(minify(continued), continued);
+    assert_eq!(minify("x = /[ /b\tc/"), "x = /[ /b c/");
+}
+
+#[test]
+fn an_async_function_is_judged_by_what_stands_before_the_async() {
+    divides("x = async function () {} / 2\t/ 3");
+    divides("f(async function () {} / 2\t/ 3)");
+    divides("x = {a: async function () {} / 2\t/ 3}");
+    kept("async function f() {}\n/a\tb/.test(y)");
+    kept("x; async function f() {}\n/a\tb/.test(y)");
+    // A member or a name that is not `async` leaves the judging to what is before the `function`.
+    kept("x = o.async function f() {}\n/a\tb/.test(y)");
+    kept("x = w function f() {}\n/a\tb/.test(y)");
+    // As a name it divides.
+    divides("async / 2\t/ 3");
+    divides("x = async / 2\t/ 3");
+}
+
+#[test]
+fn the_colon_of_a_conditional_is_an_operator() {
+    divides("x = a ? {} : {} / 2\t/ 3");
+    divides("x = a ? {b: 1} : {} / 2\t/ 3");
+    divides("x = a ? b : function () {} / 2\t/ 3");
+    divides("x = a ? function () {} : class {} / 2\t/ 3");
+    divides("x = a ? [b ? 1 : 2] : {} / 2\t/ 3");
+    divides("x = a ? (b ? 1 : 2) : {} / 2\t/ 3");
+    divides("x = a ? b ? 1 : 2 : {} / 2\t/ 3");
+    divides("x = a ? {b: {c: 1}} : {} / 2\t/ 3");
+    // Any other colon is a label's, a `case`'s or a property's, and a `?.` and
+    // a `??` open no conditional.
+    kept("switch (x) { case a ? 1 : 2: {}\n/a\tb/.test(y) }");
+    kept("x = a?.b; switch (x) { case 1: {}\n/a\tb/.test(y) }");
+    kept("x = a ?? b; l: {}\n/a\tb/.test(y)");
+    kept("x = a?.b; l: {}\n/a\tb/.test(y)");
+    kept("x = a?.[0]; l: {}\n/a\tb/.test(y)");
+    // `?.` followed by a digit is a conditional with a number (`a?.5:1`).
+    divides("x = a?.5:{} / 2\t/ 3");
+    kept("l: {}\n/a\tb/.test(y)");
+}
+
+#[test]
+fn a_binding_called_of_is_a_name_and_the_delimiter_after_it_is_the_keyword() {
+    kept("for (const of of /a\tb/.exec(s)) use(x)");
+    kept("for (let of of /a\tb/.exec(s)) use(x)");
+    kept("for (var of of /a\tb/.exec(s)) use(x)");
+    kept("for ((x) of /a\tb/.exec(s)) use(x)");
+    kept("for ([a, b] of /a\tb/.exec(s)) use(x)");
+    divides("for (const of = of / 2\t/ 3;;) use(x)");
+}
+
+#[test]
+fn a_field_called_function_or_class_opens_no_body() {
+    divides("class A { function = {} / 2\t/ 3 }");
+    divides("class A { class = {} / 2\t/ 3 }");
+    divides("class A { static function = {} / 2\t/ 3 }");
+    divides("class A { function = function () {} / 2\t/ 3 }");
+    kept("class A { function = 1; m() {}\n}\n/a\tb/.test(y)");
+}
