@@ -15,7 +15,7 @@
 // workers/folders.rs, which CI checks is what is committed.
 // Usage: node scripts/dioxus/build-workers.ts [<workers-dir> <workers/folders.rs>]
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -79,7 +79,9 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
     const [, name = '', hash] = match
     found.set(name, [...(found.get(name) ?? []), { hash, path: entry.name }])
   }
-  return [...found.keys()].sort().map((name) => {
+  // Every folder is read and judged before any is renamed or removed, so a failure
+  // on a later one leaves the earlier ones, and `workers/folders.rs`, as they were.
+  const plan = [...found.keys()].sort().map((name) => {
     const copies = found.get(name) ?? []
     const fresh = copies.find((copy) => copy.hash === undefined)
     if (fresh === undefined && copies.length > 1) {
@@ -88,6 +90,9 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
     const source = fresh ?? copies[0]
     if (source === undefined) throw new Error(`no folder for worker ${name}`)
     const folder = `worker-${name}-dxh${hashFolder(join(dir, source.path))}`
+    return { copies, folder, name, source }
+  })
+  for (const { copies, folder, source } of plan) {
     for (const copy of copies) {
       if (copy !== source) rmSync(join(dir, copy.path), { force: true, recursive: true })
     }
@@ -95,8 +100,8 @@ export const nameWorkerFolders = (dir: string): Array<WorkerFolder> => {
       rmSync(join(dir, folder), { force: true, recursive: true })
       renameSync(join(dir, source.path), join(dir, folder))
     }
-    return { folder, name }
-  })
+  }
+  return plan.map(({ folder, name }) => ({ folder, name }))
 }
 
 const identOf = (name: string): string => name.toUpperCase().replaceAll('-', '_')
@@ -128,7 +133,10 @@ export const buildWorkers = (workersDir: string, file: string): Array<WorkerFold
   mkdirSync(workersDir, { recursive: true })
   const workers = nameWorkerFolders(workersDir)
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, renderWorkerFolders(workers))
+  // Only when it changes: cargo rebuilds `platform`, and the app, when the file's
+  // mtime moves, and this runs before every build.
+  const text = renderWorkerFolders(workers)
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text)
   return workers
 }
 

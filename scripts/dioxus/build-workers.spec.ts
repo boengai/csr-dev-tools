@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import {
   existsSync,
+  statSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -155,6 +156,33 @@ describe('naming the worker folders', () => {
     rmSync(join(workers, 'stray.js'))
     mkdirSync(join(workers, 'Worker-Upper'))
     expect(() => nameWorkerFolders(workers)).toThrow('is not a worker folder')
+  })
+})
+
+describe('a run that fails', () => {
+  it('leaves every folder and the file as they were, whichever worker fails', () => {
+    build('bcrypt', { 'entry.js': 'new' })
+    build('bcrypt', {}, 'worker-bcrypt-dxh0123456789abcdef')
+    mkdirSync(join(workers, 'worker-typst'))
+    mkdirSync(join(file, '..'), { recursive: true })
+    writeFileSync(file, 'committed')
+    expect(() => buildWorkers(workers, file)).toThrow('holds no files')
+    expect(folders()).toEqual(['worker-bcrypt', 'worker-bcrypt-dxh0123456789abcdef', 'worker-typst'])
+    expect(readFileSync(file, 'utf8')).toBe('committed')
+  })
+})
+
+describe('the file, when nothing changed', () => {
+  it('is not written again, so cargo does not rebuild what reads it', () => {
+    build('regex')
+    buildWorkers(workers, file)
+    const old = new Date(1_000_000)
+    utimesSync(file, old, old)
+    buildWorkers(workers, file)
+    expect(statSync(file).mtimeMs).toBe(old.getTime())
+    writeFileSync(join(workers, readdirSync(workers)[0] ?? '', 'entry.js'), 'changed')
+    buildWorkers(workers, file)
+    expect(statSync(file).mtimeMs).not.toBe(old.getTime())
   })
 })
 
