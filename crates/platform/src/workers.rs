@@ -1,30 +1,35 @@
 //! Every worker package there is (ADR-0040 §2): one closed enum, and the one
 //! place that names where each package's files are served from.
 //!
-//! A package is a folder asset (ADR-0040 §2 names it `assets/worker-<name>-dxh<hex>/`),
-//! which `dx` ships through `asset!()` and whose `entry.js` the bridge spawns as a module
-//! worker ([`crate::worker`]). `pnpm dioxus:assets` (the regex worker) and
+//! A package is a folder asset, `assets/worker-<name>-dxh<hash>/`, which `dx` ships
+//! through `asset!()` and whose `entry.js` the bridge spawns as a module worker
+//! ([`crate::worker`]). `pnpm dioxus:assets` (the regex worker) and
 //! `pnpm dioxus:workers` (the Rust workers) write the folders before cargo
 //! compiles this crate, into `crates/platform/assets/workers/worker-<name>/`.
 //!
-//! A worker's PR adds its variant and its `asset!()` here, and nothing else in
-//! this file:
+//! **The folder's name carries the hash, and the build puts it there.** `dx` 0.7.10
+//! does not hash a folder asset's name, with `AssetOptions::folder()` or
+//! `.with_hash_suffix(true)` (#790), and `/assets/*` is served immutable, so a
+//! name that did not change with the files would serve a stale worker for good.
+//! `pnpm dioxus:workers` (`scripts/dioxus/build-workers.ts`) renames each folder
+//! `worker-<name>-dxh<hash of its files>` and writes one `asset!()` static per
+//! folder into the generated `folders.rs` beside this file, which CI fails if it is
+//! not what the build writes. `asset!()` takes a string literal, which is why the
+//! name is in Rust source and not computed here.
+//!
+//! A worker's PR adds its variant and one arm here, and nothing else in this file;
+//! its static is in `folders.rs` once the build has run:
 //!
 //! ```ignore
-//! static BCRYPT: Asset = asset!("/assets/workers/worker-bcrypt", AssetOptions::folder());
-//! // in `WorkerPackage`:    Bcrypt,
-//! // in `folder_url`:       Self::Bcrypt => BCRYPT.to_string(),
+//! // in `WorkerPackage`:   Bcrypt,
+//! // in `folder_url`:      Self::Bcrypt => folders::BCRYPT.to_string(),
 //! ```
-//!
-//! **Not as ADR-0040 §2 assumed:** `dx` 0.7.10 does not hash a folder asset's
-//! name, with `AssetOptions::folder()` or `.with_hash_suffix(true)`: the folder
-//! is `assets/worker-bcrypt/`, which `/assets/*`'s immutable caching would serve
-//! stale for good. A probe build showed it, and #790 holds the options. The first
-//! worker's PR settles it; the bridge takes whatever URL `folder_url` gives it.
 //!
 //! No worker has shipped yet, so the enum has no variants and nothing can be
 //! spawned from it: [`crate::worker::WorkerBridge`] is proven in a browser on
 //! a stand-in worker instead.
+
+mod folders;
 
 /// A worker that ships with the app. Each worker's PR adds its own variant
 /// (ADR-0040 §2), so a `match` over it is the one list of workers.
@@ -39,7 +44,8 @@ impl WorkerPackage {
         entry_url(&self.folder_url())
     }
 
-    /// The URL of the package's folder, as `asset!()` hashes it.
+    /// The URL of the package's folder, as `asset!()` gives it: the name the build
+    /// hashed, in `folders.rs`.
     #[cfg(target_arch = "wasm32")]
     fn folder_url(self) -> String {
         match self {}
@@ -55,6 +61,21 @@ pub(crate) fn entry_url(folder: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What `build-workers.ts` wrote: `worker-<name>-dxh<16 hex>`, which is also how the
+    /// byte check reads a worker's folder.
+    #[test]
+    fn every_generated_folder_is_a_hashed_worker_folder() {
+        for folder in folders::NAMES {
+            let parts = folder
+                .strip_prefix("worker-")
+                .and_then(|rest| rest.rsplit_once("-dxh"));
+            let hashed = parts.is_some_and(|(name, hash)| {
+                !name.is_empty() && hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+            assert!(hashed, "{folder}");
+        }
+    }
 
     #[test]
     fn the_entry_is_entry_js_in_the_folder() {
