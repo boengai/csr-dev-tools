@@ -12,6 +12,16 @@ use log::{Level, LevelFilter, Log, Metadata, Record};
 
 const WARNING: &str = "could not be fully decrypted";
 
+// A build that compiles `warn!` out (`log`'s `max_level_off`, `max_level_error`
+// and their `release_` forms, which features unify across the whole build)
+// leaves the listener deaf, and a file lopdf could not decrypt is then written
+// out, still encrypted, as a success. `release_*` only bites in a release
+// build, which no debug test run catches, so the build refuses it.
+const _: () = assert!(
+    log::STATIC_MAX_LEVEL as usize >= LevelFilter::Warn as usize,
+    "`log` compiles `warn!` out (a `max_level_*` feature), so logic-pdf-decrypt cannot hear lopdf fail to decrypt: ADR-0037"
+);
+
 thread_local! {
     static WARNED: Cell<bool> = const { Cell::new(false) };
 }
