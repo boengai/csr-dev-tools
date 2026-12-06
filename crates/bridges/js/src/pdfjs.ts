@@ -1,0 +1,116 @@
+// The pdf.js bridge (ADR-0033 §2, and its hayro amendment): one opened PDF file
+// behind a handle, which is what React's `PdfBytesPreview` and Combine PDF's
+// thumbnails do with pdf.js today. `bridges::pdfjs` is its facade.
+//
+// pdfjs-dist 6.4.299 is what React pins. The file is parsed once, in pdf.js's own
+// worker, and every page shares that document's font and glyph caches. The worker
+// is a file of its own, `bridge-pdfjs.worker.mjs`: pdf.js starts it from the URL
+// that Rust's asset!() gives, which is passed to `open`, and stops it when the
+// document is closed. React's `getDocument({ data })` starts one worker for each
+// document in the same way.
+//
+// What React does with a failure, this keeps: a file that needs a password, a file
+// that is not a PDF and a damaged file are all a rejected `open`, with pdf.js's
+// message unchanged ("No password given", "Invalid PDF structure."), and the worker
+// the failed load started is stopped. A file encrypted with an empty user password
+// opens, as in React: pdf.js tries the empty password itself.
+import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
+
+/** One page, drawn. */
+export type Page = {
+  /** The image's height in pixels. */
+  height: number
+  /** The page as a PNG file. */
+  png: Uint8Array
+  /** The image's width in pixels. */
+  width: number
+}
+
+/** One opened file. */
+export type Doc = {
+  /** Frees the document, and the worker that holds it. Closing a closed document does nothing. */
+  close: () => Promise<void>
+  /** How many pages the file has. */
+  pageCount: number
+  /** Draws a 0-based page at a scale, where 1 is 72 dots to the inch. */
+  renderPage: (index: number, scale: number) => Promise<Page>
+}
+
+/**
+ * The most pixels one page may take. Safari and iOS cannot draw a canvas past
+ * 16,777,216 pixels, and quietly give a blank one, so a page asked for beyond that
+ * is an error, not a blank image.
+ */
+const MAX_PIXELS = 16_777_216
+
+/**
+ * Opens a PDF file. `workerUrl` is where pdf.js finds its worker, the asset!()
+ * URL of `bridge-pdfjs.worker.mjs`. `bytes` is taken over: pdf.js hands the
+ * buffer to its worker, which leaves the caller's view empty, so the facade
+ * passes a copy.
+ *
+ * pdf.js 6 has no `new Function` left, so it needs no `'unsafe-eval'` of the
+ * post-migration CSP, and no option turns it off. `verbosity: 0` keeps its
+ * warnings out of the console: only errors are left.
+ */
+export const open = async (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
+  GlobalWorkerOptions.workerSrc = workerUrl
+  const task: PDFDocumentLoadingTask = getDocument({ data: bytes, verbosity: 0 })
+  let pdf: PDFDocumentProxy
+  try {
+    pdf = await task.promise
+  } catch (thrown) {
+    // The task owns a worker by now, which a rejected load does not stop.
+    await task.destroy().catch(() => undefined)
+    throw thrown
+  }
+
+  let closing: Promise<void> | undefined
+  const close = (): Promise<void> => (closing ??= task.destroy())
+
+  const renderPage = async (index: number, scale: number): Promise<Page> => {
+    if (closing !== undefined) throw new Error('The PDF document is closed.')
+    if (!Number.isInteger(index) || index < 0 || index >= pdf.numPages) {
+      throw new Error(`Page ${index + 1} is not in a document of ${pdf.numPages} pages.`)
+    }
+    if (!Number.isFinite(scale) || scale <= 0) throw new Error('The scale must be a number above zero.')
+    const page = await pdf.getPage(index + 1)
+    // One canvas for each call, so pages drawn at once cannot meet on one.
+    const canvas = document.createElement('canvas')
+    try {
+      const viewport = page.getViewport({ scale })
+      canvas.width = Math.max(1, Math.ceil(viewport.width))
+      canvas.height = Math.max(1, Math.ceil(viewport.height))
+      if (canvas.width * canvas.height > MAX_PIXELS) {
+        throw new Error(
+          `Page ${index + 1} at scale ${scale} is ${canvas.width}x${canvas.height} pixels: too large to draw.`,
+        )
+      }
+      await page.render({ canvas, viewport }).promise
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+      if (blob === null) throw new Error(`Page ${index + 1} could not be written as a PNG.`)
+      return { height: canvas.height, png: new Uint8Array(await blob.arrayBuffer()), width: canvas.width }
+    } finally {
+      // The page's own caches and the canvas's pixels, which Safari keeps until the size changes.
+      canvas.width = 0
+      canvas.height = 0
+      page.cleanup()
+    }
+  }
+
+  return { close, pageCount: pdf.numPages, renderPage }
+}
+
+/**
+ * Closes a document, or the one that `opening` will give once it does, and
+ * reports nothing. The facade calls it when it drops a `Doc`, which has nowhere
+ * to report to, and when it drops an `open` that has not ended, so that the
+ * worker the load started is not left running with no one holding its document.
+ * A load that fails has already stopped its own.
+ */
+export const discard = (opening: Doc | Promise<Doc>): void => {
+  void Promise.resolve(opening).then(
+    (doc) => doc.close().catch(() => undefined),
+    () => undefined,
+  )
+}

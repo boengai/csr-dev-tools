@@ -11,16 +11,29 @@
 // elsewhere, such as the Babel helpers in DOMPurify's dist, has no package.json
 // to read: its legal comment names it, and embedded-licences.json, in the
 // bridges package, gives its licence id and the file of its licence text.
+// A library that ships a worker of its own (pdf.js) gets that file copied, byte
+// for byte, from the installed package: the bridge's `copies` maps the output
+// file, bridge-<name>.<part>.<ext>, to `<package>/<path>`. It is one file, so dx
+// hashes its name (a folder it would not), and it starts with the banner too.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
 // outside the checkout and the package, and hold nothing but bridge outputs.
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import { build, parseSync, type Plugin } from 'vite'
 
-type Bridges = Record<string, { entry: string }>
+type Bridges = Record<string, { copies?: Record<string, string>; entry: string }>
 type Embedded = Record<string, { file: string; licence: string }>
 type Manifest = {
   dependencies?: Record<string, string>
@@ -222,13 +235,32 @@ const notices = (name: string): Plugin => ({
   name: 'bridge-notices',
 })
 
+/**
+ * Copies each file of a bridge's `copies` from its package into the outputs,
+ * under the banner that names the licences file. The package must be one the
+ * bridges package depends on, found as Node finds it, and the path stays inside it.
+ */
+const copyFiles = (name: string, copies: Record<string, string>) => {
+  for (const [file, source] of Object.entries(copies)) {
+    const [, packageName = '', inside = ''] = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(source) ?? []
+    const dir = installed(root, packageName)
+    const path = dir === undefined ? undefined : resolve(dir, inside)
+    if (dir === undefined || path === undefined || !within(path, dir)) {
+      throw new Error(`bridge ${name}: ${file} is copied from ${source}, which is not a file of an installed package`)
+    }
+    const target = join(outDir, file)
+    copyFileSync(path, target)
+    writeFileSync(target, `/*! Licences: bridge-${name}.LICENSES.txt */\n${readFileSync(target, 'utf8')}`)
+  }
+}
+
 const refused = refusal()
 if (refused !== undefined) {
   process.stderr.write(`build.ts will not empty ${outDir}: ${refused}. The default is ${ASSETS}.\n`)
   process.exit(1)
 }
 rmSync(outDir, { force: true, recursive: true })
-for (const [name, { entry }] of Object.entries(bridges)) {
+for (const [name, { copies, entry }] of Object.entries(bridges)) {
   await build({
     build: {
       emptyOutDir: false,
@@ -246,4 +278,5 @@ for (const [name, { entry }] of Object.entries(bridges)) {
     publicDir: false,
     root,
   })
+  if (copies !== undefined) copyFiles(name, copies)
 }
