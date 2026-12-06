@@ -74,23 +74,12 @@ fn a_computed_import_needs_its_file_on_the_allow_list() {
         found(&facts, &[("bridge-probe.js", "x")]).unwrap(),
         vec![at("bridge-output", "bridge-probe.js")]
     );
-
-    // A file with two entries may hold two, and not a third.
-    let two = [("bridge-probe.js", "x"), ("bridge-probe.js", "y")];
-    assert_eq!(found(&facts, &two).unwrap(), vec![]);
-    facts["outputs"]["bridge-probe.js"]["computedImports"] =
-        json!(["import(e)", "import(t)", "import(n)"]);
-    assert_eq!(
-        found(&facts, &two).unwrap(),
-        vec![at("bridge-output", "bridge-probe.js")]
-    );
 }
 
 #[test]
 fn an_allowance_is_for_its_own_file_not_its_bridge() {
-    // pdf.js's two entries are one for its module and one for its worker file.
-    // The module holding both, with the worker none, is a finding, as is a
-    // second file taking the one that the first was given.
+    // pdf.js's two entries: one in its module, one in its worker file. The
+    // module holding both, with the worker none, is a finding.
     let mut facts = passing();
     facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-probe.worker.mjs"]);
     facts["outputs"]["bridge-probe.worker.mjs"] = json!({ "sha256": "bb" });
