@@ -18,8 +18,6 @@ thread_local! {
 
 struct Listener;
 
-static LISTENER: Listener = Listener;
-
 impl Log for Listener {
     fn enabled(&self, metadata: &Metadata) -> bool {
         metadata.level() <= Level::Warn && metadata.target().starts_with("lopdf")
@@ -39,7 +37,11 @@ impl Log for Listener {
 pub(crate) fn watch<T>(load: impl FnOnce() -> T) -> (T, bool) {
     static LISTENING: OnceLock<bool> = OnceLock::new();
     let listening = *LISTENING.get_or_init(|| {
-        let ours = log::set_logger(&LISTENER).is_ok();
+        // Leaked, not a `static`: a zero-sized static is a data symbol of no size,
+        // and dx's wasm-split fails the build on one that only a split module
+        // uses ("Failed to find data symbol"). Boxing a zero-sized value takes
+        // no memory.
+        let ours = log::set_logger(Box::leak(Box::new(Listener))).is_ok();
         if ours {
             log::set_max_level(LevelFilter::Warn);
         }
