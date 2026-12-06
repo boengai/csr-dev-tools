@@ -401,9 +401,9 @@ fi
 
 # A JavaScript-built worker (the regex worker, ADR-0040 §4) is declared as
 # `worker-<name>`, its output is `worker-<name>-dxh<hex>/entry.js`, and the check
-# parses it as it does a bridge's module. `good/` and `bad/` are the workers
-# directory the build leaves, `shipped` is dx's part, stood in for: it ships a
-# worker's folder as it is.
+# parses it as it does a bridge's module, as built and as shipped. `good/` and
+# `bad/` are the workers directory the build leaves; dx's part is stood in for by
+# a copy, which the cases below then change as dx might, or might not.
 worker="$fixture/worker"
 mkdir -p "$scratch/no-bridge-outputs"
 ship_workers() {
@@ -424,11 +424,27 @@ WORKERS="$worker/bad" expect_failure "$scratch/worker-bad-dist" "$worker/js" "$s
   '[bridge-output] worker-regex/entry.js: has a new URL(…, import.meta.url) of `./glue.js`' \
   '[bridge-output] worker-regex/entry.js: 1 computed import()'
 expect_absent 'worker-regex/entry.js: is declared' '[bridge-shipped]'
-# What dx ships is not what was parsed, or is not there, or is not declared.
+# dx re-minifies the script it ships, so other bytes that load nothing pass.
+shipped_entry=assets/worker-regex-dxh0123456789abcdef/entry.js
+ship_workers "$worker/good" "$scratch/worker-reminified"
+echo '// rewritten by dx' >>"$scratch/worker-reminified/$shipped_entry"
+if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/worker-reminified" "$worker/js" "$scratch/no-bridge-outputs" "$worker/good"; then
+  echo "::error::the bridge output check failed a worker whose shipped entry.js dx rewrote and that loads nothing" >&2
+  missing=1
+fi
+# What ships loads something, is from another build, does not parse, is not there, or is not declared.
+ship_workers "$worker/good" "$scratch/worker-loads"
+echo "import './late.js'" >>"$scratch/worker-loads/$shipped_entry"
+WORKERS="$worker/good" expect_failure "$scratch/worker-loads" "$worker/js" "$scratch/no-bridge-outputs" \
+  '[bridge-output] assets/worker-regex-dxh0123456789abcdef/entry.js: has a static import of `./late.js`'
 ship_workers "$worker/good" "$scratch/worker-stale"
-echo '// changed after the build' >>"$scratch/worker-stale/assets/worker-regex-dxh0123456789abcdef/entry.js"
+mv "$scratch/worker-stale/assets/worker-regex-dxh0123456789abcdef" "$scratch/worker-stale/assets/worker-regex-dxhfedcba9876543210"
 WORKERS="$worker/good" expect_failure "$scratch/worker-stale" "$worker/js" "$scratch/no-bridge-outputs" \
-  '[bridge-shipped] assets/worker-regex-dxh0123456789abcdef/entry.js: does not hold the bytes the worker build wrote'
+  '[bridge-shipped] assets/worker-regex-dxhfedcba9876543210/entry.js: is not in the folder the worker build wrote, `worker-regex-dxh0123456789abcdef`'
+ship_workers "$worker/good" "$scratch/worker-broken"
+echo '}' >>"$scratch/worker-broken/$shipped_entry"
+WORKERS="$worker/good" expect_failure "$scratch/worker-broken" "$worker/js" "$scratch/no-bridge-outputs" \
+  'assets/worker-regex-dxh0123456789abcdef/entry.js does not parse'
 mkdir -p "$scratch/worker-unshipped/assets"
 WORKERS="$worker/good" expect_failure "$scratch/worker-unshipped" "$worker/js" "$scratch/no-bridge-outputs" \
   '[bridge-shipped] worker-regex/entry.js: is not in the Dioxus build: `platform` needs its asset!() of its folder'

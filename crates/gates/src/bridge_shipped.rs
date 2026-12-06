@@ -1,21 +1,24 @@
 //! What the Dioxus build ships, part of the bridge output check
-//! (`docs/quality/gates.md` → "Engine bridges"): each output is in the build
-//! with the bytes that were parsed, under the name `dx` gives it.
+//! (`docs/quality/gates.md` → "Engine bridges"): each bridge output is in the
+//! build with the bytes that were parsed, under the name `dx` gives it, and each
+//! JavaScript worker's folder is the one its build wrote, with a script that is
+//! parsed as shipped.
 
 use std::collections::BTreeSet;
 
 use crate::Finding;
-use crate::bridge_facts::Facts;
+use crate::bridge_facts::{Facts, Output};
 use crate::bridge_files::{licences_of, shipped_from, shipped_worker};
+use crate::bridge_outputs::check_self_contained;
 use crate::worker_files::is_js_worker;
 
 fn finding(rule: &'static str, at: &str, message: impl Into<String>) -> Finding {
     Finding::new(rule, at, 0, message)
 }
 
-/// What was parsed is what ships: dx copies each output under a hashed name,
-/// unchanged, and nothing else ships under a bridge's name. A JavaScript worker's
-/// folder ships under `worker-<name>-dxh<hex>`, its files unchanged inside.
+/// What was parsed is what ships: dx copies each bridge output under a hashed
+/// name, unchanged, and nothing else ships under a bridge's name. A JavaScript
+/// worker's folder ships as [`check_worker_file`] says.
 pub(crate) fn check_shipped(facts: &Facts) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut shipped = BTreeSet::new();
@@ -35,15 +38,17 @@ pub(crate) fn check_shipped(facts: &Facts) -> Vec<Finding> {
                 continue;
             }
             let name = format!("{key}/{file}");
-            let message = match facts.outputs.get(&name) {
+            match facts.outputs.get(&name) {
                 Some(output) => {
                     shipped.insert(name);
-                    (output.sha256 != *sha256)
-                        .then_some("does not hold the bytes the worker build wrote")
+                    findings.extend(check_worker_file(path, output));
                 }
-                None => Some("is in a worker's folder, but the worker build wrote no such file"),
-            };
-            findings.extend(message.map(|message| finding("bridge-shipped", path, message)));
+                None => findings.push(finding(
+                    "bridge-shipped",
+                    path,
+                    "is in a worker's folder, but the worker build wrote no such file",
+                )),
+            }
             continue;
         }
         if !path.starts_with("assets/bridge-") {
@@ -79,6 +84,30 @@ pub(crate) fn check_shipped(facts: &Facts) -> Vec<Finding> {
                 finding("bridge-shipped", file, message)
             }),
     );
+    findings
+}
+
+/// A file of a JavaScript worker's folder as dx ships it (ADR-0040, amendment of
+/// 2026-12-07). dx runs its minifier over each script of a folder asset, with no
+/// way to turn it off, so the bytes are not the build's. What ships is in the
+/// folder the build wrote, whose name is a hash of the written bytes, so another
+/// build's script is not taken for this one's, and it is parsed itself, so it
+/// loads nothing either.
+fn check_worker_file(path: &str, output: &Output) -> Vec<Finding> {
+    let built = output.folder.as_deref().unwrap_or_default();
+    if !path.starts_with(&format!("assets/{built}/")) {
+        let message = format!("is not in the folder the worker build wrote, `{built}`");
+        return vec![finding("bridge-shipped", path, message)];
+    }
+    let Some(loads) = &output.shipped_loads else {
+        let message = "was not parsed as shipped, and dx rewrites a folder's scripts";
+        return vec![finding("bridge-shipped", path, message)];
+    };
+    let mut findings = check_self_contained(path, loads);
+    findings.extend(loads.computed_imports.iter().map(|written| {
+        let message = format!("has a computed import() ({written}): a worker may have none");
+        finding("bridge-output", path, message)
+    }));
     findings
 }
 

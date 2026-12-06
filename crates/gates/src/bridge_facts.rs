@@ -43,6 +43,11 @@ pub struct Output {
     pub legal_comments: Vec<String>,
     /// The content of a licences file. No other file's is read.
     pub text: Option<String>,
+    /// The folder a JavaScript worker's build wrote the file into. A bridge's has none.
+    pub folder: Option<String>,
+    /// What the script dx ships from that folder loads. dx re-minifies it, so it is
+    /// parsed itself. None for a bridge's file, and for a worker's that did not ship.
+    pub shipped_loads: Option<Loads>,
 }
 
 /// A package a bridge bundles, as the reader found it.
@@ -235,10 +240,21 @@ fn output(name: &str, value: &Value) -> Result<Output, String> {
         .get("text")
         .map(|text| string(text, name))
         .transpose()?;
+    let folder = fields
+        .get("folder")
+        .map(|folder| string(folder, name))
+        .transpose()?;
+    let shipped_loads = fields
+        .get("shippedLoads")
+        .map(|shipped| loads(name, object(shipped, name)?, &[]))
+        .transpose()?;
+    let others = ["sha256", "legalComments", "text", "folder", "shippedLoads"];
     Ok(Output {
         sha256: string(sha256, name)?,
-        loads: loads(name, fields, &["sha256", "legalComments", "text"])?,
+        loads: loads(name, fields, &others)?,
         legal_comments: legal_comments.unwrap_or_default(),
         text,
+        folder,
+        shipped_loads,
     })
 }

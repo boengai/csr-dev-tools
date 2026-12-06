@@ -10,7 +10,8 @@
 // A JavaScript-built worker (the regex worker, ADR-0040 §4) is declared in bridges.json as
 // `worker-<name>`, with the one file `worker-<name>/entry.js`. Its output is in the workers
 // directory, as `worker-<name>-dxh<hash>/entry.js` once the worker build has named the folder
-// (or `worker-<name>/` before), and is read as that one key, whatever the hash is.
+// (or `worker-<name>/` before), and is read as that one key, whatever the hash is. dx
+// re-minifies each script of a folder asset, so the one it ships is parsed too.
 // Usage: node crates/gates/scripts/read-bridges.mjs <bridges-package> <outputs> <dist> [<workers>]
 // <workers> is `workers` beside <outputs> when not given, and need not exist.
 import { createHash } from 'node:crypto'
@@ -197,6 +198,16 @@ const workerFolder = (key) => {
     throw new Error(`${workersDir} holds ${found.length} builds of ${key}: ${found.map((e) => e.name).join(', ')}`)
   return found[0]?.name
 }
+/**
+ * What the script dx ships for a worker's file loads, under the very folder the build
+ * wrote. dx re-minifies it, so its bytes are not the build's, and it is read itself.
+ */
+const shippedLoads = (folder, file) => {
+  const shipped = join(dist, 'assets', folder, file)
+  if (!/\.m?js$/.test(file) || !existsSync(shipped)) return {}
+  const code = readFileSync(shipped, 'utf8')
+  return { shippedLoads: loadsOf(code, parse(`assets/${folder}/${file}`, code).program) }
+}
 /** Each file of each declared JavaScript worker's folder, keyed `worker-<name>/<file>`. */
 const workerOutputs = Object.keys(manifest)
   .filter((key) => key.startsWith('worker-'))
@@ -206,8 +217,10 @@ const workerOutputs = Object.keys(manifest)
     return built(join(workersDir, folder)).map((file) => [
       `${key}/${file}`,
       {
+        folder,
         sha256: sha256(join(workersDir, folder, file)),
         ...(/\.m?js$/.test(file) ? parsedOutput(`${key}/${file}`, join(workersDir, folder), file) : {}),
+        ...shippedLoads(folder, file),
       },
     ])
   })
