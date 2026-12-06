@@ -7,3 +7,5 @@ pub mod js;
 mod regex;
 mod scan;
 pub mod sql;
+mod syntax;
+mod words;
