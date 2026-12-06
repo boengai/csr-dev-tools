@@ -162,12 +162,17 @@ fn an_import_with_no_table_changes_nothing_and_asks_for_no_save() {
 fn a_diagram_is_exported_by_the_editor() {
     let (mut rig, _) = rig();
     rig.editor.add_table(new_table("users"));
-    assert!(rig.editor.to_dbml().contains("users"));
-    assert!(
-        rig.editor
-            .to_sql(logic_diagram::SqlDialect::Sqlite)
-            .contains("sqlite")
+    assert_eq!(rig.editor.to_dbml(), "Table users {\n  id int [pk]\n}");
+    assert_eq!(
+        rig.editor.to_sql(logic_diagram::SqlDialect::Sqlite),
+        "CREATE TABLE users (\n  id INTEGER NOT NULL,\n  PRIMARY KEY (id)\n);"
     );
-    assert!(rig.editor.to_mermaid().starts_with("erDiagram"));
-    assert!(rig.editor.to_typescript().contains("users"));
+    assert_eq!(
+        rig.editor.to_mermaid(),
+        "erDiagram\n  USERS {\n    int id PK\n  }"
+    );
+    assert_eq!(
+        rig.editor.to_typescript(),
+        "export type Users = {\n  id: number\n}"
+    );
 }

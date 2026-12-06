@@ -1,6 +1,6 @@
 //! DB Diagram's domain, pure Rust (ADR-0039 §4, ADR-0035 §5). It is `main`'s
-//! `src/diagram/` and the schema types of `src/types/diagram/`, minus the
-//! import and export codecs, which a later crate part adds behind [`Codecs`].
+//! `src/diagram/` and the schema types of `src/types/diagram/`, with its import
+//! and export codecs behind [`Codecs`] ([`DiagramCodecs`]).
 //!
 //! - **The document and what is done to it:** [`DiagramDocument`], the
 //!   [`operations`], [`DiagramEditor`], id minting, the layout grid and the
@@ -29,10 +29,13 @@ mod schema;
 mod storage;
 
 pub use codecs::dbml::{generate_dbml, parse_dbml};
+pub use codecs::json_schema::{JsonSchemaError, parse_json_schema};
+pub use codecs::mermaid::generate_mermaid;
 pub use codecs::sql::{
     generate_create_table, generate_foreign_keys, generate_sql, map_column_type, parse_sql_ddl,
 };
-pub use codecs::{Codecs, ParseResult};
+pub use codecs::typescript::generate_typescript;
+pub use codecs::{Codecs, DiagramCodecs, ParseResult};
 pub use defaults::default_column;
 pub use document::{
     ColumnRef, DEFAULT_DIAGRAM_NAME, DbmlError, DbmlSource, DiagramDocument, EditorRelation,

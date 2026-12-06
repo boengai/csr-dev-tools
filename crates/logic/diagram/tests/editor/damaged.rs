@@ -7,12 +7,11 @@ use std::rc::Rc;
 
 use logic_diagram::operations::tables::NewTable;
 use logic_diagram::{
-    BACKUP_KEY, DiagramEditor, DiagramSchema, EditorParts, MemoryTextStore, STORAGE_KEY,
-    StoredDiagrams, TimestampMinters,
+    BACKUP_KEY, DiagramCodecs, DiagramEditor, DiagramSchema, EditorParts, MemoryTextStore,
+    STORAGE_KEY, StoredDiagrams, TimestampMinters,
 };
 use serde_json::{Value, json};
 
-use crate::fake_codecs::FakeCodecs;
 use crate::rig::users_schema;
 
 fn shop() -> Value {
@@ -107,7 +106,7 @@ fn open(text: &Rc<MemoryTextStore>) -> DiagramEditor {
     let storage = StoredDiagrams::new(text.clone(), || "new-diagram".to_owned());
     DiagramEditor::new(EditorParts {
         storage: Box::new(storage),
-        codecs: Box::new(FakeCodecs),
+        codecs: Box::new(DiagramCodecs),
         minters: Box::new(TimestampMinters::new(|| 1_780_272_000_000)),
         clock: Box::new(|| "2026-06-01T00:00:00Z".to_owned()),
     })

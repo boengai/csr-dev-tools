@@ -4,11 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use logic_diagram::{
-    ColumnConstraint, ColumnType, DiagramEditor, DiagramIndexEntry, DiagramSchema, DiagramStorage,
-    EditorParts, Extra, Position, SchemaTable, SequentialMinters, TableColumn,
+    ColumnConstraint, ColumnType, DiagramCodecs, DiagramEditor, DiagramIndexEntry, DiagramSchema,
+    DiagramStorage, EditorParts, Extra, Position, SchemaTable, SequentialMinters, TableColumn,
 };
-
-use crate::fake_codecs::FakeCodecs;
 
 pub(crate) struct Rig {
     pub(crate) editor: DiagramEditor,
@@ -23,7 +21,7 @@ pub(crate) fn rig() -> (Rig, Rc<logic_diagram::MemoryStorage>) {
     let clock = Rc::clone(&now);
     let parts = EditorParts {
         storage: Box::new(Rc::clone(&memory)),
-        codecs: Box::new(FakeCodecs),
+        codecs: Box::new(DiagramCodecs),
         minters: Box::new(SequentialMinters::default()),
         clock: Box::new(move || clock.borrow().clone()),
     };

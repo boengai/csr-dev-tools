@@ -16,6 +16,16 @@ mod dbml_corpus;
 #[cfg(test)]
 mod differences;
 #[cfg(test)]
+mod export;
+#[cfg(test)]
+mod export_corpus;
+#[cfg(test)]
+mod json_schema;
+#[cfg(test)]
+mod json_schema_corpus;
+#[cfg(test)]
+mod prototypes;
+#[cfg(test)]
 mod rows;
 #[cfg(test)]
 mod sql;

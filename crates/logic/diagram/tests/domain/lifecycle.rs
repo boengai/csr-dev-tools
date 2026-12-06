@@ -8,10 +8,11 @@ use logic_diagram::operations::lifecycle::{
     merge_schema_into_document, schema_to_document, set_diagram_name,
 };
 use logic_diagram::operations::tables::add_table;
-use logic_diagram::{DbmlSource, DiagramDocument, IdMinters, SequentialMinters, SqlDialect};
+use logic_diagram::{
+    DbmlSource, DiagramCodecs, DiagramDocument, IdMinters, SequentialMinters, SqlDialect,
+};
 
 use crate::documents::{named, related_tables};
-use crate::fake_codecs::FakeCodecs;
 
 const SQL: &str = "CREATE TABLE users (id UUID);\nCREATE TABLE posts (id UUID);\n";
 const JSON_SCHEMA: &str = r#"{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{"User":{"type":"object"}}}"#;
@@ -96,7 +97,7 @@ fn the_dbml_of_the_diagram_is_written_and_is_the_diagrams_own() {
         dbml_source: DbmlSource::Editor,
         ..doc
     };
-    let next = regenerate_dbml(&doc, &FakeCodecs);
+    let next = regenerate_dbml(&doc, &DiagramCodecs);
     assert_eq!(next.dbml_source, DbmlSource::Diagram);
     assert!(next.dbml_text.contains("users"));
 }
@@ -107,14 +108,14 @@ fn a_diagram_with_no_tables_has_no_dbml() {
         dbml_text: "stale".into(),
         ..DiagramDocument::default()
     };
-    assert_eq!(regenerate_dbml(&doc, &FakeCodecs).dbml_text, "");
+    assert_eq!(regenerate_dbml(&doc, &DiagramCodecs).dbml_text, "");
 }
 
 #[test]
 fn applied_dbml_becomes_the_tables_and_stays_as_typed() {
     let typed = "Table users {\n  id uuid [pk]\n}";
     let doc = set_dbml_text(&DiagramDocument::default(), typed);
-    let (next, result) = apply_dbml(&doc, &FakeCodecs, &mut SequentialMinters::default());
+    let (next, result) = apply_dbml(&doc, &DiagramCodecs, &mut SequentialMinters::default());
     assert_eq!(result.table_count, 1);
     assert_eq!(next.tables.len(), result.table_count);
     assert_eq!(
@@ -126,7 +127,7 @@ fn applied_dbml_becomes_the_tables_and_stays_as_typed() {
 #[test]
 fn dbml_that_has_no_table_changes_only_the_errors() {
     let doc = set_dbml_text(&related_tables(), "not dbml");
-    let (next, result) = apply_dbml(&doc, &FakeCodecs, &mut SequentialMinters::default());
+    let (next, result) = apply_dbml(&doc, &DiagramCodecs, &mut SequentialMinters::default());
     assert_eq!(result.table_count, 0);
     assert_ne!(result.errors.len(), 0);
     assert_eq!(next.dbml_errors, result.errors);
@@ -136,12 +137,26 @@ fn dbml_that_has_no_table_changes_only_the_errors() {
 #[test]
 fn a_diagram_is_exported_by_each_codec() {
     let doc = related_tables();
-    assert!(to_dbml(&doc, &FakeCodecs).contains("posts"));
-    assert!(to_sql(&doc, SqlDialect::Mysql, &FakeCodecs).contains("-- mysql"));
-    assert!(to_sql(&doc, SqlDialect::Postgresql, &FakeCodecs).contains("CREATE TABLE users"));
-    assert!(to_mermaid(&doc, &FakeCodecs).starts_with("erDiagram\n"));
-    assert!(to_mermaid(&doc, &FakeCodecs).contains("  posts"));
-    assert!(to_typescript(&doc, &FakeCodecs).contains("export type users = {}"));
+    assert_eq!(
+        to_dbml(&doc, &DiagramCodecs),
+        "Table users {\n  id int [pk]\n}\n\nTable posts {\n  id int [pk]\n  user_id varchar [null]\n}\n\nRef: users.id < posts.user_id"
+    );
+    assert_eq!(
+        to_sql(&doc, SqlDialect::Mysql, &DiagramCodecs),
+        "CREATE TABLE users (\n  id INT NOT NULL,\n  PRIMARY KEY (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE posts (\n  id INT NOT NULL,\n  user_id VARCHAR(255),\n  PRIMARY KEY (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nALTER TABLE posts ADD CONSTRAINT fk_posts_user_id\n  FOREIGN KEY (user_id) REFERENCES users(id);"
+    );
+    assert_eq!(
+        to_sql(&doc, SqlDialect::Postgresql, &DiagramCodecs),
+        "CREATE TABLE users (\n  id INTEGER PRIMARY KEY NOT NULL\n);\n\nCREATE TABLE posts (\n  id INTEGER PRIMARY KEY NOT NULL,\n  user_id VARCHAR(255)\n);\n\nALTER TABLE posts ADD CONSTRAINT fk_posts_user_id\n  FOREIGN KEY (user_id) REFERENCES users(id);"
+    );
+    assert_eq!(
+        to_mermaid(&doc, &DiagramCodecs),
+        "erDiagram\n  USERS {\n    int id PK\n  }\n  POSTS {\n    int id PK\n    varchar user_id\n  }\n  USERS ||--o{ POSTS : \"has\""
+    );
+    assert_eq!(
+        to_typescript(&doc, &DiagramCodecs),
+        "export type Users = {\n  id: number\n}\n\nexport type Posts = {\n  id: number\n  userId: string | null\n}"
+    );
 }
 
 #[test]
@@ -151,7 +166,7 @@ fn sql_that_is_read_replaces_the_tables() {
         &doc,
         SQL,
         SqlDialect::Postgresql,
-        &FakeCodecs,
+        &DiagramCodecs,
         &mut SequentialMinters::default(),
         false,
     );
@@ -169,7 +184,7 @@ fn sql_that_is_merged_is_added_to_the_tables() {
         &related_tables(),
         SQL,
         SqlDialect::Sqlite,
-        &FakeCodecs,
+        &DiagramCodecs,
         &mut minters,
         true,
     );
@@ -183,7 +198,7 @@ fn sql_with_no_table_changes_nothing_and_says_why() {
         &doc,
         "not sql",
         SqlDialect::Postgresql,
-        &FakeCodecs,
+        &DiagramCodecs,
         &mut SequentialMinters::default(),
         false,
     );
@@ -196,7 +211,7 @@ fn a_json_schema_that_is_read_replaces_the_tables() {
     let (next, result) = import_from_json_schema(
         &DiagramDocument::default(),
         JSON_SCHEMA,
-        &FakeCodecs,
+        &DiagramCodecs,
         &mut SequentialMinters::default(),
         false,
     );
@@ -209,7 +224,7 @@ fn text_that_is_not_json_changes_nothing_and_says_invalid_json() {
     let (next, result) = import_from_json_schema(
         &DiagramDocument::default(),
         "{ not valid json",
-        &FakeCodecs,
+        &DiagramCodecs,
         &mut SequentialMinters::default(),
         true,
     );
