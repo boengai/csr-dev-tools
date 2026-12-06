@@ -37,7 +37,8 @@ fn the_text_source_is_a_one_line_input() {
 fn the_textarea_source_is_a_textarea() {
     assert_eq!(
         tags(|| draw(textarea_source)),
-        ["fieldset", "label", "div", "textarea"]
+        // The label is a template of its own, loaded after the field's.
+        ["fieldset", "div", "textarea", "label"]
     );
 }
 

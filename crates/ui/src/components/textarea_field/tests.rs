@@ -1,6 +1,7 @@
 use dioxus::core::{AttributeValue, Mutation};
 
 use super::*;
+use crate::test_support::templates::templates;
 use crate::test_support::{attributes, text};
 
 #[test]
@@ -79,4 +80,41 @@ fn the_label_extra_follows_the_label_text() {
         .collect();
     // A render makes them last first, and an empty value makes no text.
     assert_eq!(texts, ["copy", "Data URI"]);
+}
+
+#[test]
+fn a_field_with_no_label_text_draws_no_label() {
+    fn app() -> Element {
+        rsx! {
+            TextareaField {
+                label: "",
+                name: "dialog-source",
+                placeholder: "Paste encoded protobuf data...",
+                value: "",
+                on_input: move |_| {},
+            }
+        }
+    }
+    let found = templates(app);
+    assert!(!found.tags.contains(&"label"), "{:?}", found.tags);
+    assert!(found.tags.contains(&"textarea"));
+}
+
+#[test]
+fn a_label_extra_with_no_label_text_still_draws_the_label() {
+    fn app() -> Element {
+        rsx! {
+            TextareaField {
+                label: "",
+                name: "dialog-source",
+                placeholder: "",
+                value: "",
+                on_input: move |_| {},
+                label_extra: rsx! {
+                    span { "{\"extra\"}" }
+                },
+            }
+        }
+    }
+    assert!(templates(app).tags.contains(&"label"));
 }
