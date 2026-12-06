@@ -30,8 +30,13 @@ struct Emitter<'a> {
 impl Emitter<'_> {
     fn value(&mut self, value: &Value) {
         match value {
-            Value::Object(map) => self.map(map, 0),
-            Value::Array(items) => self.sequence(items, 0),
+            Value::Object(map) if !map.is_empty() => self.map(map, 0),
+            Value::Array(items) if !items.is_empty() => self.sequence(items, 0),
+            // At the start of a line, `---` and `...` are document markers.
+            Value::String(text) if text.starts_with("---") || text.starts_with("...") => {
+                self.out.push_str(&double_quoted(text));
+                self.out.push('\n');
+            }
             _ => self.scalar_line(value),
         }
     }
@@ -46,14 +51,16 @@ impl Emitter<'_> {
     }
 
     /// What follows `key:`: a collection starts on the next line, `depth`
-    /// levels in, and a scalar stays on this one.
+    /// levels in, and a scalar stays on this one. An empty collection has no
+    /// lines to write, and is written as `{}` or `[]`: as a bare key it would
+    /// read back as null.
     fn nested(&mut self, value: &Value, depth: usize) {
         match value {
-            Value::Object(map) => {
+            Value::Object(map) if !map.is_empty() => {
                 self.out.push('\n');
                 self.map(map, depth);
             }
-            Value::Array(items) => {
+            Value::Array(items) if !items.is_empty() => {
                 self.out.push('\n');
                 self.sequence(items, depth);
             }
@@ -94,13 +101,26 @@ impl Emitter<'_> {
                 return;
             }
             self.indent(depth);
-            self.out.push_str("- ");
             match item {
-                Value::Object(map) => self.item_map(map, depth),
+                Value::Object(map) if !map.is_empty() => {
+                    // The dash is padded so that the first key starts in the
+                    // column of the rest, one indent in: `-   a: 1` then
+                    // `    b: 2` at an indent of 4.
+                    self.out.push('-');
+                    self.out
+                        .push_str(&" ".repeat(self.options.indent.max(2) - 1));
+                    self.item_map(map, depth);
+                }
                 // The dash keeps its space, and the nested sequence starts on
                 // the next line.
-                Value::Array(_) => self.nested(item, depth + 1),
-                _ => self.scalar_line(item),
+                Value::Array(items) if !items.is_empty() => {
+                    self.out.push_str("- ");
+                    self.nested(item, depth + 1);
+                }
+                _ => {
+                    self.out.push_str("- ");
+                    self.scalar_line(item);
+                }
             }
         }
     }
@@ -121,13 +141,7 @@ impl Emitter<'_> {
     fn scalar_line(&mut self, value: &Value) {
         match value {
             Value::String(text) if needs_quoting(text) => {
-                let escaped = text
-                    .replace('\\', "\\\\")
-                    .replace('"', "\\\"")
-                    .replace('\n', "\\n");
-                self.out.push('"');
-                self.out.push_str(&escaped);
-                self.out.push('"');
+                self.out.push_str(&double_quoted(text));
             }
             Value::String(text) => self.out.push_str(text),
             _ => self.out.push_str(&value.to_string()),
@@ -136,23 +150,65 @@ impl Emitter<'_> {
     }
 }
 
+/// `text` in double quotes, escaped so that it reads back as itself.
+fn double_quoted(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match escape(c) {
+            Some(escaped) => out.push_str(escaped),
+            None => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// How a double-quoted scalar writes `c`, when it cannot be written as it is.
+fn escape(c: char) -> Option<&'static str> {
+    Some(match c {
+        '\\' => "\\\\",
+        '"' => "\\\"",
+        '\n' => "\\n",
+        '\r' => "\\r",
+        '\t' => "\\t",
+        '\0' => "\\0",
+        _ => return None,
+    })
+}
+
 /// Whether a bare string would not read back as that string.
 fn needs_quoting(text: &str) -> bool {
-    text.is_empty()
-        || text.contains(['\n', ':', '#'])
-        || matches!(
-            text,
-            "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
-        )
-        || text.parse::<f64>().is_ok()
+    if text.is_empty() || text.contains(['\n', '\r', '\t', '\0', ':', '#']) {
+        return true;
+    }
+    // A plain scalar cannot start with an indicator, or with or end in a space:
+    // it would read back as a collection, a block scalar or shorter. `&`, `*`
+    // and `!` are left plain: the reader keeps a scalar's anchor, alias or tag
+    // as its text, and the formatter writes it back as one.
+    if text.starts_with([
+        '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
+    ]) || text == "-"
+        || text.starts_with("- ")
+        || text.starts_with(char::is_whitespace)
+        || text.ends_with(char::is_whitespace)
+    {
+        return true;
+    }
+    // Quote what reads back as a boolean, null or number.
+    matches!(
+        text,
+        "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
+    ) || text.parse::<f64>().is_ok()
 }
 
 fn escape_key(key: &str) -> String {
-    const SPECIAL: [char; 17] = [
-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
+    const SPECIAL: [char; 19] = [
+        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@', '"',
+        '\'',
     ];
-    if key.is_empty() || key.contains(SPECIAL) {
-        format!("\"{}\"", key.replace('"', "\\\""))
+    if key.contains(SPECIAL) || needs_quoting(key) {
+        double_quoted(key)
     } else {
         key.to_string()
     }

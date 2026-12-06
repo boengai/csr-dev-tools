@@ -134,11 +134,13 @@ export const ProtobufToJson = ({ autoOpen, onAfterClose }: ToolComponentProps) =
         const { generateSampleJson } = await import('@/wasm/parsers')
         const json = await generateSampleJson(selectedMessage, schemaInfo.messages, schemaInfo.enums)
         session.ifFresh(() => setSample({ json, message: selectedMessage, schema: schemaInfo }))
-      } catch {
+      } catch (err) {
         session.ifFresh(() => {
           // The sample of an earlier schema must not stay copyable once this one failed.
           setSample(null)
-          showError('Failed to generate JSON')
+          // The wasm's reason (a nesting or size limit) says what to change.
+          const reason = err instanceof Error && err.message ? `: ${err.message}` : ''
+          showError(`Failed to generate JSON${reason}`)
         })
       }
     })()

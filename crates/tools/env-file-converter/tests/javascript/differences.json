@@ -3889,42 +3889,10 @@
   },
   {
     "mode": "yaml-to-env",
-    "input": "a: 1\rb: 2",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "a=\"1\\rb: 2\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "a: |\n",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "a=\"\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "a: >-\n  x\n  y\n\n",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "a=\"x y\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
     "input": "~: 2001-12-14\n\"1\":  \nname: |\n  block\n  text\nAPI_KEY: |\n  block\n  text\n",
     "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
     "ok": true,
     "text": "1=\"\"\n~=2001-12-14\nname=\"block\\ntext\\n\"\nAPI_KEY=\"block\\ntext\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "? x: a, b\n10: 2001-12-14\n\"__proto__\": 5.\n1: |-\n  keep",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "1=\"keep\\n\"\n10=2001-12-14\n? x=\"a, b\"\n__proto__=5",
     "notice": null
   },
   {
@@ -3945,10 +3913,18 @@
   },
   {
     "mode": "yaml-to-env",
-    "input": "\"a b\": >\n  folded\n  text\nFOO: .inf\na-b: yes\n\"__proto__\": .Inf\n\"a b\":1E3",
+    "input": "---\n'a b':  .nan\n1: 1.5\nDATABASE_URL: .nan\né: >\n  folded\n  text\n'a b': \"\\x41\"\n",
     "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
     "ok": true,
-    "text": "a b=\"folded text\\n\"\nFOO=.inf\na-b=yes\n__proto__=.Inf",
+    "text": "1=1.5\na b=\"\\\\x41\"\nDATABASE_URL=.nan\né=\"folded text\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "---\n2: |\n  block\n  text\na-b: 12345678901234567890\n  \n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "2=\"block\\ntext\\n\"\na-b=12345678901234567000",
     "notice": null
   },
   {
@@ -3977,50 +3953,10 @@
   },
   {
     "mode": "yaml-to-env",
-    "input": "10: |-\n  keep",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "10=\"keep\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "\nBAR: |-\n  keep\n10:  True\nA.B: hello world",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "10=true\nBAR=\"keep\\n\"\nA.B=\"hello world\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "\"1\":  yes\nname:  1:30\n1: |+\n  keep\n\n\n\"a b\":-0\nFOO:  -0",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "1=\"keep\\n\"\nname=1:30",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
     "input": "name: |+\n  keep\n\n",
     "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
     "ok": true,
-    "text": "name=\"keep\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "__proto__:  \"\\u00e9\"\nDATABASE_URL: |-\n  keep\n? x:'a\n  b'\nA.B:  *alias\nname: - item\n\n",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "__proto__=\"\\\\u00e9\"\nDATABASE_URL=\"keep\\n\"",
-    "notice": null
-  },
-  {
-    "mode": "yaml-to-env",
-    "input": "2: {}\n2: <<\n1: |+\n  keep\n\n\nname: 日本語\né:日本語",
-    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
-    "ok": true,
-    "text": "1=\"keep\\n\"\n2=<<\nname=日本語",
+    "text": "name=\"keep\\n\\n\"",
     "notice": null
   },
   {
