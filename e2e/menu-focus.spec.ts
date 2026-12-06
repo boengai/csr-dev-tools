@@ -92,6 +92,15 @@ const expectNothingPicked = async (page: Page, why: string): Promise<void> => {
   await expect(page.locator('[data-testid$="-panel"]'), why).toHaveCount(0)
 }
 
+// Import JSON opens a file chooser instead of a panel: this tells whether one has opened since.
+const watchChooser = (page: Page): (() => boolean) => {
+  let opened = false
+  page.on('filechooser', () => {
+    opened = true
+  })
+  return () => opened
+}
+
 const settle = (page: Page): Promise<void> =>
   page.evaluate(
     () =>
@@ -193,7 +202,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await page.keyboard.press('PageUp')
       await expectFocusOnItem(page, 'Export SQL', 'PageUp moves to the first item')
       await expectOpen(page, EXPORT)
-      await expect(page.locator('[data-testid="sql-panel"]'), 'moving focus does not pick').toHaveCount(0)
+      await expectNothingPicked(page, 'moving focus does not pick')
     })
 
     test('typing moves focus to the next item that starts with the letter, and a letter steps round them', async ({
@@ -210,6 +219,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await page.keyboard.press('e')
       await expectFocusOnItem(page, 'Export SQL', 'and round to the first')
       await expectOpen(page, EXPORT)
+      await expectNothingPicked(page, 'typing does not pick')
     })
 
     test('letters typed together are one search, a space is part of it, and a pause starts a new one', async ({
@@ -219,7 +229,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await page.keyboard.type('export t')
       await expectFocusOnItem(page, 'Export TS', '"export t" finds Export TS')
       await expectOpen(page, EXPORT)
-      await expect(page.locator('[data-testid="typescript-panel"]'), 'the space did not pick the item').toHaveCount(0)
+      await expectNothingPicked(page, 'the space did not pick the item')
 
       // A search that was still running would be "export me" and stay on Export Mermaid.
       await page.waitForTimeout(1_200)
@@ -232,6 +242,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         'Export TS',
         'a letter after a pause starts a new search, which steps to the next item',
       )
+      await expectNothingPicked(page, 'searching does not pick')
     })
 
     test('Tab and Shift+Tab keep focus on an item, and the menu open', async ({ page }) => {
@@ -320,13 +331,16 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
     })
 
     test('the pointer over an item gives it focus, and the keys go on from it', async ({ page }) => {
+      const chooserOpened = watchChooser(page)
       await openWithClick(page, IMPORT)
       await item(page, 'Import Schema').hover()
       await expectFocusOnItem(page, 'Import Schema', 'hover moves focus to the item')
       await page.keyboard.press('ArrowDown')
       await expectFocusOnItem(page, 'Import JSON', 'the arrow goes on from the hovered item')
       await expectOpen(page, IMPORT)
-      await expect(page.getByTestId('import-json-schema-panel'), 'hovering does not pick').toHaveCount(0)
+      await expectNothingPicked(page, 'hovering does not pick')
+      await settle(page)
+      expect(chooserOpened(), 'moving to Import JSON does not open the file chooser').toBe(false)
     })
 
     test('a click outside closes the menu without picking', async ({ page }) => {
