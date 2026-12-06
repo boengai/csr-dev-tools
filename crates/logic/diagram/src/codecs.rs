@@ -3,6 +3,7 @@
 //! editor and the operations call them through this trait, so that the crate
 //! that adds them (#245) changes none of what is here.
 
+pub(crate) mod dbml;
 pub(crate) mod sql;
 pub(crate) mod text;
 

@@ -87,3 +87,11 @@ pub(crate) fn prefix_units(text: &str, units: usize) -> String {
     }
     out
 }
+
+/// `(\w+)` at the start of the text: the word, which is not empty, and what
+/// follows it.
+pub(crate) fn word(text: &str) -> Option<(&str, &str)> {
+    let end = text.find(|c| !is_word(c)).unwrap_or(text.len());
+    let (word, rest) = text.split_at_checked(end)?;
+    (!word.is_empty()).then_some((word, rest))
+}

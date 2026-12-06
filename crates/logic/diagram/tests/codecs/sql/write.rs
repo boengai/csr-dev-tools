@@ -6,7 +6,7 @@ use logic_diagram::{
     generate_create_table, generate_foreign_keys, generate_sql, map_column_type,
 };
 
-use super::build::{column, key, plain, relation, required, table, users_and_posts};
+use crate::build::{column, key, plain, relation, required, table, users_and_posts};
 
 #[test]
 fn each_type_is_written_as_the_dialect_has_it() {

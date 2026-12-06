@@ -28,6 +28,7 @@ mod restore;
 mod schema;
 mod storage;
 
+pub use codecs::dbml::{generate_dbml, parse_dbml};
 pub use codecs::sql::{
     generate_create_table, generate_foreign_keys, generate_sql, map_column_type, parse_sql_ddl,
 };

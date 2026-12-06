@@ -1,7 +1,11 @@
 //! Where this crate answers differently from `main` on purpose. Each test says
 //! what `main` does, and checks what this crate does.
 
-use logic_diagram::{ColumnType, SequentialMinters, SqlDialect, parse_sql_ddl};
+use crate::build::{column, plain, relation, table};
+use logic_diagram::{
+    ColumnType, DiagramSchema, RelationKind, SequentialMinters, SqlDialect, generate_dbml,
+    parse_dbml, parse_sql_ddl,
+};
 use serde_json::Value;
 
 /// `main` reads a definition that starts with `CONSTRAINT` by cutting `CONSTRAINT
@@ -75,4 +79,63 @@ fn a_named_constraint_is_read_past_as_in_main() {
     );
     assert!(read.tables[0].columns[0].constraints.is_primary_key);
     assert_eq!(read.relationships.len(), 1);
+}
+
+/// `main` keeps its DBML type and symbol maps in plain objects, so a name that is
+/// a property of `Object.prototype` finds one: a column of type `toString` is
+/// written as the source of that function (`function toString() { [native code]
+/// }`), a relation of kind `valueOf` likewise, and `constructor` and `__proto__`
+/// read as DBML types (a column whose type is a function or an object). Here a
+/// type or kind that is none of the known ones is written as `main` writes any
+/// other: the type in lower case, the symbol as `undefined`; and `constructor`
+/// and `__proto__` are unknown types.
+#[test]
+fn a_name_that_is_a_property_of_object_prototype_is_a_name_it_does_not_know() {
+    let corpus: Value = serde_json::from_str(include_str!("corpus/dbml.json")).unwrap();
+    let rows = corpus["prototypes"].as_array().unwrap();
+    assert_eq!(rows.len(), 8);
+    for row in rows {
+        let name = row["name"].as_str().unwrap();
+        let main = row["out"].as_str().unwrap();
+        assert!(
+            main.contains("[native code]") || main.contains("[object Object]"),
+            "{name}"
+        );
+
+        let end = |id: &str| {
+            table(
+                id,
+                id,
+                vec![column("c", "c", ColumnType::from_text(name), plain)],
+            )
+        };
+        let schema = DiagramSchema {
+            tables: vec![end("a"), end("b")],
+            relationships: vec![relation(
+                "r",
+                RelationKind::from_text(name),
+                ("a", "c"),
+                ("b", "c"),
+            )],
+        };
+        let lower = name.to_lowercase();
+        let block = |id: &str| format!("Table {id} {{\n  c {lower} [null]\n}}");
+        let expected = format!("{}\n\n{}\n\nRef: a.c undefined b.c", block("a"), block("b"));
+        assert_eq!(generate_dbml(&schema), expected, "{name}");
+
+        if !row["reads"].is_null() {
+            // `main` reads a column, with no string for a type; here an error and no column.
+            assert_eq!(
+                row["reads"]["errors"].as_array().unwrap().len(),
+                0,
+                "{name}"
+            );
+            let text = format!("Table t {{\n  c {name}\n}}");
+            let read = parse_dbml(&text, &mut SequentialMinters::default());
+            let message = format!("Unknown type \"{name}\" for column \"c\"");
+            assert_eq!(read.errors.len(), 1, "{name}");
+            assert_eq!(read.errors[0].message, message);
+            assert_eq!(read.tables[0].columns.len(), 0);
+        }
+    }
 }
