@@ -37,3 +37,14 @@ pub fn compile_markdown(md: &str) -> Result<Compiled, CompileError> {
 
     Ok(Compiled { svgs, pdf })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_says_what_typst_said() {
+        let error = CompileError("one\ntwo".to_owned());
+        assert_eq!(error.to_string(), "Typst compile failed: one\ntwo");
+    }
+}

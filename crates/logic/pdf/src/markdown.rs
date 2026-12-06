@@ -1470,6 +1470,8 @@ mod tests {
     fn nesting_within_the_cap_is_kept() {
         let out = md_to_typst(&format!("{}deep", "> ".repeat(MAX_NESTING)));
         assert_eq!(out.matches("#quote[").count(), MAX_NESTING, "got {out:?}");
+        let out = md_to_typst(&format!("{}deep", "> ".repeat(MAX_NESTING + 1)));
+        assert_eq!(out.matches("#quote[").count(), MAX_NESTING, "got {out:?}");
         // Every level still indents past the one before.
         assert_shape(
             "- alpha\n  - beta\n    - gamma\n      - delta\n- epsilon",
