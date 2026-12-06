@@ -12,7 +12,8 @@
 //! The rest is what `createScaledDrawer` decides before it touches a canvas:
 //! which draws are reductions ([`plan_scaled_draw`]), how an overhanging
 //! source is clipped ([`clip_to_image`]) and how a big image is read in tiles
-//! ([`plan_read_tiles`], [`read_image_pixels`]). Painting stays with
+//! ([`plan_read_tiles`], [`read_image_pixels`]). [`WholeDrawer`] joins the plan, the read and the reduction
+//! for one whole image drawn into many rectangles. Painting stays with
 //! `platform::image`, whose `Pixels` bridge with
 //! `RgbaPixels::new(p.width(), p.height(), p.into_rgba())` and whose `Rect` has
 //! the same fields as [`Rect`]. This crate takes neither browser crates nor
@@ -23,6 +24,7 @@
 //! `libm`, an fdlibm port like V8's, and no test here runs on that target.
 
 mod alpha;
+mod drawer;
 mod kernel;
 mod num;
 mod passes;
@@ -32,6 +34,7 @@ mod read;
 mod reduce;
 mod resample;
 
+pub use drawer::{DrawError, WholeDraw, WholeDrawer};
 pub use pixels::{PreparedPixels, Rect, RgbaPixels, Size};
 pub use plan::{
     ClippedDraw, Point, ScaledDrawPlan, Tile, clip_to_image, plan_read_tiles, plan_scaled_draw,
