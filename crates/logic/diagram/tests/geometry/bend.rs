@@ -12,7 +12,7 @@ const fn at(xy: [f64; 2]) -> Point {
 #[test]
 fn a_corner_is_what_get_bend_answers_even_where_the_path_doubles_back() {
     let rows = corpus().bends;
-    assert!(rows.len() >= 1000);
+    assert!(rows.len() >= 1500);
     for row in rows {
         let got = corner_path(at(row.prev), at(row.corner), at(row.next), row.size);
         assert_eq!(

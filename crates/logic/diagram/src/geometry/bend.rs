@@ -7,7 +7,9 @@ use super::types::Point;
 pub(super) type V = [f64; 2];
 
 fn distance(from: V, to: V) -> f64 {
-    (to[0] - from[0]).hypot(to[1] - from[1])
+    // Not `hypot`: `Math.sqrt` of the sum of squares rounds differently.
+    let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
+    (dx * dx + dy * dy).sqrt()
 }
 
 /// The corner at `corner` of the path `prev`, `corner`, `next` (`getBend`).

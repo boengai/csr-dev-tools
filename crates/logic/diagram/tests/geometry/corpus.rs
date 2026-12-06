@@ -20,6 +20,8 @@ pub(crate) struct Xy {
 pub(crate) struct Autopan {
     pub(crate) pane: [f64; 2],
     pub(crate) pointer: [f64; 2],
+    pub(crate) speed: f64,
+    pub(crate) distance: f64,
     pub(crate) step: [f64; 2],
 }
 

@@ -66,7 +66,16 @@ for (const [width, height] of [[800, 600], [1024, 768], [200, 100], [100, 100], 
   const ys = [-300, -40, -3, 0, 0.01, 1, 5, 39.99, 40, 50, height / 2, height - 50, height - 40, height - 39.99, height - 5, height, height + 300]
   for (const x of xs) for (const y of ys) {
     const [sx, sy] = sys.calcAutoPan({ x, y }, { width, height }, 15, 40)
-    autopan.push({ pane: [width, height], pointer: [x, y], step: [sx, sy] })
+    autopan.push({ pane: [width, height], pointer: [x, y], speed: 15, distance: 40, step: [sx, sy] })
+  }
+}
+// Other speeds and bands than React Flow's own (`autoPanSpeed`, and the distance the function takes).
+for (const [width, height] of [[800, 600], [200, 100], [333.5, 421.25]]) {
+  for (const [speed, distance] of [[1, 40], [30, 40], [15, 10], [15, 80], [7.5, 25]]) {
+    for (const x of [-50, 0, 5, distance - 1, distance, distance + 1, width / 2, width - distance - 1, width - distance, width - 3, width + 50]) for (const y of [-20, 0, 3, distance - 0.5, distance, height / 2, height - distance, height - 2, height + 20]) {
+      const [sx, sy] = sys.calcAutoPan({ x, y }, { width, height }, speed, distance)
+      autopan.push({ pane: [width, height], pointer: [x, y], speed, distance, step: [sx, sy] })
+    }
   }
 }
 
@@ -174,6 +183,12 @@ const getBend = new Function(`${between('const distance = ', '\n') }\n${between(
 const bends = []
 const grid = [-30, -3, 0, 3]
 // The corner at the origin, where a sign cannot show in a distance, and away from it.
+const fractions = [-1.7, 0, 2.3, 4.1]
+// Short fractional sides, where the radius is half a diagonal and the rounding of the distance shows.
+for (const [bx, by] of [[0.3, -0.7], [12.9, 8.35]]) for (const ax of fractions) for (const ay of fractions) for (const cx of fractions) for (const cy of fractions) {
+  const a = { x: bx + ax, y: by + ay }, b = { x: bx, y: by }, c = { x: bx + cx, y: by + cy }
+  for (const size of [5, 100]) bends.push({ prev: [a.x, a.y], corner: [b.x, b.y], next: [c.x, c.y], size, text: getBend(a, b, c, size) })
+}
 for (const [bx, by] of [[0, 0], [7, -5]]) for (const ax of grid) for (const ay of grid) for (const cx of grid) for (const cy of grid) {
   const a = { x: bx + ax, y: by + ay }, b = { x: bx, y: by }, c = { x: bx + cx, y: by + cy }
   for (const size of [5, 100]) bends.push({ prev: [a.x, a.y], corner: [b.x, b.y], next: [c.x, c.y], size, text: getBend(a, b, c, size) })

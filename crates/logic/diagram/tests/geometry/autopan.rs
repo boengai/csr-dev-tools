@@ -1,6 +1,8 @@
 //! `calcAutoPan`, and what the step is: a function of the pointer.
 
-use logic_diagram::geometry::{Point, Size, auto_pan_step, calc_auto_pan};
+use logic_diagram::geometry::{
+    AUTO_PAN_BAND, AUTO_PAN_SPEED, Point, Size, auto_pan_step, calc_auto_pan,
+};
 
 use crate::corpus::corpus;
 
@@ -18,15 +20,29 @@ fn pointer(at: [f64; 2]) -> Point {
 #[test]
 fn the_step_is_what_calc_auto_pan_says_over_every_edge_of_every_pane() {
     let rows = corpus().autopan;
-    assert!(rows.len() > 3000);
+    assert!(rows.len() > 4000);
+    let mut own = 0;
     for row in rows {
-        let (x, y) = auto_pan_step(pointer(row.pointer), pane(row.pane));
-        assert_eq!([x, y], row.step, "{:?} in {:?}", row.pointer, row.pane);
+        let at = pointer(row.pointer);
+        let got = calc_auto_pan(at, pane(row.pane), row.speed, row.distance);
         assert_eq!(
-            calc_auto_pan(pointer(row.pointer), pane(row.pane), 15.0, 40.0),
-            (row.step[0], row.step[1])
+            [got.0, got.1],
+            row.step,
+            "{:?} in {:?}, speed {} and band {}",
+            row.pointer,
+            row.pane,
+            row.speed,
+            row.distance
         );
+        if row.speed.to_bits() == AUTO_PAN_SPEED.to_bits()
+            && row.distance.to_bits() == AUTO_PAN_BAND.to_bits()
+        {
+            let (x, y) = auto_pan_step(at, pane(row.pane));
+            assert_eq!([x, y], row.step, "{:?} in {:?}", row.pointer, row.pane);
+            own += 1;
+        }
     }
+    assert!(own > 3000);
 }
 
 const PANE: Size = Size {
