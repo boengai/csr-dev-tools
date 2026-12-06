@@ -16,7 +16,18 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { buildWorkers, hashFolder, nameWorkerFolders, renderWorkerFolders } from './build-workers.ts'
+import {
+  buildWorkers,
+  hashFolder,
+  lockedWasmBindgen,
+  machinePathsIn,
+  nameWorkerFolders,
+  pinnedBinaryen,
+  renderWorkerEntry,
+  renderWorkerFolders,
+  reproducibleRustFlags,
+  rustWorkerNames,
+} from './build-workers.ts'
 
 let root = ''
 let workers = ''
@@ -312,5 +323,127 @@ describe('the script', () => {
     expect(out.trim()).toBe(folders().join('\n'))
     expect(out).toMatch(/^worker-regex-dxh[0-9a-f]{16}\n$/)
     expect(readFileSync(file, 'utf8')).toContain(out.trim())
+  })
+})
+
+describe('the Rust workers of crates/workers', () => {
+  let crates = ''
+  beforeEach(() => {
+    crates = join(root, 'crates-workers')
+    mkdirSync(crates)
+  })
+
+  it('are the folders there, in name order, and not the README beside them', () => {
+    for (const name of ['typst', 'bcrypt', 'bg-removal']) mkdirSync(join(crates, name))
+    writeFileSync(join(crates, 'README.md'), 'a file')
+    expect(rustWorkerNames(crates)).toEqual(['bcrypt', 'bg-removal', 'typst'])
+  })
+
+  it('are none where there is no folder', () => {
+    expect(rustWorkerNames(join(crates, 'absent'))).toEqual([])
+  })
+
+  it('must have a name the folder name takes', () => {
+    for (const name of ['Bcrypt', 'bcrypt_x', '1x', 'a'.repeat(41)]) {
+      mkdirSync(join(crates, name))
+      expect(() => rustWorkerNames(crates), name).toThrow(/kebab-case/)
+      rmSync(join(crates, name), { recursive: true })
+    }
+  })
+})
+
+describe('the wasm-bindgen CLI the lockfile names', () => {
+  const lock = (...versions: Array<string>) =>
+    versions.map((version) => `[[package]]\nname = "wasm-bindgen"\nversion = "${version}"\n`).join('\n')
+
+  it('is the version of the one wasm-bindgen package', () => {
+    const others =
+      '[[package]]\nname = "wasm-bindgen-shared"\nversion = "0.2.1"\n\n[[package]]\nname = "wasm-bindgen-x"\nversion = "9.9.9"\n'
+    expect(lockedWasmBindgen(`${others}\n${lock('0.2.117')}`)).toBe('0.2.117')
+  })
+
+  it('is refused when the lockfile holds none, or two', () => {
+    expect(() => lockedWasmBindgen('')).toThrow(/0 wasm-bindgen packages/)
+    expect(() => lockedWasmBindgen(lock('0.2.117', '0.2.118'))).toThrow(/2 wasm-bindgen packages/)
+  })
+
+  it('is the one in this checkout', () => {
+    expect(lockedWasmBindgen(readFileSync(join(import.meta.dirname, '../../Cargo.lock'), 'utf8'))).toMatch(
+      /^0\.2\.\d+$/,
+    )
+  })
+})
+
+describe('the binaryen release', () => {
+  it('is the one install-binaryen.sh installs in CI', () => {
+    const script = readFileSync(join(import.meta.dirname, '../../crates/gates/scripts/install-binaryen.sh'), 'utf8')
+    expect(pinnedBinaryen(script)).toMatch(/^version_\d+$/)
+    expect(pinnedBinaryen('x\nVERSION=version_129\nSHA256=abc\n')).toBe('version_129')
+  })
+
+  it('is refused when the script names none', () => {
+    expect(() => pinnedBinaryen('SHA256=abc')).toThrow(/no VERSION/)
+  })
+})
+
+describe('the entry of a Rust worker', () => {
+  it('imports the glue wasm-bindgen wrote under the worker name', () => {
+    const entry = renderWorkerEntry("import init, { handle } from './__WORKER__.js'\n", 'bg-removal')
+    expect(entry).toBe("import init, { handle } from './bg-removal.js'\n")
+  })
+
+  it('is made from the template in the repository, with nothing left to fill', () => {
+    const template = readFileSync(join(import.meta.dirname, 'worker-entry.template.js'), 'utf8')
+    const entry = renderWorkerEntry(template, 'bcrypt')
+    expect(entry).toContain("from './bcrypt.js'")
+    expect(entry).not.toContain('__WORKER__')
+  })
+
+  it('is refused from a template with no place for the name', () => {
+    expect(() => renderWorkerEntry('onmessage = () => {}', 'bcrypt')).toThrow(/no __WORKER__/)
+  })
+})
+
+describe('the rustc flags of a worker build', () => {
+  const paths = { cargoHome: '/home/a/.cargo', checkout: '/work/csr', rustupHome: '/home/a/.rustup' }
+  const flags = (value: string) => value.split('\x1f')
+
+  it('remap the checkout, the rustup home and the cargo home to fixed paths', () => {
+    expect(flags(reproducibleRustFlags(paths))).toEqual([
+      '--remap-path-prefix=/work/csr=/checkout',
+      '--remap-path-prefix=/home/a/.rustup=/rustup-home',
+      '--remap-path-prefix=/home/a/.cargo=/cargo-home',
+    ])
+  })
+
+  it('are the same for two machines whose roots differ, but for the roots', () => {
+    const other = { cargoHome: '/runner/.cargo', checkout: '/runner/work', rustupHome: '/runner/.rustup' }
+    const strip = (value: string, roots: typeof paths) =>
+      Object.values(roots).reduce((text, root) => text.replaceAll(root, '<root>'), value)
+    expect(strip(reproducibleRustFlags(other), other)).toBe(strip(reproducibleRustFlags(paths), paths))
+  })
+
+  it('remap a root that is a symlink by its own name and by where it leads', () => {
+    mkdirSync(join(root, 'real'))
+    symlinkSync(join(root, 'real'), join(root, 'link'))
+    const remapped = flags(reproducibleRustFlags({ ...paths, checkout: join(root, 'link') }))
+    expect(remapped).toContain(`--remap-path-prefix=${join(root, 'link')}=/checkout`)
+    expect(remapped).toContain(`--remap-path-prefix=${join(root, 'real')}=/checkout`)
+  })
+})
+
+describe('the paths of a machine in a wasm', () => {
+  const wasm = new TextEncoder().encode('\0asm /home/a/.cargo/registry/src/x/y.rs \0/checkout/z.rs')
+
+  it('are the roots the bytes hold', () => {
+    expect(machinePathsIn(wasm, ['/home/a/.cargo', '/work/csr', '/home/a/.cargo'])).toEqual(['/home/a/.cargo'])
+  })
+
+  it('are none in a wasm with the fixed paths only', () => {
+    expect(machinePathsIn(wasm, ['/work/csr', '/home/b'])).toEqual([])
+  })
+
+  it('never take "/" or an empty root, which every path holds', () => {
+    expect(machinePathsIn(wasm, ['/', ''])).toEqual([])
   })
 })

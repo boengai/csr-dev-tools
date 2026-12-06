@@ -25,16 +25,19 @@
 //! // in `folder_url`:      Self::Bcrypt => folders::BCRYPT.to_string(),
 //! ```
 //!
-//! No worker has shipped yet, so the enum has no variants and nothing can be
-//! spawned from it: [`crate::worker::WorkerBridge`] is proven in a browser on
-//! a stand-in worker instead.
+//! [`crate::worker::WorkerBridge`] is proven in a browser on a stand-in worker
+//! (`crate::worker`'s browser tests), and on each real one in the PR that ships it.
 
 mod folders;
 
 /// A worker that ships with the app. Each worker's PR adds its own variant
 /// (ADR-0040 §2), so a `match` over it is the one list of workers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum WorkerPackage {}
+pub enum WorkerPackage {
+    /// The bcrypt worker (`crates/workers/bcrypt`): hashes and verifies, with the
+    /// caller's salt. Its request is bytes, which that crate lays out.
+    Bcrypt,
+}
 
 impl WorkerPackage {
     /// The URL of the module the bridge spawns: `entry.js` in the package's
@@ -48,7 +51,9 @@ impl WorkerPackage {
     /// hashed, in `folders.rs`.
     #[cfg(target_arch = "wasm32")]
     fn folder_url(self) -> String {
-        match self {}
+        match self {
+            Self::Bcrypt => folders::BCRYPT.to_string(),
+        }
     }
 }
 

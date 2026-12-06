@@ -7,18 +7,45 @@
 // serve a returning visitor a stale worker for good. The files inside keep
 // their names, so the glue's relative URL for its wasm still resolves.
 //
-// Every worker is built into crates/platform/assets/workers/worker-<name>/ first
-// (the regex worker by `pnpm run dioxus:assets`, which runs before this; a Rust
-// worker's build is the first one's to add, ahead of the naming below). This
-// renames each to worker-<name>-dxh<hash>, which is what dx then ships and what
-// the byte check reads (gates.md → "Byte ceilings"), and replaces
+// Every worker is built into crates/platform/assets/workers/worker-<name>/ first:
+// the regex worker by `pnpm run dioxus:assets`, which runs before this, and each
+// Rust worker, crates/workers/<name>, by this script (ADR-0040 §1): cargo,
+// wasm-bindgen, wasm-opt, and the entry module from worker-entry.template.js.
+// Then this renames each folder to worker-<name>-dxh<hash>, which is what dx
+// ships and what the byte check reads (gates.md → "Byte ceilings"), and replaces
 // workers/folders.rs, which CI checks is what is committed.
+//
+// That check holds only if the wasm comes out the same on every machine, since its
+// bytes are in the hash. The build sets its own rustc flags, remapping the paths
+// of the checkout and of the cargo and rustup homes, which rustc writes into a
+// wasm (panic locations of the code of crates.io); it pins the wasm-bindgen CLI
+// to Cargo.lock and wasm-opt to the binaryen CI installs; and it reads the
+// wasm it made for any path of this machine, and fails with it named.
 // Usage: node scripts/dioxus/build-workers.ts [<workers-dir> <workers/folders.rs>]
+// With no arguments it builds the Rust workers first; with them, it only names
+// the folders of <workers-dir>.
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const CHECKOUT = join(import.meta.dirname, '../..')
+/** The Rust workers: one folder each, `crates/workers/<name>`, package `worker-<name>`. */
+const RUST_WORKERS_DIR = join(CHECKOUT, 'crates/workers')
+const ENTRY_TEMPLATE = join(import.meta.dirname, 'worker-entry.template.js')
+const INSTALL_BINARYEN = join(CHECKOUT, 'crates/gates/scripts/install-binaryen.sh')
 const WORKERS_DIR = join(CHECKOUT, 'crates/platform/assets/workers')
 const FOLDERS_FILE = join(CHECKOUT, 'crates/platform/src/workers/folders.rs')
 /** Where the asset!() path starts: the root of the `platform` crate. */
@@ -160,6 +187,206 @@ export const renderWorkerFolders = (workers: Array<WorkerFolder>): string => {
   return `${[header.join('\n'), ...use, names, ...statics].join('\n\n')}\n`
 }
 
+/** What the entry template calls the glue module: the name `wasm-bindgen` gives `<name>.js`. */
+const ENTRY_PLACEHOLDER = '__WORKER__'
+const WORKER_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+/** rustc's separator between flags in `CARGO_ENCODED_RUSTFLAGS`. */
+const FLAG_SEPARATOR = '\x1f'
+
+/** The crates of `dir`, a folder each, by name. `crates/workers` also holds a README. */
+export const rustWorkerNames = (dir: string): Array<string> =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => {
+          if (!WORKER_NAME.test(entry.name) || entry.name.length > MAX_NAME_LENGTH) {
+            throw new Error(
+              `${join(dir, entry.name)}: a worker's name is kebab-case, at most ${MAX_NAME_LENGTH} characters`,
+            )
+          }
+          return entry.name
+        })
+        .sort()
+    : []
+
+/** The `wasm-bindgen` crate's version in a Cargo.lock: the version the CLI has to be (ADR-0040 §1). */
+export const lockedWasmBindgen = (lock: string): string => {
+  const versions = [...lock.matchAll(/^name = "wasm-bindgen"\nversion = "([^"]+)"$/gm)].map((match) => match[1])
+  const [version, ...others] = versions
+  if (version === undefined || others.length > 0) {
+    throw new Error(`Cargo.lock holds ${versions.length} wasm-bindgen packages, and the worker build needs one`)
+  }
+  return version
+}
+
+/** The binaryen release CI installs, from the script that installs it, so the two cannot differ. */
+export const pinnedBinaryen = (installScript: string): string => {
+  const version = /^VERSION=(\S+)$/m.exec(installScript)?.[1]
+  if (version === undefined) throw new Error('install-binaryen.sh names no VERSION')
+  return version
+}
+
+/** The entry module of the worker whose glue is `<name>.js`. */
+export const renderWorkerEntry = (template: string, name: string): string => {
+  if (!template.includes(ENTRY_PLACEHOLDER)) throw new Error(`the entry template has no ${ENTRY_PLACEHOLDER}`)
+  return template.replaceAll(ENTRY_PLACEHOLDER, name)
+}
+
+/** The places rustc writes into a wasm: where the build runs and what it reads. */
+export type BuildPaths = { cargoHome: string; checkout: string; rustupHome: string }
+
+const withRealPath = (path: string): Array<string> => {
+  const real = existsSync(path) ? realpathSync(path) : path
+  return real === path ? [path] : [path, real]
+}
+
+/**
+ * The rustc flags of a worker's build: each root of this machine that rustc would write into
+ * the wasm becomes a fixed one (`/checkout`, `/cargo-home`, `/rustup-home`). Without them the
+ * wasm holds the path of a crates.io crate's source on the machine that built it, so the
+ * folder's hash, and the committed name, would differ from one machine to the next. Where one
+ * root is inside another, the later flag, which rustc takes first, is the inner one's.
+ */
+export const reproducibleRustFlags = ({ cargoHome, checkout, rustupHome }: BuildPaths): string =>
+  [
+    ...withRealPath(checkout).map((path) => [path, '/checkout']),
+    ...withRealPath(rustupHome).map((path) => [path, '/rustup-home']),
+    ...withRealPath(cargoHome).map((path) => [path, '/cargo-home']),
+  ]
+    .map(([from, to]) => `--remap-path-prefix=${from}=${to}`)
+    .join(FLAG_SEPARATOR)
+
+/** The roots in `roots` that `wasm` holds the text of: a path of this machine that got through the flags. */
+export const machinePathsIn = (wasm: Uint8Array, roots: Array<string>): Array<string> => {
+  const bytes = Buffer.from(wasm)
+  // A root of "/" or "" is in every path there is.
+  return [...new Set(roots)].filter((root) => root.length > 1 && bytes.includes(root))
+}
+
+const run = (command: string, args: Array<string>, env: NodeJS.ProcessEnv = process.env): string => {
+  try {
+    return execFileSync(command, args, {
+      cwd: CHECKOUT,
+      encoding: 'utf8',
+      env,
+      maxBuffer: 1 << 28,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    })
+  } catch (error) {
+    throw new Error(
+      `\`${[command, ...args].join(' ')}\` failed: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    )
+  }
+}
+
+/** The wasm `cargo build` wrote for the package, from its own report of it. */
+const builtWasm = (cargoOutput: string, name: string): string => {
+  for (const line of cargoOutput.split('\n')) {
+    if (!line.startsWith('{')) continue
+    const message: { filenames?: Array<string>; reason?: string; target?: { name?: string } } = JSON.parse(line)
+    if (message.reason !== 'compiler-artifact' || message.target?.name !== `worker_${name.replaceAll('-', '_')}`)
+      continue
+    const wasm = message.filenames?.find((file) => file.endsWith('.wasm'))
+    if (wasm !== undefined) return wasm
+  }
+  throw new Error(`cargo built no wasm for worker-${name}: its crate type is cdylib`)
+}
+
+/**
+ * Builds crates/workers/<name> into `<workersDir>/worker-<name>/`: `cargo build`, `wasm-bindgen
+ * --target web`, `wasm-opt -Oz`, and `entry.js` from the template (ADR-0040 §1, §3). The folder
+ * holds `entry.js`, `<name>.js` and `<name>_bg.wasm`, and no `.d.ts`, which the byte check wants
+ * exactly (ADR-0040 §6).
+ */
+export const buildRustWorker = (name: string, workersDir: string): void => {
+  const crate = join(RUST_WORKERS_DIR, name)
+  if (/^\[package\.metadata\.worker\]/m.test(readFileSync(join(crate, 'Cargo.toml'), 'utf8'))) {
+    throw new Error(
+      `${crate}/Cargo.toml: [package.metadata.worker] is not read yet: the worker that first needs a flag adds it (ADR-0040 §1)`,
+    )
+  }
+  const wanted = lockedWasmBindgen(readFileSync(join(CHECKOUT, 'Cargo.lock'), 'utf8'))
+  const installed = run('wasm-bindgen', ['--version']).trim()
+  if (installed !== `wasm-bindgen ${wanted}`) {
+    throw new Error(
+      `the wasm-bindgen CLI is "${installed}", and Cargo.lock names ${wanted}: the CLI has to match the crate (ADR-0040 §1)`,
+    )
+  }
+  const binaryen = pinnedBinaryen(readFileSync(INSTALL_BINARYEN, 'utf8'))
+  const wasmOpt = run('wasm-opt', ['--version']).trim()
+  if (!wasmOpt.includes(binaryen)) {
+    throw new Error(
+      `wasm-opt is "${wasmOpt}", and CI installs binaryen ${binaryen} (crates/gates/scripts/install-binaryen.sh): another release writes other bytes, and the folder's name would differ from CI's`,
+    )
+  }
+
+  const paths: BuildPaths = {
+    cargoHome: process.env.CARGO_HOME ?? join(homedir(), '.cargo'),
+    checkout: CHECKOUT,
+    rustupHome: process.env.RUSTUP_HOME ?? join(homedir(), '.rustup'),
+  }
+  // The flags are this build's alone: `dx`'s build of the app does not see them. An encoded list
+  // outranks `RUSTFLAGS` and the config files, so nothing on the machine adds to it.
+  const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: reproducibleRustFlags(paths) }
+  const cargo = run(
+    'cargo',
+    [
+      'build',
+      '--package',
+      `worker-${name}`,
+      '--target',
+      'wasm32-unknown-unknown',
+      '--profile',
+      'wasm-release',
+      '--locked',
+      '--message-format=json-render-diagnostics',
+    ],
+    env,
+  )
+  const staged = mkdtempSync(join(tmpdir(), `worker-${name}-`))
+  try {
+    run('wasm-bindgen', [
+      '--target',
+      'web',
+      '--no-typescript',
+      '--out-dir',
+      staged,
+      '--out-name',
+      name,
+      builtWasm(cargo, name),
+    ])
+    const folder = join(workersDir, `worker-${name}`)
+    rmSync(folder, { force: true, recursive: true })
+    mkdirSync(folder, { recursive: true })
+    copyFileSync(join(staged, `${name}.js`), join(folder, `${name}.js`))
+    run('wasm-opt', ['-Oz', join(staged, `${name}_bg.wasm`), '-o', join(folder, `${name}_bg.wasm`)])
+    writeFileSync(join(folder, 'entry.js'), renderWorkerEntry(readFileSync(ENTRY_TEMPLATE, 'utf8'), name))
+    const leaked = machinePathsIn(readFileSync(join(folder, `${name}_bg.wasm`)), [
+      ...withRealPath(paths.checkout),
+      ...withRealPath(paths.cargoHome),
+      ...withRealPath(paths.rustupHome),
+      homedir(),
+    ])
+    if (leaked.length > 0) {
+      rmSync(folder, { force: true, recursive: true })
+      throw new Error(
+        `worker-${name}'s wasm holds the path ${leaked.join(', ')} of this machine: the hash of its folder would differ from another machine's. Remap it in reproducibleRustFlags`,
+      )
+    }
+  } finally {
+    rmSync(staged, { force: true, recursive: true })
+  }
+}
+
+/** Builds every Rust worker of crates/workers into `workersDir`. */
+export const buildRustWorkers = (workersDir: string): Array<string> => {
+  const names = rustWorkerNames(RUST_WORKERS_DIR)
+  mkdirSync(workersDir, { recursive: true })
+  for (const name of names) buildRustWorker(name, workersDir)
+  return names
+}
+
 /** Names the folders of `workersDir`, which may not exist yet, and writes `file`. */
 export const buildWorkers = (workersDir: string, file: string): Array<WorkerFolder> => {
   mkdirSync(workersDir, { recursive: true })
@@ -176,5 +403,6 @@ export const buildWorkers = (workersDir: string, file: string): Array<WorkerFold
 // script would exit 0 having built nothing.
 if (import.meta.main) {
   const [workersDir = WORKERS_DIR, file = FOLDERS_FILE] = process.argv.slice(2)
+  if (process.argv.length <= 2) buildRustWorkers(workersDir)
   for (const { folder } of buildWorkers(workersDir, file)) process.stdout.write(`${folder}\n`)
 }

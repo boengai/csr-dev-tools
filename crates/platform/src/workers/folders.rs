@@ -10,6 +10,16 @@
 //! is for the tests that check the names, and holds an item while no worker ships,
 //! since cargo-shear takes a file with none for an empty one.
 
+#[cfg(target_arch = "wasm32")]
+use dioxus::prelude::*;
+
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
-pub(crate) const NAMES: [&str; 0] = [];
+pub(crate) const NAMES: [&str; 1] = ["worker-bcrypt-dxh71d5af8eba08fa20"];
+
+/// The `bcrypt` worker's folder.
+#[cfg(target_arch = "wasm32")]
+pub(crate) static BCRYPT: Asset = asset!(
+    "/assets/workers/worker-bcrypt-dxh71d5af8eba08fa20",
+    AssetOptions::folder()
+);

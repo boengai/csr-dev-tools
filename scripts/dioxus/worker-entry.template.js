@@ -1,0 +1,43 @@
+// The entry module of a Rust worker: build-workers.ts writes it as `entry.js` into the
+// worker's folder, with `__WORKER__` the name `wasm-bindgen` gave the glue (ADR-0040 §3).
+// The bridge (`platform::worker`) spawns `entry.js` as a module worker and posts
+// `{ id, payload }`, a payload being a string or a Uint8Array. Each reply is `{ id, result }`
+// (a string or a Uint8Array), `{ id, error }` (a string) or `{ id, progress }` (a number,
+// which does not end the call). The worker's one export, `handle(payload, progress)`,
+// returns a string or bytes, or throws.
+import init, { handle } from './__WORKER__.js'
+
+// `onmessage` is set while this module runs, before the wasm has loaded, so a request posted
+// at once is not lost; the first one starts the load.
+let loading
+/** The load of the wasm, once. A load that fails is forgotten, so the next request tries again. */
+const ready = () => {
+  loading ??= init().catch((error) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+const serve = async ({ id, payload }) => {
+  try {
+    await ready()
+    const result = handle(payload, (progress) => self.postMessage({ id, progress }))
+    // The bytes are a copy that only this reply holds, so they move and are not copied again.
+    self.postMessage({ id, result }, result instanceof Uint8Array ? [result.buffer] : [])
+  } catch (error) {
+    if (error instanceof WebAssembly.RuntimeError) {
+      // A panic: the wasm may be half-written. Let it reach the worker's `error` event, which the
+      // bridge answers by ending every call in flight and dropping this worker.
+      queueMicrotask(() => {
+        throw error
+      })
+      return
+    }
+    self.postMessage({ id, error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
+self.onmessage = (event) => {
+  void serve(event.data)
+}
