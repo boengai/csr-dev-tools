@@ -3,7 +3,7 @@
 //! Every declared dependency counts: normal, dev, build, target-specific,
 //! optional and renamed (`cargo metadata` names the real package).
 
-use cargo_metadata::Dependency;
+use cargo_metadata::{Dependency, DependencyKind};
 
 use crate::Finding;
 use crate::workspace::{Layer, Member, Workspace};
@@ -14,8 +14,15 @@ const BANNED: [&str; 2] = ["dioxus-primitives", "dioxus-motion"];
 /// Logic crates only a worker uses; `app` never takes them (ADR-0035 §2).
 const WORKER_ONLY_LOGIC: [&str; 2] = ["logic-pdf", "logic-bcrypt"];
 
-/// Crates that reach the browser directly.
-const BROWSER: [&str; 4] = ["web-sys", "js-sys", "wasm-bindgen", "wasm-bindgen-futures"];
+/// Crates that reach the browser directly. The browser test harness is one: it
+/// drives a page, so it stays in `platform` too.
+const BROWSER: [&str; 5] = [
+    "web-sys",
+    "js-sys",
+    "wasm-bindgen",
+    "wasm-bindgen-futures",
+    "wasm-bindgen-test",
+];
 
 pub fn check(workspace: &Workspace) -> Vec<Finding> {
     let mut findings = Vec::new();
@@ -91,7 +98,7 @@ fn check_dependency(workspace: &Workspace, member: &Member, dep: &Dependency) ->
     let internal = dep.path.as_ref().and_then(|_| workspace.member(name));
     let allowed = match internal {
         Some(target) => internal_allowed(&member.layer, &target.layer, name),
-        None => external_allowed(&member.layer, name),
+        None => external_allowed(&member.layer, name) || browser_test_dev_dep(member, dep),
     };
     if !allowed {
         return Some(edge(
@@ -102,6 +109,15 @@ fn check_dependency(workspace: &Workspace, member: &Member, dep: &Dependency) ->
     let turns_on_web = name == "dioxus" && dep.features.iter().any(|feature| feature == "web");
     (turns_on_web && member.layer != Layer::App)
         .then(|| edge(member, "only app turns on dioxus/web".to_owned()))
+}
+
+/// `platform`'s browser tests run under `wasm-bindgen-test` (docs/quality/gates.md →
+/// "Browser tests"). It is a test harness, so only as a dev-dependency, and only in
+/// `platform`, the one layer that touches the browser.
+fn browser_test_dev_dep(member: &Member, dep: &Dependency) -> bool {
+    member.layer == Layer::Platform
+        && dep.name == "wasm-bindgen-test"
+        && dep.kind == DependencyKind::Development
 }
 
 fn internal_allowed(from: &Layer, to: &Layer, name: &str) -> bool {

@@ -50,6 +50,10 @@ serde_json = "1"
 syn = { version = "2", features = ["full", "visit"] }
 toml = "1"
 wasm-bindgen = "0.2"
+# The browser test harness, for `platform`'s dev-dependencies only (docs/quality/gates.md →
+# "Browser tests"). Its own dependencies name `wasm-bindgen` exactly, so it is pinned to the
+# release made for the `wasm-bindgen` in Cargo.lock, and moves with it.
+wasm-bindgen-test = "=0.3.67"
 web-sys = "0.3"
 
 # For the `split(…)` PRs: the external crates the `wasm/` crates take today, so a

@@ -207,6 +207,38 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test ${GATED_SPECS:?the Gated packages step did not run}
 
+      # 4b. `platform`'s wasm32 code, in headless Chrome (docs/quality/gates.md →
+      # "Browser tests"). The runner is the one the wasm-bindgen CLI step installed
+      # (the PR's lockfile version, the last one put on PATH); the runner image has
+      # Chrome and its chromedriver, which CHROMEWEBDRIVER names.
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: |
+          export CHROMEDRIVER="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
+          # Until `platform` declares the harness there is no test to run, but the
+          # image's Chrome and chromedriver are asked for anyway, so that one that
+          # went missing shows here and not in the first PR with a browser test.
+          # Any mention of the harness in the manifest counts as declaring it, a
+          # subtable included; a comment does too, and then a missing target fails.
+          "$CHROMEDRIVER" --version
+          google-chrome --version
+          if ! grep -q 'wasm-bindgen-test' crates/platform/Cargo.toml; then
+            echo "platform declares no wasm-bindgen-test yet: no browser tests to run."
+            exit 0
+          fi
+          # The runner passes a test binary that has no browser test, so a harness left
+          # declared after its last test was deleted would stay green: some binary must
+          # have passed one, and an `#[ignore]`d test is not a pass. `pipefail`, so that
+          # `tee` does not hide a failing `cargo test`.
+          set -o pipefail
+          cargo test -p platform --target wasm32-unknown-unknown --lib --tests 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+          if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/browser-tests.log"; then
+            echo "::error::platform declares the browser test harness but no test passed in the browser"
+            exit 1
+          fi
+
       # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
       - name: Clippy fixture fails
         if: ${{ !cancelled() }}
