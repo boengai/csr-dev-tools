@@ -35,21 +35,35 @@ const STARTING = 'Base64'
 const group = (page: Page): Locator => page.getByRole('radiogroup', { name: 'Input Format' })
 const radio = (page: Page, name: string): Locator => group(page).getByRole('radio', { exact: true, name })
 
-/** The name of the checked radio, or `null` when none is. */
-const picked = async (page: Page): Promise<string | null> => {
-  for (const name of OPTIONS) if (await radio(page, name).isChecked()) return name
-  return null
+/** The names of every checked radio, in reading order: one when the group is sound. */
+const picked = async (page: Page): Promise<Array<string>> => {
+  const states = await Promise.all(OPTIONS.map((name) => radio(page, name).isChecked()))
+  return OPTIONS.filter((_, index) => states[index])
 }
 
+/** `name` is the one checked radio: any other checked beside it fails, so a pick never leaves a stale one. */
 const expectPicked = (page: Page, name: string, message: string): Promise<void> =>
-  expect.poll(() => picked(page), { message }).toBe(name)
+  expect.poll(() => picked(page), { message }).toEqual([name])
+
+/** Focus is on none of the group's radios. */
+const expectFocusOutside = async (page: Page, message: string): Promise<void> => {
+  for (const name of OPTIONS) await expect(radio(page, name), `${message} (${name})`).not.toBeFocused()
+}
 
 /**
- * Presses an arrow key the way a hand does, held for a moment. Radix moves focus in a timeout
- * after the keydown and picks the radio only while the key is still down, so a keydown and keyup
- * sent in one tick would move focus and pick nothing. A native radio picks on the keydown.
+ * Presses an arrow key the way a hand does: held until focus has reached `target`, then released.
+ * Radix moves focus in a timeout after the keydown and picks the radio only while the key is still
+ * down, so a keydown and keyup sent in one tick would move focus and pick nothing, and a fixed hold
+ * can lose the race on a loaded machine. A native radio picks on the keydown.
  */
-const arrow = (page: Page, key: string): Promise<void> => page.keyboard.press(key, { delay: 50 })
+const arrow = async (page: Page, key: string, target: Locator): Promise<void> => {
+  await page.keyboard.down(key)
+  try {
+    await expect(target, `${key} moves focus to the next radio`).toBeFocused()
+  } finally {
+    await page.keyboard.up(key)
+  }
+}
 
 /** Puts focus on the radio the visitor reaches with Tab: the picked one, from the Select before the group. */
 const tabIntoGroup = async (page: Page, expected: string): Promise<void> => {
@@ -83,7 +97,7 @@ test.describe('Radio group keyboard and focus journey: Protobuf Codec (Decode)',
   }) => {
     await tabIntoGroup(page, STARTING)
     await page.keyboard.press('Tab')
-    for (const name of OPTIONS) await expect(radio(page, name), `Tab leaves the group (${name})`).not.toBeFocused()
+    await expectFocusOutside(page, 'Tab leaves the group')
     await page.keyboard.press('Shift+Tab')
     await expect(radio(page, STARTING), 'Shift+Tab comes back to the picked radio').toBeFocused()
     await page.keyboard.press('Shift+Tab')
@@ -92,21 +106,22 @@ test.describe('Radio group keyboard and focus journey: Protobuf Codec (Decode)',
 
   test('Tab enters on the radio an arrow key picked, not on the first one', async ({ page }) => {
     await tabIntoGroup(page, STARTING)
-    await arrow(page, 'ArrowRight')
-    await expect(radio(page, 'Hex')).toBeFocused()
+    await arrow(page, 'ArrowRight', radio(page, 'Hex'))
+    await expectPicked(page, 'Hex', 'ArrowRight picks Hex')
     await page.keyboard.press('Tab')
+    await expectFocusOutside(page, 'Tab leaves the group from the picked radio, with no stop on Binary')
     await page.keyboard.press('Shift+Tab')
     await expect(radio(page, 'Hex'), 'the group comes back to the picked radio').toBeFocused()
   })
 
   test('ArrowRight and ArrowDown move focus and the pick to the next radio, and wrap at the end', async ({ page }) => {
     await tabIntoGroup(page, STARTING)
-    const keys = ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']
-    const expected = ['Hex', 'Binary', 'Base64', 'Hex']
+    // Both keys step forward, and each one wraps from Binary to Base64.
+    const keys = ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight']
+    const expected = ['Hex', 'Binary', 'Base64', 'Hex', 'Binary', 'Base64']
     for (const [index, key] of keys.entries()) {
-      await arrow(page, key)
       const name = expected[index] ?? ''
-      await expect(radio(page, name), `${key} moves focus to ${name}`).toBeFocused()
+      await arrow(page, key, radio(page, name))
       await expectPicked(page, name, `${key} picks ${name}`)
     }
   })
@@ -115,12 +130,12 @@ test.describe('Radio group keyboard and focus journey: Protobuf Codec (Decode)',
     page,
   }) => {
     await tabIntoGroup(page, STARTING)
-    const keys = ['ArrowLeft', 'ArrowUp', 'ArrowLeft', 'ArrowUp']
-    const expected = ['Binary', 'Hex', 'Base64', 'Binary']
+    // Both keys step back, and each one wraps from Base64 to Binary.
+    const keys = ['ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowUp']
+    const expected = ['Binary', 'Hex', 'Base64', 'Binary', 'Hex', 'Base64']
     for (const [index, key] of keys.entries()) {
-      await arrow(page, key)
       const name = expected[index] ?? ''
-      await expect(radio(page, name), `${key} moves focus to ${name}`).toBeFocused()
+      await arrow(page, key, radio(page, name))
       await expectPicked(page, name, `${key} picks ${name}`)
     }
   })
@@ -141,8 +156,7 @@ test.describe('Radio group keyboard and focus journey: Protobuf Codec (Decode)',
     await radio(page, 'Binary').click()
     await expectPicked(page, 'Binary', 'a click picks the radio')
     await expect(radio(page, 'Binary'), 'a click focuses the radio').toBeFocused()
-    await arrow(page, 'ArrowLeft')
-    await expect(radio(page, 'Hex')).toBeFocused()
+    await arrow(page, 'ArrowLeft', radio(page, 'Hex'))
     await expectPicked(page, 'Hex', 'ArrowLeft goes on from the clicked radio')
   })
 
@@ -154,11 +168,11 @@ test.describe('Radio group keyboard and focus journey: Protobuf Codec (Decode)',
 
   test('only one radio is picked at a time, through a mix of keys and clicks', async ({ page }) => {
     await tabIntoGroup(page, STARTING)
-    await arrow(page, 'ArrowRight')
+    await arrow(page, 'ArrowRight', radio(page, 'Hex'))
+    await expectPicked(page, 'Hex', 'ArrowRight picks Hex')
     await radio(page, 'Binary').click()
-    await arrow(page, 'ArrowRight')
-    await expectPicked(page, 'Base64', 'Binary, then ArrowRight wraps to Base64')
-    const checked = await Promise.all(OPTIONS.map((name) => radio(page, name).isChecked()))
-    expect(checked.filter(Boolean), 'exactly one radio is checked').toHaveLength(1)
+    await expectPicked(page, 'Binary', 'the click moves the pick off Hex')
+    await arrow(page, 'ArrowRight', radio(page, 'Base64'))
+    await expectPicked(page, 'Base64', 'Binary, then ArrowRight wraps to Base64, with Hex and Binary no longer checked')
   })
 })
