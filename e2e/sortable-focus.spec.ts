@@ -178,6 +178,8 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     }
     await page.locator('input[name="image-to-pdf-source"]').setInputFiles(more)
     await expect(handles(page)).toHaveCount(NAMES.length + more.length)
+    // The thumbnails load after the upload, and a card has no name until its picture does.
+    await expect.poll(async () => (await order(page)).every((name) => name !== '')).toBe(true)
     const all = await order(page)
     const tops = await handles(page).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
     const rowLength = tops.filter((top) => top === tops[0]).length
