@@ -28,7 +28,10 @@ fn no_crate_that_installs_a_log_logger_is_in_the_lockfile() {
     let found: Vec<&str> = LOGGER_CRATES
         .iter()
         .copied()
-        .filter(|name| lock.contains(&format!("\nname = \"{name}\"\n")))
+        .filter(|name| {
+            lock.lines()
+                .any(|line| line == format!("name = \"{name}\""))
+        })
         .collect();
     assert!(
         found.is_empty(),
