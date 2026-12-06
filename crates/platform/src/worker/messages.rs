@@ -29,7 +29,7 @@ impl Payload {
 pub enum WorkerError {
     /// There is no browser to spawn a worker in: the host target.
     Unsupported,
-    /// [`WorkerBridge::cancel`] ended the call, or the bridge was dropped.
+    /// [`WorkerBridge::cancel`](super::WorkerBridge::cancel) ended the call, or the bridge was dropped.
     Cancelled,
     /// The call's `timeout` ran out. The worker was terminated.
     TimedOut,
@@ -94,7 +94,11 @@ impl CallOptions {
     }
 
     /// Called with each `{ id, progress }` the worker sends for this call, before
-    /// its result, and not after it.
+    /// its result, and not after it. The callback lives as long as the call, so
+    /// one that owns a [`WorkerBridge`](super::WorkerBridge) keeps its own bridge
+    /// alive until the call ends: a worker that stops replying, with no `timeout`,
+    /// then holds the bridge and the call for good. Reach the bridge by a handle
+    /// the page already keeps, such as [`WorkerBridge::shared`](super::WorkerBridge::shared).
     #[must_use]
     pub fn on_progress(mut self, callback: impl Fn(f64) + 'static) -> Self {
         self.on_progress = Some(Rc::new(callback));

@@ -32,13 +32,26 @@ impl<H: Host> Future for Call<H> {
     type Output = Outcome;
 
     fn poll(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Outcome> {
-        let outcome = self.slot.borrow_mut().outcome.take();
-        if let Some(outcome) = outcome {
-            self.link = None;
-            return Poll::Ready(outcome);
+        // A waker's clone and drop are user code that may call the bridge, which
+        // borrows the slot: the clone is made before the borrow, and the old
+        // waker is dropped after it. A drop that ends this call finds the new
+        // waker and wakes it.
+        let waker = context.waker().clone();
+        let (outcome, old) = {
+            let mut slot = self.slot.borrow_mut();
+            match slot.outcome.take() {
+                Some(outcome) => (Some(outcome), None),
+                None => (None, slot.waker.replace(waker)),
+            }
+        };
+        drop(old);
+        match outcome {
+            Some(outcome) => {
+                self.link = None;
+                Poll::Ready(outcome)
+            }
+            None => Poll::Pending,
         }
-        self.slot.borrow_mut().waker = Some(context.waker().clone());
-        Poll::Pending
     }
 }
 

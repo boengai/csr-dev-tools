@@ -811,6 +811,52 @@ mod tests {
         assert_eq!(ready(&mut a), Err(WorkerError::Cancelled));
     }
 
+    thread_local! {
+        /// The bridge that a `CancelsOnDrop` cancels: a waker must be `Send`, a bridge is not.
+        static TO_CANCEL: RefCell<Option<Core<Fake>>> = const { RefCell::new(None) };
+    }
+
+    /// A waker that cancels the bridge when its last clone is dropped.
+    struct CancelsOnDrop;
+
+    #[expect(clippy::manual_noop_waker, reason = "only its drop matters here")]
+    impl Wake for CancelsOnDrop {
+        fn wake(self: Arc<Self>) {}
+    }
+
+    impl Drop for CancelsOnDrop {
+        fn drop(&mut self) {
+            if let Some(core) = TO_CANCEL.with(|core| core.borrow_mut().take()) {
+                core.cancel();
+            }
+        }
+    }
+
+    #[test]
+    fn a_waker_that_cancels_when_replaced_does_not_break_the_poll() {
+        let (core, _host) = bridge();
+        let mut a = call(&core, "a");
+        TO_CANCEL.with(|cell| *cell.borrow_mut() = Some(core.clone()));
+        let first = Waker::from(Arc::new(CancelsOnDrop));
+        assert!(
+            Pin::new(&mut a)
+                .poll(&mut Context::from_waker(&first))
+                .is_pending()
+        );
+        drop(first);
+        // Polling with another waker drops the first one's last clone, which cancels.
+        let wakes = Arc::new(Wakes::default());
+        let second = Waker::from(Arc::clone(&wakes));
+        assert!(
+            Pin::new(&mut a)
+                .poll(&mut Context::from_waker(&second))
+                .is_pending()
+        );
+        // The cancel ended the call, and woke the waker that was just stored.
+        assert_eq!(wakes.0.load(Ordering::SeqCst), 1);
+        assert_eq!(ready(&mut a), Err(WorkerError::Cancelled));
+    }
+
     #[test]
     fn an_id_a_call_in_flight_has_is_not_given_again() {
         let (core, host) = bridge();
