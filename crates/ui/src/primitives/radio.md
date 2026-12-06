@@ -22,7 +22,7 @@ as it behaves in Chromium. Its journey is `e2e/radio-focus.spec.ts`.
   when the owner changes it from outside the group. `on_change` is called with
   the `value` of the option the visitor picked. A `value` that is no option's
   leaves every radio unpicked.
-- A `RadioOption` is a `value`, a `label` and a `disabled` flag. The text is
+- A `RadioOption` is a `value` and a `label`. The text is
   ours, not a slot the caller fills (ADR-0034 §5).
 - The group wraps its options onto more lines when it is narrow
   (`flex-wrap`), with a 16 px gap, as on `main`.
@@ -49,7 +49,7 @@ as it behaves in Chromium. Its journey is `e2e/radio-focus.spec.ts`.
   (the owner's `value` is no option's) the first in Chromium going forward and
   the last going back, which is the browser's. Radix always lands on the first.
   The next Tab leaves the group.
-- **The arrow keys**, all four, move focus to the next or the previous enabled
+- **The arrow keys**, all four, move focus to the next or the previous
   radio, pick it, and wrap round at the ends. `on_change` is called with each.
   Radix does the same.
 - **Space** picks the focused radio when it is not picked. Focus stays on it.
@@ -61,15 +61,13 @@ as it behaves in Chromium. Its journey is `e2e/radio-focus.spec.ts`.
 - A focused radio draws nothing, as on `main`: the stylesheet removes the
   outline from `:focus`, and the group adds no ring. A ring would be a
   `ux-improvement` (`docs/ux/parity.md`).
-- **A disabled option** is a `disabled` input: no click, no focus, the arrow
-  keys skip it, and the radio and its dot are shown at half strength. The
-  label's text stays at full strength, as on `main`.
 
 ## Deliberate differences from `main`
 
-- **No `name`, `disabled` or `on_blur`** (see above). No Tool disables a whole
-  group or passes `onBlur`; each comes with the first Tool that needs it.
-  `disabled` stays on an option, which `main`'s options have.
+- **No `name`, `disabled` or `on_blur`, and no `disabled` on an option**
+  (`name`: see above). No Tool disables a group or an option, or passes `onBlur`
+  (`main`'s option type has `disabled`, but no call site sets it); each comes
+  with the first Tool that needs it.
 - **The owner is to take every change.** React's controlled group goes back to
   `value` when the owner refuses a change. Dioxus writes `checked` only when
   its value changes, so a refused change leaves the browser's own pick on the

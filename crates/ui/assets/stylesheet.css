@@ -2570,10 +2570,6 @@
     visibility: visible;
   }
 
-  .peer-disabled\:opacity-50:is(:where(.peer):disabled ~ *) {
-    opacity: .5;
-  }
-
   .backdrop\:bg-black\/50::backdrop {
     background-color: #00000080;
   }

@@ -14,7 +14,6 @@ static INSTANCES: AtomicU32 = AtomicU32::new(0);
 pub struct RadioOption {
     pub value: String,
     pub label: String,
-    pub disabled: bool,
 }
 
 impl RadioOption {
@@ -22,15 +21,7 @@ impl RadioOption {
         Self {
             value: value.into(),
             label: label.into(),
-            disabled: false,
         }
-    }
-
-    /// A disabled option cannot be picked, and the arrow keys skip it.
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
     }
 }
 
@@ -43,7 +34,7 @@ impl RadioOption {
 /// `aria_labelledby`: `<label for>` cannot name a `radiogroup`, which is what
 /// `FieldForm` does with its label. It takes no class (ADR-0034 §5), and no
 /// `name`, `disabled` or `on_blur`: the group makes its own unique `name`, and
-/// no Tool passes the others.
+/// no Tool passes the others, nor disables an option.
 ///
 /// ```no_run
 /// # use dioxus::prelude::*;
@@ -102,10 +93,9 @@ pub fn RadioGroup(
                     key: "{option.value}",
                     span { class: "relative flex size-4 shrink-0",
                         input {
-                            class: "peer size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-700 bg-gray-800 transition-colors checked:border-primary disabled:cursor-not-allowed disabled:opacity-50",
+                            class: "peer size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-700 bg-gray-800 transition-colors checked:border-primary",
                             r#type: "radio",
                             checked: option.value == value,
-                            disabled: option.disabled,
                             name: "{group}",
                             value: "{option.value}",
                             onchange: {
@@ -113,7 +103,7 @@ pub fn RadioGroup(
                                 move |_| on_change.call(picked.clone())
                             },
                         }
-                        span { class: "pointer-events-none invisible absolute inset-0 m-auto size-2 rounded-full bg-primary peer-checked:visible peer-disabled:opacity-50" }
+                        span { class: "pointer-events-none invisible absolute inset-0 m-auto size-2 rounded-full bg-primary peer-checked:visible" }
                     }
                     "{option.label}"
                 }

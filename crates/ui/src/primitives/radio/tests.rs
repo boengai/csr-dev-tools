@@ -15,7 +15,7 @@ fn colours() -> Vec<RadioOption> {
     vec![
         RadioOption::new("red", "Red"),
         RadioOption::new("green", "Green"),
-        RadioOption::new("blue", "Blue").disabled(true),
+        RadioOption::new("blue", "Blue"),
     ]
 }
 
@@ -108,24 +108,6 @@ fn the_labels_are_the_options_text_in_order() {
     }
     let labels = texts(group);
     assert_eq!(labels, ["Red", "Green", "Blue"]);
-}
-
-#[test]
-fn a_disabled_option_is_disabled_and_the_others_are_not() {
-    fn group() -> Element {
-        rsx! {
-            RadioGroup { options: colours(), value: "red", on_change: move |_| {} }
-        }
-    }
-    let disabled = each(rendered(group), "disabled");
-    assert_eq!(
-        disabled,
-        [
-            AttributeValue::Bool(false),
-            AttributeValue::Bool(false),
-            AttributeValue::Bool(true)
-        ]
-    );
 }
 
 #[test]
