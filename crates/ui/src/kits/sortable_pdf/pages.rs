@@ -47,6 +47,11 @@ pub struct PageItem {
     pub id: String,
     /// The file the page is in, which the Tool reads when it makes the PDF.
     pub file: FileRef,
+    /// Names the added file, as `main` names it by its `File` object: the pages
+    /// of one file share it, and no page of another does, even one of the
+    /// same name. A [`FileRef`] cannot be compared, so this is how a Tool tells
+    /// which of its pages are of one file.
+    pub file_id: u64,
     /// The file's name.
     pub file_name: String,
     /// The page's place in its file, from 0.
@@ -133,6 +138,7 @@ impl PdfPages {
                             .map(|(page_index, thumbnail)| PageItem {
                                 id: format!("page-{}", self.next_id()),
                                 file: file.clone(),
+                                file_id: id,
                                 file_name: name.clone(),
                                 page_index,
                                 thumbnail,
