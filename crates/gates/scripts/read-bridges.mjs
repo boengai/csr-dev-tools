@@ -204,7 +204,7 @@ const workerFolder = (key) => {
  */
 const shippedLoads = (folder, file) => {
   const shipped = join(dist, 'assets', folder, file)
-  if (!/\.m?js$/.test(file) || !existsSync(shipped)) return {}
+  if (!/\.m?js$/.test(file) || !statSync(shipped, { throwIfNoEntry: false })?.isFile()) return {}
   const code = readFileSync(shipped, 'utf8')
   return { shippedLoads: loadsOf(code, parse(`assets/${folder}/${file}`, code).program) }
 }

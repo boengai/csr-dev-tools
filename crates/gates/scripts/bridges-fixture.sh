@@ -445,6 +445,14 @@ ship_workers "$worker/good" "$scratch/worker-broken"
 echo '}' >>"$scratch/worker-broken/$shipped_entry"
 WORKERS="$worker/good" expect_failure "$scratch/worker-broken" "$worker/js" "$scratch/no-bridge-outputs" \
   'assets/worker-regex-dxh0123456789abcdef/entry.js does not parse'
+# A directory under the script's name is not the script: the check says what is there instead.
+ship_workers "$worker/good" "$scratch/worker-dir"
+rm "$scratch/worker-dir/$shipped_entry"
+mkdir "$scratch/worker-dir/$shipped_entry"
+echo 'x' >"$scratch/worker-dir/$shipped_entry/inside.js"
+WORKERS="$worker/good" expect_failure "$scratch/worker-dir" "$worker/js" "$scratch/no-bridge-outputs" \
+  "[bridge-shipped] assets/worker-regex-dxh0123456789abcdef/entry.js/inside.js: is in a worker's folder" \
+  '[bridge-shipped] worker-regex/entry.js: is not in the Dioxus build'
 mkdir -p "$scratch/worker-unshipped/assets"
 WORKERS="$worker/good" expect_failure "$scratch/worker-unshipped" "$worker/js" "$scratch/no-bridge-outputs" \
   '[bridge-shipped] worker-regex/entry.js: is not in the Dioxus build: `platform` needs its asset!() of its folder'
