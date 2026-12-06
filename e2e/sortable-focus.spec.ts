@@ -124,6 +124,16 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     }
   })
 
+  test('Tab leaves an idle handle: it is a tab stop, not a trap', async ({ page }) => {
+    await handle(page, 'a.png').focus()
+    await page.keyboard.press('Tab')
+    await expect(handle(page, 'a.png'), 'focus moved on').not.toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(handle(page, 'a.png'), 'and comes back').toBeFocused()
+    await expect(handle(page, 'a.png'), 'nothing was picked up').not.toHaveAttribute('aria-pressed', 'true')
+    await expectOrder(page, [...NAMES], 'nothing moved')
+  })
+
   test('Space picks a card up, the arrows move it, and Space drops it there', async ({ page }) => {
     await handle(page, 'a.png').focus()
     await pickUp(page, 'Space')
