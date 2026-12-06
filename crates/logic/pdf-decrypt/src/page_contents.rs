@@ -167,6 +167,8 @@ mod tests {
         assert!(!has_page_content_missing(&by_reference));
         let missing = document_with_contents(1, 1, |_, _| Object::Reference((99_999, 0)));
         assert!(has_page_content_missing(&missing));
+        let direct = document_with_contents(1, 1, |_, _| Object::Null);
+        assert!(!has_page_content_missing(&direct));
     }
 
     #[test]
@@ -179,6 +181,8 @@ mod tests {
         let mut inspected = 0;
         assert!(!page_content_missing(&doc, &mut inspected));
         assert!(inspected <= 2_000 + 400, "inspected {inspected} entries");
+        // ...and it is counted: the array's 2,000 entries are all looked at.
+        assert!(inspected >= 2_000, "inspected {inspected} entries");
         // A bad entry in the shared array still fails the file.
         let bad = document_with_contents(400, 2_000, |doc, mut streams| {
             streams.push(Object::Reference((99_999, 0)));

@@ -70,7 +70,7 @@ pub(crate) fn has_unproven_empty_stream(bytes: &[u8], doc: &Document) -> bool {
             .is_none_or(|stream| {
                 let read_in_first_pass = stream.start_position.is_none();
                 let length = stream.content.len();
-                let whole_blocks = length >= 2 * BLOCK && length % BLOCK == 0;
+                let whole_blocks = length > BLOCK && length % BLOCK == 0;
                 !(read_in_first_pass
                     && (length == 0 || (whole_blocks && decrypts_to_nothing(*id, stream, state))))
             })
@@ -111,7 +111,13 @@ fn load_as_ciphertext(bytes: &[u8]) -> Option<Document> {
     let mut copy = bytes.to_vec();
     hide_encrypt_names(&mut copy);
     let doc = Document::load_mem(&copy).ok()?;
-    (doc.encryption_state.is_none() && !doc.trailer.has(b"Encrypt")).then_some(doc)
+    reads_as_ciphertext(&doc).then_some(doc)
+}
+
+/// Whether a loaded document applied no decryption: no encryption state, and no
+/// `/Encrypt` left in the trailer for it to read.
+fn reads_as_ciphertext(doc: &Document) -> bool {
+    doc.encryption_state.is_none() && !doc.trailer.has(b"Encrypt")
 }
 
 /// Overwrites the first character of every name that reads `Encrypt`, in
