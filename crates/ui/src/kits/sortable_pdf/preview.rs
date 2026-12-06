@@ -1,11 +1,10 @@
 //! The preview of a compiled PDF, `main`'s `PdfBytesPreview`: every page drawn
 //! by pdf.js, one under another.
 
-use bridges::pdfjs;
 use dioxus::prelude::*;
 
 use super::bytes::PdfBytes;
-use super::pages::Thumbnail;
+use super::pages::{Thumbnail, draw_pages};
 
 /// A preview page's scale: its size in pixels over the page's in points.
 const PREVIEW_SCALE: f64 = 0.6;
@@ -20,30 +19,6 @@ struct Drawn {
     error: Option<String>,
 }
 
-/// Every page of `bytes` drawn, or why they were not. The document is closed
-/// when this ends, and when the future is dropped, which is what a newer
-/// buffer, or closing the Tool, does to a draw that is not done.
-async fn draw(bytes: &PdfBytes) -> Result<Vec<Thumbnail>, String> {
-    let doc = pdfjs::open(
-        &platform::bridges::PDFJS.to_string(),
-        &platform::bridges::PDFJS_WORKER.to_string(),
-        bytes.as_slice(),
-    )
-    .await
-    .map_err(|error| error.to_string())?;
-    let mut pages = Vec::new();
-    for index in 0..doc.page_count() {
-        let page = doc
-            .render_page(index, PREVIEW_SCALE)
-            .await
-            .map_err(|error| error.to_string())?;
-        pages.push(Thumbnail::of_png(&page.png).ok_or("Failed to render preview")?);
-    }
-    // The pages are drawn, and nothing is left to do if it will not close.
-    drop(doc.close().await);
-    Ok(pages)
-}
-
 /// The pages of `bytes`, which draw again when given another buffer. While they
 /// do, the pages of the last one stay, as on `main`. `bytes` of nothing draw
 /// nothing. A file pdf.js will not draw says why here, and not in the status
@@ -56,7 +31,7 @@ pub fn PdfBytesPreview(bytes: PdfBytes) -> Element {
         if bytes.is_empty() {
             return;
         }
-        let result = draw(&bytes).await;
+        let result = draw_pages(bytes.as_slice(), PREVIEW_SCALE).await;
         drawn.set(Some(match result {
             Ok(pages) => Drawn {
                 bytes,

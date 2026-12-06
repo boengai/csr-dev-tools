@@ -165,24 +165,34 @@ impl PdfPages {
 }
 
 /// Every page of `file` as a thumbnail, or `None` if the file cannot be used.
-/// The document is closed when this ends, however it ends, and when the future
-/// is dropped.
 async fn read_pages(file: &FileRef) -> Option<Vec<Thumbnail>> {
     let bytes = file.read().await.ok()?;
+    let pages = draw_pages(&bytes, THUMBNAIL_SCALE).await.ok();
+    drop(bytes);
+    pages
+}
+
+/// Every page of the PDF in `bytes` drawn at `scale` (the page's size in pixels
+/// over its size in points), or why they were not, pdf.js's message unchanged.
+/// The document is closed when this ends, however it ends, and when the future
+/// is dropped, which is what cancelling the work does.
+pub(super) async fn draw_pages(bytes: &[u8], scale: f64) -> Result<Vec<Thumbnail>, String> {
     let doc = pdfjs::open(
         &platform::bridges::PDFJS.to_string(),
         &platform::bridges::PDFJS_WORKER.to_string(),
-        &bytes,
+        bytes,
     )
     .await
-    .ok()?;
-    drop(bytes);
-    let mut thumbnails = Vec::new();
+    .map_err(|error| error.to_string())?;
+    let mut pages = Vec::new();
     for index in 0..doc.page_count() {
-        let page = doc.render_page(index, THUMBNAIL_SCALE).await.ok()?;
-        thumbnails.push(Thumbnail::of_png(&page.png)?);
+        let page = doc
+            .render_page(index, scale)
+            .await
+            .map_err(|error| error.to_string())?;
+        pages.push(Thumbnail::of_png(&page.png).ok_or("Failed to render page")?);
     }
     // The pages are drawn, and nothing is left to do if it will not close.
     drop(doc.close().await);
-    Some(thumbnails)
+    Ok(pages)
 }
