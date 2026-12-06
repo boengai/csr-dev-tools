@@ -45,10 +45,18 @@ const picked = async (page: Page): Promise<Array<string>> => {
 const expectPicked = (page: Page, name: string, message: string): Promise<void> =>
   expect.poll(() => picked(page), { message }).toEqual([name])
 
-/** Focus is on none of the group's radios. */
-const expectFocusOutside = async (page: Page, message: string): Promise<void> => {
-  for (const name of OPTIONS) await expect(radio(page, name), `${message} (${name})`).not.toBeFocused()
-}
+/** Focus has left the group: it is on something on the page, and on nothing inside the group, radio or not. */
+const expectFocusOutside = (page: Page, message: string): Promise<void> =>
+  expect
+    .poll(
+      () =>
+        group(page).evaluate((element) => {
+          const active = element.ownerDocument.activeElement
+          return active !== null && active !== element.ownerDocument.body && !element.contains(active)
+        }),
+      { message },
+    )
+    .toBe(true)
 
 /**
  * Presses an arrow key the way a hand does: held until focus has reached `target`, then released.
