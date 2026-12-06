@@ -145,4 +145,22 @@ describe('the entry of a Rust worker', () => {
     await vi.waitFor(() => expect(escaped).toEqual([trap]))
     expect(posted).toEqual([])
   })
+
+  it('runs no request on the wasm after a trap, queued behind the load or not', async () => {
+    vi.stubGlobal('queueMicrotask', () => {})
+    const { RuntimeError } = (globalThis as unknown as { WebAssembly: { RuntimeError: ErrorConstructor } }).WebAssembly
+    let release = () => {}
+    const handle = vi.fn(() => {
+      throw new RuntimeError('unreachable')
+    })
+    await load({ handle, init: () => new Promise<void>((resolve) => (release = resolve)) })
+    scope.onmessage?.({ data: { id: 1, payload: 'x' } })
+    scope.onmessage?.({ data: { id: 2, payload: 'y' } })
+    release()
+    await vi.waitFor(() => expect(handle).toHaveBeenCalled())
+    scope.onmessage?.({ data: { id: 3, payload: 'z' } })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(handle).toHaveBeenCalledTimes(1)
+    expect(posted).toEqual([])
+  })
 })

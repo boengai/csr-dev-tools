@@ -7,7 +7,7 @@
     "dev": "pnpm wasm:build:dev && vite --port 5173",
     "dioxus:assets": "pnpm --fail-if-no-match --filter ./crates/bridges/js run build",
     "dioxus:workers": "node scripts/dioxus/build-workers.ts",
-    "dioxus:build": "pnpm run dioxus:assets && pnpm run dioxus:workers && cd crates/app && dx build --release --platform web --package app --wasm-split",
+    "dioxus:build": "crates/gates/scripts/build-dioxus.sh . dist-dioxus",
     "dioxus:serve": "pnpm run dioxus:assets && pnpm run dioxus:workers && cd crates/app && dx serve --platform web --package app",
     "build": "pnpm wasm:build && tsc -b && vite build",
     "lint": "oxlint .",

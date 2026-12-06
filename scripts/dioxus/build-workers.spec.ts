@@ -362,6 +362,10 @@ describe('the wasm-bindgen CLI the lockfile names', () => {
     expect(lockedWasmBindgen(`${others}\n${lock('0.2.117')}`)).toBe('0.2.117')
   })
 
+  it('is read from a lockfile with CRLF line endings, as a Windows checkout has', () => {
+    expect(lockedWasmBindgen(lock('0.2.117').replaceAll('\n', '\r\n'))).toBe('0.2.117')
+  })
+
   it('is refused when the lockfile holds none, or two', () => {
     expect(() => lockedWasmBindgen('')).toThrow(/0 wasm-bindgen packages/)
     expect(() => lockedWasmBindgen(lock('0.2.117', '0.2.118'))).toThrow(/2 wasm-bindgen packages/)

@@ -19,14 +19,19 @@ const ready = () => {
   return loading
 }
 
+/** Set by a trap: the wasm may be half-written, so no request after it, queued or not, runs on it. */
+let trapped = false
+
 const serve = async ({ id, payload }) => {
   try {
     await ready()
+    if (trapped) return
     const result = handle(payload, (progress) => self.postMessage({ id, progress }))
     // The bytes are a copy that only this reply holds, so they move and are not copied again.
     self.postMessage({ id, result }, result instanceof Uint8Array ? [result.buffer] : [])
   } catch (error) {
     if (error instanceof WebAssembly.RuntimeError) {
+      trapped = true
       // A panic: the wasm may be half-written. Let it reach the worker's `error` event, which the
       // bridge answers by ending every call in flight and dropping this worker.
       queueMicrotask(() => {

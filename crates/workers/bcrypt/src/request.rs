@@ -6,13 +6,14 @@
 //! | Request | Bytes |
 //! |---|---|
 //! | hash | `[HASH, cost, salt (16 bytes), password…]` |
-//! | verify | `[VERIFY, hash…, 0, password…]` |
+//! | verify | `[VERIFY, hash length (2 bytes, little-endian), hash…, password…]` |
 //!
 //! The password is whatever follows the header, to the end: its bytes are
 //! UTF-8 from a Rust `String`, and bcrypt reads at most 72 of them. A verify's
-//! hash is the text up to the first zero byte, which a hash never holds, so
-//! whatever the user typed in the hash field can be sent as it is and refused
-//! here. The salt is the caller's, 16 random bytes: this crate takes no random
+//! hash has its length in front, so whatever the user typed in the hash field,
+//! a zero byte included, can be sent as it is and refused here, and never
+//! reads as part of the password. A hash of 65,536 bytes or more cannot be
+//! sent, and is no hash: the caller refuses it first. The salt is the caller's, 16 random bytes: this crate takes no random
 //! source (ADR-0035 §2).
 //!
 //! The answer is text: the 60-character hash, or `true` or `false` for a verify.
@@ -75,11 +76,13 @@ fn cost_of(rounds: u32) -> Result<Cost, String> {
 }
 
 fn verify(rest: &[u8], started: impl FnOnce()) -> Result<String, String> {
-    let Some(end) = rest.iter().position(|&byte| byte == 0) else {
+    let Some((length, rest)) = rest.split_first_chunk::<2>() else {
         return Err(MALFORMED.to_owned());
     };
-    let (hash, after) = rest.split_at(end);
-    let password = after.get(1..).unwrap_or_default();
+    let Some((hash, password)) = rest.split_at_checked(usize::from(u16::from_le_bytes(*length)))
+    else {
+        return Err(MALFORMED.to_owned());
+    };
     let hash = check_hash(hash)?;
     started();
     Ok(verify_password(password, hash).to_string())
@@ -136,7 +139,8 @@ mod tests {
     }
 
     fn verify_request(hash: &str, password: &[u8]) -> Vec<u8> {
-        [&[VERIFY][..], hash.as_bytes(), &[0], password].concat()
+        let length = u16::try_from(hash.len()).unwrap_or(u16::MAX).to_le_bytes();
+        [&[VERIFY][..], &length, hash.as_bytes(), password].concat()
     }
 
     /// The answer, and how many times the worker reported that it started.
@@ -314,9 +318,10 @@ mod tests {
             vec![HASH],
             vec![HASH, 10],
             hash_request(10, &SALT[..15], b""),
-            // A verify with no end to its hash.
-            [&[VERIFY][..], HASH_OF_UXU.as_bytes()].concat(),
+            // A verify whose hash is shorter than its length says, or whose length is cut.
+            [&[VERIFY, 60, 0][..], &HASH_OF_UXU.as_bytes()[..59]].concat(),
             vec![VERIFY],
+            vec![VERIFY, 60],
         ];
         // A text payload that reached the bytes view as zeros.
         requests.push(vec![0; 40]);
@@ -326,15 +331,20 @@ mod tests {
     }
 
     #[test]
-    fn the_hash_ends_at_the_first_zero_byte() {
-        // The password after it may hold more, and a hash that held one is cut short and refused.
-        let request = [
-            &[VERIFY][..],
-            &HASH_OF_UXU.as_bytes()[..30],
-            &[0],
-            &HASH_OF_UXU.as_bytes()[30..],
-        ]
-        .concat();
+    fn a_zero_byte_in_the_hash_field_is_not_the_end_of_the_hash() {
+        // A valid hash and a zero byte and more, sent as the hash: refused, and the
+        // bytes after the zero are never taken for the password.
+        let field = [HASH_OF_UXU.as_bytes(), &[0], b"U*U"].concat();
+        let length = u16::try_from(field.len()).unwrap_or_default().to_le_bytes();
+        let request = [&[VERIFY][..], &length, &field].concat();
         assert_eq!(run(&request), (Err(INVALID_HASH.to_owned()), 0));
+    }
+
+    #[test]
+    fn the_password_follows_the_hash_by_its_length_and_may_hold_a_zero_byte() {
+        let request = verify_request(HASH_OF_UXU, b"U*U");
+        assert_eq!(run(&request), (Ok("true".to_owned()), 1));
+        let with_zero = verify_request(HASH_OF_UXU, b"\0U*U");
+        assert_eq!(run(&with_zero), (Ok("false".to_owned()), 1));
     }
 }

@@ -211,7 +211,7 @@ export const rustWorkerNames = (dir: string): Array<string> =>
 
 /** The `wasm-bindgen` crate's version in a Cargo.lock: the version the CLI has to be (ADR-0040 §1). */
 export const lockedWasmBindgen = (lock: string): string => {
-  const versions = [...lock.matchAll(/^name = "wasm-bindgen"\nversion = "([^"]+)"$/gm)].map((match) => match[1])
+  const versions = [...lock.matchAll(/^name = "wasm-bindgen"\r?\nversion = "([^"]+)"\r?$/gm)].map((match) => match[1])
   const [version, ...others] = versions
   if (version === undefined || others.length > 0) {
     throw new Error(`Cargo.lock holds ${versions.length} wasm-bindgen packages, and the worker build needs one`)
