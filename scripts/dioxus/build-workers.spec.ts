@@ -220,10 +220,16 @@ describe('workers/folders.rs', () => {
       for (const length of [1, 10, 29, 30, 31, 32, 33, 34, 40]) {
         const named = Array.from({ length: count }, (_, i) => `${'abc'[i]}${'x'.repeat(length - 1)}`)
         const text = renderWorkerFolders(named.map((name) => ({ folder: `worker-${name}-dxh0123456789abcdef`, name })))
-        const checked = spawnSync('rustfmt', ['--edition', '2024', '--check', '--config', 'style_edition=2024'], {
-          encoding: 'utf8',
-          input: text,
-        })
+        const written = join(root, 'check.rs')
+        writeFileSync(written, text)
+        // A file, not stdin: `--check` over stdin reports no diff in its status.
+        const checked = spawnSync(
+          'rustfmt',
+          ['--edition', '2024', '--check', '--config', 'style_edition=2024', written],
+          {
+            encoding: 'utf8',
+          },
+        )
         expect(checked.status, `${count} workers named of ${length}: ${checked.stdout}`).toBe(0)
       }
     }
