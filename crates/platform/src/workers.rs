@@ -29,6 +29,9 @@
 //! spawned from it: [`crate::worker::WorkerBridge`] is proven in a browser on
 //! a stand-in worker instead.
 
+// Only the wasm build reads the statics (`folder_url`), so only it compiles them:
+// on the host they would be unused, which the host clippy denies.
+#[cfg(target_arch = "wasm32")]
 mod folders;
 
 /// A worker that ships with the app. Each worker's PR adds its own variant
