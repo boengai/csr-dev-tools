@@ -214,6 +214,39 @@ describe('the Monaco bridge’s workers', () => {
     await vi.waitFor(() => expect(running()).toEqual([]))
   })
 
+  it('leaves the models it did not make, and those an editor of someone else shows, when it closes', async () => {
+    const monaco = (
+      globalThis as unknown as {
+        monaco: {
+          editor: {
+            create: (parent: HTMLElement, options: unknown) => { dispose: () => void }
+            createModel: (
+              text: string,
+              language: string,
+            ) => { dispose: () => void; getValue: () => string; isDisposed: () => boolean }
+          }
+        }
+      }
+    ).monaco
+    const before = monaco.editor.createModel('const before = 1', 'typescript')
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    const shown = monaco.editor.createModel('const shown = 2', 'typescript')
+    document.body.insertAdjacentHTML('beforeend', '<div id="theirs"></div>')
+    const theirs = monaco.editor.create(document.getElementById('theirs') as HTMLElement, { model: shown })
+    const stray = monaco.editor.createModel('const stray = 3', 'typescript')
+
+    playground.dispose()
+
+    expect(before.isDisposed()).toBe(false)
+    expect(shown.isDisposed()).toBe(false)
+    expect(shown.getValue()).toBe('const shown = 2')
+    expect(stray.isDisposed()).toBe(true)
+    theirs.dispose()
+    shown.dispose()
+    before.dispose()
+  })
+
   it('keeps the workers while one of two playgrounds is mounted', async () => {
     const first = await mount()
     await vi.waitFor(() => expect(running()).toHaveLength(2))

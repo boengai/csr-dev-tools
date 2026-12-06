@@ -102,6 +102,26 @@ const quietJavascript = () => {
 /** How many playgrounds are mounted: the workers stop with the last. */
 let mounted = 0
 
+/**
+ * The models made while a playground is mounted, whoever made them: the language
+ * service makes some of its own, such as the library file a definition peek opens.
+ * The last playground to close takes those down, unless an editor still shows one.
+ */
+const madeWhileMounted = new Set<editor.ITextModel>()
+let watchingModels: { dispose: () => void } | undefined
+
+/** What the editors that are left show: a model one of them has is not ours to dispose. */
+const shownModels = (): Set<editor.ITextModel | null> => {
+  const shown = new Set<editor.ITextModel | null>()
+  for (const shownEditor of editor.getEditors()) shown.add(shownEditor.getModel())
+  for (const diff of editor.getDiffEditors()) {
+    const pair = diff.getModel()
+    shown.add(pair?.original ?? null)
+    shown.add(pair?.modified ?? null)
+  }
+  return shown
+}
+
 /** The stylesheets asked for, by URL, each a promise of its load. */
 const stylesheets = new Map<string, Promise<void>>()
 
@@ -171,6 +191,7 @@ export class Playground {
       throw error
     }
     mounted += 1
+    if (mounted === 1) watchingModels = editor.onDidCreateModel((model) => madeWhileMounted.add(model))
     this.#disposables.push(
       { dispose: onWorkerFailure((label) => this.#failPending(new Error(`Monaco's ${label} worker failed`))) },
       // Any change of the document, a `setValue` included, as React's `onChange` has it.
@@ -266,9 +287,14 @@ export class Playground {
     this.#jsModel.dispose()
     mounted -= 1
     if (mounted === 0) {
-      // The language service also makes models of its own, such as the library file a
-      // definition peek opens. Any left would keep the editor worker running.
-      for (const model of editor.getModels()) model.dispose()
+      // A model the language service made, such as the library file a definition peek opens,
+      // would keep the editor worker running. Models made before the first playground, and
+      // those an editor of someone else still shows, are theirs and stay.
+      watchingModels?.dispose()
+      watchingModels = undefined
+      const shown = shownModels()
+      for (const model of madeWhileMounted) if (!model.isDisposed() && !shown.has(model)) model.dispose()
+      madeWhileMounted.clear()
       typescript.typescriptDefaults.setCompilerOptions(COMPILER_OPTIONS)
     }
   }
