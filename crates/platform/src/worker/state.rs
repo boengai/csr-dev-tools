@@ -32,13 +32,26 @@ struct Pending<T> {
 }
 
 /// Work for after the state is released.
-#[derive(Default)]
-struct Effects {
+struct Effects<T> {
     wakers: Vec<Waker>,
     progress: Vec<(OnProgress, f64)>,
+    /// Calls that ended. Their progress callback may own anything, a `Call` of
+    /// this bridge included, whose drop borrows the state: so they are dropped
+    /// here, not where they were taken out of it.
+    ended: Vec<Pending<T>>,
 }
 
-impl Effects {
+impl<T> Default for Effects<T> {
+    fn default() -> Self {
+        Self {
+            wakers: Vec::new(),
+            progress: Vec::new(),
+            ended: Vec::new(),
+        }
+    }
+}
+
+impl<T> Effects<T> {
     fn run(self) {
         for (callback, value) in self.progress {
             callback(value);
@@ -46,14 +59,18 @@ impl Effects {
         for waker in self.wakers {
             waker.wake();
         }
+        drop(self.ended);
     }
 
-    fn settle(&mut self, slot: &Shared, outcome: Outcome) {
-        let mut slot = slot.borrow_mut();
+    /// Ends a call that left the pending table with `outcome`, unless it has one.
+    fn end(&mut self, pending: Pending<T>, outcome: Outcome) {
+        let mut slot = pending.slot.borrow_mut();
         if slot.outcome.is_none() {
             slot.outcome = Some(outcome);
             self.wakers.extend(slot.waker.take());
         }
+        drop(slot);
+        self.ended.push(pending);
     }
 }
 
@@ -80,19 +97,19 @@ impl<H: Host> Inner<H> {
     }
 
     /// Drops the worker and ends every call in flight with `error`.
-    fn abort(&mut self, error: &WorkerError, effects: &mut Effects) {
+    fn abort(&mut self, error: &WorkerError, effects: &mut Effects<H::Timer>) {
         if let Some(worker) = self.worker.take() {
             self.host.terminate(worker);
         }
         self.generation += 1;
         for (_, pending) in self.pending.drain() {
-            effects.settle(&pending.slot, Err(error.clone()));
+            effects.end(pending, Err(error.clone()));
         }
     }
 
-    fn finish(&mut self, id: u32, outcome: Outcome, effects: &mut Effects) {
+    fn finish(&mut self, id: u32, outcome: Outcome, effects: &mut Effects<H::Timer>) {
         if let Some(pending) = self.pending.remove(&id) {
-            effects.settle(&pending.slot, outcome);
+            effects.end(pending, outcome);
         }
     }
 }
@@ -751,6 +768,46 @@ mod tests {
             CallOptions::new().on_progress(move |_| again.cancel()),
         );
         host.reply(1, Reply::Progress(0.5));
+        assert_eq!(ready(&mut a), Err(WorkerError::Cancelled));
+    }
+
+    /// A call whose progress callback owns another call of the bridge.
+    fn owning(core: &Core<Fake>, owned: Call<Fake>) -> Call<Fake> {
+        core.call(
+            text("a"),
+            CallOptions::new().on_progress(move |_| {
+                let _ = &owned;
+            }),
+        )
+    }
+
+    #[test]
+    fn a_call_that_ends_may_drop_a_call_of_the_bridge_its_callback_owns() {
+        let (core, host) = bridge();
+        let b = call(&core, "b");
+        let mut a = owning(&core, b);
+        host.reply(2, Reply::Result(text("a")));
+        assert_eq!(ready(&mut a), Ok(text("a")));
+        // `b` went with the callback, so nothing waits on its reply.
+        assert!(!core.has_pending());
+    }
+
+    #[test]
+    fn an_abort_may_drop_a_call_of_the_bridge_a_callback_owns() {
+        let (core, _host) = bridge();
+        let b = call(&core, "b");
+        let mut a = owning(&core, b);
+        core.cancel();
+        assert_eq!(ready(&mut a), Err(WorkerError::Cancelled));
+        assert!(!core.has_pending());
+    }
+
+    #[test]
+    fn dropping_the_last_handle_may_drop_a_call_a_callback_owns() {
+        let (core, _host) = bridge();
+        let b = call(&core, "b");
+        let mut a = owning(&core, b);
+        drop(core);
         assert_eq!(ready(&mut a), Err(WorkerError::Cancelled));
     }
 
