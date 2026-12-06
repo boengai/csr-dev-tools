@@ -167,7 +167,34 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     await press(page, 'Escape', CANCELLED, 'Escape cancels')
     await expectOrder(page, [...NAMES], 'the order is as it was')
     await expect(handle(page, 'b.png')).not.toHaveAttribute('aria-pressed', 'true')
+    await expect(handle(page, 'b.png'), 'focus stays on the card').toBeFocused()
     await expect(toolSurface(page), 'the Tool is still there').toBeVisible()
+  })
+
+  test('Down and Up go to the card below and above when the cards wrap onto a second row', async ({ page }) => {
+    const more = []
+    for (let n = 0; n < 8; n++) {
+      more.push({ buffer: await makePng(page, '#7c3aed'), mimeType: 'image/png', name: `e${n}.png` })
+    }
+    await page.locator('input[name="image-to-pdf-source"]').setInputFiles(more)
+    await expect(handles(page)).toHaveCount(NAMES.length + more.length)
+    const all = await order(page)
+    const tops = await handles(page).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    const rowLength = tops.filter((top) => top === tops[0]).length
+    expect(rowLength, 'the cards wrap: the first row is not all of them').toBeLessThan(all.length)
+    const first = all[0] ?? ''
+    await handle(page, first).focus()
+    await pickUp(page, 'Space')
+    await press(page, 'ArrowDown', OVER, 'Down: over the card below')
+    await press(page, 'Space', DROPPED, 'Space drops it')
+    const moved = [...all]
+    moved.splice(rowLength, 0, ...moved.splice(0, 1))
+    await expectOrder(page, moved, 'the card is where the one below stood')
+    await handle(page, first).focus()
+    await pickUp(page, 'Space')
+    await press(page, 'ArrowUp', OVER, 'Up: over the card above')
+    await press(page, 'Space', DROPPED, 'Space drops it')
+    await expectOrder(page, all, 'the card is back in the first row')
   })
 
   test('a pointer picks a card up after a few pixels and drops it over another', async ({ page }) => {
