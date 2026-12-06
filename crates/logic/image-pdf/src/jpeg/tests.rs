@@ -89,3 +89,18 @@ fn a_frame_the_reader_cannot_use_fails() {
     assert_eq!(frame_sides(&bytes), Ok((4, 4)));
     assert_eq!(image(bytes).err(), Some(Error::Failed));
 }
+
+#[test]
+fn the_pdf_holds_the_jpegs_own_bytes() {
+    let jpeg = header(4, 4, 3);
+    let mut pdf = crate::Pdf::new(crate::Layout::OnePerPage);
+    pdf.add(crate::Kind::Jpeg, jpeg.clone(), crate::Rotation::None)
+        .unwrap();
+    let document = lopdf::Document::load_mem(&pdf.finish().unwrap()).unwrap();
+    let held = document.objects.values().any(|object| {
+        object.as_stream().is_ok_and(|stream| {
+            stream.filters().is_ok_and(|f| f == [b"DCTDecode"]) && stream.content == jpeg
+        })
+    });
+    assert!(held);
+}

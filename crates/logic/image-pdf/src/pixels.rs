@@ -49,34 +49,51 @@ impl CustomImage for Pixels {
     }
 }
 
-pub(crate) fn image(bytes: &[u8]) -> Result<Image, Error> {
-    let pixels = decode(bytes)?;
+/// The image of a PNG of at most `room` pixels.
+pub(crate) fn image(bytes: &[u8], room: u64) -> Result<Image, Error> {
+    let pixels = decode(bytes, room)?;
     Image::from_custom(pixels, false).map_err(|_| Error::Failed)
 }
 
-fn decode(bytes: &[u8]) -> Result<Pixels, Error> {
+fn decode(bytes: &[u8], room: u64) -> Result<Pixels, Error> {
     let mut decoder = Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(Transformations::EXPAND.union(Transformations::STRIP_16));
     decoder.set_ignore_text_chunk(true);
     decoder.set_ignore_iccp_chunk(true);
     decoder.ignore_checksums(true);
-    let mut reader = decoder.read_info().map_err(|_| Error::Failed)?;
-    let info = reader.info();
-    let (width, height) = (info.width, info.height);
-    if info
-        .animation_control()
-        .is_some_and(|animation| animation.num_frames > 1)
-    {
-        return Err(Error::Animated);
-    }
+    // The sides are judged first: the reader itself gives up on a header too
+    // large for it, and says nothing of why.
+    let header = decoder.read_header_info().map_err(|_| Error::Failed)?;
+    let (width, height) = (header.width, header.height);
     let too_large = Error::TooLarge { width, height };
-    if u64::from(width) * u64::from(height) > MAX_PIXELS {
+    let count = u64::from(width) * u64::from(height);
+    if count > MAX_PIXELS {
         return Err(too_large);
     }
+    if count > room {
+        return Err(Error::TooLargeTogether);
+    }
+    let mut reader = decoder.read_info().map_err(|_| Error::Failed)?;
+    let info = reader.info();
+    let animation = info.animation_control();
+    if animation.is_some_and(|animation| animation.num_frames > 1) {
+        return Err(Error::Animated);
+    }
+    // With no control chunk before it, the first picture is not of the
+    // animation: it stands in for readers that know none.
+    let stand_in = animation.is_some() && info.frame_control().is_none();
     let length = reader.output_buffer_size().ok_or(too_large.clone())?;
     let mut samples = buffer(length).ok_or(too_large.clone())?;
     samples.resize(length, 0);
     reader.next_frame(&mut samples).map_err(|_| Error::Failed)?;
+    if stand_in {
+        // pdf-lib takes the animation's one frame. One that covers only a part
+        // of the picture would have to be laid over a canvas, and is refused.
+        let frame = reader.next_frame(&mut samples).map_err(|_| Error::Failed)?;
+        if (frame.width, frame.height) != (width, height) {
+            return Err(Error::Animated);
+        }
+    }
     let (color_type, _) = reader.output_color_type();
     split(&samples, color_type, (width, height)).ok_or(too_large)
 }

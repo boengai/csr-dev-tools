@@ -79,6 +79,8 @@ pub enum Error {
     Animated,
     /// More pixels than can be held in the page's memory.
     TooLarge { width: u32, height: u32 },
+    /// PNGs that can each be held, but not all at once.
+    TooLargeTogether,
     /// Any other file that cannot be read, or a PDF that cannot be written:
     /// `main`'s words for a failure with no message of its own.
     Failed,
@@ -91,6 +93,9 @@ impl fmt::Display for Error {
             Self::Animated => f.write_str("Animated PNGs are not supported"),
             Self::TooLarge { width, height } => {
                 write!(f, "Image is too large: {width} × {height} pixels")
+            }
+            Self::TooLargeTogether => {
+                f.write_str("Images are too large together: over 500 megapixels of PNG")
             }
             Self::Failed => f.write_str("Failed to generate PDF"),
         }
@@ -105,13 +110,21 @@ impl std::error::Error for Error {}
 pub struct Pdf {
     layout: Layout,
     images: Vec<(Image, Rotation)>,
+    /// The PNG pixels that can still be taken.
+    room: u64,
 }
+
+/// The most pixels all the PNGs of one PDF may have. Every one's pixels are held
+/// until the PDF is written, and wasm's memory ends at 4 GB: past it the page
+/// stops working, with nothing said.
+const MAX_TOTAL_PIXELS: u64 = 500_000_000;
 
 impl Pdf {
     pub fn new(layout: Layout) -> Self {
         Self {
             layout,
             images: Vec::new(),
+            room: MAX_TOTAL_PIXELS,
         }
     }
 
@@ -119,7 +132,14 @@ impl Pdf {
     /// every image upright, whatever `rotation` says, as `main` does.
     pub fn add(&mut self, kind: Kind, bytes: Vec<u8>, rotation: Rotation) -> Result<(), Error> {
         let image = match kind {
-            Kind::Png => pixels::image(&bytes)?,
+            Kind::Png => {
+                let image = pixels::image(&bytes, self.room)?;
+                let (width, height) = image.size();
+                self.room = self
+                    .room
+                    .saturating_sub(u64::from(width).saturating_mul(u64::from(height)));
+                image
+            }
             Kind::Jpeg => jpeg::image(bytes)?,
         };
         self.images.push((image, rotation));

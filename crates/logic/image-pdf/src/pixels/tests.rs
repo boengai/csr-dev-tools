@@ -26,7 +26,7 @@ fn plain(color: ColorType, data: &[u8]) -> Vec<u8> {
 }
 
 fn read(bytes: &[u8]) -> (Vec<u8>, Option<Vec<u8>>) {
-    let pixels = decode(bytes).unwrap();
+    let pixels = decode(bytes, u64::MAX).unwrap();
     (
         pixels.color_channel().to_vec(),
         pixels.alpha_channel().map(<[u8]>::to_vec),
@@ -101,7 +101,7 @@ fn an_animation_of_two_frames_is_refused() {
     writer.write_image_data(&[0]).unwrap();
     writer.write_image_data(&[255]).unwrap();
     writer.finish().unwrap();
-    assert_eq!(decode(&bytes).err(), Some(Error::Animated));
+    assert_eq!(decode(&bytes, u64::MAX).err(), Some(Error::Animated));
 }
 
 #[test]
@@ -128,14 +128,17 @@ fn a_wrong_checksum_does_not_matter() {
 #[test]
 fn bytes_that_are_not_a_png_fail() {
     for bytes in [&b""[..], b"not really a png"] {
-        assert_eq!(decode(bytes).err(), Some(Error::Failed));
+        assert_eq!(decode(bytes, u64::MAX).err(), Some(Error::Failed));
     }
 }
 
 #[test]
 fn a_file_cut_short_fails() {
     let png = plain(ColorType::Rgb, &[1, 2, 3, 4, 5, 6]);
-    assert_eq!(decode(&png[..png.len() - 20]).err(), Some(Error::Failed));
+    assert_eq!(
+        decode(&png[..png.len() - 20], u64::MAX).err(),
+        Some(Error::Failed)
+    );
 }
 
 /// A header that declares `width` by `height` of grey, and no pixels.
@@ -151,14 +154,14 @@ fn declaring(width: u32, height: u32) -> Vec<u8> {
 #[test]
 fn more_pixels_than_the_limit_are_refused_before_they_are_held() {
     assert_eq!(
-        decode(&declaring(10_001, 10_000)).err(),
+        decode(&declaring(10_001, 10_000), u64::MAX).err(),
         Some(Error::TooLarge {
             width: 10_001,
             height: 10_000
         })
     );
     assert_eq!(
-        decode(&declaring(100_000, 100_000)).err(),
+        decode(&declaring(100_000, 100_000), u64::MAX).err(),
         Some(Error::TooLarge {
             width: 100_000,
             height: 100_000
@@ -166,7 +169,7 @@ fn more_pixels_than_the_limit_are_refused_before_they_are_held() {
     );
     // At the limit it is read, and fails for its missing pixels.
     assert_eq!(
-        decode(&declaring(10_000, 10_000)).err(),
+        decode(&declaring(10_000, 10_000), u64::MAX).err(),
         Some(Error::Failed)
     );
 }
@@ -176,14 +179,14 @@ fn no_colour_profile_is_given_even_when_the_file_has_one() {
     let png = encode((2, 1), ColorType::Rgb, BitDepth::Eight, &[0; 6], |e| {
         e.set_source_gamma(png::ScaledFloat::new(1.0));
     });
-    assert_eq!(decode(&png).unwrap().icc_profile(), None);
+    assert_eq!(decode(&png, u64::MAX).unwrap().icc_profile(), None);
 }
 
 #[test]
 fn room_is_asked_for_once_and_for_no_more_than_is_used() {
     let data = [1; 4 * 100];
     let png = encode((100, 1), ColorType::Rgba, BitDepth::Eight, &data, |_| {});
-    let pixels = decode(&png).unwrap();
+    let pixels = decode(&png, u64::MAX).unwrap();
     assert_eq!(pixels.color.capacity(), 3 * 100);
     assert_eq!(pixels.alpha.map(|alpha| alpha.capacity()), Some(100));
 }
@@ -192,4 +195,39 @@ fn room_is_asked_for_once_and_for_no_more_than_is_used() {
 fn a_buffer_there_is_no_memory_for_is_none() {
     assert!(buffer(64).is_some_and(|buffer| buffer.capacity() >= 64));
     assert_eq!(buffer(usize::MAX), None);
+}
+
+#[test]
+fn a_png_with_more_pixels_than_are_left_is_refused() {
+    let png = plain(ColorType::Grayscale, &[9, 200]);
+    assert!(decode(&png, 2).is_ok());
+    assert_eq!(decode(&png, 1).err(), Some(Error::TooLargeTogether));
+}
+
+/// An animation of one frame of `frame` sides, beside a picture of 2 by 1 that
+/// is not of it.
+fn with_a_stand_in(frame: (u32, u32), data: &[u8]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut encoder = Encoder::new(&mut bytes, 2, 1);
+    encoder.set_color(ColorType::Grayscale);
+    encoder.set_animated(1, 0).unwrap();
+    encoder.set_sep_def_img(true).unwrap();
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&[1, 2]).unwrap();
+    writer.set_frame_dimension(frame.0, frame.1).unwrap();
+    writer.write_image_data(data).unwrap();
+    writer.finish().unwrap();
+    bytes
+}
+
+#[test]
+fn the_animations_frame_is_taken_over_its_stand_in() {
+    let png = with_a_stand_in((2, 1), &[30, 40]);
+    assert_eq!(read(&png), (vec![30, 30, 30, 40, 40, 40], None));
+}
+
+#[test]
+fn a_frame_of_a_part_of_the_picture_is_refused() {
+    let png = with_a_stand_in((1, 1), &[30]);
+    assert_eq!(decode(&png, u64::MAX).err(), Some(Error::Animated));
 }
