@@ -150,6 +150,8 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     const said = await live(page).textContent()
     for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowDown']) {
       await page.keyboard.press(key)
+      // A late announcement would change the text after the key: give it time.
+      await page.waitForTimeout(100)
       await expect(live(page), `${key} has nowhere to go`).toHaveText(said ?? '')
     }
     await press(page, 'Space', DROPPED, 'dropped')
@@ -172,12 +174,25 @@ test.describe('Sortable grid keyboard, pointer and announcement journey: Image t
     if (!from || !to) throw new Error('the handles have no box')
     await page.mouse.move(from.x + 20, from.y + 20)
     await page.mouse.down()
+    // The distance must be more than 5 px: 5 picks nothing up, 6 does.
     await page.mouse.move(from.x + 23, from.y + 20)
-    await expect(handle(page, 'a.png'), 'three pixels pick nothing up').not.toHaveAttribute('aria-pressed', 'true')
-    await page.mouse.move(from.x + 40, from.y + 22, { steps: 3 })
-    await expect(live(page), 'picked up').toHaveText(PICKED)
+    await page.mouse.move(from.x + 25, from.y + 20)
+    await page.waitForTimeout(100)
+    await expect(handle(page, 'a.png'), 'five pixels pick nothing up').not.toHaveAttribute('aria-pressed', 'true')
+    await expect(live(page), 'nothing is said yet').toHaveText('')
+    await page.mouse.move(from.x + 26, from.y + 20)
+    await expect(live(page), 'six pixels pick it up').toHaveText(PICKED)
+    const picked = (await live(page).textContent()) ?? ''
     await page.mouse.move(to.x + 20, to.y + 20, { steps: 10 })
-    await expect(live(page), 'over another card').toHaveText(OVER)
+    await expect
+      .poll(
+        async () => {
+          const now = (await live(page).textContent()) ?? ''
+          return now !== picked && OVER.test(now)
+        },
+        { message: 'a new announcement says it is over another card' },
+      )
+      .toBe(true)
     await page.mouse.up()
     await expect(live(page), 'dropped').toHaveText(DROPPED)
     await expectOrder(page, ['b.png', 'c.png', 'a.png', 'd.png'], 'the card is where it was dropped')
