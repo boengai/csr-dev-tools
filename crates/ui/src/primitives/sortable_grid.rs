@@ -101,7 +101,9 @@ pub fn SortableGrid(
         grid.fresh();
     });
     rsx! {
-        div { class: "flex flex-wrap gap-3",
+        div {
+            class: "flex flex-wrap gap-3",
+            onkeydown: move |event| grid.escape(&event),
             {children}
             div { class: "hidden", id: grid.instructions_id(), "{INSTRUCTIONS}" }
             div {

@@ -43,7 +43,8 @@ ADR-0034 §1 says to start from dnd-kit's defaults.
   other way, to make room, with a 250 ms transition. The dragged card has none
   (a style that follows the pointer is input, not motion: ADR-0034 §6).
 - **Releasing** drops it where it is over: the owner is told `Move { from, to }`
-  unless that is where it was. **Escape** gives the drag up, and the pointer
+  unless that is where it was. **Escape** gives the drag up, wherever focus is in
+  the grid (a Tab may have moved it to a remove badge), and the pointer
   that is still down moves nothing. A `pointercancel` gives it up too.
 - A drag that began with a pointer is not taken by a second pointer, and its
   moves and release are the pressing pointer's only.

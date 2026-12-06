@@ -128,16 +128,23 @@ impl Grid {
                 let outcome = gesture.write().arrow(key);
                 self.settle(outcome);
             }
-            (Some(_), Pressed::Escape) => {
-                // The dialog around the grid would close on this key: it is the
-                // drag's.
-                event.prevent_default();
-                event.stop_propagation();
-                let outcome = gesture.write().cancel();
-                self.settle(outcome);
-            }
+            (Some(_), Pressed::Escape) => self.escape(event),
             _ => {}
         }
+    }
+
+    /// Escape gives a drag up wherever focus is in the grid: a Tab during a
+    /// pointer drag may have moved it off the handle, to a card's remove badge.
+    pub(super) fn escape(self, event: &KeyboardEvent) {
+        if self.gesture.peek().is_idle() || !matches!(pressed(event), Pressed::Escape) {
+            return;
+        }
+        // The dialog around the grid would close on this key: it is the drag's.
+        event.prevent_default();
+        event.stop_propagation();
+        let mut gesture = self.gesture;
+        let outcome = gesture.write().cancel();
+        self.settle(outcome);
     }
 
     fn pick_up(self, id: &str) {
