@@ -29,6 +29,7 @@ web-sys = { workspace = true, features = [
   "DomRect",
   "DomRectList",
   "Element",
+  "ErrorEvent",
   "Event",
   "EventTarget",
   "File",
@@ -43,6 +44,7 @@ web-sys = { workspace = true, features = [
   "ImageData",
   "KeyboardEvent",
   "Location",
+  "MessageEvent",
   "Navigator",
   "Node",
   "NodeList",
@@ -54,7 +56,17 @@ web-sys = { workspace = true, features = [
   "TransitionEvent",
   "Url",
   "Window",
+  "Worker",
+  "WorkerOptions",
+  "WorkerType",
 ] }
+
+# The browser tests (`tests/browser.rs`) run under `wasm-bindgen-test-runner`, which
+# must be the CLI of the `wasm-bindgen` in Cargo.lock (the root manifest pins the harness).
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+# The worker tests listen on a channel for a worker that should be dead.
+web-sys = { workspace = true, features = ["BroadcastChannel"] }
 
 [lints]
 workspace = true
