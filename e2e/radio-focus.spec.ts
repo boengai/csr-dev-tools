@@ -32,7 +32,7 @@ const OPTIONS = ['Base64', 'Hex', 'Binary'] as const
 /** What the Decode dialog starts with. */
 const STARTING = 'Base64'
 
-const group = (page: Page): Locator => page.getByRole('radiogroup', { name: 'Input Format' })
+const group = (page: Page): Locator => page.getByRole('radiogroup', { exact: true, name: 'Input Format' })
 const radio = (page: Page, name: string): Locator => group(page).getByRole('radio', { exact: true, name })
 
 /** The names of every checked radio, in reading order: one when the group is sound. */
