@@ -2,7 +2,8 @@
 //! over the browser: `logic-resample`'s `WholeDrawer` says what each draw asks
 //! of the canvas, and `platform::image` makes the calls. The image is read once,
 //! on the first reduction, in tiles of at most 4096 square (iOS Safari refuses a
-//! larger canvas), and kept with its reductions for the next asset.
+//! larger canvas), and kept with its reductions for the next asset; the scratch canvas it
+//! was read through is freed after that draw.
 
 use logic_resample::{Rect, Size, Tile, WholeDraw, WholeDrawer};
 use platform::image::{Canvas, Image, Pixels};
@@ -32,7 +33,11 @@ impl<'a> ScaledDrawer<'a> {
     pub(crate) fn draw(&mut self, canvas: &Canvas, target: Rect) -> Result<(), String> {
         let (image, scratch) = (self.image, &mut self.scratch);
         let read = |tile: Tile| read_tile(image, scratch, tile);
-        match self.whole.draw(target, read).map_err(|e| e.to_string())? {
+        let drawn = self.whole.draw(target, read);
+        // Only the first draw reads: the pixels are kept, so the canvas (up to
+        // 64 MiB for a 4096-square tile) is freed rather than held for the run.
+        self.scratch = None;
+        match drawn.map_err(|e| e.to_string())? {
             WholeDraw::Image => canvas.draw_image(image, to_platform(target)),
             WholeDraw::Pixels { pixels, x, y } => {
                 let (width, height) = (pixels.width(), pixels.height());
