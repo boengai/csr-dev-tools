@@ -9,7 +9,7 @@ use crate::codecs::text::trim;
 use crate::document::DbmlError;
 use crate::layout::grid_positions;
 use crate::minters::IdMinters;
-use crate::schema::{RelationKind, SchemaRelationship, SchemaTable};
+use crate::schema::{RelationKind, SchemaRelationship, SchemaTable, TableColumn};
 
 struct ParsedTable {
     columns: Vec<ParsedColumn>,
@@ -49,13 +49,24 @@ fn parse_ref_line(after_colon: &str, line: u32) -> Option<ParsedRef> {
     })
 }
 
-/// The position of the column with the name, in any case, the first of them.
-fn position(table: &SchemaTable, name: &str) -> Option<usize> {
-    let lower = name.to_lowercase();
-    table
-        .columns
-        .iter()
-        .position(|c| c.name.to_lowercase() == lower)
+/// A table and its columns by name in any case, of columns with one name the first.
+struct Named<'a> {
+    columns: HashMap<String, &'a TableColumn>,
+    table: &'a SchemaTable,
+}
+
+impl<'a> Named<'a> {
+    fn new(table: &'a SchemaTable) -> Self {
+        let mut columns = HashMap::new();
+        for column in &table.columns {
+            columns.entry(column.name.to_lowercase()).or_insert(column);
+        }
+        Self { columns, table }
+    }
+
+    fn column(&self, name: &str) -> Option<&'a TableColumn> {
+        self.columns.get(&name.to_lowercase()).copied()
+    }
 }
 
 /// The lines, read: the tables (an unclosed one included), the `Ref:` lines, and
@@ -156,8 +167,10 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
         })
         .collect();
     // By name in any case; of tables with one name the last.
-    let by_name: HashMap<String, &SchemaTable> =
-        tables.iter().map(|t| (t.name.to_lowercase(), t)).collect();
+    let by_name: HashMap<String, Named> = tables
+        .iter()
+        .map(|t| (t.name.to_lowercase(), Named::new(t)))
+        .collect();
 
     let mut relationships = Vec::new();
     for reference in refs {
@@ -171,10 +184,8 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
             });
             continue;
         };
-        let source_column =
-            position(source, &reference.source.1).and_then(|at| source.columns.get(at));
-        let target_column =
-            position(target, &reference.target.1).and_then(|at| target.columns.get(at));
+        let source_column = source.column(&reference.source.1);
+        let target_column = target.column(&reference.target.1);
         let (Some(source_column), Some(target_column)) = (source_column, target_column) else {
             let message = "Ref references unknown column".to_owned();
             errors.push(DbmlError {
@@ -187,9 +198,9 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
             id: minters.relation(),
             relation_type: reference.kind,
             source_column_id: source_column.id.clone(),
-            source_table_id: source.id.clone(),
+            source_table_id: source.table.id.clone(),
             target_column_id: target_column.id.clone(),
-            target_table_id: target.id.clone(),
+            target_table_id: target.table.id.clone(),
         });
     }
 
@@ -201,16 +212,14 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
             let Some(referenced) = by_name.get(&ref_table.to_lowercase()) else {
                 continue;
             };
-            let Some(referenced_column) =
-                position(referenced, ref_column).and_then(|at| referenced.columns.get(at))
-            else {
+            let Some(referenced_column) = referenced.column(ref_column) else {
                 continue;
             };
             relationships.push(SchemaRelationship {
                 id: minters.relation(),
                 relation_type: RelationKind::OneToMany,
                 source_column_id: referenced_column.id.clone(),
-                source_table_id: referenced.id.clone(),
+                source_table_id: referenced.table.id.clone(),
                 target_column_id: parsed_column.column.id.clone(),
                 target_table_id: table.id.clone(),
             });
