@@ -423,6 +423,11 @@ mod yaml_cases {
             serde_json::json!({"a": 1})
         );
         assert_refused("%YAML 1.2\n# c\n--x\na: 1", "directive");
+        // No `---` follows, so the line is not a directive but a scalar.
+        assert_eq!(
+            as_json("%YAML 1.2\n...").unwrap(),
+            serde_json::json!("%YAML 1.2")
+        );
         assert_refused("%YAML 1.2\n\nb: 1\n---\na: 1", "second document");
         assert_eq!(
             as_json("# c\n---\na: 1").unwrap(),
