@@ -378,6 +378,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_timezone_converter::ENTRY.later() }
         }
     };
+    ("typescript-playground") => {
+        rsx! {
+            LazyTool { entry: tool_typescript_playground::ENTRY.later() }
+        }
+    };
     ("unix-timestamp") => {
         rsx! {
             LazyTool { entry: tool_unix_timestamp::ENTRY.later() }
@@ -486,6 +491,7 @@ ported_tools![
     "text-diff-checker",
     "text-sort-dedupe",
     "timezone-converter",
+    "typescript-playground",
     "unix-timestamp",
     "url-encoder-decoder",
     "url-parser",

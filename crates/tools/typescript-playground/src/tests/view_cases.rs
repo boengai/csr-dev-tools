@@ -1,0 +1,130 @@
+//! What `main`'s `TypescriptPlayground` draws that the state decides.
+
+use super::page::{Args, render};
+use crate::diagnostics::{Diagnostic, Level};
+
+fn row(level: Level, line: u32, column: u32, message: &str) -> Diagnostic {
+    Diagnostic {
+        column,
+        level,
+        line,
+        message: message.to_owned(),
+    }
+}
+
+/// Two labelled panes, each with its heading, and the elements the bridge
+/// makes the editors in; the copy button is named as `main`'s is.
+#[test]
+fn the_two_panes_are_labelled_and_hold_the_editor_elements() {
+    let page = render(Args::ready());
+    assert!(page.names("TypeScript code editor"));
+    assert!(page.names("JavaScript output (read-only)"));
+    assert!(page.says("TypeScript") && page.says("JavaScript"));
+    // A render writes the templates from the last to the first.
+    let mut ids = page.attrs("id");
+    ids.sort_unstable();
+    assert_eq!(
+        ids,
+        ["typescript-playground-js", "typescript-playground-ts"]
+    );
+    assert!(page.names("Copy Copy JS to clipboard"));
+}
+
+/// While the editors load, each pane shows `main`'s skeleton.
+#[test]
+fn a_skeleton_covers_each_editor_while_it_loads() {
+    let loading = render(Args {
+        loading: true,
+        ..Args::ready()
+    });
+    assert_eq!(
+        loading
+            .texts
+            .iter()
+            .filter(|text| *text == "Loading editor...")
+            .count(),
+        2
+    );
+    assert!(!render(Args::ready()).says("Loading editor..."));
+}
+
+/// The region is `aria-live` and a `status`, which the e2e reads by role.
+#[test]
+fn the_diagnostics_are_a_polite_status_region() {
+    let page = render(Args::ready());
+    assert_eq!(page.attrs("aria-live"), ["polite"]);
+    assert_eq!(page.attrs("role"), ["status"]);
+}
+
+#[test]
+fn with_no_diagnostics_it_says_no_errors() {
+    let page = render(Args::ready());
+    assert!(page.says("No errors"));
+    assert!(!page.says("1 error"));
+}
+
+/// The counts, then a row for each: the mark, `Line l:c`, the message, and a
+/// name for assistive technology.
+#[test]
+fn diagnostics_are_counted_and_listed_with_their_places() {
+    let page = render(Args {
+        diagnostics: vec![
+            row(
+                Level::Error,
+                1,
+                7,
+                "Type 'string' is not assignable to type 'number'.",
+            ),
+            row(Level::Warning, 3, 2, "unused"),
+        ],
+        ..Args::ready()
+    });
+    assert!(!page.says("No errors"));
+    assert!(page.says("1 error, 1 warning"));
+    assert!(page.says("Line 1:7") && page.says("Line 3:2"));
+    assert!(page.says("●") && page.says("▲"));
+    assert!(page.says("Type 'string' is not assignable to type 'number'."));
+    assert!(page.names("Error on line 1: Type 'string' is not assignable to type 'number'."));
+    assert!(page.names("Warning on line 3: unused"));
+}
+
+/// Two markers that say the same at the same place are two rows.
+#[test]
+fn equal_diagnostics_are_both_listed() {
+    let same = row(Level::Error, 2, 2, "same");
+    let page = render(Args {
+        diagnostics: vec![same.clone(), same],
+        ..Args::ready()
+    });
+    assert!(page.says("2 errors"));
+    assert_eq!(
+        page.attrs("aria-label")
+            .iter()
+            .filter(|label| **label == "Error on line 2: same")
+            .count(),
+        2
+    );
+}
+
+/// A bridge that did not load is said in the status slot as an alert, and the
+/// region says neither `No errors` nor a list: nothing was checked.
+#[test]
+fn an_editor_that_did_not_load_is_the_error_and_nothing_was_checked() {
+    let page = render(Args {
+        fault: Some("the editor did not load".to_owned()),
+        ..Args::ready()
+    });
+    assert!(page.says("the editor did not load"));
+    assert!(page.attrs("role").contains(&"alert"));
+    assert!(!page.says("No errors"));
+}
+
+/// The output the copy button copies is not drawn by the page: the editor holds it.
+#[test]
+fn the_page_does_not_draw_the_output() {
+    let page = render(Args {
+        output: "const x = 1;".to_owned(),
+        ..Args::ready()
+    });
+    assert!(!page.says("const x = 1;"));
+}

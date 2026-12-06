@@ -85,6 +85,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'text-diff-checker': { grep: /Text Diff Checker/, testMatch: ['utility-tools.spec.ts'] },
   'text-sort-dedupe': { grep: /Text Sort/, testMatch: ['text-tools.spec.ts'] },
   'timezone-converter': { grep: /Timezone Converter/, testMatch: ['timezone-converter.spec.ts'] },
+  'typescript-playground': { grep: /TypeScript Playground/, testMatch: ['typescript-playground.spec.ts'] },
   'unix-timestamp': { grep: /Unix Timestamp/, testMatch: ['time-tools.spec.ts'] },
   'url-encoder-decoder': { grep: /URL Encoder/, testMatch: ['encoding-tools.spec.ts'] },
   'url-parser': { grep: /URL Parser/, testMatch: ['encoding-tools.spec.ts'] },
