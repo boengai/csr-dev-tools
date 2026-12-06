@@ -281,7 +281,7 @@ for (let i = 0; i < 60; i++) {
 
 const rows = (list) => `[\n${list.map((row) => JSON.stringify(row)).join(',\n')}\n]`
 // What the tests of this crate read: a later part of the crate adds the sections it reads to this list.
-const EMITTED = ['autopan', 'bends', 'bounds', 'fit', 'handles', 'minimap', 'numbers', 'points', 'zoom']
+const EMITTED = ['autopan', 'bends', 'bounds', 'fit', 'handles', 'minimap', 'numbers', 'path', 'points', 'relationship', 'zoom']
 const sections = { autopan, bends, bounds, fit, handles, minimap, numbers, path: path_rows, points, relationship, zoom }
 console.log(`{\n${EMITTED.map((key) => `"${key}": ${rows(sections[key])}`).join(',\n')}\n}`)
 process.exit(0)

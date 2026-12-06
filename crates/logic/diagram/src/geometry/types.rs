@@ -50,3 +50,15 @@ pub enum Side {
     Top,
     Bottom,
 }
+
+impl Side {
+    /// The unit vector that points out of the node from this side.
+    pub(super) const fn direction(self) -> (f64, f64) {
+        match self {
+            Self::Left => (-1.0, 0.0),
+            Self::Right => (1.0, 0.0),
+            Self::Top => (0.0, -1.0),
+            Self::Bottom => (0.0, 1.0),
+        }
+    }
+}
