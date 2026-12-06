@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "DB Diagram's domain: the schema types, the operations on a document, layout and projections (`main`'s `src/diagram/`, ADR-0039 §4)."
+description = "DB Diagram's domain: the schema types, the editor and its operations, layout, projections, the persistence and restore codecs, and the canvas geometry (`main`'s `src/diagram/`, ADR-0039 §4)."
 
 [dependencies]
 serde = { workspace = true }

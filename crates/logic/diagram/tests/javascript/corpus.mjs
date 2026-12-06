@@ -324,6 +324,6 @@ await server.close()
 // One row to a line, so that a change to the corpus reads as a diff.
 const rows = (list) => `[\n${list.map((row) => JSON.stringify(row)).join(',\n')}\n]`
 // What the tests of this crate read: a later part of the crate adds the sections it reads to this list.
-const EMITTED = ['grid', 'handles', 'reads']
+const EMITTED = ['edits', 'grid', 'handles', 'probes', 'reads', 'restore', 'validate', 'writes']
 const sections = { edits: rows(edits), grid: JSON.stringify(grid), handles: rows(handles), probes: JSON.stringify(PROBES), reads: rows(reads), restore: rows(restore), validate: rows(validate), writes: rows(writes) }
 console.log(`{\n${EMITTED.map((key) => `"${key}": ${sections[key]}`).join(',\n')}\n}`)
