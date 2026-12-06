@@ -24,6 +24,31 @@ fn a_pick_calls_the_items_handler_once_and_closes_the_menu() {
 }
 
 #[test]
+fn a_pick_of_a_row_whose_item_has_been_replaced_calls_nothing_and_still_closes() {
+    fn app() -> Element {
+        let mut items = use_signal(|| {
+            vec![
+                MenuItem::new("A", |()| note("A called")),
+                MenuItem::new("B", |()| note("B called")),
+            ]
+        });
+        let state = use_state(items.into());
+        use_hook(move || {
+            state.open_list(Some(0));
+            // The items are reordered before the menu has closed.
+            items.set(vec![
+                MenuItem::new("B", |()| note("B called")),
+                MenuItem::new("A", |()| note("A called")),
+            ]);
+            state.select(0);
+            note(format!("open {}", (state.open)()));
+        });
+        rsx! {}
+    }
+    assert_eq!(render(app), ["open false"]);
+}
+
+#[test]
 fn a_pick_of_an_item_that_is_gone_calls_nothing_and_still_closes() {
     fn app() -> Element {
         let items = use_signal(|| vec![MenuItem::new("A", |()| note("A called"))]);

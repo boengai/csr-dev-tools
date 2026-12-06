@@ -86,7 +86,14 @@ impl State {
     /// Calls the item's `on_select`, then closes the menu.
     pub(super) fn select(self, index: usize) {
         // Read and let go before calling out: `on_select` may write the items.
-        let picked = self.items.read().get(index).map(|item| item.on_select);
+        // The row is a place in the items the menu opened with: an item that
+        // has since taken that place is not the one that was shown.
+        let picked = self
+            .items
+            .read()
+            .get(index)
+            .filter(|item| self.opened_with.peek().get(index) == Some(&item.label))
+            .map(|item| item.on_select);
         if let Some(on_select) = picked {
             on_select.call(());
         }

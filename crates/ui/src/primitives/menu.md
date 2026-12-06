@@ -174,3 +174,12 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
   dialog, and that focus returns to the trigger, is shown by the Chromium run
   above and by the journey (#828) once DB Diagram is ported (#220); no browser
   test is checked in with this primitive.
+- **A `MenuItem` allocates its handler each time it is built.** `MenuItem::new`
+  makes an `EventHandler`, which Dioxus keeps until the component that built it
+  is dropped, so an owner that rebuilds its items on every render holds the
+  handlers of the renders before until it unmounts. It is a few words a render
+  for as long as the owner lives, and the same as any `EventHandler::new` in a
+  render. An owner that re-renders often can build the items once.
+- **A pick of a row whose item was replaced does nothing.** The menu keeps the
+  labels it opened with, and a pick whose item at that place no longer has the
+  same label only closes it (the close rule shuts the menu on the same change).
