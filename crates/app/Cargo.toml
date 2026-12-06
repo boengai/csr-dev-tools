@@ -62,6 +62,7 @@ tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }
 tool-placeholder-image-generator = { path = "../tools/placeholder-image-generator" }
+tool-protobuf-codec = { path = "../tools/protobuf-codec" }
 tool-protobuf-to-json = { path = "../tools/protobuf-to-json" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-qr-code-generator = { path = "../tools/qr-code-generator" }

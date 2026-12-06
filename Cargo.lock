@@ -158,6 +158,7 @@ dependencies = [
  "tool-og-preview",
  "tool-password-generator",
  "tool-placeholder-image-generator",
+ "tool-protobuf-codec",
  "tool-protobuf-to-json",
  "tool-px-to-rem",
  "tool-qr-code-generator",
@@ -6573,6 +6574,19 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-placeholder-image",
+ "platform",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-protobuf-codec"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-parsers",
  "platform",
  "registry",
  "serde",
