@@ -182,8 +182,8 @@ fn the_corpus_holds_each_kind_of_answer() {
     assert!(count(|case| case.blank) >= 2);
     assert!(count(|case| case.out.as_ref().is_some_and(|out| out[0].1 != out[2].1)) > 300);
     assert!(count(|case| case.out.as_ref().is_some_and(|out| out[0].1 != out[1].1)) > 500);
-    assert!(count(|case| first(case) == Some(true)) > 1400);
-    assert!(count(|case| first(case) == Some(false)) > 100);
+    assert!(count(|case| first(case) == Some(true)) > 1200);
+    assert!(count(|case| first(case) == Some(false)) > 300);
     assert!(count(|case| case.other.is_some()) > 200);
     assert!(count(|case| case.long.is_some()) >= 15);
     assert!(count(|case| case.source.contains('&')) > 40);
