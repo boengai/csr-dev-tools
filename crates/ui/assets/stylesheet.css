@@ -76,7 +76,6 @@
     --radius-md: .375rem;
     --radius-lg: .5rem;
     --radius-xl: .75rem;
-    --ease-in: cubic-bezier(.4, 0, 1, 1);
     --ease-out: cubic-bezier(0, 0, .2, 1);
     --ease-in-out: cubic-bezier(.4, 0, .2, 1);
     --animate-spin: spin 1s linear infinite;
@@ -1453,7 +1452,7 @@
     flex: 1;
   }
 
-  .flex-shrink, .shrink {
+  .flex-shrink {
     flex-shrink: 1;
   }
 
@@ -2499,11 +2498,6 @@
   .ease-\[ease-in-out\] {
     --tw-ease: ease-in-out;
     transition-timing-function: ease-in-out;
-  }
-
-  .ease-in {
-    --tw-ease: var(--ease-in);
-    transition-timing-function: var(--ease-in);
   }
 
   .ease-in-out {

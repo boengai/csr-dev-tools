@@ -39,6 +39,9 @@
 }
 /* The must-fail fixtures hold class names on purpose. */
 @source not '../gates';
+/* A logic crate renders nothing and returns no class names, but its identifiers
+ * (`shrink`, a CSS keyword `ease-in`) are read as utilities and shipped. */
+@source not '../logic';
 
 /* The reduced-motion reset in src/index.css, the only mechanism (ADR-0034 §8),
  * names no ::backdrop, and the modal frame fades one. */
