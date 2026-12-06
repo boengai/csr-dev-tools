@@ -37,41 +37,39 @@ impl<L: LayoutMarker> ToolView<L> {
 impl ToolView<Custom> {
     /// A `custom` Tool's view: the Tool built by hand inside [`ToolFrame`].
     pub fn frame(props: ToolFrameProps) -> Self {
-        Self::new(frame_element(props))
-    }
-
-    /// A `custom` Tool's view that keeps its own tile and its real dialog on
-    /// its own route, as `main`'s Protobuf Codec and Data URI Generator do
-    /// (ADR-0029 §4). The frame shows the Tool inline there, with no tile;
-    /// here the route shows the tile, and the Tool opens in a dialog from it,
-    /// as on the dashboard.
-    pub fn tiled(props: ToolFrameProps) -> Self {
-        Self::new(rsx! {
-            DialogPresentation { {frame_element(props)} }
-        })
-    }
-}
-
-fn frame_element(props: ToolFrameProps) -> Element {
-    let ToolFrameProps {
-        title,
-        description,
-        size,
-        triggers,
-        on_trigger,
-        on_reset,
-        children,
-    } = props;
-    rsx! {
-        ToolFrame {
+        let ToolFrameProps {
             title,
             description,
             size,
             triggers,
             on_trigger,
             on_reset,
-            {children}
-        }
+            children,
+        } = props;
+        Self::new(rsx! {
+            ToolFrame {
+                title,
+                description,
+                size,
+                triggers,
+                on_trigger,
+                on_reset,
+                {children}
+            }
+        })
+    }
+
+    /// A `custom` Tool's view that keeps its own tile and its real dialog on
+    /// its own route, as `main`'s Protobuf Codec and Data URI Generator do
+    /// (ADR-0029 §4). The frame shows the Tool inline there, with no tile;
+    /// here the route shows the tile, and the Tool opens in a dialog from it,
+    /// as on the dashboard. It wraps [`ToolView::frame`], so that the code of
+    /// `frame` is not moved: a Tool that does not call this costs no byte more.
+    pub fn tiled(props: ToolFrameProps) -> Self {
+        let framed = Self::frame(props).into_element();
+        Self::new(rsx! {
+            DialogPresentation { {framed} }
+        })
     }
 }
 
