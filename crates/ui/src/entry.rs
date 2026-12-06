@@ -11,6 +11,7 @@ use std::marker::PhantomData;
 
 use dioxus::prelude::*;
 
+use crate::frame::presentation::DialogPresentation;
 use crate::frame::tool_frame::{ToolFrame, ToolFrameProps};
 
 /// What a Tool entry returns. Only a shell or [`ToolView::frame`] builds one,
@@ -55,6 +56,19 @@ impl ToolView<Custom> {
                 on_reset,
                 {children}
             }
+        })
+    }
+
+    /// A `custom` Tool's view that keeps its own tile and its real dialog on
+    /// its own route, as `main`'s Protobuf Codec and Data URI Generator do
+    /// (ADR-0029 §4). The frame shows the Tool inline there, with no tile;
+    /// here the route shows the tile, and the Tool opens in a dialog from it,
+    /// as on the dashboard. It wraps [`ToolView::frame`], so that the code of
+    /// `frame` is not moved: a Tool that does not call this costs no byte more.
+    pub fn tiled(props: ToolFrameProps) -> Self {
+        let framed = Self::frame(props).into_element();
+        Self::new(rsx! {
+            DialogPresentation { {framed} }
         })
     }
 }
