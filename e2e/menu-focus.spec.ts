@@ -142,10 +142,9 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
         await expect(open, 'the menu is named by its trigger').toHaveAccessibleName('Import')
         await expect(open).toHaveAttribute('aria-orientation', 'vertical')
         await expect(open.getByRole('menuitem'), 'every item is listed, in order').toHaveText(IMPORT.items)
-        await expect(trigger(page, IMPORT), 'the trigger points at its menu').toHaveAttribute(
-          'aria-controls',
-          (await open.getAttribute('id')) ?? '',
-        )
+        const id = await open.getAttribute('id')
+        expect(id, 'the menu has an id to be pointed at').toBeTruthy()
+        await expect(trigger(page, IMPORT), 'the trigger points at its menu').toHaveAttribute('aria-controls', id!)
         await expectUnder(page, IMPORT)
       })
     }
@@ -274,10 +273,16 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
 
     test('a pick that opens the file chooser runs with the key press that picked it', async ({ page }) => {
       // Listening first: Playwright turns the file chooser interception on when it is asked for one, and a chooser opened before that is lost.
-      const chooser = page.waitForEvent('filechooser')
+      let opened = false
+      const chooser = page.waitForEvent('filechooser').then((event) => {
+        opened = true
+        return event
+      })
       await openWith(page, IMPORT, 'Space')
       await page.keyboard.press('End')
       await expectFocusOnItem(page, 'Import JSON', 'focus is on Import JSON')
+      await settle(page)
+      expect(opened, 'nothing opened the chooser before the pick').toBe(false)
       await page.keyboard.press('Enter')
       expect(await chooser, 'Import JSON opens the file chooser').toBeTruthy()
       await expectClosed(page, IMPORT)
@@ -363,6 +368,13 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     return dialog
   }
 
+  // A closing dialog stays visible while it fades out (0.2 s), so "still open" is read after that.
+  const expectStillOpen = async (page: Page, dialog: Locator, why: string): Promise<void> => {
+    await page.waitForTimeout(500)
+    await expect(page.locator('[role="dialog"]'), why).toHaveCount(1)
+    await expect(dialog, why).toBeVisible()
+  }
+
   test('Escape closes only the menu: the dialog stays open and focus returns to the trigger', async ({ page }) => {
     const dialog = await openDialog(page)
     await trigger(page, IMPORT).focus()
@@ -372,11 +384,33 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
 
     await page.keyboard.press('Escape')
     await expectClosed(page, IMPORT)
-    await expect(dialog, 'the dialog is still open').toBeVisible()
+    await expectStillOpen(page, dialog, 'the dialog is still open')
     await expect(trigger(page, IMPORT), 'focus is back on the trigger').toBeFocused()
 
     await page.keyboard.press('Escape')
     await expect(page.locator('[role="dialog"]'), 'a second Escape closes the dialog').toHaveCount(0)
+  })
+
+  test('Tab and Shift+Tab in a dialog keep focus on the item and the menu open', async ({ page }) => {
+    const dialog = await openDialog(page)
+    // The last menu button of the toolbar is the dialog's last stop before the canvas controls, so a dialog that wraps Tab would act on it.
+    for (const spec of [IMPORT, EXPORT]) {
+      await trigger(page, spec).focus()
+      await page.keyboard.press('Space')
+      await expectOpen(page, spec)
+      await page.keyboard.press('ArrowDown')
+      const second = spec.items[1]!
+      await expectFocusOnItem(page, second, `focus is on ${second}`)
+      await pressAndSettle(page, 'Tab')
+      await expectOpen(page, spec)
+      await expectFocusOnItem(page, second, 'Tab leaves focus where it was')
+      await pressAndSettle(page, 'Shift+Tab')
+      await expectOpen(page, spec)
+      await expectFocusOnItem(page, second, 'Shift+Tab leaves focus where it was')
+      await page.keyboard.press('Escape')
+      await expectClosed(page, spec)
+    }
+    await expectStillOpen(page, dialog, 'the dialog is still open')
   })
 
   test('a pick inside the dialog returns focus to the trigger and keeps the dialog open', async ({ page }) => {
@@ -387,7 +421,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     await expectClosed(page, IMPORT)
     await expect(dialog.getByTestId('import-json-schema-panel')).toBeVisible()
     await expect(trigger(page, IMPORT), 'focus is back on the trigger').toBeFocused()
-    await expect(dialog).toBeVisible()
+    await expectStillOpen(page, dialog, 'a pick leaves the dialog open')
   })
 
   test('a click outside the menu, on the dialog, closes the menu and leaves the dialog open', async ({ page }) => {
@@ -397,6 +431,18 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     // The bottom-left corner of the page is the backdrop, or the dialog's own corner.
     await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
     await expectClosed(page, IMPORT)
-    await expect(dialog, 'the dialog is still open').toBeVisible()
+    await expectStillOpen(page, dialog, 'the dialog is still open')
+  })
+
+  test('a click outside the menu, inside the dialog, closes the menu and leaves the dialog open', async ({ page }) => {
+    const dialog = await openDialog(page)
+    await trigger(page, IMPORT).click()
+    await expectOpen(page, IMPORT)
+    // The dialog's own header, away from the menu and from the canvas: the click is on the dialog, not on its backdrop.
+    const box = await dialog.boundingBox()
+    expect(box, 'the dialog is on the page').not.toBeNull()
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + 10)
+    await expectClosed(page, IMPORT)
+    await expectStillOpen(page, dialog, 'the dialog is still open')
   })
 })
