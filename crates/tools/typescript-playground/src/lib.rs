@@ -20,6 +20,9 @@
 //! - **Monaco is self-hosted.** `main` loads 0.55.1 from jsdelivr; the bridge
 //!   ships the same version from the page's own origin, workers included, so the
 //!   Tool works under the post-migration CSP and offline once cached.
+//! - **A failed emit is said in the status slot too.** `main` only toasts it and
+//!   keeps `No errors`, though the worker that cannot emit is the one that checks
+//!   the document; the next emit that ends clears it.
 //! - **The JavaScript pane has no language service** (no hover, completion or
 //!   diagnostics in it): the bridge starts one `ts.worker`, for the TypeScript
 //!   editor alone (ADR-0033 §3).
