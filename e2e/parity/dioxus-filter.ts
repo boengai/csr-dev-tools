@@ -48,6 +48,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'javascript-minifier': { grep: /JavaScript Minifier/, testMatch: ['code-tools-extended.spec.ts'] },
+  'json-diff-checker': { grep: /Comparator journey \(JSON Diff\)/, testMatch: ['layout-journeys.spec.ts'] },
   'json-formatter': { grep: /JSON Formatter|ADR-0029/, testMatch: ['code-tools.spec.ts', 'layout-journeys.spec.ts'] },
   'json-schema-validator': { grep: /JSON Schema Validator/, testMatch: ['code-tools-extended.spec.ts'] },
   'json-to-csv-converter': { grep: /JSON to CSV/, testMatch: ['data-tools-extended.spec.ts'] },

@@ -139,6 +139,7 @@ dependencies = [
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
  "tool-javascript-minifier",
+ "tool-json-diff-checker",
  "tool-json-formatter",
  "tool-json-schema-validator",
  "tool-json-to-csv-converter",
@@ -6279,6 +6280,18 @@ name = "tool-javascript-minifier"
 version = "0.0.0"
 dependencies = [
  "logic-formatter",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-json-diff-checker"
+version = "0.0.0"
+dependencies = [
+ "logic-diff",
+ "logic-json-tools",
  "registry",
  "serde",
  "serde_json",

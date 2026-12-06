@@ -43,6 +43,7 @@ tool-image-cropper = { path = "../tools/image-cropper" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
 tool-javascript-minifier = { path = "../tools/javascript-minifier" }
+tool-json-diff-checker = { path = "../tools/json-diff-checker" }
 tool-json-formatter = { path = "../tools/json-formatter" }
 tool-json-schema-validator = { path = "../tools/json-schema-validator" }
 tool-json-to-csv-converter = { path = "../tools/json-to-csv-converter" }
