@@ -1087,6 +1087,11 @@
     aspect-ratio: var(--aspect-video);
   }
 
+  .size-2 {
+    width: calc(var(--spacing) * 2);
+    height: calc(var(--spacing) * 2);
+  }
+
   .size-3 {
     width: calc(var(--spacing) * 3);
     height: calc(var(--spacing) * 3);
@@ -3406,6 +3411,12 @@
 
     .starting\:open\:opacity-0:is([open], :popover-open, :open), .starting\:open\:backdrop\:opacity-0:is([open], :popover-open, :open)::backdrop {
       opacity: 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .forced-colors\:bg-\[CanvasText\] {
+      background-color: canvastext;
     }
   }
 
