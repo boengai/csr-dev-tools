@@ -1,7 +1,7 @@
 // The pdf-lib bridge's merge, over real pdf-lib. Its inputs are written here, so
 // no fixture file is needed: page `n` of a file is `100 + n` points wide, which
 // is how a spec tells which page came from where.
-import { PDFArray, PDFDocument, PDFName } from 'pdf-lib'
+import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { merge } from './pdf-lib.ts'
@@ -154,6 +154,21 @@ describe('the pdf-lib bridge', () => {
 
       expect(out.skipped).toEqual([0])
       expect(await widthsOf(out.pdf)).toEqual([100])
+    })
+
+    it('includes a file whose page tree pdf-lib cannot walk, which loads and then throws on the page count', async () => {
+      const broken = await pdfOf([100], (doc) => {
+        doc.catalog.lookup(PDFName.of('Pages'), PDFDict).set(PDFName.of('Kids'), PDFName.of('NotAnArray'))
+      })
+      const good = await pdfOf([101])
+
+      const out = await merge([
+        { bytes: broken, pages: [0] },
+        { bytes: good, pages: [0] },
+      ])
+
+      expect(out.skipped).toEqual([0])
+      expect(await widthsOf(out.pdf)).toEqual([101])
     })
 
     it('is listed for each entry that names it', async () => {

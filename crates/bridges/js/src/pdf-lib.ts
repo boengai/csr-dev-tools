@@ -31,11 +31,14 @@ type Merged = {
  * bug #61), so it is not set, and an encrypted file, one that is not a PDF and
  * one that is damaged all give `null`, which the caller lists as skipped. Any
  * failed load is `null`, not only `EncryptedPDFError`: pdf-lib ships ES5
- * classes, so `instanceof` cannot tell that error from another.
+ * classes, so `instanceof` cannot tell that error from another. The page count
+ * is read here too, since a page tree pdf-lib cannot walk (a `/Kids` that is no
+ * array) loads and then throws on the first count.
  */
-const read = async (bytes: Uint8Array): Promise<PDFDocument | null> => {
+const read = async (bytes: Uint8Array): Promise<{ count: number; document: PDFDocument } | null> => {
   try {
-    return await PDFDocument.load(bytes)
+    const document = await PDFDocument.load(bytes)
+    return { count: document.getPageCount(), document }
   } catch {
     return null
   }
@@ -84,19 +87,19 @@ const runsOf = (pages: Array<number>): Array<Array<number>> => {
  */
 export const merge = async (sources: ArrayLike<Source>): Promise<Merged> => {
   const merged = await PDFDocument.create()
-  const seen = new Map<Uint8Array, PDFDocument | null>()
+  const seen = new Map<Uint8Array, Awaited<ReturnType<typeof read>>>()
   const skipped: Array<number> = []
 
   for (let index = 0; index < sources.length; index++) {
     const { bytes, pages } = sources[index] as Source
     if (pages.length === 0) continue
     if (!seen.has(bytes)) seen.set(bytes, await read(bytes))
-    const document = seen.get(bytes)
-    if (!document) {
+    const file = seen.get(bytes)
+    if (!file) {
       skipped.push(index)
       continue
     }
-    const count = document.getPageCount()
+    const { count, document } = file
     const wanted = Array.from(pages).filter((page) => isPage(page, count))
     for (const run of wanted.length === 0 ? [] : runsOf(wanted)) {
       for (const page of await merged.copyPages(document, run)) merged.addPage(page)
