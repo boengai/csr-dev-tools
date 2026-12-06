@@ -33,6 +33,12 @@ impl FileRef {
         Self { file }
     }
 
+    /// The browser's own `File`, the one thing the handle holds.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn web_file(&self) -> Option<&web_sys::File> {
+        self.file.inner().downcast_ref::<web_sys::File>()
+    }
+
     /// The file's name (`File.name`), with no folder.
     pub fn name(&self) -> String {
         self.file.name()
@@ -59,11 +65,9 @@ impl FileRef {
         #[cfg(target_arch = "wasm32")]
         {
             // Settling now, so a failure is handled even if the future is
-            // dropped unpolled. The one thing in the handle is the `File`.
+            // dropped unpolled.
             let settling = self
-                .file
-                .inner()
-                .downcast_ref::<web_sys::File>()
+                .web_file()
                 .map(|file| crate::promise::settle(&file.array_buffer()));
             async move {
                 let buffer = settling
