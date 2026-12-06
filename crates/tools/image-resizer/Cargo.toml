@@ -1,0 +1,20 @@
+[package]
+name = "tool-image-resizer"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Image Resizer: many images brought to a size by fitting, cropping or stretching, written as the format and quality chosen, each with a download and a ZIP of them (`main`'s `ImageResizer.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-image-convert = { path = "../../logic/image-convert" }
+logic-image-resize = { path = "../../logic/image-resize" }
+logic-resample = { path = "../../logic/resample" }
+logic-zip = { path = "../../logic/zip" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

@@ -42,6 +42,7 @@ tool-image-color-picker = { path = "../tools/image-color-picker" }
 tool-image-compressor = { path = "../tools/image-compressor" }
 tool-image-converter = { path = "../tools/image-converter" }
 tool-image-cropper = { path = "../tools/image-cropper" }
+tool-image-resizer = { path = "../tools/image-resizer" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
 tool-javascript-minifier = { path = "../tools/javascript-minifier" }

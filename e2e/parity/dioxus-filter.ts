@@ -47,6 +47,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'image-compressor': { grep: /Image Compressor/, testMatch: ['image-tools.spec.ts'] },
   'image-converter': { grep: /Image Converter/, testMatch: ['image-tools.spec.ts', 'image-batch.spec.ts'] },
   'image-cropper': { grep: /Image Cropper/, testMatch: ['image-tools.spec.ts'] },
+  'image-resizer': { grep: /Image Resizer/, testMatch: ['image-tools.spec.ts', 'image-batch.spec.ts'] },
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'javascript-minifier': { grep: /JavaScript Minifier/, testMatch: ['code-tools-extended.spec.ts'] },
