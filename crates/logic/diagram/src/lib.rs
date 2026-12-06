@@ -17,6 +17,7 @@ mod defaults;
 mod document;
 mod editor;
 mod fields;
+pub mod geometry;
 mod json;
 mod layout;
 mod minters;
