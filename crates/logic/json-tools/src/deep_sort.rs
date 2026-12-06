@@ -4,7 +4,7 @@ use serde_json::Value;
 
 pub fn deep_sort_json(input: &str) -> Result<String, String> {
     let value: Value = serde_json::from_str(input).map_err(|e| e.to_string())?;
-    serde_json::to_string(&sort_value(&value)).map_err(|e| e.to_string())
+    serde_json::to_string(&sorted(&value)?).map_err(|e| e.to_string())
 }
 
 pub fn get_json_diff_error(input: &str, label: &str) -> Option<String> {
@@ -18,35 +18,71 @@ pub fn get_json_diff_error(input: &str, label: &str) -> Option<String> {
     }
 }
 
-fn sort_value(value: &Value) -> Value {
+/// The sorted value, with no limit on the work.
+fn sorted(value: &Value) -> Result<Value, String> {
+    let mut work = u64::MAX;
+    sort_value(value, &mut work).map_err(|OutOfWork| "sorting ran out of room".to_owned())
+}
+
+/// The sort wrote more item text than it was given room for.
+struct OutOfWork;
+
+/// `value` with its object keys and array items sorted. `work` is the bytes
+/// of item text the sort may still write, and each byte written takes one. It
+/// is a `u64` so that the sort with no limit is not limited by the 4 GiB a
+/// `usize` holds in wasm32.
+fn sort_value(value: &Value, work: &mut u64) -> Result<Value, OutOfWork> {
     match value {
         Value::Object(map) => {
             let mut sorted: serde_json::Map<String, Value> = serde_json::Map::new();
             let mut keys: Vec<&String> = map.keys().collect();
             keys.sort();
             for key in keys {
-                sorted.insert(key.clone(), sort_value(&map[key]));
+                sorted.insert(key.clone(), sort_value(&map[key], work)?);
             }
-            Value::Object(sorted)
+            Ok(Value::Object(sorted))
         }
         Value::Array(arr) => {
-            let mut sorted: Vec<Value> = arr.iter().map(sort_value).collect();
-            // Each item's text is written once, not once per comparison: an
-            // array nested a hundred levels deep would otherwise write the
-            // text of the one below it again for every comparison at every
-            // level. It costs the texts of one array's items at a time, which
-            // are no more than the array's own size.
-            sorted.sort_by_cached_key(|item| serde_json::to_string(item).unwrap_or_default());
-            Value::Array(sorted)
+            let mut items = Vec::with_capacity(arr.len());
+            for item in arr {
+                items.push(sort_value(item, work)?);
+            }
+            // One item has nothing to be sorted against, so its text is not
+            // written.
+            if items.len() > 1 {
+                // Each item's text is written once, not once per comparison:
+                // an array nested a hundred levels deep would otherwise write
+                // the text of the one below it again for every comparison at
+                // every level. It costs the texts of one array's items at a
+                // time, which are no more than the array's own size.
+                let mut keyed = Vec::with_capacity(items.len());
+                for item in items {
+                    keyed.push((text_within(&item, work)?, item));
+                }
+                keyed.sort_by(|a, b| a.0.cmp(&b.0));
+                items = keyed.into_iter().map(|(_, item)| item).collect();
+            }
+            Ok(Value::Array(items))
         }
-        _ => value.clone(),
+        _ => Ok(value.clone()),
     }
+}
+
+/// The text of `item`, unless it is more than `work` bytes: the text is
+/// refused as it is written, so no more than `work` bytes of it are.
+fn text_within(item: &Value, work: &mut u64) -> Result<Vec<u8>, OutOfWork> {
+    let mut text = Capped {
+        bytes: Vec::new(),
+        room: usize::try_from(*work).unwrap_or(usize::MAX),
+    };
+    serde_json::to_writer(&mut text, item).map_err(|_| OutOfWork)?;
+    *work = work.saturating_sub(u64::try_from(text.bytes.len()).unwrap_or(u64::MAX));
+    Ok(text.bytes)
 }
 
 pub fn normalize_json(input: &str) -> Result<String, String> {
     let parsed: Value = serde_json::from_str(input).map_err(|e| e.to_string())?;
-    let sorted = sort_value(&parsed);
-    serde_json::to_string_pretty(&sorted).map_err(|e| e.to_string())
+    serde_json::to_string_pretty(&sorted(&parsed)?).map_err(|e| e.to_string())
 }
 
 /// Why [`normalize_json_within`] gave no text.
@@ -56,13 +92,25 @@ pub enum NormalizeError {
     Invalid(String),
     /// The text would be longer than the bytes allowed.
     TooLong,
+    /// Sorting the arrays would write more than eight times the bytes allowed
+    /// of item text.
+    TooMuchWork,
 }
+
+/// How many bytes of item text sorting may write for each byte of text that
+/// `normalize_json_within` allows: an item's text is written once at each
+/// level of arrays above it, so a long text in arrays nested 127 deep is
+/// written 127 times. Eight lets a document be nested eight levels deep at
+/// its full length, or deeper when it is shorter.
+const WORK_PER_BYTE: u64 = 8;
 
 /// [`normalize_json`], unless its text would be longer than `max_len` bytes:
 /// two spaces of indent for each of 128 levels make a text many times the
 /// length of the input, so it is refused as it is written, not after it has
-/// filled the memory. The cap bounds the text, not the work of reading and
-/// sorting the input, which a caller bounds by the length it takes.
+/// filled the memory. Sorting the arrays is held to eight times
+/// `max_len` bytes of item text, and refused (`TooMuchWork`) as it passes it,
+/// since arrays nested deep write a long item again at each level. Reading the
+/// input is bounded by the length a caller takes.
 pub fn normalize_json_within(input: &str, max_len: usize) -> Result<String, NormalizeError> {
     let parsed: Value =
         serde_json::from_str(input).map_err(|e| NormalizeError::Invalid(e.to_string()))?;
@@ -70,9 +118,12 @@ pub fn normalize_json_within(input: &str, max_len: usize) -> Result<String, Norm
         bytes: Vec::new(),
         room: max_len,
     };
+    let mut work = u64::try_from(max_len)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(WORK_PER_BYTE);
+    let sorted = sort_value(&parsed, &mut work).map_err(|OutOfWork| NormalizeError::TooMuchWork)?;
     // A parsed value always serializes: the one error is the buffer's refusal.
-    serde_json::to_writer_pretty(&mut out, &sort_value(&parsed))
-        .map_err(|_| NormalizeError::TooLong)?;
+    serde_json::to_writer_pretty(&mut out, &sorted).map_err(|_| NormalizeError::TooLong)?;
     String::from_utf8(out.bytes).map_err(|e| NormalizeError::Invalid(e.to_string()))
 }
 
@@ -231,10 +282,7 @@ mod tests {
             normalize_json_within("[1]", 6),
             Err(NormalizeError::TooLong)
         );
-        assert_eq!(
-            normalize_json_within("[1]", 0),
-            Err(NormalizeError::TooLong)
-        );
+        assert_eq!(normalize_json_within("{}", 1), Err(NormalizeError::TooLong));
         assert_eq!(normalize_json_within("7", 0), Err(NormalizeError::TooLong));
         assert_eq!(normalize_json_within("7", 1), Ok("7".to_owned()));
     }
@@ -253,18 +301,18 @@ mod tests {
         );
     }
 
-    /// 127 levels of array, and a million items at the bottom: about 260 MB
+    /// 126 levels of object, and a million items at the bottom: about 260 MB
     /// written, and refused at 8 MiB without writing more than that.
     #[test]
     fn a_text_that_indents_far_past_its_input_is_refused_not_written() {
-        let levels = 127;
+        let levels = 126;
         let input = format!(
-            "{}{}{}",
-            "[".repeat(levels),
+            "{}[{}]{}",
+            "{\"a\":".repeat(levels),
             "1,".repeat(1_000_000) + "1",
-            "]".repeat(levels)
+            "}".repeat(levels)
         );
-        assert!(input.len() < 2_100_000);
+        assert!(input.len() < 2_700_000);
         assert_eq!(
             normalize_json_within(&input, 8 * 1024 * 1024),
             Err(NormalizeError::TooLong)
@@ -281,5 +329,111 @@ mod tests {
             text = format!("[{text},[{}],[3],[2]]", "1,".repeat(2_000) + "1");
         }
         assert!(normalize_json_within(&text, usize::MAX).is_ok());
+    }
+    /// The limit is exact to the byte: `[1,2]` writes `1` and `2`, two bytes.
+    #[test]
+    fn the_work_limit_is_exact_to_the_byte() {
+        let value: Value = serde_json::from_str("[2,1]").unwrap();
+        let mut work = 2;
+        assert!(sort_value(&value, &mut work).is_ok());
+        assert_eq!(work, 0);
+        assert!(sort_value(&value, &mut 1).is_err());
+        assert!(sort_value(&value, &mut 0).is_err());
+        assert!(sort_value(&value, &mut 3).is_ok());
+        // A scalar writes no item text.
+        assert!(sort_value(&Value::Bool(true), &mut 0).is_ok());
+    }
+
+    /// Items are counted at each level of arrays above them: `[[1]]` writes
+    /// `1` for the inner array's item and `[1]` for the outer's.
+    #[test]
+    fn an_item_is_counted_at_each_level_above_it() {
+        let value: Value = serde_json::from_str("[[2,1],3]").unwrap();
+        // The inner array writes `2` and `1`; the outer writes `[1,2]` and `3`.
+        let mut work = 8;
+        assert!(sort_value(&value, &mut work).is_ok());
+        assert_eq!(work, 0);
+        assert!(sort_value(&value, &mut 7).is_err());
+    }
+
+    /// One item has nothing to be sorted against: its text is not written.
+    #[test]
+    fn an_array_of_one_item_writes_no_text() {
+        let text = format!(
+            "{}\"{}\"{}",
+            "[".repeat(100),
+            "x".repeat(1000),
+            "]".repeat(100)
+        );
+        let value: Value = serde_json::from_str(&text).unwrap();
+        let mut work = 0;
+        assert!(sort_value(&value, &mut work).is_ok());
+        assert_eq!(work, 0);
+    }
+
+    /// A long text in arrays nested 127 deep is written at each level: 127
+    /// times over, far more than the eight times the cap allows, and refused
+    /// quickly, without writing it.
+    #[test]
+    fn a_long_text_in_deep_arrays_is_too_much_work_not_a_stall() {
+        let levels = 127;
+        let input = format!(
+            "{}\"{}\"{}",
+            "[".repeat(levels),
+            "x".repeat(1_000_000),
+            ",1]".repeat(levels)
+        );
+        assert_eq!(
+            normalize_json_within(&input, 8 * 1024 * 1024),
+            Err(NormalizeError::TooMuchWork)
+        );
+    }
+
+    /// The same text a few levels down is within the limit.
+    #[test]
+    fn a_long_text_in_a_few_arrays_is_sorted() {
+        let levels = 4;
+        let input = format!(
+            "{}\"{}\"{}",
+            "[".repeat(levels),
+            "x".repeat(1_000_000),
+            ",1]".repeat(levels)
+        );
+        assert!(normalize_json_within(&input, 8 * 1024 * 1024).is_ok());
+    }
+
+    /// The work allowed is eight times the cap, to the byte.
+    #[test]
+    fn the_work_allowed_is_eight_times_the_cap() {
+        let input = format!(
+            "{}\"{}\"{}",
+            "[".repeat(9),
+            "x".repeat(200),
+            ",1]".repeat(9)
+        );
+        let value: Value = serde_json::from_str(&input).unwrap();
+        let mut left = u64::MAX;
+        assert!(sort_value(&value, &mut left).is_ok());
+        let work = u64::MAX - left;
+        assert!(work > 8 * 200);
+        let cap = |work: u64| usize::try_from(work).unwrap();
+        assert_ne!(
+            normalize_json_within(&input, cap(work.div_ceil(WORK_PER_BYTE))),
+            Err(NormalizeError::TooMuchWork)
+        );
+        assert_eq!(
+            normalize_json_within(&input, cap((work - 1) / WORK_PER_BYTE)),
+            Err(NormalizeError::TooMuchWork)
+        );
+        assert_eq!(WORK_PER_BYTE, 8);
+    }
+
+    /// A sort with no limit is not stopped by the work it has done.
+    #[test]
+    fn the_sort_with_no_limit_is_never_out_of_work() {
+        let mut left = u64::MAX;
+        let value: Value = serde_json::from_str("[2,1]").unwrap();
+        assert!(sort_value(&value, &mut left).is_ok());
+        assert_eq!(left, u64::MAX - 2);
     }
 }
