@@ -1,9 +1,10 @@
 //! JavaScript beautifying and minifying.
 
-use crate::regex;
 use crate::scan::{
     comment_len, copy, indent_unit, literal_len, push_indent, run_len, skip_whitespace,
 };
+use crate::syntax::{Slash, Syntax};
+use crate::words::{is_bom, is_word, word_len};
 
 /// The whitespace the JavaScript formatter acts on; any other is copied.
 fn is_blank(c: char) -> bool {
@@ -171,11 +172,13 @@ pub fn minify(input: &str) -> String {
     let mut pending_space = false;
     let chars: Vec<char> = input.chars().collect();
     let mut rest = chars.as_slice();
-    // How much follows the closing `/` of a regex that holds no tab, which is
-    // read as text, so that `/` is not taken for the start of another.
-    let mut closes_at: Option<usize> = None;
+    let mut syntax = Syntax::new();
+    // How much follows the closing `/` of a regex that holds no tab. What lies
+    // before it is read as text, as it always was, and is no token to `syntax`.
+    let mut text_until: Option<usize> = None;
 
     while let [first, tail @ ..] = rest {
+        let live = text_until.is_none_or(|end| rest.len() <= end);
         rest = match (*first, tail) {
             ('/', ['/', body @ ..]) => {
                 pending_space = true;
@@ -187,27 +190,51 @@ pub fn minify(input: &str) -> String {
             }
             (c, _) if c.is_whitespace() => {
                 pending_space = true;
+                if is_line_terminator(c) {
+                    syntax.line_break();
+                }
                 tail
             }
             (c, _) => {
-                // Whether a `/` here starts a regex, which only the output so far tells.
-                let divides = c != '/' || closes_at == Some(tail.len()) || !regex::may_start(&out);
                 if pending_space && !out.is_empty() {
                     out.push(' ');
                 }
                 pending_space = false;
-                out.push(c);
                 match c {
-                    '\'' | '"' | '`' => copy(&mut out, tail, string_or_template_len(tail, c)),
-                    // A regex that holds a tab is copied as written: a tab in it matters.
-                    '/' if !divides => match regex::literal(tail) {
-                        Some(literal) if literal.has_tab => copy(&mut out, tail, literal.len),
-                        found => {
-                            closes_at = found.map(|literal| tail.len() - literal.len);
-                            tail
+                    '\'' | '"' | '`' => {
+                        out.push(c);
+                        if live {
+                            syntax.operand();
                         }
-                    },
-                    _ => tail,
+                        copy(&mut out, tail, string_or_template_len(tail, c))
+                    }
+                    '/' if live => {
+                        out.push(c);
+                        match syntax.slash(tail) {
+                            // A regex that holds a tab is copied as written: a tab in it matters.
+                            Slash::Tabbed(len) => copy(&mut out, tail, len),
+                            Slash::Text(end) => {
+                                text_until = Some(end);
+                                tail
+                            }
+                            Slash::Plain => tail,
+                        }
+                    }
+                    _ if live && is_word(c) => {
+                        let start = out.len();
+                        let after = copy(&mut out, rest, word_len(rest).max(1));
+                        syntax.word(out.get(start..).unwrap_or_default());
+                        after
+                    }
+                    // U+FEFF is whitespace to JavaScript and is copied, as it always was.
+                    _ if live && !is_bom(c) => {
+                        let len = syntax.punct(rest).max(1);
+                        copy(&mut out, rest, len)
+                    }
+                    _ => {
+                        out.push(c);
+                        tail
+                    }
                 }
             }
         };
