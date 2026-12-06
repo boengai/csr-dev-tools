@@ -103,6 +103,16 @@ apollo-parser = "0.8"
 # fetched.
 jsonschema = { version = "0.64", default-features = false }
 
+# PNG and JPEG images to a PDF, for `logic-image-pdf` (ADR-0033 §1, replacing
+# pdf-lib's image embedding). Default features are off: `simple-text` shapes text
+# with rustybuzz, and the images have none. Not the 0.6.0 that typst-pdf takes,
+# which app does not build: 0.6.0 turns on `flate2`'s `zlib-rs` backend, which
+# would then compress and decompress for every crate in app.
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+# `logic-image-pdf` decodes a PNG to the pixels pdf-lib embeds. The version
+# krilla takes, so there is one copy.
+png = "0.18"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unreachable_pub = "deny"
