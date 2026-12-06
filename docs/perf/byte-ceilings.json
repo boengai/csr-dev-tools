@@ -159,5 +159,6 @@
   "wasm:YamlFormatterEntry": 142336,
   "wasm:chunks": 1024,
   "wasm:main": 280576,
-  "worker:bcrypt": 18432
+  "worker:bcrypt": 18432,
+  "worker:regex": 1024
 }

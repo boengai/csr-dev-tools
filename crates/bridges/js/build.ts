@@ -24,6 +24,10 @@
 // out of the bundle (`withoutWorkerFallbacks`), since it would emit an unbundled
 // copy of that worker, and the output check forbids it. Its codicon font is
 // inlined as `data:` (`assetsInlineLimit`), so no font file ships beside the CSS.
+// A JavaScript worker of the app (the regex worker, ADR-0040 §4) is declared as
+// `worker-<name>` and is no bridge: it is built the same way, as `entry.js` in the
+// folder `worker-<name>` of the workers directory, `workers` beside the outputs,
+// which `pnpm dioxus:workers` then names by the hash of its files.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
@@ -59,6 +63,7 @@ const checkout = join(import.meta.dirname, '../../..')
 const [packageDir = import.meta.dirname, outputDir = join(checkout, ASSETS)] = process.argv.slice(2)
 const root = resolve(packageDir)
 const outDir = resolve(outputDir)
+const workersDir = join(outDir, '..', 'workers')
 const bridges = JSON.parse(readFileSync(join(root, 'bridges.json'), 'utf8')) as Bridges
 
 /** The real path of `path`, through its nearest ancestor that exists. */
@@ -301,8 +306,8 @@ if (refused !== undefined) {
   process.exit(1)
 }
 rmSync(outDir, { force: true, recursive: true })
-/** One Vite library build: `entry` becomes the one self-contained module `file`. */
-const buildModule = (name: string, entry: string, file: string, writeLicences: boolean) =>
+/** One Vite library build: `entry` becomes the one self-contained module `file` of `dir`. */
+const buildModule = (name: string, entry: string, file: string, writeLicences: boolean, dir = outDir) =>
   build({
     build: {
       // The codicon font goes into the stylesheet as `data:` (`font-src` allows it); every
@@ -312,7 +317,7 @@ const buildModule = (name: string, entry: string, file: string, writeLicences: b
       // Vite would name each bridge's stylesheet for the package, so they
       // would all write one file.
       lib: { cssFileName: `bridge-${name}`, entry, fileName: () => file, formats: ['es'] },
-      outDir,
+      outDir: dir,
       // Vite keeps the whitespace of an ES library; dx ships these bytes as they
       // are, so Rolldown removes it here.
       rolldownOptions: { output: { codeSplitting: false, comments: { legal: true }, minify: true } },
@@ -324,7 +329,33 @@ const buildModule = (name: string, entry: string, file: string, writeLicences: b
     root,
   })
 
+/**
+ * A `worker-<name>` entry. Only the folder under its plain name is emptied: one that an
+ * earlier run named by its hash is what `platform` compiles against until the worker
+ * build replaces it. It is outside the outputs, so it has its own refusal: no link may
+ * lead to it, and it may hold nothing but the `entry.js` of an earlier build.
+ */
+const buildWorker = async (name: string, entry: string) => {
+  if (!/^worker-[a-z0-9-]+$/.test(name)) throw new Error(`${name} is not the name of a worker`)
+  const dir = join(workersDir, name)
+  // Spelled from the real path beside the outputs, so a link at `workers` or at the folder differs.
+  const linked = real(dir) !== join(real(dirname(outDir)), 'workers', name)
+  const holdsOther =
+    !linked &&
+    existsSync(dir) &&
+    readdirSync(dir, { withFileTypes: true }).some((file) => !file.isFile() || file.name !== 'entry.js')
+  if (linked || holdsOther) {
+    throw new Error(`build.ts will not empty ${dir}: ${linked ? 'a link leads to it' : 'it holds more than entry.js'}`)
+  }
+  rmSync(dir, { force: true, recursive: true })
+  await buildModule(name, entry, 'entry.js', true, dir)
+}
+
 for (const [name, { copies, entry, workers }] of Object.entries(bridges)) {
+  if (name.startsWith('worker-')) {
+    await buildWorker(name, entry)
+    continue
+  }
   await buildModule(name, entry, `bridge-${name}.js`, true)
   for (const [file, source] of Object.entries(workers ?? {})) {
     if (!/^bridge-[a-z0-9.-]+\.js$/.test(file)) {
