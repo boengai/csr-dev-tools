@@ -203,9 +203,21 @@ describe('workers/folders.rs', () => {
 
   it('has no import, and so no unused one, while there is no worker', () => {
     expect(renderWorkerFolders([])).not.toContain('use dioxus')
-    expect(renderWorkerFolders([])).not.toContain('pub(crate)')
+    expect(renderWorkerFolders([])).not.toContain('pub(crate) static')
+    // It still holds an item, or cargo-shear takes the file for an empty one.
+    expect(renderWorkerFolders([])).toContain('pub(crate) const NAMES: [&str; 0] = [];')
     expect(buildWorkers(workers, file)).toEqual([])
     expect(readFileSync(file, 'utf8')).toBe(renderWorkerFolders([]))
+  })
+
+  it('lists every folder in NAMES, one line while rustfmt keeps it on one, and a line each after', () => {
+    const one = renderWorkerFolders([{ folder: 'worker-a-dxh0123456789abcdef', name: 'a' }])
+    expect(one).toContain('[&str; 1] = ["worker-a-dxh0123456789abcdef"];')
+    const two = renderWorkerFolders([
+      { folder: 'worker-a-dxh0123456789abcdef', name: 'a' },
+      { folder: 'worker-b-dxh0123456789abcdef', name: 'b' },
+    ])
+    expect(two).toContain('[&str; 2] = [\n    "worker-a-dxh0123456789abcdef",\n    "worker-b-dxh0123456789abcdef",\n];')
   })
 
   it('creates the workers folder and the file when neither exists', () => {

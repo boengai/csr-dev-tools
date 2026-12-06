@@ -5,3 +5,11 @@
 //! `dx` 0.7.10 does not hash a folder asset's name, so the build names each
 //! worker's folder `worker-<name>-dxh<hash of its files>`, and `asset!()` takes
 //! that name as a string literal. `WorkerPackage` reads the statics it holds.
+//!
+//! The statics are for the wasm build, which is the one that reads them. `NAMES`
+//! is for the tests that check the names, and holds an item while no worker ships,
+//! since cargo-shear takes a file with none for an empty one.
+
+/// Every worker's folder, in worker-name order.
+#[cfg(test)]
+pub(crate) const NAMES: [&str; 0] = [];

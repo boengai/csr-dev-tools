@@ -29,9 +29,6 @@
 //! spawned from it: [`crate::worker::WorkerBridge`] is proven in a browser on
 //! a stand-in worker instead.
 
-// Only the wasm build reads the statics (`folder_url`), so only it compiles them:
-// on the host they would be unused, which the host clippy denies.
-#[cfg(target_arch = "wasm32")]
 mod folders;
 
 /// A worker that ships with the app. Each worker's PR adds its own variant
@@ -64,6 +61,21 @@ pub(crate) fn entry_url(folder: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What `build-workers.ts` wrote: `worker-<name>-dxh<16 hex>`, which is also how the
+    /// byte check reads a worker's folder.
+    #[test]
+    fn every_generated_folder_is_a_hashed_worker_folder() {
+        for folder in folders::NAMES {
+            let parts = folder
+                .strip_prefix("worker-")
+                .and_then(|rest| rest.rsplit_once("-dxh"));
+            let hashed = parts.is_some_and(|(name, hash)| {
+                !name.is_empty() && hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+            assert!(hashed, "{folder}");
+        }
+    }
 
     #[test]
     fn the_entry_is_entry_js_in_the_folder() {

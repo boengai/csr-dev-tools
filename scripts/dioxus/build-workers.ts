@@ -119,13 +119,22 @@ export const renderWorkerFolders = (workers: Array<WorkerFolder>): string => {
     "//! `dx` 0.7.10 does not hash a folder asset's name, so the build names each",
     "//! worker's folder `worker-<name>-dxh<hash of its files>`, and `asset!()` takes",
     '//! that name as a string literal. `WorkerPackage` reads the statics it holds.',
+    '//!',
+    '//! The statics are for the wasm build, which is the one that reads them. `NAMES`',
+    '//! is for the tests that check the names, and holds an item while no worker ships,',
+    '//! since cargo-shear takes a file with none for an empty one.',
   ]
-  if (workers.length === 0) return `${header.join('\n')}\n`
+  const quoted = workers.map(({ folder }) => `"${folder}"`)
+  const flat = quoted.join(', ')
+  // rustfmt keeps an array on one line up to `array_width`, 60 columns; past that, one element a line.
+  const list = flat.length <= 60 ? `[${flat}]` : `[\n${quoted.map((name) => `    ${name},\n`).join('')}]`
+  const names = `/// Every worker's folder, in worker-name order.\n#[cfg(test)]\npub(crate) const NAMES: [&str; ${workers.length}] = ${list};`
   const statics = workers.map(
     ({ folder, name }) =>
-      `/// The \`${name}\` worker's folder.\npub(crate) static ${identOf(name)}: Asset = asset!(\n    "${ASSET_ROOT}/${folder}",\n    AssetOptions::folder()\n);`,
+      `/// The \`${name}\` worker's folder.\n#[cfg(target_arch = "wasm32")]\npub(crate) static ${identOf(name)}: Asset = asset!(\n    "${ASSET_ROOT}/${folder}",\n    AssetOptions::folder()\n);`,
   )
-  return `${header.join('\n')}\n\nuse dioxus::prelude::*;\n\n${statics.join('\n\n')}\n`
+  const use = workers.length === 0 ? [] : ['#[cfg(target_arch = "wasm32")]\nuse dioxus::prelude::*;']
+  return `${[header.join('\n'), ...use, names, ...statics].join('\n\n')}\n`
 }
 
 /** Names the folders of `workersDir`, which may not exist yet, and writes `file`. */
