@@ -188,3 +188,17 @@ fn forgetting_a_pending_key_leaves_a_drag_that_is_on_alone() {
     gesture.forget_pending_key();
     assert_eq!(gesture.mode(), Some(Mode::Keyboard));
 }
+
+#[test]
+fn a_press_and_a_drag_know_the_cards_they_began_with() {
+    let mut gesture = Gesture::default();
+    assert_eq!(gesture.ids(), None);
+    gesture.press(1, (50.0, 50.0), 0, ids(3)).unwrap();
+    assert_eq!(gesture.ids(), Some(ids(3).as_slice()));
+    gesture.cancel();
+    assert_eq!(gesture.ids(), None);
+    let mut dragging = keyboard(0);
+    assert_eq!(dragging.ids(), Some(ids(6).as_slice()));
+    dragging.drop_card();
+    assert_eq!(dragging.ids(), None);
+}

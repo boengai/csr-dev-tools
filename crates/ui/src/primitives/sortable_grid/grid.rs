@@ -160,20 +160,24 @@ impl Grid {
         }
     }
 
-    /// Gives up a drag whose cards are no longer the owner's, since the owner
-    /// added or took one away meanwhile: its indexes would name other cards.
-    /// Whether the drag, if any, is still good.
+    /// Gives up a press or a drag whose cards are no longer the owner's, since
+    /// the owner added or took one away meanwhile: its indexes would name other
+    /// cards. Whether the gesture, if any, is still good.
     pub(super) fn fresh(mut self) -> bool {
-        let stale = self.gesture.peek().drag().is_some_and(|drag| {
-            !drag
-                .ids
-                .iter()
-                .eq(self.items.peek().iter().map(|item| &item.id))
-        });
+        let stale = self
+            .gesture
+            .peek()
+            .ids()
+            .is_some_and(|ids| !self.same_cards(ids));
         if stale {
             let outcome = self.gesture.write().cancel();
             self.settle(outcome);
         }
         !stale
+    }
+
+    /// Whether `ids` are the owner's cards, in order, now.
+    pub(super) fn same_cards(&self, ids: &[String]) -> bool {
+        ids.iter().eq(self.items.peek().iter().map(|item| &item.id))
     }
 }

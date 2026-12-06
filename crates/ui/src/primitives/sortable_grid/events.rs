@@ -63,8 +63,12 @@ impl Grid {
         {
             warn!("the sortable grid could not capture the pointer: {error}");
         }
+        let ids = self.ids();
         spawn(async move {
-            if let Some(rects) = self.measure().await {
+            // The owner may have changed its cards while they were read.
+            if let Some(rects) = self.measure().await
+                && self.same_cards(&ids)
+            {
                 gesture.write().measured(serial, rects);
             }
         });
@@ -141,7 +145,9 @@ impl Grid {
         };
         let ids = self.ids();
         spawn(async move {
-            if let Some(rects) = self.measure().await {
+            if let Some(rects) = self.measure().await
+                && self.same_cards(&ids)
+            {
                 let outcome = gesture.write().keyed(serial, ids, rects, index);
                 self.settle(outcome);
             }

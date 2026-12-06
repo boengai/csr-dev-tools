@@ -61,6 +61,16 @@ impl Gesture {
         }
     }
 
+    /// The ids of the cards, in order, as the gesture that is on saw them: a
+    /// press or a drag. `None` when nothing is on.
+    pub(super) fn ids(&self) -> Option<&[String]> {
+        match &self.state {
+            State::Pressing { ids, .. } => Some(ids),
+            State::Dragging(drag) => Some(&drag.ids),
+            State::Idle => None,
+        }
+    }
+
     pub(super) fn is_idle(&self) -> bool {
         self.state == State::Idle
     }
