@@ -20,7 +20,7 @@ Before the first step that compiles `platform`, the job installs the pinned work
 
 1. Formatting.
 2. Clippy over the gated packages with `--all-targets`, for both `wasm32-unknown-unknown` and the host, with `-- -D warnings`. `build.warnings = "deny"` is not used: cargo warns about every `wasm/` crate's missing `[lints]` table, selected or not, and that setting would fail every run.
-3. `cargo test` over the explicit package list, the `gates` crate included.
+3. `cargo test` over the explicit package list, the `gates` crate included. Then the browser tests ("Browser tests").
 4. The must-fail fixtures.
 5. cargo-deny, cargo-shear and jscpd.
 6. cargo-mutants `--in-diff`, skipped for a `sync` PR that merges `main` ("Mutation testing").
@@ -179,7 +179,7 @@ Each entry is proven by the Clippy fixture (`crates/gates/fixtures/clippy`), thr
 
 ### Manifests
 
-- ADR-0035's layer allowlist, over normal, dev, build, target-specific, optional and renamed dependencies, and every crate's own `[features]` for anything that turns on `dioxus/web` (only `app` may). Internal edges follow ADR-0035's table, with logic → logic allowed, as `hash` shares `shared`'s digests today. Third-party crates: `persist` takes only `serde` and `serde_json`, `registry` nothing, `bridges` `wasm-bindgen` and `js-sys`, workers `wasm-bindgen`; `platform` takes `web-sys`, `js-sys`, `wasm-bindgen` and the Dioxus family, because it turns Dioxus events into its opaque types (ADR-0035 §8); `app`, `ui` and Tools take no browser crate directly; logic takes neither browser crates nor Dioxus. Package names follow the layer (`tool-<key>`, `logic-<name>`, `worker-<name>`).
+- ADR-0035's layer allowlist, over normal, dev, build, target-specific, optional and renamed dependencies, and every crate's own `[features]` for anything that turns on `dioxus/web` (only `app` may). Internal edges follow ADR-0035's table, with logic → logic allowed, as `hash` shares `shared`'s digests today. Third-party crates: `persist` takes only `serde` and `serde_json`, `registry` nothing, `bridges` `wasm-bindgen` and `js-sys`, workers `wasm-bindgen`; `platform` takes `web-sys`, `js-sys`, `wasm-bindgen` and the Dioxus family, because it turns Dioxus events into its opaque types (ADR-0035 §8), and `wasm-bindgen-test` as a dev-dependency ("Browser tests"); `app`, `ui` and Tools take no browser crate directly; logic takes neither browser crates nor Dioxus. Package names follow the layer (`tool-<key>`, `logic-<name>`, `worker-<name>`).
 - `dioxus-primitives` and `dioxus-motion` are denied by name for every gated member (ADR-0034). cargo-deny does not repeat the ban.
 - ADR-0035's four-set check: the `crates/tools/*` directories, `app`'s Tool dependencies, the Ported Tool list, and the registry keys of those Tools. The Tools with a line in the Dioxus spec filter must be the Ported Tool list too ("The Dioxus spec filter").
 - Every gated member sets `lints.workspace = true` and `license.workspace = true`, and takes each third-party dependency with `workspace = true`.
@@ -314,6 +314,15 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
     - The exemption covers the whole PR, not only the commits that come from `main`. A sync's own commits (the ports of `main`'s fixes into the split crates, and the resolution of its conflicts) are the code that would be judged, so no commit-level rule can tell them from a topic commit added to the branch. `merges_main` checks ancestry, not that. The maintainer reads every `sync` before merging it, which is the check on what it holds beyond `main`'s changes.
 - **A `split` PR** moves files with `git mv`, and the diff given to `--in-diff` is rename-aware (`git diff -M`). Only lines that really changed are judged. A whole-crate run is made once, as a report in the PR body. Its gaps become one follow-up issue per crate.
 - **There is no coverage percentage.**
+
+### Browser tests
+
+`platform` is the one crate that touches the browser, and on the host every call is `Unsupported`, so its wasm32 paths are tested in a browser (#272).
+
+- **The runner.** `crates/platform/tests/browser.rs` is an integration test of `#[wasm_bindgen_test]` functions, compiled for `wasm32-unknown-unknown` only (`#![cfg(target_arch = "wasm32")]`: on the host it is an empty test). The `dioxus` job runs it with `cargo test -p platform --target wasm32-unknown-unknown --test browser`, and `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner`, in headless Chrome. A new browser test goes in that file, or in another integration test of `platform` that the step then names. Until `platform` declares the harness the step has nothing to run and passes; once it does, a missing `tests/browser.rs` fails it.
+- **The tools.** `wasm-bindgen-test-runner` comes with the `wasm-bindgen` CLI the job installs ("Pinned tools"), so it is the lockfile's version and takes no pin of its own. Chrome and `chromedriver` are the runner image's own (`CHROMEWEBDRIVER`), as the Playwright runs use its Chrome, so they are not pinned either. A run on a machine of your own sets `CHROMEDRIVER` and, when Chrome is not where chromedriver looks, `WASM_BINDGEN_TEST_WEBDRIVER_JSON` to a `webdriver.json` that names its binary.
+- **The harness crate.** `wasm-bindgen-test` is a `dev-dependency` of `platform`, for wasm32 only, and pinned in the root manifest to the release made for the lockfile's `wasm-bindgen` (`=0.3.67` for `0.2.117`): its own dependencies name that `wasm-bindgen` exactly, so a bump moves the two together and the CLI with them. The layer check lets `platform` take it as a dev-dependency and no other layer in any kind (`tests/layers.rs`).
+- **What it covers.** Calls whose browser half a host test cannot see, such as a write to `<head>`. A test that needs a worker, a network or a page of the built app belongs to the Playwright runs instead.
 
 ## Engine bridges
 

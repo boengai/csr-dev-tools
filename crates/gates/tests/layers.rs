@@ -25,6 +25,7 @@ fn the_layers_fixture_fails_on_every_planted_edge() {
         ("layers", "app", "logic-pdf"),
         ("layers", "ui", "dioxus/web"),
         ("banned-crate", "ui", "dioxus-primitives"),
+        ("layers", "ui", "wasm-bindgen-test"),
         ("layers", "persist", "dioxus"),
         ("layers", "registry", "serde"),
         ("layers", "logic-pdf", "wasm-bindgen"),

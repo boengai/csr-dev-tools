@@ -207,6 +207,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test ${GATED_SPECS:?the Gated packages step did not run}
 
+      # 4b. `platform`'s wasm32 code, in headless Chrome (docs/quality/gates.md →
+      # "Browser tests"). The runner is the one the wasm-bindgen CLI step installed
+      # (the PR's lockfile version, the last one put on PATH); the runner image has
+      # Chrome and its chromedriver, which CHROMEWEBDRIVER names.
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: |
+          # Until `platform` declares the harness there is no test to run; once it does,
+          # a missing `tests/browser.rs` fails the step, as cargo finds no such target.
+          if ! grep -q '^wasm-bindgen-test' crates/platform/Cargo.toml; then
+            echo "platform declares no wasm-bindgen-test yet: no browser tests to run."
+            exit 0
+          fi
+          export CHROMEDRIVER="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
+          cargo test -p platform --target wasm32-unknown-unknown --test browser
+
       # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
       - name: Clippy fixture fails
         if: ${{ !cancelled() }}
