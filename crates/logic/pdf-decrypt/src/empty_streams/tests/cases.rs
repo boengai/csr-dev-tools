@@ -65,6 +65,48 @@ mod streams {
     }
 
     #[test]
+    fn measures_a_copy_only_when_it_applied_no_decryption() {
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        assert!(reads_as_ciphertext(&doc));
+        doc.trailer.set("Encrypt", Object::Reference((9, 0)));
+        assert!(!reads_as_ciphertext(&doc));
+        doc.trailer.remove(b"Encrypt");
+        doc.encryption_state = Document::load_mem(AES_128).unwrap().encryption_state;
+        assert!(doc.encryption_state.is_some());
+        assert!(!reads_as_ciphertext(&doc));
+    }
+
+    #[test]
+    fn decodes_a_name_only_at_its_hash_escapes() {
+        // A hex pair is read only after a `#`: `ab12` holds two hex pairs and
+        // no escape, so it stays as written.
+        assert_eq!(decoded_name(b"ab12"), b"ab12".to_vec());
+        assert_eq!(decoded_name(b"#45ncrypt"), b"Encrypt".to_vec());
+        assert_eq!(decoded_name(b"a#4"), b"a#4".to_vec());
+        assert_eq!(decoded_name(b"a#zz1"), b"a#zz1".to_vec());
+    }
+
+    #[test]
+    fn reads_ciphertext_as_nothing_only_if_it_decrypts_to_nothing() {
+        // The ciphertext of a page that has content decrypts, and is not empty.
+        let encrypted = Document::load_mem(AES_128).unwrap();
+        let state = encrypted.encryption_state.as_ref().unwrap();
+        let raw = load_as_ciphertext(AES_128).unwrap();
+        let page = *raw.get_pages().get(&1).unwrap();
+        let id = raw.get_page_contents(page)[0];
+        let stream = raw.get_object(id).unwrap().as_stream().unwrap();
+        assert!(!decrypts_to_nothing(id, stream, state));
+        // An IV and a block of padding, as an encryptor writes no data (32
+        // bytes: what `has_unproven_empty_stream` hands it), decrypt to none.
+        let empty = Stream::new(Dictionary::new(), empty_aes_data());
+        assert!(decrypts_to_nothing((6, 0), &empty, state));
+        // Ciphertext that is no whole number of blocks is an error, not nothing.
+        let mut odd = empty.clone();
+        odd.set_content(b"0123456789abcdef0123".to_vec());
+        assert!(!decrypts_to_nothing((6, 0), &odd, state));
+    }
+
+    #[test]
     fn passes_streams_that_have_data() {
         for bytes in [PLAIN, AES_128, AES_256, RC4_128] {
             let doc = Document::load_mem(bytes).unwrap();
