@@ -612,7 +612,10 @@ section 5's stylesheet. Three choices go beyond section 5's wording.
   own `index.html` and `rootname("root")`, as the spike did. `src/index.css`
   is still React's file, unedited. `crates/ui/input.css` imports it with
   `source(none)` and scans `crates/**/*.rs` instead of `src/`. It leaves out
-  the `gates` crate, whose fixtures hold class names on purpose.
+  the `gates` crate, whose fixtures hold class names on purpose, and, since
+  [#346](https://github.com/boengai/csr-dev-tools/issues/346), the logic
+  crates: they render nothing and return no class names, and their
+  identifiers (`shrink`, a CSS keyword `ease-in`) were shipping as utilities.
 - **The generated stylesheet is committed.** `asset!()` does not compile
   without its file, so `crates/ui/assets/stylesheet.css` is in the repo.
   CI rebuilds it and fails on a diff. Every PR kind but `docs` may change
