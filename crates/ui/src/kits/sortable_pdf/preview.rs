@@ -29,6 +29,8 @@ pub fn PdfBytesPreview(bytes: PdfBytes) -> Element {
     // A new buffer cancels the draw of the last one.
     let _drawing = use_resource(use_reactive!(|bytes| async move {
         if bytes.is_empty() {
+            // Its pages go, and their URLs with them.
+            drawn.set(None);
             return;
         }
         let result = draw_pages(bytes.as_slice(), PREVIEW_SCALE).await;
