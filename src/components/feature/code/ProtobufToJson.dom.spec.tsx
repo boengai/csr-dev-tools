@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useToast } from '@/hooks'
 import { nth } from '@/test/nth'
 import type { ProtobufMessageInfo, ProtobufParseResult } from '@/types'
 import * as parsers from '@/wasm/parsers'
@@ -223,6 +224,19 @@ describe('ProtobufToJson', () => {
     await flush()
 
     await vi.waitFor(() => expect(screen.queryByText(/"status": "UNKNOWN"/)).not.toBeInTheDocument())
+  })
+
+  it('says why a sample could not be generated', async () => {
+    vi.mocked(parsers.generateSampleJson).mockRejectedValueOnce(new Error('Nesting is too deep (more than 128 levels)'))
+    await openTool()
+    fireEvent.click(screen.getByRole('button', { name: 'Person - Message type' }))
+    await flush()
+
+    await vi.waitFor(() =>
+      expect(useToast.getState().items.map((t) => t.label)).toContain(
+        'Failed to generate JSON: Nesting is too deep (more than 128 levels)',
+      ),
+    )
   })
 
   it('annotates enum fields in the view but copies plain, valid JSON', async () => {

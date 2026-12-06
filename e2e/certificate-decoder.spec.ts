@@ -30,6 +30,7 @@ vdLVIzYfnX37nwTOQuX7ib5NbVhQxu3oO9t2CHTx5UlShamOCk/TbTgTGrTZPCqa
 dLSsb43PEQxE11zAMRw6DzJUvK1RGD6Soi+G1PIhw7CZIYoA1aZYSJXkA2BA/mAd
 K7s=
 -----END CERTIFICATE-----`
+const VALID_CERT_INSIDE_VALIDITY = new Date('2026-08-01T00:00:00Z')
 
 // Already-expired cert: CN=expired.example.com, O=Expired Org, C=US
 // Valid 2025-01-01 to 2025-01-02 (expired over a year ago)
@@ -92,6 +93,8 @@ test.describe('Certificate Decoder', () => {
   })
 
   test('paste valid cert → Validity row reads valid, no notice', async ({ page }) => {
+    // The fixture expires 2027-02-24; read the validity against a date inside it, not the real clock (#700).
+    await page.clock.setFixedTime(VALID_CERT_INSIDE_VALIDITY)
     await codeInput.fill(page, 'dialog-source', VALID_CERT_PEM)
 
     await expect(output(page).getByText(/^Valid — expires/)).toBeVisible({ timeout: 5000 })
