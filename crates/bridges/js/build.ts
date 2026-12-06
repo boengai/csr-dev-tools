@@ -332,11 +332,21 @@ const buildModule = (name: string, entry: string, file: string, writeLicences: b
 /**
  * A `worker-<name>` entry. Only the folder under its plain name is emptied: one that an
  * earlier run named by its hash is what `platform` compiles against until the worker
- * build replaces it.
+ * build replaces it. It is outside the outputs, so it has its own refusal: no link may
+ * lead to it, and it may hold nothing but the `entry.js` of an earlier build.
  */
 const buildWorker = async (name: string, entry: string) => {
   if (!/^worker-[a-z0-9-]+$/.test(name)) throw new Error(`${name} is not the name of a worker`)
   const dir = join(workersDir, name)
+  // Spelled from the real path beside the outputs, so a link at `workers` or at the folder differs.
+  const linked = real(dir) !== join(real(dirname(outDir)), 'workers', name)
+  const holdsOther =
+    !linked &&
+    existsSync(dir) &&
+    readdirSync(dir, { withFileTypes: true }).some((file) => !file.isFile() || file.name !== 'entry.js')
+  if (linked || holdsOther) {
+    throw new Error(`build.ts will not empty ${dir}: ${linked ? 'a link leads to it' : 'it holds more than entry.js'}`)
+  }
   rmSync(dir, { force: true, recursive: true })
   await buildModule(name, entry, 'entry.js', true, dir)
 }
