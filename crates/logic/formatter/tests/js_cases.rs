@@ -194,4 +194,7 @@ fn an_expression_in_a_for_head_after_a_semicolon_is_no_statement() {
     kept("for (f = function () { a; {} /a\tb/.test(s); }; ;) {}");
     // The body of a loop is a statement: a regex after its block.
     kept("for (;;) {}\n/a\tb/.test(y)");
+    // The head is closed: the `;` of a block at its depth ends a statement.
+    kept("for (;;) { a; {} /a\tb/.test(s) }");
+    kept("if (a) { for (;;) {} b; {} /a\tb/.test(s) }");
 }
