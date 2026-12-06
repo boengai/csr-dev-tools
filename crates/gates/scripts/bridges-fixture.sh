@@ -48,6 +48,7 @@ expect_failure "$fixture/shipped" "$fixture/js" "$fixture/out" \
   'new URL(…, import.meta.url) of `./global-meta-url.js`' \
   'new URL(…, import.meta.url) of `data:text/plain,rebased`' \
   '1 computed import() (import(`./computed-${name}.js`))' \
+  '[bridge-output] bridge-bad.decoder.mjs: 1 computed import() (import(`${base}decoder.js`))' \
   '[bridge-files] bridge-bad.worker.js: is declared' \
   '[bridge-files] undeclared-chunk.js: was emitted' \
   '[bridge-shipped] assets/bridge-clean-dxh03.js: does not hold the bytes' \

@@ -11,16 +11,22 @@ use crate::bridge_facts::Loads;
 use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, licences_of, shipped_from};
 use crate::bridge_notices::check_notices;
 
-/// The bridges whose output may hold a computed `import()`, one per entry, each
-/// with the URL it reaches (ADR-0033 §3 names these two). Each entry allows one.
-pub const COMPUTED_IMPORTS: [(&str, &str); 2] = [
+/// The output files that may hold a computed `import()`, one per entry, each
+/// with the URL it reaches (ADR-0033 §3 names these three). Each entry allows
+/// one in its own file, so a file with two has two entries, and an import in
+/// another file of the same bridge is a finding.
+pub const COMPUTED_IMPORTS: [(&str, &str); 3] = [
     (
-        "monaco",
+        "bridge-monaco.js",
         "Monaco's diff module, at the URL its asset!() gives",
     ),
     (
-        "pdfjs",
+        "bridge-pdfjs.js",
         "pdf.js's fallback worker, at the workerSrc URL its asset!() gives",
+    ),
+    (
+        "bridge-pdfjs.worker.mjs",
+        "pdf.js's decoder fallback: a JBIG2 or JPEG 2000 module at a wasmUrl that no asset!() gives, so it fails and those images are not drawn, as in React",
     ),
 ];
 
@@ -122,39 +128,27 @@ fn check_self_contained(file: &str, loads: &Loads) -> Vec<Finding> {
     .collect()
 }
 
-/// A computed `import()` is allowed only to a bridge on the allow-list, as many
-/// times as the list names it.
+/// A computed `import()` is allowed only in an output file on the allow-list,
+/// as many times as the list names that file.
 fn check_computed(facts: &Facts, computed: &[(&str, &str)]) -> Vec<Finding> {
     let mut findings = Vec::new();
-    for (name, bridge) in &facts.manifest {
-        let allowed = computed.iter().filter(|(listed, _)| listed == name).count();
-        let found: Vec<(&String, &String)> = bridge
-            .files
-            .iter()
-            .filter_map(|file| Some((file, facts.outputs.get(file)?)))
-            .flat_map(|(file, output)| {
-                output
-                    .loads
-                    .computed_imports
-                    .iter()
-                    .map(move |text| (file, text))
-            })
-            .collect();
-        if found.len() <= allowed {
-            continue;
+    for bridge in facts.manifest.values() {
+        for file in &bridge.files {
+            let Some(output) = facts.outputs.get(file) else {
+                continue;
+            };
+            let found = &output.loads.computed_imports;
+            let allowed = computed.iter().filter(|(listed, _)| listed == file).count();
+            if found.len() <= allowed {
+                continue;
+            }
+            let message = format!(
+                "{} computed import() ({}), where the allow-list gives `{file}` {allowed}",
+                found.len(),
+                found.join(", ")
+            );
+            findings.push(finding("bridge-output", file, message));
         }
-        let written: Vec<&str> = found.iter().map(|(_, text)| text.as_str()).collect();
-        let message = format!(
-            "{} computed import() ({}), where the allow-list gives `{name}` {allowed}",
-            found.len(),
-            written.join(", ")
-        );
-        // With none allowed, the file names the place; past that, only the bridge does.
-        let at = match found.first() {
-            Some((file, _)) if allowed == 0 => file.as_str(),
-            _ => name.as_str(),
-        };
-        findings.push(finding("bridge-output", at, message));
     }
     findings
 }

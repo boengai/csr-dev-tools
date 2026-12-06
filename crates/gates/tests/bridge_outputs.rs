@@ -51,7 +51,7 @@ fn an_output_loads_nothing_by_a_name_of_its_own() {
         facts["outputs"]["bridge-probe.js"][fact] = json!([specifier]);
         let facts = Facts::from_json(&facts.to_string()).unwrap();
         // Even the bridges on the allow-list: it covers computed import() only.
-        let findings = check_bridges(&facts, &[("probe", "x")]);
+        let findings = check_bridges(&facts, &[("bridge-probe.js", "x")]);
         assert_eq!(findings.len(), 1, "{fact}: {findings:#?}");
         assert_eq!(findings[0].rule, "bridge-output");
         assert!(findings[0].message.contains(specifier), "{findings:#?}");
@@ -59,27 +59,58 @@ fn an_output_loads_nothing_by_a_name_of_its_own() {
 }
 
 #[test]
-fn a_computed_import_needs_its_bridge_on_the_allow_list() {
+fn a_computed_import_needs_its_file_on_the_allow_list() {
     let mut facts = passing();
     facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)"]);
     assert_eq!(
-        found(&facts, &[("monaco", "the diff module")]).unwrap(),
+        found(&facts, &[("bridge-monaco.js", "the diff module")]).unwrap(),
         vec![at("bridge-output", "bridge-probe.js")]
     );
-    assert_eq!(found(&facts, &[("probe", "x")]).unwrap(), vec![]);
+    assert_eq!(found(&facts, &[("bridge-probe.js", "x")]).unwrap(), vec![]);
 
     // One entry allows one: a second is a new URL nobody has named.
     facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)", "import(t)"]);
     assert_eq!(
-        found(&facts, &[("probe", "x")]).unwrap(),
-        vec![at("bridge-output", "probe")]
+        found(&facts, &[("bridge-probe.js", "x")]).unwrap(),
+        vec![at("bridge-output", "bridge-probe.js")]
     );
 }
 
 #[test]
-fn the_allow_list_is_the_two_adr_0033_names() {
-    let bridges: Vec<&str> = COMPUTED_IMPORTS.iter().map(|(bridge, _)| *bridge).collect();
-    assert_eq!(bridges, vec!["monaco", "pdfjs"]);
+fn an_allowance_is_for_its_own_file_not_its_bridge() {
+    // pdf.js's two entries: one in its module, one in its worker file. The
+    // module holding both, with the worker none, is a finding.
+    let mut facts = passing();
+    facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-probe.worker.mjs"]);
+    facts["outputs"]["bridge-probe.worker.mjs"] = json!({ "sha256": "bb" });
+    facts["shipped"]["assets/bridge-probe.worker-dxh02.mjs"] = json!("bb");
+    let allowed = [
+        ("bridge-probe.js", "the fallback worker"),
+        ("bridge-probe.worker.mjs", "the decoder fallback"),
+    ];
+    facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)"]);
+    facts["outputs"]["bridge-probe.worker.mjs"]["computedImports"] = json!(["import(t)"]);
+    assert_eq!(found(&facts, &allowed).unwrap(), vec![]);
+
+    facts["outputs"]["bridge-probe.js"]["computedImports"] = json!(["import(e)", "import(n)"]);
+    facts["outputs"]["bridge-probe.worker.mjs"]["computedImports"] = json!([]);
+    assert_eq!(
+        found(&facts, &allowed).unwrap(),
+        vec![at("bridge-output", "bridge-probe.js")]
+    );
+}
+
+#[test]
+fn the_allow_list_is_the_adr_0033_names() {
+    let files: Vec<&str> = COMPUTED_IMPORTS.iter().map(|(file, _)| *file).collect();
+    assert_eq!(
+        files,
+        vec![
+            "bridge-monaco.js",
+            "bridge-pdfjs.js",
+            "bridge-pdfjs.worker.mjs"
+        ]
+    );
     assert!(COMPUTED_IMPORTS.iter().all(|(_, url)| !url.is_empty()));
 }
 
