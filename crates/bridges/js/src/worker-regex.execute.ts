@@ -8,8 +8,8 @@
 // - `namedGroups` is null when the pattern names none, else `[name, value]` pairs
 //   in the pattern's order, which a JSON object would not keep for every reader;
 // - a lone surrogate, which a match without the `u` flag can cut out of a pair, is
-//   U+FFFD, as the DOM and the clipboard show it. Rust's `String` can hold no other.
-//   The length in UTF-16 units stays the same.
+//   U+FFFD, since Rust's `String` can hold no lone surrogate. The length in UTF-16
+//   units stays the same, so `index` plus length is still where the match ends.
 
 /** The most matches a result holds. `capped` says there were more. */
 export const MAX_MATCHES = 5000
