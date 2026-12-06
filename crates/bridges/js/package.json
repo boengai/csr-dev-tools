@@ -19,6 +19,7 @@
     "@lezer/highlight": "1.2.5",
     "dompurify": "3.4.16",
     "jsonpath-plus": "11.2.0",
-    "mermaid": "12.1.0"
+    "mermaid": "12.1.0",
+    "pdf-lib": "1.17.1"
   }
 }

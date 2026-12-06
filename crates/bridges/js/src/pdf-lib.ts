@@ -1,0 +1,98 @@
+// The pdf-lib bridge (ADR-0033 §2, and its hayro-write amendment): the page merge
+// of React's `combinePdfPages`, from the bytes of some PDFs and the pages to take
+// from each, to one PDF. `bridges::pdf_lib` is its facade. Only the merge is
+// here: Image to PDF is built with `krilla`, and decrypting is `logic-pdf-decrypt`,
+// which the caller runs first.
+//
+// pdf-lib 1.17.1 is what React pins. Its merge keeps every page annotation and
+// none of the catalog (`/AcroForm`, `/Outlines`, `/Names`, `/Dests`), and that is
+// the parity baseline.
+import { PDFDocument } from 'pdf-lib'
+
+type Source = {
+  /** One PDF file, decrypted. */
+  bytes: Uint8Array
+  /** The 0-based pages to take, in order. A page the file does not have is passed over, as in React. */
+  pages: ArrayLike<number>
+}
+
+type Merged = {
+  /** How many pages `pdf` has. */
+  pageCount: number
+  /** The merged file, or no bytes at all when no page was taken. */
+  pdf: Uint8Array
+  /** The index in `sources` of each entry whose file could not be read, in order. */
+  skipped: Array<number>
+}
+
+/** A file this call has read: its bytes, and its document, or `null` for a file that could not be read. */
+type Read = { bytes: Uint8Array; document: PDFDocument | null }
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
+/**
+ * Reads a PDF for copying, or says it cannot. pdf-lib does not decrypt: with
+ * `ignoreEncryption` it copies blank pages out of an encrypted file (React's
+ * bug #61), so it is not set, and an encrypted file, one that is not a PDF and
+ * one that is damaged all give `null`, which the caller lists as skipped. Any
+ * failed load is `null`, not only `EncryptedPDFError`: pdf-lib ships ES5
+ * classes, so `instanceof` cannot tell that error from another.
+ */
+const read = async (bytes: Uint8Array): Promise<PDFDocument | null> => {
+  try {
+    return await PDFDocument.load(bytes)
+  } catch {
+    return null
+  }
+}
+
+/** Whether `page` is a page of a file with `count` pages. */
+const isPage = (page: number, count: number): boolean => Number.isInteger(page) && page >= 0 && page < count
+
+/**
+ * Copies the pages `sources` name, entry by entry and in the order given, into
+ * one new PDF.
+ *
+ * A file is read once per call, however many entries hold its bytes, so a
+ * caller can interleave the pages of two files by naming each more than once.
+ * An entry with no pages is not read. An entry whose file cannot be read adds
+ * nothing, and its index goes in `skipped`, once for each entry. The same page
+ * may be taken twice. A page the file does not have is passed over without a
+ * word, as React does. A file that reads but fails while it is copied rejects
+ * the merge, and so does `save`.
+ *
+ * pdf-lib saves a document with no pages as a one-page blank file, which would
+ * offer a download of nothing, so when no page was taken `pdf` is empty and
+ * `pageCount` is 0.
+ */
+export const merge = async (sources: ArrayLike<Source>): Promise<Merged> => {
+  const merged = await PDFDocument.create()
+  const seen: Array<Read> = []
+  const skipped: Array<number> = []
+
+  for (let index = 0; index < sources.length; index++) {
+    const { bytes, pages } = sources[index] as Source
+    if (pages.length === 0) continue
+    let file = seen.find((known) => sameBytes(known.bytes, bytes))
+    if (!file) {
+      file = { bytes, document: await read(bytes) }
+      seen.push(file)
+    }
+    if (!file.document) {
+      skipped.push(index)
+      continue
+    }
+    const count = file.document.getPageCount()
+    const wanted = Array.from(pages).filter((page) => isPage(page, count))
+    if (wanted.length === 0) continue
+    for (const page of await merged.copyPages(file.document, wanted)) merged.addPage(page)
+  }
+
+  const pageCount = merged.getPageCount()
+  if (pageCount === 0) return { pageCount, pdf: new Uint8Array(0), skipped }
+  return { pageCount, pdf: await merged.save(), skipped }
+}
