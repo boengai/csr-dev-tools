@@ -5,6 +5,7 @@
 pub mod components;
 pub mod entry;
 pub mod frame;
+pub mod kits;
 pub mod primitives;
 pub mod saved_text;
 pub mod shells;
