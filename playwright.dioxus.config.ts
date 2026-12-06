@@ -44,7 +44,6 @@ export default defineConfig({
     : [['list']],
   retries: 0,
   testDir: './e2e',
-  use: { baseURL: url, trace: 'retain-on-failure' },
   webServer,
   ...parity,
   // The CSP fixture's own checks, the two-engine download test, and the alias that hands the
@@ -61,4 +60,8 @@ export default defineConfig({
     ...(parity?.projects ?? []),
   ],
   tsconfig: './e2e/tsconfig.dioxus.json',
+  // After `...parity`, whose own `use` would replace it. A trace's DOM snapshots re-fetch the
+  // page's `blob:` images from inside the page, which `connect-src` refuses, and the CSP fixture
+  // fails the test for it (#788). The trace keeps the actions, the console and a screencast; its network log is empty.
+  use: { baseURL: url, trace: { mode: 'retain-on-failure', snapshots: false } },
 })
