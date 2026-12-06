@@ -39,6 +39,7 @@ tool-html-to-markdown-converter = { path = "../tools/html-to-markdown-converter"
 tool-http-status-codes = { path = "../tools/http-status-codes" }
 tool-image-color-picker = { path = "../tools/image-color-picker" }
 tool-image-compressor = { path = "../tools/image-compressor" }
+tool-image-converter = { path = "../tools/image-converter" }
 tool-image-cropper = { path = "../tools/image-cropper" }
 tool-image-to-base64 = { path = "../tools/image-to-base64" }
 tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
