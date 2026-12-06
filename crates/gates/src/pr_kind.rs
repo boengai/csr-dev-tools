@@ -7,7 +7,8 @@ use crate::Finding;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
     LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
-    STORAGE_TABLE, WORKER_URLS, follows_code, is_gate_file, is_generated, logic_name, tool_key,
+    STORAGE_TABLE, WORKER_FOLDERS, WORKER_URLS, follows_code, is_gate_file, is_generated,
+    logic_name, tool_key,
 };
 use crate::worker_files::is_js_worker;
 
@@ -230,13 +231,14 @@ fn in_port_set(key: &str, path: &str, ctx: &PathContext) -> bool {
 }
 
 /// What a `worker(<name>)` PR changes outside its crate (ADR-0040 §8): its
-/// `WorkerPackage` variant, its row, the ignore line for the worker output
+/// `WorkerPackage` variant, the generated file of folder names its variant reads
+/// (`workers/folders.rs`, #790), its row, the ignore line for the worker output
 /// folders (whichever worker ships the first folder needs it, the regex worker
 /// included), and the build it brings. The JavaScript regex worker brings its
 /// source and its entry in the bridges' Vite build; a Rust worker, the Rust
 /// worker build and its `pnpm` scripts, which only the first one changes.
 fn worker_pr_file(name: &str, path: &str) -> bool {
-    if [WORKER_URLS, CEILING_FILE, ".gitignore"].contains(&path) {
+    if [WORKER_URLS, WORKER_FOLDERS, CEILING_FILE, ".gitignore"].contains(&path) {
         return true;
     }
     if is_js_worker(name) {

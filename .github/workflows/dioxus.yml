@@ -168,6 +168,28 @@ jobs:
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/build-assets.sh .
 
+      # `dx` 0.7.10 does not hash a folder asset's name, so the worker build names
+      # each worker's folder with a hash of its files and writes the names into
+      # `workers/folders.rs`, where the `asset!()` calls read them (ADR-0040 §2,
+      # #790). The build step above has just written it from this checkout's
+      # workers, and this runs before Formatting, which could rewrite a file that
+      # differs only in layout back to what is committed. A committed copy that
+      # differs fails, and so does one that is not committed: `git diff` would pass
+      # an untracked file, and `git status` an ignored one, so the file must be
+      # tracked.
+      - name: Worker folder names are what the worker build writes now
+        if: ${{ !cancelled() }}
+        run: |
+          file=crates/platform/src/workers/folders.rs
+          if [[ -e "$file" ]] && ! git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
+            echo "::error file=$file::workers/folders.rs is not committed: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            exit 1
+          fi
+          if ! git diff --exit-code -- "$file"; then
+            echo "::error file=$file::workers/folders.rs is stale: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            exit 1
+          fi
+
       # The path check (gates.md step 1) runs in pr-body.yml, which reruns
       # when the title changes. Every gate here runs even when an earlier one
       # fails (`!cancelled()`), so one red gate never hides the others.

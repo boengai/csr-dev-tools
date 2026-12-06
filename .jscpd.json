@@ -1,7 +1,7 @@
 {
   "path": ["crates"],
   "format": ["rust"],
-  "ignore": ["**/tests/**", "crates/gates/fixtures/**", "crates/registry/src/generated.rs", "**/target/**"],
+  "ignore": ["**/tests/**", "crates/gates/fixtures/**", "crates/registry/src/generated.rs", "crates/platform/src/workers/folders.rs", "**/target/**"],
   "minTokens": 70,
   "mode": "mild",
   "exitCode": 1,

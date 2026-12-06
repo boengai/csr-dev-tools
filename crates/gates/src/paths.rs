@@ -46,6 +46,12 @@ pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
 /// worker's `asset!()` URL (ADR-0040 §2). The worker bridge's PR (#173) writes
 /// it, and changes this path if it names the file otherwise.
 pub const WORKER_URLS: &str = "crates/platform/src/workers.rs";
+/// The generated file of `platform` that holds each worker folder's `asset!()`
+/// with its content hash in the folder name (ADR-0040 §2, #790). `dx` 0.7.10 does
+/// not hash a folder asset's name, so `scripts/dioxus/build-workers.ts` does and
+/// writes it here, where the `WorkerPackage` URLs read it. Every worker's PR
+/// regenerates it, and CI fails a copy that is not what the script writes now.
+pub const WORKER_FOLDERS: &str = "crates/platform/src/workers/folders.rs";
 /// What the first Rust worker's PR brings, a file and its specs: the build
 /// script and the entry template every worker starts from (ADR-0040 §3, §8).
 pub const RUST_WORKER_BUILD: [&str; 2] = [
@@ -108,7 +114,10 @@ pub fn is_gate_file(path: &str) -> bool {
 /// Lockfiles and generated files, which the size warning does not count.
 pub fn is_generated(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    matches!(name, "Cargo.lock" | LOCKFILE) || path == REGISTRY_GENERATED || path == STYLESHEET
+    matches!(name, "Cargo.lock" | LOCKFILE)
+        || path == REGISTRY_GENERATED
+        || path == WORKER_FOLDERS
+        || path == STYLESHEET
 }
 
 /// Files that follow any code change, so every kind but `docs` may change
