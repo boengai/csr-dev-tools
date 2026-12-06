@@ -135,6 +135,7 @@ dependencies = [
  "tool-http-status-codes",
  "tool-image-color-picker",
  "tool-image-compressor",
+ "tool-image-converter",
  "tool-image-cropper",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
@@ -3503,6 +3504,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-image-convert"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-image-crop"
 version = "0.0.0"
 dependencies = [
@@ -6272,6 +6281,19 @@ dependencies = [
  "dioxus",
  "logic-image-base64",
  "logic-image-compress",
+ "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-image-converter"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-image-compress",
+ "logic-image-convert",
+ "logic-zip",
  "platform",
  "registry",
  "ui",
