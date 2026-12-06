@@ -77,6 +77,9 @@ ADR-0034 §1 says to start from dnd-kit's defaults.
 - The keys are read by what they mean, so the keypad's Enter and arrows work as
   the main ones do (dnd-kit reads the physical key, and the keypad's Enter does
   nothing there).
+- A Space, Enter or Tab that is held down and repeats does nothing after its
+  first press: it is not taken for a drop, nor a drop for another pick up. A
+  repeating arrow keeps moving the card.
 - Other keys on a handle do what they do on any element.
 
 ## What is announced

@@ -108,7 +108,11 @@ impl Grid {
         }
         let mode = self.gesture.peek().mode();
         let mut gesture = self.gesture;
+        let held_down = event.is_auto_repeating();
         match (mode, pressed(event)) {
+            // A key held down repeats: the pick up must not be taken for a drop,
+            // nor the drop for another pick up. Arrows go on moving as they repeat.
+            (_, Pressed::Pick | Pressed::Tab) if held_down => event.prevent_default(),
             (None, Pressed::Pick) => {
                 event.prevent_default();
                 self.pick_up(id);
