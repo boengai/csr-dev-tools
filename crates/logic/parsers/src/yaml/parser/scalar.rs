@@ -57,24 +57,30 @@ pub(super) fn unquote(text: &str) -> String {
     let mut out = String::with_capacity(inner.len());
     let mut chars = inner.chars();
     while let Some(c) = chars.next() {
-        if c != '\\' {
+        if c == '\\' {
+            push_escaped(&mut out, chars.next());
+        } else {
             out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('t') => out.push('\t'),
-            Some('r') => out.push('\r'),
-            Some('0') => out.push('\0'),
-            Some(escaped @ ('\\' | '"' | '/' | ' ')) => out.push(escaped),
-            Some(other) => {
-                out.push('\\');
-                out.push(other);
-            }
-            None => out.push('\\'),
         }
     }
     out
+}
+
+/// What the character `next` after a backslash stands for; one this reader
+/// does not decode is kept with its backslash.
+fn push_escaped(out: &mut String, next: Option<char>) {
+    match next {
+        Some('n') => out.push('\n'),
+        Some('t') => out.push('\t'),
+        Some('r') => out.push('\r'),
+        Some('0') => out.push('\0'),
+        Some(escaped @ ('\\' | '"' | '/' | ' ')) => out.push(escaped),
+        Some(other) => {
+            out.push('\\');
+            out.push(other);
+        }
+        None => out.push('\\'),
+    }
 }
 
 /// A block map key as text: a quoted one is decoded, a plain one is as written.

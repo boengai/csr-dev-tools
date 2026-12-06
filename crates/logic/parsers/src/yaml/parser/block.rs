@@ -102,15 +102,26 @@ fn parse_map(
     depth: usize,
 ) -> Result<(Value, usize), String> {
     let mut map = Map::new();
-    let mut pos = start;
-    // Each pair takes a line at least, so the lines bound the loop.
+    let pos = read_pairs(lines, (start, start), indent, depth, &mut map)?;
+    Ok((Value::Object(map), pos))
+}
+
+/// The pairs at `indent` from `pos`, added to `map`; the position after them.
+/// `lines.len() - start` bounds the loop, since each pair takes a line at
+/// least. A deeper line is one nothing took (a nested value is read by the
+/// call that takes it, and `- a: &x` then `b: 1` is no value of `a`).
+fn read_pairs(
+    lines: &[Line<'_>],
+    (start, mut pos): (usize, usize),
+    indent: usize,
+    depth: usize,
+    map: &mut Map<String, Value>,
+) -> Result<usize, String> {
     for _ in start..lines.len() {
         let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) else {
             break;
         };
         if line.indent > indent {
-            // A nested value is read by the call that takes it, so a deeper
-            // line here is one nothing took.
             return Err(over_indented(lines, pos));
         }
         let Some((key, written)) = split_key_value(line.content.trim_start()) else {
@@ -120,7 +131,7 @@ fn parse_map(
         map.insert(key_text(key), value);
         pos = next;
     }
-    Ok((Value::Object(map), pos))
+    Ok(pos)
 }
 
 fn parse_sequence(
@@ -191,26 +202,10 @@ fn item_map(
     depth: usize,
 ) -> Result<(Value, usize), String> {
     let mut map = Map::new();
-    let mut pos = start;
     let (key, written) = first;
     // A key at the item's map indent is a sibling, not this key's value.
-    let (value, next) = entry_value(lines, pos, written, indent, depth)?;
+    let (value, next) = entry_value(lines, start, written, indent, depth)?;
     map.insert(key_text(key), value);
-    pos = next;
-    for _ in start..lines.len() {
-        let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) else {
-            break;
-        };
-        if line.indent > indent {
-            // Nothing took this deeper line (`- a: &x` then `b: 1`).
-            return Err(over_indented(lines, pos));
-        }
-        let Some((key, written)) = split_key_value(line.content.trim_start()) else {
-            break;
-        };
-        let (value, next) = entry_value(lines, pos, written, indent, depth)?;
-        map.insert(key_text(key), value);
-        pos = next;
-    }
+    let pos = read_pairs(lines, (start, next), indent, depth, &mut map)?;
     Ok((Value::Object(map), pos))
 }
