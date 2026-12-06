@@ -1,0 +1,5 @@
+# Must-fail fixture for the one dependency that `platform` takes only as a
+# dev-dependency: the browser test harness.
+[workspace]
+resolver = "3"
+members = ["crates/platform"]

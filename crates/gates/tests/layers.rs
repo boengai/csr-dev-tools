@@ -67,3 +67,19 @@ fn a_tool_uses_the_logic_its_logic_uses() {
     let shared: Vec<&String> = users["shared"].iter().collect();
     assert_eq!(shared, vec!["alpha"]);
 }
+
+#[test]
+fn platform_takes_the_browser_test_harness_as_a_dev_dependency_only() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/workspaces/layers-platform");
+    let workspace = Workspace::load(&root).unwrap();
+    let found: Vec<String> = layers::check(&workspace)
+        .iter()
+        .map(|f| format!("{} {} {}", f.rule, f.at, f.message))
+        .collect();
+    // The dev-dependency passes; the normal one, declared as well, is the one finding.
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(
+        found[0].starts_with("layers platform ") && found[0].contains("wasm-bindgen-test"),
+        "{found:#?}"
+    );
+}

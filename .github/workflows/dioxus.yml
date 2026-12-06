@@ -216,14 +216,19 @@ jobs:
         env:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: |
-          # Until `platform` declares the harness there is no test to run; once it does,
-          # a missing `tests/browser.rs` fails the step, as cargo finds no such target.
-          if ! grep -q '^wasm-bindgen-test' crates/platform/Cargo.toml; then
+          export CHROMEDRIVER="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
+          # Until `platform` declares the harness there is no test to run, but the
+          # image's Chrome and chromedriver are asked for anyway, so that one that
+          # went missing shows here and not in the first PR with a browser test.
+          # Any mention of the harness in the manifest counts as declaring it, a
+          # subtable included; a comment does too, and then a missing target fails.
+          "$CHROMEDRIVER" --version
+          google-chrome --version
+          if ! grep -q 'wasm-bindgen-test' crates/platform/Cargo.toml; then
             echo "platform declares no wasm-bindgen-test yet: no browser tests to run."
             exit 0
           fi
-          export CHROMEDRIVER="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
-          cargo test -p platform --target wasm32-unknown-unknown --test browser
+          cargo test -p platform --target wasm32-unknown-unknown --lib --tests
 
       # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
       - name: Clippy fixture fails
