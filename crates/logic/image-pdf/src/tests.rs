@@ -161,7 +161,7 @@ fn the_file_carries_no_tags_and_no_metadata_stream() {
 }
 
 #[test]
-fn the_pngs_of_one_pdf_share_one_allowance() {
+fn the_images_of_one_pdf_share_one_allowance() {
     assert_eq!(Pdf::new(Layout::Grid).room, 500_000_000);
     let mut pdf = Pdf {
         room: 32,
@@ -176,6 +176,6 @@ fn the_pngs_of_one_pdf_share_one_allowance() {
     );
     assert_eq!(
         Error::TooLargeTogether.to_string(),
-        "Images are too large together: over 500 megapixels of PNG"
+        "Images are too large together"
     );
 }

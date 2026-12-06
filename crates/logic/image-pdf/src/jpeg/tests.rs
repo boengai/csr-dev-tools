@@ -104,3 +104,15 @@ fn the_pdf_holds_the_jpegs_own_bytes() {
     });
     assert!(held);
 }
+
+#[test]
+fn a_jpegs_bytes_come_out_of_the_allowance() {
+    let jpeg = header(4, 4, 3);
+    let mut pdf = crate::Pdf {
+        room: u64::try_from(jpeg.len()).unwrap(),
+        ..crate::Pdf::new(crate::Layout::Grid)
+    };
+    let mut add = || pdf.add(crate::Kind::Jpeg, jpeg.clone(), crate::Rotation::None);
+    assert_eq!(add(), Ok(()));
+    assert_eq!(add(), Err(Error::TooLargeTogether));
+}

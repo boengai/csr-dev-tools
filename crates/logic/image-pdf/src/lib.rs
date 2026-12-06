@@ -79,7 +79,7 @@ pub enum Error {
     Animated,
     /// More pixels than can be held in the page's memory.
     TooLarge { width: u32, height: u32 },
-    /// PNGs that can each be held, but not all at once.
+    /// Images that can each be held, but not all at once.
     TooLargeTogether,
     /// Any other file that cannot be read, or a PDF that cannot be written:
     /// `main`'s words for a failure with no message of its own.
@@ -94,9 +94,7 @@ impl fmt::Display for Error {
             Self::TooLarge { width, height } => {
                 write!(f, "Image is too large: {width} × {height} pixels")
             }
-            Self::TooLargeTogether => {
-                f.write_str("Images are too large together: over 500 megapixels of PNG")
-            }
+            Self::TooLargeTogether => f.write_str("Images are too large together"),
             Self::Failed => f.write_str("Failed to generate PDF"),
         }
     }
@@ -110,38 +108,43 @@ impl std::error::Error for Error {}
 pub struct Pdf {
     layout: Layout,
     images: Vec<(Image, Rotation)>,
-    /// The PNG pixels that can still be taken.
+    /// What can still be taken of [`ALLOWANCE`].
     room: u64,
 }
 
-/// The most pixels all the PNGs of one PDF may have. Every one's pixels are held
-/// until the PDF is written, and wasm's memory ends at 4 GB: past it the page
-/// stops working, with nothing said.
-const MAX_TOTAL_PIXELS: u64 = 500_000_000;
+/// What all the images of one PDF may come to, in PNG pixels and JPEG bytes. A
+/// pixel is held as up to four bytes until the PDF is written, and a JPEG's byte
+/// is held about four times over (the file, the PDF, its preview). wasm's memory
+/// ends at 4 GB: past it the page stops working, with nothing said.
+const ALLOWANCE: u64 = 500_000_000;
 
 impl Pdf {
     pub fn new(layout: Layout) -> Self {
         Self {
             layout,
             images: Vec::new(),
-            room: MAX_TOTAL_PIXELS,
+            room: ALLOWANCE,
         }
     }
 
     /// Reads one file and puts its image after the others. The grid layout draws
     /// every image upright, whatever `rotation` says, as `main` does.
     pub fn add(&mut self, kind: Kind, bytes: Vec<u8>, rotation: Rotation) -> Result<(), Error> {
-        let image = match kind {
+        let (image, cost) = match kind {
             Kind::Png => {
                 let image = pixels::image(&bytes, self.room)?;
                 let (width, height) = image.size();
-                self.room = self
-                    .room
-                    .saturating_sub(u64::from(width).saturating_mul(u64::from(height)));
-                image
+                (image, u64::from(width).saturating_mul(u64::from(height)))
             }
-            Kind::Jpeg => jpeg::image(bytes)?,
+            Kind::Jpeg => {
+                let length = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+                if length > self.room {
+                    return Err(Error::TooLargeTogether);
+                }
+                (jpeg::image(bytes)?, length)
+            }
         };
+        self.room = self.room.saturating_sub(cost);
         self.images.push((image, rotation));
         Ok(())
     }
