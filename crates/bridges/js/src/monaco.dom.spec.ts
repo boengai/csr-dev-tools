@@ -7,19 +7,29 @@
 // falls back to the main thread without a word.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-type Started = { options: unknown; terminated: boolean; url: string }
+type Started = { fail: () => void; options: unknown; terminated: boolean; url: string }
 
 const world = vi.hoisted(() => {
-  const started: Array<{ options: unknown; terminated: boolean; url: string }> = []
+  const started: Array<{ fail: () => void; options: unknown; terminated: boolean; url: string }> = []
   class RecordingWorker {
     onmessage = null
     onerror = null
-    #entry: { options: unknown; terminated: boolean; url: string }
+    #entry: { fail: () => void; options: unknown; terminated: boolean; url: string }
+    readonly #errors: Array<(event: Event) => void> = []
     constructor(url: string | URL, options?: unknown) {
-      this.#entry = { options, terminated: false, url: String(url) }
+      this.#entry = {
+        // The bridge's listener is the first, added before Monaco gets the worker. Monaco's own
+        // reports an error by throwing it in a timer, which would fail the run, so it is not called.
+        fail: () => this.#errors[0]?.(new Event('error')),
+        options,
+        terminated: false,
+        url: String(url),
+      }
       started.push(this.#entry)
     }
-    addEventListener() {}
+    addEventListener(type: string, listener: (event: Event) => void) {
+      if (type === 'error') this.#errors.push(listener)
+    }
     postMessage() {}
     removeEventListener() {}
     terminate() {
@@ -165,6 +175,45 @@ describe('the Monaco bridge’s workers', () => {
     expect(running()).toEqual([])
   })
 
+  it('ends an emit that waits when the playground closes, so nothing hangs', async () => {
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    const waiting = playground.emit()
+    playground.dispose()
+    await expect(waiting).rejects.toThrow('The playground is closed')
+  })
+
+  it('ends an emit that waits when a worker fails to start, as a missing worker file does', async () => {
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    const waiting = playground.emit()
+    running(URLS.tsWorker)[0]?.fail()
+    await expect(waiting).rejects.toThrow("Monaco's typescript worker failed")
+    playground.dispose()
+  })
+
+  it('takes down the models Monaco made too, so a peeked library file does not keep a worker', async () => {
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    const monaco = (
+      globalThis as unknown as {
+        monaco: {
+          Uri: { parse: (uri: string) => unknown }
+          editor: {
+            createModel: (text: string, language: string, uri: unknown) => unknown
+            getModels: () => Array<unknown>
+          }
+        }
+      }
+    ).monaco
+    monaco.editor.createModel('declare const a: 1', 'typescript', monaco.Uri.parse('ts:lib.peeked.d.ts'))
+    expect(monaco.editor.getModels()).toHaveLength(3)
+
+    playground.dispose()
+    expect(monaco.editor.getModels()).toEqual([])
+    await vi.waitFor(() => expect(running()).toEqual([]))
+  })
+
   it('keeps the workers while one of two playgrounds is mounted', async () => {
     const first = await mount()
     await vi.waitFor(() => expect(running()).toHaveLength(2))
@@ -176,6 +225,9 @@ describe('the Monaco bridge’s workers', () => {
       () => undefined,
     )
 
+    // A second playground leaves the running language service alone: no worker was stopped or started.
+    expect(world.started).toHaveLength(2)
+    expect(running()).toHaveLength(2)
     first.dispose()
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(running()).toHaveLength(2)

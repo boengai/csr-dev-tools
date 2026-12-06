@@ -13,6 +13,7 @@ vi.stubGlobal(
     constructor(url: string, options: unknown) {
       made.calls.push([url, options])
     }
+    addEventListener() {}
   },
 )
 

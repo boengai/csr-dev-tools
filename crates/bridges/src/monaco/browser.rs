@@ -1,5 +1,6 @@
 //! The binding to the Monaco bridge's exports.
 
+use js_sys::futures::spawn_local;
 use js_sys::{Array, Object, Promise, Reflect};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -110,8 +111,8 @@ type Callbacks = (Closure<dyn FnMut()>, Closure<dyn FnMut(Array)>);
 
 /// A `mount` in flight. Dropped before it ends, it takes down the playground the
 /// load goes on to make: the load is a promise, and no drop can stop it. The
-/// callbacks are then left alive for good, since the playground may still call
-/// one before it is taken down, and a dropped closure called panics.
+/// callbacks live until then, since the playground may still call one before it
+/// is taken down, and a dropped closure called panics.
 struct Mounting {
     module: Module,
     promise: Promise,
@@ -127,10 +128,16 @@ impl Mounting {
 
 impl Drop for Mounting {
     fn drop(&mut self) {
-        if let Some((on_change, on_markers)) = self.callbacks.take() {
-            self.module.discard(&self.promise);
-            on_change.forget();
-            on_markers.forget();
+        if let Some(callbacks) = self.callbacks.take() {
+            let module: Module = self.module.clone().unchecked_into();
+            let promise = self.promise.clone();
+            spawn_local(async move {
+                if let Ok(playground) = promise.await {
+                    module.discard(&playground);
+                }
+                // The playground is down, or was never made: nothing calls them now.
+                drop(callbacks);
+            });
         }
     }
 }

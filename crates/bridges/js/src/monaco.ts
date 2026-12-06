@@ -19,7 +19,7 @@ import { editor, type Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type { typescript as TypeScriptApi } from 'monaco-editor/esm/vs/editor/editor.main.js'
 import * as languageService from 'monaco-editor/esm/vs/language/typescript/monaco.contribution.js'
 
-import { setWorkerUrls, type WorkerUrls } from './monaco-workers.ts'
+import { onWorkerFailure, setWorkerUrls, type WorkerUrls } from './monaco-workers.ts'
 
 // The language service module has no types of its own: Monaco's `editor.main.d.ts`
 // declares what it exports as the `typescript` namespace.
@@ -138,6 +138,8 @@ const parentOf = (id: string): HTMLElement => {
 export class Playground {
   #closed = false
   readonly #disposables: Array<{ dispose: () => void }> = []
+  /** The `emit`s that wait for the worker: each fails with the playground's end or the worker's. */
+  readonly #pending = new Set<(error: Error) => void>()
   readonly #jsEditor: editor.IStandaloneCodeEditor
   readonly #jsModel: editor.ITextModel
   readonly #tsEditor: editor.IStandaloneCodeEditor
@@ -170,6 +172,7 @@ export class Playground {
     }
     mounted += 1
     this.#disposables.push(
+      { dispose: onWorkerFailure((label) => this.#failPending(new Error(`Monaco's ${label} worker failed`))) },
       // Any change of the document, a `setValue` included, as React's `onChange` has it.
       this.#tsModel.onDidChangeContent(() => onChange()),
       editor.onDidChangeMarkers((resources) => {
@@ -203,17 +206,37 @@ export class Playground {
     if (this.#jsModel.getValue() !== text) this.#jsEditor.setValue(text)
   }
 
-  /** The JavaScript the TypeScript file emits, or an empty string when it emits none. */
+  /**
+   * The JavaScript the TypeScript file emits, or an empty string when it emits none.
+   * It fails, and does not wait for ever, when the playground closes or the worker fails.
+   */
   async emit(): Promise<string> {
     if (this.#closed) throw new Error('The playground is closed')
+    let fail: (error: Error) => void = () => undefined
+    const failed = new Promise<never>((_resolve, reject) => {
+      fail = reject
+    })
+    this.#pending.add(fail)
+    try {
+      return await Promise.race([this.#emit(), failed])
+    } finally {
+      this.#pending.delete(fail)
+    }
+  }
+
+  async #emit(): Promise<string> {
     const uri: Uri = this.#tsModel.uri
     const worker = await typescript.getTypeScriptWorker()
     // Asking a stopped language service for its worker starts a new one, which nothing would stop.
     if (this.#closed) throw new Error('The playground is closed')
     const client = await worker(uri)
     const out = await client.getEmitOutput(uri.toString())
-    if (this.#closed) throw new Error('The playground is closed')
     return out.outputFiles[0]?.text ?? ''
+  }
+
+  #failPending(error: Error): void {
+    for (const fail of this.#pending) fail(error)
+    this.#pending.clear()
   }
 
   setTheme(theme: Theme): void {
@@ -235,13 +258,19 @@ export class Playground {
   dispose(): void {
     if (this.#closed) return
     this.#closed = true
+    this.#failPending(new Error('The playground is closed'))
     for (const disposable of this.#disposables) disposable.dispose()
     this.#tsEditor.dispose()
     this.#jsEditor.dispose()
     this.#tsModel.dispose()
     this.#jsModel.dispose()
     mounted -= 1
-    if (mounted === 0) typescript.typescriptDefaults.setCompilerOptions(COMPILER_OPTIONS)
+    if (mounted === 0) {
+      // The language service also makes models of its own, such as the library file a
+      // definition peek opens. Any left would keep the editor worker running.
+      for (const model of editor.getModels()) model.dispose()
+      typescript.typescriptDefaults.setCompilerOptions(COMPILER_OPTIONS)
+    }
   }
 }
 
@@ -259,8 +288,11 @@ export const mount = async (
 ): Promise<Playground> => {
   await link(urls.stylesheet)
   setWorkerUrls(urls)
-  typescript.typescriptDefaults.setCompilerOptions(COMPILER_OPTIONS)
-  quietJavascript()
+  // Setting the options stops the language service's worker, so a second playground leaves them be.
+  if (mounted === 0) {
+    typescript.typescriptDefaults.setCompilerOptions(COMPILER_OPTIONS)
+    quietJavascript()
+  }
   return new Playground(options, onChange, onMarkers)
 }
 
