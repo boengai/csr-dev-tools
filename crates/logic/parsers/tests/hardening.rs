@@ -425,13 +425,18 @@ service Greeter {
 
     #[test]
     fn a_second_marker_after_the_first_makes_an_empty_first_document() {
+        for source in ["---\n---", "---\n---\n", "# c\n---\n--- # c\n# d\n"] {
+            assert_eq!(yaml_value(source).unwrap(), Value::Null, "{source:?}");
+        }
+        // What follows an empty first document is a second one: refused (#709),
+        // not dropped.
         for source in [
             "---\n---\n[1]",
             "---\n--- [1]",
             "---\n---\na: 1",
             "# c\n---\n--- x",
         ] {
-            assert_eq!(yaml_value(source).unwrap(), Value::Null, "{source:?}");
+            assert!(yaml_value(source).is_err(), "{source:?}");
         }
         assert_eq!(yaml_value("---\n[1]").unwrap(), serde_json::json!([1]));
         // An indented `---` is not a marker, so it is not an empty document.
@@ -441,9 +446,9 @@ service Greeter {
     }
 
     #[test]
-    fn a_later_yaml_document_does_not_block_the_first() {
+    fn a_later_yaml_document_is_refused_not_dropped() {
         // `---` starts the next document and `...` ends this one: whatever follows
-        // either is a later document, and the converter returns the first.
+        // either is a later document, which the converter cannot return (#709).
         for source in [
             "[1]\n---\n[2]",
             "[1]\n---\nb: 2",
@@ -455,10 +460,10 @@ service Greeter {
             "[1]\r\n---\r\n[2]",
             "[1]\r# c\r...\rb: 2",
         ] {
-            assert_eq!(
-                yaml_value(source).unwrap(),
-                serde_json::json!([1]),
-                "{source:?}"
+            let error = yaml_value(source).unwrap_err();
+            assert!(
+                !error.is_empty() && !error.starts_with("Invalid YAML"),
+                "{source:?}: {error}"
             );
         }
     }
@@ -558,9 +563,11 @@ service Greeter {
     // -- review round 2 --
 
     #[test]
-    fn an_empty_first_yaml_document_before_a_flow_collection_is_null_not_the_second() {
-        assert_eq!(yaml_value("---\n---\n[1]").unwrap(), Value::Null);
-        assert_eq!(yaml_value("# c\n---\n---\n{a: 1}").unwrap(), Value::Null);
+    fn an_empty_first_yaml_document_before_a_flow_collection_is_not_read_as_the_second() {
+        // The second document is refused, not returned in place of the first and
+        // not dropped (#709).
+        assert!(yaml_value("---\n---\n[1]").is_err());
+        assert!(yaml_value("# c\n---\n---\n{a: 1}").is_err());
         // a single start marker still leads into the document
         assert_eq!(yaml_value("# c\n---\n[1]").unwrap(), serde_json::json!([1]));
     }

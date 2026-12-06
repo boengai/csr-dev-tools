@@ -16,7 +16,6 @@ fn a_yaml_value_that_is_one_quote_is_text() {
         ("a: \"", "{\n  \"a\": \"\\\"\"\n}"),
         ("a: '", "{\n  \"a\": \"'\"\n}"),
         ("- \"", "[\n  \"\\\"\"\n]"),
-        ("a: [\"]", "{\n  \"a\": [\n    \"\\\"\"\n  ]\n}"),
     ] {
         assert_eq!(
             parsers::yaml_to_json(input, 2).as_deref(),
@@ -26,18 +25,35 @@ fn a_yaml_value_that_is_one_quote_is_text() {
         assert!(parsers::format_yaml(input, 2, false).is_ok(), "{input}");
         assert_eq!(parsers::get_yaml_parse_error(input), None, "{input}");
     }
-    for input in ["- k: \"", "{a: \"}", "[1, ']", "a:\n  - \""] {
+    for input in ["- k: \"", "a:\n  - \""] {
         assert!(parsers::yaml_to_json(input, 2).is_ok(), "{input}");
         assert_eq!(parsers::get_yaml_parse_error(input), None, "{input}");
     }
 }
 
+/// A quote that opens a scalar inside a flow collection and never closes holds
+/// the rest of the collection (a comma or a bracket in it is text), so it is
+/// refused, as `main` has since #709.
+#[test]
+fn a_quote_that_never_closes_in_a_flow_collection_is_an_error() {
+    for input in ["a: [\"]", "{a: \"}", "[1, ']"] {
+        let message = "Unclosed quote in flow collection";
+        refuses(&parsers::yaml_to_json(input, 2), message);
+        assert_eq!(
+            parsers::get_yaml_parse_error(input).as_deref(),
+            Some(message),
+            "{input}"
+        );
+    }
+}
+
 #[test]
 fn a_block_scalar_indentation_cut_inside_a_space_is_an_error() {
-    // The second line is indented by one ideographic space, three bytes long,
-    // and the first by one byte.
+    // The second line starts with one ideographic space, three bytes long, and
+    // the first is indented by one byte. Only spaces and tabs are indent, so the
+    // space is text of a line that no block takes (the scalar ended at `x`).
     let input = "a: |\n x\n\u{3000}y";
-    let message = "Block scalar indentation splits a character";
+    let message = "this reader cannot read \"y\"";
     refuses(&parsers::yaml_to_json(input, 2), message);
     refuses(&parsers::format_yaml(input, 2, false), message);
     assert_eq!(

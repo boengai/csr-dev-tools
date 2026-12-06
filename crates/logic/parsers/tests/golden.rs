@@ -3,7 +3,9 @@
 //! split, so these pin its whole output, thrown messages included. The cases
 //! that `main`'s fixes for #329 changed (text after a TOML string or a YAML flow
 //! collection, TOML escapes and quoted keys, and strict base64) hold the output
-//! of `main`'s crate. Inputs that trapped are in `traps.rs`.
+//! of `main`'s crate, and so do the YAML cases that `main`'s fix for #709 changed
+//! (`b7246b85`: a leading `---`, later documents, anchored blocks, block
+//! scalars). Inputs that trapped are in `traps.rs`.
 
 use logic_parsers as parsers;
 use serde_json::{Value, json};
