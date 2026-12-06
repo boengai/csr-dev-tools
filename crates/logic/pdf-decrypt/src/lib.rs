@@ -6,7 +6,8 @@
 //! else in the process may: with another logger in place, every encrypted file
 //! is reported as [`DecryptError::DecryptionFailed`]. Nor may a build compile
 //! `warn!` out with `log`'s `max_level_*` features: the listener would hear
-//! nothing, and ciphertext would be written as a success.
+//! nothing, and ciphertext would be written as a success. The build refuses
+//! that (`failures.rs`).
 
 mod default_filters;
 mod dictionary;
