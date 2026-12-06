@@ -27,7 +27,10 @@ pub(super) fn quoted_end(text: &str) -> Option<usize> {
         return None;
     }
     let mut at = 1;
-    while let Some(&byte) = bytes.get(at) {
+    for _ in 0..bytes.len() {
+        let Some(&byte) = bytes.get(at) else {
+            break;
+        };
         if byte == b'\\' && quote == b'"' {
             at += 2;
         } else if byte != quote {

@@ -103,7 +103,11 @@ fn parse_map(
 ) -> Result<(Value, usize), String> {
     let mut map = Map::new();
     let mut pos = start;
-    while let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) {
+    // Each pair takes a line at least, so the lines bound the loop.
+    for _ in start..lines.len() {
+        let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) else {
+            break;
+        };
         if line.indent > indent {
             // A nested value is read by the call that takes it, so a deeper
             // line here is one nothing took.
@@ -127,7 +131,10 @@ fn parse_sequence(
 ) -> Result<(Value, usize), String> {
     let mut items = Vec::new();
     let mut pos = start;
-    while let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) {
+    for _ in start..lines.len() {
+        let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) else {
+            break;
+        };
         if line.indent > indent {
             return Err(over_indented(lines, pos));
         }
@@ -190,7 +197,10 @@ fn item_map(
     let (value, next) = entry_value(lines, pos, written, indent, depth)?;
     map.insert(key_text(key), value);
     pos = next;
-    while let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) {
+    for _ in start..lines.len() {
+        let Some(line) = lines.get(pos).filter(|line| line.indent >= indent) else {
+            break;
+        };
         if line.indent > indent {
             // Nothing took this deeper line (`- a: &x` then `b: 1`).
             return Err(over_indented(lines, pos));

@@ -31,19 +31,18 @@ pub(super) fn ends_document(line: &str) -> bool {
             .is_some_and(|rest| rest.starts_with([' ', '\t']))
 }
 
-/// The text after any leading blank and comment lines and up to `max_markers`
-/// `---` lines.
-pub(super) fn skip_leading_markers(input: &str, max_markers: usize) -> &str {
+/// The text after any leading blank and comment lines and one `---` line.
+pub(super) fn skip_leading_marker(input: &str) -> &str {
     let mut rest = input;
-    let mut markers = 0;
+    let mut skipped = false;
     loop {
         let trimmed = rest.trim_start();
         let line = first_line(trimmed);
         let after = trimmed.get(line.len()..).unwrap_or_default();
         if line.starts_with('#') {
             rest = after;
-        } else if markers < max_markers && line.starts_with("---") && is_document_marker(line) {
-            markers += 1;
+        } else if !skipped && line.starts_with("---") && is_document_marker(line) {
+            skipped = true;
             rest = after;
         } else {
             return trimmed;

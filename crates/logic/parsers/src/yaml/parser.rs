@@ -14,8 +14,8 @@ mod scalar;
 use serde_json::Value;
 
 use document::{
-    check_tail, declares_tags, ends_document, first_line, is_document_marker,
-    only_blank_or_comments, skip_directives, skip_leading_markers, snippet,
+    check_tail, declares_tags, ends_document, is_document_marker, skip_directives,
+    skip_leading_marker, snippet,
 };
 
 pub(super) fn yaml_to_value(input: &str) -> Result<Value, String> {
@@ -50,33 +50,11 @@ pub(super) fn yaml_to_value(input: &str) -> Result<Value, String> {
 
     // A document that starts like a flow collection is one, after any comment
     // lines and one `---`.
-    let document = skip_leading_markers(source, 1);
-    if let Some(empty) = empty_document(source, document)? {
-        return Ok(empty);
-    }
+    let document = skip_leading_marker(source);
     if document.starts_with(['[', '{']) {
         return flow::parse_document(document);
     }
     block_document(&lines)
-}
-
-/// A second `---` ends an empty first document: the value is null, and nothing
-/// may follow it, or that would be dropped. This holds for `---\n--- [1]` and
-/// `---\n---\na: 1` too. The second marker must start its line: an indented
-/// `---` is a scalar.
-fn empty_document(source: &str, document: &str) -> Result<Option<Value>, String> {
-    let skipped_a_marker = skip_leading_markers(source, 0).len() != document.len();
-    let before = source
-        .get(..source.len() - document.len())
-        .unwrap_or_default();
-    let unindented = before.is_empty() || before.ends_with(['\n', '\r']);
-    let line = first_line(document);
-    if !(skipped_a_marker && unindented && line.starts_with("---") && ends_document(line)) {
-        return Ok(None);
-    }
-    let after = document.get(line.len()..).unwrap_or_default();
-    check_tail(line, only_blank_or_comments(after))?;
-    Ok(Some(Value::Null))
 }
 
 /// The document of `lines`: after a `---` that starts it, and up to the marker

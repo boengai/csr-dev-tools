@@ -374,6 +374,21 @@ mod yaml_cases {
     }
 
     #[test]
+    fn a_control_character_in_a_string_is_escaped() {
+        let value = serde_json::json!({"a": "x\u{0}y\rz\tw"});
+        let yaml = emitted(&value);
+        assert_eq!(yaml, "a: \"x\\0y\\rz\\tw\"\n");
+        assert_eq!(as_json(&yaml).unwrap(), value);
+    }
+
+    #[test]
+    fn a_document_end_marker_that_starts_the_source_is_refused() {
+        assert_refused("...\na: 1", "after the document end");
+        assert_refused("...\n---\na: 1", "after the document end");
+        assert_eq!(formatted("...").unwrap(), "null\n");
+    }
+
+    #[test]
     fn a_key_that_would_read_as_something_else_is_quoted() {
         let value = serde_json::json!({"true": 1, "True": 2, "1": 3, "null": 4, "line\nbreak": 5, "q\"k": 6});
         let yaml = emitted(&value);

@@ -45,7 +45,10 @@ pub(super) fn collect(
         .rposition(|(text, _)| !text.is_empty())
         .map_or(0, |last| last + 1);
     let trailing_breaks = text.iter().skip(kept).filter(|(_, ends)| *ends).count();
-    let final_break = kept > 0 && text.get(kept - 1).is_some_and(|(_, ends)| *ends);
+    let final_break = kept
+        .checked_sub(1)
+        .and_then(|last| text.get(last))
+        .is_some_and(|(_, ends)| *ends);
     let text: Vec<&str> = text.iter().take(kept).map(|(text, _)| *text).collect();
 
     let mut result = if folded { fold(&text) } else { text.join("\n") };
