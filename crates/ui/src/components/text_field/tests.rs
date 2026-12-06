@@ -221,8 +221,21 @@ fn a_field_is_text_unless_it_says_otherwise() {
             }
         }
     }
+    fn number() -> Element {
+        rsx! {
+            TextField {
+                label: "Width",
+                name: "width",
+                placeholder: "1920",
+                value: "",
+                field_type: FieldType::Number,
+                on_input: move |_| {},
+            }
+        }
+    }
     assert_eq!(input_type(plain), "text");
     assert_eq!(input_type(date), "date");
     assert_eq!(input_type(time), "time");
     assert_eq!(input_type(password), "password");
+    assert_eq!(input_type(number), "number");
 }
