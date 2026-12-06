@@ -124,7 +124,7 @@
   "wasm:JsonToTomlConverterEntry": 115712,
   "wasm:JsonToTypescriptEntry": 108544,
   "wasm:JsonToXmlConverterEntry": 112640,
-  "wasm:JsonToYamlConverterEntry": 115712,
+  "wasm:JsonToYamlConverterEntry": 118784,
   "wasm:JwtDecoderEntry": 98304,
   "wasm:LoremIpsumGeneratorEntry": 120832,
   "wasm:MarkdownPreviewEntry": 97280,
