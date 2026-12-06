@@ -497,6 +497,10 @@
     bottom: auto;
   }
 
+  .-left-2 {
+    left: calc(var(--spacing) * -2);
+  }
+
   .left-0 {
     left: 0;
   }

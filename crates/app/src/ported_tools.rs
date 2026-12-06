@@ -208,6 +208,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_image_to_base64::ENTRY.later() }
         }
     };
+    ("image-to-pdf") => {
+        rsx! {
+            LazyTool { entry: tool_image_to_pdf::ENTRY.later() }
+        }
+    };
     ("ip-subnet-calculator") => {
         rsx! {
             LazyTool { entry: tool_ip_subnet_calculator::ENTRY.later() }
@@ -447,6 +452,7 @@ ported_tools![
     "image-cropper",
     "image-resizer",
     "image-to-base64",
+    "image-to-pdf",
     "ip-subnet-calculator",
     "javascript-minifier",
     "json-diff-checker",
