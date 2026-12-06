@@ -15,6 +15,7 @@ tool-aes-encrypt-decrypt = { path = "../tools/aes-encrypt-decrypt" }
 tool-aspect-ratio-calculator = { path = "../tools/aspect-ratio-calculator" }
 tool-base64-codec = { path = "../tools/base64-codec" }
 tool-base64-to-image = { path = "../tools/base64-to-image" }
+tool-bcrypt-hasher = { path = "../tools/bcrypt-hasher" }
 tool-box-shadow-generator = { path = "../tools/box-shadow-generator" }
 tool-certificate-decoder = { path = "../tools/certificate-decoder" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }

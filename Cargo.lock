@@ -111,6 +111,7 @@ dependencies = [
  "tool-aspect-ratio-calculator",
  "tool-base64-codec",
  "tool-base64-to-image",
+ "tool-bcrypt-hasher",
  "tool-box-shadow-generator",
  "tool-certificate-decoder",
  "tool-chmod-calculator",
@@ -6055,6 +6056,16 @@ name = "tool-base64-to-image"
 version = "0.0.0"
 dependencies = [
  "logic-base64-image",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-bcrypt-hasher"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "platform",
  "registry",
  "ui",
 ]
