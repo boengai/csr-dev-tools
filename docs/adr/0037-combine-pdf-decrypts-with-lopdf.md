@@ -19,7 +19,8 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
 
 ## Decision
 
-1. **A `pdf-decrypt` crate** (`wasm/crates/pdf-decrypt`, lopdf 0.47.0)
+1. **A `pdf-decrypt` crate** (`crates/logic/pdf-decrypt`, lopdf 0.47.0, with
+   `wasm/crates/pdf-decrypt` as its wasm wrapper)
    rewrites a PDF without its encryption. It tries the empty user password
    only. A file that needs a real password is an error, never an output.
 2. **pdf-lib still does the merge.** `combinePdfPages` loads each source
@@ -108,7 +109,12 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   document keeps no mark, and decrypting again can't tell leftover
   ciphertext from plain bytes. This ties the crate to the warning's wording
   in lopdf 0.47.0, which its tests hold, and to being the process's logger:
-  if another is set, every encrypted file is reported. A string counts too,
+  if another is set, every encrypted file is reported. The reverse fails
+  open: a build that compiles `warn!` out (`log`'s `max_level_off`,
+  `max_level_error` or their `release_` forms) leaves the listener deaf, so
+  `crates/logic/pdf-decrypt/src/failures.rs` asserts on
+  `log::STATIC_MAX_LEVEL` and the build fails
+  ([#346](https://github.com/boengai/csr-dev-tools/issues/346)). A string counts too,
   so a file with one bad string is skipped although its pages may be sound.
   qpdf and pdf.js are more lenient with such a file.
 - **The `/Crypt` stage is dropped on write.** lopdf has applied it, and the

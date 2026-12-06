@@ -239,8 +239,11 @@ The facades decided now:
     and the port closes them too.
   - This replaces the stateless `page_count(bytes)` and
     `render_page(bytes, index, scale)` (amended 2026-11-27).
-- **pdf-lib,** for combine-pdf's merge: `merge([{bytes, pages}]) -> bytes`.
-  The hayro-write trial failed, so pdf-lib is what sits behind it.
+- **pdf-lib,** for combine-pdf's merge: `merge(url, &[Source { bytes, pages }])
+  -> Result<Merged { page_count, pdf, skipped }, BridgeError>`. `skipped`
+  holds the index of each entry whose file pdf-lib could not read, and `pdf`
+  is empty when no page was taken. The hayro-write trial failed, so pdf-lib
+  is what sits behind it.
 
 ### 3. Build, bundle and load
 
