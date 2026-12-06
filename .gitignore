@@ -44,6 +44,10 @@ docs/superpowers
 # Built before cargo compiles `platform`, by `pnpm dioxus:assets`
 crates/platform/assets/bridges/
 
+# Built before cargo compiles `platform`, by `pnpm dioxus:assets` (the regex
+# worker) and `pnpm dioxus:workers` (which names each folder by its files' hash)
+crates/platform/assets/workers/
+
 # WASM build output
 wasm/pkg/
 /target/
