@@ -9,7 +9,7 @@ impl Syntax {
     pub(crate) fn word(&mut self, word: &str) {
         let (member, head, prev) = (self.member, self.head, self.prev);
         // `of` is the keyword of the head itself, not of a body inside it.
-        let in_for = self.for_heads.last() == Some(&self.depth());
+        let in_for = self.in_for_head();
         let next = if member || word.starts_with(|c: char| c.is_ascii_digit()) {
             Prev::Operand
         } else {

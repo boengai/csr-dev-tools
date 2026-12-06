@@ -97,7 +97,8 @@ pub(crate) struct Syntax {
     head: Head,
     /// The head of each `(` open.
     parens: Vec<Head>,
-    /// The depth of each `for (` open, whose own `;` separates clauses.
+    /// How many `{` were open at each `for (` open: its own `;` and `of` are at that
+    /// many.
     for_heads: Vec<usize>,
     braces: Vec<Brace>,
     /// What the `{` of each `function` or `class` read opens, and how many
@@ -219,7 +220,7 @@ impl Syntax {
             // The `;` of a `for` head separates expressions, not statements.
             [';', ..] => {
                 self.end_body();
-                let clause = self.for_heads.last() == Some(&self.depth());
+                let clause = self.in_for_head();
                 (
                     1,
                     if clause {

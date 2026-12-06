@@ -208,3 +208,17 @@ fn of_in_a_body_inside_a_for_head_is_a_name() {
     // The head's own `of` still starts an expression.
     kept("for (x of /a\tb/.exec(s)) {}");
 }
+
+#[test]
+fn a_stray_square_bracket_leaves_the_head_its_of() {
+    // Devin, round 6: a misread regex left a `[` open, which moved `of` off the
+    // head's depth, so the regex of the iterable lost its tab.
+    assert_eq!(
+        minify("for (x = /[/* n */\n x of /a\tb/.exec(s)) {}"),
+        "for (x = /[ x of /a\tb/.exec(s)) {}"
+    );
+    assert_eq!(
+        minify("for (x = /[/* n */\n y; x of /a\tb/.exec(s);) {}"),
+        "for (x = /[ y; x of /a\tb/.exec(s);) {}"
+    );
+}

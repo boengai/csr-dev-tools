@@ -9,6 +9,12 @@ impl Syntax {
         self.outer_ternary.len()
     }
 
+    /// Whether the innermost `{` is the one that was open at the nearest `for (`,
+    /// which is still open: a word or a `;` here is the head's own, not a body's.
+    pub(super) fn in_for_head(&self) -> bool {
+        self.parens.last() == Some(&Head::For) && self.for_heads.last() == Some(&self.braces.len())
+    }
+
     /// Forgets the bodies of the `function`s and `class`es that a `:`, `;`, `=` or `}`
     /// at their depth shows to be a property name (`{class: 1}`, a field) or a
     /// statement's end.
@@ -49,7 +55,7 @@ impl Syntax {
                 self.parens.push(self.head);
                 self.open();
                 if self.head == Head::For {
-                    self.for_heads.push(self.depth());
+                    self.for_heads.push(self.braces.len());
                 }
                 Prev::Operator
             }
