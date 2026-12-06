@@ -1,0 +1,59 @@
+//! The value saved under `STORAGE_KEY`, read and written whole.
+
+use serde_json::{Map, Value};
+
+use crate::json::parse_text;
+use crate::restore::restore_index;
+use crate::schema::DiagramIndexEntry;
+
+/// The index and the diagrams, and every other field the value holds, which is
+/// written back as it was found.
+pub(super) struct Store {
+    stored: Map<String, Value>,
+    /// Each diagram as stored: one that is damaged stays so until it is saved.
+    pub(super) diagrams: Map<String, Value>,
+    pub(super) index: Vec<DiagramIndexEntry>,
+}
+
+/// What `STORAGE_KEY` held: a store, or text that is not one.
+pub(super) enum Read {
+    Store(Store),
+    Corrupt(String),
+}
+
+impl Store {
+    pub(super) fn empty() -> Self {
+        Self {
+            stored: Map::new(),
+            diagrams: Map::new(),
+            index: Vec::new(),
+        }
+    }
+
+    /// The store `raw` holds, if it is JSON, an object, with a `diagrams`
+    /// object. A missing or damaged index is rebuilt from the diagrams.
+    pub(super) fn read(raw: &str) -> Read {
+        let Ok(Value::Object(stored)) = parse_text::<Value>(raw) else {
+            return Read::Corrupt(raw.to_owned());
+        };
+        let Some(Value::Object(diagrams)) = stored.get("diagrams").cloned() else {
+            return Read::Corrupt(raw.to_owned());
+        };
+        let index = restore_index(stored.get("index"), &diagrams);
+        Read::Store(Self {
+            stored,
+            diagrams,
+            index,
+        })
+    }
+
+    /// The text to save: the value as it was read, with the diagrams and the
+    /// index as they are now.
+    pub(super) fn to_text(&self) -> String {
+        let mut value = self.stored.clone();
+        value.insert("diagrams".to_owned(), Value::Object(self.diagrams.clone()));
+        let index = serde_json::to_value(&self.index).unwrap_or_default();
+        value.insert("index".to_owned(), index);
+        Value::Object(value).to_string()
+    }
+}
