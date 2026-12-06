@@ -154,6 +154,17 @@ describe('the Monaco bridge’s workers', () => {
     await vi.waitFor(() => expect(running()).toEqual([]))
   })
 
+  it('refuses an emit after the playground is closed, and starts no worker for it', async () => {
+    const playground = await mount()
+    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    playground.dispose()
+    await vi.waitFor(() => expect(running()).toEqual([]))
+
+    await expect(playground.emit()).rejects.toThrow('The playground is closed')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(running()).toEqual([])
+  })
+
   it('keeps the workers while one of two playgrounds is mounted', async () => {
     const first = await mount()
     await vi.waitFor(() => expect(running()).toHaveLength(2))

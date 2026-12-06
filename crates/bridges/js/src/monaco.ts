@@ -208,6 +208,8 @@ export class Playground {
     if (this.#closed) throw new Error('The playground is closed')
     const uri: Uri = this.#tsModel.uri
     const worker = await typescript.getTypeScriptWorker()
+    // Asking a stopped language service for its worker starts a new one, which nothing would stop.
+    if (this.#closed) throw new Error('The playground is closed')
     const client = await worker(uri)
     const out = await client.getEmitOutput(uri.toString())
     if (this.#closed) throw new Error('The playground is closed')
