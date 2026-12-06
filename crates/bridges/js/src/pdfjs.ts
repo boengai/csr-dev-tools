@@ -79,13 +79,15 @@ export const open = async (workerUrl: string, bytes: Uint8Array): Promise<Doc> =
     const canvas = document.createElement('canvas')
     try {
       const viewport = page.getViewport({ scale })
-      canvas.width = Math.max(1, Math.ceil(viewport.width))
-      canvas.height = Math.max(1, Math.ceil(viewport.height))
-      if (canvas.width * canvas.height > MAX_PIXELS) {
-        throw new Error(
-          `Page ${index + 1} at scale ${scale} is ${canvas.width}x${canvas.height} pixels: too large to draw.`,
-        )
+      const width = Math.max(1, Math.ceil(viewport.width))
+      const height = Math.max(1, Math.ceil(viewport.height))
+      // Before the canvas has a size: its setters take a number modulo 2^32, so
+      // 4,294,967,297 would be 1 and pass for a small page.
+      if (width * height > MAX_PIXELS) {
+        throw new Error(`Page ${index + 1} at scale ${scale} is ${width}x${height} pixels: too large to draw.`)
       }
+      canvas.width = width
+      canvas.height = height
       await page.render({ canvas, viewport }).promise
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
       if (blob === null) throw new Error(`Page ${index + 1} could not be written as a PNG.`)

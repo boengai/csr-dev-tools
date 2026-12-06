@@ -242,6 +242,10 @@ const notices = (name: string): Plugin => ({
  */
 const copyFiles = (name: string, copies: Record<string, string>) => {
   for (const [file, source] of Object.entries(copies)) {
+    // A name that is a file of the outputs, as `refusal` reads one: no directory in it.
+    if (!/^bridge-[a-z0-9.-]+\.(js|mjs|css|wasm)$/.test(file)) {
+      throw new Error(`bridge ${name}: ${file} is not the name of a bridge output file`)
+    }
     const [, packageName = '', inside = ''] = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(source) ?? []
     const dir = installed(root, packageName)
     const path = dir === undefined ? undefined : resolve(dir, inside)

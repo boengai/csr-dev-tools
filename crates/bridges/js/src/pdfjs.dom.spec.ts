@@ -143,6 +143,16 @@ describe('drawing a page', () => {
     expect(pdfjs.pageCleanups).toBe(1)
   })
 
+  it('counts the pixels before a canvas takes a size, which it would take modulo 2^32', async () => {
+    pdfjs.pageSize = { height: 1, width: 1 }
+    const doc = await open('/worker.mjs', new Uint8Array())
+    // 4,294,967,297 pixels wide would be 1 on a canvas, and pass for a small page.
+    await expect(doc.renderPage(0, 4_294_967_297)).rejects.toThrow('too large to draw')
+    await expect(doc.renderPage(0, Number.MAX_VALUE)).rejects.toThrow('too large to draw')
+    expect(pdfjs.drawn).toEqual([])
+    expect(encoded.sizes).toEqual([])
+  })
+
   it('says so when the canvas cannot be written as a PNG', async () => {
     encoded.blob = null
     const doc = await open('/worker.mjs', new Uint8Array())
