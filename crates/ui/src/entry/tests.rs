@@ -208,3 +208,88 @@ fn the_failing_name_doctests_are_twins_with_one_name_changed() {
     }
     assert_eq!(names_doctest(2), "");
 }
+
+mod tiled {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use dioxus::core::NoOpMutations;
+
+    use super::*;
+    use crate::frame::presentation::ToolPresentation;
+    use crate::primitives::stand_in::StandInBrowser;
+
+    /// How many times the Tool's body has been made.
+    #[derive(Clone, Default)]
+    struct Bodies(Rc<Cell<u32>>);
+
+    #[component]
+    fn Body() -> Element {
+        let bodies = use_context::<Bodies>();
+        use_hook(|| bodies.0.set(bodies.0.get() + 1));
+        rsx! { "the body" }
+    }
+
+    fn props() -> ToolFrameProps {
+        ToolFrameProps {
+            title: "Codec".to_owned(),
+            description: None,
+            size: DialogSize::Screen,
+            triggers: vec!["Encode", "Decode"],
+            on_trigger: None,
+            on_reset: None,
+            children: rsx! {
+                Body {}
+            },
+        }
+    }
+
+    /// A Tool's own route, which `app` makes with `ToolPresentation::Page`.
+    fn on_its_page(view: fn() -> ToolView<Custom>) -> Element {
+        let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
+        use_context_provider(|| ToolPresentation::Page { register_reset });
+        view().into_element()
+    }
+
+    fn framed() -> Element {
+        on_its_page(|| ToolView::frame(props()))
+    }
+
+    fn tiled() -> Element {
+        on_its_page(|| ToolView::tiled(props()))
+    }
+
+    fn mount(app: fn() -> Element) -> (VirtualDom, Bodies, StandInBrowser) {
+        let (bodies, browser) = (Bodies::default(), StandInBrowser::default());
+        let mut dom = VirtualDom::new(app)
+            .with_root_context(bodies.clone())
+            .with_root_context(browser.clone());
+        dom.rebuild_in_place();
+        for _ in 0..3 {
+            dom.render_immediate(&mut NoOpMutations);
+        }
+        (dom, bodies, browser)
+    }
+
+    #[test]
+    fn a_framed_tool_is_inline_on_its_route() {
+        let (_dom, bodies, _) = mount(framed);
+        assert_eq!(bodies.0.get(), 1);
+    }
+
+    #[test]
+    fn a_tiled_tool_keeps_its_tile_on_its_route_and_opens_from_it() {
+        let (mut dom, bodies, browser) = mount(tiled);
+        assert_eq!(bodies.0.get(), 0, "the body waits for the dialog");
+
+        browser.press_first_trigger(&dom);
+        for _ in 0..3 {
+            dom.render_immediate(&mut NoOpMutations);
+        }
+        browser.dialog_mounted(&dom);
+        for _ in 0..3 {
+            dom.render_immediate(&mut NoOpMutations);
+        }
+        assert_eq!(bodies.0.get(), 1, "the tile's button opened the dialog");
+    }
+}
