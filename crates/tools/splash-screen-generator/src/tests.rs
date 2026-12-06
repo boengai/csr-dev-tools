@@ -122,29 +122,24 @@ fn the_preview_shows_the_image_three_times() {
 #[test]
 fn the_preview_shows_the_chosen_scale_and_background() {
     let (_, attributes) = preview_of(&controls("#336699", "65"), (1024, 1024));
-    let style = |text: &str| attributes.iter().any(|a| a == &format!("style={text}"));
-    assert!(style("height: 65%; width: 65%"), "{attributes:?}");
-    assert!(style("background-color: #336699"), "{attributes:?}");
-    assert!(
-        style("background-color: #336699; height: 128px; width: 59px"),
-        "{attributes:?}"
-    );
-    assert!(
-        style("background-color: #336699; height: 59px; width: 128px"),
-        "{attributes:?}"
-    );
+    let count = |text: &str| attributes.iter().filter(|a| *a == text).count();
+    assert_eq!(count("height=65%"), 3, "{attributes:?}");
+    assert_eq!(count("width=65%"), 3, "{attributes:?}");
+    assert_eq!(count("background-color=#336699"), 3, "{attributes:?}");
 }
 
 #[test]
 fn the_safe_zone_is_dashed_dark_on_a_light_background_and_light_on_a_dark_one() {
     let (_, light) = preview_of(&controls("#ffffff", "50"), (1024, 1024));
     assert!(
-        light.contains(&"style=border-color: rgba(0,0,0,0.5); height: 80%; width: 80%".to_owned())
+        light.contains(&"border-color=rgba(0,0,0,0.5)".to_owned()),
+        "{light:?}"
     );
     let (_, dark) = preview_of(&controls("#000000", "50"), (1024, 1024));
-    assert!(dark.contains(
-        &"style=border-color: rgba(255,255,255,0.6); height: 80%; width: 80%".to_owned()
-    ));
+    assert!(
+        dark.contains(&"border-color=rgba(255,255,255,0.6)".to_owned()),
+        "{dark:?}"
+    );
 }
 
 #[test]

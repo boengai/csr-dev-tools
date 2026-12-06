@@ -68,3 +68,6 @@ impl Device {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod geometry_tests;

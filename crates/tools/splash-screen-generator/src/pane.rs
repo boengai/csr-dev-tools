@@ -28,7 +28,8 @@ fn picture(url: Option<&str>, alt: &str, scale: &str) -> Element {
                 class: "object-contain",
                 alt,
                 src: "{url}",
-                style: "height: {scale}%; width: {scale}%",
+                height: "{scale}%",
+                width: "{scale}%",
             }
         }
     }
@@ -53,12 +54,14 @@ pub(crate) fn preview(controls: &Controls, url: Option<&str>, natural: (u32, u32
                 div { class: "flex flex-col items-center gap-1",
                     div {
                         class: "relative flex size-24 items-center justify-center overflow-hidden rounded border border-gray-800",
-                        style: "background-color: {background}",
+                        background_color: "{background}",
                         {picture(url, "maskable icon", scale)}
                         div { class: "pointer-events-none absolute inset-0 flex items-center justify-center",
                             div {
                                 class: "rounded-full border-2 border-dashed",
-                                style: "border-color: {border}; height: 80%; width: 80%",
+                                border_color: "{border}",
+                                height: "80%",
+                                width: "80%",
                             }
                         }
                     }
@@ -67,7 +70,9 @@ pub(crate) fn preview(controls: &Controls, url: Option<&str>, natural: (u32, u32
                 div { class: "flex flex-col items-center gap-1",
                     div {
                         class: "relative flex items-center justify-center overflow-hidden rounded border border-gray-800",
-                        style: "background-color: {background}; height: 128px; width: 59px",
+                        background_color: "{background}",
+                        height: "128px",
+                        width: "59px",
                         {picture(url, "portrait splash", scale)}
                     }
                     span { class: "text-body-xs text-gray-500", "Portrait" }
@@ -75,7 +80,9 @@ pub(crate) fn preview(controls: &Controls, url: Option<&str>, natural: (u32, u32
                 div { class: "flex flex-col items-center gap-1",
                     div {
                         class: "relative flex items-center justify-center overflow-hidden rounded border border-gray-800",
-                        style: "background-color: {background}; height: 59px; width: 128px",
+                        background_color: "{background}",
+                        height: "59px",
+                        width: "128px",
                         {picture(url, "landscape splash", scale)}
                     }
                     span { class: "text-body-xs text-gray-500", "Landscape" }
