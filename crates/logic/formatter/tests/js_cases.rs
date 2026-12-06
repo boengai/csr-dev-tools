@@ -163,3 +163,19 @@ fn many_property_names_called_class_are_dropped_in_linear_time() {
     let _ = minify(&source);
     assert!(start.elapsed() < Duration::from_secs(1));
 }
+
+#[test]
+fn a_property_called_class_or_function_is_dropped_at_its_colon() {
+    // Devin, round 3: the key's body outlived `[{}]` and was taken by a method.
+    assert_eq!(
+        minify("const o = { class: [{}], m() { {} /a\tb//* note */.test(s); } };"),
+        "const o = { class: [{}], m() { {} /a\tb/ .test(s); } };"
+    );
+    assert_eq!(
+        minify("o = { function: [{}], m() { {} /a\tb/.test(s) } }"),
+        "o = { function: [{}], m() { {} /a\tb/.test(s) } }"
+    );
+    divides("o = { class: {}, a: {} / 2\t/ 3 }");
+    // A conditional's colon is no property's.
+    divides("x = a ? class {} : function () {} / 2\t/ 3");
+}

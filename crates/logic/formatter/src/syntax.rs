@@ -18,7 +18,7 @@
 //! - A `function` or `class` is an expression after an operator, `=>`, or the
 //!   colon of an object, and a declaration anywhere else; an `async` before it
 //!   is read as a name, and what stood before the `async` judges. One that is a
-//!   property name or a field ends at the next `;`, `=` or `}`.
+//!   property name or a field ends at the next `:`, `;`, `=` or `}`.
 //! - `++` and `--` after an operand are postfix, which stays an operand;
 //!   otherwise prefix. The longest token wins: `i+++ /a/` is `i`, `++`, `+`, a regex.
 //! - `of` is a keyword between a name (or a group) and an expression in a `for (`
@@ -221,7 +221,11 @@ impl Syntax {
                 self.ternary -= 1;
                 (1, Prev::Operator)
             }
-            [':', ..] => (1, Prev::Colon),
+            // A colon after a `function` or `class` shows it a property's name.
+            [':', ..] => {
+                self.end_body();
+                (1, Prev::Colon)
+            }
             _ => (1, Prev::Operator),
         };
         self.set(next);

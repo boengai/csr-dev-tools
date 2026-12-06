@@ -9,7 +9,7 @@ impl Syntax {
         self.outer_ternary.len()
     }
 
-    /// Forgets the bodies of the `function`s and `class`es that a `;`, `=` or `}`
+    /// Forgets the bodies of the `function`s and `class`es that a `:`, `;`, `=` or `}`
     /// at their depth shows to be a property name (`{class: 1}`, a field) or a
     /// statement's end.
     pub(super) fn end_body(&mut self) {
