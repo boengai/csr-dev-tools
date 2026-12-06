@@ -17,6 +17,7 @@ pub mod jsonpath;
 #[cfg(target_arch = "wasm32")]
 mod loader;
 pub mod mermaid;
+pub mod monaco;
 pub mod pdf_lib;
 pub mod pdfjs;
 mod sanitized;
