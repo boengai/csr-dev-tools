@@ -126,6 +126,7 @@ mod tests {
     fn finds_the_end_of_a_quoted_scalar() {
         assert_eq!(quoted_end(r#""a\"b" x"#), Some(6));
         assert_eq!(quoted_end("'it''s' x"), Some(7));
+        assert_eq!(quoted_end("'abc''d'"), Some(8));
         assert_eq!(quoted_end(r#""a\""#), None);
         assert_eq!(quoted_end("'a"), None);
         assert_eq!(quoted_end("a"), None);

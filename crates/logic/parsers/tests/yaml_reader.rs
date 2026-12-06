@@ -389,6 +389,57 @@ mod yaml_cases {
     }
 
     #[test]
+    fn a_header_is_a_header_only_when_nothing_but_a_comment_follows_it() {
+        assert_eq!(
+            as_json("a: | x\nb: 1").unwrap(),
+            serde_json::json!({"a": "| x", "b": 1})
+        );
+        assert_eq!(
+            as_json("a: |#c\nb: 1").unwrap(),
+            serde_json::json!({"a": "|#c", "b": 1})
+        );
+        assert_eq!(
+            as_json("a: |\n# c\nb: 1").unwrap(),
+            serde_json::json!({"a": "", "b": 1})
+        );
+    }
+
+    #[test]
+    fn a_comment_after_a_flow_collection_needs_a_space() {
+        assert_refused("a: [1]#c", "#c");
+        assert_eq!(as_json("a: [1] #c").unwrap(), serde_json::json!({"a": [1]}));
+    }
+
+    #[test]
+    fn a_lone_percent_is_not_a_directive() {
+        assert_refused("%\n---\na: 1", "second document");
+        assert_refused("%\na: 1", "directive");
+    }
+
+    #[test]
+    fn a_directive_needs_the_document_start_marker_that_follows_it() {
+        assert_eq!(
+            as_json("%YAML 1.2\n---\na: 1").unwrap(),
+            serde_json::json!({"a": 1})
+        );
+        assert_refused("%YAML 1.2\n# c\n--x\na: 1", "directive");
+        assert_refused("%YAML 1.2\n\nb: 1\n---\na: 1", "second document");
+        assert_eq!(
+            as_json("# c\n---\na: 1").unwrap(),
+            serde_json::json!({"a": 1})
+        );
+        assert_refused("# c\n--- x\n%YAML 1.2\na: 1", "document");
+    }
+
+    #[test]
+    fn a_refusal_quotes_up_to_forty_characters_of_the_line() {
+        let exact = format!("a: 1\n- {}", "x".repeat(38));
+        let over = format!("a: 1\n- {}", "x".repeat(39));
+        assert_refused(&exact, &format!("\"- {}\"", "x".repeat(38)));
+        assert_refused(&over, &format!("\"- {}...\"", "x".repeat(38)));
+    }
+
+    #[test]
     fn a_key_that_would_read_as_something_else_is_quoted() {
         let value = serde_json::json!({"true": 1, "True": 2, "1": 3, "null": 4, "line\nbreak": 5, "q\"k": 6});
         let yaml = emitted(&value);
