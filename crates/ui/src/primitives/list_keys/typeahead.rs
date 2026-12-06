@@ -1,23 +1,32 @@
-//! Typing to find an option, as Radix's `useTypeaheadSearch` does it: letters
+//! Typing to find an item, as Radix's `useTypeaheadSearch` does it: letters
 //! typed close together make one search, and a letter typed alone steps to the
-//! next option that starts with it.
+//! next item that starts with it.
 
 use std::time::Duration;
 
-use super::SelectOption;
+/// An item of a list that typing can find.
+pub(in crate::primitives) trait Candidate {
+    /// What the user reads, and what a search is matched against.
+    fn label(&self) -> &str;
+
+    /// A disabled item is never found.
+    fn disabled(&self) -> bool {
+        false
+    }
+}
 
 /// How long after a letter the search is kept. Each letter starts it again.
 const KEEP: Duration = Duration::from_millis(1000);
 
 #[derive(Clone, Debug, Default)]
-pub(super) struct Typeahead {
+pub(in crate::primitives) struct Typeahead {
     search: String,
     last: Option<Duration>,
 }
 
 impl Typeahead {
     /// Whether a search is running at `now`: a space then belongs to it.
-    pub(super) fn is_typing(&self, now: Duration) -> bool {
+    pub(in crate::primitives) fn is_typing(&self, now: Duration) -> bool {
         !self.search.is_empty()
             && self
                 .last
@@ -26,7 +35,7 @@ impl Typeahead {
 
     /// Adds a letter to the search, or starts a new one when the last was too
     /// long ago.
-    pub(super) fn push(&mut self, letter: char, now: Duration) {
+    pub(in crate::primitives) fn push(&mut self, letter: char, now: Duration) {
         if !self.is_typing(now) {
             self.search.clear();
         }
@@ -34,14 +43,18 @@ impl Typeahead {
         self.last = Some(now);
     }
 
-    /// The option the search lands on, counting from `current`, among the
-    /// options that are not disabled. `None` when nothing matches, or when
+    /// The item the search lands on, counting from `current`, among the
+    /// items that are not disabled. `None` when nothing matches, or when
     /// the match is `current` itself.
     ///
     /// The same letter typed again and again is one letter, so it goes
-    /// round the options that start with it. A search of one letter skips
+    /// round the items that start with it. A search of one letter skips
     /// `current`; a longer one may stay on it.
-    pub(super) fn find(&self, options: &[SelectOption], current: Option<usize>) -> Option<usize> {
+    pub(in crate::primitives) fn find(
+        &self,
+        options: &[impl Candidate],
+        current: Option<usize>,
+    ) -> Option<usize> {
         let mut letters = self.search.chars();
         let first = letters.next()?;
         let repeated = self.search.chars().count() > 1 && letters.all(|letter| letter == first);
@@ -52,7 +65,7 @@ impl Typeahead {
         }
         .to_ascii_lowercase();
         let enabled: Vec<usize> = (0..options.len())
-            .filter(|&index| !options[index].disabled)
+            .filter(|&index| !options[index].disabled())
             .collect();
         let start = current
             .and_then(|current| enabled.iter().position(|&index| index == current))
@@ -63,7 +76,7 @@ impl Typeahead {
             .filter(|&index| !(skip_current && Some(index) == current))
             .find(|&index| {
                 options[index]
-                    .label
+                    .label()
                     .to_ascii_lowercase()
                     .starts_with(&wanted)
             })?;
@@ -77,10 +90,28 @@ mod tests {
 
     const START: Duration = Duration::from_secs(10);
 
-    fn options(labels: &[&str]) -> Vec<SelectOption> {
+    struct Item {
+        label: &'static str,
+        disabled: bool,
+    }
+
+    impl Candidate for Item {
+        fn label(&self) -> &str {
+            self.label
+        }
+
+        fn disabled(&self) -> bool {
+            self.disabled
+        }
+    }
+
+    fn options(labels: &[&'static str]) -> Vec<Item> {
         labels
             .iter()
-            .map(|label| SelectOption::new(*label, *label))
+            .map(|&label| Item {
+                label,
+                disabled: false,
+            })
             .collect()
     }
 
@@ -151,7 +182,7 @@ mod tests {
 
     #[test]
     fn no_options_find_nothing() {
-        assert_eq!(typed("b").find(&[], None), None);
+        assert_eq!(typed("b").find(&options(&[]), None), None);
     }
 
     #[test]

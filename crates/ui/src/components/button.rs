@@ -60,6 +60,28 @@ impl ButtonSize {
     }
 }
 
+/// The classes that make a button a [`Button`]: its shape, its hover and press,
+/// the times of its transitions, and the variant's and size's. A control that
+/// needs attributes `Button` does not take (the dropdown menu's trigger, which
+/// says `aria-expanded`) wears them too.
+pub(crate) fn classes(variant: ButtonVariant, size: ButtonSize) -> String {
+    [
+        "relative inline-flex shrink-0 items-center justify-center rounded-md font-medium focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
+        // Hover and press.
+        "shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] hover:translate-y-[-2px] hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] active:translate-y-0 active:scale-98",
+        // CSS times a change by the state it goes to. Each list is in the
+        // properties' order: three colours, then the box-shadow, translate and
+        // scale. These are the times back to rest, fitted to `motion`'s
+        // defaults on `main`.
+        "transition-[color,background-color,border-color,box-shadow,translate,scale] duration-[150ms,150ms,150ms,300ms,150ms,150ms] ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.25,0.1,0.35,1),ease-out,ease-out]",
+        // Going to hover, and to pressed.
+        "hover:duration-[150ms,150ms,150ms,200ms,200ms,150ms] hover:ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),ease-out,ease-out,ease-out] active:duration-[150ms,150ms,150ms,200ms,100ms,100ms]",
+        variant.class(),
+        size.class(),
+    ]
+    .join(" ")
+}
+
 /// A `type="button"` button: an icon, a label, or both. One with no label
 /// needs an `aria_label`.
 ///
@@ -105,18 +127,7 @@ pub fn Button(
 ) -> Element {
     rsx! {
         button {
-            class: "relative inline-flex shrink-0 items-center justify-center rounded-md font-medium focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-            // Hover and press.
-            class: "shadow-[0_4px_6px_-1px_rgb(0_0_0/0.1),0_2px_4px_-1px_rgb(0_0_0/0.06)] hover:translate-y-[-2px] hover:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-2px_rgb(0_0_0/0.05)] active:translate-y-0 active:scale-98",
-            // CSS times a change by the state it goes to. Each list is in the
-            // properties' order: three colours, then the box-shadow, translate and
-            // scale. These are the times back to rest, fitted to `motion`'s
-            // defaults on `main`.
-            class: "transition-[color,background-color,border-color,box-shadow,translate,scale] duration-[150ms,150ms,150ms,300ms,150ms,150ms] ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.25,0.1,0.35,1),ease-out,ease-out]",
-            // Going to hover, and to pressed.
-            class: "hover:duration-[150ms,150ms,150ms,200ms,200ms,150ms] hover:ease-[cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),ease-out,ease-out,ease-out] active:duration-[150ms,150ms,150ms,200ms,100ms,100ms]",
-            class: "{variant.class()}",
-            class: "{size.class()}",
+            class: "{classes(variant, size)}",
             class: if block { "w-full" },
             r#type: "button",
             // As on `main`, where `motion` adds it. Without it WebKit leaves a

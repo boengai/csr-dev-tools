@@ -4,24 +4,9 @@
 use std::time::Duration;
 
 use super::SelectOption;
-use super::typeahead::Typeahead;
+use crate::primitives::list_keys::Typeahead;
 
-/// The keys a select answers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Key {
-    ArrowDown,
-    ArrowUp,
-    End,
-    Enter,
-    Escape,
-    Home,
-    PageDown,
-    PageUp,
-    Space,
-    Tab,
-    /// A printable character: part of a search.
-    Letter(char),
-}
+pub(super) use crate::primitives::list_keys::ListKey as Key;
 
 /// The option the list opens on: the selected one, or the first one that is
 /// not disabled when the selection is disabled or there is none.

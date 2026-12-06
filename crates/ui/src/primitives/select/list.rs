@@ -4,7 +4,6 @@
 use dioxus::events::MountedEvent;
 use dioxus::prelude::*;
 use platform::ElementRef;
-use platform::popup::Side;
 
 use super::SelectOption;
 use super::state::State;
@@ -19,15 +18,14 @@ pub(super) fn Layer(
     labelled_by: Option<String>,
 ) -> Element {
     let mut state = use_context::<State>();
-    let data_side = match (state.side)() {
-        Side::Bottom => "bottom",
-        Side::Top => "top",
-    };
+    let data_side = state.popup.data_side();
     rsx! {
         div {
             popover: "manual",
             class: "fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0",
-            onmounted: move |event: MountedEvent| state.layer.set(ElementRef::from_mounted(&event).ok()),
+            onmounted: move |event: MountedEvent| {
+                state.popup.layer.set(ElementRef::from_mounted(&event).ok());
+            },
             onmousedown: move |_| state.close(),
             onkeydown: move |event| state.on_key(&event),
             div {
@@ -39,7 +37,9 @@ pub(super) fn Layer(
                 aria_label,
                 "aria-labelledby": labelled_by,
                 "data-side": data_side,
-                onmounted: move |event: MountedEvent| state.list.set(ElementRef::from_mounted(&event).ok()),
+                onmounted: move |event: MountedEvent| {
+                    state.popup.list.set(ElementRef::from_mounted(&event).ok());
+                },
                 onmousedown: move |event| event.stop_propagation(),
                 for (index, option) in state.options.read().iter().enumerate() {
                     OptionRow {
