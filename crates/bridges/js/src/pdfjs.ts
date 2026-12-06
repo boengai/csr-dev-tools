@@ -46,26 +46,44 @@ const MAX_PIXELS = 16_777_216
 /** What `discard` stops a pending `open` with: its load, and a way to end its promise at once. */
 const loading = new WeakMap<Promise<Doc>, { cancel: () => void; task: PDFDocumentLoadingTask }>()
 
+/** The teardown each task has started, so stopping it twice, from whichever side, is one `destroy()`. */
+const stopping = new WeakMap<PDFDocumentLoadingTask, Promise<void>>()
+const stop = (task: PDFDocumentLoadingTask): Promise<void> => {
+  let teardown = stopping.get(task)
+  if (teardown === undefined) {
+    teardown = task.destroy()
+    stopping.set(task, teardown)
+  }
+  return teardown
+}
+
 /**
  * The document of a load that has started, as a handle. `cancelled` rejects when
  * `discard` says so, and ends this promise at once: pdf.js may stop a load it is
  * told to destroy without ever settling its own promise, which would leave the
  * caller's callbacks held.
  */
-const finish = async (task: PDFDocumentLoadingTask, cancelled: Promise<never>): Promise<Doc> => {
+const finish = async (
+  task: PDFDocumentLoadingTask,
+  cancelled: Promise<never>,
+  isCancelled: () => boolean,
+): Promise<Doc> => {
   let pdf: PDFDocumentProxy
   try {
     pdf = await Promise.race([task.promise, cancelled])
+    // The parse can win the race by a tick, with `discard` already said: the
+    // document is of a worker that is stopping, so the open ends as cancelled.
+    if (isCancelled()) throw new Error('Loading aborted')
   } catch (thrown) {
     // The task owns a worker by now, which a rejected load does not stop. Not
     // waited for: a stop that waits for a worker still starting would hold the
     // rejection back, and `open` must end when it is told to.
-    void task.destroy().catch(() => undefined)
+    void stop(task).catch(() => undefined)
     throw thrown
   }
 
   let closing: Promise<void> | undefined
-  const close = (): Promise<void> => (closing ??= task.destroy())
+  const close = (): Promise<void> => (closing ??= stop(task))
 
   const renderPage = async (index: number, scale: number): Promise<Page> => {
     if (closing !== undefined) throw new Error('The PDF document is closed.')
@@ -121,10 +139,14 @@ export const open = (workerUrl: string, bytes: Uint8Array): Promise<Doc> => {
     return Promise.reject(thrown)
   }
   let cancel = () => {}
+  let aborted = false
   const cancelled = new Promise<never>((_, reject) => {
-    cancel = () => reject(new Error('Loading aborted'))
+    cancel = () => {
+      aborted = true
+      reject(new Error('Loading aborted'))
+    }
   })
-  const opening = finish(task, cancelled)
+  const opening = finish(task, cancelled, () => aborted)
   loading.set(opening, { cancel, task })
   return opening
 }
@@ -142,7 +164,7 @@ export const discard = (opening: Doc | Promise<Doc>): void => {
   if (opening instanceof Promise) {
     const load = loading.get(opening)
     load?.cancel()
-    void load?.task.destroy().catch(() => undefined)
+    if (load !== undefined) void stop(load.task).catch(() => undefined)
     opening.catch(() => undefined)
     return
   }

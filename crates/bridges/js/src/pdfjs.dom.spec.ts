@@ -107,6 +107,15 @@ describe('opening', () => {
     // pdf.js rejects the load it was told to destroy; no one reads that but discard.
     parse.reject(new Error('Loading aborted'))
     await expect(pending).rejects.toThrow('Loading aborted')
+    // The open's own teardown meets the one discard started: one destroy, not two.
+    expect(pdfjs.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('discard ends the open as cancelled even when the parse has already won', async () => {
+    const pending = open('/worker.mjs', new Uint8Array())
+    discard(pending)
+    await expect(pending).rejects.toThrow('Loading aborted')
+    expect(pdfjs.destroy).toHaveBeenCalledTimes(1)
   })
 
   it('discard ends the open even when pdf.js never settles its own promise', async () => {
