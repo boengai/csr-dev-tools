@@ -13,6 +13,7 @@ use platform::timers::Timeout;
 use ui::primitives::toast;
 
 use crate::diagnostics::{Diagnostic, kept};
+use crate::emit::{Emitted, emitted};
 use crate::sample::SAMPLE_CODE;
 use crate::view::{JS_PARENT_ID, Screen, TS_PARENT_ID};
 
@@ -113,9 +114,17 @@ pub(crate) fn Playground() -> Element {
                 return;
             };
             output.set(String::new());
-            match playground.emit().await {
-                Ok(js) => output.set(js),
-                Err(_) => toast::error("Failed to transpile TypeScript"),
+            let answer = playground.emit().await;
+            if answer.is_err() {
+                toast::error("Failed to transpile TypeScript");
+            }
+            let Emitted {
+                output: js,
+                fault: said,
+            } = emitted(answer);
+            output.set(js);
+            if *fault.peek() != said {
+                fault.set(said);
             }
         }
     });

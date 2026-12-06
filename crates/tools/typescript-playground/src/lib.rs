@@ -52,6 +52,7 @@ fn TypescriptPlaygroundEntry((): ()) -> ToolView<Custom> {
 // After the entry, so that the lines above it are not the ones that every Tool crate
 // opens with (jscpd takes that run of imports and `mod`s for a clone of another Tool's).
 mod diagnostics;
+mod emit;
 mod playground;
 mod sample;
 mod view;

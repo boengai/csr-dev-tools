@@ -3,6 +3,8 @@
 use super::*;
 
 mod diagnostics_cases;
+mod emit_cases;
+mod mount_cases;
 mod page;
 mod sample_cases;
 mod view_cases;
