@@ -23,6 +23,9 @@ pub enum FieldType {
     Time,
     /// A secret: what is typed shows as dots (`type="password"`).
     Password,
+    /// A number: the browser takes only a number, a spinner steps it, and it
+    /// gives `""` while what is typed is not one (`type="number"`).
+    Number,
 }
 
 impl FieldType {
@@ -33,6 +36,7 @@ impl FieldType {
             Self::Date => "date",
             Self::Time => "time",
             Self::Password => "password",
+            Self::Number => "number",
         }
     }
 }
@@ -41,8 +45,8 @@ impl FieldType {
 /// Tool, which has no shell, draws each of its inputs with it. It takes no
 /// class (ADR-0034 §5): a width or a font is set on the element around it.
 ///
-/// `field_type` is the input's `type`, `text` unless it is a date, a time or a
-/// password.
+/// `field_type` is the input's `type`, `text` unless it is a date, a time, a
+/// password or a number.
 ///
 /// `label_extra` is drawn in the label after its text, and `suffix` in the
 /// field's box after the input: `main`'s `label` as a node, and its `suffix`.
