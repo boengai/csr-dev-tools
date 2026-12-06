@@ -12,6 +12,8 @@ pub(super) enum OnTrigger {
     Ignore,
     /// Open the menu, with its first item highlighted.
     Open,
+    /// The key is handled and changes nothing, so the browser must not act on it.
+    Hold,
 }
 
 /// What a key does to the open menu.
@@ -30,9 +32,11 @@ pub(super) enum OnMenu {
 }
 
 /// Enter, Space and the down arrow open the menu. The up arrow does not, as on
-/// `main`.
-pub(super) fn on_trigger(key: ListKey) -> OnTrigger {
+/// `main`. A held Enter or Space repeating on the trigger (a pick has just given
+/// it focus back) is not a second press, and does not open it again.
+pub(super) fn on_trigger(key: ListKey, repeat: bool) -> OnTrigger {
     match key {
+        ListKey::Enter | ListKey::Space if repeat => OnTrigger::Hold,
         ListKey::Enter | ListKey::Space | ListKey::ArrowDown => OnTrigger::Open,
         _ => OnTrigger::Ignore,
     }
@@ -138,7 +142,7 @@ mod tests {
     #[test]
     fn enter_space_and_the_down_arrow_open_the_menu_and_the_up_arrow_does_not() {
         for key in [ListKey::Enter, ListKey::Space, ListKey::ArrowDown] {
-            assert_eq!(on_trigger(key), OnTrigger::Open);
+            assert_eq!(on_trigger(key, false), OnTrigger::Open);
         }
         for key in [
             ListKey::ArrowUp,
@@ -148,8 +152,16 @@ mod tests {
             ListKey::End,
             ListKey::Letter('e'),
         ] {
-            assert_eq!(on_trigger(key), OnTrigger::Ignore, "{key:?}");
+            assert_eq!(on_trigger(key, false), OnTrigger::Ignore, "{key:?}");
         }
+    }
+
+    #[test]
+    fn a_held_enter_or_space_on_the_trigger_does_not_open_it_again() {
+        for key in [ListKey::Enter, ListKey::Space] {
+            assert_eq!(on_trigger(key, true), OnTrigger::Hold, "{key:?}");
+        }
+        assert_eq!(on_trigger(ListKey::ArrowDown, true), OnTrigger::Open);
     }
 
     #[test]

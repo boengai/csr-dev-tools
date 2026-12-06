@@ -118,6 +118,14 @@ impl State {
         }
     }
 
+    /// The menu itself has focus, as a press on its padding gives it: no row
+    /// is the highlighted one.
+    pub(super) fn menu_focused(mut self) {
+        if (self.highlighted)().is_some() {
+            self.highlighted.set(None);
+        }
+    }
+
     /// Focuses the highlighted row, or the menu when there is none, once the
     /// list is placed.
     pub(super) fn focus_highlighted(self) {
@@ -140,9 +148,15 @@ impl State {
         };
         if (self.open)() {
             self.on_menu_key(key, event);
-        } else if keys::on_trigger(key) == OnTrigger::Open {
-            event.prevent_default();
-            self.open_list((!self.items.read().is_empty()).then_some(0));
+        } else {
+            match keys::on_trigger(key, event.is_auto_repeating()) {
+                OnTrigger::Ignore => {}
+                OnTrigger::Hold => event.prevent_default(),
+                OnTrigger::Open => {
+                    event.prevent_default();
+                    self.open_list((!self.items.read().is_empty()).then_some(0));
+                }
+            }
         }
     }
 

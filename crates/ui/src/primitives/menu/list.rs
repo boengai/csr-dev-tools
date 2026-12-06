@@ -50,6 +50,9 @@ pub(super) fn Layer(list_id: String, trigger_id: String) -> Element {
                     state.popup.list.set(ElementRef::from_mounted(&event).ok());
                     state.list_mounted.set(Some(event.data()));
                 },
+                // Focus on the menu itself (a press on its padding) leaves no
+                // row highlighted. A row's own focus does not reach here.
+                onfocus: move |_| state.menu_focused(),
                 onmousedown: move |event| event.stop_propagation(),
                 for (index, item) in state.items.read().iter().enumerate() {
                     ItemRow {

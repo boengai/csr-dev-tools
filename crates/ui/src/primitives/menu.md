@@ -80,7 +80,9 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
   the key goes no further, so the modal stays open and a second Escape closes
   it.
 - **A held Enter or Space** picks nothing: the press that opened the menu may
-  still be down, and its auto-repeat is not a second press.
+  still be down, and its auto-repeat is not a second press. For the same
+  reason, a repeat that reaches the trigger after a pick (focus is back on it)
+  does not open the menu again.
 - **Tab and Shift+Tab** do nothing while the menu is open. Focus stays on the
   item and the menu stays open. A dialog around the menu moves focus on Tab
   before the menu sees the key, so the menu puts focus back where it was.
@@ -148,11 +150,27 @@ as it behaves in Chromium. Its one user on `main` is DB Diagram's toolbar
 - **The menu is placed once.** A trigger that moves, or a window that is
   resized, while the menu is open leaves it where it was. `main`'s Floating UI
   follows both.
-- **No clamping on the left edge.** See "Differences from Radix": a trigger
-  within 31 px of the left edge puts the menu's left edge off screen.
+- **No clamping at the edges.** See "Differences from Radix": a trigger
+  within 31 px of the left edge puts the menu's left edge off screen, and
+  `platform::popup::place_under` clamps the box before the CSS centres it and
+  adds the 4 px gap, so a trigger near the right or bottom edge may leave the
+  menu partly off screen by the amount of that shift.
 - **A pick always sends focus back to the trigger.** `on_select` is called,
   then the menu closes and the trigger is focused. An owner whose pick opens a
   dialog that should take focus must put it there after this, as `main` does
   with Radix's own close auto-focus.
 - **Radix's modal behaviour is only partly copied.** Scroll is locked and
   the pointer is held by a layer, but the page behind is not `aria-hidden`.
+- **Focus moved out by something else leaves the menu open.** Radix closes on
+  a focus outside; here the menu closes when the window loses focus, not when
+  focus goes to another element of the page. The notification list's F8
+  shortcut does that: the menu stays open, Escape no longer reaches it, and a
+  press anywhere (the layer takes it) closes it. A close on any focus outside
+  would also close it on a dialog's own Tab wrap, which the menu holds
+  against instead, and the focus event Dioxus hands over was not used to tell
+  the two apart.
+- **No test dispatches browser events.** The native tests cover what a key does
+  and what the components render. That Escape closes the menu and not its
+  dialog, and that focus returns to the trigger, is shown by the Chromium run
+  above and by the journey (#828) once DB Diagram is ported (#220); no browser
+  test is checked in with this primitive.
