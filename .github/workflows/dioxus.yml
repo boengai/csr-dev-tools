@@ -228,7 +228,14 @@ jobs:
             echo "platform declares no wasm-bindgen-test yet: no browser tests to run."
             exit 0
           fi
-          cargo test -p platform --target wasm32-unknown-unknown --lib --tests
+          # The runner passes a test binary that has no browser test, so a harness left
+          # declared after its last test was deleted would stay green: some binary must
+          # have run one.
+          cargo test -p platform --target wasm32-unknown-unknown --lib --tests 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+          if ! grep -Eq '^running [1-9][0-9]* tests?$' "$RUNNER_TEMP/browser-tests.log"; then
+            echo "::error::platform declares the browser test harness but no test ran in the browser"
+            exit 1
+          fi
 
       # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
       - name: Clippy fixture fails
