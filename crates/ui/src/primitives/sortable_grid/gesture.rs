@@ -71,6 +71,16 @@ impl Gesture {
         }
     }
 
+    fn is_pointer_gesture_of(&self, pointer: i32) -> bool {
+        match &self.state {
+            State::Pressing {
+                pointer: pressed, ..
+            } => *pressed == pointer,
+            State::Dragging(drag) => drag.is_dragged_by(pointer),
+            State::Idle => false,
+        }
+    }
+
     pub(super) fn is_idle(&self) -> bool {
         self.state == State::Idle
     }
@@ -116,7 +126,17 @@ impl Gesture {
         }
     }
 
-    pub(super) fn moved(&mut self, pointer: i32, at: (f64, f64)) -> Outcome {
+    /// A pointer moved. `down` is whether its main button is still down: a
+    /// pointer that moves with it up is the one whose release was never seen,
+    /// and gives up its gesture; another pointer's hover changes nothing.
+    pub(super) fn moved(&mut self, pointer: i32, at: (f64, f64), down: bool) -> Outcome {
+        if !down {
+            return if self.is_pointer_gesture_of(pointer) {
+                self.cancel()
+            } else {
+                Outcome::Nothing
+            };
+        }
         match std::mem::take(&mut self.state) {
             State::Pressing {
                 pointer: pressed,

@@ -30,10 +30,10 @@ fn keyboard(active: usize) -> Gesture {
 #[test]
 fn a_press_moves_nothing_until_it_has_gone_more_than_five_pixels() {
     let mut gesture = pressed(0);
-    assert_eq!(gesture.moved(1, (55.0, 50.0)), Outcome::Nothing);
-    assert_eq!(gesture.moved(1, (53.0, 54.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (55.0, 50.0), true), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (53.0, 54.0), true), Outcome::Nothing);
     assert!(gesture.mode().is_none());
-    assert_eq!(gesture.moved(1, (56.0, 50.0)), Outcome::Picked(0));
+    assert_eq!(gesture.moved(1, (56.0, 50.0), true), Outcome::Picked(0));
     assert_eq!(gesture.mode(), Some(Mode::Pointer));
 }
 
@@ -42,16 +42,16 @@ fn a_press_that_is_released_without_a_drag_is_a_click_and_picks_nothing_up() {
     let mut gesture = pressed(0);
     assert_eq!(gesture.released(1), Outcome::Nothing);
     assert!(gesture.is_idle());
-    assert_eq!(gesture.moved(1, (200.0, 50.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (200.0, 50.0), true), Outcome::Nothing);
 }
 
 #[test]
 fn a_press_picks_nothing_up_before_the_places_are_read() {
     let mut gesture = Gesture::default();
     let (serial, _) = gesture.press(1, (50.0, 50.0), 0, ids(6)).unwrap();
-    assert_eq!(gesture.moved(1, (90.0, 50.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (90.0, 50.0), true), Outcome::Nothing);
     gesture.measured(serial, six());
-    assert_eq!(gesture.moved(1, (91.0, 50.0)), Outcome::Picked(0));
+    assert_eq!(gesture.moved(1, (91.0, 50.0), true), Outcome::Picked(0));
 }
 
 #[test]
@@ -61,16 +61,16 @@ fn places_read_for_an_older_press_are_not_taken() {
     gesture.released(1);
     let (new, _) = gesture.press(1, (160.0, 50.0), 1, ids(6)).unwrap();
     gesture.measured(old, six());
-    assert_eq!(gesture.moved(1, (200.0, 50.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (200.0, 50.0), true), Outcome::Nothing);
     gesture.measured(new, six());
-    assert_eq!(gesture.moved(1, (200.0, 50.0)), Outcome::Picked(1));
+    assert_eq!(gesture.moved(1, (200.0, 50.0), true), Outcome::Picked(1));
 }
 
 #[test]
 fn only_the_pointer_that_pressed_moves_the_card() {
     let mut gesture = pressed(0);
-    assert_eq!(gesture.moved(2, (200.0, 50.0)), Outcome::Nothing);
-    assert_eq!(gesture.moved(1, (200.0, 50.0)), Outcome::Picked(0));
+    assert_eq!(gesture.moved(2, (200.0, 50.0), true), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (200.0, 50.0), true), Outcome::Picked(0));
     // Once it is up, another pointer's press is not taken.
     assert_eq!(gesture.press(2, (0.0, 0.0), 3, ids(6)), None);
 }
@@ -78,13 +78,13 @@ fn only_the_pointer_that_pressed_moves_the_card() {
 #[test]
 fn dragging_across_a_card_tells_what_it_is_over_and_a_release_drops_it_there() {
     let mut gesture = pressed(0);
-    assert_eq!(gesture.moved(1, (80.0, 50.0)), Outcome::Picked(0));
+    assert_eq!(gesture.moved(1, (80.0, 50.0), true), Outcome::Picked(0));
     assert_eq!(
-        gesture.moved(1, (165.0, 50.0)),
+        gesture.moved(1, (165.0, 50.0), true),
         Outcome::Over { active: 0, over: 1 }
     );
     // Nothing is told while it stays over the same card.
-    assert_eq!(gesture.moved(1, (170.0, 52.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (170.0, 52.0), true), Outcome::Nothing);
     assert_eq!(gesture.released(1), Outcome::Dropped { from: 0, to: 1 });
     assert!(gesture.is_idle());
 }
@@ -92,18 +92,18 @@ fn dragging_across_a_card_tells_what_it_is_over_and_a_release_drops_it_there() {
 #[test]
 fn a_release_over_its_own_place_drops_it_where_it_was() {
     let mut gesture = pressed(2);
-    gesture.moved(1, (90.0, 90.0));
+    gesture.moved(1, (90.0, 90.0), true);
     assert_eq!(gesture.released(1), Outcome::Dropped { from: 2, to: 2 });
 }
 
 #[test]
 fn a_cancelled_pointer_gives_up_the_drag() {
     let mut gesture = pressed(0);
-    gesture.moved(1, (90.0, 50.0));
+    gesture.moved(1, (90.0, 50.0), true);
     assert_eq!(gesture.cancel(), Outcome::Cancelled(0));
     assert!(gesture.is_idle());
     // The pointer that is still down moves nothing now, and its release is nothing.
-    assert_eq!(gesture.moved(1, (300.0, 50.0)), Outcome::Nothing);
+    assert_eq!(gesture.moved(1, (300.0, 50.0), true), Outcome::Nothing);
     assert_eq!(gesture.released(1), Outcome::Nothing);
 }
 
@@ -166,8 +166,8 @@ fn a_press_on_a_card_the_keyboard_holds_gives_that_drag_up() {
 #[test]
 fn another_pointer_does_not_move_or_drop_a_card_that_is_being_dragged() {
     let mut gesture = pressed(0);
-    gesture.moved(1, (90.0, 50.0));
-    assert_eq!(gesture.moved(2, (165.0, 50.0)), Outcome::Nothing);
+    gesture.moved(1, (90.0, 50.0), true);
+    assert_eq!(gesture.moved(2, (165.0, 50.0), true), Outcome::Nothing);
     assert_eq!(gesture.released(2), Outcome::Nothing);
     assert_eq!(gesture.mode(), Some(Mode::Pointer));
     assert_eq!(gesture.released(1), Outcome::Dropped { from: 0, to: 0 });
@@ -201,4 +201,29 @@ fn a_press_and_a_drag_know_the_cards_they_began_with() {
     assert_eq!(dragging.ids(), Some(ids(6).as_slice()));
     dragging.drop_card();
     assert_eq!(dragging.ids(), None);
+}
+
+#[test]
+fn a_pointer_that_moves_with_its_button_up_gives_up_its_own_gesture() {
+    let mut pressing = pressed(0);
+    assert_eq!(pressing.moved(1, (200.0, 50.0), false), Outcome::Nothing);
+    assert!(pressing.is_idle());
+    let mut dragging = pressed(0);
+    dragging.moved(1, (90.0, 50.0), true);
+    assert_eq!(
+        dragging.moved(1, (95.0, 50.0), false),
+        Outcome::Cancelled(0)
+    );
+    assert!(dragging.is_idle());
+}
+
+#[test]
+fn a_hovering_pointer_does_not_touch_another_inputs_drag() {
+    let mut by_keyboard = keyboard(1);
+    assert_eq!(by_keyboard.moved(1, (10.0, 10.0), false), Outcome::Nothing);
+    assert_eq!(by_keyboard.mode(), Some(Mode::Keyboard));
+    let mut by_mouse = pressed(0);
+    by_mouse.moved(1, (90.0, 50.0), true);
+    assert_eq!(by_mouse.moved(2, (10.0, 10.0), false), Outcome::Nothing);
+    assert_eq!(by_mouse.mode(), Some(Mode::Pointer));
 }
