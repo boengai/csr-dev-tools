@@ -5,6 +5,7 @@
   "bridge:jsonpath": 9216,
   "bridge:mermaid": 1072128,
   "bridge:pdf-lib": 164864,
+  "bridge:pdfjs": 422912,
   "bridge:probe": 1024,
   "page:/": 313344,
   "page:/tools/aes-encrypt-decrypt": 315392,
