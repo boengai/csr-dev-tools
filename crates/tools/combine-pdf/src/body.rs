@@ -5,7 +5,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use ui::kits::sortable_pdf::{PageGrid, SortablePdfLayout, use_pdf_compile, use_pdf_pages};
 
-use crate::combine::Kept;
+use crate::combine::{Kept, keep_only};
 use crate::host;
 
 /// What the grid says while it holds no page, as `main`'s `EmptyHint`.
@@ -29,6 +29,13 @@ pub(crate) fn Body() -> Element {
     // What the merge learns of a file lasts as long as the Tool, as `main`'s
     // `WeakMap` of decrypted files lasts as long as the `File`.
     let kept = use_hook(Kept::default);
+    // A removed file is let go at once, not at the next merge: with the last
+    // card gone there is none.
+    let held = Rc::clone(&kept);
+    use_effect(move || {
+        let items = pages.bag().items();
+        keep_only(&held, items.iter().map(|item| item.file_id));
+    });
     let compile = use_pdf_compile(
         move || pages.bag().items(),
         Vec::is_empty,

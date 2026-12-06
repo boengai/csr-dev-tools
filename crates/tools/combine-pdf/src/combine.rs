@@ -67,8 +67,7 @@ pub(crate) async fn combine<H: Host>(
     pages: &[Page],
 ) -> Result<Compiled, String> {
     let files = files_of(pages);
-    kept.borrow_mut()
-        .retain(|id, _| files.iter().any(|(file, _)| file == id));
+    keep_only(kept, files.iter().map(|&(id, _)| id));
     let mut usable: Vec<(u64, Bytes)> = Vec::new();
     let mut failed: Vec<u64> = Vec::new();
     for &(id, _) in &files {
@@ -83,19 +82,24 @@ pub(crate) async fn combine<H: Host>(
         }
     }
     let (mut merged, unreadable) = attempt(host, pages, &usable).await?;
-    if !unreadable.is_empty() {
-        for id in unreadable {
-            let Some(place) = usable.iter().position(|(file, _)| *file == id) else {
-                continue;
-            };
-            match usable.remove(place).1 {
-                Bytes::Raw(raw) => match decrypt_once(kept, id, &raw) {
-                    Some(decrypted) => usable.push((id, Bytes::Decrypted(decrypted))),
-                    None => failed.push(id),
-                },
-                Bytes::Decrypted(_) => failed.push(id),
-            }
+    let mut recovered = false;
+    for id in unreadable {
+        let Some(place) = usable.iter().position(|(file, _)| *file == id) else {
+            continue;
+        };
+        match usable.remove(place).1 {
+            Bytes::Raw(raw) => match decrypt_once(kept, id, &raw) {
+                Some(decrypted) => {
+                    usable.push((id, Bytes::Decrypted(decrypted)));
+                    recovered = true;
+                }
+                None => failed.push(id),
+            },
+            Bytes::Decrypted(_) => failed.push(id),
         }
+    }
+    // With nothing recovered, the first merge already holds every page there is.
+    if recovered {
         let (again, unreadable) = attempt(host, pages, &usable).await?;
         merged = again;
         failed.extend(unreadable);
@@ -109,6 +113,13 @@ pub(crate) async fn combine<H: Host>(
         bytes: PdfBytes::new(merged.pdf),
         skipped,
     })
+}
+
+/// Drops what is kept of every file that is not among `files`: a file with no
+/// card left holds no memory, as `main`'s `WeakMap` lets a `File` go.
+pub(crate) fn keep_only(kept: &Kept, files: impl IntoIterator<Item = u64>) {
+    let files: Vec<u64> = files.into_iter().collect();
+    kept.borrow_mut().retain(|id, _| files.contains(id));
 }
 
 /// The added files the pages are of, in the order they first appear.
