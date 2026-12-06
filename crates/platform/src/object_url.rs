@@ -1,10 +1,12 @@
-//! Object URLs: a `blob:` URL for some bytes, as `main`'s `useBlobUrl` makes
-//! one for an `<img>` to show. The browser holds the bytes for as long as the
-//! URL is not revoked, so [`ObjectUrl`] revokes it when dropped.
+//! Object URLs: a `blob:` URL for some bytes, or for a picked file, as `main`'s
+//! `useBlobUrl` makes one for an `<img>` to show. The browser holds the bytes
+//! for as long as the URL is not revoked, so [`ObjectUrl`] revokes it when
+//! dropped.
 
 use crate::Error;
+use crate::file::FileRef;
 
-/// A `blob:` URL of some bytes. Dropping it revokes the URL (`URL.revokeObjectURL`),
+/// A `blob:` URL of some bytes or of a file. Dropping it revokes the URL (`URL.revokeObjectURL`),
 /// so keep it for as long as the page shows the URL.
 #[derive(Debug)]
 pub struct ObjectUrl {
@@ -18,16 +20,38 @@ impl ObjectUrl {
     pub fn new(bytes: &[u8], mime_type: &str) -> Result<Self, Error> {
         #[cfg(target_arch = "wasm32")]
         {
-            let blob = crate::blob::from_bytes(bytes, mime_type)?;
-            web_sys::Url::create_object_url_with_blob(&blob)
-                .map(|url| Self { url })
-                .map_err(Error::thrown("URL.createObjectURL"))
+            Self::of_blob(&crate::blob::from_bytes(bytes, mime_type)?)
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
             let _ = (bytes, mime_type);
             Err(Error::Unsupported)
         }
+    }
+
+    /// A URL for a picked file (`URL.createObjectURL(file)`), made at once:
+    /// the file is not read, so none of it is copied into the page's own
+    /// memory. A file that can no longer be read still gets a URL, which then
+    /// loads nothing. The browser throwing is [`Error::Browser`]; the host is
+    /// [`Error::Unsupported`].
+    pub fn of_file(file: &FileRef) -> Result<Self, Error> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let file = file.web_file().ok_or(Error::Unsupported)?;
+            Self::of_blob(file)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = file;
+            Err(Error::Unsupported)
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn of_blob(blob: &web_sys::Blob) -> Result<Self, Error> {
+        web_sys::Url::create_object_url_with_blob(blob)
+            .map(|url| Self { url })
+            .map_err(Error::thrown("URL.createObjectURL"))
     }
 
     /// The URL, for an `<img src>`.
