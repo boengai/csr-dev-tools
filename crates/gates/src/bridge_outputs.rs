@@ -142,7 +142,7 @@ fn check_files(facts: &Facts) -> Vec<Finding> {
     missing.chain(extra).collect()
 }
 
-fn check_self_contained(file: &str, loads: &Loads) -> Vec<Finding> {
+pub(crate) fn check_self_contained(file: &str, loads: &Loads) -> Vec<Finding> {
     [
         (&loads.imports, "has a static import of"),
         (&loads.reexports, "re-exports from"),

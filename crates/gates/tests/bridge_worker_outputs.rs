@@ -2,7 +2,7 @@
 //! (ADR-0040 §4): `bridges.json` declares `worker-regex` with the one file
 //! `worker-regex/entry.js`, and the build ships its folder as
 //! `assets/worker-regex-dxh<hex>/entry.js`. The check parses that entry as it
-//! does a bridge's module.
+//! does a bridge's module, as built and as dx ships it: dx re-minifies it.
 
 use gates::bridge_outputs::{Facts, check_bridges};
 use serde_json::{Value, json};
@@ -20,13 +20,17 @@ fn passing() -> Value {
         "symlinks": [],
         "outputs": {
             "bridge-probe.js": { "sha256": "aa" },
-            "worker-regex/entry.js": { "sha256": "bb" }
+            "worker-regex/entry.js": {
+                "sha256": "bb",
+                "folder": "worker-regex-dxh0123456789abcdef",
+                "shippedLoads": {}
+            }
         },
         "notices": { "probe": {}, "worker-regex": {} },
         "embedded": {},
         "shipped": {
             "assets/bridge-probe-dxh01.js": "aa",
-            "assets/worker-regex-dxh0123456789abcdef/entry.js": "bb"
+            "assets/worker-regex-dxh0123456789abcdef/entry.js": "re-minified"
         }
     })
 }
@@ -130,17 +134,56 @@ fn a_file_of_the_worker_folder_the_manifest_does_not_declare_fails() {
     );
 }
 
+const SHIPPED: &str = "assets/worker-regex-dxh0123456789abcdef/entry.js";
+
 #[test]
-fn what_dx_ships_is_what_was_parsed() {
+fn the_script_dx_ships_is_parsed_too_whatever_its_bytes_are() {
+    for (fact, specifier) in [
+        ("imports", "./regex.js"),
+        ("reexports", "./more.js"),
+        ("fixedImports", "./later.js"),
+        ("metaUrls", "./glue.js"),
+        ("computedImports", "import(name)"),
+    ] {
+        let mut facts = passing();
+        facts["outputs"]["worker-regex/entry.js"]["shippedLoads"][fact] = json!([specifier]);
+        assert_eq!(
+            found(&facts).unwrap(),
+            vec![at("bridge-output", SHIPPED)],
+            "{fact}"
+        );
+    }
+}
+
+#[test]
+fn a_shipped_script_that_was_not_parsed_fails() {
     let mut facts = passing();
-    facts["shipped"]["assets/worker-regex-dxh0123456789abcdef/entry.js"] = json!("changed");
-    assert_eq!(
-        found(&facts).unwrap(),
-        vec![at(
-            "bridge-shipped",
-            "assets/worker-regex-dxh0123456789abcdef/entry.js"
-        )]
-    );
+    facts["outputs"]["worker-regex/entry.js"]
+        .as_object_mut()
+        .unwrap()
+        .remove("shippedLoads");
+    assert_eq!(found(&facts).unwrap(), vec![at("bridge-shipped", SHIPPED)]);
+}
+
+#[test]
+fn what_dx_ships_is_in_the_folder_the_build_wrote() {
+    // Another build's folder: its name is a hash of what that build wrote.
+    let stale = "assets/worker-regex-dxhfedcba9876543210/entry.js";
+    let mut facts = passing();
+    facts["shipped"].as_object_mut().unwrap().remove(SHIPPED);
+    facts["shipped"][stale] = json!("re-minified");
+    assert_eq!(found(&facts).unwrap(), vec![at("bridge-shipped", stale)]);
+    // A reader that gave no folder is not taken to agree with any.
+    let mut facts = passing();
+    facts["outputs"]["worker-regex/entry.js"]
+        .as_object_mut()
+        .unwrap()
+        .remove("folder");
+    assert_eq!(found(&facts).unwrap(), vec![at("bridge-shipped", SHIPPED)]);
+}
+
+#[test]
+fn what_dx_ships_is_what_the_build_wrote_no_more_and_no_less() {
     let mut facts = passing();
     facts["shipped"]
         .as_object_mut()

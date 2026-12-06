@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Amended:** 2026-12-07. `dx` re-minifies the JavaScript inside a folder
+  asset. See [its amendment](#amendment-2026-12-07-dx-re-minifies-a-folder-assets-scripts-200).
 - **Amended:** 2026-12-06. The gates PR (#251) settled two of the points
   not verified. See [its amendment](#amendment-2026-12-06-what-the-gates-pr-verified).
 - **Amended:** 2026-12-06. The maintainer settled #790: the build names a
@@ -411,3 +413,20 @@ worker PR settles it" is settled.
   machine, or the committed name differs from CI's on every run: it builds with
   `--remap-path-prefix` for the checkout and the cargo home. Section 1 is
   unchanged otherwise.
+
+## Amendment, 2026-12-07: `dx` re-minifies a folder asset's scripts (#200)
+
+The regex worker is the first JavaScript worker, and its release build showed
+that `dx` 0.7.10 does not copy the files of a folder asset: it gives each one the
+default options of its extension, so a `.js` file goes through `esbuild
+--minify` (and `--bundle` when it has `import` or `export`), and nothing in
+`asset!()` turns that off. The first Rust worker's PR saw the same on its glue.
+
+- **Section 4's output check** still parses the entry the Vite build wrote, and
+  now parses the one `dx` ships as well, under the same rules. It no longer
+  compares their bytes.
+- **What ties the two** is the folder's name: it hashes the bytes the build
+  wrote (amendment of 2026-12-06, #790), and the shipped folder must have it.
+- **The `worker:<name>` byte row** is measured from the build output, as before,
+  so it counts `dx`'s bytes.
+- **Revisit when** `dx` is upgraded, with the folder hash (see "Revisit when").
