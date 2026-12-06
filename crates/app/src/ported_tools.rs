@@ -308,6 +308,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_rsa_key_generator::ENTRY.later() }
         }
     };
+    ("splash-screen-generator") => {
+        rsx! {
+            LazyTool { entry: tool_splash_screen_generator::ENTRY.later() }
+        }
+    };
     ("sql-formatter") => {
         rsx! {
             LazyTool { entry: tool_sql_formatter::ENTRY.later() }
@@ -442,6 +447,7 @@ ported_tools![
     "px-to-rem",
     "qr-code-generator",
     "rsa-key-generator",
+    "splash-screen-generator",
     "sql-formatter",
     "ssh-key-fingerprint",
     "string-escape-unescape",
