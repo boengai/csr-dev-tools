@@ -101,6 +101,20 @@ const watchChooser = (page: Page): (() => boolean) => {
   return () => opened
 }
 
+// The names of the menu buttons that Tab reaches, until both are found: `focus()` in the other tests would not notice a trigger that is no Tab stop.
+const menuStopsByTab = async (page: Page): Promise<Array<string>> => {
+  const seen = new Set<string>()
+  for (let press = 0; press < 150 && seen.size < 2; press += 1) {
+    await page.keyboard.press('Tab')
+    const name = await page.evaluate((selector) => {
+      const active = document.activeElement
+      return active?.matches(selector) ? (active.textContent ?? '').trim() : ''
+    }, MENU_BUTTON)
+    if (name) seen.add(name)
+  }
+  return [...seen].sort()
+}
+
 const settle = (page: Page): Promise<void> =>
   page.evaluate(
     () =>
@@ -257,6 +271,10 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expectFocusOnItem(page, 'Import Schema', 'Shift+Tab leaves focus where it was')
     })
 
+    test('both menu buttons are Tab stops', async ({ page }) => {
+      expect(await menuStopsByTab(page), 'Tab reaches Import and Export').toEqual(['Export', 'Import'])
+    })
+
     test('Escape closes the menu without picking, and returns focus to the trigger', async ({ page }) => {
       await openWith(page, IMPORT, 'Space')
       await page.keyboard.press('ArrowDown')
@@ -299,8 +317,35 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expectFocusOnItem(page, 'Import JSON', 'focus is on Import JSON')
       await settle(page)
       expect(opened, 'nothing opened the chooser before the pick').toBe(false)
+      // Where the input's click lands: inside the key's own dispatch, or a timer later (the user's activation may have lapsed by then).
+      await page.evaluate(() => {
+        const state = window as unknown as { clickedIn: string; phase: string }
+        state.phase = 'idle'
+        state.clickedIn = ''
+        document.addEventListener(
+          'keydown',
+          () => {
+            state.phase = 'keydown'
+            setTimeout(() => {
+              state.phase = 'after'
+            }, 0)
+          },
+          true,
+        )
+        document.querySelector('[data-testid="import-json-input"]')?.addEventListener(
+          'click',
+          () => {
+            state.clickedIn = state.phase
+          },
+          true,
+        )
+      })
       await page.keyboard.press('Enter')
       expect(await chooser, 'Import JSON opens the file chooser').toBeTruthy()
+      expect(
+        await page.evaluate(() => (window as unknown as { clickedIn: string }).clickedIn),
+        'the input is clicked while the key is dispatched',
+      ).toBe('keydown')
       await expectClosed(page, IMPORT)
     })
 
@@ -393,6 +438,11 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     await expect(page.locator('[role="dialog"]'), why).toHaveCount(1)
     await expect(dialog, why).toBeVisible()
   }
+
+  test('both menu buttons are Tab stops in the dialog', async ({ page }) => {
+    await openDialog(page)
+    expect(await menuStopsByTab(page), 'Tab reaches Import and Export').toEqual(['Export', 'Import'])
+  })
 
   test('Escape closes only the menu: the dialog stays open and focus returns to the trigger', async ({ page }) => {
     const dialog = await openDialog(page)
