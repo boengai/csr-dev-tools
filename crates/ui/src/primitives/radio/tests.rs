@@ -5,6 +5,7 @@ use dioxus::core::{AttributeValue, Mutation};
 
 use super::*;
 use crate::primitives::checkbox::tests::events;
+use crate::test_support::templates::templates;
 use crate::test_support::{attributes, text, texts};
 
 fn absent(value: Option<&AttributeValue>) -> bool {
@@ -108,6 +109,30 @@ fn the_labels_are_the_options_text_in_order() {
     }
     let labels = texts(group);
     assert_eq!(labels, ["Red", "Green", "Blue"]);
+}
+
+/// The role and the key handling are the browser's, from the element: an
+/// input of any other type, or a group without its role, would lose them.
+#[test]
+fn the_options_are_native_radios_in_a_radiogroup() {
+    fn group() -> Element {
+        rsx! {
+            RadioGroup { options: colours(), value: "red", on_change: move |_| {} }
+        }
+    }
+    let found = templates(group);
+    assert!(
+        found.attributes.contains(&("type", "radio")),
+        "{:?}",
+        found.attributes
+    );
+    assert!(
+        found.attributes.contains(&("role", "radiogroup")),
+        "{:?}",
+        found.attributes
+    );
+    assert!(!found.attributes.contains(&("type", "checkbox")));
+    assert_eq!(found.tags.iter().filter(|tag| **tag == "input").count(), 3);
 }
 
 #[test]

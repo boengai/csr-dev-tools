@@ -3414,6 +3414,12 @@
     }
   }
 
+  @media (forced-colors: active) {
+    .forced-colors\:bg-\[CanvasText\] {
+      background-color: canvastext;
+    }
+  }
+
   @media (pointer: coarse) {
     .pointer-coarse\:hidden {
       display: none;

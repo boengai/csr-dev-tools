@@ -103,7 +103,7 @@ pub fn RadioGroup(
                                 move |_| on_change.call(picked.clone())
                             },
                         }
-                        span { class: "pointer-events-none invisible absolute inset-0 m-auto size-2 rounded-full bg-primary peer-checked:visible" }
+                        span { class: "pointer-events-none invisible absolute inset-0 m-auto size-2 rounded-full bg-primary peer-checked:visible forced-colors:bg-[CanvasText]" }
                     }
                     "{option.label}"
                 }
