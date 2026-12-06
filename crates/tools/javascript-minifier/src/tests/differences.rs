@@ -1,10 +1,13 @@
-//! The sources whose Minify answer is not `main`'s on purpose (#750). `main`
-//! minifies every whitespace run outside a string or template to a space, so a
-//! tab inside a regular-expression literal becomes a space and the literal
-//! matches something else (the bug on `main` is #751). `logic-formatter` keeps
-//! that tab; this list is where the difference is held, each answering as
-//! stated, with the corpus holding `main`'s answer. Every other source, and
-//! every other setting of these two, still answers as `main`.
+//! The sources whose Minify answer is not `main`'s on purpose (#750, #785).
+//! `main` minifies every whitespace run outside a string or template to a
+//! space, so a tab inside a regular-expression literal becomes a space and the
+//! literal matches something else (the bug on `main` is #751). `logic-formatter`
+//! keeps that tab; this list is where the difference is held, each answering as
+//! stated, with the corpus holding `main`'s answer. `main` also reads the
+//! closing `/` of a regex and a `*` after it as the start of a comment, and so
+//! drops what follows; `logic-formatter` reads the regex and then what follows
+//! it, as JavaScript does. Every other source, and every other setting of
+//! these, still answers as `main`.
 
 use super::javascript::{answers, corpus};
 use super::*;
@@ -15,26 +18,44 @@ struct Difference {
     main: &'static str,
     /// What the Tool answers under Minify.
     ours: &'static str,
-    /// The note under the result, which both answers share (a tab and a space
-    /// are one byte).
+    /// What `main` showed under its result, as the corpus holds it.
+    main_note: &'static str,
+    /// The note under the Tool's result: the same as `main`'s when the only
+    /// difference is a tab for a space (one byte each).
     note: &'static str,
+    /// Whether the answers differ only by that tab: `ours` with each tab a space
+    /// is `main`'s answer.
+    tab_only: bool,
     reason: &'static str,
 }
 
-const DIFFERENCES: [Difference; 2] = [
+const DIFFERENCES: [Difference; 3] = [
     Difference {
         source: "${|%${/\t/b//\t\u{2028}'\"%\r\n,",
         main: "${|%${/ /b '\"%\r\n,",
         ours: "${|%${/\t/b '\"%\r\n,",
+        main_note: "22 B → 17 B (22.7% savings)",
         note: "22 B → 17 B (22.7% savings)",
         reason: "the tab of the regex /<TAB>/ is kept",
+        tab_only: true,
     },
     Difference {
         source: "é😀(${\u{a0}/|😀*`${a}`\t/re/g}b]\u{a0}",
         main: "é😀(${ /|😀*`${a}` /re/g}b]",
         ours: "é😀(${ /|😀*`${a}`\t/re/g}b]",
+        main_note: "35 B → 32 B (8.6% savings)",
         note: "35 B → 32 B (8.6% savings)",
         reason: "the tab inside the regex after `${` is kept",
+        tab_only: true,
+    },
+    Difference {
+        source: "${/b&@<areturn=> \t-/*",
+        main: "${/b&@<areturn=> -",
+        ours: "${/b&@<areturn=> \t-/*",
+        main_note: "21 B → 18 B (14.3% savings)",
+        note: "21 B → 21 B (0.0% savings)",
+        reason: "the tab of the regex /b&@<areturn=> <TAB>-/ is kept, and the `*` after it is not a comment that drops the rest",
+        tab_only: false,
     },
 ];
 
@@ -55,7 +76,7 @@ fn each_difference_comes_out_as_stated() {
             .unwrap_or_else(|| panic!("not in the corpus: {:?}", difference.source));
         let context = format!("{:?}: {}", difference.source, difference.reason);
         assert_eq!(case.minify, difference.main, "{context}");
-        assert_eq!(case.minify_note, difference.note, "{context}");
+        assert_eq!(case.minify_note, difference.main_note, "{context}");
         let made = &answers(difference.source)[0];
         assert_eq!(made, difference.ours, "{context}");
         assert_eq!(savings::note(difference.source, made), difference.note);
@@ -67,10 +88,15 @@ fn each_difference_comes_out_as_stated() {
 /// where the Tool keeps a tab.
 #[test]
 fn the_tab_is_the_only_difference() {
-    for difference in &DIFFERENCES {
+    for difference in DIFFERENCES.iter().filter(|difference| difference.tab_only) {
         assert_eq!(
             difference.ours.replace('\t', " "),
             difference.main,
+            "{}",
+            difference.reason
+        );
+        assert_eq!(
+            difference.note, difference.main_note,
             "{}",
             difference.reason
         );
@@ -89,4 +115,21 @@ fn the_listed_sources_are_in_the_corpus_once() {
             .count();
         assert_eq!(found, 1, "{:?}", difference.source);
     }
+}
+
+/// The third is the other kind: a regex whose closing `/` a `*` follows. `main`
+/// reads `/*` as a block comment that never ends, so it drops the rest of the
+/// source; the Tool reads the regex, which holds a tab, and then a `*`, so the
+/// source is kept whole.
+#[test]
+fn a_regex_that_a_comment_touches_is_read_before_the_comment() {
+    let difference = &DIFFERENCES[2];
+    assert!(!difference.tab_only);
+    assert_eq!(difference.ours, difference.source);
+    assert!(difference.main.len() < difference.source.len());
+    assert!(
+        difference
+            .source
+            .starts_with(difference.main.trim_end_matches('-'))
+    );
 }

@@ -76,22 +76,11 @@ pub(super) fn answers(source: &str) -> [String; 4] {
     ]
 }
 
-/// The source of the corpus whose regular-expression literal holds a tab and is
-/// followed at once by a comment (`/<TAB>-/*`). `main` reads the literal's
-/// closing `/` and the comment's first character as one comment, so it
-/// drops what follows and the tab is a space. `logic(formatter)` #785 reads
-/// the literal and then the comment, as JavaScript does, so under Minify the
-/// Tool is to answer otherwise on purpose. Until that merges it is not held
-/// to `main`'s Minify answer; the PR after it lists it as a difference, with the
-/// answer stated, and removes this list.
-const PENDING: [&str; 1] = ["${/b&@<areturn=> \t-/*"];
-
 #[test]
 fn every_source_is_processed_as_main_processes_it() {
     for case in corpus().cases {
         let blank = trim_js(&case.source).is_empty();
-        let differs =
-            super::differences::is_listed(&case.source) || PENDING.contains(&case.source.as_str());
+        let differs = super::differences::is_listed(&case.source);
         let expected = [
             (case.minify, case.minify_note),
             (case.beautify2, case.beautify2_note),
