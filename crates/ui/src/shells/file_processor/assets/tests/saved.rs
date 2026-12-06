@@ -81,7 +81,7 @@ fn a_path_that_climbs_out_of_the_archive_is_made_safe() {
             ("file/file/evil.png".to_owned(), 1),
             ("abs/file/a_b.png".to_owned(), 2),
             ("C__y.png".to_owned(), 3),
-            ("file".to_owned(), 4)
+            ("file-1".to_owned(), 4)
         ]
     );
 }

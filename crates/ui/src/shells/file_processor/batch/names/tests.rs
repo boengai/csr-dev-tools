@@ -142,8 +142,9 @@ fn nothing_in_a_path_leaves_its_folder() {
     assert_eq!(names.claim_path("a\\b/C:x.png"), "a_b/C_x.png");
     assert_eq!(names.claim_path("a\0/b.png"), "a_/b.png");
     assert_eq!(names.claim_path("./a.png"), "file/a.png");
-    assert_eq!(names.claim_path(""), "file");
-    assert_eq!(names.claim_path("///"), "file-1");
+    // `file` is a folder by now, so a file of that name is numbered.
+    assert_eq!(names.claim_path(""), "file-1");
+    assert_eq!(names.claim_path("///"), "file-2");
 }
 
 #[test]
@@ -166,4 +167,16 @@ fn a_deep_path_keeps_its_depth_bounded() {
     assert!(path.ends_with("_x.png"), "{path}");
     let long = vec!["a".repeat(400); 20].join("/");
     assert!(names.claim_path(&long).len() <= MAX_DEPTH * (MAX_NAME_BYTES + 1));
+}
+
+/// A file and a folder of one name cannot both be extracted.
+#[test]
+fn a_file_and_a_folder_of_one_name_are_not_both_kept() {
+    let mut names = Names::default();
+    assert_eq!(names.claim_path("icons/a.png"), "icons/a.png");
+    assert_eq!(names.claim_path("icons"), "icons-1");
+    let mut names = Names::default();
+    assert_eq!(names.claim_path("Icons"), "Icons");
+    assert_eq!(names.claim_path("icons/a.png"), "icons_a.png");
+    assert_eq!(names.claim_path("icons/x/b.png"), "icons_x_b.png");
 }

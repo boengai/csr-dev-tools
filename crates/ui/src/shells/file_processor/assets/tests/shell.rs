@@ -275,3 +275,26 @@ fn props_of_two_tools_differ() {
     other.zip = |_, _| Ok(Vec::new());
     assert!(tool() != other);
 }
+
+/// Two groups of one label are two tabs, each one reachable.
+#[test]
+fn groups_of_one_label_are_each_a_tab_of_their_own() {
+    let group = |name| AssetGroup {
+        label: "Icons",
+        assets: vec![icon(name, 1)],
+    };
+    let page = working(case(Some(AssetsOutput {
+        groups: vec![group("a.png"), group("b.png")],
+        texts: Vec::new(),
+    })));
+    assert_eq!(
+        page.attribute("role")
+            .iter()
+            .filter(|role| *role == "tab")
+            .count(),
+        2
+    );
+    let tab_ids = page.attribute("aria-controls");
+    assert_eq!(tab_ids.len(), 2);
+    assert_ne!(tab_ids[0], tab_ids[1]);
+}

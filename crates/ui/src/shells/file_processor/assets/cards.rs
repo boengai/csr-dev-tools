@@ -48,8 +48,11 @@ fn groups(groups: &[MadeGroup]) -> Element {
             }
         },
         several => {
-            let items: Vec<TabItem> = (several.iter())
-                .map(|group| TabItem::new(group.label, group.label, grid(&group.assets)))
+            // By place, not label: two groups may share one.
+            let items: Vec<TabItem> = (several.iter().enumerate())
+                .map(|(place, group)| {
+                    TabItem::new(place.to_string(), group.label, grid(&group.assets))
+                })
                 .collect();
             // Tabs of other labels start again on the first.
             let key = several

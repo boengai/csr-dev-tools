@@ -83,6 +83,8 @@ fn split(name: &str) -> (&str, &str) {
 #[derive(Default)]
 pub(in crate::shells::file_processor) struct Names {
     taken: HashSet<String>,
+    /// The folders of the paths given, for a name that a folder already has.
+    folders: HashSet<String>,
     /// The last number that made a name free, by the name that was asked for, so
     /// that a thousand files of one name do not each count from 1.
     resume: HashMap<String, u64>,
@@ -98,7 +100,9 @@ impl Names {
     /// [`Names::claim`] for a path inside a ZIP, where `/` separates folders: each
     /// part is made safe by itself, so that a folder stays one, and a path of
     /// more than [`MAX_DEPTH`] parts keeps the rest in its last. A number made
-    /// to tell two paths apart goes in the last part.
+    /// to tell two paths apart goes in the last part. A file and a folder of one
+    /// name cannot both be extracted: a name a folder has is numbered, and a
+    /// path under a name a file has is kept as one name, folders joined by `_`.
     pub(in crate::shells::file_processor) fn claim_path(&mut self, wanted: &str) -> String {
         let mut parts: Vec<String> = wanted
             .splitn(MAX_DEPTH, '/')
@@ -106,9 +110,16 @@ impl Names {
             .map(safe)
             .collect();
         let name = parts.pop().unwrap_or_else(|| FALLBACK.to_owned());
-        let folder = parts
-            .iter()
-            .fold(String::new(), |path, part| path + part + "/");
+        let mut folder = String::new();
+        let mut inside = Vec::new();
+        for part in &parts {
+            folder = folder + part + "/";
+            inside.push(folder.trim_end_matches('/').to_lowercase());
+        }
+        if inside.iter().any(|path| self.taken.contains(path)) {
+            return self.take("", &safe(wanted));
+        }
+        self.folders.extend(inside);
         let name = self.take(&folder, &name);
         folder + &name
     }
@@ -117,7 +128,7 @@ impl Names {
     /// the whole path, and what is kept is the name.
     fn take(&mut self, folder: &str, wanted: &str) -> String {
         let key = format!("{folder}{wanted}").to_lowercase();
-        let name = if self.taken.contains(&key) {
+        let name = if self.is_taken(&key) {
             self.next_free(folder, wanted, key)
         } else {
             wanted.to_owned()
@@ -126,16 +137,17 @@ impl Names {
         name
     }
 
+    fn is_taken(&self, key: &str) -> bool {
+        self.taken.contains(key) || self.folders.contains(key)
+    }
+
     fn next_free(&mut self, folder: &str, wanted: &str, key: String) -> String {
         let (stem, extension) = parts(wanted);
         let mut number = self.resume.get(&key).copied().unwrap_or(0);
         loop {
             number += 1;
             let candidate = fit(stem, &format!("-{number}{extension}"));
-            if !self
-                .taken
-                .contains(&format!("{folder}{candidate}").to_lowercase())
-            {
+            if !self.is_taken(&format!("{folder}{candidate}").to_lowercase()) {
                 self.resume.insert(key, number);
                 return candidate;
             }
