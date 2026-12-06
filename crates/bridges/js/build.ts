@@ -15,6 +15,15 @@
 // for byte, from the installed package: the bridge's `copies` maps the output
 // file, bridge-<name>.<part>.<ext>, to `<package>/<path>`. It is one file, so dx
 // hashes its name (a folder it would not), and it starts with the banner too.
+// A library that starts workers from files of its own, which are code to bundle
+// (Monaco), gets each one built as one more self-contained module: the bridge's
+// `workers` maps the output file, bridge-<name>.<part>.js, to its entry in the
+// package. They are bridge files, so they sit under the bridge's licences file and
+// start with the same banner, and dx hashes each name. Monaco's own fallback that
+// starts its TypeScript worker by `new URL('ts.worker.js', import.meta.url)` is cut
+// out of the bundle (`withoutWorkerFallbacks`), since it would emit an unbundled
+// copy of that worker, and the output check forbids it. Its codicon font is
+// inlined as `data:` (`assetsInlineLimit`), so no font file ships beside the CSS.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
@@ -33,7 +42,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 
 import { build, parseSync, type Plugin } from 'vite'
 
-type Bridges = Record<string, { copies?: Record<string, string>; entry: string }>
+type Bridges = Record<string, { copies?: Record<string, string>; entry: string; workers?: Record<string, string> }>
 type Embedded = Record<string, { file: string; licence: string }>
 type Manifest = {
   dependencies?: Record<string, string>
@@ -218,7 +227,7 @@ const licencesFile = (module: string, dirs: Array<string>, embedded: Array<{ lab
  * module with a comment that names it. The comment goes into the finished
  * chunk, so no minifier or comment option can take it out.
  */
-const notices = (name: string): Plugin => ({
+const notices = (name: string, writeFile = true): Plugin => ({
   generateBundle(_options, bundle) {
     const dirs = packagesOf([...this.getModuleIds()])
     if (dirs.length === 0) return
@@ -230,9 +239,34 @@ const notices = (name: string): Plugin => ({
       embedded.push(...embeddedSections(file.code, dirs))
       file.code = `/*! Licences: ${fileName} */\n${file.code}`
     }
-    this.emitFile({ fileName, source: licencesFile(module, dirs, embedded), type: 'asset' })
+    // A worker's build bundles a part of the module's packages, which the module's own
+    // licences file covers: only the module's build writes it.
+    if (writeFile) this.emitFile({ fileName, source: licencesFile(module, dirs, embedded), type: 'asset' })
   },
   name: 'bridge-notices',
+})
+
+/** The cut-out fallback: what a Monaco language service does with no `MonacoEnvironment.getWorker`. */
+const NO_WORKER_FALLBACK = `createWorker: () => { throw new Error('Monaco has no worker for this language: MonacoEnvironment.getWorker gives them') }`
+
+/**
+ * Cuts Monaco's `new Worker(new URL('ts.worker.js', import.meta.url))` out of its
+ * TypeScript language service (ADR-0033 §3: "Vite's dead fallbacks are stripped"). The
+ * bridge always sets `getWorker`, so the fallback never runs, and left in, Vite would
+ * ship an unbundled copy of the worker as an asset. A Monaco that no longer holds the
+ * text fails the build, so a version bump cannot leave the fallback in unseen.
+ */
+const withoutWorkerFallbacks = (): Plugin => ({
+  name: 'bridge-monaco-no-worker-fallbacks',
+  transform(code, id) {
+    if (!/\/monaco-editor\/esm\/vs\/language\/typescript\/workerManager\.js$/.test(id)) return undefined
+    const fallback =
+      /createWorker:\s*\(\)\s*=>\s*new Worker\(new URL\('ts\.worker\.js', import\.meta\.url\), \{ type: "module" \}\)/
+    if (!fallback.test(code)) {
+      throw new Error(`bridge monaco: ${id} no longer holds the ts.worker fallback this build cuts out`)
+    }
+    return code.replace(fallback, NO_WORKER_FALLBACK)
+  },
 })
 
 /**
@@ -267,13 +301,17 @@ if (refused !== undefined) {
   process.exit(1)
 }
 rmSync(outDir, { force: true, recursive: true })
-for (const [name, { copies, entry }] of Object.entries(bridges)) {
-  await build({
+/** One Vite library build: `entry` becomes the one self-contained module `file`. */
+const buildModule = (name: string, entry: string, file: string, writeLicences: boolean) =>
+  build({
     build: {
+      // The codicon font goes into the stylesheet as `data:` (`font-src` allows it); every
+      // other asset keeps Vite's own limit.
+      assetsInlineLimit: (path) => (path.endsWith('/codicon.ttf') ? true : undefined),
       emptyOutDir: false,
       // Vite would name each bridge's stylesheet for the package, so they
       // would all write one file.
-      lib: { cssFileName: `bridge-${name}`, entry, fileName: () => `bridge-${name}.js`, formats: ['es'] },
+      lib: { cssFileName: `bridge-${name}`, entry, fileName: () => file, formats: ['es'] },
       outDir,
       // Vite keeps the whitespace of an ES library; dx ships these bytes as they
       // are, so Rolldown removes it here.
@@ -281,9 +319,18 @@ for (const [name, { copies, entry }] of Object.entries(bridges)) {
     },
     configFile: false,
     logLevel: 'warn',
-    plugins: [notices(name)],
+    plugins: [withoutWorkerFallbacks(), notices(name, writeLicences)],
     publicDir: false,
     root,
   })
+
+for (const [name, { copies, entry, workers }] of Object.entries(bridges)) {
+  await buildModule(name, entry, `bridge-${name}.js`, true)
+  for (const [file, source] of Object.entries(workers ?? {})) {
+    if (!/^bridge-[a-z0-9.-]+\.js$/.test(file)) {
+      throw new Error(`bridge ${name}: ${file} is not the name of a bridge worker file`)
+    }
+    await buildModule(name, source, file, false)
+  }
   if (copies !== undefined) copyFiles(name, copies)
 }

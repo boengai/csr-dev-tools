@@ -4,6 +4,7 @@
   "bridge:dompurify": 10240,
   "bridge:jsonpath": 9216,
   "bridge:mermaid": 1072128,
+  "bridge:monaco": 1971200,
   "bridge:pdf-lib": 164864,
   "bridge:pdfjs": 422912,
   "bridge:probe": 1024,
