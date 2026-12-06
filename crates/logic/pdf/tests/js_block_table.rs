@@ -44,6 +44,10 @@ const CASES: &[(&str, &str)] = &[
 ];
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a host test: each case runs on its own thread, against one shared deadline"
+)]
 fn every_row_of_the_issue_tables_compiles_in_time() {
     let (tx, rx) = mpsc::channel();
     for (i, (lang, body)) in CASES.iter().enumerate() {
@@ -52,12 +56,11 @@ fn every_row_of_the_issue_tables_compiles_in_time() {
         // A thread stuck in a loop is left running; the test process exits
         // when the harness finishes.
         thread::spawn(move || {
-            let _ = tx.send((
+            tx.send((
                 i,
-                compile_markdown(&md)
-                    .map(|r| r.svgs.len())
-                    .map_err(|_| ()),
-            ));
+                compile_markdown(&md).map(|r| r.svgs.len()).map_err(|_| ()),
+            ))
+            .ok()
         });
     }
     drop(tx);
@@ -70,7 +73,7 @@ fn every_row_of_the_issue_tables_compiles_in_time() {
             break;
         };
         done[i] = true;
-        let pages = result.unwrap_or_else(|_| panic!("{:?} failed to compile", CASES[i]));
+        let pages = result.unwrap_or_else(|()| panic!("{:?} failed to compile", CASES[i]));
         assert!(pages >= 1, "{:?} produced no page", CASES[i]);
     }
     let hung: Vec<_> = CASES
