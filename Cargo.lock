@@ -138,6 +138,7 @@ dependencies = [
  "tool-image-compressor",
  "tool-image-converter",
  "tool-image-cropper",
+ "tool-image-resizer",
  "tool-image-to-base64",
  "tool-ip-subnet-calculator",
  "tool-javascript-minifier",
@@ -3529,6 +3530,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-image-resize"
+version = "0.0.0"
+dependencies = [
+ "logic-image-compress",
+ "logic-image-convert",
+ "logic-resample",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-ip-subnet"
 version = "0.0.0"
 dependencies = [
@@ -6327,6 +6339,20 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-image-crop",
+ "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-image-resizer"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-image-convert",
+ "logic-image-resize",
+ "logic-resample",
+ "logic-zip",
  "platform",
  "registry",
  "ui",
