@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use crate::Finding;
 use crate::bridge_facts::{Bundled, Facts, Packages};
-use crate::bridge_files::licences_file;
+use crate::bridge_files::{licences_file, worker_entry, worker_of_key};
 
 const RULE: &str = "bridge-licence";
 
@@ -30,12 +30,23 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
             report(name, message.into());
             continue;
         };
-        let module = format!("bridge-{name}.js");
+        let worker = worker_of_key(name);
+        let module = worker.map_or_else(|| format!("bridge-{name}.js"), worker_entry);
         // A module that is missing is `bridge-files`' to report.
         let Some(output) = facts.outputs.get(&module) else {
             continue;
         };
         if packages.is_empty() {
+            continue;
+        }
+        if worker.is_some() {
+            // The worker's folder holds `entry.js` alone, so no licences file
+            // could ship beside what it bundles.
+            let message = format!(
+                "bundles {}: a worker's folder holds its entry.js alone, so their notices could not ship",
+                packages.keys().cloned().collect::<Vec<_>>().join(", ")
+            );
+            report(&module, message);
             continue;
         }
         let file = licences_file(name);

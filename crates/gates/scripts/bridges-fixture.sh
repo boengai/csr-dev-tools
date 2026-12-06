@@ -20,10 +20,11 @@ trap 'rm -rf "$scratch"' EXIT
 missing=0
 
 # expect_failure <dist> <bridges-package> <outputs> <line it must print>...
+# $WORKERS, when set, is the workers directory the check reads.
 expect_failure() {
   local dist="$1" package="$2" outputs="$3" status expected
   shift 3
-  output=$("$root/crates/gates/scripts/check-bridges.sh" "$dist" "$package" "$outputs" 2>&1)
+  output=$("$root/crates/gates/scripts/check-bridges.sh" "$dist" "$package" "$outputs" ${WORKERS:+"$WORKERS"} 2>&1)
   status=$?
   echo "$output"
   if [[ $status -eq 0 ]]; then
@@ -397,6 +398,50 @@ if ! (cd "$root" && node crates/bridges/js/build.ts "$styled" "$scratch/styled")
   echo "::error::the bridge build refused to rebuild over its own outputs" >&2
   missing=1
 fi
+
+# A JavaScript-built worker (the regex worker, ADR-0040 §4) is declared as
+# `worker-<name>`, its output is `worker-<name>-dxh<hex>/entry.js`, and the check
+# parses it as it does a bridge's module. `good/` and `bad/` are the workers
+# directory the build leaves, `shipped` is dx's part, stood in for: it ships a
+# worker's folder as it is.
+worker="$fixture/worker"
+mkdir -p "$scratch/no-bridge-outputs"
+ship_workers() {
+  rm -rf "$2"
+  mkdir -p "$2/assets"
+  cp -R "$1"/. "$2/assets/"
+}
+ship_workers "$worker/good" "$scratch/worker-dist"
+if ! "$root/crates/gates/scripts/check-bridges.sh" "$scratch/worker-dist" "$worker/js" "$scratch/no-bridge-outputs" "$worker/good"; then
+  echo "::error::the bridge output check failed a worker whose entry.js loads nothing" >&2
+  missing=1
+fi
+ship_workers "$worker/bad" "$scratch/worker-bad-dist"
+WORKERS="$worker/bad" expect_failure "$scratch/worker-bad-dist" "$worker/js" "$scratch/no-bridge-outputs" \
+  '[bridge-output] worker-regex/entry.js: has a static import of `./regex.js`' \
+  '[bridge-output] worker-regex/entry.js: re-exports from `./more.js`' \
+  '[bridge-output] worker-regex/entry.js: has an import() of the fixed string `./later.js`' \
+  '[bridge-output] worker-regex/entry.js: has a new URL(…, import.meta.url) of `./glue.js`' \
+  '[bridge-output] worker-regex/entry.js: 1 computed import()'
+expect_absent 'worker-regex/entry.js: is declared' '[bridge-shipped]'
+# What dx ships is not what was parsed, or is not there, or is not declared.
+ship_workers "$worker/good" "$scratch/worker-stale"
+echo '// changed after the build' >>"$scratch/worker-stale/assets/worker-regex-dxh0123456789abcdef/entry.js"
+WORKERS="$worker/good" expect_failure "$scratch/worker-stale" "$worker/js" "$scratch/no-bridge-outputs" \
+  '[bridge-shipped] assets/worker-regex-dxh0123456789abcdef/entry.js: does not hold the bytes the worker build wrote'
+mkdir -p "$scratch/worker-unshipped/assets"
+WORKERS="$worker/good" expect_failure "$scratch/worker-unshipped" "$worker/js" "$scratch/no-bridge-outputs" \
+  '[bridge-shipped] worker-regex/entry.js: is not in the Dioxus build: `platform` needs its asset!() of its folder'
+printf 'x\n' >"$scratch/worker-dist/assets/worker-regex-dxh0123456789abcdef/other.js"
+WORKERS="$worker/good" expect_failure "$scratch/worker-dist" "$worker/js" "$scratch/no-bridge-outputs" \
+  '[bridge-shipped] assets/worker-regex-dxh0123456789abcdef/other.js: is in a worker'"'"'s folder'
+WORKERS="$scratch/no-such-workers" expect_failure "$scratch/worker-dist" "$fixture/js" "$fixture/out" \
+  '[bridge-manifest] assets/worker-regex-dxh0123456789abcdef/entry.js: ships the JavaScript worker `regex`, but bridges.json has no `worker-regex`'
+# Two builds of the worker in the directory: the check cannot tell which one ships.
+mkdir -p "$scratch/twice"
+cp -R "$worker/good/worker-regex-dxh0123456789abcdef" "$scratch/twice/"
+cp -R "$worker/bad/worker-regex-dxh0123456789abcdef" "$scratch/twice/worker-regex-dxhfedcba9876543210"
+WORKERS="$scratch/twice" expect_failure "$scratch/worker-dist" "$worker/js" "$scratch/no-bridge-outputs" "2 builds of worker-regex"
 
 [[ $missing -eq 0 ]] && echo "bridge output fixtures: every rule fired, and nothing that only looks like a load."
 exit $missing
