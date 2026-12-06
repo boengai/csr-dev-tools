@@ -21,6 +21,7 @@ tool-certificate-decoder = { path = "../tools/certificate-decoder" }
 tool-chmod-calculator = { path = "../tools/chmod-calculator" }
 tool-color-converter = { path = "../tools/color-converter" }
 tool-color-palette-generator = { path = "../tools/color-palette-generator" }
+tool-combine-pdf = { path = "../tools/combine-pdf" }
 tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
 tool-crontab-generator = { path = "../tools/crontab-generator" }
 tool-css-animation-builder = { path = "../tools/css-animation-builder" }
