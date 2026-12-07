@@ -133,6 +133,9 @@ fn a_tool_page_is_opened_in_a_new_tab_and_a_blocked_one_is_told() {
 
     let window = JsValue::from(web_sys::window());
     let route = ToolRoute::new("mermaid-renderer");
+    // Chromium keeps `open` on `window` itself, so it is put back, not deleted.
+    let native = js_sys::Reflect::get(&window, &"open".into()).unwrap_or(JsValue::UNDEFINED);
+    assert!(native.is_function());
     let ask = |body: &str| {
         // A stand-in for `window.open`, which keeps what it was called with.
         let stand_in = js_sys::Function::new_with_args("...asked", body);
@@ -142,7 +145,7 @@ fn a_tool_page_is_opened_in_a_new_tab_and_a_blocked_one_is_told() {
         );
         let outcome = route.as_ref().map(open);
         assert_eq!(
-            js_sys::Reflect::delete_property(&window.clone().into(), &"open".into()),
+            js_sys::Reflect::set(&window, &"open".into(), &native),
             Ok(true)
         );
         outcome
@@ -166,4 +169,5 @@ fn a_tool_page_is_opened_in_a_new_tab_and_a_blocked_one_is_told() {
             ..
         }))
     ));
+    assert_eq!(js_sys::Reflect::get(&window, &"open".into()), Ok(native));
 }
