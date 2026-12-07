@@ -1,5 +1,8 @@
 //! The search field, the list it filters and the footer that names the keys.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
@@ -29,10 +32,15 @@ pub(super) fn Body(
     let close = use_modal_close();
     let found = search::found(&items, &query.read());
     let len = found.len();
-    let active = found.get(highlight()).map(|item| item.id);
+    let shown = search::within(highlight(), len);
+    let active = found.get(shown).map(|item| item.id);
+    // `open` is as of the last draw, so one pick is also all each draw takes: a
+    // key and a click can both arrive before the owner's close is drawn.
+    let picked = use_hook(|| Rc::new(Cell::new(false)));
+    picked.set(false);
     let pick = use_callback(move |item: &'static str| {
         // A palette on its way out takes no more picks.
-        if open {
+        if open && !picked.replace(true) {
             close.call(());
             on_pick.call(item);
         }
@@ -43,7 +51,7 @@ pub(super) fn Body(
             // Read now, not at the last draw: a browser can hand over this key
             // before the one before it has been drawn.
             let found = search::found(&items, &query.peek());
-            let at = *highlight.peek();
+            let at = search::within(*highlight.peek(), found.len());
             let step = search::keyed(&event.key(), event.is_auto_repeating(), at, found.len());
             if step != Keyed::Nothing {
                 event.prevent_default();
@@ -80,7 +88,7 @@ pub(super) fn Body(
                     key: "{item.id}",
                     item: *item,
                     index,
-                    selected: index == highlight(),
+                    selected: index == shown,
                     on_hover: move |at| highlight.set(at),
                     on_pick: pick,
                 }

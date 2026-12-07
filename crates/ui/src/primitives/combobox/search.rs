@@ -20,6 +20,12 @@ pub(super) fn found<'a>(items: &'a [PaletteItem], query: &str) -> Vec<&'a Palett
         .collect()
 }
 
+/// Where `highlight` is among `len` items found: an owner can take items away
+/// from under it, and it is then on the last one left.
+pub(super) fn within(highlight: usize, len: usize) -> usize {
+    highlight.min(len.saturating_sub(1))
+}
+
 /// What a key in the search field does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Keyed {

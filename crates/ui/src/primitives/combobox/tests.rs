@@ -150,6 +150,29 @@ fn a_palette_on_its_way_out_takes_no_pick() {
 }
 
 #[test]
+fn a_pick_and_another_before_the_next_draw_tell_one_pick() {
+    let mut page = Page::open();
+
+    page.press_and_click(Key::Enter, LAST);
+    assert_eq!(page.log(), ["asked to close", "picked base64"]);
+}
+
+#[test]
+fn a_highlight_whose_item_is_taken_away_goes_to_the_last_one_left() {
+    let mut page = Page::open();
+    page.press(Key::ArrowUp);
+
+    page.take_away(1);
+    assert_eq!(page.highlighted(), Some(SECOND));
+    assert_eq!(
+        page.attribute(page.option(SECOND), "aria-selected"),
+        Some("true")
+    );
+    page.press(Key::Enter);
+    assert_eq!(page.log(), ["asked to close", "picked grid"]);
+}
+
+#[test]
 fn each_opening_starts_with_an_empty_search_and_the_first_item() {
     let mut page = Page::open();
     page.type_in("gen");

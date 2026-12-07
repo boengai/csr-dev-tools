@@ -39,6 +39,8 @@ its Search button and Control+K or Meta+K, and goes where a pick says.
   search, ignoring case, in the order the owner gave them.
 - Each edit highlights the first item again.
 - Each opening starts with an empty search and the first item highlighted.
+- If the owner takes items away from under the highlight, it is on the last one
+  left.
 
 ## Keys
 
@@ -69,7 +71,8 @@ Focus stays in the search field.
 - A pick asks the owner to close and then tells it what was picked.
 - Escape and the backdrop ask the owner to close.
 - Once closed, focus returns to what had it before, if it is still in the
-  document. A palette that is closing takes no further pick.
+  document. A palette that is closing takes no further pick, and a key and a
+  click that both arrive before the next draw pick once.
 
 ## Differences from `main`
 

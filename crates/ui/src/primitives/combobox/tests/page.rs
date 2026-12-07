@@ -21,6 +21,8 @@ mod events;
 #[derive(Clone, Default)]
 struct World {
     open: Rc<Cell<bool>>,
+    /// How many of the items, from the end, the owner no longer gives.
+    taken: Rc<Cell<usize>>,
     log: Rc<RefCell<Vec<String>>>,
 }
 
@@ -30,7 +32,7 @@ fn owner() -> Element {
     rsx! {
         CommandPalette {
             open: world.open.get(),
-            items: ITEMS.to_vec(),
+            items: ITEMS[..ITEMS.len() - world.taken.get()].to_vec(),
             on_pick: move |item| world.log.borrow_mut().push(format!("picked {item}")),
             on_close_request: move |()| asked.log.borrow_mut().push("asked to close".to_owned()),
         }
@@ -76,6 +78,13 @@ impl Page {
             self.browser.dialog_mounted(&self.dom);
             self.settle();
         }
+    }
+
+    /// The owner renders without the last `count` items.
+    pub(super) fn take_away(&mut self, count: usize) {
+        self.world.taken.set(count);
+        self.dom.mark_dirty(ScopeId::APP);
+        self.settle();
     }
 
     pub(super) fn exit_ends(&mut self) {
@@ -197,6 +206,13 @@ impl Page {
         let field = self.field();
         self.deliver("keydown", field, events::Sent::Key(first, false));
         self.send("keydown", field, events::Sent::Key(then, false));
+    }
+
+    /// A key and then a click, with no redraw between.
+    pub(super) fn press_and_click(&mut self, key: Key, dom_id: &str) {
+        let row = self.option(dom_id);
+        self.deliver("keydown", self.field(), events::Sent::Key(key, false));
+        self.send("click", row, events::Sent::Mouse);
     }
 
     pub(super) fn hover(&mut self, dom_id: &str) {
