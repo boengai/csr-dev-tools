@@ -160,6 +160,7 @@ dependencies = [
  "tool-json-to-typescript",
  "tool-json-to-xml-converter",
  "tool-json-to-yaml-converter",
+ "tool-jsonpath-evaluator",
  "tool-jwt-decoder",
  "tool-lorem-ipsum-generator",
  "tool-markdown-preview",
@@ -3769,6 +3770,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-jsonpath"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "logic-jwt"
 version = "0.0.0"
 dependencies = [
@@ -6970,6 +6978,20 @@ version = "0.0.0"
 dependencies = [
  "logic-json-tools",
  "logic-parsers",
+ "registry",
+ "serde",
+ "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-jsonpath-evaluator"
+version = "0.0.0"
+dependencies = [
+ "bridges",
+ "dioxus",
+ "logic-jsonpath",
+ "platform",
  "registry",
  "serde",
  "serde_json",
