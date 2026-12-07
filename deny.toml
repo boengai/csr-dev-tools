@@ -104,6 +104,12 @@ skip = [
   # and gif takes weezl 0.1 where lopdf takes 0.2. Skipping the older only.
   { crate = "weezl@0.1.12", reason = "gif 0.14, under krilla 0.8's raster-images" },
 ]
+# An advisory ignore is by id, so it would cover any copy. This holds the two
+# quick-xml ones above to the copy they are for: a quick-xml with the fault
+# that any crate but citationberg takes still fails. Remove it with them.
+deny = [
+  { crate = "quick-xml:<0.41.0", wrappers = ["citationberg"], reason = "RUSTSEC-2026-0194 and -0195 are ignored for citationberg's copy only" },
+]
 
 [sources]
 unknown-registry = "deny"
