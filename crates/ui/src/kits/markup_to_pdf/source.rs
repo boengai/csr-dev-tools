@@ -7,9 +7,9 @@ use crate::text::trim_js;
 /// A Tool's source as the Markdown the worker compiles, or why there is none.
 pub type ToMarkdown = fn(&str) -> Result<String, String>;
 
-/// `main`'s `MAX_HTML_INPUT_BYTES` and `MAX_MD_INPUT_BYTES`, which `main`
-/// compares with a string's `length`: UTF-16 units, whatever the name says.
-const MAX_UNITS: usize = 256 * 1024;
+/// `main`'s `MAX_HTML_INPUT_BYTES` and `MAX_MD_INPUT_BYTES`: UTF-8 bytes, as
+/// the worker counts them too.
+const MAX_BYTES: usize = 256 * 1024;
 
 /// Nothing but what JavaScript's `trim` removes: `main`'s empty input.
 pub(super) fn is_blank(text: &str) -> bool {
@@ -32,15 +32,11 @@ pub(super) fn markdown_of(source: &str, to_markdown: ToMarkdown) -> Result<Optio
 }
 
 fn within_limit(text: &str) -> Result<(), String> {
-    // No text has more UTF-16 units than UTF-8 bytes, so a short one is not counted.
-    if text.len() <= MAX_UNITS {
-        return Ok(());
-    }
-    let units = text.encode_utf16().count();
-    if units <= MAX_UNITS {
+    let bytes = text.len();
+    if bytes <= MAX_BYTES {
         return Ok(());
     }
     Err(format!(
-        "Input too large ({units} bytes). Maximum is {MAX_UNITS} bytes."
+        "Input too large ({bytes} bytes). Maximum is {MAX_BYTES} bytes."
     ))
 }

@@ -223,3 +223,15 @@ fn a_source_with_no_markdown_calls_no_worker() {
     assert_eq!(tool.shown(), (vec![], 0, None, false));
     assert_eq!(tool.worker.markdowns(), ["md a"]);
 }
+
+#[test]
+fn a_waiting_source_that_has_been_changed_is_never_compiled() {
+    let mut tool = Mounted::with_saved("");
+    tool.type_source("a");
+    tool.type_source("b");
+    // The worker answers after the next change and before that source rests.
+    let pipeline = tool.pipeline;
+    tool.dom.in_runtime(|| pipeline.changed("c"));
+    tool.answer(0, Ok(reply(1, b"a")));
+    assert_eq!(tool.worker.markdowns(), ["md a", "md c"]);
+}

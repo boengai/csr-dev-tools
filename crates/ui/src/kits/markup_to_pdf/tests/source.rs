@@ -4,9 +4,9 @@ use super::super::source::{ToMarkdown, markdown_of};
 
 const SAME: ToMarkdown = |source| Ok(source.to_owned());
 
-fn too_large(units: usize) -> Result<Option<String>, String> {
+fn too_large(bytes: usize) -> Result<Option<String>, String> {
     Err(format!(
-        "Input too large ({units} bytes). Maximum is 262144 bytes."
+        "Input too large ({bytes} bytes). Maximum is 262144 bytes."
     ))
 }
 
@@ -19,13 +19,13 @@ fn a_source_that_javascript_trims_to_nothing_is_not_converted() {
 }
 
 #[test]
-fn the_limit_counts_utf16_units_as_main_does() {
-    // Twice the limit in bytes, and at it in units.
-    let at = "é".repeat(262_144);
+fn the_limit_counts_utf8_bytes_as_main_does() {
+    // Two bytes each: at the limit, and one byte over it.
+    let at = "é".repeat(131_072);
     assert_eq!(markdown_of(&at, SAME), Ok(Some(at.clone())));
     assert_eq!(markdown_of(&(at + "x"), SAME), too_large(262_145));
-    // A character outside the basic plane is two units.
-    assert_eq!(markdown_of(&"😀".repeat(131_073), SAME), too_large(262_146));
+    // Within the limit in UTF-16 units, and over it in bytes.
+    assert_eq!(markdown_of(&"あ".repeat(100_000), SAME), too_large(300_000));
 }
 
 #[test]

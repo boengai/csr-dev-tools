@@ -39,6 +39,13 @@ struct Jobs {
 }
 
 impl Jobs {
+    /// The Markdown that waits. One whose source has changed since is dropped:
+    /// the source that replaced it is still to rest.
+    fn take_next(&self) -> Option<(u64, String)> {
+        let latest = self.latest.get();
+        self.next.take().filter(|(count, _)| *count == latest)
+    }
+
     /// Ends a compile that has begun for a source that has gone. A worker that
     /// is still loading is left to load: its compile has not begun.
     fn stop_stale(&self) {
@@ -168,7 +175,7 @@ impl Pipeline {
 
     /// Compiles what waits, one call at a time, until nothing does.
     async fn drive(mut self, jobs: Rc<Jobs>) {
-        while let Some((count, markdown)) = jobs.next.take() {
+        while let Some((count, markdown)) = jobs.take_next() {
             jobs.compiling.set(false);
             let compiling = Rc::clone(&jobs.compiling);
             let started = Box::new(move || compiling.set(true));
