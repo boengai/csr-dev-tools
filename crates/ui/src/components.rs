@@ -8,6 +8,7 @@ pub mod code_field;
 pub mod color_input;
 pub mod copy_button;
 pub mod css_output_cell;
+pub mod disclosure_panel;
 pub mod field_list;
 pub(crate) mod icons;
 pub mod noto_emoji;
