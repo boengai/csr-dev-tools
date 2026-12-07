@@ -59,7 +59,7 @@ pub(crate) fn Canvas() -> Element {
             onpointerdown: move |event| state.press_pane(&event),
             onpointermove: move |event| state.moved(&event),
             onpointerup: move |event| state.release(&event),
-            onpointercancel: move |event| state.release(&event),
+            onpointercancel: move |event| state.cancel(&event),
             onwheel: move |event| state.wheeled(&event),
             ondoubleclick: move |event| state.double_clicked(&event),
             Background {}

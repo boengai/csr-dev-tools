@@ -219,6 +219,21 @@ impl CanvasState {
         self.line.set(Some((from.clone(), end)));
     }
 
+    /// The browser took the pointer away: nothing was dropped and nothing
+    /// clicked, so no connection is made and the choice stays. A table or a
+    /// view dragged so far stays where it is, as `main`'s drag ends on
+    /// `touchcancel`.
+    pub(super) fn cancel(mut self, event: &PointerEvent) {
+        if matches!(
+            *self.gesture.peek(),
+            Gesture::Connect { .. } | Gesture::Press { .. }
+        ) {
+            self.gesture.set(Gesture::Idle);
+            self.line.set(None);
+        }
+        self.release(event);
+    }
+
     pub(super) fn release(mut self, event: &PointerEvent) {
         let gesture = std::mem::replace(&mut *self.gesture.write(), Gesture::Idle);
         match gesture {
