@@ -80,6 +80,7 @@
     --ease-out: cubic-bezier(0, 0, .2, 1);
     --ease-in-out: cubic-bezier(.4, 0, .2, 1);
     --animate-spin: spin 1s linear infinite;
+    --animate-pulse: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
     --blur-sm: 8px;
     --aspect-video: 16 / 9;
     --default-transition-duration: .15s;
@@ -1213,6 +1214,10 @@
     height: calc(var(--spacing) * 48);
   }
 
+  .h-\[300px\] {
+    height: 300px;
+  }
+
   .h-auto {
     height: auto;
   }
@@ -1231,6 +1236,10 @@
 
   .max-h-24 {
     max-height: calc(var(--spacing) * 24);
+  }
+
+  .max-h-40 {
+    max-height: calc(var(--spacing) * 40);
   }
 
   .max-h-48 {
@@ -1521,6 +1530,10 @@
 
   .animate-\[toast-icon-turn_600ms_ease-in-out\,toast-icon-grow_600ms_ease-in-out\] {
     animation: .6s ease-in-out toast-icon-turn, .6s ease-in-out toast-icon-grow;
+  }
+
+  .animate-pulse {
+    animation: var(--animate-pulse);
   }
 
   .animate-spin {
@@ -2100,6 +2113,10 @@
 
   .p-\[0\.3rem\] {
     padding: .3rem;
+  }
+
+  .px-1 {
+    padding-inline: var(--spacing);
   }
 
   .px-1\.5 {
@@ -3381,6 +3398,10 @@
       height: 95dvh;
     }
 
+    .tablet\:h-\[400px\] {
+      height: 400px;
+    }
+
     .tablet\:h-full {
       height: 100%;
     }
@@ -4210,5 +4231,11 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: .5;
   }
 }

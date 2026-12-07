@@ -183,6 +183,7 @@ dependencies = [
  "tool-text-diff-checker",
  "tool-text-sort-dedupe",
  "tool-timezone-converter",
+ "tool-typescript-playground",
  "tool-unix-timestamp",
  "tool-url-encoder-decoder",
  "tool-url-parser",
@@ -7226,6 +7227,17 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-typescript-playground"
+version = "0.0.0"
+dependencies = [
+ "bridges",
+ "dioxus",
+ "platform",
+ "registry",
  "ui",
 ]
 
