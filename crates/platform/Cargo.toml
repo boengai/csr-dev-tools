@@ -65,8 +65,12 @@ web-sys = { workspace = true, features = [
 # must be the CLI of the `wasm-bindgen` in Cargo.lock (the root manifest pins the harness).
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
-# The worker tests listen on a channel for a worker that should be dead.
-web-sys = { workspace = true, features = ["BroadcastChannel"] }
+# The worker tests listen on a channel for a worker that should be dead, and
+# the key tests dispatch real key events.
+web-sys = { workspace = true, features = [
+  "BroadcastChannel",
+  "KeyboardEventInit",
+] }
 
 [lints]
 workspace = true
