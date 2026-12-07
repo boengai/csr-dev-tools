@@ -51,6 +51,12 @@ const expectHighlight = async (page: Page, name: string): Promise<void> => {
   await expect(highlighted, `${name} is scrolled into the list`).toBeInViewport({ ratio: 0.9 })
 }
 
+/** The list holds exactly these Tools, in this order. */
+const expectListed = async (page: Page, names: Array<string>): Promise<void> => {
+  await expect(options(page)).toHaveCount(names.length)
+  await expect(options(page)).toContainText(names)
+}
+
 const expectOpen = async (page: Page): Promise<void> => {
   await expect(dialog(page)).toBeVisible()
   await expect(search(page), 'the search field takes focus').toBeFocused()
@@ -97,11 +103,7 @@ test.describe('Command palette keyboard and focus journey', () => {
     const listId = await listbox(page).getAttribute('id')
     expect(listId, 'the list has an id').toBeTruthy()
     await expect(search(page)).toHaveAttribute('aria-controls', listId!)
-    await expect(options(page)).toHaveCount(NAMES.length)
-    for (const [index, name] of [NAMES[0]!, NAMES[1]!, NAMES.at(-1)!].entries()) {
-      const at = index === 2 ? NAMES.length - 1 : index
-      await expect(options(page).nth(at), `option ${at} is ${name}`).toContainText(name)
-    }
+    await expectListed(page, NAMES)
     await expectHighlight(page, NAMES[0]!)
   })
 
@@ -168,16 +170,16 @@ test.describe('Command palette keyboard and focus journey', () => {
     await page.keyboard.press('ArrowDown')
 
     await search(page).fill('  BASE64 ')
-    await expect(options(page)).toHaveCount(found('base64').length)
+    await expectListed(page, found('base64'))
     await expectHighlight(page, found('base64')[0]!)
 
     await page.keyboard.press('ArrowDown')
     await search(page).fill('encoding')
-    await expect(options(page), 'a category finds its Tools').toHaveCount(found('encoding').length)
+    await expectListed(page, found('encoding'))
     await expectHighlight(page, found('encoding')[0]!)
 
     await search(page).fill('   ')
-    await expect(options(page), 'spaces alone list every Tool').toHaveCount(NAMES.length)
+    await expectListed(page, NAMES)
   })
 
   test('a search that finds nothing says so, takes no pick and still closes on Escape', async ({ page }) => {
@@ -201,21 +203,25 @@ test.describe('Command palette keyboard and focus journey', () => {
 
   test('it opens afresh: no search text and the first Tool highlighted', async ({ page }) => {
     await openFromButton(page)
-    await search(page).fill('uuid')
+    await search(page).fill('json')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Escape')
     await expectClosed(page)
 
     await openFromButton(page)
     await expect(search(page)).toHaveValue('')
-    await expect(options(page)).toHaveCount(NAMES.length)
+    await expectListed(page, NAMES)
     await expectHighlight(page, NAMES[0]!)
   })
 
   test('Enter opens the highlighted Tool, closes the palette and gives focus back', async ({ page }) => {
     await openFromButton(page)
-    await search(page).fill('uuid generator')
+    await search(page).fill('base64')
+    await page.keyboard.press('ArrowDown')
+    await expectHighlight(page, 'Base64 Codec')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/tools\/uuid-generator$/)
+    await expect(page, 'the highlighted Tool, not the first found').toHaveURL(/\/tools\/base64-codec$/)
     await expectClosed(page)
     await expect(searchButton(page)).toBeFocused()
   })
