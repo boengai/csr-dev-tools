@@ -9,8 +9,32 @@ use super::code::CodeBox;
 use super::{Dialect, SidePanel};
 use crate::session::Session;
 
+/// What a press of "Import" does: nothing for a blank text, else the import.
+pub(crate) fn submitted(
+    text: &str,
+    merge: bool,
+    import: Callback<(String, bool), Vec<DbmlError>>,
+) -> Option<Vec<DbmlError>> {
+    (!text.trim().is_empty()).then(|| import.call((text.to_owned(), merge)))
+}
+
+/// What could not be read.
 #[component]
-fn ImportPanel(
+pub(crate) fn Errors(test_id: &'static str, errors: Vec<DbmlError>) -> Element {
+    if errors.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "mt-2 space-y-1", "data-testid": "{test_id}-errors",
+            for (at, error) in errors.iter().enumerate() {
+                p { key: "{at}", class: "text-[10px] text-error", "{error.message}" }
+            }
+        }
+    }
+}
+
+#[component]
+pub(crate) fn ImportPanel(
     title: &'static str,
     test_id: &'static str,
     placeholder: &'static str,
@@ -25,9 +49,9 @@ fn ImportPanel(
     let mut errors = use_signal(Vec::new);
     let blank = text.read().trim().is_empty();
     let submit = move |()| {
-        let pasted = text.peek().clone();
-        if !pasted.trim().is_empty() {
-            errors.set(import.call((pasted, *merge.peek())));
+        let said = submitted(&text.peek(), *merge.peek(), import);
+        if let Some(said) = said {
+            errors.set(said);
         }
     };
     rsx! {
@@ -67,15 +91,7 @@ fn ImportPanel(
                 value: text,
                 on_input: move |typed| text.set(typed),
             }
-            if !errors.read().is_empty() {
-                div {
-                    class: "mt-2 space-y-1",
-                    "data-testid": "{test_id}-errors",
-                    for (at, error) in errors.read().iter().enumerate() {
-                        p { key: "{at}", class: "text-[10px] text-error", "{error.message}" }
-                    }
-                }
-            }
+            Errors { test_id, errors: errors() }
         }
     }
 }

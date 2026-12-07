@@ -9,7 +9,7 @@ use crate::field::Field;
 use crate::session::Session;
 
 #[component]
-pub(super) fn ListPanel() -> Element {
+pub(crate) fn ListPanel() -> Element {
     let session = use_context::<Session>();
     // The id being renamed and what is typed for it.
     let renaming = use_signal(|| None::<(String, String)>);
@@ -59,7 +59,7 @@ fn Item(entry: DiagramIndexEntry, renaming: Signal<Option<(String, String)>>) ->
         let id = id.clone();
         move |_| {
             let question = "Delete this diagram? This cannot be undone.";
-            if platform::dialog::confirm(question).unwrap_or_default() {
+            if platform::prompt::confirm(question).unwrap_or_default() {
                 session.navigate(|editor| editor.delete_diagram(&id));
             }
         }

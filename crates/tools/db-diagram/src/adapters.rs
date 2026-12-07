@@ -1,11 +1,10 @@
-//! What the editor and the Mermaid handoff reach the browser through:
-//! `localStorage`, the time and the random bytes.
+//! What the editor reaches the browser through: `localStorage`, the time and
+//! the random bytes.
 
 use logic_diagram::{
     DiagramCodecs, DiagramEditor, EditorParts, StorageFailure, StoredDiagrams, TextStore,
     TimestampMinters, diagram_id, iso_time,
 };
-use persist::{ReadFailed, Store, WriteFailed};
 use platform::Error;
 
 /// `localStorage`, through `platform`.
@@ -30,21 +29,6 @@ impl TextStore for LocalStore {
 
     fn set(&self, key: &str, text: &str) -> Result<(), StorageFailure> {
         platform::storage::set(key, text).map_err(|error| failure(&error))
-    }
-}
-
-impl Store for LocalStore {
-    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
-        platform::storage::get(key).map_err(|_| ReadFailed)
-    }
-
-    fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
-        platform::storage::set(key, text).map_err(|_| WriteFailed)
-    }
-
-    fn remove(&self, key: &str) {
-        // A key that cannot be removed stays, as a failed write does.
-        drop(platform::storage::remove(key));
     }
 }
 

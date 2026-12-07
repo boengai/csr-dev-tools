@@ -6716,7 +6716,6 @@ dependencies = [
  "bridges",
  "dioxus",
  "logic-diagram",
- "persist",
  "platform",
  "registry",
  "ui",

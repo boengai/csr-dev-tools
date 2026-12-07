@@ -10,7 +10,6 @@ description = "DB Diagram: tables and their relations on a hand-built canvas, im
 bridges = { path = "../../bridges" }
 dioxus = { workspace = true }
 logic-diagram = { path = "../../logic/diagram" }
-persist = { path = "../../persist" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }
 ui = { path = "../../ui" }

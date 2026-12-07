@@ -2,9 +2,9 @@
 
 mod code;
 mod dbml;
-mod export;
-mod import;
-mod list;
+pub(crate) mod export;
+pub(crate) mod import;
+pub(crate) mod list;
 
 use dioxus::prelude::*;
 use ui::primitives::select::{Select, SelectOption, SelectSize, SelectWidth};
@@ -99,7 +99,7 @@ fn Title(title: &'static str) -> Element {
 /// `main`'s `DiagramSidePanel`: the title row, a row of controls if there are
 /// any, a body that scrolls, and a footer.
 #[component]
-fn SidePanel(
+pub(crate) fn SidePanel(
     title: &'static str,
     test_id: &'static str,
     #[props(default)] wide: bool,

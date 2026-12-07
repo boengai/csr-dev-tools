@@ -59,3 +59,6 @@ mod toolbar;
 mod workspace;
 
 use gate::Gate;
+
+#[cfg(test)]
+mod tests;

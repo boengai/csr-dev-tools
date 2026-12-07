@@ -89,7 +89,12 @@ impl Session {
 /// The editor of the open dialog: the last diagram is loaded when it opens,
 /// and what is not saved yet is saved when it closes or the page goes.
 pub(crate) fn use_session() -> Session {
-    let editor = use_hook(|| Rc::new(RefCell::new(adapters::editor())));
+    use_session_over(adapters::editor)
+}
+
+/// [`use_session`] with the editor `make` gives.
+pub(crate) fn use_session_over(make: impl FnOnce() -> DiagramEditor) -> Session {
+    let editor = use_hook(|| Rc::new(RefCell::new(make())));
     let held = use_hook(|| CopyValue::new(Rc::clone(&editor)));
     let document = use_signal(DiagramDocument::default);
     let status = use_signal(|| StorageStatus::Ok);

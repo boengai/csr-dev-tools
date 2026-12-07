@@ -8,7 +8,7 @@ mod edges;
 mod input;
 mod keys;
 mod minimap;
-mod node;
+pub(crate) mod node;
 mod state;
 
 use dioxus::prelude::*;

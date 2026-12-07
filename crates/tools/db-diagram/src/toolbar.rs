@@ -132,7 +132,7 @@ fn DiagramName() -> Element {
 /// Why the diagram is not being saved. It stays while it lasts: a toast would
 /// come back with every autosave.
 #[component]
-fn Storage() -> Element {
+pub(crate) fn Storage() -> Element {
     let message = match (use_context::<Session>().status)() {
         StorageStatus::Ok => return rsx! {},
         StorageStatus::Full => {

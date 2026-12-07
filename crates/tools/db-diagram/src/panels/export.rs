@@ -3,25 +3,27 @@
 
 use dioxus::prelude::*;
 use logic_diagram::{DiagramEditor, SqlDialect, file_stem};
-use persist::{HandoffChannel, publish};
 use platform::tab::{ToolRoute, open};
 use registry::ToolKey;
 use ui::components::button::{Button, ButtonSize, ButtonVariant};
 use ui::components::copy_button::CopyButton;
+use ui::handoff::{HandoffChannel, publish};
 
 use super::{Dialect, SidePanel};
-use crate::adapters::LocalStore;
 use crate::session::Session;
 
 /// What the editor generates from the diagram as it is.
-fn generated(session: Session, generate: impl FnOnce(&DiagramEditor) -> String) -> String {
+pub(crate) fn generated(
+    session: Session,
+    generate: impl FnOnce(&DiagramEditor) -> String,
+) -> String {
     // The signal is what redraws the panel when the diagram changes.
     session.document.read();
     session.read(generate)
 }
 
 #[component]
-fn ExportPanel(
+pub(crate) fn ExportPanel(
     title: &'static str,
     test_id: &'static str,
     /// What the output is, for the copy button's name.
@@ -99,7 +101,7 @@ pub(super) fn SqlExport() -> Element {
 /// Leaves the Mermaid text for Mermaid Renderer and opens it in a new tab.
 /// Nothing is awaited, so a popup blocker lets the click open it.
 fn open_in_renderer(mermaid: &str) {
-    if publish(&LocalStore, HandoffChannel::MermaidRenderer, mermaid).is_err() {
+    if publish(HandoffChannel::MermaidRenderer, mermaid).is_err() {
         ui::primitives::toast::error(
             "Could not hand the diagram over: browser storage refused it.",
         );

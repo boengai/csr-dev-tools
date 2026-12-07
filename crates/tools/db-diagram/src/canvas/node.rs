@@ -60,7 +60,7 @@ pub(super) fn NodeFrame(node: ReadSignal<FlowNode>) -> Element {
 }
 
 #[component]
-fn TableCard(id: String, name: String, columns: Vec<TableColumn>) -> Element {
+pub(crate) fn TableCard(id: String, name: String, columns: Vec<TableColumn>) -> Element {
     let state = use_context::<CanvasState>();
     let session = use_context::<Session>();
     let add = {
