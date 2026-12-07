@@ -5,6 +5,9 @@
 //! - **The document and what is done to it:** [`DiagramDocument`], the
 //!   [`operations`], [`DiagramEditor`], id minting, the layout grid and the
 //!   projection the canvas draws.
+//! - **The canvas:** [`geometry`] is its arithmetic and [`canvas`] is what it
+//!   does with its input. [`export_json`], [`file_stem`] and [`relative_time`]
+//!   are what the rest of the Tool writes and reads.
 //! - **Saving:** [`DiagramStorage`] and the store that keeps every diagram in
 //!   one `localStorage` value, read item by item (ADR-0032 decisions 4 and 7).
 //!   Only a [`TextStore`] touches the browser, and it is an adapter.
@@ -12,11 +15,13 @@
 //! There is no timer and no clock here. The editor's autosave is due after a
 //! change, and the caller runs the debounce.
 
+pub mod canvas;
 mod codecs;
 mod defaults;
 mod document;
 mod editor;
 mod fields;
+mod files;
 pub mod geometry;
 mod json;
 mod layout;
@@ -27,6 +32,7 @@ mod projections;
 mod restore;
 mod schema;
 mod storage;
+mod time;
 
 pub use codecs::dbml::{generate_dbml, parse_dbml};
 pub use codecs::json_schema::{JsonSchemaError, parse_json_schema};
@@ -42,6 +48,7 @@ pub use document::{
     EditorTable, ImportResult,
 };
 pub use editor::{AUTOSAVE_MS, DiagramEditor, EditorParts, Subscription};
+pub use files::{export_json, file_stem, imported_name};
 pub use json::{parse_text, replace_lone_surrogates};
 pub use layout::grid_positions;
 pub use minters::{IdMinters, SequentialMinters, TimestampMinters, base36, diagram_id};
@@ -60,3 +67,4 @@ pub use storage::{
     BACKUP_KEY, DiagramStorage, MemoryStorage, MemoryTextStore, STORAGE_KEY, StoredDiagrams,
     TextStore,
 };
+pub use time::{iso_time, parse_iso, relative_time};
