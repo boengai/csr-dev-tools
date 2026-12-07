@@ -1,3 +1,5 @@
+mod events;
+
 use dioxus::core::AttributeValue;
 
 use super::list::OptionRow;
