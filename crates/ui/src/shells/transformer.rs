@@ -32,6 +32,7 @@ mod select_check;
 mod selects;
 mod source;
 mod source_button;
+mod status;
 mod tool;
 mod zones;
 
@@ -50,8 +51,8 @@ pub use self::keyed::KeyField;
 pub use self::kind::{
     Compute, Draw, Fields, Image, ImageWithText, Kind, LightMarkup, Markup, Svg, Text, TextForm,
 };
-use self::late::use_late_error;
 pub use self::markup::{
+    Diagram, DiagramFile, Diagrammed, FileBytes, Repair, TransformerDiagramShellProps,
     TransformerLightMarkupShellProps, TransformerMarkupShellProps, TransformerSvgShellProps,
 };
 pub use self::name_toggles::{
@@ -71,6 +72,7 @@ pub use self::select_check::{RowCheck, SelectCheck, TransformerSelectCheckShellP
 pub use self::selects::{Picks, RowSelect, Selects};
 use self::source::{Source, code_source, text_source, textarea_source};
 pub use self::source_button::SourceButton;
+use self::status::use_status;
 use self::tool::Tool;
 pub use self::tool::{
     TransformerChoiceShellProps, TransformerKeyedShellProps, TransformerOptionsShellProps,
@@ -79,7 +81,6 @@ pub use self::tool::{
 };
 pub use self::zones::{Chosen, TransformerZonesShellProps, Zone, Zones};
 use crate::components::split_panel::SplitPanel;
-use crate::components::tool_status::ToolStatus;
 use crate::entry::{ToolView, Transformer};
 use crate::frame::tool_frame::ToolFrame;
 
@@ -249,12 +250,7 @@ fn TransformerShell(props: ShellProps) -> Element {
         // A stale result beside an error would read as valid output.
         Err(error) => (Rc::from([]), Some(error)),
     };
-    // An output's own error, for a result it could not draw.
-    let late = use_late_error().filter(|_| error.is_none() && !rows.is_empty());
-    // `main` asks for notices of a result, so not of an error or of no result.
-    let notices = notices
-        .filter(|_| error.is_none() && !rows.is_empty())
-        .map_or_else(Vec::new, |notices| notices(&rows));
+    let status = use_status(transform, error, &rows, notices);
     rsx! {
         ToolFrame {
             title,
@@ -269,7 +265,7 @@ fn TransformerShell(props: ShellProps) -> Element {
                 if let Some(control) = &source_button {
                     {(control.draw)(&control.button, on_source_button)}
                 }
-                ToolStatus { error: error.or(late), notices }
+                {status}
                 SplitPanel {
                     input: rsx! {
                         {

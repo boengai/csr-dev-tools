@@ -24,6 +24,7 @@ use persist::{Store, migrate_jsonpath_bag};
 use registry::StorageKey;
 
 use self::controls::{OnClose, QueryRow};
+pub(super) use self::output::Run;
 use self::output::query_output;
 use super::controls::ControlSet;
 use super::saved::{Migration, Stored, saved_migrating};
