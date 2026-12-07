@@ -8689,6 +8689,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "worker-bg-removal"
+version = "0.0.0"
+dependencies = [
+ "js-sys",
+ "logic-bg-removal",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "write-fonts"
 version = "0.48.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

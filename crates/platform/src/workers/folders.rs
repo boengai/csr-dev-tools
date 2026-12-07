@@ -15,15 +15,23 @@ use dioxus::prelude::*;
 
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
-pub(crate) const NAMES: [&str; 2] = [
-    "worker-bcrypt-dxh7410209c22421845",
+pub(crate) const NAMES: [&str; 3] = [
+    "worker-bcrypt-dxhe18c6a3b816c1624",
+    "worker-bg-removal-dxh7d0f28722ff1e3f1",
     "worker-regex-dxhe34910c08f8ad664",
 ];
 
 /// The `bcrypt` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BCRYPT: Asset = asset!(
-    "/assets/workers/worker-bcrypt-dxh7410209c22421845",
+    "/assets/workers/worker-bcrypt-dxhe18c6a3b816c1624",
+    AssetOptions::folder()
+);
+
+/// The `bg-removal` worker's folder.
+#[cfg(target_arch = "wasm32")]
+pub(crate) static BG_REMOVAL: Asset = asset!(
+    "/assets/workers/worker-bg-removal-dxh7d0f28722ff1e3f1",
     AssetOptions::folder()
 );
 

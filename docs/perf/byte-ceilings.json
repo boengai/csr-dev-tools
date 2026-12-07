@@ -166,5 +166,6 @@
   "wasm:chunks": 1024,
   "wasm:main": 280576,
   "worker:bcrypt": 18432,
+  "worker:bg-removal": 2246656,
   "worker:regex": 1024
 }

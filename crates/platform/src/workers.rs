@@ -34,6 +34,11 @@ mod folders;
 /// (ADR-0040 §2), so a `match` over it is the one list of workers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum WorkerPackage {
+    /// The background-removal worker (`crates/workers/bg-removal`): `MODNet` on
+    /// tract. Its request and result are bytes, which that crate lays out. It
+    /// asks in its result to be dropped ([`crate::worker::WorkerBridge::cancel`])
+    /// when its memory grew too far.
+    BgRemoval,
     /// The bcrypt worker (`crates/workers/bcrypt`): hashes and verifies, with the
     /// caller's salt. Its request is bytes, which that crate lays out.
     Bcrypt,
@@ -59,6 +64,7 @@ impl WorkerPackage {
     fn folder_url(self) -> String {
         match self {
             Self::Bcrypt => folders::BCRYPT.to_string(),
+            Self::BgRemoval => folders::BG_REMOVAL.to_string(),
             Self::Regex => folders::REGEX.to_string(),
         }
     }
