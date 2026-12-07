@@ -46,6 +46,8 @@ impl StorageKey {
         Self("csr-dev-tools-escaped-json-stringify-source");
     /// Escaped JSON Stringifier's source in Parse mode (a string).
     pub const ESCAPED_JSON_PARSE_SOURCE: Self = Self("csr-dev-tools-escaped-json-parse-source");
+    /// HTML to PDF's source (a string).
+    pub const HTML_TO_PDF: Self = Self("csr-dev-tools-html-to-pdf");
     /// HTML Formatter's source, mode and indent
     /// (`{"source": …, "mode": …, "indent": …}`).
     pub const HTML_FORMATTER: Self = Self("csr-dev-tools-html-formatter");
@@ -193,6 +195,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
     StorageKey::HTML_ENTITY_DECODE_SOURCE,
     StorageKey::HTML_FORMATTER,
+    StorageKey::HTML_TO_PDF,
     StorageKey::JAVASCRIPT_MINIFIER,
     StorageKey::JSON_DIFF,
     StorageKey::JSON_FORMATTER,

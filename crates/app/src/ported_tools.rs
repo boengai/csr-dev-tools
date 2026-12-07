@@ -178,6 +178,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_html_to_markdown_converter::ENTRY.later() }
         }
     };
+    ("html-to-pdf") => {
+        rsx! {
+            LazyTool { entry: tool_html_to_pdf::ENTRY.later() }
+        }
+    };
     ("http-status-codes") => {
         rsx! {
             LazyTool { entry: tool_http_status_codes::ENTRY.later() }
@@ -466,6 +471,7 @@ ported_tools![
     "html-entity-converter",
     "html-formatter",
     "html-to-markdown-converter",
+    "html-to-pdf",
     "http-status-codes",
     "image-color-picker",
     "image-compressor",

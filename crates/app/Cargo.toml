@@ -41,6 +41,7 @@ tool-hmac-generator = { path = "../tools/hmac-generator" }
 tool-html-entity-converter = { path = "../tools/html-entity-converter" }
 tool-html-formatter = { path = "../tools/html-formatter" }
 tool-html-to-markdown-converter = { path = "../tools/html-to-markdown-converter" }
+tool-html-to-pdf = { path = "../tools/html-to-pdf" }
 tool-http-status-codes = { path = "../tools/http-status-codes" }
 tool-image-color-picker = { path = "../tools/image-color-picker" }
 tool-image-compressor = { path = "../tools/image-compressor" }

@@ -45,6 +45,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'html-entity-converter': { grep: /HTML Entity Converter/, testMatch: ['html-entity-converter.spec.ts'] },
   'html-formatter': { grep: /HTML Formatter/, testMatch: ['code-tools-extended.spec.ts'] },
   'html-to-markdown-converter': { grep: /HTML to Markdown Converter/, testMatch: ['data-tools-extended.spec.ts'] },
+  'html-to-pdf': { grep: /HTML to PDF/, testMatch: ['html-to-pdf.spec.ts'] },
   'http-status-codes': { grep: /HTTP Status Codes/, testMatch: ['data-tools.spec.ts'] },
   'image-color-picker': { grep: /Image Color Picker/, testMatch: ['image-tools.spec.ts'] },
   'image-compressor': { grep: /Image Compressor/, testMatch: ['image-tools.spec.ts'] },
