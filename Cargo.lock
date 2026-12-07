@@ -8712,6 +8712,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "worker-typst"
+version = "0.0.0"
+dependencies = [
+ "logic-pdf",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "write-fonts"
 version = "0.48.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -21,6 +21,10 @@
   the Bridge facade takes that URL, and the bridge build and output check
   of Decision 3 are built. See
   [its amendment](#amendment-2026-11-29-how-a-bridge-is-built-and-shipped).
+- **Amended:** 2026-12-07. The tract worker misses the 1.25× latency bar
+  on an x86 desktop. The maintainer accepted that, so background-remover
+  ships on it. See
+  [its amendment](#amendment-2026-12-07-the-tract-latency-miss-on-x86).
 
 ## Context
 
@@ -918,6 +922,57 @@ CodeMirror bridge carried none either.
   (`docs/quality/gates.md` → "Engine bridges" → "Notices", which also lists
   what no rule reads).
 
+## Amendment, 2026-12-07: the tract latency miss on x86
+
+The tract amendment asked the port to re-measure latency against the bar
+of 1.25× transformers.js on `main`. The background-removal worker
+([#174](https://github.com/boengai/csr-dev-tools/issues/174)) misses it on
+an x86 desktop
+([issue 890](https://github.com/boengai/csr-dev-tools/issues/890)).
+**The maintainer accepted the miss** on 2026-12-07, so
+background-remover ships on the tract worker.
+
+- **How it was measured.** AMD Ryzen 7 7800X3D, WSL2, headless Chromium
+  (Playwright 1.64). Both workers ran in one page on the same files and
+  model. Warm figures are the median of 15 rounds, with the engine that
+  goes first alternating.
+
+  | Image | Size | `main` ms | Rust ms | Ratio |
+  |---|---|---|---|---|
+  | portrait | 2448×3264 | 1618 | 2291 | 1.42 |
+  | group | 2048×1365 | 1627 | 2462 | 1.51 |
+  | product | 4419×2946 | 1940 | 2519 | 1.30 |
+  | animal | 1290×1689 | 1339 | 2070 | 1.55 |
+  | PNG with alpha | 421×576 | 1329 | 2105 | 1.58 |
+  | small | 330×220 | 1500 | 2364 | 1.58 |
+  | large | 8256×5504 | 2992 | 3252 | 1.09 |
+  | all seven (sum of medians) | | 12345 | 17063 | **1.38** |
+
+  - **Ordinary photos:** 1.30× to 1.58× warm. The large one is 1.09×.
+  - **A wide panorama** (4096×669, one run each, twice): about 1.5×.
+  - **Cold** (a new browser context, model and runtime from a local
+    server, the portrait, median of 7): 2505 ms against 2743 ms,
+    **1.10×**, within the bar.
+- **The trial's machine passed.** [Issue 44](https://github.com/boengai/csr-dev-tools/issues/44)
+  measured 1.04× to 1.23× warm and 0.88× cold on an Apple M3 Pro.
+- **The likely cause, not proven.** A CPU profile (Node) of one run puts
+  65% of the time in tract's `sys_wasm_f32_8x8` matrix kernel, 12% in
+  resize and 9% in packing for the convolutions. That kernel keeps 16
+  accumulators live. x86 has 16 SIMD registers and the M3 has 32, so on
+  x86 it spills. Nobody changed the kernel to show it.
+- **What was tried, with no gain worth taking** (2054 to 2178 ms in Node
+  for every variant): fat LTO at `-Oz` and at `-O3`, `-O3` without LTO,
+  and relaxed SIMD. tract 0.23.11 was 2% to 4% faster, and is the release
+  that trapped on a 16384-wide input in the trial. `main` is
+  single-threaded too (no COOP/COEP), so threads are not the difference.
+- **What it costs a visitor:** about 0.5 to 0.8 s more per photo on that
+  machine. The runtime's download is about 2.2 MB against about 4.2 MB.
+  Both also download the same fp32 model (25,888,640 bytes) once.
+- **Not measured:** a second x86 machine, such as a mid-range laptop, and
+  the Rust worker on Apple Silicon.
+- **The bar itself is unchanged.** A later trial, of a new model or dtype,
+  is still judged at 1.25×.
+
 ## Revisit when
 
 - A hayro release, with its standard fonts and CMaps compiled in or
@@ -936,8 +991,10 @@ CodeMirror bridge carried none either.
   CSP journey runs again on the new version, workers included.
 - `dx` gains npm bundling, a worker build step, or chunk-aware hashing.
 - The background-remover port cannot meet the tract amendment's memory
-  condition, or misses the trial's 1.25× latency bar. That reopens trial
-  3.
+  condition. That reopens trial 3. Its latency miss on x86 was accepted
+  (the amendment of 2026-12-07).
+- tract gains a matrix kernel that suits x86's 16 SIMD registers. The
+  latency comparison of the 2026-12-07 amendment is then run again.
 - A tract release keeps H and W symbolic through MODNet's `Resize`, or
   loads the published q8 model.
 - We choose to move the model's pin, for example because `Xenova/modnet`
