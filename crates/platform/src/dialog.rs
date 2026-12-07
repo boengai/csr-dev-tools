@@ -1,5 +1,5 @@
 //! A modal `<dialog>`: open, close, and the two events the modal frame
-//! listens for (ADR-0034 §3).
+//! listens for (ADR-0034 §3). And the browser's own yes-or-no prompt.
 //!
 //! Two answers ADR-0034 left open, checked in Chrome with a probe app:
 //!
@@ -43,6 +43,24 @@ pub fn close(dialog: &ElementRef) -> Result<(), Error> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = dialog;
+        Err(Error::Unsupported)
+    }
+}
+
+/// Asks `message` in the browser's own prompt, with OK and Cancel, and waits
+/// for the answer: nothing else on the page runs until it is closed. `true` is
+/// OK. A browser that shows no prompt (a sandboxed frame, or a user who told it
+/// to stop asking) answers `false` at once, so the caller does nothing.
+pub fn confirm(message: &str) -> Result<bool, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::globals::window()?
+            .confirm_with_message(message)
+            .map_err(Error::thrown("Window.confirm"))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = message;
         Err(Error::Unsupported)
     }
 }
@@ -128,6 +146,7 @@ mod tests {
         let dialog = ElementRef::host();
         assert_eq!(show_modal(&dialog), Err(Error::Unsupported));
         assert_eq!(close(&dialog), Err(Error::Unsupported));
+        assert_eq!(confirm("Delete?"), Err(Error::Unsupported));
         assert!(on_cancel(&dialog, |_| {}).is_err_and(|e| e == Error::Unsupported));
         assert!(on_close(&dialog, || {}).is_err_and(|e| e == Error::Unsupported));
     }

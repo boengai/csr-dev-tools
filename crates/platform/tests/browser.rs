@@ -171,3 +171,36 @@ fn a_tool_page_is_opened_in_a_new_tab_and_a_blocked_one_is_told() {
     ));
     assert_eq!(js_sys::Reflect::get(&window, &"open".into()), Ok(native));
 }
+
+#[wasm_bindgen_test]
+fn the_confirm_prompt_gives_the_message_and_returns_the_answer() {
+    use wasm_bindgen::JsValue;
+
+    let window = JsValue::from(web_sys::window());
+    let native = js_sys::Reflect::get(&window, &"confirm".into()).unwrap_or(JsValue::UNDEFINED);
+    assert!(native.is_function());
+    let ask = |body: &str| {
+        // A stand-in for `window.confirm`: a real prompt would stop the run.
+        let stand_in = js_sys::Function::new_with_args("message", body);
+        assert_eq!(
+            js_sys::Reflect::set(&window, &"confirm".into(), &stand_in),
+            Ok(true)
+        );
+        let answer = platform::dialog::confirm("Delete this?");
+        assert_eq!(
+            js_sys::Reflect::set(&window, &"confirm".into(), &native),
+            Ok(true)
+        );
+        answer
+    };
+
+    assert_eq!(ask("return message === 'Delete this?';"), Ok(true));
+    assert_eq!(ask("return false;"), Ok(false));
+    assert!(matches!(
+        ask("throw new Error('refused');"),
+        Err(platform::Error::Browser {
+            call: "Window.confirm",
+            ..
+        })
+    ));
+}
