@@ -159,6 +159,49 @@ fn a_jsonpath_bag_that_is_junk_or_the_default_stays_where_it_is() {
 }
 
 #[test]
+fn a_jsonpath_bag_moves_as_its_two_texts_and_nothing_else() {
+    for (legacy, moved) in [
+        (
+            r#"{"jsonInput":"[1]"}"#,
+            r#"{"expression":"$","source":"[1]"}"#,
+        ),
+        (
+            r#"{"expression":"","jsonInput":"[1]"}"#,
+            r#"{"expression":"","source":"[1]"}"#,
+        ),
+        (
+            r#"{"expression":"$.a","jsonInput":{"a":1}}"#,
+            r#"{"expression":"$.a","source":""}"#,
+        ),
+        (
+            r#"{"expression":"$.a","jsonInput":"[1]","source":7,"tab":"x"}"#,
+            r#"{"expression":"$.a","source":"[1]"}"#,
+        ),
+    ] {
+        let store = seeded(&[("old", legacy)]);
+        migrate_jsonpath_bag(&store, "old", "new", "$");
+        holds(&store, &[("new", moved)]);
+    }
+}
+
+#[test]
+fn a_jsonpath_bag_with_nothing_to_move_is_not_touched() {
+    for legacy in [
+        "null",
+        r#""__proto__""#,
+        "[]",
+        r#"{"expression":null,"jsonInput":7}"#,
+    ] {
+        let store = Refusing::new("", &[("old", legacy)]);
+        migrate_jsonpath_bag(&store, "old", "new", "$");
+        assert_eq!(*store.log.borrow(), [""; 0], "{legacy}");
+    }
+    let empty = Refusing::new("", &[]);
+    migrate_jsonpath_bag(&empty, "old", "new", "$");
+    assert_eq!(*empty.log.borrow(), [""; 0]);
+}
+
+#[test]
 fn a_schema_bag_is_rewritten_when_either_old_field_holds_text() {
     for (stored, rewritten) in [
         (r#"{"jsonData":"1"}"#, r#"{"schema":"","source":"1"}"#),
