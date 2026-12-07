@@ -27,6 +27,16 @@ describe('the jsonpath-plus bridge', () => {
     expect(() => evaluate(bad, '$')).toThrow(thrown as Error)
   })
 
+  // The documents of React's `parseJsonInput` cases, each read back whole.
+  it.each<[string, string, unknown]>([
+    ['an object', '{"name":"test","value":42}', { name: 'test', value: 42 }],
+    ['an array', '[1, 2, 3]', [1, 2, 3]],
+    ['a deeply nested object', '{"a":{"b":{"c":{"d":{"e":"deep"}}}}}', { a: { b: { c: { d: { e: 'deep' } } } } }],
+    ['a document with space around it', '  {"key": "value"}  ', { key: 'value' }],
+  ])('parses %s', (_name, document, data) => {
+    expect(evaluate(document, '$')).toEqual([{ path: '$', valueJson: JSON.stringify(data, null, 2) }])
+  })
+
   // As React's Tool: the document is judged, then nothing is evaluated.
   it('finds nothing for a blank path, in a document it has parsed', () => {
     expect(evaluate('{"a":1}', '  ')).toEqual([])

@@ -10,7 +10,7 @@
 
 ## Case mapping
 
-<!-- Every case in the Tool's React spec, and the Rust test that covers it. -->
+<!-- Every case in the Tool's React spec, and the Rust test that covers it. For a bridge-backed Tool, a case the engine evaluates names the bridge's JS spec instead (docs/quality/gates.md → Definition of done item 2). -->
 
 | React case (file › name) | Rust test |
 |---|---|
