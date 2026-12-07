@@ -62,6 +62,7 @@ tool-jwt-decoder = { path = "../tools/jwt-decoder" }
 tool-lorem-ipsum-generator = { path = "../tools/lorem-ipsum-generator" }
 tool-markdown-preview = { path = "../tools/markdown-preview" }
 tool-markdown-table-generator = { path = "../tools/markdown-table-generator" }
+tool-markdown-to-pdf = { path = "../tools/markdown-to-pdf" }
 tool-number-base-converter = { path = "../tools/number-base-converter" }
 tool-og-preview = { path = "../tools/og-preview" }
 tool-password-generator = { path = "../tools/password-generator" }
