@@ -59,6 +59,13 @@ impl StorageKey {
     /// JSON Schema Validator's data and schema
     /// (`{"schema": …, "source": …}`).
     pub const JSON_SCHEMA_VALIDATOR: Self = Self("csr-dev-tools-json-schema-validator");
+    /// `JSONPath` Evaluator's document and expression
+    /// (`{"expression": …, "source": …}`).
+    pub const JSONPATH_EVALUATOR: Self = Self("csr-dev-tools-jsonpath-evaluator-v2");
+    /// What `JSONPath` Evaluator once saved (`{"expression": …, "jsonInput": …}`),
+    /// moved to [`JSONPATH_EVALUATOR`](Self::JSONPATH_EVALUATOR) when the Tool
+    /// opens, and written only to put it back when that move fails.
+    pub const JSONPATH_EVALUATOR_OLDER: Self = Self("csr-dev-tools-jsonpath-evaluator");
     /// JSON to TypeScript's source and controls (`{"optionalProps": …,
     /// "rootName": …, "source": …, "useInterface": …}`).
     pub const JSON_TO_TYPESCRIPT: Self = Self("csr-dev-tools-json-to-typescript");
@@ -190,6 +197,8 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::JSON_DIFF,
     StorageKey::JSON_FORMATTER,
     StorageKey::JSON_SCHEMA_VALIDATOR,
+    StorageKey::JSONPATH_EVALUATOR,
+    StorageKey::JSONPATH_EVALUATOR_OLDER,
     StorageKey::JSON_TO_TYPESCRIPT,
     StorageKey::JSON_TO_CSV_MODE,
     StorageKey::JSON_TO_CSV_SOURCE,
