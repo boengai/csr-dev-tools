@@ -77,7 +77,10 @@ export const boxOf = async (locator: Locator): Promise<Box> => {
   return box
 }
 
-export const centreOf = (box: Box): { x: number; y: number } => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+export const centreOf = (box: Box): { x: number; y: number } => ({
+  x: box.x + box.width / 2,
+  y: box.y + box.height / 2,
+})
 
 /**
  * Where a table is on screen and how far the view is zoomed: a CSS transform changes the box but not `offsetWidth`,

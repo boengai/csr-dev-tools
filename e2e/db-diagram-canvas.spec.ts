@@ -55,14 +55,17 @@ const view = (page: Page) => viewOf(page, 'users')
 /** Waits until the view is where it should be, to a pixel and a thousandth of the scale. */
 const expectView = async (page: Page, expected: View, id = 'users') => {
   await expect
-    .poll(async () => {
-      const now = await viewOf(page, id)
-      return (
-        Math.abs(now.x - expected.x) <= 1.5 &&
-        Math.abs(now.y - expected.y) <= 1.5 &&
-        Math.abs(now.scale - expected.scale) <= 0.004
-      )
-    }, `the view of ${id} reaches ${JSON.stringify(expected)}`)
+    .poll(
+      async () => {
+        const now = await viewOf(page, id)
+        return (
+          Math.abs(now.x - expected.x) <= 1.5 &&
+          Math.abs(now.y - expected.y) <= 1.5 &&
+          Math.abs(now.scale - expected.scale) <= 0.004
+        )
+      },
+      `the view of ${id} reaches ${JSON.stringify(expected)}`,
+    )
     .toBe(true)
 }
 
@@ -181,20 +184,22 @@ test.describe('DB Diagram canvas', () => {
       const panned = shifted(start, -20, -50)
       await expectView(page, panned)
 
+      // The table first: React forgets that Space is held once Ctrl is let go.
+      const posts = await viewOf(page, 'posts')
+      const by = await dragTable(page, 'posts', { x: -60, y: -30 })
+      await expectView(page, shifted(posts, by.x, by.y), 'posts')
+      await settle(page)
+      await expectView(page, panned)
+
+      // Back to where the pinch is to be anchored.
+      await page.mouse.move(at.x, at.y)
       await page.keyboard.down('Control')
       await page.mouse.wheel(0, -100)
       await page.keyboard.up('Control')
       // A trackpad pinch is multiplied by 10 on a Mac, so only the direction and the anchor are held here.
       await expect.poll(async () => (await view(page)).scale).toBeGreaterThan(panned.scale * 1.05)
       await settle(page)
-      const pinched = await view(page)
-      await expectView(page, zoomedAround(panned, at, pinched.scale))
-
-      const posts = await viewOf(page, 'posts')
-      // Zoomed, the users table's header can be off the canvas; the posts table's is inside it.
-      const by = await dragTable(page, 'posts', { x: -60, y: -30 })
-      await expectView(page, shifted(posts, by.x, by.y), 'posts')
-      await expectView(page, pinched)
+      await expectView(page, zoomedAround(panned, at, (await view(page)).scale))
       await page.keyboard.up('Space')
     })
 
@@ -371,7 +376,9 @@ test.describe('DB Diagram canvas', () => {
         await expectOneToMany(page)
       })
 
-      test(`a click on the ${first} handle, then the ${second}, makes a 1:N from source to target`, async ({ page }) => {
+      test(`a click on the ${first} handle, then the ${second}, makes a 1:N from source to target`, async ({
+        page,
+      }) => {
         const handles = ends(page)
 
         await handles[first].click()
