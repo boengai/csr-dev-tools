@@ -184,6 +184,21 @@ impl Page {
         self.send("input", self.field(), events::Sent::Text(text.to_owned()));
     }
 
+    /// An edit and then a key, with no redraw between: a browser can hand over
+    /// both before the next frame.
+    pub(super) fn type_and_press(&mut self, text: &str, key: Key) {
+        let field = self.field();
+        self.deliver("input", field, events::Sent::Text(text.to_owned()));
+        self.send("keydown", field, events::Sent::Key(key, false));
+    }
+
+    /// Two keys with no redraw between.
+    pub(super) fn press_both(&mut self, first: Key, then: Key) {
+        let field = self.field();
+        self.deliver("keydown", field, events::Sent::Key(first, false));
+        self.send("keydown", field, events::Sent::Key(then, false));
+    }
+
     pub(super) fn hover(&mut self, dom_id: &str) {
         self.send("mouseenter", self.option(dom_id), events::Sent::Mouse);
     }
@@ -193,6 +208,13 @@ impl Page {
     }
 
     fn send(&mut self, name: &str, element: ElementId, sent: events::Sent) -> bool {
+        let prevented = self.deliver(name, element, sent);
+        self.settle();
+        prevented
+    }
+
+    /// Hands the event over and does not redraw.
+    fn deliver(&self, name: &str, element: ElementId, sent: events::Sent) -> bool {
         let sending = EVENT_CONVERTER
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
@@ -203,7 +225,6 @@ impl Page {
             .runtime()
             .handle_event(name, event.clone(), element);
         drop(sending);
-        self.settle();
         !event.default_action_enabled()
     }
 }

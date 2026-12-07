@@ -37,17 +37,24 @@ pub(super) fn Body(
             on_pick.call(item);
         }
     });
-    let key = move |event: KeyboardEvent| {
-        let step = search::keyed(&event.key(), event.is_auto_repeating(), highlight(), len);
-        if step != Keyed::Nothing {
-            event.prevent_default();
-        }
-        match step {
-            Keyed::Nothing | Keyed::Hold => {}
-            Keyed::Move(at) => highlight.set(at),
-            Keyed::Pick => {
-                if let Some(item) = active {
-                    pick.call(item);
+    let key = {
+        let items = items.clone();
+        move |event: KeyboardEvent| {
+            // Read now, not at the last draw: a browser can hand over this key
+            // before the one before it has been drawn.
+            let found = search::found(&items, &query.peek());
+            let at = *highlight.peek();
+            let step = search::keyed(&event.key(), event.is_auto_repeating(), at, found.len());
+            if step != Keyed::Nothing {
+                event.prevent_default();
+            }
+            match step {
+                Keyed::Nothing | Keyed::Hold => {}
+                Keyed::Move(to) => highlight.set(to),
+                Keyed::Pick => {
+                    if let Some(item) = found.get(at) {
+                        pick.call(item.id);
+                    }
                 }
             }
         }

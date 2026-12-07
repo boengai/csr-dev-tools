@@ -102,6 +102,22 @@ fn enter_asks_to_close_and_then_hands_over_the_highlighted_item() {
 }
 
 #[test]
+fn a_key_that_arrives_before_the_next_draw_acts_on_what_was_just_typed() {
+    let mut page = Page::open();
+
+    page.type_and_press("uuid", Key::Enter);
+    assert_eq!(page.log(), ["asked to close", "picked uuid"]);
+}
+
+#[test]
+fn a_key_that_arrives_before_the_next_draw_acts_on_where_the_arrow_went() {
+    let mut page = Page::open();
+
+    page.press_both(Key::ArrowDown, Key::Enter);
+    assert_eq!(page.log(), ["asked to close", "picked grid"]);
+}
+
+#[test]
 fn an_enter_that_repeats_picks_nothing() {
     let mut page = Page::open();
 
