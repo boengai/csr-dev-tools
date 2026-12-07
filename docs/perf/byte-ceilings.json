@@ -96,7 +96,7 @@
   "wasm:BackgroundRemoverEntry": 95232,
   "wasm:Base64CodecEntry": 97280,
   "wasm:Base64ToImageEntry": 100352,
-  "wasm:BcryptHasherEntry": 116736,
+  "wasm:BcryptHasherEntry": 119808,
   "wasm:BoxShadowGeneratorEntry": 78848,
   "wasm:CertificateDecoderEntry": 138240,
   "wasm:ChmodCalculatorEntry": 60416,
