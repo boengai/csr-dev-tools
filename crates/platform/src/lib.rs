@@ -42,6 +42,7 @@ pub mod scroll_lock;
 pub mod shadow;
 pub mod storage;
 pub mod stylesheet;
+pub mod tab;
 pub mod timers;
 pub mod worker;
 pub mod workers;

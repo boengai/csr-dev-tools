@@ -125,3 +125,49 @@ fn pixels_are_drawn_over_what_the_canvas_holds() {
         &rgba[..4]
     );
 }
+
+#[wasm_bindgen_test]
+fn a_tool_page_is_opened_in_a_new_tab_and_a_blocked_one_is_told() {
+    use platform::tab::{NewTab, ToolRoute, open};
+    use wasm_bindgen::JsValue;
+
+    let window = JsValue::from(web_sys::window());
+    let route = ToolRoute::new("mermaid-renderer");
+    // Chromium keeps `open` on `window` itself, so it is put back, not deleted.
+    let native = js_sys::Reflect::get(&window, &"open".into()).unwrap_or(JsValue::UNDEFINED);
+    assert!(native.is_function());
+    let ask = |body: &str| {
+        // A stand-in for `window.open`, which keeps what it was called with.
+        let stand_in = js_sys::Function::new_with_args("...asked", body);
+        assert_eq!(
+            js_sys::Reflect::set(&window, &"open".into(), &stand_in),
+            Ok(true)
+        );
+        let outcome = route.as_ref().map(open);
+        assert_eq!(
+            js_sys::Reflect::set(&window, &"open".into(), &native),
+            Ok(true)
+        );
+        outcome
+    };
+
+    assert_eq!(
+        ask("window.askedFor = JSON.stringify(asked); return window;"),
+        Some(Ok(NewTab::Opened))
+    );
+    assert_eq!(
+        js_sys::Reflect::get(&window, &"askedFor".into())
+            .ok()
+            .and_then(|asked| asked.as_string()),
+        Some(r#"["/tools/mermaid-renderer","_blank"]"#.to_owned())
+    );
+    assert_eq!(ask("return null;"), Some(Ok(NewTab::Blocked)));
+    assert!(matches!(
+        ask("throw new Error('refused');"),
+        Some(Err(platform::Error::Browser {
+            call: "Window.open",
+            ..
+        }))
+    ));
+    assert_eq!(js_sys::Reflect::get(&window, &"open".into()), Ok(native));
+}
