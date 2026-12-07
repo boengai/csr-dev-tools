@@ -1,12 +1,12 @@
 // The expected strings are what React's own `DOMPurify.sanitize` calls
-// returned in Chromium: in the markup pane (`TransformerOutputPane`) and in
-// SVG Viewer. Each case separates one part of a config from another.
+// returned in Chromium: in the markup pane (`TransformerOutputPane`), in SVG
+// Viewer and in `renderMermaid`. Each case separates one part of a config from another.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { sanitizeMarkup, sanitizeSvg, sanitizeTypstPage } from './dompurify.ts'
+import { sanitizeDiagram, sanitizeMarkup, sanitizeSvg, sanitizeTypstPage } from './dompurify.ts'
 
 // A page as `logic-pdf` compiles it, which its own tests hold to the compiler.
 const TYPST_PAGE = readFileSync(resolve(process.cwd(), 'crates/logic/pdf/tests/golden/document.svg'), 'utf8')
@@ -69,18 +69,44 @@ describe('the DOMPurify bridge', () => {
     })
   })
 
+  describe('sanitizeDiagram, as renderMermaid reads Mermaid’s SVG', () => {
+    it('keeps SVG filter primitives, which SVG Viewer’s pass drops', () => {
+      expect(sanitizeDiagram(FILTER)).toBe(
+        '<svg><defs><filter id="f"><feGaussianBlur stdDeviation="2"></feGaussianBlur></filter></defs><rect filter="url(#f)"></rect></svg>',
+      )
+    })
+
+    it('drops HTML tags and keeps their text, which the markup pane keeps', () => {
+      expect(sanitizeDiagram('<p>before</p><svg><rect/></svg><p>after</p>')).toBe('before<svg><rect></rect></svg>after')
+    })
+
+    // The id its rules are scoped to, and the count of the math labels left out.
+    it('keeps a diagram’s style, id and data attributes, and drops what runs', () => {
+      const drawnSvg =
+        '<svg id="mermaid-render-1" data-hidden-math-labels="1" viewBox="0 0 8 4">' +
+        '<style>#mermaid-render-1 .a{fill:red}</style><rect class="a" onclick="x()"/><script>x()</script>' +
+        '<foreignObject><div>html</div></foreignObject><a href="javascript:x()"><text>t</text></a></svg>'
+
+      expect(sanitizeDiagram(drawnSvg)).toBe(
+        '<svg id="mermaid-render-1" data-hidden-math-labels="1" viewBox="0 0 8 4">' +
+          '<style>#mermaid-render-1 .a{fill:red}</style><rect class="a"></rect><a><text>t</text></a></svg>',
+      )
+    })
+  })
+
   describe('sanitizeTypstPage, over the Typst worker’s SVG', () => {
     it('keeps every element and attribute of a compiled page', () => {
       expect(drawn(TYPST_PAGE).filter((element) => element.startsWith('use '))).not.toHaveLength(0)
       expect(drawn(sanitizeTypstPage(TYPST_PAGE))).toEqual(drawn(TYPST_PAGE))
     })
 
-    // The two passes above drop `<use>`, which would leave a page with no text.
+    // The passes above drop `<use>`, which would leave a page with no text.
     it('keeps the glyph references the other passes drop', () => {
       const glyph = '<svg><use xlink:href="#g1" x="2"></use></svg>'
 
       expect(sanitizeTypstPage(glyph)).toBe(glyph)
       expect(sanitizeSvg(glyph)).toBe('<svg></svg>')
+      expect(sanitizeDiagram(glyph)).toBe('<svg></svg>')
       expect(sanitizeMarkup(glyph)).toBe('<svg></svg>')
     })
 
