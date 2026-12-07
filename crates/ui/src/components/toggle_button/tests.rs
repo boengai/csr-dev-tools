@@ -59,8 +59,32 @@ fn the_subtle_variant_is_shorter_and_in_body_type() {
     assert!(subtle.contains("py-1") && subtle.contains("text-body-xs"));
     assert!(!subtle.contains("font-mono") && !subtle.contains("font-bold"));
     for class in [default, subtle] {
-        assert!(class.contains("rounded border px-3"), "{class}");
+        assert!(class.contains("rounded border"), "{class}");
+        assert!(class.contains(" px-3 "), "{class}");
+        assert!(!class.contains("min-w-8"), "{class}");
     }
+}
+
+/// The compact size is narrower, with a floor of a square, in either variant,
+/// and keeps the variant's own type.
+#[test]
+fn the_compact_size_is_narrow_and_keeps_its_variant() {
+    fn compact() -> Element {
+        rsx! {
+            ToggleButton {
+                pressed: true,
+                size: ToggleSize::Compact,
+                on_click: move |()| {},
+                "g"
+            }
+        }
+    }
+    let Some(AttributeValue::Text(class)) = attributes(compact).get("class").cloned() else {
+        panic!("no class");
+    };
+    assert!(class.contains("min-w-8 px-2"), "{class}");
+    assert!(!class.contains("px-3"), "{class}");
+    assert!(class.contains("font-mono"), "{class}");
 }
 
 #[test]
