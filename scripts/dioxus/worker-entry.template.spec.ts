@@ -146,6 +146,32 @@ describe('the entry of a Rust worker', () => {
     expect(posted).toEqual([])
   })
 
+  // The call stack running out unwinds the wasm part-way too, and it is not a `RuntimeError`:
+  // V8 and JavaScriptCore throw a `RangeError`, SpiderMonkey an `InternalError`.
+  it.each([
+    new RangeError('Maximum call stack size exceeded'),
+    Object.assign(new Error('too much recursion'), { name: 'InternalError' }),
+  ])('treats $name, the stack running out, as a trap', async (overflow) => {
+    const escaped: Array<unknown> = []
+    vi.stubGlobal('queueMicrotask', (callback: () => void) => {
+      try {
+        callback()
+      } catch (error) {
+        escaped.push(error)
+      }
+    })
+    const handle = vi.fn(() => {
+      throw overflow
+    })
+    await load({ handle, init: async () => {} })
+    scope.onmessage?.({ data: { id: 1, payload: 'x' } })
+    await vi.waitFor(() => expect(escaped).toEqual([overflow]))
+    scope.onmessage?.({ data: { id: 2, payload: 'y' } })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(handle).toHaveBeenCalledTimes(1)
+    expect(posted).toEqual([])
+  })
+
   it('runs no request on the wasm after a trap, queued behind the load or not', async () => {
     vi.stubGlobal('queueMicrotask', () => {})
     const { RuntimeError } = (globalThis as unknown as { WebAssembly: { RuntimeError: ErrorConstructor } }).WebAssembly
