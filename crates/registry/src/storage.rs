@@ -92,6 +92,8 @@ impl StorageKey {
     /// Lorem Ipsum Generator's options (`{"count": …, "startWithLorem": …,
     /// "unit": …}`).
     pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
+    /// Markdown to PDF's source (a string).
+    pub const MARKDOWN_TO_PDF: Self = Self("csr-dev-tools-markdown-to-pdf");
     /// Markdown Table Generator's grid (`{"alignments": …, "cols": …, "data": …,
     /// "rows": …}`).
     pub const MARKDOWN_TABLE_GENERATOR: Self = Self("csr-dev-tools-markdown-table-generator");
@@ -204,6 +206,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::CRONTAB_GENERATOR,
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::MARKDOWN_TABLE_GENERATOR,
+    StorageKey::MARKDOWN_TO_PDF,
     StorageKey::JSON_TO_TOML_MODE,
     StorageKey::TOML_TO_JSON_SOURCE,
     StorageKey::JSON_TO_TOML_SOURCE,
