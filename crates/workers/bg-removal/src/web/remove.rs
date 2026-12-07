@@ -56,7 +56,8 @@ pub(super) async fn background(image: &[u8], mime_type: &str) -> Result<Uint8Arr
         if mask.get(3) == Some(&0) {
             return Err(JsError::new("The image is too large for this browser"));
         }
-        pixels::put_alpha(&mut strip, &mask);
+        pixels::put_alpha(&mut strip, &mask)
+            .ok_or_else(|| JsError::new("The canvas gave pixels of another size"))?;
         let end = u32::try_from(strip.len())
             .ok()
             .and_then(|length| offset.checked_add(length))
