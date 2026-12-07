@@ -69,6 +69,7 @@ tool-protobuf-codec = { path = "../tools/protobuf-codec" }
 tool-protobuf-to-json = { path = "../tools/protobuf-to-json" }
 tool-px-to-rem = { path = "../tools/px-to-rem" }
 tool-qr-code-generator = { path = "../tools/qr-code-generator" }
+tool-regex-tester = { path = "../tools/regex-tester" }
 tool-rsa-key-generator = { path = "../tools/rsa-key-generator" }
 tool-splash-screen-generator = { path = "../tools/splash-screen-generator" }
 tool-sql-formatter = { path = "../tools/sql-formatter" }

@@ -165,6 +165,7 @@ dependencies = [
  "tool-protobuf-to-json",
  "tool-px-to-rem",
  "tool-qr-code-generator",
+ "tool-regex-tester",
  "tool-rsa-key-generator",
  "tool-splash-screen-generator",
  "tool-sql-formatter",
@@ -3688,6 +3689,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-regex"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "logic-resample"
 version = "0.0.0"
 dependencies = [
@@ -6654,6 +6663,17 @@ name = "tool-qr-code-generator"
 version = "0.0.0"
 dependencies = [
  "logic-qrcode",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-regex-tester"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-regex",
+ "platform",
  "registry",
  "ui",
 ]
