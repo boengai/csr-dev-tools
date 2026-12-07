@@ -44,7 +44,7 @@ export const fixtureTable = (id: string, columns: Array<string>, x: number, y: n
   position: { x, y },
 })
 
-export const canvasOf = (page: Page): Locator => page.getByRole('region', { name: 'Diagram canvas' })
+export const canvasOf = (scope: Locator | Page): Locator => scope.getByRole('region', { name: 'Diagram canvas' })
 
 export const tableNode = (page: Page, id: string): Locator => page.getByTestId(`table-node-${id}`)
 
