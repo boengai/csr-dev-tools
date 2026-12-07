@@ -1,0 +1,198 @@
+//! The compile, `main`'s `useToolComputation` as `MarkupToPdfShell` runs it, over
+//! a worker that can be stopped: one call at a time, 300 ms after the source
+//! stops changing, and only the latest source's answer is shown.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use dioxus::prelude::*;
+use platform::timers::Timeout;
+
+use super::compiler::Compiler;
+use super::document::{Document, read};
+use super::source::{ToMarkdown, is_blank, markdown_of};
+
+/// How long the source rests before it is compiled.
+const DEBOUNCE: Duration = Duration::from_millis(300);
+
+/// What the last compile that finished came to.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) struct Outcome {
+    /// Kept while a later compile fails: the view hides it for the error.
+    pub(super) document: Document,
+    pub(super) error: Option<String>,
+}
+
+/// The calls: what is running and what waits for it. It is not read by a render.
+struct Jobs {
+    compiler: Rc<dyn Compiler>,
+    /// Counts the changes to the source. An answer for an earlier one is dropped.
+    latest: Cell<u64>,
+    /// The Markdown that waits for the call in flight to end, with its count.
+    next: RefCell<Option<(u64, String)>>,
+    /// Whether a task is taking from `next`.
+    busy: Cell<bool>,
+    /// Whether the call in flight has begun to compile: its worker has loaded,
+    /// and only ending the worker can stop it.
+    compiling: Rc<Cell<bool>>,
+}
+
+impl Jobs {
+    /// Ends a compile that has begun for a source that has gone. A worker that
+    /// is still loading is left to load: its compile has not begun.
+    fn stop_stale(&self) {
+        if self.compiling.replace(false) {
+            self.compiler.stop();
+        }
+    }
+}
+
+/// Where the compile stands. It is a handle to signals, so it is `Copy`.
+#[derive(Clone, Copy)]
+pub(super) struct Pipeline {
+    jobs: CopyValue<Rc<Jobs>>,
+    /// The pause before the source is taken. Replacing it cancels it.
+    waiting: Signal<Option<Timeout>>,
+    /// The source that has rested, with its count.
+    rested: Signal<Option<(u64, String)>>,
+    outcome: Signal<Outcome>,
+    pending: Signal<bool>,
+}
+
+/// The pipeline of a Tool that opens with `saved`, which, if it is not blank, is
+/// compiled at once. Everything ends with the component: a call in flight is
+/// dropped, and the compiler with it.
+pub(super) fn use_pipeline(
+    saved: impl FnOnce() -> String,
+    to_markdown: ToMarkdown,
+    compiler: impl FnOnce() -> Rc<dyn Compiler>,
+) -> Pipeline {
+    let first = use_hook(|| {
+        let saved = saved();
+        (!is_blank(&saved)).then_some((0, saved))
+    });
+    let jobs = use_hook(|| {
+        CopyValue::new(Rc::new(Jobs {
+            compiler: compiler(),
+            latest: Cell::new(0),
+            next: RefCell::new(None),
+            busy: Cell::new(false),
+            compiling: Rc::default(),
+        }))
+    });
+    let pipeline = Pipeline {
+        jobs,
+        waiting: use_signal(|| None),
+        pending: use_signal(|| first.is_some()),
+        rested: use_signal(|| first),
+        outcome: use_signal(Outcome::default),
+    };
+    // In an effect, so that the task it starts is this component's.
+    use_effect(move || {
+        if let Some((count, source)) = pipeline.rested.read().as_ref() {
+            pipeline.take(*count, source, to_markdown);
+        }
+    });
+    pipeline
+}
+
+impl Pipeline {
+    pub(super) fn outcome(self) -> Outcome {
+        self.outcome.cloned()
+    }
+
+    /// Whether the source on screen is still to be compiled.
+    pub(super) fn pending(self) -> bool {
+        (self.pending)()
+    }
+
+    /// The source is now `source`. A blank one clears the output at once; any
+    /// other is compiled once it has rested.
+    pub(super) fn changed(mut self, source: &str) {
+        let jobs = self.jobs.cloned();
+        let count = jobs.latest.get() + 1;
+        jobs.latest.set(count);
+        self.waiting.set(None);
+        if is_blank(source) {
+            self.rested.set(None);
+            self.settle(&jobs, Outcome::default());
+            return;
+        }
+        self.pending.set(true);
+        let source = source.to_owned();
+        let later = source.clone();
+        let mut rested = self.rested;
+        match Timeout::start(DEBOUNCE, move || rested.set(Some((count, later)))) {
+            Ok(timeout) => self.waiting.set(Some(timeout)),
+            // The host has no timers: the source rests at once.
+            Err(_) => rested.set(Some((count, source))),
+        }
+    }
+
+    /// Ends what runs and what waits, and shows `outcome`.
+    fn settle(mut self, jobs: &Jobs, outcome: Outcome) {
+        jobs.next.take();
+        jobs.stop_stale();
+        self.outcome.set(outcome);
+        self.pending.set(false);
+    }
+
+    /// Asks for the compile of a source that has rested.
+    fn take(self, count: u64, source: &str, to_markdown: ToMarkdown) {
+        let jobs = self.jobs.cloned();
+        if jobs.latest.get() != count {
+            return;
+        }
+        match markdown_of(source, to_markdown) {
+            Ok(Some(markdown)) => {
+                jobs.next.replace(Some((count, markdown)));
+                jobs.stop_stale();
+                if !jobs.busy.replace(true) {
+                    spawn(self.drive(jobs));
+                }
+            }
+            Ok(None) => self.settle(&jobs, Outcome::default()),
+            Err(error) => {
+                let document = self.outcome.peek().document.clone();
+                self.settle(
+                    &jobs,
+                    Outcome {
+                        document,
+                        error: Some(error),
+                    },
+                );
+            }
+        }
+    }
+
+    /// Compiles what waits, one call at a time, until nothing does.
+    async fn drive(mut self, jobs: Rc<Jobs>) {
+        while let Some((count, markdown)) = jobs.next.take() {
+            jobs.compiling.set(false);
+            let compiling = Rc::clone(&jobs.compiling);
+            let started = Box::new(move || compiling.set(true));
+            let answer = jobs.compiler.compile(markdown, started).await;
+            jobs.compiling.set(false);
+            if jobs.latest.get() != count {
+                continue;
+            }
+            let last = self.outcome.peek().document.clone();
+            // Sanitising takes turns, and the source may change between them.
+            let wanted = || jobs.latest.get() == count;
+            let made = read(answer, &last, wanted).await;
+            let Some(made) = made.filter(|_| wanted()) else {
+                continue;
+            };
+            match made {
+                Ok(document) => self.outcome.set(Outcome {
+                    document,
+                    error: None,
+                }),
+                Err(error) => self.outcome.with_mut(|outcome| outcome.error = Some(error)),
+            }
+            self.pending.set(false);
+        }
+        jobs.busy.set(false);
+    }
+}
