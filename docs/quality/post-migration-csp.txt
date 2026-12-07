@@ -9,9 +9,10 @@
 # - script-src blob: and every https://cdn.jsdelivr.net (ONNX Runtime goes,
 #   Monaco is self-hosted);
 # - worker-src blob: (Monaco was its only user);
-# - connect-src blob: (no user was found).
-# connect-src data: stays until the port decides how it reads data URIs, and
-# the Hugging Face hosts stay until self-hosting the tract model is decided.
+# - connect-src blob: (no user was found);
+# - the three Hugging Face hosts (background-remover serves its model itself,
+#   ADR-0033, amendment of 2026-11-29).
+# connect-src data: stays until the port decides how it reads data URIs.
 # style-src keeps 'unsafe-inline' (ADR-0034). The early-fetch script's
 # 'sha256-…' hash is not written here: the stamper adds it to script-src in the
 # build's _headers, and serve-dioxus.mjs adds the committed script's own and
@@ -21,7 +22,7 @@ script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com;
 style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
 font-src 'self' data: https://fonts.gstatic.com;
 img-src 'self' data: blob: https:;
-connect-src 'self' data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com;
+connect-src 'self' data: https://cloudflareinsights.com;
 worker-src 'self';
 object-src 'none';
 base-uri 'self';
