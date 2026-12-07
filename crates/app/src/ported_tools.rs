@@ -303,6 +303,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_markdown_to_pdf::ENTRY.later() }
         }
     };
+    ("mermaid-renderer") => {
+        rsx! {
+            LazyTool { entry: tool_mermaid_renderer::ENTRY.later() }
+        }
+    };
     ("number-base-converter") => {
         rsx! {
             LazyTool { entry: tool_number_base_converter::ENTRY.later() }
@@ -496,6 +501,7 @@ ported_tools![
     "markdown-preview",
     "markdown-table-generator",
     "markdown-to-pdf",
+    "mermaid-renderer",
     "number-base-converter",
     "og-preview",
     "password-generator",
