@@ -87,10 +87,16 @@ const settle = (page: Page) => page.waitForTimeout(400)
 /** A spot of bare canvas: the middle lies between the two fitted tables. */
 const background = async (page: Page) => centreOf(await boxOf(canvasOf(page)))
 
-const drag = async (page: Page, from: { x: number; y: number }, by: { x: number; y: number }, steps = 8) => {
+const drag = async (
+  page: Page,
+  from: { x: number; y: number },
+  by: { x: number; y: number },
+  { beforeRelease, steps = 8 }: { beforeRelease?: () => Promise<void>; steps?: number } = {},
+) => {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(from.x + by.x, from.y + by.y, { steps })
+  await beforeRelease?.()
   await page.mouse.up()
 }
 
@@ -102,21 +108,25 @@ const header = async (page: Page, id: string) => {
 }
 
 /**
- * Drags a table by its header, and returns how far it should have gone. React starts a table's drag at the first move
- * past the 1 px threshold and carries the table from there, so a first move of 2 px is lost to it; a canvas that
- * carries it from the press goes those 2 px further. Both are within `expectView`'s reach of 1 px short.
+ * Drags a table by its header, checks that it follows the pointer before the release, and returns how far it should
+ * have gone. React starts a table's drag at the first move past the 1 px threshold and carries the table from there, so
+ * a first move of 2 px is lost to it; a canvas that carries it from the press goes those 2 px further. Both are within
+ * `expectView`'s reach of 1 px short.
  */
-const dragTable = async (page: Page, id: string, by: { x: number; y: number }, beforeRelease?: () => Promise<void>) => {
+const dragTable = async (page: Page, id: string, by: { x: number; y: number }, whileHeld?: () => Promise<void>) => {
+  const start = await viewOf(page, id)
   const grip = await header(page, id)
   expect(isInside({ height: 1, width: 1, ...grip }, await boxOf(canvasOf(page)))).toBe(true)
   const sign = Math.sign(by.x)
+  const gone = { x: by.x - sign, y: by.y }
   await page.mouse.move(grip.x, grip.y)
   await page.mouse.down()
   await page.mouse.move(grip.x + 2 * sign, grip.y)
   await page.mouse.move(grip.x + by.x, grip.y + by.y, { steps: 8 })
-  await beforeRelease?.()
+  await expectView(page, shifted(start, gone.x, gone.y), id)
+  await whileHeld?.()
   await page.mouse.up()
-  return { x: by.x - sign, y: by.y }
+  return gone
 }
 
 const handle = (page: Page, table: string, column: number, kind: 'source' | 'target'): Locator =>
@@ -172,7 +182,14 @@ test.describe('DB Diagram canvas', () => {
       const users = await view(page)
       const posts = await viewOf(page, 'posts')
 
-      await drag(page, await background(page), { x: -70, y: 45 })
+      await drag(
+        page,
+        await background(page),
+        { x: -70, y: 45 },
+        {
+          beforeRelease: () => expectView(page, shifted(users, -70, 45)),
+        },
+      )
 
       await expectView(page, shifted(users, -70, 45))
       await expectView(page, shifted(posts, -70, 45), 'posts')
@@ -196,6 +213,14 @@ test.describe('DB Diagram canvas', () => {
       await settle(page)
       await expectView(page, panned)
 
+      // Let go, the wheel zooms again.
+      await page.keyboard.up('Space')
+      await page.mouse.move(at.x, at.y)
+      await page.mouse.wheel(0, -100)
+      const zoomed = zoomedAround(panned, at, panned.scale * WHEEL_STEP)
+      await expectView(page, zoomed)
+      await page.keyboard.down('Space')
+
       // Off the middle, so that a pinch anchored on the view's middle shows.
       const pinch = { x: at.x - 90, y: at.y + 40 }
       await page.mouse.move(pinch.x, pinch.y)
@@ -203,9 +228,9 @@ test.describe('DB Diagram canvas', () => {
       await page.mouse.wheel(0, -100)
       await page.keyboard.up('Control')
       // A trackpad pinch is multiplied by 10 on a Mac, so only the direction and the anchor are held here.
-      await expect.poll(async () => (await view(page)).scale).toBeGreaterThan(panned.scale * 1.05)
+      await expect.poll(async () => (await view(page)).scale).toBeGreaterThan(zoomed.scale * 1.05)
       await settle(page)
-      await expectView(page, zoomedAround(panned, pinch, (await view(page)).scale))
+      await expectView(page, zoomedAround(zoomed, pinch, (await view(page)).scale))
       await page.keyboard.up('Space')
     })
 
@@ -223,7 +248,7 @@ test.describe('DB Diagram canvas', () => {
       await expectView(page, zoomedAround(zoomedIn, cursor, zoomedIn.scale / WHEEL_STEP ** 2))
     })
 
-    test('wheel zoom is held to 0.5–2, and a Ctrl+wheel never zooms the page', async ({ page }) => {
+    test('wheel and pinch zoom are held to 0.5–2, and a Ctrl+wheel never zooms the page', async ({ page }) => {
       const at = await background(page)
       await page.mouse.move(at.x, at.y)
       // Read each event's `defaultPrevented` after the canvas has had it: capture sees it before a stop.
@@ -244,13 +269,20 @@ test.describe('DB Diagram canvas', () => {
       expect((await view(page)).scale).toBeCloseTo(MIN_ZOOM, 2)
 
       await page.keyboard.down('Control')
-      await page.mouse.wheel(0, -100)
+      for (const [deltaY, limit] of [
+        [-600, MAX_ZOOM],
+        [600, MIN_ZOOM],
+      ] as const) {
+        for (let i = 0; i < 4; i++) await page.mouse.wheel(0, deltaY)
+        await expect.poll(async () => (await view(page)).scale).toBeCloseTo(limit, 2)
+        await settle(page)
+        expect((await view(page)).scale).toBeCloseTo(limit, 2)
+      }
       await page.keyboard.up('Control')
-      await expect.poll(async () => (await view(page)).scale).toBeGreaterThan(MIN_ZOOM * 1.05)
       const prevented = await page.evaluate(() =>
         (window as unknown as { wheelsSeen: Array<WheelEvent> }).wheelsSeen.map((event) => event.defaultPrevented),
       )
-      expect(prevented).toHaveLength(8)
+      expect(prevented).toHaveLength(15)
       expect(prevented).not.toContain(false)
     })
 
@@ -481,9 +513,15 @@ test.describe('DB Diagram canvas', () => {
       const ratio = Math.max(everything.width / map.width, everything.height / map.height)
 
       // One move, because the ratio changes as the view leaves the tables behind.
-      await drag(page, centreOf(map), { x: 20, y: -12 }, 1)
-
-      await expect.poll(async () => (await view(page)).x - start.x).toBeLessThan(-20)
+      await drag(
+        page,
+        centreOf(map),
+        { x: 20, y: -12 },
+        {
+          beforeRelease: () => expect.poll(async () => (await view(page)).x - start.x).toBeLessThan(-20),
+          steps: 1,
+        },
+      )
       await settle(page)
       const end = await view(page)
       expect(end.scale).toBeCloseTo(start.scale, 3)

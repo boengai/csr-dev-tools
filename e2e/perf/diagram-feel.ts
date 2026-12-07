@@ -227,7 +227,10 @@ const run = async (browser: Browser, baseURL: string): Promise<Record<Gesture, n
     const middle = centreOf(await boxOf(canvasOf(page)))
     const zoom = p95(await frameTimes(browser, page, () => wheelInAndOut(input, middle)))
     const zoomed = await viewOf(page, 'table_0')
-    if (zoomed.scale < viewAfter.scale * 1.1) throw new Error('the view did not zoom')
+    // In by 2^0.96 and back out by 2^-0.6 leaves 1.28 times the start; without the way out it would be near double.
+    const ratio = zoomed.scale / viewAfter.scale
+    if (ratio < 1.15 || ratio > 1.45)
+      throw new Error(`the view ended ${ratio.toFixed(2)} times as large, not 1.28: it did not zoom both ways`)
 
     return { 'drag a table': drag, pan, 'wheel zoom': zoom }
   } finally {
