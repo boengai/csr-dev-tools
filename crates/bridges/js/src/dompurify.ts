@@ -9,3 +9,25 @@ export const sanitizeMarkup = (markup: string): string =>
 
 /** React's SVG Viewer, on its own source: SVG only, so HTML tags go. */
 export const sanitizeSvg = (source: string): string => DOMPurify.sanitize(source, { USE_PROFILES: { svg: true } })
+
+// Typst's SVG draws each glyph as a `<use>` of a `<symbol>`, and DOMPurify
+// keeps no `<use>` by default. The instance is its own, so the hook that goes
+// with it stays out of the two passes above.
+const typst = DOMPurify(window)
+
+// A `<use>` may point only into the page it is part of.
+typst.addHook('uponSanitizeAttribute', (node, data) => {
+  const isReference = data.attrName === 'href' || data.attrName === 'xlink:href'
+  if (isReference && node.nodeName.toLowerCase() === 'use' && !data.attrValue.startsWith('#')) {
+    data.keepAttr = false
+  }
+})
+
+/** One page of the Typst worker's SVG, for the PDF preview: SVG with its glyphs and links, and no style. */
+export const sanitizeTypstPage = (svg: string): string =>
+  typst.sanitize(svg, {
+    ADD_TAGS: ['use'],
+    FORBID_ATTR: ['style'],
+    FORBID_TAGS: ['style'],
+    USE_PROFILES: { svg: true },
+  })

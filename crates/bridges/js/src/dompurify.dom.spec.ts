@@ -1,9 +1,30 @@
 // The expected strings are what React's own `DOMPurify.sanitize` calls
 // returned in Chromium: in the markup pane (`TransformerOutputPane`) and in
 // SVG Viewer. Each case separates one part of a config from another.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
-import { sanitizeMarkup, sanitizeSvg } from './dompurify.ts'
+import { sanitizeMarkup, sanitizeSvg, sanitizeTypstPage } from './dompurify.ts'
+
+// A page as `logic-pdf` compiles it, which its own tests hold to the compiler.
+const TYPST_PAGE = readFileSync(resolve(process.cwd(), 'crates/logic/pdf/tests/golden/document.svg'), 'utf8')
+
+/**
+ * Every element of `markup` as the page would parse it, with its attributes but the namespace declarations. A value is
+ * compared trimmed, as DOMPurify writes it: Typst ends path data with a space.
+ */
+const drawn = (markup: string): Array<string> => {
+  const host = document.createElement('div')
+  host.innerHTML = markup
+  return [...host.querySelectorAll('*')].map((element) => {
+    const attributes = [...element.attributes]
+      .filter((attribute) => !attribute.name.startsWith('xmlns'))
+      .map((attribute) => `${attribute.name}=${attribute.value.trim()}`)
+    return [element.localName, ...attributes.sort()].join(' ')
+  })
+}
 
 const FILTER =
   '<svg><defs><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></defs><rect filter="url(#f)"/></svg>'
@@ -45,6 +66,47 @@ describe('the DOMPurify bridge', () => {
 
       expect(once).toBe('<style>.a{fill:red}</style><svg><rect class="a"></rect></svg>')
       expect(sanitizeMarkup(once)).toBe('<svg><rect class="a"></rect></svg>')
+    })
+  })
+
+  describe('sanitizeTypstPage, over the Typst worker’s SVG', () => {
+    it('keeps every element and attribute of a compiled page', () => {
+      expect(drawn(TYPST_PAGE).filter((element) => element.startsWith('use '))).not.toHaveLength(0)
+      expect(drawn(sanitizeTypstPage(TYPST_PAGE))).toEqual(drawn(TYPST_PAGE))
+    })
+
+    // The two passes above drop `<use>`, which would leave a page with no text.
+    it('keeps the glyph references the other passes drop', () => {
+      const glyph = '<svg><use xlink:href="#g1" x="2"></use></svg>'
+
+      expect(sanitizeTypstPage(glyph)).toBe(glyph)
+      expect(sanitizeSvg(glyph)).toBe('<svg></svg>')
+      expect(sanitizeMarkup(glyph)).toBe('<svg></svg>')
+    })
+
+    it('drops a glyph reference to anything outside the page', () => {
+      for (const href of ['https://example.com/x.svg#a', 'data:image/svg+xml,<svg/>', '/x.svg#a', 'javascript:x()']) {
+        expect(sanitizeTypstPage(`<svg><use href="${href}"></use><use xlink:href="${href}"></use></svg>`)).toBe(
+          '<svg><use></use><use></use></svg>',
+        )
+      }
+    })
+
+    it('keeps a web link and drops a script link', () => {
+      expect(sanitizeTypstPage('<svg><a href="https://example.com/?a=1&amp;b=2"><rect></rect></a></svg>')).toBe(
+        '<svg><a href="https://example.com/?a=1&amp;b=2"><rect></rect></a></svg>',
+      )
+      expect(
+        sanitizeTypstPage('<svg><a href="javascript:x()" xlink:href=" JaVa\tScript:x()"><rect></rect></a></svg>'),
+      ).toBe('<svg><a><rect></rect></a></svg>')
+    })
+
+    it('drops scripts, handlers, styles and foreign content', () => {
+      const dirty =
+        '<svg onload="x()"><style>*{}</style><script>x()</script><rect style="fill:red" onclick="x()"></rect>' +
+        '<foreignObject><iframe src="https://example.com"></iframe></foreignObject></svg>'
+
+      expect(sanitizeTypstPage(dirty)).toBe('<svg><rect></rect></svg>')
     })
   })
 })
