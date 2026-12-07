@@ -5,6 +5,7 @@
 pub mod components;
 pub mod entry;
 pub mod frame;
+pub mod handoff;
 pub mod kits;
 mod mod_key;
 pub mod primitives;
