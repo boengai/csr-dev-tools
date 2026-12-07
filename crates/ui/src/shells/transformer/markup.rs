@@ -7,7 +7,7 @@
 //! module (each Tool's module has a byte ceiling), and the bridge's own file is
 //! fetched the first time markup is not empty.
 //!
-//! The one place markup reaches the page is [`shadow`]: a shadow root, so that
+//! The pane draws it in [`shadow`]: a shadow root, so that
 //! a `<style>` in the markup styles the pane and not the page. It takes only
 //! [`SanitizedMarkup`](bridges::SanitizedMarkup), which only the bridge's
 //! facades can make. While the bridge loads, or when it fails, the pane says so

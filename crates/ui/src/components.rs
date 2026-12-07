@@ -14,6 +14,7 @@ pub mod noto_emoji;
 pub mod progress_bar;
 pub mod schema_browser;
 pub mod search_picker;
+pub(crate) mod shadow_markup;
 pub(crate) mod split_panel;
 pub mod text_field;
 pub mod textarea_field;

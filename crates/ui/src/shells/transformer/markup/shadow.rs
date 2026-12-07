@@ -25,16 +25,12 @@
 //! paint`), so `position: fixed` and `:host { … !important }` in markup reach
 //! the pane's edge and no further.
 //!
-//! This is the one place markup reaches the page. It is written with
-//! [`Shadow::set_html`](platform::shadow::Shadow::set_html), from a
-//! [`SanitizedMarkup`], which only the bridge's facades can make, and from
-//! nothing else: a test reads the sources and fails on any other use.
+//! The markup is written by [`use_shadow_markup`], from a [`SanitizedMarkup`].
 
 use bridges::SanitizedMarkup;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use platform::ElementRef;
-use platform::shadow::Shadow;
+
+use crate::components::shadow_markup::use_shadow_markup;
 
 /// The pane's stylesheet, for the root.
 const RULES: &str = r"
@@ -71,31 +67,17 @@ const RULES: &str = r"
 /// the root cannot be made, or written, the pane says so and shows nothing.
 #[component]
 pub(super) fn Shown(markup: SanitizedMarkup, light: bool) -> Element {
-    let mut root = use_signal(|| None::<Result<Shadow, platform::Error>>);
-    let mut failed = use_signal(|| None::<String>);
-    use_effect(use_reactive!(|markup| {
-        if let Some(Ok(shadow)) = root.read().as_ref() {
-            let written = shadow.set_html(markup.as_str());
-            if let Err(error) = &written {
-                warn!("the preview could not be written: {error}");
-            }
-            failed.set(written.err().map(|error| error.to_string()));
-        }
-    }));
+    let shadow = use_shadow_markup(&markup, RULES);
     let (ground, text) = if light {
         ("bg-white", "prose")
     } else {
         ("bg-gray-950", "prose prose-invert")
     };
-    let problem = failed.cloned().or_else(|| match &*root.read() {
-        Some(Err(error)) => Some(error.to_string()),
-        _ => None,
-    });
     rsx! {
         div {
             class: "min-h-0 grow overflow-auto rounded-sm border border-gray-800 p-4 [contain:paint] {ground}",
             "data-slot": "markup-preview",
-            if let Some(error) = problem {
+            if let Some(error) = shadow.problem() {
                 p {
                     class: "text-body-sm whitespace-pre-line text-error",
                     role: "alert",
@@ -104,14 +86,7 @@ pub(super) fn Shown(markup: SanitizedMarkup, light: bool) -> Element {
             }
             div {
                 class: "{text} max-w-none",
-                onmounted: move |event| {
-                    root.set(
-                        Some(
-                            ElementRef::from_mounted(&event)
-                                .and_then(|host| Shadow::attach(&host, RULES)),
-                        ),
-                    );
-                },
+                onmounted: move |event| shadow.mount(&event),
             }
         }
     }
