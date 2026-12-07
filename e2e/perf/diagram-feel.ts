@@ -69,13 +69,16 @@ const play = async (step: (progress: number) => Promise<unknown>) => {
   const steps = Math.round(GESTURE_MS / INPUT_EVERY_MS)
   const start = performance.now()
   const sent: Array<Promise<unknown>> = []
+  const failures: Array<unknown> = []
   for (let i = 1; i <= steps; i++) {
     const wait = start + i * INPUT_EVERY_MS - performance.now()
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
     // Not awaited: waiting for the page to handle each event would slow the input to the page's own pace.
-    sent.push(step(i / steps))
+    // Caught at once: a rejection left until the end would take the process down with the browser still open.
+    sent.push(step(i / steps).catch((error: unknown) => failures.push(error)))
   }
   await Promise.all(sent)
+  if (failures.length) throw failures[0]
 }
 
 /** A press, a loop and a quarter below and beside the start, and a release away from where it began. */
@@ -192,19 +195,33 @@ const run = async (browser: Browser, baseURL: string): Promise<Record<Gesture, n
     const input = await context.newCDPSession(page)
 
     const { grip, id } = await middleTable(page)
+    const other = id === 'table_0' ? 'table_1' : 'table_0'
     const tableBefore = await boxOf(tableNode(page, id))
+    const otherBefore = await viewOf(page, other)
     const drag = p95(await frameTimes(browser, page, () => dragAlongLoop(input, grip)))
     const tableAfter = await boxOf(tableNode(page, id))
     if (Math.hypot(tableAfter.x - tableBefore.x, tableAfter.y - tableBefore.y) < 50)
       throw new Error('the dragged table did not move')
+    const otherAfter = await viewOf(page, other)
+    if (Math.hypot(otherAfter.x - otherBefore.x, otherAfter.y - otherBefore.y) > 1)
+      throw new Error('another table moved too: the view panned instead of the table being dragged')
     // Past the autosave's 3 s debounce, so that the save does not land in the next gesture.
     await page.waitForTimeout(3500)
 
     const from = await barePoint(page)
     const viewBefore = await viewOf(page, 'table_0')
+    const secondBefore = await viewOf(page, 'table_1')
     const pan = p95(await frameTimes(browser, page, () => dragAlongLoop(input, from)))
     const viewAfter = await viewOf(page, 'table_0')
     if (Math.hypot(viewAfter.x - viewBefore.x, viewAfter.y - viewBefore.y) < 50) throw new Error('the view did not pan')
+    const secondAfter = await viewOf(page, 'table_1')
+    if (
+      Math.hypot(
+        secondAfter.x - secondBefore.x - (viewAfter.x - viewBefore.x),
+        secondAfter.y - secondBefore.y - (viewAfter.y - viewBefore.y),
+      ) > 1
+    )
+      throw new Error('the tables moved apart: a table was dragged instead of the view panned')
     await page.waitForTimeout(500)
 
     const middle = centreOf(await boxOf(canvasOf(page)))

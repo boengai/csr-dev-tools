@@ -106,7 +106,7 @@ const header = async (page: Page, id: string) => {
  * past the 1 px threshold and carries the table from there, so a first move of 2 px is lost to it; a canvas that
  * carries it from the press goes those 2 px further. Both are within `expectView`'s reach of 1 px short.
  */
-const dragTable = async (page: Page, id: string, by: { x: number; y: number }) => {
+const dragTable = async (page: Page, id: string, by: { x: number; y: number }, beforeRelease?: () => Promise<void>) => {
   const grip = await header(page, id)
   expect(isInside({ height: 1, width: 1, ...grip }, await boxOf(canvasOf(page)))).toBe(true)
   const sign = Math.sign(by.x)
@@ -114,6 +114,7 @@ const dragTable = async (page: Page, id: string, by: { x: number; y: number }) =
   await page.mouse.down()
   await page.mouse.move(grip.x + 2 * sign, grip.y)
   await page.mouse.move(grip.x + by.x, grip.y + by.y, { steps: 8 })
+  await beforeRelease?.()
   await page.mouse.up()
   return { x: by.x - sign, y: by.y }
 }
@@ -137,7 +138,11 @@ test.describe('DB Diagram canvas', () => {
       const posts = await viewOf(page, 'posts')
 
       // Down, not up: within 40 px of the canvas edge the view pans by itself.
-      const by = await dragTable(page, 'users', { x: 90, y: 60 })
+      const by = await dragTable(page, 'users', { x: 90, y: 60 }, async () => {
+        // The position is saved when the drag ends: held past the autosave's 3 s, nothing has been stored.
+        await page.waitForTimeout(3500)
+        expect(await storedPosition(page, 'users')).toEqual({ x: 2000, y: 1500 })
+      })
 
       await expectView(page, shifted(users, by.x, by.y))
       await expectView(page, posts, 'posts')
@@ -191,15 +196,16 @@ test.describe('DB Diagram canvas', () => {
       await settle(page)
       await expectView(page, panned)
 
-      // Back to where the pinch is to be anchored.
-      await page.mouse.move(at.x, at.y)
+      // Off the middle, so that a pinch anchored on the view's middle shows.
+      const pinch = { x: at.x - 90, y: at.y + 40 }
+      await page.mouse.move(pinch.x, pinch.y)
       await page.keyboard.down('Control')
       await page.mouse.wheel(0, -100)
       await page.keyboard.up('Control')
       // A trackpad pinch is multiplied by 10 on a Mac, so only the direction and the anchor are held here.
       await expect.poll(async () => (await view(page)).scale).toBeGreaterThan(panned.scale * 1.05)
       await settle(page)
-      await expectView(page, zoomedAround(panned, at, (await view(page)).scale))
+      await expectView(page, zoomedAround(panned, pinch, (await view(page)).scale))
       await page.keyboard.up('Space')
     })
 
@@ -393,12 +399,14 @@ test.describe('DB Diagram canvas', () => {
       const from = centreOf(await boxOf(handles.source))
       const to = centreOf(await boxOf(handles.target))
 
-      // A target handle is on its table's left edge, so a point left of it is over bare canvas.
-      await drag(page, from, { x: to.x - 40 - from.x, y: to.y - from.y })
+      // The radius is 20 px of the diagram, so it is zoomed with it. A target handle is on its table's left edge, so a
+      // point left of it is over bare canvas.
+      const { scale } = await view(page)
+      await drag(page, from, { x: to.x - 24 * scale - from.x, y: to.y - from.y })
       await settle(page)
       await expect(edgeLabels(page)).toHaveCount(0)
 
-      await drag(page, from, { x: to.x - 14 - from.x, y: to.y - from.y })
+      await drag(page, from, { x: to.x - 16 * scale - from.x, y: to.y - from.y })
       await expectOneToMany(page)
     })
 
