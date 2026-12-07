@@ -23,6 +23,15 @@ const ready = () => {
 /** Set by a trap: the wasm may be half-written, so no request after it, queued or not, runs on it. */
 let trapped = false
 
+/**
+ * What the engine throws and a refusal of `handle` never does: a trap (a panic, or an access out
+ * of bounds), or the call stack running out, which V8 and JavaScriptCore throw as a `RangeError`
+ * and SpiderMonkey as an `InternalError`. Either unwinds the wasm part-way, with nothing restored,
+ * so a later request on it may fail or take the whole tab down.
+ */
+const isTrap = (error) =>
+  error instanceof WebAssembly.RuntimeError || error instanceof RangeError || error?.name === 'InternalError'
+
 const serve = async ({ id, payload }) => {
   try {
     await ready()
@@ -31,10 +40,10 @@ const serve = async ({ id, payload }) => {
     // The bytes are a copy that only this reply holds, so they move and are not copied again.
     self.postMessage({ id, result }, result instanceof Uint8Array ? [result.buffer] : [])
   } catch (error) {
-    if (error instanceof WebAssembly.RuntimeError) {
+    if (isTrap(error)) {
       trapped = true
-      // A panic: the wasm may be half-written. Let it reach the worker's `error` event, which the
-      // bridge answers by ending every call in flight and dropping this worker.
+      // The wasm may be half-written. Let it reach the worker's `error` event, which the bridge
+      // answers by ending every call in flight and dropping this worker.
       queueMicrotask(() => {
         throw error
       })

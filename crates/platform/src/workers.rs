@@ -48,6 +48,11 @@ pub enum WorkerPackage {
     /// are the caller's, with [`crate::worker::CallOptions::timeout`] and
     /// [`crate::worker::WorkerBridge::cancel`].
     Regex,
+    /// The Typst compile worker (`crates/workers/typst`): Markdown to the preview's
+    /// page SVGs and the PDF. Its request is the Markdown as text and its result
+    /// bytes, which that crate lays out (`request.rs`). The time limit is the
+    /// caller's, with [`crate::worker::CallOptions::timeout`].
+    Typst,
 }
 
 impl WorkerPackage {
@@ -66,6 +71,7 @@ impl WorkerPackage {
             Self::Bcrypt => folders::BCRYPT.to_string(),
             Self::BgRemoval => folders::BG_REMOVAL.to_string(),
             Self::Regex => folders::REGEX.to_string(),
+            Self::Typst => folders::TYPST.to_string(),
         }
     }
 }

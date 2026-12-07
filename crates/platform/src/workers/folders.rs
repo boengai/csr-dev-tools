@@ -15,23 +15,24 @@ use dioxus::prelude::*;
 
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
-pub(crate) const NAMES: [&str; 3] = [
-    "worker-bcrypt-dxhe18c6a3b816c1624",
-    "worker-bg-removal-dxh7d0f28722ff1e3f1",
+pub(crate) const NAMES: [&str; 4] = [
+    "worker-bcrypt-dxh0c2a7837758af9f1",
+    "worker-bg-removal-dxh16e16992b89de9fe",
     "worker-regex-dxhe34910c08f8ad664",
+    "worker-typst-dxh6427dc03d91a66b3",
 ];
 
 /// The `bcrypt` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BCRYPT: Asset = asset!(
-    "/assets/workers/worker-bcrypt-dxhe18c6a3b816c1624",
+    "/assets/workers/worker-bcrypt-dxh0c2a7837758af9f1",
     AssetOptions::folder()
 );
 
 /// The `bg-removal` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BG_REMOVAL: Asset = asset!(
-    "/assets/workers/worker-bg-removal-dxh7d0f28722ff1e3f1",
+    "/assets/workers/worker-bg-removal-dxh16e16992b89de9fe",
     AssetOptions::folder()
 );
 
@@ -39,5 +40,12 @@ pub(crate) static BG_REMOVAL: Asset = asset!(
 #[cfg(target_arch = "wasm32")]
 pub(crate) static REGEX: Asset = asset!(
     "/assets/workers/worker-regex-dxhe34910c08f8ad664",
+    AssetOptions::folder()
+);
+
+/// The `typst` worker's folder.
+#[cfg(target_arch = "wasm32")]
+pub(crate) static TYPST: Asset = asset!(
+    "/assets/workers/worker-typst-dxh6427dc03d91a66b3",
     AssetOptions::folder()
 );
