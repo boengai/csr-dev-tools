@@ -13,7 +13,7 @@ use super::super::controls::Controls;
 use super::super::late::use_late_error;
 use super::super::run::{Transform, use_transform};
 use super::controls::load;
-use super::output::{Answered, Ask, ask, query_output};
+use super::output::{Answered, Ask, Run, ask, query_output};
 use super::*;
 use crate::components::code_field::tests::settle;
 use crate::test_support::click::{click, click_listeners, with_clicks};
@@ -197,7 +197,7 @@ fn written_for(expression: &'static str) -> Vec<String> {
                     label: "Matches",
                     placeholder: "Nothing yet",
                     ask: Ask(ask::<Echo>),
-                    request: Rc::from([Field::new(expression, "[1]")]),
+                    run: Run(Rc::from([Field::new(expression, "[1]")])),
                 }
             }
         },
@@ -254,7 +254,7 @@ fn an_answer_with_no_rows_shows_the_placeholder_and_no_copy() {
                 label: "Matches",
                 placeholder: "Nothing yet",
                 ask: Ask(ask::<Echo>),
-                request: Rc::from([Field::new("nothing", "[1]")]),
+                run: Run(Rc::from([Field::new("nothing", "[1]")])),
             }
         }
     });
@@ -286,4 +286,14 @@ fn an_older_bag_is_moved_to_the_key() {
             r#"{"expression":"$.a","source":"[1]"}"#.to_owned()
         )]
     );
+}
+
+/// A run over the same text asks again: after a bridge that did not load, a
+/// press that changes nothing tries it once more.
+#[test]
+fn a_run_over_the_same_text_is_another_question() {
+    let rows: Rc<[Field]> = Rc::from([Field::new("$", "[1]")]);
+    let again: Rc<[Field]> = Rc::from([Field::new("$", "[1]")]);
+    assert!(Run(Rc::clone(&rows)) == Run(Rc::clone(&rows)), "a redraw");
+    assert!(Run(rows) != Run(again), "a new run");
 }

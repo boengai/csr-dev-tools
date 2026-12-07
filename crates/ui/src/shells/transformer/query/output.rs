@@ -25,6 +25,18 @@ impl PartialEq for Ask {
     }
 }
 
+/// What the pipeline ran last. Each run is a new one, equal to no other, so a
+/// run over the same text asks again, as `main` computes again: a bridge that
+/// did not load gets another try.
+#[derive(Clone)]
+pub(super) struct Run(pub(super) Rc<[Field]>);
+
+impl PartialEq for Run {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 pub(super) fn ask<Q: Queried>(source: String, expression: String) -> Asked {
     Box::pin(Q::answer(source, expression))
 }
@@ -45,7 +57,7 @@ pub(super) fn query_output<Q: Queried>(
             label: label.to_owned(),
             placeholder: placeholder.to_owned(),
             ask: Ask(ask::<Q>),
-            request: Rc::clone(rows),
+            run: Run(Rc::clone(rows)),
         }
     }
 }
@@ -53,17 +65,12 @@ pub(super) fn query_output<Q: Queried>(
 /// Asks the Tool, and draws what it answers. A question still waiting when the
 /// next one comes is dropped, so an answer never lands on a newer source.
 #[component]
-pub(super) fn Answered(
-    label: String,
-    placeholder: String,
-    ask: Ask,
-    request: Rc<[Field]>,
-) -> Element {
-    let answer = use_resource(use_reactive!(|request| async move {
-        let Some(asked) = request.first() else {
+pub(super) fn Answered(label: String, placeholder: String, ask: Ask, run: Run) -> Element {
+    let answer = use_resource(use_reactive!(|run| async move {
+        let Some(request) = run.0.first() else {
             return Err(String::new());
         };
-        (ask.0)(asked.value.clone(), asked.label.clone()).await
+        (ask.0)(request.value.clone(), request.label.clone()).await
     }));
     let answer = answer.value();
     let answer = answer.read();
