@@ -2084,6 +2084,14 @@
     background-color: var(--color-white);
   }
 
+  .bg-\[repeating-conic-gradient\(\#808080_0\%_25\%\,transparent_0\%_50\%\)\] {
+    background-image: repeating-conic-gradient(gray 0% 25%, #0000 0% 50%);
+  }
+
+  .bg-\[length\:16px_16px\] {
+    background-size: 16px 16px;
+  }
+
   .object-contain {
     object-fit: contain;
   }
@@ -3514,6 +3522,10 @@
 
     .tablet\:w-\[95dvw\] {
       width: 95dvw;
+    }
+
+    .tablet\:w-auto {
+      width: auto;
     }
 
     .tablet\:w-full {

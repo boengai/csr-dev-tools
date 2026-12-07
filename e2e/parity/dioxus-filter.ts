@@ -17,6 +17,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   // One line per ported Tool, sorted by key.
   'aes-encrypt-decrypt': { grep: /AES Encrypt/, testMatch: ['crypto-tools.spec.ts'] },
   'aspect-ratio-calculator': { grep: /Aspect Ratio Calculator/, testMatch: ['aspect-ratio-calculator.spec.ts'] },
+  'background-remover': { grep: /Background Remover/, testMatch: ['image-tools.spec.ts'] },
   'base64-codec': { grep: /Base64 Codec/, testMatch: ['encoding-tools.spec.ts'] },
   'base64-to-image': { grep: /Base64 to Image/, testMatch: ['image-tools.spec.ts'] },
   'bcrypt-hasher': { grep: /Bcrypt Hasher/, testMatch: ['bcrypt-hasher.spec.ts'] },
