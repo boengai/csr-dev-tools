@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { canvasOf } from './helpers/diagram'
+
 /**
  * Helper: fill a CodeMirror editor identified by its wrapper data-testid.
  * Clicks the contenteditable `.cm-content` area and uses keyboard.insertText
@@ -35,7 +37,7 @@ test.describe('DB Diagram', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/tools/db-diagram')
     // Dialog auto-opens via autoOpen prop on tool page
-    await expect(page.locator('.react-flow')).toBeVisible({ timeout: 15000 })
+    await expect(canvasOf(page)).toBeVisible({ timeout: 15000 })
   })
 
   test('canvas renders with toolbar controls and minimap (AC #1)', async ({ page }) => {
@@ -95,7 +97,7 @@ test.describe('DB Diagram', () => {
   test('responsive: shows larger-screen notice at 375px viewport', async ({ page }) => {
     await page.setViewportSize({ height: 812, width: 375 })
     await expect(page.getByText('DB Diagram needs a larger screen.')).toBeVisible()
-    await expect(page.locator('.react-flow')).toHaveCount(0)
+    await expect(canvasOf(page)).toHaveCount(0)
   })
 
   // Story 27.2 E2E Tests
@@ -167,7 +169,7 @@ test.describe('DB Diagram', () => {
 
     // Reload page
     await page.reload()
-    await expect(page.locator('.react-flow')).toBeVisible({ timeout: 15000 })
+    await expect(canvasOf(page)).toBeVisible({ timeout: 15000 })
 
     // Verify the table with the persisted name is restored on the canvas
     const restoredNode = page.locator('[data-testid^="table-node-"]').first()
