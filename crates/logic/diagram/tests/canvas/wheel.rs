@@ -81,6 +81,14 @@ fn shift_turns_the_wheel_sideways_off_a_mac() {
         wheel_effect(shifted, true, true),
         WheelEffect::Pan { x: -3.0, y: -5.0 }
     );
+    let lines = Wheel {
+        mode: DeltaMode::Line,
+        ..shifted
+    };
+    assert_eq!(
+        wheel_effect(lines, true, false),
+        WheelEffect::Pan { x: -100.0, y: 0.0 }
+    );
 }
 
 #[test]

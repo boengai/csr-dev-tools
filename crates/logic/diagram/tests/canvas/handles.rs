@@ -83,6 +83,18 @@ fn the_line_bends_half_way_to_an_end_ahead_of_it() {
 }
 
 #[test]
+fn the_line_is_measured_from_where_it_starts() {
+    assert_eq!(
+        connection_path(at(10.0, 20.0), Side::Right, at(110.0, 70.0)),
+        "M10,20 C60,20 60,70 110,70"
+    );
+    assert_eq!(
+        connection_path(at(10.0, 20.0), Side::Left, at(-90.0, 70.0)),
+        "M10,20 C-40,20 -40,70 -90,70"
+    );
+}
+
+#[test]
 fn the_line_curves_back_to_an_end_behind_it() {
     assert_eq!(
         connection_path(at(0.0, 0.0), Side::Right, at(-16.0, 10.0)),

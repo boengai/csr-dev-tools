@@ -19,18 +19,31 @@ fn target(column: &str, x: f64, y: f64) -> Handle {
     }
 }
 
-fn taken(handles: &[Handle]) -> Option<&str> {
+/// The column of the handle a connection takes. Each handle is placed from the
+/// pointer, which is not at the origin.
+fn taken(handles: &[Handle]) -> Option<String> {
     let from = id("from", HandleKind::Source);
-    closest_handle(Point { x: 0.0, y: 0.0 }, handles, &from).map(|handle| handle.id.column.as_str())
+    let pointer = Point { x: 300.0, y: -70.0 };
+    let placed: Vec<Handle> = handles
+        .iter()
+        .map(|handle| Handle {
+            id: handle.id.clone(),
+            center: Point {
+                x: pointer.x + handle.center.x,
+                y: pointer.y + handle.center.y,
+            },
+        })
+        .collect();
+    closest_handle(pointer, &placed, &from).map(|handle| handle.id.column.clone())
 }
 
 #[test]
 fn a_connection_ends_on_the_nearest_handle_within_the_radius() {
     assert!((CONNECTION_RADIUS - 20.0).abs() < f64::EPSILON);
     assert_eq!(taken(&[target("far", 24.0, 0.0)]), None);
-    assert_eq!(taken(&[target("edge", 0.0, 20.0)]), Some("edge"));
+    assert_eq!(taken(&[target("edge", 0.0, 20.0)]), Some("edge".to_owned()));
     let two = [target("further", 16.0, 0.0), target("nearer", 0.0, -12.0)];
-    assert_eq!(taken(&two), Some("nearer"));
+    assert_eq!(taken(&two), Some("nearer".to_owned()));
 }
 
 #[test]
@@ -40,7 +53,7 @@ fn the_handle_under_the_pointer_wins_over_a_nearer_one() {
             target("beside", 6.0, 0.0),
             target("under", corner.0, corner.1),
         ];
-        assert_eq!(taken(&two), Some("under"), "{corner:?}");
+        assert_eq!(taken(&two), Some("under".to_owned()), "{corner:?}");
     }
     // In line with the pointer one way only is not under it.
     for column in [(0.0, 12.0), (12.0, 0.0)] {
@@ -48,7 +61,7 @@ fn the_handle_under_the_pointer_wins_over_a_nearer_one() {
             target("aligned", column.0, column.1),
             target("nearer", 7.0, 7.0),
         ];
-        assert_eq!(taken(&two), Some("nearer"), "{column:?}");
+        assert_eq!(taken(&two), Some("nearer".to_owned()), "{column:?}");
     }
 }
 
@@ -59,7 +72,10 @@ fn a_connection_never_ends_where_it_started() {
         center: Point { x: 0.0, y: 0.0 },
     };
     assert_eq!(taken(std::slice::from_ref(&start)), None);
-    assert_eq!(taken(&[start, target("other", 10.0, 0.0)]), Some("other"));
+    assert_eq!(
+        taken(&[start, target("other", 10.0, 0.0)]),
+        Some("other".to_owned())
+    );
 }
 
 #[test]
@@ -69,8 +85,11 @@ fn of_two_handles_as_near_the_one_of_the_other_kind_is_taken() {
         center: Point { x: 0.0, y: 10.0 },
     };
     let other = target("other", 0.0, -10.0);
-    assert_eq!(taken(&[same.clone(), other.clone()]), Some("other"));
-    assert_eq!(taken(&[other, same]), Some("other"));
+    assert_eq!(
+        taken(&[same.clone(), other.clone()]),
+        Some("other".to_owned())
+    );
+    assert_eq!(taken(&[other, same]), Some("other".to_owned()));
 }
 
 #[test]
