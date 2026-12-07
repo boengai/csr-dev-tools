@@ -104,5 +104,9 @@ fn it_is_disabled_and_dimmed_only_when_asked() {
         attributes(on).get("disabled"),
         Some(&AttributeValue::Bool(false))
     );
-    assert!(class(off).contains("disabled:opacity-40"));
+    for size in [ColorInputSize::Swatch, ColorInputSize::Full] {
+        let class = size.class();
+        assert!(class.contains("disabled:opacity-40"));
+        assert!(class.contains("disabled:cursor-not-allowed"));
+    }
 }
