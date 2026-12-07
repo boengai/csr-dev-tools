@@ -91,6 +91,9 @@ skip = [
   { crate = "rand@0.9.5", reason = "tungstenite, under dioxus-devtools; never built for wasm32" },
   { crate = "rand_core@0.9.5", reason = "rand 0.9, under dioxus-devtools; never built for wasm32" },
   { crate = "nom@7.1.3", reason = "x509-parser 0.16 (logic-certificate) and its asn1-rs and der-parser" },
+  # krilla 0.8 (logic-image-pdf, ADR-0033 §1) takes gif for its image features,
+  # and gif takes weezl 0.1 where lopdf takes 0.2. Skipping the older only.
+  { crate = "weezl@0.1.12", reason = "gif 0.14, under krilla 0.8's raster-images" },
 ]
 
 [sources]
