@@ -29,14 +29,6 @@ ignore = [
   # newer citationberg.
   { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
   { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
-  # serde_json 1.0.149: -0649 lets a `RawValue` read from a `Map` hold invalid
-  # JSON, and -0650 lets parsing a `Value` pass the depth limit through the
-  # `RawValue` key. Both paths are `#[cfg(feature = "raw_value")]`, which nothing
-  # in the workspace enables, so neither is compiled. The upgrade (>=1.0.157) is
-  # #920, which changes two workers' folder names and could not finish in the old
-  # 60-minute job (#916). Remove both entries once #920 is merged.
-  { id = "RUSTSEC-2026-0649", reason = "serde_json's RawValue is not compiled: nothing enables raw_value; #920 upgrades it" },
-  { id = "RUSTSEC-2026-0650", reason = "serde_json's RawValue is not compiled: nothing enables raw_value; #920 upgrades it" },
 ]
 
 [licenses]
