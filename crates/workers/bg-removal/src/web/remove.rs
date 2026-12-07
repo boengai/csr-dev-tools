@@ -44,18 +44,19 @@ pub(super) async fn background(image: &[u8], mime_type: &str) -> Result<Uint8Arr
         mask.release();
         full
     };
+    // A canvas too large for the browser draws nothing and reads as zeroes,
+    // which would be a fully transparent result. The mask's pixels are opaque,
+    // so a clear one means nothing was drawn. Asked before the reply, four bytes
+    // a pixel, is allocated.
+    if full.read(0, 1)?.get(3) == Some(&0) {
+        return Err(JsError::new("The image is too large for this browser"));
+    }
 
     let reply = reply_for(image)?;
     let mut offset = u32::try_from(REPLY_HEADER).unwrap_or(u32::MAX);
     for (top, rows) in image.strips() {
         let mut strip = colours.read(top, rows)?;
         let mask = full.read(top, rows)?;
-        // A canvas too large for the browser draws nothing and reads as zeroes,
-        // which would be a fully transparent result. The mask's pixels are
-        // opaque, so a clear one means nothing was drawn.
-        if mask.get(3) == Some(&0) {
-            return Err(JsError::new("The image is too large for this browser"));
-        }
         pixels::put_alpha(&mut strip, &mask)
             .ok_or_else(|| JsError::new("The canvas gave pixels of another size"))?;
         let end = u32::try_from(strip.len())
