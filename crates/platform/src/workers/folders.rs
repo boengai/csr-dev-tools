@@ -17,9 +17,9 @@ use dioxus::prelude::*;
 #[cfg(test)]
 pub(crate) const NAMES: [&str; 4] = [
     "worker-bcrypt-dxh0c2a7837758af9f1",
-    "worker-bg-removal-dxh16e16992b89de9fe",
+    "worker-bg-removal-dxh82f6682675d6153f",
     "worker-regex-dxhe34910c08f8ad664",
-    "worker-typst-dxh6427dc03d91a66b3",
+    "worker-typst-dxh3adbfe57f356a9f9",
 ];
 
 /// The `bcrypt` worker's folder.
@@ -32,7 +32,7 @@ pub(crate) static BCRYPT: Asset = asset!(
 /// The `bg-removal` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BG_REMOVAL: Asset = asset!(
-    "/assets/workers/worker-bg-removal-dxh16e16992b89de9fe",
+    "/assets/workers/worker-bg-removal-dxh82f6682675d6153f",
     AssetOptions::folder()
 );
 
@@ -46,6 +46,6 @@ pub(crate) static REGEX: Asset = asset!(
 /// The `typst` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static TYPST: Asset = asset!(
-    "/assets/workers/worker-typst-dxh6427dc03d91a66b3",
+    "/assets/workers/worker-typst-dxh3adbfe57f356a9f9",
     AssetOptions::folder()
 );

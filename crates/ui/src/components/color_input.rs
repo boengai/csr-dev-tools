@@ -17,10 +17,10 @@ impl ColorInputSize {
     fn class(self) -> &'static str {
         match self {
             Self::Swatch => {
-                "h-8 w-12 shrink-0 cursor-pointer rounded border border-gray-700 bg-transparent p-1 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
+                "h-8 w-12 shrink-0 cursor-pointer rounded border border-gray-700 bg-transparent p-1 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 disabled:cursor-not-allowed disabled:opacity-40"
             }
             Self::Full => {
-                "h-10 w-full shrink-0 cursor-pointer rounded border border-gray-700 bg-transparent p-1 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
+                "h-10 w-full shrink-0 cursor-pointer rounded border border-gray-700 bg-transparent p-1 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 disabled:cursor-not-allowed disabled:opacity-40"
             }
         }
     }
@@ -31,7 +31,8 @@ impl ColorInputSize {
 /// the caption then opens the picker, as on `main`. `value`
 /// must be `#rrggbb`, the only form `<input type="color">` takes: anything else
 /// makes the browser warn and show black. `on_input` gets `#rrggbb`, lowercase,
-/// each time the visitor changes the colour.
+/// each time the visitor changes the colour. A `disabled` one is dimmed and does
+/// not open, as on `main`.
 ///
 /// ```no_run
 /// # use dioxus::prelude::*;
@@ -56,12 +57,14 @@ pub fn ColorInput(
     #[props(default)] size: ColorInputSize,
     /// The input's `id`, which a `<label for>` names it by.
     id: Option<String>,
+    #[props(default)] disabled: bool,
 ) -> Element {
     rsx! {
         input {
             class: size.class(),
             r#type: "color",
             id,
+            disabled,
             "aria-label": aria_label,
             value,
             oninput: move |event| on_input.call(event.value()),
