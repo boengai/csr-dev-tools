@@ -3,23 +3,25 @@ import { expect, test } from '@playwright/test'
 
 import { copyButton, toast } from './helpers/selectors'
 
-// Helper to set Monaco editor content via its global API
+// Helper to set Monaco editor content via its global API. The build sets
+// `window.monaco` itself (`MonacoEnvironment.globalAPI`), so a missing global is
+// a failure to see, not a reason to do nothing: a blocked script (a CSP, say)
+// would otherwise leave every test below waiting on text that never comes.
 async function setTsEditorContent(page: Page, code: string) {
   await page.evaluate((content) => {
-    // @monaco-editor/loader makes Monaco available as window.monaco after CDN load
-    const m = (window as unknown as Record<string, unknown>).monaco as {
-      editor: { getModels: () => Array<{ setValue: (v: string) => void }> }
-    }
-    if (m) {
-      const models = m.editor.getModels()
-      // First model is the TypeScript editor (created first)
-      models[0]?.setValue(content)
-    }
+    const m = (window as unknown as Record<string, unknown>).monaco as
+      | { editor: { getModels: () => Array<{ setValue: (v: string) => void }> } }
+      | undefined
+    if (!m) throw new Error('window.monaco is not set: Monaco did not expose its global API')
+    // First model is the TypeScript editor (created first)
+    const model = m.editor.getModels()[0]
+    if (!model) throw new Error('Monaco has no model: the TypeScript editor was not made')
+    model.setValue(content)
   }, code)
 }
 
-// Our custom error list selector (avoids Monaco's own role="alert" elements)
-const errorListSelector = '[aria-live="polite"].flex.flex-col'
+// The status region that lists the diagnostics (not Monaco's own role="alert" elements)
+const errorListSelector = '[role="status"][aria-live="polite"]'
 
 test.describe('TypeScript Playground', () => {
   test.beforeEach(async ({ page }) => {

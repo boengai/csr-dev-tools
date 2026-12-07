@@ -94,7 +94,7 @@ export const DiagramCanvas = () => {
   )
 
   return (
-    <div className="flex-1">
+    <section aria-label="Diagram canvas" className="flex-1">
       <ReactFlow
         colorMode="dark"
         edgeTypes={edgeTypes}
@@ -121,6 +121,6 @@ export const DiagramCanvas = () => {
         />
         <Background gap={16} variant={BackgroundVariant.Dots} />
       </ReactFlow>
-    </div>
+    </section>
   )
 }
