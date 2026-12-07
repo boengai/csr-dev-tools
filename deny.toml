@@ -20,6 +20,15 @@ ignore = [
   # which never builds it for wasm32. The fix (>=0.9.11) is a `cargo update`,
   # which is a PR of its own; remove this entry with it.
   { id = "RUSTSEC-2026-0186", reason = "memmap2 under subsecond is never built for wasm32; the next cargo update fixes it" },
+  # quick-xml 0.38.4 is citationberg 0.6.1's (typst-library, through hayagriva),
+  # in the Typst worker's tree only. The fix (>=0.41) is outside citationberg's
+  # `^0.38`, and Typst 0.14.2 holds citationberg there. It reads the XML of a CSL
+  # citation style given as a file, and the worker's document can give none:
+  # logic-pdf escapes the user's text, so no `#bibliography` or `#cite` is ever
+  # written, and its World has no files. Remove both with a Typst that takes a
+  # newer citationberg.
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
 ]
 
 [licenses]
