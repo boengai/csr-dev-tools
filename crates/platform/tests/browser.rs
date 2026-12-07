@@ -186,7 +186,7 @@ fn the_confirm_prompt_gives_the_message_and_returns_the_answer() {
             js_sys::Reflect::set(&window, &"confirm".into(), &stand_in),
             Ok(true)
         );
-        let answer = platform::dialog::confirm("Delete this?");
+        let answer = platform::prompt::confirm("Delete this?");
         assert_eq!(
             js_sys::Reflect::set(&window, &"confirm".into(), &native),
             Ok(true)
