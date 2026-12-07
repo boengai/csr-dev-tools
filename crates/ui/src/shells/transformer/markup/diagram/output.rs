@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use bridges::dompurify::sanitize_markup;
 use bridges::{BridgeError, SanitizedMarkup};
+use dioxus::core::spawn_forever;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 
@@ -82,7 +83,9 @@ pub(super) fn Drawn(label: String, placeholder: String, form: Form, run: Run) ->
         let source = run.0.first().map(|row| row.value.clone());
         let diagram = (form.draw)(source.unwrap_or_default()).await?;
         let url = platform::bridges::DOMPURIFY.to_string();
-        let shown = sanitize_markup(&url, diagram.svg.as_str()).await?;
+        let shown = sanitize_markup(&url, diagram.svg.as_str())
+            .await
+            .map_err(unrepairable)?;
         Ok::<Shows, BridgeError>((diagram, shown))
     }));
     let answer = answer.value();
@@ -97,6 +100,14 @@ pub(super) fn Drawn(label: String, placeholder: String, form: Form, run: Run) ->
     let notices = shows.map_or_else(Vec::new, |(diagram, _)| diagram.notices.clone());
     use_late_extras_report(notices, repair);
     region(&label, &placeholder, form.files, shows)
+}
+
+/// A failure of the pane's own pass. The Tool had drawn the source, so no
+/// change to the source is offered for it.
+pub(super) fn unrepairable(error: BridgeError) -> BridgeError {
+    match error {
+        BridgeError::Engine(message) | BridgeError::Load(message) => BridgeError::Load(message),
+    }
 }
 
 /// The region. Without a diagram there is the placeholder, and the buttons are
@@ -160,13 +171,22 @@ fn FileButton(file: File, svg: Option<SanitizedMarkup>) -> Element {
             on_click: move |()| {
                 let Some(svg) = svg.clone() else { return };
                 busy.set(true);
-                spawn(async move {
-                    save(file.0, svg).await;
-                    busy.set(false);
-                });
+                start(file.0, svg, busy);
             },
         }
     }
+}
+
+/// Saves the file, and frees the button. The task is the app's and not the
+/// button's: the button goes when the source is cleared or reset, and a
+/// pressed download still arrives, as `main`'s does.
+pub(super) fn start(file: &'static DiagramFile, svg: SanitizedMarkup, mut busy: Signal<bool>) {
+    spawn_forever(async move {
+        save(file, svg).await;
+        if let Ok(mut busy) = busy.try_write() {
+            *busy = false;
+        }
+    });
 }
 
 /// Makes the file and hands it to the browser. The toast says how it went, as

@@ -24,6 +24,7 @@ use crate::test_support::click::{click, click_listeners, with_clicks};
 use crate::test_support::stores::{Closed, Flaky};
 
 mod drawing;
+mod saving;
 
 /// Draws a diagram that holds no markup, which is all the host's bridge facade
 /// can make, and notes its source. It refuses `bad`, and cannot load for
