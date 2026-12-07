@@ -70,7 +70,8 @@ fn Diagnostics(diagnostics: Vec<Diagnostic>) -> Element {
 }
 
 /// The whole Tool for a state. `loading` is the editors not made yet, and
-/// `fault` is why they could not be.
+/// `fault` is why they could not be, or why the last emit failed. A fault takes
+/// `No errors` away, never the diagnostics already reported.
 #[component]
 pub(crate) fn Screen(
     diagnostics: Vec<Diagnostic>,
@@ -78,7 +79,7 @@ pub(crate) fn Screen(
     loading: bool,
     fault: Option<String>,
 ) -> Element {
-    let failed = fault.is_some();
+    let unchecked = fault.is_some() && diagnostics.is_empty();
     rsx! {
         div { class: "flex w-full grow flex-col gap-4",
             ToolStatus { error: fault }
@@ -104,7 +105,7 @@ pub(crate) fn Screen(
                 class: "flex flex-col gap-2",
                 "aria-live": "polite",
                 role: "status",
-                if !failed {
+                if !unchecked {
                     Diagnostics { diagnostics }
                 }
             }

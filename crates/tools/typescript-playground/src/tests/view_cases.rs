@@ -119,6 +119,21 @@ fn an_editor_that_did_not_load_is_the_error_and_nothing_was_checked() {
     assert!(!page.says("No errors"));
 }
 
+/// A fault takes `No errors` away, not what was reported: `main` keeps listing
+/// the diagnostics when an emit fails.
+#[test]
+fn a_fault_leaves_the_diagnostics_already_reported() {
+    let page = render(Args {
+        diagnostics: vec![row(Level::Error, 1, 7, "wrong type")],
+        fault: Some("the emit failed".to_owned()),
+        ..Args::ready()
+    });
+    assert!(page.says("the emit failed"));
+    assert!(page.says("1 error"));
+    assert!(page.names("Error on line 1: wrong type"));
+    assert!(!page.says("No errors"));
+}
+
 /// The output the copy button copies is not drawn by the page: the editor holds it.
 #[test]
 fn the_page_does_not_draw_the_output() {
