@@ -297,7 +297,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
 
 ### A port PR includes
 
-- **Logic tests:** every case in the Tool's React spec (`src/utils/*.spec.ts`) has a native Rust test in its logic crate, with the same input and the same expected output. The PR body maps each case to its test.
+- **Logic tests:** every case in the Tool's React spec (`src/utils/*.spec.ts`) has a native Rust test in its logic crate, with the same input and the same expected output. The PR body maps each case to its test. For a bridge-backed Tool, see "Definition of done for a ported Tool" item 2.
 - **Its journeys on Dioxus:** the Tool's one line in the Dioxus spec filter (`e2e/parity/dioxus-filter.ts`, "The Dioxus spec filter"), so its React journeys run there unchanged, and unported Tools' journeys stay out (`docs/ux/parity.md`). The contract suite and axe pick it up from the registry.
 - **Saved inputs:** if the Tool saves input, its #38 golden values and its rows in `crates/registry/src/storage.rs`.
 - **No new Playwright spec.** Specs come from `main` (`docs/ux/parity.md`).
@@ -481,6 +481,11 @@ A Tool is ported when all of these hold on `develop`:
 
 1. **The crate.** `crates/tools/<key>` exists, with one Tool entry. The entry returns the view of the shell its registry layout names. A `custom` Tool returns `ToolFrame`'s view, and its registry entry names an ADR that exists.
 2. **The logic.** It lives in logic crates. Every React spec case has a Rust test with the same input and expected output, and no mutant survives on a line the port changed.
+   - **A bridge-backed Tool** (an engine in JavaScript: jsonpath-plus, mermaid, DOMPurify, Monaco, pdf.js) meets the first half in two places, since no native test can run the engine ([#344](https://github.com/boengai/csr-dev-tools/issues/344)):
+     - a case the engine itself evaluates is held by the bridge's own JS spec (`crates/bridges/js/src/*.spec.ts`), with the same input and expected output. A case it lacks is added in a `bridge(<name>)` PR first;
+     - what the Tool's own Rust does around the bridge (input shaping, trimming, output formatting) has native Rust tests.
+
+     The PR body's case table names, for each React case, the test that holds it, of either kind. Replaying a corpus through the facade in the browser test runner may be added later ([#909](https://github.com/boengai/csr-dev-tools/issues/909)). No port waits on it.
 3. **The gates.** `dioxus` and `pr-body` pass. The only exemptions are `#[expect]`s whose reasons the maintainer accepted.
 4. **The browser checks.**
    - Its React journeys run unchanged on Dioxus, with no retries.
