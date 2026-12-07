@@ -318,6 +318,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_qr_code_generator::ENTRY.later() }
         }
     };
+    ("regex-tester") => {
+        rsx! {
+            LazyTool { entry: tool_regex_tester::ENTRY.later() }
+        }
+    };
     ("rsa-key-generator") => {
         rsx! {
             LazyTool { entry: tool_rsa_key_generator::ENTRY.later() }
@@ -464,6 +469,7 @@ ported_tools![
     "protobuf-to-json",
     "px-to-rem",
     "qr-code-generator",
+    "regex-tester",
     "rsa-key-generator",
     "splash-screen-generator",
     "sql-formatter",

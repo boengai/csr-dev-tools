@@ -72,6 +72,7 @@
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
     --tracking-normal: 0em;
+    --radius-xs: .125rem;
     --radius-sm: 4px;
     --radius-md: .375rem;
     --radius-lg: .5rem;
@@ -1748,6 +1749,10 @@
     border-radius: var(--radius-xl);
   }
 
+  .rounded-xs {
+    border-radius: var(--radius-xs);
+  }
+
   .rounded-t-md {
     border-top-left-radius: var(--radius-md);
     border-top-right-radius: var(--radius-md);
@@ -1969,12 +1974,32 @@
     background-color: var(--color-gray-900);
   }
 
+  .bg-gray-900\/50 {
+    background-color: #0a0b0f80;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-gray-900\/50 {
+      background-color: color-mix(in oklab, var(--color-gray-900) 50%, transparent);
+    }
+  }
+
   .bg-gray-950 {
     background-color: var(--color-gray-950);
   }
 
   .bg-primary {
     background-color: var(--color-primary);
+  }
+
+  .bg-primary\/20 {
+    background-color: #983ace33;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-primary\/20 {
+      background-color: color-mix(in oklab, var(--color-primary) 20%, transparent);
+    }
   }
 
   .bg-secondary {
@@ -2358,6 +2383,10 @@
 
   .uppercase {
     text-transform: uppercase;
+  }
+
+  .italic {
+    font-style: italic;
   }
 
   .underline {
