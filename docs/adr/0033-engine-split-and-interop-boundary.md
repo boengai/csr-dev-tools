@@ -966,7 +966,8 @@ background-remover ships on the tract worker.
   that trapped on a 16384-wide input in the trial. `main` is
   single-threaded too (no COOP/COEP), so threads are not the difference.
 - **What it costs a visitor:** about 0.5 to 0.8 s more per photo on that
-  machine. The download is about 2.2 MB against about 4.2 MB.
+  machine. The runtime's download is about 2.2 MB against about 4.2 MB.
+  Both also download the same fp32 model (25,888,640 bytes) once.
 - **Not measured:** a second x86 machine, such as a mid-range laptop, and
   the Rust worker on Apple Silicon.
 - **The bar itself is unchanged.** A later trial, of a new model or dtype,
