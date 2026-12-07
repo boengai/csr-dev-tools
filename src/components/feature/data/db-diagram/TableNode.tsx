@@ -142,9 +142,11 @@ const TableNodeImpl = ({ data, id }: NodeProps<TableNode>) => {
           <div className="group relative flex items-center border-b border-gray-800 px-1 py-1" key={col.id}>
             {/* Target handle (left) */}
             <Handle
+              aria-label={`Column ${index + 1} target handle`}
               className="h-[10px]! w-[10px]! rounded-full! border-2! border-gray-600! bg-gray-400!"
               id={columnHandleId(id, col.id, 'target')}
               position={Position.Left}
+              role="button"
               style={{ left: -5, top: '50%', transform: 'translateY(-50%)' }}
               type="target"
             />
@@ -220,9 +222,11 @@ const TableNodeImpl = ({ data, id }: NodeProps<TableNode>) => {
 
             {/* Source handle (right) */}
             <Handle
+              aria-label={`Column ${index + 1} source handle`}
               className="h-[10px]! w-[10px]! rounded-full! border-2! border-gray-600! bg-gray-400!"
               id={columnHandleId(id, col.id, 'source')}
               position={Position.Right}
+              role="button"
               style={{ right: -5, top: '50%', transform: 'translateY(-50%)' }}
               type="source"
             />
