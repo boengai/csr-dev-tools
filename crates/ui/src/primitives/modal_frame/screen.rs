@@ -40,13 +40,15 @@ impl Screen {
             .ok();
     }
 
-    pub(super) fn show(&mut self, send: Callback<Event>) -> Result<(), Error> {
+    /// Shows the dialog. With `focus_dialog`, focus then goes to the dialog
+    /// itself; without, it stays where `showModal()` put it.
+    pub(super) fn show(&mut self, send: Callback<Event>, focus_dialog: bool) -> Result<(), Error> {
         #[cfg(test)]
         if self.stood_in {
             return Ok(());
         }
         let dialog = self.dialog.clone().ok_or(Error::Unsupported)?;
-        self.shown = Some(Shown::open(dialog, send)?);
+        self.shown = Some(Shown::open(dialog, send, focus_dialog)?);
         Ok(())
     }
 
@@ -90,7 +92,7 @@ struct Shown {
 }
 
 impl Shown {
-    fn open(element: ElementRef, send: Callback<Event>) -> Result<Self, Error> {
+    fn open(element: ElementRef, send: Callback<Event>, focus_dialog: bool) -> Result<Self, Error> {
         // Before `show_modal`, while focus is still on the opener.
         let focus_return = report(FocusReturn::remember());
         let listeners = vec![
@@ -109,7 +111,9 @@ impl Shown {
         ];
         dialog::show_modal(&element)?;
         let scroll_lock = report(ScrollLock::acquire());
-        report(focus(&element));
+        if focus_dialog {
+            report(focus(&element));
+        }
         Ok(Self {
             dialog: element,
             listeners,
