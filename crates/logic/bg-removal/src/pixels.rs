@@ -1,6 +1,8 @@
 //! The arithmetic transformers.js does on pixels, to its rounding. Every buffer
 //! of pixels is RGBA, four bytes a pixel, as a canvas gives and takes it.
 
+use std::ops::RangeInclusive;
+
 use crate::Size;
 
 /// `rgb()`, then back to the RGBA a canvas takes: the colours stay and every
@@ -41,10 +43,13 @@ fn normalised(value: u8) -> f32 {
 /// output leaves 0 to 1, then times 255 and cut to a byte, as
 /// `Uint8Array.from` cuts it.
 pub fn grey_mask(output: &[f32]) -> Vec<u8> {
-    const EPSILON: f64 = 1e-5;
+    /// The values that are a mask as they are: 0 to 1, and a rounding error.
+    const PLAIN: RangeInclusive<f64> = -1e-5..=1.0 + 1e-5;
+    // A NaN is not outside, as `main`'s two comparisons do not find it.
     let squash = output
         .iter()
-        .any(|&x| f64::from(x) < -EPSILON || f64::from(x) > 1.0 + EPSILON);
+        .map(|&x| f64::from(x))
+        .any(|x| !x.is_nan() && !PLAIN.contains(&x));
     output
         .iter()
         .flat_map(|&x| {
@@ -154,6 +159,11 @@ mod tests {
     #[test]
     fn an_output_a_rounding_error_outside_0_to_1_does_not() {
         assert_eq!(greys(&[-0.000_001, 1.000_001]), vec![0, 255]);
+    }
+
+    #[test]
+    fn a_nan_is_black_and_does_not_make_the_rest_squashed() {
+        assert_eq!(greys(&[f32::NAN, 0.5]), vec![0, 127]);
     }
 
     #[test]
