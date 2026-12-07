@@ -80,6 +80,8 @@ const labels: Array<string> = []
 
 let bridge: typeof import('./monaco.ts')
 
+// The import loads the whole of Monaco: seconds on an idle core, and more than the
+// 10 s a hook gets by default on a loaded CI runner. Only this hook waits longer.
 beforeAll(async () => {
   bridge = await import('./monaco.ts')
   const real = environment().getWorker
@@ -87,7 +89,7 @@ beforeAll(async () => {
     labels.push(label)
     return real(id, label)
   }
-})
+}, 60_000)
 
 /** Mounts a playground. The stylesheet never loads in jsdom, so the test says it did. */
 const mount = async (markers: Array<unknown> = []) => {
@@ -121,9 +123,11 @@ describe('the Monaco bridge’s workers', () => {
     expect((globalThis as unknown as { monaco?: { editor?: unknown } }).monaco?.editor).toBeDefined()
   })
 
+  // The file's first mount: Monaco loads its TypeScript mode for it, which on a loaded runner
+  // takes longer than `waitFor`'s 1 s and can pass a test's 5 s. Only this test waits longer.
   it('starts one editor worker and one ts.worker, same-origin module workers from their asset URLs', async () => {
     const playground = await mount()
-    await vi.waitFor(() => expect(running()).toHaveLength(2))
+    await vi.waitFor(() => expect(running()).toHaveLength(2), { timeout: 30_000 })
 
     const [editor] = running(URLS.editorWorker)
     const [typescript] = running(URLS.tsWorker)
@@ -135,7 +139,7 @@ describe('the Monaco bridge’s workers', () => {
     }
     expect(labels.toSorted()).toEqual(['editorWorkerService', 'typescript'])
     playground.dispose()
-  })
+  }, 60_000)
 
   it('starts no second ts.worker for the read-only output pane', async () => {
     const playground = await mount()
