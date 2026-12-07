@@ -30,12 +30,12 @@ pub struct Build {
     pub pages: BTreeMap<String, Vec<String>>,
 }
 
-fn parse_json(text: &str) -> Result<Value, String> {
+pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|error| format!("is not JSON: {error}"))
 }
 
 /// A JSON object whose every value is a byte count.
-fn byte_counts(object: &serde_json::Map<String, Value>) -> Result<Rows, String> {
+pub(crate) fn byte_counts(object: &serde_json::Map<String, Value>) -> Result<Rows, String> {
     object
         .iter()
         .map(|(key, bytes)| {

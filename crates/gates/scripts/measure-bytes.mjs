@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Measures a Dioxus build for the byte check (docs/quality/gates.md → "Byte
-// ceilings"): each file's brotli size, and the same-origin files each page's
-// HTML loads. The `gates` crate turns this into ceiling rows and judges them
-// (tests/bytes.rs).
+// ceilings"): each file's brotli size and raw size, and the same-origin files
+// each page's HTML loads. The `gates` crate turns this into ceiling rows and
+// judges them, and the static host's per-file limit (tests/bytes.rs).
 // Usage: node crates/gates/scripts/measure-bytes.mjs <dist-dioxus> > bytes.json
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -122,7 +122,12 @@ const firstLoads = (html, route, files) => {
 const paths = walk(dist)
   .sort()
   .map((path) => ({ bytes: readFileSync(path), name: relative(dist, path).split(sep).join('/') }))
-const files = Object.fromEntries(paths.map(({ bytes, name }) => [name, brotli(bytes)]))
+// A model is in no ceiling row, and brotli spends half a minute on 25 MiB of weights,
+// so it stands at its raw size.
+const files = Object.fromEntries(
+  paths.map(({ bytes, name }) => [name, name.endsWith('.onnx') ? bytes.length : brotli(bytes)]),
+)
+const raw = Object.fromEntries(paths.map(({ bytes, name }) => [name, bytes.length]))
 const pages = {}
 for (const { bytes, name } of paths) {
   // A page is a file named exactly index.html, not one whose name ends in it.
@@ -131,4 +136,4 @@ for (const { bytes, name } of paths) {
   pages[route] = [name, ...new Set(firstLoads(bytes.toString('utf8'), route, files))]
 }
 
-process.stdout.write(`${JSON.stringify({ files, pages }, null, 2)}\n`)
+process.stdout.write(`${JSON.stringify({ files, raw, pages }, null, 2)}\n`)

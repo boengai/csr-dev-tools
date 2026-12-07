@@ -2,7 +2,9 @@
 # Proves measure-bytes.mjs counts the modules a stamped Tool page fetches early
 # (gates.md → "Byte ceilings"). No tag it otherwise reads names them: only
 # `<meta name="wasm-early-fetch">` does. The page is written by the stamper's
-# own function, so the two cannot drift apart.
+# own function, so the two cannot drift apart. It also proves that each file's
+# raw size is reported, which the per-file limit judges, and that a model stands
+# at that size instead of its brotli one.
 # Usage: crates/gates/scripts/measure-bytes-fixture.sh
 set -uo pipefail
 
@@ -27,6 +29,9 @@ writeFileSync(process.argv[3], withEarlyFetch(page, modules))
 STAMP
 node "$scratch/stamp.mjs" "$root" "$dist/tools/early/index.html" || exit 1
 echo '<head></head>' >"$dist/index.html"
+# 4,096 equal bytes, which brotli would shrink to a few.
+printf 'a%.0s' {1..4096} >"$dist/assets/model-dxh0f.onnx"
+cp "$dist/assets/model-dxh0f.onnx" "$dist/assets/text-dxh0f.txt"
 
 node "$root/crates/gates/scripts/measure-bytes.mjs" "$dist" >"$scratch/bytes.json" || exit 1
 got=$(jq -r '.pages["/tools/early"] | sort | .[]' "$scratch/bytes.json")
@@ -36,4 +41,9 @@ if [[ "$got" != "$want" ]]; then
   echo "::error::measure-bytes.mjs counted for a stamped page: ${got//$'\n'/ }" >&2
   exit 1
 fi
-echo "measure-bytes fixture: a stamped page counts the modules it fetches early."
+sizes=$(jq -r '[.raw["assets/model-dxh0f.onnx"], .files["assets/model-dxh0f.onnx"], .raw["assets/text-dxh0f.txt"], (.files["assets/text-dxh0f.txt"] < 100)] | map(tostring) | join(" ")' "$scratch/bytes.json")
+if [[ "$sizes" != "4096 4096 4096 true" ]]; then
+  echo "::error::measure-bytes.mjs measured a model and a text file as: $sizes" >&2
+  exit 1
+fi
+echo "measure-bytes fixture: a stamped page counts the modules it fetches early, and every file has its raw size."
