@@ -26,6 +26,7 @@ fn the_layers_fixture_fails_on_every_planted_edge() {
         ("layers", "app", "logic-bg-removal"),
         ("layers", "worker-bg-removal", "serde"),
         ("layers", "worker-bg-removal", "dioxus"),
+        ("layers", "worker-bg-removal", "wasm-bindgen-test"),
         ("layers", "ui", "dioxus/web"),
         ("banned-crate", "ui", "dioxus-primitives"),
         ("layers", "ui", "wasm-bindgen-test"),
