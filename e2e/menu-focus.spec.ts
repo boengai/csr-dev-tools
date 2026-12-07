@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { TOOL_ROUTES } from '../src/constants/tool-routes'
+import { canvasOf } from './helpers/diagram'
 import { openInDialog, seedDashboard } from './parity/layout-contract'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
@@ -123,6 +124,12 @@ const settle = (page: Page): Promise<void> =>
       }),
   )
 
+/**
+ * Waits until an open menu hears a press outside it. React's Radix starts listening in a timer after the menu is in the
+ * DOM, so a click made as soon as the menu shows can be lost.
+ */
+const settleOutsidePress = settle
+
 /** Presses a key that should leave focus where it is, and waits for a move that would come late. */
 const pressAndSettle = async (page: Page, key: string): Promise<void> => {
   await page.keyboard.press(key)
@@ -130,7 +137,7 @@ const pressAndSettle = async (page: Page, key: string): Promise<void> => {
 }
 
 const waitForTool = async (page: Page): Promise<void> => {
-  await expect(page.locator('.react-flow')).toBeVisible({ timeout: 15_000 })
+  await expect(canvasOf(page)).toBeVisible({ timeout: 15_000 })
   await expect(trigger(page, IMPORT)).toBeVisible()
 }
 
@@ -284,7 +291,7 @@ const suite = (name: string, setup: (page: Page) => Promise<void>) => {
       await expect(trigger(page, IMPORT), 'focus is back on the trigger').toBeFocused()
       await expect(page.getByTestId('import-json-schema-panel'), 'nothing was picked').toHaveCount(0)
       await expect(page.getByTestId('import-sql-panel')).toHaveCount(0)
-      await expect(page.locator('.react-flow'), 'the Tool is still there').toBeVisible()
+      await expect(canvasOf(page), 'the Tool is still there').toBeVisible()
     })
 
     test('Enter on an item picks it, closes the menu and returns focus to the trigger', async ({ page }) => {
@@ -428,7 +435,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     await seedDashboard(page, TOOL!)
     await page.goto('/')
     const dialog = await openInDialog(page, TOOL!)
-    await expect(dialog.locator('.react-flow')).toBeVisible({ timeout: 15_000 })
+    await expect(canvasOf(dialog)).toBeVisible({ timeout: 15_000 })
     return dialog
   }
 
@@ -500,6 +507,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     const dialog = await openDialog(page)
     await trigger(page, IMPORT).click()
     await expectOpen(page, IMPORT)
+    await settleOutsidePress(page)
     // The bottom-left corner of the page is the backdrop, or the dialog's own corner.
     await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4)
     await expectClosed(page, IMPORT)
@@ -511,6 +519,7 @@ test.describe('Dropdown menu over an open dialog (DB Diagram)', () => {
     const dialog = await openDialog(page)
     await trigger(page, IMPORT).click()
     await expectOpen(page, IMPORT)
+    await settleOutsidePress(page)
     // The dialog's own header, away from the menu and from the canvas: the click is on the dialog, not on its backdrop.
     const box = await dialog.boundingBox()
     expect(box, 'the dialog is on the page').not.toBeNull()
