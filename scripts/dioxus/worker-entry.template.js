@@ -4,7 +4,8 @@
 // `{ id, payload }`, a payload being a string or a Uint8Array. Each reply is `{ id, result }`
 // (a string or a Uint8Array), `{ id, error }` (a string) or `{ id, progress }` (a number,
 // which does not end the call). The worker's one export, `handle(payload, progress)`,
-// returns a string or bytes, or throws.
+// returns a string or bytes, or throws; it may return a promise of one, for a worker that waits
+// on the browser. Requests are run one at a time, in the order they came.
 import init, { handle } from './__WORKER__.js'
 
 // `onmessage` is set while this module runs, before the wasm has loaded, so a request posted
@@ -26,7 +27,7 @@ const serve = async ({ id, payload }) => {
   try {
     await ready()
     if (trapped) return
-    const result = handle(payload, (progress) => self.postMessage({ id, progress }))
+    const result = await handle(payload, (progress) => self.postMessage({ id, progress }))
     // The bytes are a copy that only this reply holds, so they move and are not copied again.
     self.postMessage({ id, result }, result instanceof Uint8Array ? [result.buffer] : [])
   } catch (error) {
@@ -43,6 +44,12 @@ const serve = async ({ id, payload }) => {
   }
 }
 
+/** The requests so far: the next one waits, so a handler that is waiting is never entered again. */
+let queue = Promise.resolve()
+
 self.onmessage = (event) => {
-  void serve(event.data)
+  // `serve` answers every error, so the chain never rejects. A trap inside a handler's promise is
+  // thrown from the glue's own microtask and the promise never settles: the `error` event it fires
+  // has the bridge drop this worker, queue and all.
+  queue = queue.then(() => serve(event.data))
 }

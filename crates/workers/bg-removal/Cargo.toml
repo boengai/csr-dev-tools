@@ -1,0 +1,48 @@
+[package]
+name = "worker-bg-removal"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The background-removal worker: MODNet on tract in a module worker, for the Background Remover (ADR-0033, ADR-0040)."
+
+# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/dioxus/build-workers.ts`);
+# the rlib is for the native tests.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# This worker's own build (ADR-0040 §1). The latency bar is against main's
+# ONNX Runtime (ADR-0033, tract amendment), and the build that met it had SIMD,
+# opt-level 3 and one codegen unit, not wasm-release's size-first settings.
+[package.metadata.worker]
+target-features = ["simd128"]
+opt-level = 3
+codegen-units = 1
+
+# The worker is the browser's half only, so on the host it is the framing of a
+# request and a reply, which the native tests run.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+logic-bg-removal = { path = "../../logic/bg-removal" }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+  "Blob",
+  "BlobPropertyBag",
+  "Cache",
+  "CacheStorage",
+  "DomException",
+  "Headers",
+  "ImageBitmap",
+  "ImageData",
+  "OffscreenCanvas",
+  "OffscreenCanvasRenderingContext2d",
+  "ReadableStream",
+  "ReadableStreamDefaultReader",
+  "Request",
+  "Response",
+  "WorkerGlobalScope",
+] }
+
+[lints]
+workspace = true

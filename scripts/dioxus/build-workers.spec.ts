@@ -27,6 +27,7 @@ import {
   renderWorkerFolders,
   reproducibleRustFlags,
   rustWorkerNames,
+  workerSettings,
 } from './build-workers.ts'
 
 let root = ''
@@ -433,6 +434,53 @@ describe('the rustc flags of a worker build', () => {
     const remapped = flags(reproducibleRustFlags({ ...paths, checkout: join(root, 'link') }))
     expect(remapped).toContain(`--remap-path-prefix=${join(root, 'link')}=/checkout`)
     expect(remapped).toContain(`--remap-path-prefix=${join(root, 'real')}=/checkout`)
+  })
+})
+
+describe('[package.metadata.worker]', () => {
+  const settings = (table: unknown) => workerSettings(table, 'worker-probe')
+
+  it('is the defaults when the crate has none', () => {
+    for (const none of [undefined, null, {}]) {
+      expect(settings(none)).toEqual({ cargo: [], rustc: [], wasmOpt: [] })
+    }
+  })
+
+  it('turns a target feature into the rustc flag and the wasm-opt flag that matches it', () => {
+    expect(settings({ 'target-features': ['simd128'] })).toEqual({
+      cargo: [],
+      rustc: ['-Ctarget-feature=+simd128'],
+      wasmOpt: ['--enable-simd'],
+    })
+  })
+
+  it("overrides the profile for this build alone, through cargo's --config", () => {
+    expect(settings({ 'codegen-units': 1, 'opt-level': 3 }).cargo).toEqual([
+      '--config',
+      'profile.wasm-release.codegen-units=1',
+      '--config',
+      'profile.wasm-release.opt-level=3',
+    ])
+    expect(settings({ 'opt-level': 's' }).cargo).toEqual(['--config', 'profile.wasm-release.opt-level="s"'])
+  })
+
+  it('refuses what it does not know, and does not skip it', () => {
+    for (const table of [
+      { 'target-feature': ['simd128'] },
+      { 'target-features': 'simd128' },
+      { 'target-features': ['atomics'] },
+      { 'target-features': ['toString'] },
+      { 'target-features': [1] },
+      { 'opt-level': 4 },
+      { 'opt-level': '3' },
+      { 'codegen-units': 0 },
+      { 'codegen-units': 1.5 },
+      { 'codegen-units': '1' },
+      ['simd128'],
+      'simd128',
+    ]) {
+      expect(() => settings(table), JSON.stringify(table)).toThrow('worker-probe: [package.metadata.worker]')
+    }
   })
 })
 

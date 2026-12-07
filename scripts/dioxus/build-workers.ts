@@ -10,7 +10,8 @@
 // Every worker is built into crates/platform/assets/workers/worker-<name>/ first:
 // the regex worker by `pnpm run dioxus:assets`, which runs before this, and each
 // Rust worker, crates/workers/<name>, by this script (ADR-0040 §1): cargo,
-// wasm-bindgen, wasm-opt, and the entry module from worker-entry.template.js.
+// wasm-bindgen, wasm-opt, and the entry module from worker-entry.template.js. A
+// crate's `[package.metadata.worker]` holds the settings of its build alone.
 // Then this renames each folder to worker-<name>-dxh<hash>, which is what dx
 // ships and what the byte check reads (gates.md → "Byte ceilings"), and replaces
 // workers/folders.rs, which CI checks is what is committed.
@@ -263,6 +264,55 @@ export const machinePathsIn = (wasm: Uint8Array, roots: Array<string>): Array<st
   return [...new Set(roots)].filter((root) => root.length > 1 && bytes.includes(root))
 }
 
+/** What a crate's `[package.metadata.worker]` adds to its own build. */
+export type WorkerSettings = {
+  /** Cargo's `--config` for the build: the profile's settings the crate overrides. */
+  cargo: Array<string>
+  /** rustc's flags, after the reproducibility ones. */
+  rustc: Array<string>
+  /** wasm-opt's flags, before `-o`. */
+  wasmOpt: Array<string>
+}
+
+/** The target features a worker may ask for, each with the wasm-opt flag that matches it. */
+const TARGET_FEATURES: Record<string, string> = { simd128: '--enable-simd' }
+const OPT_LEVELS: Array<unknown> = [0, 1, 2, 3, 's', 'z']
+const PROFILE = 'profile.wasm-release'
+
+/**
+ * The settings of a worker's build, from `metadata.worker` of its package in `cargo metadata`
+ * (ADR-0040 §1). `undefined` or an empty table is the defaults. A key or a value this does not
+ * know is an error, not skipped: a misspelt setting would build a worker without it.
+ */
+export const workerSettings = (table: unknown, crate: string): WorkerSettings => {
+  const settings: WorkerSettings = { cargo: [], rustc: [], wasmOpt: [] }
+  if (table === undefined || table === null) return settings
+  const bad = (what: string): Error => new Error(`${crate}: [package.metadata.worker] ${what}`)
+  if (typeof table !== 'object' || Array.isArray(table)) throw bad('is not a table')
+  for (const [key, value] of Object.entries(table)) {
+    if (key === 'target-features') {
+      if (!Array.isArray(value)) throw bad('target-features is not a list')
+      for (const feature of value) {
+        const flag = typeof feature === 'string' && Object.hasOwn(TARGET_FEATURES, feature) && TARGET_FEATURES[feature]
+        if (!flag) throw bad(`target-features names ${String(feature)}, which the build does not know`)
+        settings.rustc.push(`-Ctarget-feature=+${String(feature)}`)
+        settings.wasmOpt.push(flag)
+      }
+    } else if (key === 'opt-level') {
+      if (!OPT_LEVELS.includes(value)) throw bad(`opt-level is ${JSON.stringify(value)}, not 0 to 3, "s" or "z"`)
+      settings.cargo.push('--config', `${PROFILE}.opt-level=${JSON.stringify(value)}`)
+    } else if (key === 'codegen-units') {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+        throw bad(`codegen-units is ${JSON.stringify(value)}, not a positive whole number`)
+      }
+      settings.cargo.push('--config', `${PROFILE}.codegen-units=${value}`)
+    } else {
+      throw bad(`has ${key}, which the build does not know`)
+    }
+  }
+  return settings
+}
+
 const run = (command: string, args: Array<string>, env: NodeJS.ProcessEnv = process.env): string => {
   try {
     return execFileSync(command, args, {
@@ -300,12 +350,14 @@ const builtWasm = (cargoOutput: string, name: string): string => {
  * exactly (ADR-0040 §6).
  */
 export const buildRustWorker = (name: string, workersDir: string): void => {
-  const crate = join(RUST_WORKERS_DIR, name)
-  if (/^\[package\.metadata\.worker\]/m.test(readFileSync(join(crate, 'Cargo.toml'), 'utf8'))) {
-    throw new Error(
-      `${crate}/Cargo.toml: [package.metadata.worker] is not read yet: the worker that first needs a flag adds it (ADR-0040 §1)`,
-    )
+  const metadata: { packages: Array<{ metadata?: { worker?: unknown } | null; name: string }> } = JSON.parse(
+    run('cargo', ['metadata', '--format-version', '1', '--no-deps', '--locked']),
+  )
+  const crate = metadata.packages.find((member) => member.name === `worker-${name}`)
+  if (crate === undefined) {
+    throw new Error(`${join(RUST_WORKERS_DIR, name)} holds no package worker-${name} of the workspace`)
   }
+  const settings = workerSettings(crate.metadata?.worker, `worker-${name}`)
   const wanted = lockedWasmBindgen(readFileSync(join(CHECKOUT, 'Cargo.lock'), 'utf8'))
   const installed = run('wasm-bindgen', ['--version']).trim()
   if (installed !== `wasm-bindgen ${wanted}`) {
@@ -328,7 +380,10 @@ export const buildRustWorker = (name: string, workersDir: string): void => {
   }
   // The flags are this build's alone: `dx`'s build of the app does not see them. An encoded list
   // outranks `RUSTFLAGS` and the config files, so nothing on the machine adds to it.
-  const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: reproducibleRustFlags(paths) }
+  const env = {
+    ...process.env,
+    CARGO_ENCODED_RUSTFLAGS: [reproducibleRustFlags(paths), ...settings.rustc].join(FLAG_SEPARATOR),
+  }
   const cargo = run(
     'cargo',
     [
@@ -340,6 +395,7 @@ export const buildRustWorker = (name: string, workersDir: string): void => {
       '--profile',
       'wasm-release',
       '--locked',
+      ...settings.cargo,
       '--message-format=json-render-diagnostics',
     ],
     env,
@@ -360,7 +416,13 @@ export const buildRustWorker = (name: string, workersDir: string): void => {
     rmSync(folder, { force: true, recursive: true })
     mkdirSync(folder, { recursive: true })
     copyFileSync(join(staged, `${name}.js`), join(folder, `${name}.js`))
-    run('wasm-opt', ['-Oz', join(staged, `${name}_bg.wasm`), '-o', join(folder, `${name}_bg.wasm`)])
+    run('wasm-opt', [
+      '-Oz',
+      ...settings.wasmOpt,
+      join(staged, `${name}_bg.wasm`),
+      '-o',
+      join(folder, `${name}_bg.wasm`),
+    ])
     writeFileSync(join(folder, 'entry.js'), renderWorkerEntry(readFileSync(ENTRY_TEMPLATE, 'utf8'), name))
     const leaked = machinePathsIn(readFileSync(join(folder, `${name}_bg.wasm`)), [
       ...withRealPath(paths.checkout),
