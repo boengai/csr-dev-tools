@@ -21,6 +21,38 @@ use self::screen::Screen;
 use crate::primitives::dialog::DialogSize;
 use crate::primitives::toast::{self, Host, ModalId, ToastOutlet};
 
+/// What a modal looks like, and where focus goes as it opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Shape {
+    /// A dialog in the middle of the screen. Focus goes to the dialog itself.
+    Dialog(DialogSize),
+    /// The command palette, a fifth of the way down. Focus goes to the field
+    /// in it that has `autofocus`, as `showModal()` sends it.
+    Palette,
+}
+
+impl Shape {
+    /// Where it sits, how it is filled and where it enters from.
+    fn class(self) -> &'static str {
+        match self {
+            Self::Dialog(_) => {
+                "top-1/2 -translate-1/2 bg-gray-900 shadow-[0_0_40px_12px] shadow-primary/30 starting:open:-translate-y-[calc(50%+0.5rem)] data-exiting:-translate-y-[calc(50%+0.5rem)]"
+            }
+            Self::Palette => {
+                "top-[20%] -translate-x-1/2 bg-gray-950 shadow-xl starting:open:-translate-y-2 data-exiting:-translate-y-2"
+            }
+        }
+    }
+
+    fn size_class(self) -> &'static str {
+        match self {
+            Self::Dialog(size) => size.class(),
+            // `max-h-none` lifts the browser's `:modal` limit, as in `DialogSize`.
+            Self::Palette => "max-h-none w-full max-w-lg rounded-card",
+        }
+    }
+}
+
 /// Asks the modal it is rendered in to close, as the user.
 #[derive(Clone, Copy)]
 struct ModalClose(Callback<()>);
@@ -39,7 +71,11 @@ struct Frame {
     send: Callback<Event>,
 }
 
-fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()>) -> Frame {
+fn use_frame(
+    shape: Shape,
+    on_close_request: EventHandler<()>,
+    on_after_close: EventHandler<()>,
+) -> Frame {
     let mut lifecycle = use_signal(Lifecycle::default);
     let toast_host = use_hook(ModalId::new);
     // Unmounted while open, the frame reaches no `Finish`.
@@ -63,7 +99,8 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
                         Effect::ReportAfterClose => on_after_close.call(()),
                         Effect::Show => {
                             if let Some(send) = myself.get() {
-                                let shown = screen.borrow_mut().show(send);
+                                let focus_dialog = shape != Shape::Palette;
+                                let shown = screen.borrow_mut().show(send, focus_dialog);
                                 match shown {
                                     Ok(()) => toast::modal_shown(toast_host),
                                     Err(error) => {
@@ -106,7 +143,7 @@ fn use_frame(on_close_request: EventHandler<()>, on_after_close: EventHandler<()
 #[component]
 pub(crate) fn ModalFrame(
     open: bool,
-    size: DialogSize,
+    shape: Shape,
     labelled_by: String,
     described_by: String,
     /// The user asked to close: the owner sets `open` to `false`.
@@ -115,14 +152,14 @@ pub(crate) fn ModalFrame(
     on_after_close: EventHandler<()>,
     children: Element,
 ) -> Element {
-    let frame = use_frame(on_close_request, on_after_close);
+    let frame = use_frame(shape, on_close_request, on_after_close);
     use_effect(use_reactive!(|open| frame.send.call(Event::Wanted(open))));
     let ask = use_callback(move |()| frame.send.call(Event::UserAsked));
     use_context_provider(|| ModalClose(ask));
     let mut backdrop_press = use_signal(BackdropPress::default);
 
     let phase = frame.lifecycle.read().phase();
-    let size_class = size.class();
+    let (shape_class, size_class) = (shape.class(), shape.size_class());
     if phase == Phase::Closed {
         return rsx! {};
     }
@@ -133,10 +170,11 @@ pub(crate) fn ModalFrame(
             // a closed <dialog> must stay hidden. `overflow-visible`, over the
             // browser's `auto`, so the toasts are not clipped to the dialog:
             // the panel inside clips the content.
-            class: "fixed top-1/2 right-auto bottom-auto left-1/2 m-0 -translate-1/2 flex-col overflow-visible bg-gray-900 text-[14px] leading-[1.6] tracking-normal shadow-[0_0_40px_12px] shadow-primary/30 outline-none open:flex",
+            class: "fixed right-auto bottom-auto left-1/2 m-0 flex-col overflow-visible text-[14px] leading-[1.6] tracking-normal outline-none open:flex",
             // The exit, and the entry it mirrors (ADR-0034 §6).
-            class: "transition-[opacity,scale,translate] duration-200 ease-out starting:open:-translate-y-[calc(50%+0.5rem)] starting:open:scale-95 starting:open:opacity-0 data-exiting:-translate-y-[calc(50%+0.5rem)] data-exiting:scale-95 data-exiting:opacity-0",
+            class: "transition-[opacity,scale,translate] duration-200 ease-out starting:open:scale-95 starting:open:opacity-0 data-exiting:scale-95 data-exiting:opacity-0",
             class: "backdrop:bg-black/50 backdrop:backdrop-blur-sm backdrop:transition-opacity backdrop:duration-200 backdrop:ease-out starting:open:backdrop:opacity-0 data-exiting:backdrop:opacity-0",
+            class: "{shape_class}",
             class: "{size_class}",
             role: "dialog",
             tabindex: "-1",

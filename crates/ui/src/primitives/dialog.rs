@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use dioxus::prelude::*;
 
 use crate::components::close_dot::CloseDot;
-use crate::primitives::modal_frame::{ModalFrame, use_modal_close};
+use crate::primitives::modal_frame::{ModalFrame, Shape, use_modal_close};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DialogSize {
@@ -76,7 +76,7 @@ pub fn Dialog(
     rsx! {
         ModalFrame {
             open,
-            size,
+            shape: Shape::Dialog(size),
             labelled_by: title_id.clone(),
             described_by: description_id.clone(),
             on_close_request,

@@ -169,3 +169,22 @@ pub(crate) fn ImageIcon(#[props(default = 16)] size: u32) -> Element {
         }
     }
 }
+
+#[component]
+pub(crate) fn SearchIcon(#[props(default = 16)] size: u32) -> Element {
+    rsx! {
+        svg {
+            fill: "none",
+            height: "{size}",
+            stroke: "currentColor",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            stroke_width: "2",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            xmlns: "http://www.w3.org/2000/svg",
+            circle { cx: "11", cy: "11", r: "8" }
+            path { d: "m21 21-4.3-4.3" }
+        }
+    }
+}

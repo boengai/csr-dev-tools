@@ -2,9 +2,10 @@
 
 use dioxus::core::{AttributeValue, Mutation};
 
-use super::super::action::{is_apple, is_mod_enter, key_hint};
+use super::super::action::{is_mod_enter, key_hint};
 use super::super::list::list_output;
 use super::*;
+use crate::mod_key::is_apple;
 
 const OUTPUT: ListOutput = ListOutput {
     label: "Words",

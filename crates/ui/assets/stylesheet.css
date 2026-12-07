@@ -69,6 +69,7 @@
     --font-mono: "Space Mono", monospace;
     --spacing: .25rem;
     --container-sm: 24rem;
+    --container-lg: 32rem;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
@@ -465,6 +466,10 @@
 
   .top-2 {
     top: calc(var(--spacing) * 2);
+  }
+
+  .top-\[20\%\] {
+    top: 20%;
   }
 
   .top-\[calc\(\(100\%-100dvh\)\/2\)\] {
@@ -1443,6 +1448,10 @@
     max-width: 100%;
   }
 
+  .max-w-lg {
+    max-width: var(--container-lg);
+  }
+
   .max-w-none {
     max-width: none;
   }
@@ -1807,6 +1816,11 @@
   .border-2 {
     border-style: var(--tw-border-style);
     border-width: 2px;
+  }
+
+  .border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
   }
 
   .border-t-2 {
@@ -2204,6 +2218,10 @@
     padding-block: calc(var(--spacing) * 4);
   }
 
+  .py-6 {
+    padding-block: calc(var(--spacing) * 6);
+  }
+
   .py-8 {
     padding-block: calc(var(--spacing) * 8);
   }
@@ -2485,6 +2503,11 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
+  .shadow-xl {
+    --tw-shadow: 0 8px 24px var(--tw-shadow-color, oklch(0% 0 0 / .7)), 0 0 0 1px var(--tw-shadow-color, oklch(25% .01 270 / .2));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .shadow-primary\/30 {
     --tw-shadow-color: #983ace4d;
   }
@@ -2759,6 +2782,10 @@
 
   .peer-checked\:visible:is(:where(.peer):checked ~ *) {
     visibility: visible;
+  }
+
+  .placeholder\:text-gray-500::placeholder {
+    color: var(--color-gray-500);
   }
 
   .backdrop\:bg-black\/50::backdrop {
@@ -3158,6 +3185,11 @@
     outline-width: 2px;
   }
 
+  .focus\:outline-none:focus {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+
   .focus\:outline-solid:focus {
     --tw-outline-style: solid;
     outline-style: solid;
@@ -3284,6 +3316,11 @@
     .data-dragging\:bg-gray-800\/50[data-dragging] {
       background-color: color-mix(in oklab, var(--color-gray-800) 50%, transparent);
     }
+  }
+
+  .data-exiting\:-translate-y-2[data-exiting] {
+    --tw-translate-y: calc(var(--spacing) * -2);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
   }
 
   .data-exiting\:-translate-y-5[data-exiting] {
@@ -3460,6 +3497,10 @@
   }
 
   @media (min-width: 48rem) {
+    .tablet\:inline-block {
+      display: inline-block;
+    }
+
     .tablet\:h-\[95dvh\] {
       height: 95dvh;
     }
@@ -3661,6 +3702,11 @@
 
     .starting\:opacity-0 {
       opacity: 0;
+    }
+
+    .starting\:open\:-translate-y-2:is([open], :popover-open, :open) {
+      --tw-translate-y: calc(var(--spacing) * -2);
+      translate: var(--tw-translate-x) var(--tw-translate-y);
     }
 
     .starting\:open\:-translate-y-\[calc\(50\%\+0\.5rem\)\]:is([open], :popover-open, :open) {
