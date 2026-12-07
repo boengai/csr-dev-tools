@@ -40,6 +40,13 @@ impl Model {
         let parsed = tract_onnx::onnx()
             .model_for_read(&mut Cursor::new(onnx))
             .map_err(|e| Error::Load(format!("{e:#}")))?;
+        // tract aborts when it is given the shape of an input there is not.
+        if parsed.inputs.len() != 1 {
+            return Err(Error::Load(format!(
+                "the model takes {} inputs, not one image",
+                parsed.inputs.len()
+            )));
+        }
         Ok(Self { parsed, plan: None })
     }
 

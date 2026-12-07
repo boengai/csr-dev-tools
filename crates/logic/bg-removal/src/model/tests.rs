@@ -168,6 +168,32 @@ fn bytes_that_are_no_model_are_a_load_error() {
     }
 }
 
+/// No input, as a graph of constants has, and one more than the image.
+#[test]
+fn a_model_that_does_not_take_one_input_is_a_load_error() {
+    let opset = field(8, &number(2, 13));
+    let nothing = field(7, &field(2, b"g"));
+    let node = [field(1, b"x"), field(2, b"y"), field(4, b"Identity")].concat();
+    let two = [
+        field(1, &node),
+        field(2, b"g"),
+        field(11, &value_info("x", 3)),
+        field(11, &value_info("z", 3)),
+        field(12, &value_info("y", 3)),
+    ]
+    .concat();
+    for (graph, count) in [(nothing, 0), (field(7, &two), 2)] {
+        let bytes = [number(1, 7), graph, opset.clone()].concat();
+        let error = Model::parse(&bytes).map(|_| ()).map_err(|e| e.to_string());
+        assert_eq!(
+            error,
+            Err(format!(
+                "Failed to load the model: the model takes {count} inputs, not one image"
+            ))
+        );
+    }
+}
+
 #[test]
 fn a_run_error_says_what_failed() {
     assert_eq!(
