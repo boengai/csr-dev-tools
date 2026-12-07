@@ -47,7 +47,9 @@ pub async fn sanitize_svg(url: &str, source: &str) -> Result<SanitizedMarkup, Br
 
 /// Sanitises `svg`, one page of the Typst worker's output, for the PDF preview,
 /// with the bridge at `url`. SVG as [`sanitize_svg`] reads it, and the `<use>`
-/// elements that draw Typst's glyphs, whose reference must be inside the page.
+/// elements that draw Typst's glyphs, whose reference must be a fragment. The
+/// caller writes each page into a shadow root of its own, which keeps a fragment
+/// to that page.
 /// No `<style>` and no `style` attribute, which Typst writes none of.
 ///
 /// # Errors

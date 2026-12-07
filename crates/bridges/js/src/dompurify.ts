@@ -15,7 +15,9 @@ export const sanitizeSvg = (source: string): string => DOMPurify.sanitize(source
 // with it stays out of the two passes above.
 const typst = DOMPurify(window)
 
-// A `<use>` may point only into the page it is part of.
+// A `<use>` may point only at a fragment, never at another file. The preview
+// writes each page into a shadow root of its own, where a fragment names only
+// what is in that page.
 typst.addHook('uponSanitizeAttribute', (node, data) => {
   const isReference = data.attrName === 'href' || data.attrName === 'xlink:href'
   if (isReference && node.nodeName.toLowerCase() === 'use' && !data.attrValue.startsWith('#')) {
