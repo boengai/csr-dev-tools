@@ -29,7 +29,7 @@ impl PartialEq for Ask {
 /// run over the same text asks again, as `main` computes again: a bridge that
 /// did not load gets another try.
 #[derive(Clone)]
-pub(super) struct Run(pub(super) Rc<[Field]>);
+pub(in crate::shells::transformer) struct Run(pub(in crate::shells::transformer) Rc<[Field]>);
 
 impl PartialEq for Run {
     fn eq(&self, other: &Self) -> bool {

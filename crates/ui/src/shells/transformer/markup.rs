@@ -13,9 +13,14 @@
 //! facades can make. While the bridge loads, or when it fails, the pane says so
 //! and shows no markup: never the Tool's own, unsanitised.
 
+mod diagram;
 mod pane;
 mod shadow;
 mod svg;
+
+pub use self::diagram::{
+    Diagram, DiagramFile, Diagrammed, FileBytes, Repair, TransformerDiagramShellProps,
+};
 
 pub(super) use self::pane::{light_markup_output, markup_output};
 pub(super) use self::svg::svg_output;
