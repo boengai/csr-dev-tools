@@ -1,0 +1,10 @@
+[package]
+name = "logic-background-remover"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Background Remover: its worker's request and answer, the background choice, and the size it takes (`main`'s `BackgroundRemover` and `utils/background-removal.ts`)."
+
+[lints]
+workspace = true

@@ -38,6 +38,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_aspect_ratio_calculator::ENTRY.later() }
         }
     };
+    ("background-remover") => {
+        rsx! {
+            LazyTool { entry: tool_background_remover::ENTRY.later() }
+        }
+    };
     ("base64-codec") => {
         rsx! {
             LazyTool { entry: tool_base64_codec::ENTRY.later() }
@@ -433,6 +438,7 @@ macro_rules! entry_view {
 ported_tools![
     "aes-encrypt-decrypt",
     "aspect-ratio-calculator",
+    "background-remover",
     "base64-codec",
     "base64-to-image",
     "bcrypt-hasher",

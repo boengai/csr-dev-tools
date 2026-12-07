@@ -115,6 +115,7 @@ dependencies = [
  "registry",
  "tool-aes-encrypt-decrypt",
  "tool-aspect-ratio-calculator",
+ "tool-background-remover",
  "tool-base64-codec",
  "tool-base64-to-image",
  "tool-bcrypt-hasher",
@@ -3436,6 +3437,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-background-remover"
+version = "0.0.0"
+
+[[package]]
 name = "logic-base64-codec"
 version = "0.0.0"
 dependencies = [
@@ -6488,6 +6493,18 @@ version = "0.0.0"
 dependencies = [
  "dioxus",
  "logic-aspect-ratio",
+ "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-background-remover"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "logic-background-remover",
+ "logic-shared",
  "platform",
  "registry",
  "ui",
