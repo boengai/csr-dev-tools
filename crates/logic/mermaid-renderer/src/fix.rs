@@ -3,7 +3,7 @@
 
 use crate::arrows::{has_bare_arrow, to_messages};
 use crate::boxes::{box_holds_arrow, is_box_error, to_rects};
-use crate::text::{after_word, declares_sequence, is_space, is_word, line_starts, trim};
+use crate::text::{after_word, declares_sequence, is_space, is_word, trim};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rule {
@@ -205,16 +205,12 @@ fn respelled(code: &str) -> String {
         .join("\n")
 }
 
-/// `code` with the first line-opening `graph` written `flowchart`.
+/// `code` with the `graph` it opens with written `flowchart`.
 fn without_graph(code: &str) -> String {
-    let found = line_starts(code).find_map(|at| {
-        let rest = code.get(at..)?.trim_start_matches(is_space);
-        let after = after_word(rest, "graph")?;
-        Some((code.len() - rest.len(), after))
-    });
-    match found {
-        Some((at, after)) => {
-            let before = code.get(..at).unwrap_or_default();
+    let rest = code.trim_start_matches(is_space);
+    match after_word(rest, "graph") {
+        Some(after) => {
+            let before = code.get(..code.len() - rest.len()).unwrap_or_default();
             format!("{before}flowchart{after}")
         }
         None => code.to_owned(),

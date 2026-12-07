@@ -26,15 +26,6 @@ pub(crate) fn trim(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
-/// Every offset `^` matches at under the `m` flag.
-pub(crate) fn line_starts(text: &str) -> impl Iterator<Item = usize> {
-    std::iter::once(0).chain(
-        text.char_indices()
-            .filter(|(_, c)| is_line_break(*c))
-            .map(|(at, c)| at + c.len_utf8()),
-    )
-}
-
 /// What follows `word` where `text` starts with it, in either letter case, and
 /// no letter, digit or `_` comes right after: `^word\b` with the `i` flag.
 pub(crate) fn after_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
@@ -52,12 +43,19 @@ pub(crate) fn after_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     }
 }
 
+/// Whether a line, or the space before one, ends at the end of `before`: what
+/// `^\s*` finds ahead of a word. Asked at the word rather than from every line
+/// start, so a run of blank lines is read once.
+pub(crate) fn opens_line(before: &str) -> bool {
+    let text = before.trim_end_matches(is_space);
+    text.is_empty()
+        || before
+            .get(text.len()..)
+            .is_some_and(|space| space.contains(is_line_break))
+}
+
 /// `/^\s*sequenceDiagram/m`.
 pub(crate) fn declares_sequence(code: &str) -> bool {
-    line_starts(code).any(|at| {
-        code.get(at..).is_some_and(|line| {
-            line.trim_start_matches(is_space)
-                .starts_with("sequenceDiagram")
-        })
-    })
+    code.match_indices("sequenceDiagram")
+        .any(|(at, _)| code.get(..at).is_some_and(opens_line))
 }

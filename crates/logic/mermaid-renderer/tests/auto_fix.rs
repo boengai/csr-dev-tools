@@ -179,3 +179,31 @@ fn each_rule_names_itself_on_the_button() {
         "Replace semicolons with newlines"
     );
 }
+
+#[test]
+fn an_arrow_is_bare_only_between_two_names_that_hold_their_line() {
+    for code in [
+        "--> B\nsequenceDiagram",
+        "sequenceDiagram\nA --> B: said",
+        "sequenceDiagram\nsay A --> B",
+    ] {
+        assert_eq!(suggest_fix(code, "boom"), None, "{code:?}");
+    }
+    // Further lines follow it, and one with text is left as written.
+    let source = "sequenceDiagram\nA->>B: \nC --> D: said";
+    assert_eq!(
+        fixed("sequenceDiagram\nA --> B\nC --> D: said", "boom"),
+        Some((Rule::WrongArrowInSequence, source.to_owned()))
+    );
+}
+
+#[test]
+fn only_the_first_line_that_is_not_blank_is_respelled() {
+    assert_eq!(
+        fixed("\nsequence\nsequence", "boom"),
+        Some((
+            Rule::DiagramTypeTypo,
+            "\nsequenceDiagram\nsequence".to_owned()
+        ))
+    );
+}

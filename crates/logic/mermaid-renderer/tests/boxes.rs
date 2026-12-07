@@ -94,3 +94,54 @@ fn a_diagram_that_is_not_a_sequence_has_no_boxes() {
     let code = "flowchart TD\n    box Something\n        A --> B\n    end";
     assert_eq!(suggest_fix(code, "some error"), None);
 }
+
+#[test]
+fn an_arrow_in_a_comment_or_a_declaration_does_not_take_a_box_apart() {
+    for quiet in [
+        "%% A->>B",
+        "participant A as In -> Out",
+        "actor A as In -> Out",
+        "create participant A as In -> Out",
+    ] {
+        let kept = format!("box Aqua Group\n    {quiet}\nend");
+        assert_eq!(
+            rule(&format!("sequenceDiagram\n{kept}"), "boom"),
+            None,
+            "{quiet}"
+        );
+        // Beside a box that does hold a message, it is left as written.
+        let code = format!("sequenceDiagram\n{kept}\nbox Red\n    A->>B: hi\nend");
+        let source =
+            format!("sequenceDiagram\n{kept}\nrect rgb(200, 200, 200)\n    A->>B: hi\nend");
+        assert_eq!(
+            fixed(&code, BOX_ERROR),
+            Some((Rule::BoxWithMessages, source)),
+            "{quiet}"
+        );
+    }
+}
+
+#[test]
+fn the_parser_has_to_say_these_words_in_this_order() {
+    let source = "sequenceDiagram\nbox Aqua\nparticipant A\nend";
+    for said in [
+        "x got 'ACTOR'",
+        "Parse error on line 8 of a diagram that is long: expecting got 'actor' 'end'",
+        "expecting got 'actor' 'participant_actor'",
+    ] {
+        assert_eq!(rule(source, said), None, "{said}");
+    }
+    // On a later line of the message as well.
+    let later = "Parse error on line 8:\nExpecting 'end', got 'ACTOR'";
+    assert_eq!(rule(source, later), Some(Rule::BoxWithMessages));
+}
+
+#[test]
+fn an_arrow_in_a_box_title_or_beside_no_declaration_says_nothing() {
+    for code in [
+        "sequenceDiagram\nbox Aqua In -> Out\nparticipant A\nend",
+        "flowchart TD\n%% not a sequenceDiagram\nbox\nA->>B\nend",
+    ] {
+        assert_eq!(rule(code, "boom"), None, "{code:?}");
+    }
+}

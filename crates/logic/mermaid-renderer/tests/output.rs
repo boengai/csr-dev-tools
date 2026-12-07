@@ -60,6 +60,21 @@ fn a_size_that_cannot_be_read_is_800_by_600() {
 }
 
 #[test]
+fn a_root_tag_that_closes_itself_has_the_fallback_size() {
+    for svg in ["<svg/>", "<svg>"] {
+        let size = png_size(svg).map(|size| (size.width, size.height));
+        assert_eq!(size, Some((1600, 1200)), "{svg}");
+    }
+}
+
+#[test]
+fn any_space_may_stand_between_attributes() {
+    let svg = "<svg\u{a0}width=\"10\"\u{a0}height=\"20\">";
+    let size = png_size(svg).map(|size| (size.width, size.height));
+    assert_eq!(size, Some((20, 40)));
+}
+
+#[test]
 fn only_the_root_tag_counts_and_there_has_to_be_one() {
     let svg = "<svg><svg width=\"5\" height=\"5\"></svg></svg>";
     assert_eq!(

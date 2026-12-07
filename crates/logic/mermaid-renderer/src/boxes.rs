@@ -1,7 +1,7 @@
 //! `box … end` blocks that hold messages: `box` only groups participants, so
 //! such a block is meant as a `rect`.
 
-use crate::text::{after_prefix, after_word, is_line_break, is_space, is_word, line_starts, trim};
+use crate::text::{after_prefix, after_word, is_line_break, is_space, is_word, trim};
 
 /// What Mermaid's parser expects when it meets a message inside a `box`.
 const EXPECTED: [&str; 4] = ["'end'", "'participant'", "'participant_actor'", "'destroy'"];
@@ -13,47 +13,80 @@ const DEFAULT_COLOR: &str = "rgb(200, 200, 200)";
 /// `'ACTOR'` after some space.
 pub(crate) fn is_box_error(error: &str) -> bool {
     let error = error.to_ascii_lowercase();
-    error.match_indices("got").any(|(got, _)| {
-        let before = error.get(..got).unwrap_or_default();
-        let after = error.get(got + "got".len()..).unwrap_or_default();
-        let line = before.rsplit(is_line_break).next().unwrap_or_default();
-        let named = line
-            .split_once("expecting")
-            .is_some_and(|(_, rest)| EXPECTED.iter().any(|name| rest.contains(name)));
-        named
-            && after.starts_with(is_space)
-            && after.trim_start_matches(is_space).starts_with("'actor'")
+    let mut start = 0;
+    error.split_inclusive(is_line_break).any(|line| {
+        let at = start;
+        start += line.len();
+        expected_end(line).is_some_and(|end| {
+            let rest = line.get(end..).unwrap_or_default();
+            rest.match_indices("got").any(|(got, said)| {
+                error
+                    .get(at + end + got + said.len()..)
+                    .is_some_and(actor_follows)
+            })
+        })
     })
 }
 
-/// Whether an arrow follows some `box` line before the next word `end`.
+/// Where the first of [`EXPECTED`] after `Expecting` ends.
+fn expected_end(line: &str) -> Option<usize> {
+    let (_, rest) = line.split_once("expecting")?;
+    let from = line.len() - rest.len();
+    EXPECTED
+        .iter()
+        .filter_map(|name| rest.find(name).map(|at| from + at + name.len()))
+        .min()
+}
+
+fn actor_follows(after: &str) -> bool {
+    after.starts_with(is_space) && after.trim_start_matches(is_space).starts_with("'actor'")
+}
+
+/// A comment or a participant's declaration: what a `box` may hold, so an
+/// arrow written in one is not a message. `main` counts such an arrow, and so
+/// takes a good `box` apart.
+fn is_never_a_message(line: &str) -> bool {
+    line.starts_with("%%")
+        || ["participant", "actor", "create"]
+            .iter()
+            .any(|word| after_word(line, word).is_some_and(|rest| rest.starts_with(is_space)))
+}
+
+/// Whether a message's arrow follows some `box` line before the next word
+/// `end`. One pass: each `box`, arrow and `end` is met once.
 pub(crate) fn box_holds_arrow(code: &str) -> bool {
-    line_starts(code).any(|at| {
-        let line = code
-            .get(at..)
-            .unwrap_or_default()
-            .trim_start_matches(is_space);
-        line.strip_prefix("box")
-            .filter(|rest| !rest.starts_with(is_word))
-            .and_then(|rest| rest.split_once('\n'))
-            .is_some_and(|(_, body)| arrow_before_end(body))
-    })
-}
-
-fn arrow_before_end(body: &str) -> bool {
-    // `body` follows a line break, so no word runs into it.
     let mut previous = '\n';
-    for (at, c) in body.char_indices() {
-        let rest = body.get(at..).unwrap_or_default();
-        if rest.starts_with("->") || rest.starts_with("-->") {
+    // Only space since the last line start.
+    let mut leading = true;
+    let mut quiet = false;
+    // A `box` was met, and its body starts after the next `\n`.
+    let mut opened = false;
+    let mut inside = false;
+    for (at, c) in code.char_indices() {
+        let rest = code.get(at..).unwrap_or_default();
+        if leading && !is_space(c) {
+            quiet = is_never_a_message(rest);
+            opened |= rest
+                .strip_prefix("box")
+                .is_some_and(|after| !after.starts_with(is_word));
+        }
+        if inside && !quiet && rest.starts_with("->") {
             return true;
         }
         let ends = !is_word(previous)
             && rest
                 .strip_prefix("end")
                 .is_some_and(|after| !after.starts_with(is_word));
-        if ends {
-            return false;
+        inside &= !ends;
+        if c == '\n' && opened {
+            inside = true;
+            opened = false;
+        }
+        if is_line_break(c) {
+            leading = true;
+            quiet = false;
+        } else {
+            leading &= is_space(c);
         }
         previous = c;
     }
@@ -76,7 +109,9 @@ pub(crate) fn to_rects(code: &str) -> String {
                 open = None;
             }
             // `-->` and `->>` hold `->`.
-            Some((start, _)) if line.contains("->") => open = Some((start, true)),
+            Some((start, _)) if line.contains("->") && !is_never_a_message(line) => {
+                open = Some((start, true));
+            }
             _ => {}
         }
     }

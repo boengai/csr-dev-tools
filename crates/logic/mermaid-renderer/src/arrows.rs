@@ -1,6 +1,6 @@
 //! A flowchart arrow, `A --> B`, written in a sequence diagram.
 
-use crate::text::{is_line_break, is_space, is_word, line_starts};
+use crate::text::{is_line_break, is_space, is_word, opens_line};
 
 /// `A --> B` alone: the two names, with the space before, between and after.
 struct Bare<'a> {
@@ -32,14 +32,24 @@ fn bare_at(text: &str) -> Option<Bare<'_>> {
 }
 
 /// Whether some line is a bare arrow. As in `main`, the space in it may run
-/// over line breaks.
+/// over line breaks. Read from each `-->`, so a run of blank lines is read once.
 pub(crate) fn has_bare_arrow(code: &str) -> bool {
-    line_starts(code).any(|at| {
-        code.get(at..).and_then(bare_at).is_some_and(|bare| {
-            let after = bare.rest.trim_start_matches(is_space);
-            let skipped = bare.rest.get(..bare.rest.len() - after.len());
-            after.is_empty() || skipped.is_some_and(|space| space.contains(is_line_break))
-        })
+    code.match_indices("-->").any(|(at, arrow)| {
+        let before = code.get(..at).unwrap_or_default();
+        let before = before.trim_end_matches(is_space);
+        let lead = before.trim_end_matches(is_word);
+        lead.len() < before.len()
+            && opens_line(lead)
+            && code.get(at + arrow.len()..).is_some_and(name_ends_line)
+    })
+}
+
+/// Whether `text` is a name, and then nothing more on its line.
+fn name_ends_line(text: &str) -> bool {
+    word_at(text.trim_start_matches(is_space)).is_some_and(|(_, rest)| {
+        let after = rest.trim_start_matches(is_space);
+        let skipped = rest.get(..rest.len() - after.len());
+        after.is_empty() || skipped.is_some_and(|space| space.contains(is_line_break))
     })
 }
 
