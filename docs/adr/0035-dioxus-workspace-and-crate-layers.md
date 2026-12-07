@@ -7,6 +7,8 @@
   [the amendment](#amendment-2026-11-29-platform-holds-each-bridges-url).
   2026-11-30. What building the stamper settled. See
   [the amendment](#amendment-2026-11-30-the-stamper).
+  2026-12-07. A worker may take the browser crates. See
+  [the amendment](#amendment-2026-12-07-a-worker-may-take-the-browser-crates-174).
 
 ## Context
 
@@ -633,3 +635,23 @@ section 7's wording, "a hand-written `wasm_split::lazy_loader!` loader".
 - Dioxus 0.8 ships a stable release, or the splitter gains a working
   shared chunk.
 - The fallback loading model is needed.
+
+## Amendment, 2026-12-07: a worker may take the browser crates (#174)
+
+Section 2 let a worker take `logic-*` and `wasm-bindgen` only. That holds
+for a worker whose whole job is computing, as the bcrypt one's is. The
+background-removal worker also has to wait on the browser and call it
+(ADR-0033 and its amendments): it fetches its model and keeps it in Cache
+Storage, decodes the user's image, and resizes on an `OffscreenCanvas`.
+
+- **A worker may take `js-sys`, `wasm-bindgen-futures` and `web-sys`** as
+  well. The allowlist in the `gates` crate (`layers.rs`) holds this, and
+  its fixture shows that a worker still takes no other third-party crate.
+- **Not `platform`.** `platform` is the page's: it reaches `window` and
+  `document`, which a worker does not have, and `dioxus`, which a worker
+  must not carry. A worker's own browser code stays in its crate.
+- **Logic stays pure.** The model, the pixel maths and the tract
+  dependency are in `logic-bg-removal`, which takes no browser crate and
+  runs in native tests. It is one more logic crate that only a worker
+  uses, so `app` does not depend on it.
+

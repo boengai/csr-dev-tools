@@ -12,7 +12,7 @@ use crate::workspace::{Layer, Member, Workspace};
 const BANNED: [&str; 2] = ["dioxus-primitives", "dioxus-motion"];
 
 /// Logic crates only a worker uses; `app` never takes them (ADR-0035 §2).
-const WORKER_ONLY_LOGIC: [&str; 2] = ["logic-pdf", "logic-bcrypt"];
+const WORKER_ONLY_LOGIC: [&str; 3] = ["logic-pdf", "logic-bcrypt", "logic-bg-removal"];
 
 /// Crates that reach the browser directly. The browser test harness is one: it
 /// drives a page, so it stays in `platform` too.
@@ -144,7 +144,12 @@ fn external_allowed(from: &Layer, name: &str) -> bool {
         Layer::Persist => matches!(name, "serde" | "serde_json"),
         Layer::Registry => false,
         Layer::Logic { .. } => !dioxus && !browser,
-        Layer::Worker { .. } => name == "wasm-bindgen",
+        // A worker awaits the browser and calls it itself: `platform` is the
+        // page's, and a worker cannot take it.
+        Layer::Worker { .. } => matches!(
+            name,
+            "wasm-bindgen" | "js-sys" | "wasm-bindgen-futures" | "web-sys"
+        ),
         Layer::Gates | Layer::Fixture | Layer::Wasm { .. } | Layer::Unknown => true,
     }
 }

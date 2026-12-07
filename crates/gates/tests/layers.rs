@@ -23,6 +23,10 @@ fn the_layers_fixture_fails_on_every_planted_edge() {
     let expect = [
         ("layers", "app", "worker-pdf"),
         ("layers", "app", "logic-pdf"),
+        ("layers", "app", "logic-bg-removal"),
+        ("layers", "worker-bg-removal", "serde"),
+        ("layers", "worker-bg-removal", "dioxus"),
+        ("layers", "worker-bg-removal", "wasm-bindgen-test"),
         ("layers", "ui", "dioxus/web"),
         ("banned-crate", "ui", "dioxus-primitives"),
         ("layers", "ui", "wasm-bindgen-test"),
@@ -52,10 +56,12 @@ fn the_layers_fixture_fails_on_every_planted_edge() {
 fn clean_members_raise_nothing() {
     let found = fixture().unwrap();
     assert!(
-        !found.iter().any(|line| line
-            .split(' ')
-            .nth(1)
-            .is_some_and(|at| at == "platform" || at == "worker-pdf" || at == "logic-table")),
+        !found.iter().any(
+            |line| line.split(' ').nth(1).is_some_and(|at| at == "platform"
+                || at == "worker-pdf"
+                || at == "logic-table"
+                || at == "logic-bg-removal")
+        ),
         "{found:#?}"
     );
 }

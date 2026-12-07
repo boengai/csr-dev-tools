@@ -1,0 +1,14 @@
+[package]
+name = "worker-bg-removal"
+version = "0.0.0"
+edition = "2024"
+
+# a worker takes the browser crates, and nothing else third-party: not serde,
+# not dioxus, and not the browser test harness, which is platform's.
+[dependencies]
+dioxus = "=0.7.10"
+logic-bg-removal = { path = "../../logic/bg-removal" }
+serde = "1"
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

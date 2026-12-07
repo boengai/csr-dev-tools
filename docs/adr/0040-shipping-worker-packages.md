@@ -2,6 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Amended:** 2026-12-07. A worker's build settings, and a handler that
+  waits (#174). See
+  [its amendment](#amendment-2026-12-07-a-workers-build-settings-and-a-handler-that-waits-174).
 - **Amended:** 2026-12-07. `dx` re-minifies the JavaScript inside a folder
   asset. See [its amendment](#amendment-2026-12-07-dx-re-minifies-a-folder-assets-scripts-200).
 - **Amended:** 2026-12-06. The gates PR (#251) settled two of the points
@@ -430,3 +433,22 @@ default options of its extension, so a `.js` file goes through `esbuild
 - **The `worker:<name>` byte row** is measured from the build output, as before,
   so it counts `dx`'s bytes.
 - **Revisit when** `dx` is upgraded, with the folder hash (see "Revisit when").
+
+## Amendment, 2026-12-07: a worker's build settings, and a handler that waits (#174)
+
+The background-removal worker is the first that needs a build setting and
+the first that waits on the browser.
+
+- **Section 1's `[package.metadata.worker]`** holds `target-features`, as
+  written there, and also `opt-level` and `codegen-units`, which the build
+  passes as `cargo build --config profile.wasm-release.…`, for that
+  worker's build alone. `wasm-release` is built for size (`opt-level =
+  "z"`), and the latency bar of ADR-0033's tract amendment was met by a
+  build for speed. A key the script does not know fails the build.
+- **Section 3's handler** may return a promise. The entry awaits it and
+  runs one request at a time, in the order they came, so a handler that is
+  waiting is not entered again.
+- **A trap inside such a promise** is thrown from the glue's own
+  microtask, not from the entry's call: it reaches the worker's `error`
+  event as any uncaught error does, which has the bridge drop the worker.
+
