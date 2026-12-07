@@ -25,9 +25,10 @@ pub struct Size {
 }
 
 impl Size {
-    /// The number of pixels.
+    /// The number of pixels. In wasm a count over `usize` stays at its maximum
+    /// and does not wrap round to a small one.
     pub fn area(self) -> usize {
-        self.width as usize * self.height as usize
+        (self.width as usize).saturating_mul(self.height as usize)
     }
 
     /// The image as full-width bands, top to bottom, each `(top, rows)` of at

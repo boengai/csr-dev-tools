@@ -48,7 +48,7 @@ impl Model {
     pub fn run(&mut self, tensor: &[f32], size: Size) -> Result<Vec<f32>, Error> {
         let failed = |e: TractError| Error::Run(format!("{e:#}"));
         // A zero side makes tract abort while it optimises, which in wasm is a trap.
-        if size.area() == 0 || tensor.len() != size.area() * 3 {
+        if size.area() == 0 || size.area().checked_mul(3) != Some(tensor.len()) {
             return Err(Error::Run(format!(
                 "{} values are not a {}×{} image",
                 tensor.len(),
@@ -65,7 +65,9 @@ impl Model {
             .ok_or_else(|| Error::Run("the model has no output".to_owned()))?
             .to_plain_array_view::<f32>()
             .map_err(failed)?;
-        if mask.len() != size.area() {
+        // The shape and not only the count: a mask turned on its side has as
+        // many values.
+        if mask.shape() != [1, 1, size.height as usize, size.width as usize] {
             return Err(Error::Run(format!(
                 "the model's output is {:?}, not one value a pixel",
                 mask.shape()

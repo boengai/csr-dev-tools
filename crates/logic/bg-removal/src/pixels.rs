@@ -19,7 +19,7 @@ pub fn make_opaque(rgba: &mut [u8]) {
 /// `Float32Array` rounds it, and the three colours as three planes. `None` when
 /// `rgba` is not `size`'s pixels.
 pub fn tensor(rgba: &[u8], size: Size) -> Option<Vec<f32>> {
-    if rgba.len() != size.area() * 4 {
+    if size.area().checked_mul(4) != Some(rgba.len()) {
         return None;
     }
     let mut planes = Vec::with_capacity(size.area() * 3);
@@ -78,12 +78,18 @@ fn byte(x: f32) -> u8 {
 }
 
 /// Makes each pixel of `image` as transparent as the same pixel of `mask` is
-/// dark: its alpha is the mask's `grayscale()`. The colours stay.
-pub fn put_alpha(image: &mut [u8], mask: &[u8]) {
+/// dark: its alpha is the mask's `grayscale()`. The colours stay. `None`, and
+/// `image` as it was, when the two do not have the same number of bytes: a
+/// shorter mask would leave the rest of the image opaque.
+pub fn put_alpha(image: &mut [u8], mask: &[u8]) -> Option<()> {
+    if image.len() != mask.len() {
+        return None;
+    }
     let pixels = image.as_chunks_mut::<4>().0.iter_mut();
     for ([_, _, _, alpha], &[red, green, blue, _]) in pixels.zip(mask.as_chunks::<4>().0) {
         *alpha = luma(red, green, blue);
     }
+    Some(())
 }
 
 #[expect(
@@ -126,6 +132,12 @@ mod tests {
     fn pixels_of_another_size_make_no_tensor() {
         assert_eq!(tensor(&[0; 4], TWO), None);
         assert_eq!(tensor(&[0; 12], TWO), None);
+        // More pixels than a length can count.
+        let huge = Size {
+            width: u32::MAX,
+            height: u32::MAX,
+        };
+        assert_eq!(tensor(&[], huge), None);
     }
 
     fn greys(output: &[f32]) -> Vec<u8> {
@@ -170,7 +182,16 @@ mod tests {
     fn the_alpha_is_the_masks_greyscale_and_the_colours_stay() {
         let mut image = [10, 20, 30, 255, 40, 50, 60, 255];
         // 0.2989·100 + 0.587·150 + 0.114·200 is 140.74; a grey is itself.
-        put_alpha(&mut image, &[100, 150, 200, 255, 255, 255, 255, 255]);
+        let put = put_alpha(&mut image, &[100, 150, 200, 255, 255, 255, 255, 255]);
+        assert_eq!(put, Some(()));
         assert_eq!(image, [10, 20, 30, 141, 40, 50, 60, 255]);
+    }
+
+    #[test]
+    fn a_mask_of_another_length_changes_nothing() {
+        let mut image = [10, 20, 30, 255, 40, 50, 60, 255];
+        assert_eq!(put_alpha(&mut image, &[0, 0, 0, 255]), None);
+        assert_eq!(put_alpha(&mut image, &[0; 12]), None);
+        assert_eq!(image, [10, 20, 30, 255, 40, 50, 60, 255]);
     }
 }

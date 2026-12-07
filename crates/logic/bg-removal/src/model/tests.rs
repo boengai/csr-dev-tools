@@ -44,12 +44,24 @@ fn value_info(name: &str, channels: u64) -> Vec<u8> {
 
 /// `ModelProto` of `y = ReduceMean(x, axes = [1])`.
 fn mean_of_colours() -> Vec<u8> {
+    mean(true)
+}
+
+/// The same, with the reduced axis kept (`MODNet`'s shape) or dropped.
+fn mean(keep_axis: bool) -> Vec<u8> {
     let axes = [field(1, b"axes"), number(8, 1), number(20, 7)].concat();
+    let keep = [
+        field(1, b"keepdims"),
+        number(3, u64::from(keep_axis)),
+        number(20, 2),
+    ]
+    .concat();
     let node = [
         field(1, b"x"),
         field(2, b"y"),
         field(4, b"ReduceMean"),
         field(5, &axes),
+        field(5, &keep),
     ]
     .concat();
     let graph = [
@@ -111,6 +123,22 @@ fn the_plan_of_the_last_size_is_kept() {
     };
     assert!(Arc::ptr_eq(&first, &second));
     assert!(!Arc::ptr_eq(&first, &other));
+}
+
+/// The count of values is the mask's, but not its shape: height by width with no
+/// channel.
+#[test]
+fn an_output_of_another_shape_is_refused() {
+    let Ok(mut model) = Model::parse(&mean(false)) else {
+        unreachable!("the test's own model loads")
+    };
+    let refused = model
+        .run(&TWO_PIXELS, size(2, 1))
+        .map_err(|e| e.to_string());
+    assert!(
+        matches!(&refused, Err(text) if text.contains("not one value a pixel")),
+        "{refused:?}"
+    );
 }
 
 #[test]
