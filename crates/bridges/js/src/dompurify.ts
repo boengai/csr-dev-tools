@@ -10,9 +10,13 @@ export const sanitizeMarkup = (markup: string): string =>
 /** React's SVG Viewer, on its own source: SVG only, so HTML tags go. */
 export const sanitizeSvg = (source: string): string => DOMPurify.sanitize(source, { USE_PROFILES: { svg: true } })
 
+/** React's `renderMermaid`, over Mermaid's own SVG: SVG and filter primitives, no HTML. */
+export const sanitizeDiagram = (svg: string): string =>
+  DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } })
+
 // Typst's SVG draws each glyph as a `<use>` of a `<symbol>`, and DOMPurify
 // keeps no `<use>` by default. The instance is its own, so the hook that goes
-// with it stays out of the two passes above.
+// with it stays out of the passes above.
 const typst = DOMPurify(window)
 
 // A `<use>` may point only at a fragment, never at another file. The preview

@@ -1,7 +1,8 @@
 //! The `DOMPurify` bridge (`js/src/dompurify.ts`): the sanitiser of the
-//! markup pane and of SVG Viewer, configured as React configures it, and of the
-//! PDF preview's pages, which React writes as the Typst worker made them. It is
-//! a copy of its own, apart from the one an Engine may carry (ADR-0033 §2).
+//! markup pane, of SVG Viewer and of Mermaid Renderer's diagrams, configured as
+//! React configures it, and of the PDF preview's pages, which React writes as
+//! the Typst worker made them. It is a copy of its own, apart from the one an
+//! Engine may carry (ADR-0033 §2).
 //!
 //! Each call returns [`SanitizedMarkup`]. Empty input is not sent: it comes
 //! back empty, without loading the bridge.
@@ -11,11 +12,12 @@ mod browser;
 
 use crate::{BridgeError, SanitizedMarkup};
 
-/// Which of the bridge's three configs runs.
+/// Which of the bridge's four configs runs.
 #[derive(Clone, Copy)]
 enum Pass {
     Markup,
     Svg,
+    Diagram,
     TypstPage,
 }
 
@@ -43,6 +45,19 @@ pub async fn sanitize_markup(url: &str, markup: &str) -> Result<SanitizedMarkup,
 /// As [`sanitize_markup`].
 pub async fn sanitize_svg(url: &str, source: &str) -> Result<SanitizedMarkup, BridgeError> {
     sanitize(url, source, Pass::Svg).await
+}
+
+/// Sanitises `svg`, a diagram [`mermaid::render`](crate::mermaid::render) drew,
+/// as React's `renderMermaid` does, with the bridge at `url`: SVG with its
+/// filter primitives, so HTML tags go and their text stays.
+///
+/// React downloads this result, and shows and copies [`sanitize_markup`] of it.
+///
+/// # Errors
+///
+/// As [`sanitize_markup`].
+pub async fn sanitize_diagram(url: &str, svg: &str) -> Result<SanitizedMarkup, BridgeError> {
+    sanitize(url, svg, Pass::Diagram).await
 }
 
 /// Sanitises `svg`, one page of the Typst worker's output, for the PDF preview,
@@ -97,6 +112,7 @@ mod tests {
         for sanitized in [
             now(sanitize_markup("/bridge.js", "")),
             now(sanitize_svg("/bridge.js", "")),
+            now(sanitize_diagram("/bridge.js", "")),
             now(sanitize_typst_page("/bridge.js", "")),
         ] {
             let markup = sanitized.and_then(Result::ok);
@@ -116,6 +132,10 @@ mod tests {
         );
         assert_eq!(
             now(sanitize_svg("/bridge.js", " ")).map(Result::err),
+            refused
+        );
+        assert_eq!(
+            now(sanitize_diagram("/bridge.js", "<svg/>")).map(Result::err),
             refused
         );
         assert_eq!(
