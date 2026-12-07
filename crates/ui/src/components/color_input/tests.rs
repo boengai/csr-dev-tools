@@ -78,3 +78,31 @@ fn the_full_size_is_a_bar_as_wide_as_its_container() {
     assert!(class.contains("h-10") && class.contains("w-full"));
     assert!(!class.contains("w-12"));
 }
+
+#[test]
+fn it_is_disabled_and_dimmed_only_when_asked() {
+    fn off() -> Element {
+        rsx! {
+            ColorInput {
+                aria_label: "Fill",
+                disabled: true,
+                value: "#000000",
+                on_input: move |_| {},
+            }
+        }
+    }
+    fn on() -> Element {
+        rsx! {
+            ColorInput { aria_label: "Fill", value: "#000000", on_input: move |_| {} }
+        }
+    }
+    assert_eq!(
+        attributes(off).get("disabled"),
+        Some(&AttributeValue::Bool(true))
+    );
+    assert_eq!(
+        attributes(on).get("disabled"),
+        Some(&AttributeValue::Bool(false))
+    );
+    assert!(class(off).contains("disabled:opacity-40"));
+}
