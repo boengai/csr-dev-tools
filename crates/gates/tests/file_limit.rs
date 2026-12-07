@@ -6,6 +6,7 @@ use std::path::Path;
 
 use gates::file_limit::over_limit;
 
+/// The file over the limit compresses to far under it: the raw size is judged.
 #[test]
 fn the_oversize_fixture_fails_on_the_one_file_over_the_limit() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/bytes/oversize.json");
@@ -14,7 +15,7 @@ fn the_oversize_fixture_fails_on_the_one_file_over_the_limit() {
         .iter()
         .map(|finding| (finding.rule, finding.at.as_str()))
         .collect();
-    assert_eq!(found, vec![("file-limit", "assets/one-over-dxh0b.onnx")]);
+    assert_eq!(found, vec![("file-limit", "assets/one-over-dxh0b.wasm")]);
 }
 
 #[test]
