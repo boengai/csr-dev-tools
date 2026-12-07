@@ -12,6 +12,7 @@ mod bridge_shipped;
 pub mod bytes;
 pub mod ceiling_rows;
 pub mod comments;
+pub mod file_limit;
 pub mod layers;
 pub mod manifests;
 pub mod npm_exceptions;

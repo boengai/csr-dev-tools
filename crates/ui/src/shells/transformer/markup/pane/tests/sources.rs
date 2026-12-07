@@ -1,4 +1,4 @@
-//! Markup reaches the page through one function, and only as sanitised markup.
+//! Markup reaches the page through one hook, and only as sanitised markup.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,21 +44,21 @@ fn users_of(needle: &str) -> Vec<String> {
     users
 }
 
-/// Markup is written into the page by `Shadow::set_html`, and the pane's
-/// `Shown` is the one caller. It takes a `SanitizedMarkup`, which can be made
-/// only by the bridge's facades, so what it writes is sanitised. A second
+/// Markup is written into the page by `Shadow::set_html`, and `use_shadow_markup`
+/// is the one caller. It takes a `SanitizedMarkup`, which can be made only by the
+/// bridge's facades, so what it writes is sanitised. A second
 /// caller would be a way around that, so it fails this test and needs a review
 /// of its own. `platform`'s own file is the call that forwards it. The tests,
 /// which name the call to look for it, are left out.
 #[test]
-fn only_the_pane_writes_markup_into_the_page() {
+fn only_the_one_hook_writes_markup_into_the_page() {
     assert_eq!(
         users_of(&[".set", "html("].join("_")),
         [
             "platform/src/shadow.rs",
-            "ui/src/shells/transformer/markup/shadow.rs"
+            "ui/src/components/shadow_markup.rs"
         ],
-        "markup is written into the page by the markup pane and nothing else"
+        "markup is written into the page by `use_shadow_markup` and nothing else"
     );
 }
 

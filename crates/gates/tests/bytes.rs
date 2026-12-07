@@ -7,6 +7,7 @@ use std::path::Path;
 
 use gates::bytes::{Build, Rows, check_ceilings, parse_rows, rows};
 use gates::ceiling_rows::check_ceiling_rows;
+use gates::file_limit::over_limit;
 use gates::pr_kind::Kind;
 use gates::tool_rows::check_tool_rows;
 
@@ -198,7 +199,8 @@ fn byte_check() {
         (!path.is_empty()).then(|| std::fs::read_to_string(path).unwrap())
     };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let head = Build::from_json(&read("GATES_BYTES_HEAD").unwrap()).unwrap();
+    let measured = read("GATES_BYTES_HEAD").unwrap();
+    let head = Build::from_json(&measured).unwrap();
     let base = read("GATES_BYTES_BASE").map(|text| rows(&Build::from_json(&text).unwrap()).0);
     // Without its main module the base has no page rows either, and the 2% rule
     // would skip every one of them: fail rather than pass over nothing.
@@ -216,6 +218,7 @@ fn byte_check() {
         &head,
     ));
     findings.extend(check_ceilings(&head, base.as_ref(), &ceilings));
+    findings.extend(over_limit(&measured).unwrap());
     // Printed first, so a failing run still shows the rows to set a ceiling from.
     for (key, bytes) in &head {
         println!("{key}: {bytes} B");
