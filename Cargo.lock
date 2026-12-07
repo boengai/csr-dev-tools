@@ -143,6 +143,7 @@ dependencies = [
  "tool-html-entity-converter",
  "tool-html-formatter",
  "tool-html-to-markdown-converter",
+ "tool-html-to-pdf",
  "tool-http-status-codes",
  "tool-image-color-picker",
  "tool-image-compressor",
@@ -6794,6 +6795,15 @@ dependencies = [
  "registry",
  "serde",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-html-to-pdf"
+version = "0.0.0"
+dependencies = [
+ "logic-markdown",
+ "registry",
  "ui",
 ]
 
