@@ -17,6 +17,9 @@ extern "C" {
 
     #[wasm_bindgen(method, catch, js_name = sanitizeSvg)]
     fn sanitize_svg(this: &Module, source: &str) -> Result<String, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = sanitizeTypstPage)]
+    fn sanitize_typst_page(this: &Module, svg: &str) -> Result<String, JsValue>;
 }
 
 /// Loads the bridge at `url` and runs one of its passes over `markup`.
@@ -25,6 +28,7 @@ pub(super) async fn sanitize(url: &str, markup: &str, pass: Pass) -> Result<Stri
     let sanitized = match pass {
         Pass::Markup => module.sanitize_markup(markup),
         Pass::Svg => module.sanitize_svg(markup),
+        Pass::TypstPage => module.sanitize_typst_page(markup),
     };
     sanitized.map_err(|thrown| BridgeError::Engine(message(&thrown)))
 }
