@@ -288,6 +288,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_markdown_table_generator::ENTRY.later() }
         }
     };
+    ("markdown-to-pdf") => {
+        rsx! {
+            LazyTool { entry: tool_markdown_to_pdf::ENTRY.later() }
+        }
+    };
     ("number-base-converter") => {
         rsx! {
             LazyTool { entry: tool_number_base_converter::ENTRY.later() }
@@ -478,6 +483,7 @@ ported_tools![
     "lorem-ipsum-generator",
     "markdown-preview",
     "markdown-table-generator",
+    "markdown-to-pdf",
     "number-base-converter",
     "og-preview",
     "password-generator",

@@ -165,6 +165,7 @@ dependencies = [
  "tool-lorem-ipsum-generator",
  "tool-markdown-preview",
  "tool-markdown-table-generator",
+ "tool-markdown-to-pdf",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -7033,6 +7034,14 @@ dependencies = [
  "logic-markdown-table",
  "registry",
  "serde_json",
+ "ui",
+]
+
+[[package]]
+name = "tool-markdown-to-pdf"
+version = "0.0.0"
+dependencies = [
+ "registry",
  "ui",
 ]
 
