@@ -51,6 +51,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'image-cropper': { grep: /Image Cropper/, testMatch: ['image-tools.spec.ts'] },
   'image-resizer': { grep: /Image Resizer/, testMatch: ['image-tools.spec.ts', 'image-batch.spec.ts'] },
   'image-to-base64': { grep: /Image to Base64/, testMatch: ['image-tools.spec.ts'] },
+  'image-to-pdf': { grep: /Image to PDF/, testMatch: ['image-to-pdf.spec.ts'] },
   'ip-subnet-calculator': { grep: /IP Subnet/, testMatch: ['ip-subnet-calculator.spec.ts', 'tabs-focus.spec.ts'] },
   'javascript-minifier': { grep: /JavaScript Minifier/, testMatch: ['code-tools-extended.spec.ts'] },
   'json-diff-checker': { grep: /Comparator journey \(JSON Diff\)/, testMatch: ['layout-journeys.spec.ts'] },
