@@ -13,11 +13,13 @@ use crate::tool_rows::tool_rows;
 use crate::worker_files;
 
 /// The modules the app itself loads late: the home page's widgets, the
-/// navigation drawer and the command palette (issues 222 and 223). They are no
-/// Tool's, so the `app(…)` PR that first ships one sets its row.
-const APP_MODULE_ROWS: [&str; 3] = [
+/// navigation drawer, the command palette and the settings (issues 222 to
+/// 224). They are no Tool's, so the `app(…)` PR that first ships one sets its
+/// row.
+const APP_MODULE_ROWS: [&str; 4] = [
     "wasm:DashboardEntry",
     "wasm:PaletteEntry",
+    "wasm:SettingsEntry",
     "wasm:SidebarEntry",
 ];
 
