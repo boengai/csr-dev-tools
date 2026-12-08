@@ -28,6 +28,12 @@ impl StorageKey {
     }
 }
 
+/// The keys no single Tool owns.
+impl StorageKey {
+    /// The dashboard layout (`{"state": {"value": {"0": …}}, "version": 2}`).
+    pub const FEATURE_LAYOUT: Self = Self("feature_layout");
+}
+
 /// A Tool's key is a row here: an associated constant, so that a port adds its
 /// row to this file and to nothing else.
 impl StorageKey {
@@ -197,6 +203,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,
+    StorageKey::FEATURE_LAYOUT,
     StorageKey::GRAPHQL_SCHEMA_VIEWER,
     StorageKey::HTML_ENTITY_MODE,
     StorageKey::HTML_ENTITY_ENCODE_SOURCE,
