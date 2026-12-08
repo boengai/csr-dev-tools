@@ -28,13 +28,16 @@ const parity =
     ? defineParityConfig({
         baseURL: url,
         build: 'dioxus',
-        // No home page or dashboard until the app wave (#222): the tests that open `/` skip and say why.
-        home: false,
         journeys: DIOXUS_JOURNEYS,
         tools: PORTED,
         webServer,
       })
     : undefined
+
+// There is no Settings dialog until #224, so its stored-value journey waits for it.
+const projects = (parity?.projects ?? []).map((project) =>
+  project.name === 'persistence' ? { ...project, grepInvert: /Settings: / } : project,
+)
 
 export default defineConfig({
   forbidOnly: !!process.env.CI,
@@ -57,7 +60,7 @@ export default defineConfig({
     },
     { name: 'downloads', testMatch: DOWNLOADS, use: { ...devices['Desktop Chrome'] } },
     { name: 'downloads-webkit', testMatch: DOWNLOADS, use: { ...devices['Desktop Safari'] } },
-    ...(parity?.projects ?? []),
+    ...projects,
   ],
   tsconfig: './e2e/tsconfig.dioxus.json',
   // After `...parity`, whose own `use` would replace it. A trace's DOM snapshots re-fetch the

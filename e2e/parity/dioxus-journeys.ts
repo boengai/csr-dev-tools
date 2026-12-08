@@ -3,8 +3,8 @@ import { JOURNEYS } from './dioxus-filter.ts'
 
 /**
  * What the Dioxus run takes from the spec filter (dioxus-filter.ts): the ported
- * Tools, and their lines as the one `testMatch` and `grep` that
- * `defineParityConfig` takes. A gate file, since it decides what CI runs.
+ * Tools, and their lines, with the app's own journeys, as the one `testMatch` and
+ * `grep` that `defineParityConfig` takes. A gate file, since it decides what CI runs.
  */
 
 /** One Tool's journeys: its spec files, as paths from `e2e/`, and the pattern that picks its tests in them. */
@@ -36,4 +36,10 @@ export const combineJourneys = (lines: Array<ToolJourneys>): ToolJourneys => ({
 
 export const PORTED = Object.keys(JOURNEYS) as Array<ToolRegistryKey>
 
-export const DIOXUS_JOURNEYS = combineJourneys(Object.values(JOURNEYS))
+/** The journeys of the app itself, which no port adds: the home page, navigation and the command palette. */
+const APP_JOURNEYS: ToolJourneys = {
+  grep: /Home Page|Navigation|Command palette/,
+  testMatch: ['command-palette-focus.spec.ts', 'platform/home.spec.ts', 'platform/navigation.spec.ts'],
+}
+
+export const DIOXUS_JOURNEYS = combineJourneys([...Object.values(JOURNEYS), APP_JOURNEYS])
