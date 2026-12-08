@@ -11,6 +11,11 @@ use crate::components::icons::CheckIcon;
 
 /// A layer over the whole page: a press on it is a press outside the list, and
 /// goes no further. The list sits on it.
+///
+/// It is in the select's own place in the tree, so a wheel in it would bubble
+/// to the select's ancestors, and one that zooms on the wheel would take it
+/// from the list. It stops here, as it never reaches them from `main`'s list,
+/// which is under `<body>`.
 #[component]
 pub(super) fn Layer(
     list_id: String,
@@ -27,6 +32,7 @@ pub(super) fn Layer(
                 state.popup.layer.set(ElementRef::from_mounted(&event).ok());
             },
             onmousedown: move |_| state.close(),
+            onwheel: move |event| event.stop_propagation(),
             onkeydown: move |event| state.on_key(&event),
             div {
                 id: list_id,
