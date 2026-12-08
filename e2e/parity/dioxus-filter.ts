@@ -36,10 +36,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'css-gradient-generator': { grep: /Gradient Generator/, testMatch: ['css-tools.spec.ts'] },
   'css-grid-playground': { grep: /CSS Grid Playground/, testMatch: ['css-tools-extended.spec.ts'] },
   'data-uri-generator': { grep: /Data URI Generator/, testMatch: ['data-uri-generator.spec.ts'] },
-  'db-diagram': {
-    grep: /DB Diagram/,
-    testMatch: ['db-diagram.spec.ts', 'db-diagram-canvas.spec.ts', 'menu-focus.spec.ts'],
-  },
+  'db-diagram': { grep: /DB Diagram/, testMatch: ['db-diagram.spec.ts', 'db-diagram-canvas.spec.ts', 'menu-focus.spec.ts'] },
   'env-file-converter': { grep: /ENV File Converter/, testMatch: ['env-file-converter.spec.ts'] },
   'escaped-json-stringifier': { grep: /Escaped JSON Stringifier/, testMatch: ['escaped-json-stringifier.spec.ts'] },
   'favicon-generator': { grep: /Favicon Generator/, testMatch: ['image-tools.spec.ts'] },
