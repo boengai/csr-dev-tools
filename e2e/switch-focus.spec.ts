@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { NO_HOME_REASON, parityHasHome } from './parity/tools'
+
 /**
  * The switch primitive's keyboard and focus journey (docs/ux/parity.md →
  * Accessibility; ADR-0034 §2). It reads only the DOM contract: the `switch`
@@ -20,8 +22,9 @@ const toggle = (page: Page): Locator => page.getByRole('switch', { name: /^Backg
 const closeDot = (page: Page): Locator => dialog(page).getByRole('button', { name: 'Close dialog' })
 const stars = (page: Page): Locator => page.locator('main > section > div')
 
-/** Between 12 and 31 stars, a count the build picks at random. */
+/** Between 12 and 31 stars, a count the build picks at random, in a layer that shows. */
 const expectStars = async (page: Page): Promise<void> => {
+  await expect(page.locator('main > section'), 'the star layer shows').toBeVisible()
   await expect.poll(() => stars(page).count()).toBeGreaterThanOrEqual(12)
   expect(await stars(page).count()).toBeLessThanOrEqual(31)
 }
@@ -33,7 +36,8 @@ const open = async (page: Page): Promise<void> => {
 
 const close = async (page: Page): Promise<void> => {
   await page.keyboard.press('Escape')
-  await expect(dialog(page)).toHaveCount(0)
+  // The attribute, not the role: a dialog that is only hidden has no role to find.
+  await expect(page.locator('[role="dialog"]'), 'the dialog is gone from the DOM').toHaveCount(0)
 }
 
 /** Presses `key` with focus on the switch, and checks that focus is still there. */
@@ -43,6 +47,9 @@ const press = async (page: Page, key: string): Promise<void> => {
 }
 
 test.describe('Switch keyboard and focus journey: Settings', () => {
+  // The switch's one call site is opened from the home page.
+  test.skip(!parityHasHome(), NO_HOME_REASON)
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     await expect(gear(page)).toBeVisible({ timeout: 15_000 })
