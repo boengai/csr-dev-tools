@@ -1,6 +1,6 @@
 mod events;
 
-use dioxus::core::AttributeValue;
+use dioxus::core::{AttributeValue, Mutation};
 
 use super::list::OptionRow;
 use super::state::use_state;
@@ -155,4 +155,26 @@ fn an_option_that_is_not_selected_or_disabled_is_marked_so() {
     assert_eq!(drawn.attributes.get("aria-selected"), Some(&text("false")));
     assert_eq!(drawn.attributes.get("data-state"), Some(&text("unchecked")));
     assert_eq!(drawn.attributes.get("aria-disabled"), Some(&text("true")));
+}
+
+/// A browser reports a pointer's entry when a list opens under it, though the
+/// pointer has not moved; only a move may take the highlight.
+#[test]
+fn an_option_follows_a_pointer_that_moves_and_not_one_a_list_opened_under() {
+    fn app() -> Element {
+        rsx! {
+            Row { option: SelectOption::new("json", "JSON"), picked: false }
+        }
+    }
+    let heard: Vec<String> = VirtualDom::new(app)
+        .rebuild_to_vec()
+        .edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::NewEventListener { name, .. } => Some(name),
+            _ => None,
+        })
+        .collect();
+    assert!(heard.contains(&"mousemove".to_owned()), "{heard:?}");
+    assert!(!heard.contains(&"mouseenter".to_owned()), "{heard:?}");
 }
