@@ -23,7 +23,7 @@ export const parityToolFilter = (): ReadonlySet<string> | null => {
 export const parityHasHome = (): boolean => process.env.PARITY_HOME !== '0'
 
 /** Why a test that needs the home page skips on a build without one. */
-export const NO_HOME_REASON = 'this build has no home page or dashboard until the app wave (#222)'
+export const NO_HOME_REASON = 'this build has no home page or dashboard (`home: false`)'
 
 /** Every Tool this run covers, in registry order. */
 export const parityTools = (): Array<ToolRoute> => {
