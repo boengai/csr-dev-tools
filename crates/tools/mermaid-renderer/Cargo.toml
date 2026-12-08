@@ -8,7 +8,6 @@ description = "Mermaid Renderer: the diagram Mermaid draws from its syntax, with
 
 [dependencies]
 bridges = { path = "../../bridges" }
-dioxus = { workspace = true }
 logic-mermaid-renderer = { path = "../../logic/mermaid-renderer" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }

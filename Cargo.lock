@@ -7087,7 +7087,6 @@ name = "tool-mermaid-renderer"
 version = "0.0.0"
 dependencies = [
  "bridges",
- "dioxus",
  "logic-mermaid-renderer",
  "platform",
  "registry",
