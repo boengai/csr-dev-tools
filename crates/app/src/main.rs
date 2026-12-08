@@ -13,6 +13,7 @@ mod pages;
 mod ported_tools;
 mod route;
 mod scroll;
+mod shortcut;
 #[cfg(test)]
 mod test_dom;
 

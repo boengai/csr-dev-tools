@@ -63,3 +63,12 @@ fn the_menu_button_says_whether_the_drawer_is_open() {
     settle(&mut vdom, &mut dom);
     assert_eq!(dom.attribute(button, "aria-expanded"), Some("true"));
 }
+
+#[test]
+fn every_page_has_the_search_button() {
+    for url in ["/", "/tools/url-parser"] {
+        let (_, dom) = at(url);
+        let header = dom.find(ROOT, "header").expect("the header is drawn");
+        assert!(dom.button(header, "Search").is_some(), "{url}");
+    }
+}

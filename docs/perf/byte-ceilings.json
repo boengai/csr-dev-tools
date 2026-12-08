@@ -153,6 +153,7 @@
   "wasm:MermaidRendererEntry": 118784,
   "wasm:NumberBaseConverterEntry": 44032,
   "wasm:OgPreviewEntry": 99328,
+  "wasm:PaletteEntry": 35840,
   "wasm:PasswordGeneratorEntry": 86016,
   "wasm:PlaceholderImageGeneratorEntry": 108544,
   "wasm:ProtobufCodecEntry": 128000,
