@@ -37,7 +37,7 @@ lockfile() { printf '[[package]]\nname = "wasm-bindgen"\nversion = "%s"\n' "$1" 
 lockfile 0.2.117
 cat >"$scratch/bin/dx" <<'STUB'
 #!/usr/bin/env bash
-echo "dx $1" >>"$CALLS"
+echo "dx $*" >>"$CALLS"
 mkdir -p "$CARGO_TARGET_DIR/dx/app/release/web/public"
 touch "$CARGO_TARGET_DIR/dx/app/release/web/public/index.html"
 STUB
@@ -64,19 +64,21 @@ expect_calls() {
   fi
 }
 
+# The whole command: wasm-split for a module per loader, and no name section.
+dx="dx build --release --platform web --package app --wasm-split --debug-symbols false"
 both='{"type":"module","scripts":{"dioxus:assets":"true","dioxus:workers":"true"}}'
 assets='{"type":"module","scripts":{"dioxus:assets":"true"}}'
 install="pnpm install --frozen-lockfile"
 expect_calls "on its own" "" "$both" "$install" "pnpm run dioxus:assets" \
-  "pnpm run dioxus:workers with wasm-bindgen 0.2.117" "dx build"
-expect_calls "with the assets already built" 1 "$both" "dx build"
+  "pnpm run dioxus:workers with wasm-bindgen 0.2.117" "$dx"
+expect_calls "with the assets already built" 1 "$both" "$dx"
 # Neither script: the packages are still installed, so the base branch's stamper and scripts can run.
-expect_calls "on a checkout with no dioxus script" "" '{"type":"module","scripts":{}}' "$install" "dx build"
-expect_calls "on a checkout with no worker build" "" "$assets" "$install" "pnpm run dioxus:assets" "dx build"
+expect_calls "on a checkout with no dioxus script" "" '{"type":"module","scripts":{}}' "$install" "$dx"
+expect_calls "on a checkout with no worker build" "" "$assets" "$install" "pnpm run dioxus:assets" "$dx"
 # The base branch's own lockfile names the older CLI, and its build gets that one.
 lockfile 0.2.116
 expect_calls "on a base branch with an older wasm-bindgen" "" "$both" "$install" "pnpm run dioxus:assets" \
-  "pnpm run dioxus:workers with wasm-bindgen 0.2.116" "dx build"
+  "pnpm run dioxus:workers with wasm-bindgen 0.2.116" "$dx"
 # One CI did not install fails the build, before dx runs.
 lockfile 0.2.115
 : >"$scratch/calls"
@@ -104,7 +106,7 @@ import { appendFileSync, existsSync } from 'node:fs'
 const [out] = process.argv.slice(2)
 appendFileSync(process.env.CALLS, `stamp ${out} ${existsSync(`${out}/index.html`) ? 'built' : 'empty'}\n`)
 STUB
-expect_calls "on a checkout with a stamper" 1 '{"type":"module","scripts":{}}' "dx build" "stamp $scratch/out built"
+expect_calls "on a checkout with a stamper" 1 '{"type":"module","scripts":{}}' "$dx" "stamp $scratch/out built"
 
 echo 'process.exit(1)' >"$scratch/checkout/scripts/dioxus/stamp.ts"
 if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" \
