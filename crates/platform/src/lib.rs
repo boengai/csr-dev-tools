@@ -34,6 +34,7 @@ pub mod pointer;
 pub mod popup;
 #[cfg(any(target_arch = "wasm32", test))]
 mod promise;
+pub mod prompt;
 pub mod random;
 #[cfg(target_arch = "wasm32")]
 mod reflect;
