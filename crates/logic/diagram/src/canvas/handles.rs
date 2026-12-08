@@ -101,8 +101,9 @@ pub fn handles_of(node: &FlowNode, at: Position, size: NodeSize) -> impl Iterato
 }
 
 /// The handle a connection from `from` is on with the pointer at `at`: the one
-/// under the pointer, or else the nearest within [`CONNECTION_RADIUS`]. It may
-/// be one that cannot be connected to, and then no other is taken.
+/// under the pointer, or else the nearest within [`CONNECTION_RADIUS`]. Of two
+/// under the pointer it is the later of `handles`, which is the one drawn on
+/// top. It may be one that cannot be connected to, and then no other is taken.
 #[must_use]
 pub fn closest_handle<'a>(at: Point, handles: &'a [Handle], from: &HandleId) -> Option<&'a Handle> {
     let others = || handles.iter().filter(|handle| handle.id != *from);
@@ -118,10 +119,7 @@ pub fn closest_handle<'a>(at: Point, handles: &'a [Handle], from: &HandleId) -> 
             .total_cmp(&distance(b))
             .then_with(|| kind(a).cmp(&kind(b)))
     };
-    others()
-        .filter(under)
-        .min_by(rank)
-        .or_else(|| near.min_by(rank))
+    others().rfind(under).or_else(|| near.min_by(rank))
 }
 
 /// The relation a connection between two handles makes, one to many from the

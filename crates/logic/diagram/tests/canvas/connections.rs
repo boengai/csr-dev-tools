@@ -66,6 +66,13 @@ fn the_handle_under_the_pointer_wins_over_a_nearer_one() {
 }
 
 #[test]
+fn of_two_handles_under_the_pointer_the_one_drawn_on_top_is_taken() {
+    let hidden = target("hidden", 1.0, 0.0);
+    let top = target("top", 4.0, 4.0);
+    assert_eq!(taken(&[hidden, top]), Some("top".to_owned()));
+}
+
+#[test]
 fn a_connection_never_ends_where_it_started() {
     let start = Handle {
         id: id("from", HandleKind::Source),

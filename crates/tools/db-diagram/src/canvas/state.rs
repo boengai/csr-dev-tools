@@ -109,10 +109,12 @@ impl CanvasState {
     /// Every handle of the diagram, where it is drawn.
     pub(super) fn handles(self) -> Vec<Handle> {
         let sizes = self.sizes.read();
-        self.flow
-            .read()
-            .nodes
-            .iter()
+        let (flow, selected) = (self.flow.read(), self.selected.read());
+        // In the order drawn: the chosen table is over the others.
+        let mut nodes: Vec<_> = flow.nodes.iter().collect();
+        nodes.sort_by_key(|node| selected.as_deref() == Some(node.id.as_str()));
+        nodes
+            .into_iter()
             .filter_map(|node| Some((node, *sizes.get(&node.id)?)))
             .flat_map(|(node, size)| handles_of(node, self.place(&node.id, node.position), size))
             .collect()
