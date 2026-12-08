@@ -2,6 +2,8 @@
 //! dialog frame, the layout shells, the stylesheet and the Tool entry. The
 //! kits join it in their own PRs.
 
+#[cfg(any(feature = "app-home", test))]
+pub mod app;
 pub mod components;
 pub mod entry;
 pub mod frame;

@@ -6,9 +6,16 @@ license.workspace = true
 publish = false
 description = "The UI foundation: primitives, kits, shells and the stylesheet (ADR-0034, ADR-0035)."
 
+# The `app` module's two parts, each off until the app asks. A loader's export
+# is linked whether or not anything calls it, and with no call to pair it with,
+# wasm-split leaves everything that part draws in the main module.
+[features]
+app-home = []
+app-palette = ["app-home"]
+
 [dependencies]
 bridges = { path = "../bridges" }
-dioxus = { workspace = true }
+dioxus = { workspace = true, features = ["router"] }
 persist = { path = "../persist" }
 platform = { path = "../platform" }
 registry = { path = "../registry" }
