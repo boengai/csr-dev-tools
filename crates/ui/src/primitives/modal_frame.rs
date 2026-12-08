@@ -32,17 +32,24 @@ pub(crate) enum Shape {
     /// The command palette, a fifth of the way down. Focus goes to the field
     /// in it that has `autofocus`, as `showModal()` sends it.
     Palette,
+    /// A drawer from the left edge: the whole width of a phone. Focus goes to
+    /// its first control, as `showModal()` sends it.
+    Sheet,
 }
 
 impl Shape {
-    /// Where it sits, how it is filled and where it enters from.
+    /// Where it sits, how it is filled, and the exit and the entry it mirrors
+    /// (ADR-0034 §6).
     fn class(self) -> &'static str {
         match self {
             Self::Dialog(_) | Self::Search(_) => {
-                "top-1/2 -translate-1/2 bg-gray-900 shadow-[0_0_40px_12px] shadow-primary/30 starting:open:-translate-y-[calc(50%+0.5rem)] data-exiting:-translate-y-[calc(50%+0.5rem)]"
+                "top-1/2 left-1/2 -translate-1/2 bg-gray-900 shadow-[0_0_40px_12px] shadow-primary/30 transition-[opacity,scale,translate] duration-200 starting:open:-translate-y-[calc(50%+0.5rem)] starting:open:scale-95 starting:open:opacity-0 data-exiting:-translate-y-[calc(50%+0.5rem)] data-exiting:scale-95 data-exiting:opacity-0"
             }
             Self::Palette => {
-                "top-[20%] -translate-x-1/2 bg-gray-950 shadow-xl starting:open:-translate-y-2 data-exiting:-translate-y-2"
+                "top-[20%] left-1/2 -translate-x-1/2 bg-gray-950 shadow-xl transition-[opacity,scale,translate] duration-200 starting:open:-translate-y-2 starting:open:scale-95 starting:open:opacity-0 data-exiting:-translate-y-2 data-exiting:scale-95 data-exiting:opacity-0"
+            }
+            Self::Sheet => {
+                "top-0 left-0 bg-gray-950 transition-[translate] duration-300 starting:open:-translate-x-full data-exiting:-translate-x-full"
             }
         }
     }
@@ -52,6 +59,15 @@ impl Shape {
             Self::Dialog(size) | Self::Search(size) => size.class(),
             // `max-h-none` lifts the browser's `:modal` limit, as in `DialogSize`.
             Self::Palette => "max-h-none w-full max-w-lg rounded-card",
+            Self::Sheet => "h-dvh max-h-none w-full max-w-none tablet:w-[260px]",
+        }
+    }
+
+    /// The edges of the panel inside.
+    fn panel_class(self) -> &'static str {
+        match self {
+            Self::Dialog(_) | Self::Search(_) | Self::Palette => "border",
+            Self::Sheet => "border-r",
         }
     }
 
@@ -153,7 +169,7 @@ pub(crate) fn ModalFrame(
     open: bool,
     shape: Shape,
     labelled_by: String,
-    described_by: String,
+    #[props(default)] described_by: Option<String>,
     /// The user asked to close: the owner sets `open` to `false`.
     on_close_request: EventHandler<()>,
     /// A close the user asked for has finished.
@@ -168,6 +184,7 @@ pub(crate) fn ModalFrame(
 
     let phase = frame.lifecycle.read().phase();
     let (shape_class, size_class) = (shape.class(), shape.size_class());
+    let panel_class = shape.panel_class();
     if phase == Phase::Closed {
         return rsx! {};
     }
@@ -178,9 +195,7 @@ pub(crate) fn ModalFrame(
             // a closed <dialog> must stay hidden. `overflow-visible`, over the
             // browser's `auto`, so the toasts are not clipped to the dialog:
             // the panel inside clips the content.
-            class: "fixed right-auto bottom-auto left-1/2 m-0 flex-col overflow-visible text-[14px] leading-[1.6] tracking-normal outline-none open:flex",
-            // The exit, and the entry it mirrors (ADR-0034 §6).
-            class: "transition-[opacity,scale,translate] duration-200 ease-out starting:open:scale-95 starting:open:opacity-0 data-exiting:scale-95 data-exiting:opacity-0",
+            class: "fixed right-auto bottom-auto m-0 flex-col overflow-visible text-[14px] leading-[1.6] tracking-normal outline-none ease-out open:flex",
             class: "backdrop:bg-black/50 backdrop:backdrop-blur-sm backdrop:transition-opacity backdrop:duration-200 backdrop:ease-out starting:open:backdrop:opacity-0 data-exiting:backdrop:opacity-0",
             class: "{shape_class}",
             class: "{size_class}",
@@ -200,7 +215,8 @@ pub(crate) fn ModalFrame(
                 }
             },
             div {
-                class: "flex w-full grow flex-col overflow-hidden rounded-[inherit] border border-gray-800",
+                class: "flex w-full grow flex-col overflow-hidden rounded-[inherit] border-gray-800",
+                class: "{panel_class}",
                 onpointerdown: move |event| {
                     event.stop_propagation();
                     backdrop_press.write().down_in_panel();
@@ -224,5 +240,6 @@ mod tests {
         assert!(Shape::Dialog(DialogSize::default()).focuses_itself());
         assert!(!Shape::Search(DialogSize::default()).focuses_itself());
         assert!(!Shape::Palette.focuses_itself());
+        assert!(!Shape::Sheet.focuses_itself());
     }
 }

@@ -67,7 +67,7 @@ pub fn CommandPalette(
             open,
             shape: Shape::Palette,
             labelled_by: TITLE_ID,
-            described_by: DESCRIPTION_ID,
+            described_by: Some(DESCRIPTION_ID.to_owned()),
             on_close_request,
             on_after_close: move |()| {},
             h2 { id: TITLE_ID, class: "sr-only", "Search tools" }

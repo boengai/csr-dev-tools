@@ -82,7 +82,7 @@ pub fn Dialog(
             open,
             shape: if autofocus_field { Shape::Search(size) } else { Shape::Dialog(size) },
             labelled_by: title_id.clone(),
-            described_by: description_id.clone(),
+            described_by: Some(description_id.clone()),
             on_close_request,
             on_after_close: move |()| {
                 if let Some(report) = on_after_close {
