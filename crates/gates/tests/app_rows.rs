@@ -2,8 +2,11 @@
 //! "Byte ceilings"): an `app(…)` PR adds them, in the ceiling file it may then
 //! touch, and nothing else there.
 
+use std::path::Path;
+
 use gates::bytes::Rows;
 use gates::ceiling_rows::check_ceiling_rows;
+use gates::paths::CEILING_FILE;
 use gates::pr_kind::{ChangedFile, Kind, PathContext, check_paths};
 
 const NONE: [&str; 0] = [];
@@ -67,4 +70,17 @@ fn an_app_pr_may_touch_the_ceiling_file_and_a_ui_pr_may_not() {
     };
     assert_eq!(rules(foundation("app")), NONE);
     assert_eq!(rules(foundation("ui")), vec!["gate-file-mixing"]);
+}
+
+/// The row check sees a change to the ceiling file's own path. Behind a
+/// symlink, there or on a folder above, a later PR would change the rows by
+/// editing what it leads to.
+#[test]
+fn the_ceiling_file_is_reached_through_no_symlink() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let file = root.join(CEILING_FILE);
+    assert_eq!(file.canonicalize().unwrap(), file);
 }
