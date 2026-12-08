@@ -13,6 +13,7 @@ pub mod select;
 pub mod sheet;
 pub mod slider;
 pub mod sortable_grid;
+pub mod switch;
 pub mod tabs;
 pub mod toast;
 #[cfg(test)]
