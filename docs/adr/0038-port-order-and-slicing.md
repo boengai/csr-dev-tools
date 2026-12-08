@@ -263,3 +263,13 @@ at compile time if the generated registry enum makes that cheap.
 - A shell's first Tool turns out to need a kind the shell PR could not
   hold.
 - A decision ticket moves a Tool's engine across the interop boundary.
+
+## Amended when the exhaustiveness check was built
+
+Section 9 asked for a report that became required when the last port issue
+closed. The check was not written until 2026-12-08, after the six layout
+waves ([#226](https://github.com/boengai/csr-dev-tools/issues/226) to
+[#231](https://github.com/boengai/csr-dev-tools/issues/231)) had closed, so
+it landed required, with no report stage. It is a `gates` test
+(`docs/quality/gates.md` → "Manifests"), not a compile-time assertion: that
+would have to sit in `app`, which a `gates` PR may not change.

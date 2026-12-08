@@ -2232,6 +2232,7 @@ dependencies = [
  "cargo_metadata",
  "dioxus-rsx",
  "proc-macro2",
+ "registry",
  "serde_json",
  "syn 2.0.117",
  "toml 1.2.3+spec-1.1.0",
