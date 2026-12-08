@@ -28,7 +28,10 @@ if [[ "${DIOXUS_ASSETS_BUILT:-}" != 1 ]]; then
 fi
 
 rm -rf "$public" "$out"
-(cd "$checkout/crates/app" && dx build --release --platform web --package app --wasm-split)
+# dx keeps the name section under --wasm-split, which splits from it.
+# --debug-symbols false then drops it from every module, so no visitor downloads
+# it. A browser's stack traces lose function names.
+(cd "$checkout/crates/app" && dx build --release --platform web --package app --wasm-split --debug-symbols false)
 cp -R "$public" "$out"
 if [[ -f "$checkout/scripts/dioxus/stamp.ts" ]]; then
   node "$checkout/scripts/dioxus/stamp.ts" "$out"
