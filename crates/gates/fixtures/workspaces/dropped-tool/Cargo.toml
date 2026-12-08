@@ -1,0 +1,5 @@
+# Must-fail fixture: a whole tree whose ported-Tool list holds no Tool, so
+# `check_tree` itself must report the registry's Tools.
+[workspace]
+resolver = "3"
+members = ["crates/app"]

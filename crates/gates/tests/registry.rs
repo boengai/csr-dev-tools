@@ -137,6 +137,19 @@ fn a_registry_tool_off_the_list_fails() {
     );
 }
 
+/// The checks above call the judge; this one goes through the run CI makes.
+#[test]
+fn a_tree_with_an_unlisted_tool_fails_the_tree_check() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/workspaces/dropped-tool");
+    let dropped: Vec<String> = gates::tree::check_tree(&root)
+        .unwrap()
+        .into_iter()
+        .filter(|finding| finding.rule == "every-tool-ported")
+        .map(|finding| finding.at)
+        .collect();
+    assert_eq!(dropped, registry_tools().into_iter().collect::<Vec<_>>());
+}
+
 #[test]
 fn an_entry_without_a_key_or_layout_fails() {
     let routes = parse_tool_routes("  {\n    key: 'a',\n  },\n  {\n    layout: 'custom',\n  },\n");
