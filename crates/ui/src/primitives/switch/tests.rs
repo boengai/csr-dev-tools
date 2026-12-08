@@ -56,5 +56,5 @@ fn enter_asks_for_the_other_state_and_another_key_asks_for_nothing() {
     assert_eq!(asked(false, "keydown", enter()), [true]);
     assert_eq!(asked(true, "keydown", enter()), [false]);
     let escape = events::Sent::Key(Key::Escape);
-    assert!(asked(false, "keydown", escape).is_empty());
+    assert_eq!(asked(false, "keydown", escape), [] as [bool; 0]);
 }
