@@ -32,6 +32,9 @@ impl StorageKey {
 impl StorageKey {
     /// The dashboard layout (`{"state": {"value": {"0": …}}, "version": 2}`).
     pub const FEATURE_LAYOUT: Self = Self("feature_layout");
+    /// The app's settings
+    /// (`{"state": {"value": {"showBackgroundAnimation": …}}, "version": 0}`).
+    pub const SETTINGS: Self = Self("settings");
 }
 
 /// A Tool's key is a row here: an associated constant, so that a port adds its
@@ -256,6 +259,7 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::PROTOBUF_CODEC,
     StorageKey::PROTOBUF_TO_JSON,
     StorageKey::RSA_KEY_GENERATOR,
+    StorageKey::SETTINGS,
     StorageKey::SQL_FORMATTER,
     StorageKey::YAML_FORMATTER,
     StorageKey::STRING_ESCAPE_MODE,
