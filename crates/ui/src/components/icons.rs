@@ -171,7 +171,8 @@ pub(crate) fn ImageIcon(#[props(default = 16)] size: u32) -> Element {
 }
 
 #[component]
-pub(crate) fn SearchIcon(#[props(default = 16)] size: u32) -> Element {
+pub(crate) fn SearchIcon(size: Option<u32>) -> Element {
+    let size = size.map_or_else(|| "1em".to_owned(), |size| size.to_string());
     rsx! {
         svg {
             fill: "none",
