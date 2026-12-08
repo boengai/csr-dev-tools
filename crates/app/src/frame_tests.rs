@@ -72,3 +72,23 @@ fn every_page_has_the_search_button() {
         assert!(dom.button(header, "Search").is_some(), "{url}");
     }
 }
+
+#[test]
+fn the_settings_button_says_whether_the_dialog_is_open() {
+    let (mut vdom, mut dom) = at("/tools/url-parser");
+    let header = dom.find(ROOT, "header").expect("the header is drawn");
+    let button = *dom
+        .elements(header)
+        .iter()
+        .flat_map(|&node| dom.elements(node))
+        .collect::<Vec<_>>()
+        .last()
+        .expect("the header ends with the settings button");
+    assert_eq!(dom.attribute(button, "aria-label"), Some("Settings"));
+    assert_eq!(dom.attribute(button, "aria-haspopup"), Some("dialog"));
+    assert_eq!(dom.attribute(button, "aria-expanded"), Some("false"));
+
+    click(&vdom, &dom, button);
+    settle(&mut vdom, &mut dom);
+    assert_eq!(dom.attribute(button, "aria-expanded"), Some("true"));
+}
