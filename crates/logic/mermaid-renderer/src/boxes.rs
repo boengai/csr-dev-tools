@@ -107,8 +107,8 @@ fn is_comment(line: &str) -> bool {
 /// `code` with each `box` that holds a message turned into a `rect`: `main`'s
 /// line by line rewrite, which here only ever converts less, where `main`'s
 /// loses text. A header sharing its line (`;`) stays, and so does a box that
-/// ends part way along a line. A comment, or a line that only declares a
-/// participant, is no message.
+/// ends part way along a line. An arrow in a comment or in a participant's
+/// declaration is no message.
 pub(crate) fn to_rects(code: &str) -> String {
     let lines: Vec<&str> = code.split('\n').collect();
     let mut convert = vec![false; lines.len()];
@@ -127,10 +127,7 @@ pub(crate) fn to_rects(code: &str) -> String {
             }
             Some(_) if is_comment(line) => {}
             Some(_) if ends_part_way(line) => open = None,
-            // `-->` and `->>` hold `->`.
-            Some((start, _)) if line.contains("->") && !only_declares(line) => {
-                open = Some((start, true));
-            }
+            Some((start, _)) if holds_message(line) => open = Some((start, true)),
             _ => {}
         }
     }
@@ -152,8 +149,19 @@ fn ends_part_way(line: &str) -> bool {
         .any(|statement| after_word(trim(statement), "end").is_some())
 }
 
-fn only_declares(line: &str) -> bool {
-    is_declaration(line) && !line.contains(';')
+/// Whether some statement of `line` is a message: not a declaration, and with
+/// a sender before its arrow.
+fn holds_message(line: &str) -> bool {
+    line.split(';')
+        .map(trim)
+        .take_while(|statement| !is_comment(statement))
+        .any(|statement| {
+            // `-->` and `->>` hold `->`.
+            !is_declaration(statement)
+                && statement
+                    .split_once("->")
+                    .is_some_and(|(sender, _)| !sender.trim_end_matches('-').is_empty())
+        })
 }
 
 fn rect_line(line: &str) -> Option<String> {

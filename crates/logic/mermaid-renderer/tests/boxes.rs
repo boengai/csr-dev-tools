@@ -154,6 +154,9 @@ fn a_message_after_a_semicolon_is_one() {
         ("%% note\n    A->>B: hi", true),
         ("%% was; A->>B", false),
         ("# was; A->>B", false),
+        ("participant A; participant B as In -> Out", false),
+        ("participant A as In -> Out; participant B", false),
+        ("participant A; %% B->>C: hi", false),
     ] {
         let code = format!("sequenceDiagram\nbox Aqua\n    {line}\nend");
         let expected = is_message.then_some(Rule::BoxWithMessages);
@@ -176,6 +179,9 @@ fn a_box_the_rewrite_would_take_text_from_is_left_as_written() {
         "box Aqua; participant A as Alice\n A->>B: hi\nend",
         // The box ends part way along a line.
         "box Aqua\n participant A; end; A->>B: hi\nend",
+        // No sender: the arrow only follows an entity's `;`.
+        "box Aqua\n participant A as In#59; -> Out\nend",
+        "box Aqua\n participant A as In#59;--> Out\nend",
         // `#amp;` is an entity, and a `#` comment runs on past its `;`.
         "participant P as R#amp; Box\nA->>B: hi\nend",
         "# was; box Aqua\nA->>B: hi\nend",
