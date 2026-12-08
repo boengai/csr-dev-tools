@@ -22,7 +22,8 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 ## Focus
 
 - On open, focus goes to the dialog itself, without scrolling, not to the
-  close dot.
+  close dot. With `autofocus_field`, it goes to the field in the dialog that
+  has `autofocus`, as `main`'s app picker focuses its search field.
 - After the exit, focus returns to the element that had it before the dialog
   opened, if it is still in the document. So it does when the frame is
   unmounted while open.
@@ -59,8 +60,8 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 
 ## Differences from Radix
 
-- Focus always goes to the dialog on open. `main` lets a child with
-  `autoFocus` keep it; no dialog on `main` has one.
+- A child's `autofocus` keeps focus only under `autofocus_field`; `main` needs
+  no such switch.
 - No `trigger` prop: nothing on `main` uses it (ADR-0034 §10).
 - Tab does not follow Radix's trap everywhere: `wrap_tab` skips inert
   elements and has a rule for radio groups (#306, item 4).

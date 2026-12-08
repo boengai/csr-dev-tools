@@ -26,6 +26,9 @@ use crate::primitives::toast::{self, Host, ModalId, ToastOutlet};
 pub(crate) enum Shape {
     /// A dialog in the middle of the screen. Focus goes to the dialog itself.
     Dialog(DialogSize),
+    /// A dialog with a search field: focus goes to the field in it that has
+    /// `autofocus`, as `showModal()` sends it.
+    Search(DialogSize),
     /// The command palette, a fifth of the way down. Focus goes to the field
     /// in it that has `autofocus`, as `showModal()` sends it.
     Palette,
@@ -35,7 +38,7 @@ impl Shape {
     /// Where it sits, how it is filled and where it enters from.
     fn class(self) -> &'static str {
         match self {
-            Self::Dialog(_) => {
+            Self::Dialog(_) | Self::Search(_) => {
                 "top-1/2 -translate-1/2 bg-gray-900 shadow-[0_0_40px_12px] shadow-primary/30 starting:open:-translate-y-[calc(50%+0.5rem)] data-exiting:-translate-y-[calc(50%+0.5rem)]"
             }
             Self::Palette => {
@@ -46,10 +49,16 @@ impl Shape {
 
     fn size_class(self) -> &'static str {
         match self {
-            Self::Dialog(size) => size.class(),
+            Self::Dialog(size) | Self::Search(size) => size.class(),
             // `max-h-none` lifts the browser's `:modal` limit, as in `DialogSize`.
             Self::Palette => "max-h-none w-full max-w-lg rounded-card",
         }
+    }
+
+    /// Whether focus goes to the modal itself as it opens, and not where
+    /// `showModal()` puts it.
+    fn focuses_itself(self) -> bool {
+        matches!(self, Self::Dialog(_))
     }
 }
 
@@ -99,8 +108,7 @@ fn use_frame(
                         Effect::ReportAfterClose => on_after_close.call(()),
                         Effect::Show => {
                             if let Some(send) = myself.get() {
-                                let focus_dialog = shape != Shape::Palette;
-                                let shown = screen.borrow_mut().show(send, focus_dialog);
+                                let shown = screen.borrow_mut().show(send, shape.focuses_itself());
                                 match shown {
                                     Ok(()) => toast::modal_shown(toast_host),
                                     Err(error) => {
@@ -204,5 +212,17 @@ pub(crate) fn ModalFrame(
                 ToastOutlet { host: Host::Modal(frame.toast_host) }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_plain_dialog_takes_focus_from_its_autofocus_field() {
+        assert!(Shape::Dialog(DialogSize::default()).focuses_itself());
+        assert!(!Shape::Search(DialogSize::default()).focuses_itself());
+        assert!(!Shape::Palette.focuses_itself());
     }
 }
