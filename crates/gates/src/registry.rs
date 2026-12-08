@@ -122,6 +122,33 @@ pub fn check_tool_sets(sets: &ToolSets) -> Vec<Finding> {
     findings
 }
 
+/// Every Tool's key in the generated registry, which CI holds to
+/// `tool-routes.ts`. It comes from the compiled crate, not the text reader
+/// above, which would miss an entry written in another shape.
+pub fn registry_tools() -> BTreeSet<String> {
+    // `::` names the crate: plain `registry` is this module.
+    ::registry::TOOLS
+        .iter()
+        .map(|tool| tool.key.as_str().to_owned())
+        .collect()
+}
+
+/// Every registry Tool is in the ported-Tool list, so cutover drops none
+/// (ADR-0038 §9). [`check_tool_sets`] cannot see a Tool that has no crate, no
+/// dependency and no list entry.
+pub fn check_every_tool_ported(
+    tools: &BTreeSet<String>,
+    ported_list: &BTreeSet<String>,
+) -> Vec<Finding> {
+    tools
+        .difference(ported_list)
+        .map(|key| {
+            let message = "is a registry Tool but is not in the ported-Tool list";
+            Finding::new("every-tool-ported", key, 0, message)
+        })
+        .collect()
+}
+
 /// Every entry read from `tool-routes.ts` has a key and a layout: a blank
 /// field means the file's layout drifted from what the parser reads.
 pub fn check_routes_read(routes: &[Route]) -> Vec<Finding> {

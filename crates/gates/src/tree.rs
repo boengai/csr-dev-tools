@@ -8,8 +8,8 @@ use std::path::Path;
 use crate::paths::{PORTED_LIST, TOOL_ROUTES};
 use crate::pr_kind::PathContext;
 use crate::registry::{
-    Route, ToolSets, check_opt_out_adrs, check_routes_read, check_tool_sets, parse_ported_list,
-    parse_tool_routes,
+    Route, ToolSets, check_every_tool_ported, check_opt_out_adrs, check_routes_read,
+    check_tool_sets, parse_ported_list, parse_tool_routes, registry_tools,
 };
 use crate::sources::{FileContext, SourceFile, check_file, check_tool_entries};
 use crate::workspace::{Layer, Member, Workspace};
@@ -25,6 +25,10 @@ pub fn check_tree(root: &Path) -> Result<Vec<Finding>, String> {
     findings.extend(check_opt_out_adrs(&routes, &adr_files(root)?));
     let sets = tool_sets(root, &workspace, &routes, &mut findings);
     findings.extend(check_tool_sets(&sets));
+    findings.extend(check_every_tool_ported(
+        &registry_tools(),
+        &sets.ported_list,
+    ));
     for member in workspace.gated() {
         let files = read_sources(root, member)?;
         let custom_tool = match &member.layer {
