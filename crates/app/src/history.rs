@@ -164,6 +164,7 @@ pub(crate) mod mount {
     use dioxus::core::NoOpMutations;
     use dioxus::history::MemoryHistory;
     use dioxus::prelude::*;
+    use ui::app::Dashboard;
 
     use super::*;
     use crate::head::Metas;
@@ -174,6 +175,7 @@ pub(crate) mod mount {
         let browser = Rc::new(MemoryHistory::with_initial_path(url));
         let history: Rc<dyn History> = Rc::new(PathHistory::new(browser.clone()));
         let mut dom = VirtualDom::new(|| {
+            use_context_provider(Dashboard::unopened);
             rsx! {
                 Router::<Route> {}
             }
