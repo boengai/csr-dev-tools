@@ -133,6 +133,11 @@ macro_rules! entry_view {
             LazyTool { entry: tool_data_uri_generator::ENTRY.later() }
         }
     };
+    ("db-diagram") => {
+        rsx! {
+            LazyTool { entry: tool_db_diagram::ENTRY.later() }
+        }
+    };
     ("env-file-converter") => {
         rsx! {
             LazyTool { entry: tool_env_file_converter::ENTRY.later() }
@@ -467,6 +472,7 @@ ported_tools![
     "css-gradient-generator",
     "css-grid-playground",
     "data-uri-generator",
+    "db-diagram",
     "env-file-converter",
     "escaped-json-stringifier",
     "favicon-generator",

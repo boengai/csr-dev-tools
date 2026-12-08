@@ -134,6 +134,7 @@ dependencies = [
  "tool-css-gradient-generator",
  "tool-css-grid-playground",
  "tool-data-uri-generator",
+ "tool-db-diagram",
  "tool-env-file-converter",
  "tool-escaped-json-stringifier",
  "tool-favicon-generator",
@@ -6703,6 +6704,18 @@ dependencies = [
  "dioxus",
  "logic-data-uri",
  "logic-image-base64",
+ "platform",
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-db-diagram"
+version = "0.0.0"
+dependencies = [
+ "bridges",
+ "dioxus",
+ "logic-diagram",
  "platform",
  "registry",
  "ui",

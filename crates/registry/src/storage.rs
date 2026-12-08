@@ -45,6 +45,11 @@ impl StorageKey {
     /// CSS Formatter's source, mode and indent
     /// (`{"source": …, "mode": …, "indent": …}`).
     pub const CSS_FORMATTER: Self = Self("csr-dev-tools-css-formatter");
+    /// DB Diagram's saved diagrams and their list, in one value.
+    pub const DB_DIAGRAMS: Self = Self("csr-dev-tools-db-diagrams");
+    /// A copy of a DB Diagram store that could not be read, made once before
+    /// the first save replaces it.
+    pub const DB_DIAGRAMS_BACKUP: Self = Self("csr-dev-tools-db-diagrams-corrupt-backup");
     /// Escaped JSON Stringifier's open mode (`"stringify"` or `"parse"`).
     pub const ESCAPED_JSON_MODE: Self = Self("csr-dev-tools-escaped-json-mode");
     /// Escaped JSON Stringifier's source in Stringify mode (a string).
@@ -200,6 +205,8 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::BASE64_DECODE_SOURCE,
     StorageKey::CRON_EXPRESSION_PARSER,
     StorageKey::CSS_FORMATTER,
+    StorageKey::DB_DIAGRAMS,
+    StorageKey::DB_DIAGRAMS_BACKUP,
     StorageKey::ESCAPED_JSON_MODE,
     StorageKey::ESCAPED_JSON_STRINGIFY_SOURCE,
     StorageKey::ESCAPED_JSON_PARSE_SOURCE,
