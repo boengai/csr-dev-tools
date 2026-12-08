@@ -62,6 +62,10 @@ pub fn Dialog(
     open: bool,
     title: String,
     #[props(default)] size: DialogSize,
+    /// Focus goes to the field in the dialog that has `autofocus`, not to the
+    /// dialog itself. For a dialog that opens on a search field.
+    #[props(default)]
+    autofocus_field: bool,
     on_close_request: EventHandler<()>,
     /// Runs once the exit of a close the user asked for has finished, so a
     /// reset here does not blank the dialog while it fades.
@@ -76,7 +80,7 @@ pub fn Dialog(
     rsx! {
         ModalFrame {
             open,
-            shape: Shape::Dialog(size),
+            shape: if autofocus_field { Shape::Search(size) } else { Shape::Dialog(size) },
             labelled_by: title_id.clone(),
             described_by: description_id.clone(),
             on_close_request,
