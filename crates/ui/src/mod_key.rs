@@ -3,7 +3,7 @@
 
 /// Whether the user agent is an Apple platform's, as `main` tests it.
 pub(crate) fn is_apple(agent: &str) -> bool {
-    let agent = agent.to_lowercase();
+    let agent = agent.to_ascii_lowercase();
     ["mac", "iphone", "ipad"]
         .iter()
         .any(|name| agent.contains(name))
