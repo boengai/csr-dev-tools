@@ -2562,6 +2562,12 @@
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
 
+  .transition-\[opacity\,scale\,translate\,border-color\,box-shadow\] {
+    transition-property: opacity, scale, translate, border-color, box-shadow;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+
   .transition-\[opacity\,scale\,translate\] {
     transition-property: opacity, scale, translate;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
@@ -3005,6 +3011,11 @@
   }
 
   @media (hover: hover) {
+    .hover\:-translate-y-0\.5:hover {
+      --tw-translate-y: calc(var(--spacing) * -.5);
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
+
     .hover\:translate-y-\[-2px\]:hover {
       --tw-translate-y: -2px;
       translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -3161,6 +3172,11 @@
 
     .hover\:opacity-80:hover {
       opacity: .8;
+    }
+
+    .hover\:shadow-\[0_0_12px_oklch\(0\.55_0\.22_310\/0\.1\)\]:hover {
+      --tw-shadow: 0 0 12px var(--tw-shadow-color, oklch(55% .22 310 / .1));
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
 
     .hover\:shadow-\[0_10px_15px_-3px_rgb\(0_0_0\/0\.1\)\,0_4px_6px_-2px_rgb\(0_0_0\/0\.05\)\]:hover {
