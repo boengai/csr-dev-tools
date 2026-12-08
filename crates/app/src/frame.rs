@@ -3,19 +3,27 @@
 //! stays as the pages change.
 
 use dioxus::prelude::*;
-use ui::app::LazySidebar;
+use ui::app::{LazyPalette, LazySidebar, SearchButton};
 
 use crate::icons::{BackIcon, GitHubIcon, HamburgerIcon};
 use crate::route::Route;
 use crate::scroll::use_scroll_memory;
+use crate::shortcut::use_palette_keys;
 
 #[component]
 pub(crate) fn Frame() -> Element {
     let mut menu_open = use_signal(|| false);
+    let mut search_open = use_signal(|| false);
+    let toggle_search = use_callback(move |()| search_open.toggle());
+    use_palette_keys(toggle_search);
     let scroll = use_scroll_memory();
     scroll.home_shows(use_route::<Route>() == Route::Home {});
     rsx! {
-        Header { menu_open: menu_open(), on_menu: move |()| menu_open.toggle() }
+        Header {
+            menu_open: menu_open(),
+            on_menu: move |()| menu_open.toggle(),
+            on_search: move |()| search_open.set(true),
+        }
         LazySidebar { open: menu_open(), on_close: move |()| menu_open.set(false) }
         // `isolate` is a class React never uses: the CSP run checks it, to
         // prove Tailwind scans the Rust sources.
@@ -26,11 +34,12 @@ pub(crate) fn Frame() -> Element {
             onscroll: move |event| scroll.scrolled(event.scroll_top()),
             Outlet::<Route> {}
         }
+        LazyPalette { open: search_open(), on_close: move |()| search_open.set(false) }
     }
 }
 
 #[component]
-fn Header(menu_open: bool, on_menu: EventHandler<()>) -> Element {
+fn Header(menu_open: bool, on_menu: EventHandler<()>, on_search: EventHandler<()>) -> Element {
     let route = use_route::<Route>();
     rsx! {
         header { class: "relative z-30 flex h-12 shrink-0 items-center gap-2 px-4 pt-(--safe-area-inset-top)",
@@ -52,6 +61,7 @@ fn Header(menu_open: bool, on_menu: EventHandler<()>) -> Element {
                 }
             }
             div { class: "ml-auto flex items-center gap-2",
+                SearchButton { on_click: on_search }
                 a {
                     class: "flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-white",
                     href: "https://github.com/boengai/csr-dev-tools",
