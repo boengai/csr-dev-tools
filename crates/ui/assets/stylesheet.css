@@ -1828,6 +1828,11 @@
     border-top-width: 2px;
   }
 
+  .border-r {
+    border-right-style: var(--tw-border-style);
+    border-right-width: 1px;
+  }
+
   .border-b {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
@@ -2242,6 +2247,14 @@
     padding-block: 1px;
   }
 
+  .pt-\(--safe-area-inset-top\) {
+    padding-top: var(--safe-area-inset-top);
+  }
+
+  .pt-2 {
+    padding-top: calc(var(--spacing) * 2);
+  }
+
   .pt-\[calc\(var\(--safe-area-inset-top\)\+0\.5rem\)\] {
     padding-top: calc(var(--safe-area-inset-top) + .5rem);
   }
@@ -2258,12 +2271,20 @@
     padding-right: calc(var(--spacing) * 7);
   }
 
+  .pb-\(--safe-area-inset-bottom\) {
+    padding-bottom: var(--safe-area-inset-bottom);
+  }
+
   .pb-1 {
     padding-bottom: var(--spacing);
   }
 
   .pb-2 {
     padding-bottom: calc(var(--spacing) * 2);
+  }
+
+  .pb-4 {
+    padding-bottom: calc(var(--spacing) * 4);
   }
 
   .pb-\[calc\(0\.5rem\+var\(--safe-area-inset-bottom\)\)\] {
@@ -2582,6 +2603,12 @@
 
   .transition-\[opacity\,translate\] {
     transition-property: opacity, translate;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+
+  .transition-\[translate\] {
+    transition-property: translate;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
@@ -3342,6 +3369,11 @@
     }
   }
 
+  .data-exiting\:-translate-x-full[data-exiting] {
+    --tw-translate-x: -100%;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+
   .data-exiting\:-translate-y-2[data-exiting] {
     --tw-translate-y: calc(var(--spacing) * -2);
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -3581,6 +3613,10 @@
       width: 95dvw;
     }
 
+    .tablet\:w-\[260px\] {
+      width: 260px;
+    }
+
     .tablet\:w-auto {
       width: auto;
     }
@@ -3730,6 +3766,11 @@
 
     .starting\:opacity-0 {
       opacity: 0;
+    }
+
+    .starting\:open\:-translate-x-full:is([open], :popover-open, :open) {
+      --tw-translate-x: -100%;
+      translate: var(--tw-translate-x) var(--tw-translate-y);
     }
 
     .starting\:open\:-translate-y-2:is([open], :popover-open, :open) {
