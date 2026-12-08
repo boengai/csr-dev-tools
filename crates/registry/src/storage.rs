@@ -103,6 +103,13 @@ impl StorageKey {
     pub const LOREM_IPSUM_GENERATOR: Self = Self("csr-dev-tools-lorem-ipsum-generator");
     /// Markdown to PDF's source (a string).
     pub const MARKDOWN_TO_PDF: Self = Self("csr-dev-tools-markdown-to-pdf");
+    /// Mermaid Renderer's source (`{"source": …}`). DB Diagram's handoff to the
+    /// Tool is saved here too.
+    pub const MERMAID_RENDERER: Self = Self("csr-dev-tools-mermaid-renderer");
+    /// What Mermaid Renderer once saved (the source, a string), moved to
+    /// [`MERMAID_RENDERER`](Self::MERMAID_RENDERER) when the Tool opens, and
+    /// then removed.
+    pub const MERMAID_RENDERER_OLDER: Self = Self("csr-dev-tools-mermaid-renderer-code");
     /// Markdown Table Generator's grid (`{"alignments": …, "cols": …, "data": …,
     /// "rows": …}`).
     pub const MARKDOWN_TABLE_GENERATOR: Self = Self("csr-dev-tools-markdown-table-generator");
@@ -219,6 +226,8 @@ pub const STORAGE_KEYS: &[StorageKey] = &[
     StorageKey::LOREM_IPSUM_GENERATOR,
     StorageKey::MARKDOWN_TABLE_GENERATOR,
     StorageKey::MARKDOWN_TO_PDF,
+    StorageKey::MERMAID_RENDERER,
+    StorageKey::MERMAID_RENDERER_OLDER,
     StorageKey::JSON_TO_TOML_MODE,
     StorageKey::TOML_TO_JSON_SOURCE,
     StorageKey::JSON_TO_TOML_SOURCE,

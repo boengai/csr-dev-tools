@@ -70,6 +70,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   'markdown-preview': { grep: /Markdown Preview/, testMatch: ['code-tools-extended.spec.ts'] },
   'markdown-table-generator': { grep: /Markdown Table Generator/, testMatch: ['code-tools.spec.ts'] },
   'markdown-to-pdf': { grep: /Markdown to PDF/, testMatch: ['markdown-to-pdf.spec.ts'] },
+  'mermaid-renderer': { grep: /Mermaid Renderer/, testMatch: ['mermaid-renderer.spec.ts'] },
   'number-base-converter': { grep: /Number Base Converter/, testMatch: ['data-tools-extended.spec.ts'] },
   'og-preview': { grep: /OG Preview/, testMatch: ['data-tools.spec.ts'] },
   'password-generator': { grep: /Password Gen|Slider/, testMatch: ['crypto-tools.spec.ts', 'slider-focus.spec.ts'] },

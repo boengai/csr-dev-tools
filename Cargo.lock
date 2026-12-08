@@ -168,6 +168,7 @@ dependencies = [
  "tool-markdown-preview",
  "tool-markdown-table-generator",
  "tool-markdown-to-pdf",
+ "tool-mermaid-renderer",
  "tool-number-base-converter",
  "tool-og-preview",
  "tool-password-generator",
@@ -3811,6 +3812,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic-mermaid-renderer"
+version = "0.0.0"
+
+[[package]]
 name = "logic-number-base"
 version = "0.0.0"
 dependencies = [
@@ -7073,6 +7078,17 @@ dependencies = [
 name = "tool-markdown-to-pdf"
 version = "0.0.0"
 dependencies = [
+ "registry",
+ "ui",
+]
+
+[[package]]
+name = "tool-mermaid-renderer"
+version = "0.0.0"
+dependencies = [
+ "bridges",
+ "logic-mermaid-renderer",
+ "platform",
  "registry",
  "ui",
 ]
