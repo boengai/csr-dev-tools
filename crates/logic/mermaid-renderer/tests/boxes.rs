@@ -194,7 +194,9 @@ fn a_box_the_rewrite_would_take_text_from_is_left_as_written() {
 
 #[test]
 fn a_comment_naming_an_end_does_not_close_a_box() {
-    let code = "sequenceDiagram\nbox Aqua\n %% x; end\n A->>B: hi\nend";
-    let source = fixed(code, BOX_ERROR).map_or_else(String::new, |(_, source)| source);
-    assert!(source.contains("\nrect rgb(200, 200, 200)\n"), "{source}");
+    for comment in ["%% x; end", "participant C; %% x; end", "# x; end"] {
+        let code = format!("sequenceDiagram\nbox Aqua\n A->>B: hi\n {comment}\nend");
+        let source = fixed(&code, BOX_ERROR).map_or_else(String::new, |(_, source)| source);
+        assert!(source.contains("\nrect rgb(200, 200, 200)\n"), "{source}");
+    }
 }

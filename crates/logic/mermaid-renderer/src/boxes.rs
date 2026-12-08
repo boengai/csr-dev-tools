@@ -125,7 +125,6 @@ pub(crate) fn to_rects(code: &str) -> String {
                 }
                 open = None;
             }
-            Some(_) if is_comment(line) => {}
             Some(_) if ends_part_way(line) => open = None,
             Some((start, _)) if holds_message(line) => open = Some((start, true)),
             _ => {}
@@ -142,26 +141,30 @@ pub(crate) fn to_rects(code: &str) -> String {
         .join("\n")
 }
 
+/// The statements of `line`, which a `;` divides, up to its comment.
+fn statements(line: &str) -> impl Iterator<Item = &str> {
+    line.split(';')
+        .map(trim)
+        .take_while(|statement| !is_comment(statement))
+}
+
 /// Whether an `end` follows a `;` on `line`.
 fn ends_part_way(line: &str) -> bool {
-    line.split(';')
+    statements(line)
         .skip(1)
-        .any(|statement| after_word(trim(statement), "end").is_some())
+        .any(|statement| after_word(statement, "end").is_some())
 }
 
 /// Whether some statement of `line` is a message: not a declaration, and with
 /// a sender before its arrow.
 fn holds_message(line: &str) -> bool {
-    line.split(';')
-        .map(trim)
-        .take_while(|statement| !is_comment(statement))
-        .any(|statement| {
-            // `-->` and `->>` hold `->`.
-            !is_declaration(statement)
-                && statement
-                    .split_once("->")
-                    .is_some_and(|(sender, _)| !sender.trim_end_matches('-').is_empty())
-        })
+    statements(line).any(|statement| {
+        // `-->` and `->>` hold `->`.
+        !is_declaration(statement)
+            && statement
+                .split_once("->")
+                .is_some_and(|(sender, _)| !sender.trim_end_matches('-').is_empty())
+    })
 }
 
 fn rect_line(line: &str) -> Option<String> {
