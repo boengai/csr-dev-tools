@@ -36,10 +36,19 @@ export const combineJourneys = (lines: Array<ToolJourneys>): ToolJourneys => ({
 
 export const PORTED = Object.keys(JOURNEYS) as Array<ToolRegistryKey>
 
-/** The journeys of the app itself, which no port adds: the home page, navigation and the command palette. */
+/**
+ * The journeys no port adds: the home page, navigation, the command palette, and
+ * the dialog and toast journeys that open a dialog from the dashboard.
+ */
 const APP_JOURNEYS: ToolJourneys = {
-  grep: /Home Page|Navigation|Command palette/,
-  testMatch: ['command-palette-focus.spec.ts', 'platform/home.spec.ts', 'platform/navigation.spec.ts'],
+  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Toast over an open dialog/,
+  testMatch: [
+    'command-palette-focus.spec.ts',
+    'dialog-focus.spec.ts',
+    'platform/home.spec.ts',
+    'platform/navigation.spec.ts',
+    'toast-focus.spec.ts',
+  ],
 }
 
 export const DIOXUS_JOURNEYS = combineJourneys([...Object.values(JOURNEYS), APP_JOURNEYS])
