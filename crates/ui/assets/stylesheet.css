@@ -541,6 +541,10 @@
     isolation: isolate;
   }
 
+  .z-0 {
+    z-index: 0;
+  }
+
   .z-1 {
     z-index: 1;
   }
@@ -1299,6 +1303,10 @@
 
   .h-48 {
     height: calc(var(--spacing) * 48);
+  }
+
+  .h-\[90dvh\] {
+    height: 90dvh;
   }
 
   .h-\[300px\] {

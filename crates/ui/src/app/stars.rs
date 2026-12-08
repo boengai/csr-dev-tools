@@ -8,7 +8,7 @@ use super::settings::use_settings;
 /// The most stars a field holds, and the numbers each one is drawn from.
 const MOST: usize = 31;
 const PARTS: usize = 5;
-const BYTES: usize = (1 + MOST * PARTS) * 4;
+pub(super) const BYTES: usize = (1 + MOST * PARTS) * 4;
 
 #[derive(Debug, PartialEq)]
 pub(super) struct Star {
@@ -26,11 +26,11 @@ pub(super) struct Star {
 /// four to each number of each star.
 pub(super) fn scattered(random: &[u8; BYTES]) -> Vec<Star> {
     let count = usize::from(random[0] % 20) + 12;
-    let mut numbers = random[4..]
-        .chunks_exact(4)
-        .filter_map(|bytes| bytes.try_into().ok())
+    let (numbers, _) = random[4..].as_chunks::<4>();
+    let mut numbers = numbers
+        .iter()
         // Each in [0, 1), as `Math.random` is.
-        .map(|bytes| f64::from(u32::from_le_bytes(bytes)) / (f64::from(u32::MAX) + 1.0));
+        .map(|&bytes| f64::from(u32::from_le_bytes(bytes)) / (f64::from(u32::MAX) + 1.0));
     let mut next = move || numbers.next().unwrap_or_default();
     (0..count)
         .map(|_| Star {
