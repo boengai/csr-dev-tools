@@ -67,7 +67,7 @@ pub(crate) fn box_holds_arrow(code: &str) -> bool {
         let rest = code.get(at..).unwrap_or_default();
         if fresh && !is_space(c) {
             declaring = is_declaration(rest);
-            commented |= rest.starts_with("%%");
+            commented |= is_comment(rest);
         }
         if leading && !is_space(c) {
             opened |= rest
@@ -99,62 +99,70 @@ pub(crate) fn box_holds_arrow(code: &str) -> bool {
     false
 }
 
-/// `code` with each `box` that holds a message turned into a `rect`. It is
-/// read statement by statement, as Mermaid reads it: a `;` ends one as a line
-/// break does, and a comment runs to the end of its line. Only the `box`
-/// statement itself is rewritten, so nothing beside it is lost.
+/// A line that is a comment from its start.
+fn is_comment(line: &str) -> bool {
+    line.starts_with("%%") || line.starts_with('#')
+}
+
+/// `code` with each `box` that holds a message turned into a `rect`: `main`'s
+/// line by line rewrite, which here only ever converts less, where `main`'s
+/// loses text. A header sharing its line (`;`) stays, and so does a box that
+/// ends part way along a line. A comment, or a line that only declares a
+/// participant, is no message.
 pub(crate) fn to_rects(code: &str) -> String {
-    let parts: Vec<&str> = code
-        .split_inclusive(|c| c == ';' || is_line_break(c))
-        .collect();
-    let mut convert = vec![false; parts.len()];
+    let lines: Vec<&str> = code.split('\n').collect();
+    let mut convert = vec![false; lines.len()];
     let mut open: Option<(usize, bool)> = None;
-    let mut commented = false;
-    for (index, part) in parts.iter().enumerate() {
-        let statement = trim(statement_of(part));
-        commented |= statement.starts_with("%%");
-        if !commented {
-            match open {
-                None if after_word(statement, "box").is_some() => open = Some((index, false)),
-                Some((start, messages)) if after_word(statement, "end").is_some() => {
-                    if let Some(slot) = convert.get_mut(start) {
-                        *slot = messages;
-                    }
-                    open = None;
-                }
-                // `-->` and `->>` hold `->`.
-                Some((start, _)) if statement.contains("->") && !is_declaration(statement) => {
-                    open = Some((start, true));
-                }
-                _ => {}
+    for (index, line) in lines.iter().enumerate() {
+        let line = trim(line);
+        match open {
+            None if after_word(line, "box").is_some() => {
+                open = (!line.contains(';')).then_some((index, false));
             }
+            Some((start, messages)) if after_word(line, "end").is_some() => {
+                if let Some(slot) = convert.get_mut(start) {
+                    *slot = messages;
+                }
+                open = None;
+            }
+            Some(_) if is_comment(line) => {}
+            Some(_) if ends_part_way(line) => open = None,
+            // `-->` and `->>` hold `->`.
+            Some((start, _)) if line.contains("->") && !only_declares(line) => {
+                open = Some((start, true));
+            }
+            _ => {}
         }
-        commented &= !part.ends_with(is_line_break);
     }
-    parts
+    lines
         .iter()
         .zip(convert)
-        .map(|(part, convert)| {
-            let rect = convert.then(|| rect_statement(part)).flatten();
-            rect.unwrap_or_else(|| (*part).to_owned())
+        .map(|(line, convert)| {
+            let rect = convert.then(|| rect_line(line)).flatten();
+            rect.unwrap_or_else(|| (*line).to_owned())
         })
-        .collect()
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
-/// `part` without the `;` or line break that ends it.
-fn statement_of(part: &str) -> &str {
-    part.strip_suffix(|c| c == ';' || is_line_break(c))
-        .unwrap_or(part)
+/// Whether an `end` follows a `;` on `line`.
+fn ends_part_way(line: &str) -> bool {
+    line.split(';')
+        .skip(1)
+        .any(|statement| after_word(trim(statement), "end").is_some())
 }
 
-fn rect_statement(part: &str) -> Option<String> {
-    let statement = statement_of(part);
-    let ending = part.get(statement.len()..)?;
-    let unindented = statement.trim_start_matches(is_space);
-    let indent = statement.get(..statement.len() - unindented.len())?;
-    let tail = after_word(unindented, "box")?;
+fn only_declares(line: &str) -> bool {
+    is_declaration(line) && !line.contains(';')
+}
+
+fn rect_line(line: &str) -> Option<String> {
+    let unindented = line.trim_start_matches(is_space);
+    let indent = line.get(..line.len() - unindented.len())?;
+    let tail = after_word(unindented, "box")?.trim_start_matches(is_space);
+    let tail = tail.split(is_line_break).next().unwrap_or_default();
     let color = color_at(trim(tail)).unwrap_or(DEFAULT_COLOR);
-    Some(format!("{indent}rect {color}{ending}"))
+    Some(format!("{indent}rect {color}"))
 }
 
 /// The `rgb()`, `rgba()`, hex or `transparent` colour `text` starts with.

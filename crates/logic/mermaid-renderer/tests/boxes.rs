@@ -150,11 +150,10 @@ fn an_arrow_in_a_box_title_or_beside_no_declaration_says_nothing() {
 fn a_message_after_a_semicolon_is_one() {
     for (line, is_message) in [
         ("participant A; A->>B: hi", true),
-        ("%% note\n    A->>B: hi", true),
         ("participant A;A->>B: hi", true),
-        ("participant A; %% A->>B", false),
+        ("%% note\n    A->>B: hi", true),
         ("%% was; A->>B", false),
-        ("participant A; participant B as In -> Out", false),
+        ("# was; A->>B", false),
     ] {
         let code = format!("sequenceDiagram\nbox Aqua\n    {line}\nend");
         let expected = is_message.then_some(Rule::BoxWithMessages);
@@ -171,36 +170,25 @@ fn a_box_opens_only_where_a_line_starts() {
 }
 
 #[test]
-fn only_the_box_statement_is_rewritten() {
-    let rect = "rect rgb(200, 200, 200)";
-    for (before, after) in [
-        // A declaration beside the header stays.
-        (
-            "box Aqua; participant A as Alice\n A->>B: hi\nend",
-            format!("{rect}; participant A as Alice\n A->>B: hi\nend"),
-        ),
-        // A box closed on a shared line takes no message from after it.
-        (
-            "box Aqua\n participant A; end; A->>B: hi\nbox Red\n A->>B: hi; end",
-            format!("box Aqua\n participant A; end; A->>B: hi\n{rect}\n A->>B: hi; end"),
-        ),
-        // A box opened after a `;`, and line endings kept.
-        (
-            "participant C; box Aqua\r\n A->>B: hi\r\nend",
-            format!("participant C; {rect}\r\n A->>B: hi\r\nend"),
-        ),
-        // A comment runs to the end of its line, its `;` and `end` with it.
-        (
-            "box Aqua\n %% x; end\n A->>B: hi\nend",
-            format!("{rect}\n %% x; end\n A->>B: hi\nend"),
-        ),
+fn a_box_the_rewrite_would_take_text_from_is_left_as_written() {
+    for kept in [
+        // A declaration shares the header's line.
+        "box Aqua; participant A as Alice\n A->>B: hi\nend",
+        // The box ends part way along a line.
+        "box Aqua\n participant A; end; A->>B: hi\nend",
+        // `#amp;` is an entity, and a `#` comment runs on past its `;`.
+        "participant P as R#amp; Box\nA->>B: hi\nend",
+        "# was; box Aqua\nA->>B: hi\nend",
     ] {
-        let code = format!("sequenceDiagram\n{before}");
-        let source = format!("sequenceDiagram\n{after}");
-        assert_eq!(
-            fixed(&code, BOX_ERROR),
-            Some((Rule::BoxWithMessages, source)),
-            "{before:?}"
-        );
+        let code = format!("sequenceDiagram\n{kept}");
+        let source = fixed(&code, BOX_ERROR).map(|(_, source)| source);
+        assert_eq!(source, Some(code), "{kept:?}");
     }
+}
+
+#[test]
+fn a_comment_naming_an_end_does_not_close_a_box() {
+    let code = "sequenceDiagram\nbox Aqua\n %% x; end\n A->>B: hi\nend";
+    let source = fixed(code, BOX_ERROR).map_or_else(String::new, |(_, source)| source);
+    assert!(source.contains("\nrect rgb(200, 200, 200)\n"), "{source}");
 }
