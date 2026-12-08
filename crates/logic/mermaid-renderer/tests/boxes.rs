@@ -169,3 +169,38 @@ fn a_box_opens_only_where_a_line_starts() {
     let code = "sequenceDiagram\nNote over A: the box\nA->>B: hi";
     assert_eq!(rule(code, "boom"), None);
 }
+
+#[test]
+fn only_the_box_statement_is_rewritten() {
+    let rect = "rect rgb(200, 200, 200)";
+    for (before, after) in [
+        // A declaration beside the header stays.
+        (
+            "box Aqua; participant A as Alice\n A->>B: hi\nend",
+            format!("{rect}; participant A as Alice\n A->>B: hi\nend"),
+        ),
+        // A box closed on a shared line takes no message from after it.
+        (
+            "box Aqua\n participant A; end; A->>B: hi\nbox Red\n A->>B: hi; end",
+            format!("box Aqua\n participant A; end; A->>B: hi\n{rect}\n A->>B: hi; end"),
+        ),
+        // A box opened after a `;`, and line endings kept.
+        (
+            "participant C; box Aqua\r\n A->>B: hi\r\nend",
+            format!("participant C; {rect}\r\n A->>B: hi\r\nend"),
+        ),
+        // A comment runs to the end of its line, its `;` and `end` with it.
+        (
+            "box Aqua\n %% x; end\n A->>B: hi\nend",
+            format!("{rect}\n %% x; end\n A->>B: hi\nend"),
+        ),
+    ] {
+        let code = format!("sequenceDiagram\n{before}");
+        let source = format!("sequenceDiagram\n{after}");
+        assert_eq!(
+            fixed(&code, BOX_ERROR),
+            Some((Rule::BoxWithMessages, source)),
+            "{before:?}"
+        );
+    }
+}
