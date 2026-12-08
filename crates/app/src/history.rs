@@ -9,12 +9,35 @@
 
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use dioxus::history::History;
 
 use crate::route::Route;
 
-pub(crate) struct PathHistory(Rc<dyn History>);
+pub(crate) struct PathHistory(Rc<dyn History>, Arrival);
+
+/// How the app came to the page it shows.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Arrival(Arc<AtomicBool>);
+
+impl Arrival {
+    /// Whether the browser's Back or Forward brought it, rather than a link or
+    /// the first load.
+    pub(crate) fn by_pop(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    fn set(&self, by_pop: bool) {
+        self.0.store(by_pop, Ordering::Relaxed);
+    }
+
+    /// For a test that stands in for the browser's Back.
+    #[cfg(test)]
+    pub(crate) fn set_for_test(&self, by_pop: bool) {
+        self.set(by_pop);
+    }
+}
 
 /// A URL's path, and its query and fragment.
 fn split_path(url: &str) -> (&str, &str) {
@@ -68,7 +91,12 @@ impl PathHistory {
         if shown != path {
             browser.replace(format!("{shown}{rest}"));
         }
-        Self(browser)
+        Self(browser, Arrival::default())
+    }
+
+    /// For the app to read, as it changes.
+    pub(crate) fn arrival(&self) -> Arrival {
+        self.1.clone()
     }
 }
 
@@ -100,6 +128,7 @@ impl History for PathHistory {
     }
 
     fn push(&self, route: String) {
+        self.1.set(false);
         self.0.push(route);
     }
 
@@ -111,8 +140,13 @@ impl History for PathHistory {
         self.0.external(url)
     }
 
+    // The browser calls this for Back and Forward, never for a push.
     fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
-        self.0.updater(callback);
+        let arrival = self.1.clone();
+        self.0.updater(Arc::new(move || {
+            arrival.set(true);
+            callback();
+        }));
     }
 
     fn include_prevent_default(&self) -> bool {
@@ -121,12 +155,16 @@ impl History for PathHistory {
 }
 
 #[cfg(test)]
+mod arrival_tests;
+
+#[cfg(test)]
 pub(crate) mod mount {
     use std::rc::Rc;
 
     use dioxus::core::NoOpMutations;
     use dioxus::history::MemoryHistory;
     use dioxus::prelude::*;
+    use ui::app::Dashboard;
 
     use super::*;
     use crate::head::Metas;
@@ -137,6 +175,7 @@ pub(crate) mod mount {
         let browser = Rc::new(MemoryHistory::with_initial_path(url));
         let history: Rc<dyn History> = Rc::new(PathHistory::new(browser.clone()));
         let mut dom = VirtualDom::new(|| {
+            use_context_provider(Dashboard::unopened);
             rsx! {
                 Router::<Route> {}
             }

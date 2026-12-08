@@ -7,12 +7,15 @@
 
 use dioxus::prelude::*;
 
-use crate::pages::{Home, NotFound, Tool};
+use crate::frame::Frame;
+use crate::home::Home;
+use crate::pages::{NotFound, Tool};
 
 /// One route holds every Tool, and the segment is looked up when it renders:
 /// `ported_tools!` takes keys as strings, so it cannot make a variant per Tool.
 #[derive(Clone, Debug, PartialEq, Routable)]
 pub(crate) enum Route {
+    #[layout(Frame)]
     #[route("/")]
     Home {},
     #[route("/tools/:slug")]
