@@ -1,9 +1,12 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dioxus::core::NoOpMutations;
+use dioxus::core::{Mutation, NoOpMutations};
 
 use super::*;
+use crate::components::code_field::tests::settle;
+use crate::primitives::modal_frame::stand_in::StandInBrowser;
+use crate::test_support::click::{click, with_clicks};
 use crate::test_support::templates::Templates;
 
 #[derive(Clone, Default)]
@@ -87,4 +90,34 @@ fn an_open_sheet_holds_a_named_nav_and_a_close_button() {
     assert!(named("aria-label", "Tool navigation"), "{:?}", found.set);
     assert!(named("aria-labelledby", TITLE_ID), "{:?}", found.set);
     assert!(named("aria-describedby", "none"), "{:?}", found.set);
+}
+
+/// Of the open drawer's click listeners only the close button's asks to close:
+/// a click in the panel, or on the dialog with no press on the backdrop first,
+/// does not.
+#[test]
+fn the_close_button_asks_the_owner_to_close() {
+    let world = World::default();
+    world.open.set(true);
+    let browser = StandInBrowser::default();
+    let mut dom = VirtualDom::new(owner)
+        .with_root_context(world.clone())
+        .with_root_context(browser.clone());
+    let mut edits = dom.rebuild_to_vec().edits;
+    edits.extend(settle(&mut dom));
+    browser.dialog_mounted(&dom);
+    edits.extend(settle(&mut dom));
+    let listeners: Vec<_> = edits
+        .iter()
+        .filter_map(|edit| match edit {
+            Mutation::NewEventListener { name, id } if name == "click" => Some(*id),
+            _ => None,
+        })
+        .collect();
+    with_clicks(|| {
+        for listener in listeners {
+            click(&mut dom, listener);
+        }
+    });
+    assert_eq!(*world.log.borrow(), ["asked to close"]);
 }
