@@ -145,3 +145,27 @@ fn an_arrow_in_a_box_title_or_beside_no_declaration_says_nothing() {
         assert_eq!(rule(code, "boom"), None, "{code:?}");
     }
 }
+
+#[test]
+fn a_message_after_a_semicolon_is_one() {
+    for (line, is_message) in [
+        ("participant A; A->>B: hi", true),
+        ("%% note\n    A->>B: hi", true),
+        ("participant A;A->>B: hi", true),
+        ("participant A; %% A->>B", false),
+        ("%% was; A->>B", false),
+        ("participant A; participant B as In -> Out", false),
+    ] {
+        let code = format!("sequenceDiagram\nbox Aqua\n    {line}\nend");
+        let expected = is_message.then_some(Rule::BoxWithMessages);
+        assert_eq!(rule(&code, "boom"), expected, "{line}");
+        let source = fixed(&code, BOX_ERROR).map_or_else(String::new, |(_, source)| source);
+        assert_eq!(source.contains("rect "), is_message, "{line}");
+    }
+}
+
+#[test]
+fn a_box_opens_only_where_a_line_starts() {
+    let code = "sequenceDiagram\nNote over A: the box\nA->>B: hi";
+    assert_eq!(rule(code, "boom"), None);
+}

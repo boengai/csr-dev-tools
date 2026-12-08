@@ -42,35 +42,49 @@ fn actor_follows(after: &str) -> bool {
     after.starts_with(is_space) && after.trim_start_matches(is_space).starts_with("'actor'")
 }
 
-/// A comment or a participant's declaration: what a `box` may hold, so an
-/// arrow written in one is not a message. `main` counts such an arrow, and so
+/// A participant's declaration: what a `box` may hold, so an arrow written in
+/// one, or in a comment, is not a message. `main` counts such an arrow, and so
 /// takes a good `box` apart.
-fn is_never_a_message(line: &str) -> bool {
-    line.starts_with("%%")
-        || ["participant", "actor", "create"]
-            .iter()
-            .any(|word| after_word(line, word).is_some_and(|rest| rest.starts_with(is_space)))
+fn is_declaration(statement: &str) -> bool {
+    ["participant", "actor", "create"]
+        .iter()
+        .any(|word| after_word(statement, word).is_some_and(|rest| rest.starts_with(is_space)))
+}
+
+/// Whether some statement of `line` is a message. A `;` ends a statement as a
+/// line break does; a comment runs to the end of its line.
+fn holds_message(line: &str) -> bool {
+    line.split(';')
+        .map(trim)
+        .take_while(|statement| !statement.starts_with("%%"))
+        // `-->` and `->>` hold `->`.
+        .any(|statement| statement.contains("->") && !is_declaration(statement))
 }
 
 /// Whether a message's arrow follows some `box` line before the next word
 /// `end`. One pass: each `box`, arrow and `end` is met once.
 pub(crate) fn box_holds_arrow(code: &str) -> bool {
     let mut previous = '\n';
-    // Only space since the last line start.
+    // Only space since the last line start, and since the last statement's.
     let mut leading = true;
-    let mut quiet = false;
+    let mut fresh = true;
+    let mut declaring = false;
+    let mut commented = false;
     // A `box` was met, and its body starts after the next `\n`.
     let mut opened = false;
     let mut inside = false;
     for (at, c) in code.char_indices() {
         let rest = code.get(at..).unwrap_or_default();
+        if fresh && !is_space(c) {
+            declaring = is_declaration(rest);
+            commented |= rest.starts_with("%%");
+        }
         if leading && !is_space(c) {
-            quiet = is_never_a_message(rest);
             opened |= rest
                 .strip_prefix("box")
                 .is_some_and(|after| !after.starts_with(is_word));
         }
-        if inside && !quiet && rest.starts_with("->") {
+        if inside && !declaring && !commented && rest.starts_with("->") {
             return true;
         }
         let ends = !is_word(previous)
@@ -84,9 +98,11 @@ pub(crate) fn box_holds_arrow(code: &str) -> bool {
         }
         if is_line_break(c) {
             leading = true;
-            quiet = false;
+            fresh = true;
+            commented = false;
         } else {
             leading &= is_space(c);
+            fresh = c == ';' || (fresh && is_space(c));
         }
         previous = c;
     }
@@ -108,10 +124,7 @@ pub(crate) fn to_rects(code: &str) -> String {
                 }
                 open = None;
             }
-            // `-->` and `->>` hold `->`.
-            Some((start, _)) if line.contains("->") && !is_never_a_message(line) => {
-                open = Some((start, true));
-            }
+            Some((start, _)) if holds_message(line) => open = Some((start, true)),
             _ => {}
         }
     }
