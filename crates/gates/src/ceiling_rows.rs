@@ -12,9 +12,18 @@ use crate::pr_kind::Kind;
 use crate::tool_rows::tool_rows;
 use crate::worker_files;
 
+/// The modules the app itself loads late: the home page's widgets, the
+/// navigation drawer and the command palette (issues 222 and 223). They are no
+/// Tool's, so the `app(…)` PR that first ships one sets its row.
+const APP_MODULE_ROWS: [&str; 3] = [
+    "wasm:DashboardEntry",
+    "wasm:PaletteEntry",
+    "wasm:SidebarEntry",
+];
+
 /// A `port` or `shell` PR only adds rows for its own Tool, a `bridge(<name>)`
-/// PR only its bridge's and a `worker(<name>)` PR only its worker's; only a
-/// `gates` PR (or a sync) changes or removes one. `changed` are the PR's changed paths,
+/// PR only its bridge's, a `worker(<name>)` PR only its worker's and an
+/// `app(…)` PR only those of [`APP_MODULE_ROWS`]; only a `gates` PR (or a sync) changes or removes one. `changed` are the PR's changed paths,
 /// which name a `shell` PR's Tool.
 pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Rows) -> Vec<Finding> {
     let own: BTreeSet<String> = match kind {
@@ -28,6 +37,9 @@ pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Row
         Kind::Foundation { layer, part } if layer == "bridge" => [row_key(part)].into(),
         Kind::Foundation { layer, part } if layer == "worker" => {
             [worker_files::row_key(part)].into()
+        }
+        Kind::Foundation { layer, .. } if layer == "app" => {
+            APP_MODULE_ROWS.map(str::to_owned).into()
         }
         _ => BTreeSet::new(),
     };
@@ -49,7 +61,7 @@ pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Row
                 key,
                 0,
                 format!(
-                    "a {} PR adds rows for its own Tool, bridge or worker only",
+                    "a {} PR adds rows for its own Tool, bridge, worker or app module only",
                     kind.label()
                 ),
             ));

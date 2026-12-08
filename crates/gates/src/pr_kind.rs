@@ -186,6 +186,9 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
             path == APP_MANIFEST
                 || (kind.is_bridge() && BRIDGE_PR_FILES.contains(&path))
                 || (layer == "worker" && worker_pr_file(part, path))
+                // For the rows of the app's late-loaded modules; the row check
+                // (`ceiling_rows.rs`) holds it to those.
+                || (layer == "app" && path == CEILING_FILE)
                 || follows_code(path)
                 || adds_own_member
                 // A gate file inside a layer's directory stays a gate file.
