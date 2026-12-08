@@ -64,11 +64,17 @@ impl CanvasState {
     fn hold(mut self, event: &PointerEvent, on: Target) {
         self.locate();
         self.gliding.set(false);
+        self.pointer.set(event.pointer_id());
         self.gesture.set(Gesture::Press {
             on,
             pointer: event.pointer_id(),
             start: client(event),
         });
+    }
+
+    /// A mouse that hovers during a touch drag is another pointer.
+    fn pressed_by(self, event: &PointerEvent) -> bool {
+        event.pointer_id() == *self.pointer.peek()
     }
 
     /// A press on the pane, an edge or, with the middle button, a table.
@@ -83,7 +89,7 @@ impl CanvasState {
     /// A press with the main button on a table, a handle or the `MiniMap`. Any
     /// other button is left for the pane.
     pub(super) fn press(mut self, event: &PointerEvent, on: Target) {
-        // A second finger takes no gesture over, here or as it moves and lifts.
+        // A second finger takes no gesture over.
         if !event.is_primary() || button(event) != Some(MouseButton::Primary) {
             return;
         }
@@ -106,7 +112,7 @@ impl CanvasState {
     }
 
     pub(super) fn moved(mut self, event: &PointerEvent) {
-        if !event.is_primary() || matches!(*self.gesture.peek(), Gesture::Idle) {
+        if !self.pressed_by(event) || matches!(*self.gesture.peek(), Gesture::Idle) {
             return;
         }
         // A release this element never heard of.
@@ -230,7 +236,7 @@ impl CanvasState {
             *self.gesture.peek(),
             Gesture::Connect { .. } | Gesture::Press { .. }
         );
-        if event.is_primary() && dropped {
+        if self.pressed_by(event) && dropped {
             self.gesture.set(Gesture::Idle);
             self.line.set(None);
         }
@@ -238,7 +244,7 @@ impl CanvasState {
     }
 
     pub(super) fn release(mut self, event: &PointerEvent) {
-        if !event.is_primary() {
+        if !self.pressed_by(event) {
             return;
         }
         let gesture = std::mem::replace(&mut *self.gesture.write(), Gesture::Idle);

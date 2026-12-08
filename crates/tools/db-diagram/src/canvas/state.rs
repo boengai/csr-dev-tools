@@ -43,6 +43,8 @@ pub(crate) struct CanvasState {
     /// The padding of a fit not done yet, for want of a measured table.
     fit: Signal<Option<f64>>,
     pub(super) gesture: CopyValue<Gesture>,
+    /// The pointer that pressed: no other moves or ends the gesture.
+    pub(super) pointer: CopyValue<i32>,
     pub(super) space: CopyValue<PanKey>,
     pub(super) pane: CopyValue<Option<Pane>>,
     /// The canvas's top left corner in the window.
@@ -65,6 +67,7 @@ pub(crate) fn use_canvas_state(session: Session) -> CanvasState {
         gliding: use_signal(|| false),
         fit: use_signal(|| Some(logic_diagram::geometry::FIT_PADDING)),
         gesture: use_hook(|| CopyValue::new(Gesture::Idle)),
+        pointer: use_hook(|| CopyValue::new(0)),
         space: use_hook(|| CopyValue::new(PanKey::default())),
         pane: use_hook(|| CopyValue::new(None)),
         origin: use_hook(|| CopyValue::new(Point::default())),
