@@ -67,6 +67,9 @@ behaves in Chromium. The journey is `e2e/select-focus.spec.ts`.
 - **A press outside the list** closes it, with no pick, and goes no further:
   what is under it is not clicked. The list sits on a transparent layer the
   size of the page, so the press lands on the layer.
+- **A pointer that moves over an option** highlights and focuses it. A list
+  that opens, or scrolls, under a still pointer changes nothing, so the keys
+  keep the option they are on.
 - **The wheel over the open list stays there.** It does not reach the select's
   ancestors, so one that zooms on the wheel leaves the list to scroll. Presses
   and clicks do bubble: an ancestor that must not see them stops them itself.

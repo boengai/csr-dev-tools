@@ -79,7 +79,10 @@ pub(super) fn OptionRow(index: usize, option: SelectOption) -> Element {
                     event.prevent_default();
                 }
             },
-            onmouseenter: move |_| {
+            // A move, not an entry: the browser also reports an entry when a
+            // list opens or scrolls under a still pointer, which would take
+            // focus from the option the keys are on.
+            onmousemove: move |_| {
                 if !disabled {
                     state.hover(index);
                 }
