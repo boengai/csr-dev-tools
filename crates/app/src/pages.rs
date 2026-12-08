@@ -8,16 +8,9 @@ use ui::components::noto_emoji::{Emoji, NotoEmoji};
 use ui::frame::presentation::ToolPresentation;
 
 use crate::crash::Crash;
-use crate::head::{Metas, apply, home_head, tool_head};
+use crate::head::{apply, tool_head};
 use crate::ported_tools::tool_view;
 use crate::route::Route;
-
-#[component]
-pub(crate) fn Home() -> Element {
-    let loaded = use_context::<Metas>();
-    use_effect(move || apply(&home_head(loaded.clone())));
-    rsx! {}
-}
 
 #[component]
 pub(crate) fn Tool(slug: String) -> Element {

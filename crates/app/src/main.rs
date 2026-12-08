@@ -2,11 +2,17 @@
 //! toasts.
 
 mod crash;
+mod frame;
+#[cfg(test)]
+mod frame_tests;
 mod head;
 mod history;
+mod home;
+mod icons;
 mod pages;
 mod ported_tools;
 mod route;
+mod scroll;
 #[cfg(test)]
 mod test_dom;
 
@@ -14,6 +20,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use dioxus::web::WebHistory;
+use ui::app::Dashboard;
 use ui::primitives::toast::Toaster;
 
 use crate::head::Metas;
@@ -34,11 +41,13 @@ fn main() {
     std::hint::black_box(log::logger());
     // `#root`, not dx's default `#main`: src/index.css styles `#root`, and
     // index.html holds it, since a missing id renders into a detached element.
+    let history = PathHistory::new(Rc::new(WebHistory::default()));
     LaunchBuilder::new()
+        .with_context(history.arrival())
         .with_cfg(
             dioxus::web::Config::new()
                 .rootname("root")
-                .history(Rc::new(PathHistory::new(Rc::new(WebHistory::default())))),
+                .history(Rc::new(history)),
         )
         .launch(App);
 }
@@ -47,15 +56,9 @@ fn main() {
 fn App() -> Element {
     // Read here, above every page, so no page has edited the head yet.
     use_context_provider(Metas::read);
+    use_context_provider(Dashboard::unopened);
     rsx! {
-        // `main`'s classes on `main`, so a page fills the height below the
-        // header. `isolate` is a class React never uses: the CSP run checks
-        // it, to prove Tailwind scans the Rust sources.
-        main {
-            id: "app-shell",
-            class: "bg-pixel-texture relative isolate flex grow flex-col overflow-y-auto [&>*:not(:first-child)]:relative",
-            Router::<Route> {}
-        }
+        Router::<Route> {}
         // After `main`, as React's `ToastProvider` is. Outside the router, so
         // a toast outlives the page it was shown on.
         Toaster {}
@@ -98,9 +101,14 @@ mod tests {
         let names: Vec<String> = top.iter().map(|&node| dom.describe(node)).collect();
         assert_eq!(
             names,
-            ["main#app-shell", "div[role=region]", "span[role=status]"]
+            [
+                "header",
+                "main#app-shell",
+                "div[role=region]",
+                "span[role=status]"
+            ]
         );
-        let region = top[1];
+        let region = top[2];
         assert_eq!(
             dom.attribute(region, "aria-label"),
             Some("Notifications (F8)")
