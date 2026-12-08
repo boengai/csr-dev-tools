@@ -108,9 +108,8 @@ pub fn handles_of(node: &FlowNode, at: Position, size: NodeSize) -> impl Iterato
 pub fn closest_handle<'a>(at: Point, handles: &'a [Handle], from: &HandleId) -> Option<&'a Handle> {
     let others = || handles.iter().filter(|handle| handle.id != *from);
     let distance = |handle: &Handle| (handle.center.x - at.x).hypot(handle.center.y - at.y);
-    let under = |handle: &&Handle| {
-        (handle.center.x - at.x).abs() <= HALF && (handle.center.y - at.y).abs() <= HALF
-    };
+    // A handle is round.
+    let under = |handle: &&Handle| distance(handle) <= HALF;
     let near = others().filter(|handle| distance(handle) <= CONNECTION_RADIUS);
     // Of two as near as each other, the one of the other kind.
     let rank = |a: &&Handle, b: &&Handle| {

@@ -46,30 +46,17 @@ fn a_connection_ends_on_the_nearest_handle_within_the_radius() {
     assert_eq!(taken(&two), Some("nearer".to_owned()));
 }
 
+/// Of two under the pointer, the one drawn on top is taken, near or not.
 #[test]
-fn the_handle_under_the_pointer_wins_over_a_nearer_one() {
-    for corner in [(5.0, 4.9), (4.9, 5.0), (-5.0, -5.0)] {
-        let two = [
-            target("beside", 6.0, 0.0),
-            target("under", corner.0, corner.1),
-        ];
-        assert_eq!(taken(&two), Some("under".to_owned()), "{corner:?}");
+fn a_handle_is_under_the_pointer_within_its_circle_only() {
+    let lower = || target("lower", 1.0, 0.0);
+    for edge in [(3.0, 4.0), (-5.0, 0.0), (0.0, 5.0)] {
+        let two = [lower(), target("top", edge.0, edge.1)];
+        assert_eq!(taken(&two), Some("top".to_owned()), "{edge:?}");
     }
-    // In line with the pointer one way only is not under it.
-    for column in [(0.0, 12.0), (12.0, 0.0)] {
-        let two = [
-            target("aligned", column.0, column.1),
-            target("nearer", 7.0, 7.0),
-        ];
-        assert_eq!(taken(&two), Some("nearer".to_owned()), "{column:?}");
-    }
-}
-
-#[test]
-fn of_two_handles_under_the_pointer_the_one_drawn_on_top_is_taken() {
-    let hidden = target("hidden", 1.0, 0.0);
-    let top = target("top", 4.0, 4.0);
-    assert_eq!(taken(&[hidden, top]), Some("top".to_owned()));
+    // The corner of its square is outside the circle.
+    let two = [lower(), target("top", 4.0, 4.0)];
+    assert_eq!(taken(&two), Some("lower".to_owned()));
 }
 
 #[test]
