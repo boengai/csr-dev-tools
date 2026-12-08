@@ -72,8 +72,11 @@ impl Session {
     }
 
     /// A change that reads or writes the saved diagrams at once: a load, a new
-    /// or deleted diagram, a rename, a save. It restarts no timer.
+    /// or deleted diagram, a rename, a save. What is not saved yet is saved
+    /// first, so that another diagram takes no edit with it. It restarts no
+    /// timer.
     pub(crate) fn navigate(mut self, change: impl FnOnce(&mut DiagramEditor)) {
+        self.run(DiagramEditor::flush);
         self.run(change);
         let index = newest_first(self.read(DiagramEditor::list_diagrams));
         if *self.index.peek() != index {

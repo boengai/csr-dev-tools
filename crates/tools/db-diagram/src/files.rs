@@ -33,6 +33,8 @@ pub(crate) fn import(file: FileRef, session: Session) {
                 let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
                 parse_text(text).is_ok_and(|parsed| {
                     let name = file.name();
+                    // The file takes the open diagram's place.
+                    session.flush();
                     session.edit(|editor| {
                         editor.load_from_exported_json(&parsed, imported_name(&name))
                     })

@@ -74,7 +74,8 @@ impl CanvasState {
     /// A press on the pane, an edge or, with the middle button, a table.
     pub(super) fn press_pane(self, event: &PointerEvent) {
         let modifiers = event.modifiers();
-        if button(event).is_some() && !modifiers.ctrl() && !modifiers.shift() {
+        if event.is_primary() && button(event).is_some() && !modifiers.ctrl() && !modifiers.shift()
+        {
             self.hold(event, Target::Pane);
         }
     }
@@ -82,7 +83,8 @@ impl CanvasState {
     /// A press with the main button on a table, a handle or the `MiniMap`. Any
     /// other button is left for the pane.
     pub(super) fn press(mut self, event: &PointerEvent, on: Target) {
-        if button(event) != Some(MouseButton::Primary) {
+        // A second finger takes no gesture over, here or as it moves and lifts.
+        if !event.is_primary() || button(event) != Some(MouseButton::Primary) {
             return;
         }
         event.stop_propagation();
@@ -104,7 +106,7 @@ impl CanvasState {
     }
 
     pub(super) fn moved(mut self, event: &PointerEvent) {
-        if matches!(*self.gesture.peek(), Gesture::Idle) {
+        if !event.is_primary() || matches!(*self.gesture.peek(), Gesture::Idle) {
             return;
         }
         // A release this element never heard of.
@@ -224,10 +226,11 @@ impl CanvasState {
     /// view dragged so far stays where it is, as `main`'s drag ends on
     /// `touchcancel`.
     pub(super) fn cancel(mut self, event: &PointerEvent) {
-        if matches!(
+        let dropped = matches!(
             *self.gesture.peek(),
             Gesture::Connect { .. } | Gesture::Press { .. }
-        ) {
+        );
+        if event.is_primary() && dropped {
             self.gesture.set(Gesture::Idle);
             self.line.set(None);
         }
@@ -235,6 +238,9 @@ impl CanvasState {
     }
 
     pub(super) fn release(mut self, event: &PointerEvent) {
+        if !event.is_primary() {
+            return;
+        }
         let gesture = std::mem::replace(&mut *self.gesture.write(), Gesture::Idle);
         match gesture {
             // A click on the bare canvas lets go of what was chosen.

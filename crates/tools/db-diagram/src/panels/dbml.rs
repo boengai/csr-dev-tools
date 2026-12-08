@@ -47,7 +47,12 @@ pub(super) fn DbmlPanel() -> Element {
                             size: ButtonSize::Small,
                             block: true,
                             test_id: "dbml-sync-btn",
-                            on_click: move |()| session.edit(DiagramEditor::sync_dbml_from_diagram),
+                            on_click: move |()| {
+                                // The sync takes the typed text's place, so it is
+                                // not read into the diagram afterwards.
+                                waiting.set(None);
+                                session.edit(DiagramEditor::sync_dbml_from_diagram);
+                            },
                             "Sync from Diagram"
                         }
                     }

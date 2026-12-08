@@ -105,3 +105,16 @@ fn renders_nothing_while_storage_is_healthy_and_an_alert_once_a_save_fails() {
             .any(|text| text.starts_with("Browser storage is full"))
     );
 }
+
+/// No React case: `main` drops the edit.
+#[test]
+fn a_switch_of_diagrams_saves_what_is_not_saved_yet() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        session.navigate(DiagramEditor::new_diagram);
+    });
+    let index = logic_diagram::DiagramStorage::load_index(&storage);
+    assert_eq!(index[0].table_count, 2);
+}
