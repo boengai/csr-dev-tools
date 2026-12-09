@@ -12,6 +12,7 @@ use platform::timers::Timeout;
 use platform::{ElementRef, Error};
 
 use super::board::{Host, Kind, Toast, Wait};
+use super::swipe::Drag;
 use super::{BOARD, now};
 
 /// The toasts while no modal is open, and the timers of every toast, wherever
@@ -188,6 +189,7 @@ fn Region(host: Host) -> Element {
 #[component]
 fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
     let id = toast.id;
+    let drag = Drag::new(id);
     rsx! {
         li {
             class: "popover flex w-fit items-center gap-2 rounded-sm p-2 text-body-sm touch-none select-none",
@@ -216,6 +218,13 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
             },
             // A click leaves focus where it is, as `main`'s focus trap does.
             onmousedown: move |event| event.prevent_default(),
+            // A drag to the right dismisses the toast, as on `main` (#394). Only a
+            // toast in a modal takes a pointer, so only there can one be dragged.
+            onmounted: move |event| drag.mounted(&event),
+            onpointerdown: move |event| drag.pressed(&event),
+            onpointermove: move |event| drag.moved(&event),
+            onpointerup: move |event| drag.released(&event),
+            onpointercancel: move |event| drag.cancelled(&event),
             Icon { kind: toast.kind, moved: toast.moved }
             div { class: "capitalize", "{toast.message}" }
         }

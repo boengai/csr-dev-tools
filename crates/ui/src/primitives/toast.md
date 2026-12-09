@@ -114,9 +114,37 @@ behaves in Chromium.
   ADR-0034 §4's amendment of 2026-12-05.
 - A pointer leaving resumes the toasts unless focus is in the region, as
   on `main`, where a toast being read keeps every toast held.
-- **Swipe is not built.** On `main`, a drag to the right on a toast in a
-  modal dismisses it, and a leftward one does nothing
-  ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394)).
+- **A drag to the right dismisses a toast**, as on `main`, where Radix's swipe
+  does it (#394). Only a toast in a modal can be dragged, since on the page
+  the list takes no pointer. The numbers and rules are Radix's defaults, which
+  no call site on `main` changes:
+  - the length is how far right of where the pointer went down it is, never
+    less than nothing. It starts past 2 px for a mouse or a pen, and past
+    10 px for a finger. A press that goes left, up or down by more than that
+    before it has gone right is no swipe, however it moves after;
+  - once it has started, the toast holds the pointer, so the drag goes on over
+    the rest of the dialog, outside the toast and outside the window;
+  - when the pointer goes up, a length of **more than 50 px** dismisses the
+    toast: it leaves as it does when its time is up. A shorter one, or a drag
+    taken back before the release, leaves it. A leftward drag does nothing.
+  - nothing follows the finger, as on `main`, where no style reads Radix's
+    swipe state. So there is no snap back to draw, and nothing for reduced
+    motion to switch off: the leave is the toast's usual exit, which the reset
+    in `src/index.css` already covers.
+  - the toast has `touch-action: none` (above), so a finger on it scrolls
+    nothing. The page keeps scrolling anywhere else.
+  - a pointer that is not the main button or the first finger takes no part,
+    and a cancelled pointer (`pointercancel`) ends the drag.
+  - the timers are held while the pointer is over the list, as above, so a
+    dismissed toast leaves while the others stay held until the pointer leaves.
+  - the gesture adds no key and no role: Escape on a focused toast still removes
+    it, and a screen reader's way to close a toast has not changed. Nothing in
+    the markup changes, so the live nodes are the same.
+  - `main` keeps a press that was let go outside the toast, so a mouse that
+    comes back with no button down can start a swipe, and a cancelled pointer
+    leaves its gesture on. Here a move with no button down, and a cancel, end it.
+  - `main` also stops the next click after a swipe from reaching what is in the
+    toast. A toast holds nothing to click, so this is not built.
 - A toast leaving a modal keeps taking the click for the last 50 ms of its
   exit, when it can no longer be seen (`main`: 67 to 90 ms). With reduced
   motion it is out of sight as soon as it starts leaving, so it then takes
@@ -144,8 +172,6 @@ behaves in Chromium.
 - **The list's order:** newest first in the DOM, in a plain column, so Tab
   meets the newest first without Radix's focus proxies. `main` renders oldest
   first in a reversed column. The proxies are not built.
-- **Swipe in a modal:** `main` dismisses a toast on a drag to the right;
-  here nothing swipes one (#394).
 - No `data-state` or `data-swipe-direction`: nothing reads them.
 - No `duration`: no call site on `main` passes one.
 - **Window focus with no toast showing:** `main` does not hear it, so a pause

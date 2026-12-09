@@ -222,7 +222,9 @@ The rules that follow from it:
     `main`, where only a toast in a modal can be reached, because the
     viewport is `pointer-events-none` on the page (see
     [the amendment of 2026-12-05](#amendment-2026-12-05-pause-on-hover-inside-a-dialog)).
-    Swipe is not built.
+  - A drag to the right on a toast in a modal dismisses it, as on `main`
+    ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394); see
+    [the amendment of 2026-12-09](#amendment-2026-12-09-swipe-to-dismiss-a-toast-in-a-modal)).
 - **A toast host.** While a modal is open, the toast list draws inside the
   topmost modal frame, its **toast host**. Otherwise it draws on the page.
   Without the host, a toast would be inert and unannounced under the
@@ -669,8 +671,63 @@ sending `pointermove` and is not taken for a pan. It is built test-first
 the same scenarios on the built app (Chromium): every row above matches but
 the last.
 
-**Swipe is still not built.** A drag to the right on a toast in a modal
-dismisses it on `main` ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394));
-here the toast is paused while the finger is down and goes on after it lifts.
+**Swipe was not built then.** A drag to the right on a toast in a modal
+dismissed it on `main` ([issue 394](https://github.com/boengai/csr-dev-tools/issues/394));
+here the toast was paused while the finger was down and went on after it lifted.
+The amendment of 2026-12-09 below builds it.
 
 Section 4's line is corrected to say so.
+
+## Amendment, 2026-12-09: swipe to dismiss a toast in a modal
+
+The maintainer ruled [issue 394](https://github.com/boengai/csr-dev-tools/issues/394)
+must be fixed before cutover, so it is not an accepted difference.
+
+**What `main` does.** Radix's `Toast` root takes `onPointerDown`,
+`onPointerMove` and `onPointerUp` (`@radix-ui/react-toast` 1.2.24, the version
+`main` pins). Its provider's defaults are `swipeDirection` `right` and
+`swipeThreshold` 50 px, and no call site passes either. The length is the
+pointer's distance right of where it went down, clamped at nothing. The swipe
+starts when it is over 2 px for a mouse or a pen, or 10 px for a finger, and
+the toast then holds the pointer. A press that moves by more than that in
+another direction first is dropped. On release, a length over 50 px closes
+the toast, and a shorter one cancels. No style reads Radix's `data-swipe`
+state, so nothing follows the pointer and nothing snaps back, and the toast
+leaves by its usual exit.
+
+**What the Dioxus toast does.** The same gesture
+(`crates/ui/src/primitives/toast/swipe.rs`), with the same numbers. It is
+tested natively on its own and on a rendered toast in a dialog
+(`swipe/tests.rs`, `tests/swipe.rs`), and measured in a browser against `main`
+(the table below). Two edges of Radix's are closed, since they are bugs and
+no behaviour to keep: a press let go where the toast does not hear it leaves
+the gesture on until the next move, which here ends it when no button is down,
+and a `pointercancel` leaves it on, which here ends it.
+
+**Measured** (Chromium, Playwright build 1248, 1280×720; a 1.5 s success toast
+raised from the UUID Generator's Copy in the dashboard dialog, the drag made
+from the middle of the toast in five steps, the time read at 20 ms polls from
+the raise; the `main` build is the React tree at `103dff85`, the Dioxus build
+the `ui(toast)` PR's; WebKit was not run, since it cannot start on the machine
+that did this):
+
+| Drag on the toast | `main` | Dioxus |
+|---|---|---|
+| Mouse, 80 px right | gone 0.70 s after the raise | gone 0.65 s |
+| Mouse, 55 px right | gone 0.69 s | gone 0.70 s |
+| Mouse, 50 px right | still there 5 s later | still there 5 s later |
+| Mouse, 30 px right | still there 5 s later | still there 5 s later |
+| Mouse, 80 px left | still there 5 s later | still there 5 s later |
+| Touch, 80 px right | gone 0.95 s | gone 0.80 s |
+| Touch, 80 px left | gone 1.97 s: the timer, once the finger lifts | gone 2.13 s: the same |
+
+A toast that stays is held by the pointer resting over the list, as the
+amendment of 2026-12-05 found, so it was not swiped. The journey
+`e2e/toast-focus.spec.ts` ("Toast over an open dialog") holds the mouse and
+touch cases for both builds.
+
+Keyboard and screen reader behaviour is unchanged: the gesture adds no key,
+role or live node. Reduced motion needs nothing of it, since the exit is the
+toast's CSS exit, under the existing reset. A finger on a toast scrolls
+nothing (`touch-action: none`, as the toast has had), and the page scrolls
+where it is not on a toast.
