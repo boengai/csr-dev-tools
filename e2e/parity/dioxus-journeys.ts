@@ -38,11 +38,12 @@ export const PORTED = Object.keys(JOURNEYS) as Array<ToolRegistryKey>
 
 /**
  * The journeys no port adds: the home page, navigation, the command palette, the
- * Settings switch, and the dialog and toast journeys that open a dialog from the
- * dashboard.
+ * Settings switch, the dialog and toast journeys that open a dialog from the
+ * dashboard, and a Tool's module failing to download (the app's failure screen;
+ * the URL Parser is its subject).
  */
 const APP_JOURNEYS: ToolJourneys = {
-  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Switch keyboard and focus|Toast over an open dialog/,
+  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Switch keyboard and focus|Toast over an open dialog|module fails to download/,
   testMatch: [
     'command-palette-focus.spec.ts',
     'dialog-focus.spec.ts',
@@ -50,6 +51,7 @@ const APP_JOURNEYS: ToolJourneys = {
     'platform/navigation.spec.ts',
     'switch-focus.spec.ts',
     'toast-focus.spec.ts',
+    'tool-module-failure.spec.ts',
   ],
 }
 
