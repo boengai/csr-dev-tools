@@ -105,9 +105,11 @@ pub fn embedded_fonts(root: &Path) -> Result<BTreeMap<String, String>, String> {
 }
 
 fn walk(root: &Path, dir: &Path, found: &mut BTreeMap<String, String>) -> Result<(), String> {
-    let Ok(entries) = fs::read_dir(dir) else {
+    if !dir.exists() {
         return Ok(());
-    };
+    }
+    let entries =
+        fs::read_dir(dir).map_err(|error| format!("cannot read {}: {error}", dir.display()))?;
     for entry in entries {
         let path = entry.map_err(|error| error.to_string())?.path();
         let name = path
@@ -131,7 +133,8 @@ fn walk(root: &Path, dir: &Path, found: &mut BTreeMap<String, String>) -> Result
     Ok(())
 }
 
-/// The files of the notice's folder, with their sizes: the texts a block can name.
+/// The files of the notice's folder, with their sizes: the texts a block can
+/// name. A folder, or a link that points nowhere, is no text.
 pub fn notice_texts(root: &Path) -> BTreeMap<String, u64> {
     let Ok(entries) = fs::read_dir(root.join(NOTICE_DIR)) else {
         return BTreeMap::new();
@@ -139,8 +142,10 @@ pub fn notice_texts(root: &Path) -> BTreeMap<String, u64> {
     entries
         .filter_map(Result::ok)
         .filter_map(|entry| {
-            let size = entry.metadata().ok()?.len();
-            Some((entry.file_name().to_string_lossy().into_owned(), size))
+            let meta = fs::metadata(entry.path())
+                .ok()
+                .filter(fs::Metadata::is_file)?;
+            Some((entry.file_name().to_string_lossy().into_owned(), meta.len()))
         })
         .collect()
 }

@@ -64,13 +64,17 @@ fn the_notice_of_an_embedded_font_changes_with_the_font_in_any_kind_but_docs() {
         rules("docs: x", &["docs/ux/README.md", notice]).unwrap(),
         vec!["pr-paths"]
     );
-    // Not the rest of `public/`.
-    assert_eq!(
-        rules(
-            "logic(pdf): x",
-            &["crates/logic/pdf/src/fonts.rs", "public/robots.txt"]
-        )
-        .unwrap(),
-        vec!["pr-paths"]
-    );
+    // Not the rest of `public/`, nor a page or script in the notice's folder,
+    // which the Dioxus build serves as it is.
+    for other in [
+        "public/robots.txt",
+        "public/licenses/fonts/index.html",
+        "public/licenses/fonts/run.js",
+    ] {
+        assert_eq!(
+            rules("logic(pdf): x", &["crates/logic/pdf/src/fonts.rs", other]).unwrap(),
+            vec!["pr-paths"],
+            "{other}"
+        );
+    }
 }

@@ -127,7 +127,10 @@ pub fn is_generated(path: &str) -> bool {
 pub fn follows_code(path: &str) -> bool {
     path == "Cargo.lock"
         || path == STYLESHEET
-        || path.starts_with(&format!("{}/", crate::font_notices::NOTICE_DIR))
+        || (path.starts_with(&format!("{}/", crate::font_notices::NOTICE_DIR))
+            && std::path::Path::new(path)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("txt")))
 }
 
 /// The key of the Tool crate a path is in, if any.

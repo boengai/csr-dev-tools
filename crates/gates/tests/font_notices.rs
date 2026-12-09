@@ -85,6 +85,13 @@ fn a_block_naming_a_text_that_is_not_beside_it_fails() {
 }
 
 #[test]
+fn a_block_naming_a_folder_as_its_text_fails() {
+    let findings = found("text-is-folder").unwrap();
+    assert_eq!(report(&findings), [("font-notice", NOTICE)]);
+    assert!(says(&findings, "names Folder.txt"));
+}
+
+#[test]
 fn a_block_for_a_font_that_is_not_embedded_is_stale() {
     let findings = found("stale").unwrap();
     assert_eq!(report(&findings), [("font-notice-stale", NOTICE)]);
