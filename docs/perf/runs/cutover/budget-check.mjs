@@ -7,6 +7,12 @@ const split = args.indexOf('--')
 const load = (paths) => paths.map((p) => JSON.parse(readFileSync(p, 'utf-8')))
 const react = load(args.slice(0, split))
 const dioxus = load(args.slice(split + 1))
+// A run that lost a measurement would make "medians of 15" medians of fewer: refuse it.
+for (const r of [...react, ...dioxus]) {
+  const expected = r.environment.runs
+  const short = r.environment.pages.filter((p) => r.usable[p]?.ready.runs.length !== expected || r.lighthouse[p]?.mobile?.metrics.fcp.runs.length !== expected)
+  if (r.failures.length > 0 || short.length > 0) throw new Error(`${r.environment.site}: ${r.failures.length} failed measurements, short pages: ${short.join(', ') || 'none'}`)
+}
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
@@ -43,19 +49,21 @@ const misses = []
 const noisy = []
 const cpuBad = []
 const cpuRows = []
+// Session checks first: the Image Converter LCP exception needs every other React number inside its noise limit.
 for (const p of pages) {
-  const row = { page: p }
-  // noisy React runs
   for (const m of Object.keys(NOISE)) {
     const s = spreadPct(runMedians(react, m, p))
-    row[`spread_${m}`] = s
     if (s > NOISE[m]) noisy.push({ page: p, metric: m, spread: s })
   }
+}
+const onlyIcLcpNoisy = noisy.every((n) => n.page === 'image-converter' && n.metric === 'lcp')
+for (const p of pages) {
+  const row = { page: p }
+  for (const m of Object.keys(NOISE)) row[`spread_${m}`] = spreadPct(runMedians(react, m, p))
   for (const m of Object.keys(LIMIT)) {
     let r = med(react, m, p)
     let note = ''
-    // Image Converter's React LCP: checked against React's lowest run median when it is the only noisy React number.
-    if (p === 'image-converter' && m === 'lcp' && row.spread_lcp > NOISE.lcp) {
+    if (p === 'image-converter' && m === 'lcp' && row.spread_lcp > NOISE.lcp && onlyIcLcpNoisy) {
       const lowest = Math.min(...runMedians(react, 'lcp', p))
       row.icLcpPooled = r
       row.icLcpLowest = lowest
@@ -71,9 +79,9 @@ for (const p of pages) {
   const td = med(dioxus, 'tbt', p)
   row.tbt = { r: tr, d: td, delta: td - tr, pass: td - tr <= 50 }
   if (!row.tbt.pass) misses.push(`${p} TBT +${fmt(td - tr)} ms (limit +50 ms)`)
-  const cd = Math.max(...pooled(dioxus, 'cls', p))
-  row.cls = { d: cd, pass: med(dioxus, 'cls', p) <= 0.01 }
-  if (!row.cls.pass) misses.push(`${p} CLS ${med(dioxus, 'cls', p)}`)
+  const cm = med(dioxus, 'cls', p)
+  row.cls = { d: cm, max: Math.max(...pooled(dioxus, 'cls', p)), pass: cm <= 0.01 }
+  if (!row.cls.pass) misses.push(`${p} CLS ${cm}`)
   row.cats = {}
   for (const [k, label] of [['a11y', 'Accessibility'], ['bp', 'Best practices'], ['seo', 'SEO']]) {
     const r = med(react, k, p)
@@ -99,7 +107,7 @@ for (const r of rows) {
   const catPass = ['a11y', 'bp', 'seo'].every((k) => r.cats[k].pass)
   const ok = ['fcp', 'lcp', 'ready', 'repeat'].every((m) => r[m].pass) && r.tbt.pass && r.cls.pass && catPass
   out.push(
-    `| ${r.page} | ${cell(r.fcp)} | ${cell(r.lcp)}${r.lcp.note ? '†' : ''} | ${cell(r.ready)} | ${cell(r.repeat)} | ${fmt(r.tbt.r)} → ${fmt(r.tbt.d)} (${r.tbt.delta >= 0 ? '+' : ''}${fmt(r.tbt.delta)} ms) ${r.tbt.pass ? '✅' : '❌'} | ${r.cls.d.toFixed(3)} ${r.cls.pass ? '✅' : '❌'} | ${cats} ${catPass ? '✅' : '❌'} | ${ok ? '**pass**' : '**MISS**'} |`,
+    `| ${r.page} | ${cell(r.fcp)} | ${cell(r.lcp)}${r.lcp.note ? '†' : ''} | ${cell(r.ready)} | ${cell(r.repeat)} | ${fmt(r.tbt.r)} → ${fmt(r.tbt.d)} (${r.tbt.delta >= 0 ? '+' : ''}${fmt(r.tbt.delta)} ms) ${r.tbt.pass ? '✅' : '❌'} | ${r.cls.d.toFixed(3)} (highest ${r.cls.max.toFixed(3)}) ${r.cls.pass ? '✅' : '❌'} | ${cats} ${catPass ? '✅' : '❌'} | ${ok ? '**pass**' : '**MISS**'} |`,
   )
 }
 const ic = rows.find((r) => r.page === 'image-converter')
@@ -118,6 +126,8 @@ out.push('| Page | React | Dioxus | Difference |')
 out.push('| --- | --: | --: | --: |')
 for (const c of cpuRows) out.push(`| ${c.page} | ${fmt(c.react)} | ${fmt(c.dioxus)} | ${c.diff.toFixed(1)}%${c.diff > 5 ? ' ⚠' : ''} |`)
 out.push('')
+const sessionCounts = cpuBad.length === 0 && onlyIcLcpNoisy
+out.push(`**Session ${sessionCounts ? 'counts' : 'is DISCARDED: measure again'}** (CPU index within 5% on every page, and no React number over twice its baseline noise except Image Converter's LCP; power and sleep are not checked here).`)
 out.push(`Noisy React numbers: ${noisy.length ? noisy.map((n) => `${n.page} ${LABEL[n.metric]} ${n.spread.toFixed(1)}%`).join('; ') : 'none'}`)
 out.push(`CPU index over 5%: ${cpuBad.length ? cpuBad.join(', ') : 'none'}`)
 out.push(`Misses: ${misses.length ? '\n- ' + misses.join('\n- ') : 'none'}`)

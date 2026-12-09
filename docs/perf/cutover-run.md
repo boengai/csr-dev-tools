@@ -89,11 +89,11 @@ budgets.md's three reasons to discard a session, checked:
 
 - **CPU index.** The two builds' pooled mobile CPU index medians differ by 0.2% to 2.9% on every page (limit 5%): home 3,144 / 3,181, Hash Generator 3,118 / 3,199, Escaped JSON Stringifier 3,177 / 3,159, Image Converter 3,154 / 3,148, UUID Generator 3,198 / 3,109, JSON Diff 3,156 / 3,187, Number Base Converter 3,183 / 3,174 (React / Dioxus).
 - **Noisy React runs.** React's three run medians spread by at most 2.0% on FCP (limit 3.8%), 4.9% on LCP (10%), 1.1% on Ready (1.8%) and 4.4% on repeat Ready (9.6%). Dioxus's three run medians spread by at most 1.9%, 1.5%, 1.3% and 3.1% on the same four.
-- **Power or sleep.** The machine is a desktop CPU on mains power, and WSL2 cannot report a power source, so this is not recorded. The load sampler wrote a line every 30 s for the whole session with no gap over 32 s ([load.log](runs/cutover/load.log)), so the machine did not sleep.
+- **Power or sleep.** The machine is a desktop CPU on mains power, and WSL2 cannot report a power source, so this is not recorded. The load sampler wrote a line every 30 s for the whole session with no gap over 32 s ([load.txt](runs/cutover/load.txt)), so the machine did not sleep.
 
 ### Other programs on the machine
 
-The session was **not on an idle machine.** `develop`'s other agents run on it, and the owner's own programs too. The harness held `flock /tmp/claude-1000/heavy-build.lock` for each measuring run, which stops other agents' builds but not their other work. [load.log](runs/cutover/load.log) records the load average and the three busiest processes every 30 s:
+The session was **not on an idle machine.** `develop`'s other agents run on it, and the owner's own programs too. The harness held `flock /tmp/claude-1000/heavy-build.lock` for each measuring run, which stops other agents' builds but not their other work. [load.txt](runs/cutover/load.txt) records the load average and the three busiest processes every 30 s:
 
 - The median load average was 1.07 and the highest 8.17, on 12 CPUs.
 - **17:27 to 18:36**: another program used 2 to 113% of a core (median about 30%, mostly 0.4 to 0.8). From **18:36 to 18:50**, in React's second run, a second program used up to 3.7 cores and the load average reached 8.2.
@@ -175,18 +175,21 @@ Three rounds of each, React then Dioxus ([report-tracked.md](runs/cutover/report
 From a clean checkout of `develop`, with the tools CI uses, under the machine rules in [README.md](README.md):
 
 ```bash
+# One checkout per build: the harness and Dioxus from `develop`, React from `main`.
+git worktree add --detach ../react-main origin/main
+
 # Dioxus (the preview's build), then the emoji images out of a copy
 pnpm install --frozen-lockfile && pnpm run dioxus:assets && pnpm run dioxus:workers
 DIOXUS_ASSETS_BUILT=1 crates/gates/scripts/build-dioxus.sh . dist-dioxus
 node docs/perf/runs/cutover/strip-emoji-dioxus.mjs dist-dioxus dist-dioxus-noemoji
 
-# React: main, built as react-baseline.md says, then its emoji prefix swapped
-pnpm build && rm dist/assets/ort-wasm-*.wasm
-sed -i 's#https://fonts.gstatic.com/s/e/notoemoji/latest/#data:image/webp;base64,UklGRg\##g' dist/assets/NotoEmoji-*.js
+# React, built as react-baseline.md says in its own checkout, then its emoji prefix swapped
+(cd ../react-main && pnpm install --frozen-lockfile && pnpm build && rm dist/assets/ort-wasm-*.wasm \
+  && sed -i 's#https://fonts.gstatic.com/s/e/notoemoji/latest/#data:image/webp;base64,UklGRg\##g' dist/assets/NotoEmoji-*.js)
 
-# Three runs of five rounds each, alternating, all in one session
+# Three runs of five rounds each, alternating, all in one session, from the `develop` checkout
 for run in a b c; do
-  node e2e/perf/measure.ts <react dist> react-$run.json --site "React <commit>, no emoji" --runs 5
+  node e2e/perf/measure.ts ../react-main/dist react-$run.json --site "React <commit>, no emoji" --runs 5
   node e2e/perf/measure.ts dist-dioxus-noemoji dioxus-$run.json --site "Dioxus <commit>, no emoji" --runs 5
 done
 node docs/perf/runs/cutover/budget-check.mjs react-{a,b,c}.json -- dioxus-{a,b,c}.json
@@ -205,5 +208,5 @@ All in [runs/cutover/](runs/cutover/):
 | `react-b23d97fd-shipped.json`, `dioxus-e1eeb95a-shipped.json` | each build as shipped, three rounds |
 | `dioxus-e1eeb95a-cache-diagnostic.json` | the build with the `/assets/*` rule, three rounds |
 | `report-tracked.md` | the harness's tables over the last three |
-| `load.log` | load average and the busiest processes, every 30 s, for the whole session |
-| `budget-check.mjs`, `strip-emoji-dioxus.mjs` | the two small programs this run added |
+| `load.txt` | load average and the busiest processes, every 30 s, for the whole session |
+| `budget-check.mjs`, `strip-emoji-dioxus.mjs` | the two small programs this run added (`budget-check.mjs` refuses a run with a failed or missing measurement and says whether the session counts) |

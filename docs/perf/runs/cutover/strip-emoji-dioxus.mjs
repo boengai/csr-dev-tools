@@ -1,8 +1,9 @@
 // Swaps the Noto emoji URL prefix in a Dioxus build for a data: URL of the SAME LENGTH, so the .wasm stays valid.
 // usage: node strip-emoji-dioxus.mjs <src-dist> <dest-dist>
-import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 const [src, dest] = process.argv.slice(2)
+if (!src || !dest || !existsSync(src) || resolve(src) === resolve(dest)) throw new Error('usage: strip-emoji-dioxus.mjs <src-dist, must exist> <dest-dist, not the same folder>')
 rmSync(dest, { force: true, recursive: true })
 cpSync(src, dest, { recursive: true })
 const FROM = 'https://fonts.gstatic.com/s/e/notoemoji/latest/'
