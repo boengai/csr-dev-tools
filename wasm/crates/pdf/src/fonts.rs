@@ -12,6 +12,9 @@ use typst::foundations::Bytes;
 /// selects Inter, and math mode is unreachable (`md_to_typst` escapes `$`
 /// and never enables pulldown-cmark math; the HTML path goes through
 /// Markdown first).
+///
+/// Every font here is redistributed with the site, so each needs its entry in
+/// `public/licenses/fonts/NOTICE.txt`, beside its licence text.
 const FONT_DATA: &[&[u8]] = &[
     // New Computer Modern — default serif
     include_bytes!("../assets/fonts/NewCM10-Regular.otf"),
