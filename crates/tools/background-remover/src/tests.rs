@@ -10,9 +10,11 @@ use dioxus::core::TemplateNode;
 use platform::worker::{Payload, WorkerError};
 use ui::shells::file_processor::{ResultView, Source};
 
+use logic_background_remover::{FAILED, MAX_FILE_BYTES};
+
 use super::*;
 use crate::kept::{self, Cut, Pending};
-use crate::remove::{BAD_ANSWER, TOO_LARGE, UNDECODED, cutout, prepare};
+use crate::remove::{BAD_ANSWER, TOO_LARGE, UNDECODED, cutout, prepare, shown};
 
 /// `Xenova/modnet`'s `onnx/model.onnx` (fp32) at revision
 /// `fa2fa546052fba4c08921230a26cc69a333fca12`. Moving it is a PR that changes the
@@ -95,39 +97,151 @@ fn poll(pending: &mut Pending) -> Poll<Cut> {
     pin!(pending).poll(&mut Context::from_waker(Waker::noop()))
 }
 
-/// Asks for `source`'s removal, counting the ones begun.
-fn ask(source: &Rc<Source>, begun: &Cell<u32>) -> Pending {
-    kept::of(source, |_, _| begun.set(begun.get() + 1))
+/// What the Tool did to the worker, in order.
+#[derive(Default)]
+struct Worker {
+    begun: Cell<u32>,
+    stopped: Cell<u32>,
+    log: std::cell::RefCell<Vec<&'static str>>,
+}
+
+impl Worker {
+    /// Asks for `source`'s removal, counting the ones begun and the ones stopped.
+    fn ask(&self, source: &Rc<Source>) -> Pending {
+        kept::of(
+            source,
+            |_, _| {
+                self.begun.set(self.begun.get() + 1);
+                self.log.borrow_mut().push("begin");
+            },
+            || {
+                self.stopped.set(self.stopped.get() + 1);
+                self.log.borrow_mut().push("stop");
+            },
+        )
+    }
+
+    /// The dialog closes.
+    fn close(&self) {
+        kept::forget(|| {
+            self.stopped.set(self.stopped.get() + 1);
+            self.log.borrow_mut().push("stop");
+        });
+    }
 }
 
 #[test]
 fn one_removal_serves_every_run_of_a_file_until_the_dialog_closes() {
     let (first, other) = (Rc::new(source((1, 1))), Rc::new(source((1, 1))));
-    let begun = Cell::new(0);
-    let mut waiting = ask(&first, &begun);
+    let worker = Worker::default();
+    let mut waiting = worker.ask(&first);
     assert_eq!(poll(&mut waiting), Poll::Pending);
     // Under way, and once done: the same one.
-    let mut again = ask(&first, &begun);
+    let mut again = worker.ask(&first);
     waiting.finish(Ok(Rc::from(&b"png"[..])));
     assert_eq!(poll(&mut again), Poll::Ready(Ok(Rc::from(&b"png"[..]))));
-    ask(&first, &begun);
-    assert_eq!(begun.get(), 1);
+    worker.ask(&first);
+    assert_eq!(worker.begun.get(), 1);
     // Another file, then the first again: each is removed anew.
-    ask(&other, &begun);
-    ask(&first, &begun);
-    assert_eq!(begun.get(), 3);
-    kept::forget();
-    ask(&first, &begun);
-    assert_eq!(begun.get(), 4);
+    worker.ask(&other).finish(Ok(Rc::from(&b"png"[..])));
+    worker.ask(&first);
+    assert_eq!(worker.begun.get(), 3);
+    worker.close();
+    worker.ask(&first);
+    assert_eq!(worker.begun.get(), 4);
 }
 
 #[test]
 fn a_removal_that_failed_is_tried_again() {
     let file = Rc::new(source((1, 1)));
-    let begun = Cell::new(0);
-    ask(&file, &begun).finish(Err("no model".to_owned()));
-    ask(&file, &begun);
-    assert_eq!(begun.get(), 2);
+    let worker = Worker::default();
+    worker.ask(&file).finish(Err("no model".to_owned()));
+    worker.ask(&file);
+    assert_eq!(worker.begun.get(), 2);
+    assert_eq!(worker.stopped.get(), 0, "it had ended: nothing to stop");
+}
+
+/// Choosing another photo while one is processed: the worker would finish the old
+/// one first, so it is stopped, and before the new one is asked for, or the stop
+/// would end the new one.
+#[test]
+fn another_image_stops_the_removal_under_way_before_the_new_one_begins() {
+    let (first, other) = (Rc::new(source((1, 1))), Rc::new(source((1, 1))));
+    let worker = Worker::default();
+    let mut old = worker.ask(&first);
+    assert_eq!(poll(&mut old), Poll::Pending);
+    worker.ask(&other);
+    assert_eq!(*worker.log.borrow(), ["begin", "stop", "begin"]);
+}
+
+/// A change of background asks for the same image again: it waits for the removal
+/// under way and does not stop it.
+#[test]
+fn a_change_of_background_does_not_stop_the_removal() {
+    let file = Rc::new(source((1, 1)));
+    let worker = Worker::default();
+    worker.ask(&file);
+    worker.ask(&file);
+    worker.ask(&file);
+    assert_eq!(*worker.log.borrow(), ["begin"]);
+}
+
+#[test]
+fn a_removal_that_ended_is_not_stopped_for_the_next_image() {
+    let (first, other) = (Rc::new(source((1, 1))), Rc::new(source((1, 1))));
+    let worker = Worker::default();
+    worker.ask(&first).finish(Ok(Rc::from(&b"png"[..])));
+    worker.ask(&other);
+    assert_eq!(*worker.log.borrow(), ["begin", "begin"]);
+}
+
+/// The dialog closing: the removal that nobody will ask for is stopped, so that
+/// the worker is free, and the model is not held for a removal that is lost.
+#[test]
+fn closing_the_dialog_stops_the_removal_under_way() {
+    let file = Rc::new(source((1, 1)));
+    let worker = Worker::default();
+    worker.ask(&file);
+    worker.close();
+    assert_eq!(*worker.log.borrow(), ["begin", "stop"]);
+    // Nothing is kept, so a second close has nothing to stop.
+    worker.close();
+    assert_eq!(worker.stopped.get(), 1);
+}
+
+#[test]
+fn closing_the_dialog_after_the_removal_ended_stops_nothing() {
+    let file = Rc::new(source((1, 1)));
+    let worker = Worker::default();
+    worker.ask(&file).finish(Ok(Rc::from(&b"png"[..])));
+    worker.close();
+    assert_eq!(worker.stopped.get(), 0);
+}
+
+/// The status slot says `main`'s sentence for a failure of the image, and the
+/// model's own reason, with how to retry, when the model could not be loaded.
+#[test]
+fn a_model_that_did_not_load_says_why_and_how_to_retry() {
+    assert_eq!(
+        shown("Failed to load the model: no data arrived for 30 seconds"),
+        "Failed to load the model: no data arrived for 30 seconds. Change the background or add the image again to retry."
+    );
+    for reason in [
+        UNDECODED,
+        TOO_LARGE,
+        BAD_ANSWER,
+        "Worker failed",
+        "out of memory",
+    ] {
+        assert_eq!(shown(reason), FAILED, "{reason}");
+    }
+}
+
+/// The picker takes no file over the limit, and the limit is under what a
+/// photograph of the most pixels the Tool takes holds as a PNG or a JPEG.
+#[test]
+fn the_picked_file_is_bounded() {
+    assert_eq!(MAX_FILE_BYTES, 64 * 1024 * 1024);
 }
 
 #[test]

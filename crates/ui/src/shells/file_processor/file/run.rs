@@ -97,8 +97,9 @@ impl<C: 'static> Copy for FileRun<C> {}
 
 /// A Tool's pipeline. It starts with no image and its initial controls, and
 /// provides them to the components under it (`use_file_controls`).
-pub(super) fn use_file_run<C: Controls>(tool: &FileProps<C>) -> FileRun<C> {
+pub(super) fn use_file_run<C: Controls>(tool: &FileProps<C>, limit: Option<u64>) -> FileRun<C> {
     let intake = use_intake(tool.accept, tool.reject_label, Decoding::Lenient);
+    let intake = limit.map_or(intake, |bytes| intake.limited(bytes));
     let controls = use_signal(|| tool.initial.clone());
     let (made, error, pending) = (
         use_signal(|| None),
@@ -180,6 +181,12 @@ impl<C: Controls> FileRun<C> {
         let mut run = *self;
         self.intake
             .add(files, move |source| run.start_from(Some(source)));
+    }
+
+    /// Whether a file of this name, type and size is one to read, and its ticket.
+    #[cfg(test)]
+    pub(super) fn ask(&mut self, name: &str, mime_type: &str, size: u64) -> Option<u64> {
+        self.intake.ask(name, mime_type, size)
     }
 
     /// A new file starts from the initial controls and runs at once, as `main`'s

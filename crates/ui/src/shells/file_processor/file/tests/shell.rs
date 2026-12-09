@@ -32,7 +32,7 @@ fn working(made: Option<usize>, error: Option<&str>, pending: bool) -> Page {
     page(
         |(made, error, pending): (Option<usize>, Option<String>, bool)| {
             let tool = tool();
-            let run = use_file_run(&tool);
+            let run = use_file_run(&tool, None);
             let shown = Shown {
                 made: made.map(|len| Rc::new(Made::new(jpeg(len)))),
                 error,
@@ -91,8 +91,25 @@ fn props_of_two_tools_differ() {
     assert!(tool() != other);
     other = tool();
     other.process = |_, _| unreachable!();
-    assert!(ShellProps { tool: tool() } != ShellProps { tool: other });
+    assert!(
+        ShellProps {
+            tool: tool(),
+            limit: None
+        } != ShellProps {
+            tool: other,
+            limit: None
+        }
+    );
     other = tool();
+    assert!(
+        ShellProps {
+            tool: tool(),
+            limit: None
+        } != ShellProps {
+            tool: tool(),
+            limit: Some(1)
+        }
+    );
     other.error_label = Some("Failed");
     assert!(tool() != other);
 }

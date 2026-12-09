@@ -1,6 +1,7 @@
 //! The pipeline the file mode runs, and what it draws.
 
 mod controls;
+mod limit;
 mod pipeline;
 mod shell;
 
@@ -146,7 +147,7 @@ pub(super) fn mount() -> (VirtualDom, FileRun<Quality>) {
     NAMED.with(|named| named.set(0));
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
-        let run = use_file_run(&tool());
+        let run = use_file_run(&tool(), None);
         use_context::<Kept>().0.set(Some(run));
         rsx! {}
     })

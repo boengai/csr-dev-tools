@@ -9,6 +9,7 @@ use ui::primitives::radio::{RadioGroup, RadioOption};
 use ui::shells::file_processor::{ResultView, Source, use_file_controls};
 use ui::shells::generator::Edit;
 
+use crate::remove::stop;
 use crate::{Controls, kept};
 
 const PANE: &str = "bg-grid-texture flex grow flex-col items-center justify-center gap-4 bg-black p-4 tablet:min-h-0";
@@ -57,7 +58,7 @@ pub(crate) fn draw_source(source: &Source) -> Element {
 fn Original(url: Option<String>) -> Element {
     // The shell takes its panes down when the dialog closes, and the cut-out of
     // the old file goes with them, as `main`'s `onAfterClose` drops it.
-    use_drop(kept::forget);
+    use_drop(|| kept::forget(stop));
     rsx! {
         div { class: PANE, "aria-live": "polite",
             p { class: CAPTION, "Original" }

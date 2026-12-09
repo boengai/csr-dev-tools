@@ -18,6 +18,25 @@ pub const INITIAL_COLOUR: &str = "#ff0000";
 /// own `MAX_SOURCE_PIXELS`); `main` bounds nothing here.
 const MAX_PIXELS: u64 = 1 << 26;
 
+/// The most bytes a picked file may hold. The whole file is read into memory
+/// before anything about it is known, and sent to the worker, where it is held
+/// again and decoded, so a larger one is refused where it is picked. `main`
+/// bounds nothing (#927). A photograph of the most pixels the Tool takes is far under it.
+pub const MAX_FILE_BYTES: u64 = 64 << 20;
+
+/// How the worker's refusal begins when the model could not be fetched or
+/// loaded, whether the network failed, the response stalled past its deadline or
+/// the bytes were not a model. The Tool says that one reason, and not
+/// [`FAILED`], which blames the image.
+pub const MODEL_FAILED: &str = "Failed to load the model";
+
+/// What the status slot says when the model could not be loaded, given the
+/// worker's refusal `message`: the reason, and how to try again. A removal that
+/// failed is not kept, so the next run asks the worker again.
+pub fn model_retry(message: &str) -> String {
+    format!("{message}. Change the background or add the image again to retry.")
+}
+
 /// Whether an image of this size is one to send to the worker.
 pub fn fits(width: u32, height: u32) -> bool {
     u64::from(width) * u64::from(height) <= MAX_PIXELS

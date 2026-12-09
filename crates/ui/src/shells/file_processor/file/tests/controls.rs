@@ -20,7 +20,7 @@ fn Pane() -> Element {
 fn a_pane_the_shell_draws_reads_the_controls() {
     let page = page(
         |()| {
-            use_file_run(&tool());
+            use_file_run(&tool(), None);
             rsx! {
                 Pane {}
             }
@@ -36,7 +36,7 @@ fn a_pane_edits_the_controls_and_the_tool_runs_again() {
     RUNS.with(|runs| runs.borrow_mut().clear());
     let kept = Kept::default();
     let mut vdom = VirtualDom::new(|| {
-        let run = use_file_run(&tool());
+        let run = use_file_run(&tool(), None);
         use_context::<Kept>().set(Some((run, use_file_controls::<Quality>())));
         rsx! {}
     })
