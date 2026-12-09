@@ -762,6 +762,78 @@ crate and on `persist`" for that one kind.
   merges main skips; the title alone, and a merge under another kind, do
   not), and `tests/sync_ancestry.rs` already holds the ancestry's.
 
+## Amended when the early fetch was staged
+
+On 2026-12-10 the early fetch on a Tool page stopped starting every module at
+once ([#996](https://github.com/boengai/csr-dev-tools/issues/996),
+[#995](https://github.com/boengai/csr-dev-tools/issues/995)). This changes the
+script (`scripts/dioxus/wasm-early-fetch.js`), the download test and the byte
+check's fixture, all of them gate files. It adds to the stamper's contract
+("The early fetch" in `docs/quality/gates.md`) and leaves §9's rows alone.
+
+- **Why.** The cutover run (`docs/perf/cutover-run.md`) found two misses the
+  early fetch caused or left. Number Base Converter's FCP was +12.7% over
+  React: its small Tool module was fetched beside the 737 kB main module, and
+  on a slow link the two share the bandwidth, so the main module (which draws
+  the first paint) came later. Escaped JSON Stringifier's and JSON Diff's Ready
+  were +12.3% and +10.0%: the 125 kB CodeMirror bridge was asked for only
+  after the Tool module ran, a round trip after everything else.
+- **The rule.** The page's `<meta name="wasm-early-fetch">` keeps `content`
+  (what is fetched at once: the main module, and today nothing else) and gains
+  `data-size` (the main module's size) and `data-later` (the Tool's module when
+  over 128 KiB, and the CodeMirror bridge it names). The script starts the main
+  module at once, reads a clone of its body, and starts `data-later` when
+  `(size - received) × (time per byte so far) ≤ the time to the main module's
+  headers`: about one round trip before the main module finishes. A `.wasm`
+  starts as a `fetch` that the loader's own `fetch` takes over; a `.js` bridge
+  as an injected `<link rel="modulepreload">`, which the app's `import()`
+  reuses. A page without `data-size` starts them as soon as the main module has
+  answered. No `<link rel="preload">` is written for a `.wasm`: WebKit downloads
+  such a file a second time ("The early fetch").
+- **What it was measured against.** Slow 4G, 4× CPU, the cutover harness,
+  medians of 5 interleaved rounds (React, the merge base, this change), the
+  load average 1.0 to 4.7:
+
+  | Page | Metric | React | Before | After |
+  | --- | --- | --- | --- | --- |
+  | Number Base Converter | FCP | 3,038 | 3,411 (+12.3%) | 3,130 (+3.0%) |
+  | | Ready | 4,910 | 3,365 | 3,362 |
+  | | First result | 6,504 | 3,752 | 3,730 |
+  | Escaped JSON Stringifier | Ready | 5,059 | 5,691 (+12.5%) | 4,475 (-11.5%) |
+  | | FCP | 3,035 | 3,132 (+3.2%) | 3,131 (+3.2%) |
+  | JSON Diff Checker | Ready | 4,996 | 5,553 (+11.2%) | 4,404 (-11.9%) |
+  | | FCP | 3,026 | 3,117 (+3.0%) | 3,131 (+3.5%) |
+
+  Starting the rest after the main module's body, with no round-trip lead, was
+  tried first and left an idle link for one round trip: Number Base Converter's
+  Ready rose +19.7%.
+- **What the download test now judges.** It counts `.wasm` and CodeMirror
+  bridge requests, each once per page, in Chromium and WebKit. The main module
+  is requested before the loader; what follows it is requested once the main
+  module has answered, and not before; a page with no early fetch, and one that
+  starts the Tool's module first, are probes that must fail the same checks.
+- **What is lost.**
+  - `data-later` is not in a page's byte row. The byte check counts `content`
+    alone, as before, so the modules a Tool page starts later are bytes the page
+    row does not hold. Counting them would raise page rows (and need
+    `bytes-jump-accepted`); the Tool's own module is already counted in its
+    module row.
+  - The 128 KiB line decides only what the stamper writes to `content` (the
+    Tool's small module stays there; a larger one goes to `data-later`). Number
+    Base Converter is alone under it; Http Status Codes and Chmod Calculator are
+    a few kB over.
+  - WebKit's reuse of a modulepreloaded bridge is proven by CI's download test,
+    not by a run here: WebKit does not start on the machine this was built on.
+  - A repeat load that revalidates (no `immutable` rule on `/assets/`,
+    [#993](https://github.com/boengai/csr-dev-tools/issues/993)) answers the
+    main module in one round trip, so what follows it starts one round trip
+    later than before. Number Base Converter's repeat Ready read 1,819 ms
+    against 1,330 before, and Escaped JSON Stringifier's 1,889 against 2,525.
+    With an `immutable` rule the main module answers from the cache and the lead
+    is not needed. This was not measured with that rule.
+  - The home page has no early fetch yet; its test is skipped until the stamper
+    writes one.
+
 ## Revisit when
 
 - A gate fires falsely on most port PRs. Its rule is wrong, not the
