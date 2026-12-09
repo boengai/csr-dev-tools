@@ -413,23 +413,32 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     })
   })
 
-  test('a finger dragged 80 px to the right on the toast dismisses it, and the page does not scroll', async ({
-    page,
-  }) => {
+  test('a finger dragged 80 px to the right on the toast dismisses it, and nothing scrolls', async ({ page }) => {
     const dialog = await openDialog(page)
     const { toast, x, y } = await raise(page, dialog)
-    const scrollBefore = await page.evaluate(() => window.scrollY)
+    // Every scroll position on the page: the window's, and the dashboard's and the dialog's, which scroll inside it.
+    const scrolled = (): Promise<number> =>
+      page.evaluate(
+        () => window.scrollY + [...document.querySelectorAll('*')].reduce((sum, node) => sum + node.scrollTop, 0),
+      )
+    const scrollBefore = await scrolled()
+    // Holds the toast's timer from here whatever the gesture does, however late it starts: the finger lifting
+    // resumes it with its whole time left, so a toast that is gone within 700 ms of that was swiped.
+    await fireWindowEvent(page, 'blur')
 
     const touch = await page.context().newCDPSession(page)
     await touch.send('Input.dispatchTouchEvent', { touchPoints: [{ x, y }], type: 'touchStart' })
     for (let step = 1; step <= 5; step++) {
-      await touch.send('Input.dispatchTouchEvent', { touchPoints: [{ x: x + 16 * step, y }], type: 'touchMove' })
+      // Down as well as to the right, which a pan would scroll: the toast takes no gesture from the browser.
+      await touch.send('Input.dispatchTouchEvent', {
+        touchPoints: [{ x: x + 16 * step, y: y + 6 * step }],
+        type: 'touchMove',
+      })
     }
     await touch.send('Input.dispatchTouchEvent', { touchPoints: [], type: 'touchEnd' })
 
-    // Without a swipe the toast would stay for the time it had left, over a second, and its 200 ms exit.
     await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 700 })
     await expect(dialog, 'the dialog stays open').toBeVisible()
-    expect(await page.evaluate(() => window.scrollY), 'the page did not scroll').toBe(scrollBefore)
+    expect(await scrolled(), 'nothing scrolled').toBe(scrollBefore)
   })
 })
