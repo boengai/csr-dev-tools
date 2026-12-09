@@ -124,3 +124,22 @@ fn the_words_are_mains() {
     assert_eq!(DOWNLOAD_NAME, "background-removed.png");
     assert_eq!(FAILED, "Background removal failed. Try a different image.");
 }
+
+/// #927: a file is bounded where it is picked, and a model that did not load is
+/// told apart from an image that did not.
+#[test]
+fn a_picked_file_may_hold_64_mib() {
+    assert_eq!(MAX_FILE_BYTES, 67_108_864);
+}
+
+#[test]
+fn a_model_that_did_not_load_says_how_to_retry() {
+    assert!(
+        "Failed to load the model: HTTP 503".starts_with(MODEL_FAILED),
+        "the worker's refusals begin so"
+    );
+    assert_eq!(
+        model_retry("Failed to load the model: HTTP 503"),
+        "Failed to load the model: HTTP 503. Change the background or add the image again to retry."
+    );
+}

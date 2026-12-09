@@ -32,7 +32,7 @@ fn working(made: Option<usize>, error: Option<&str>, pending: bool) -> Page {
     page(
         |(made, error, pending): (Option<usize>, Option<String>, bool)| {
             let tool = tool();
-            let run = use_file_run(&tool);
+            let run = use_file_run(&tool, None);
             let shown = Shown {
                 made: made.map(|len| Rc::new(Made::new(jpeg(len)))),
                 error,

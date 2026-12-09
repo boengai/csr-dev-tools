@@ -126,7 +126,18 @@ impl ToolView<FileProcessor> {
     /// runs it again; closing drops the file and the controls.
     pub fn file_processor_file<C: Controls>(tool: FileProps<C>) -> Self {
         Self::new(rsx! {
-            FileShell::<C> { tool }
+            FileShell::<C> { tool, limit: None }
+        })
+    }
+
+    /// [`file_processor_file`](Self::file_processor_file) for a Tool that takes no
+    /// file of more than `max_bytes`: one over it is a toast, as it is for the
+    /// Tools of the other modes that limit a file, and is never read. The file
+    /// is in memory whole while it is read and decoded, and again in the request
+    /// to a worker, where `main` bounds nothing (#927).
+    pub fn file_processor_file_limited<C: Controls>(tool: FileProps<C>, max_bytes: u64) -> Self {
+        Self::new(rsx! {
+            FileShell::<C> { tool, limit: Some(max_bytes) }
         })
     }
 }
@@ -134,12 +145,14 @@ impl ToolView<FileProcessor> {
 #[derive(Props, Clone, PartialEq)]
 struct ShellProps<C: Controls> {
     tool: FileProps<C>,
+    /// The most bytes of a file taken.
+    limit: Option<u64>,
 }
 
 #[expect(non_snake_case, reason = "a component, named as one")]
 fn FileShell<C: Controls>(props: ShellProps<C>) -> Element {
     let tool = props.tool;
-    let mut run = use_file_run(&tool);
+    let mut run = use_file_run(&tool, props.limit);
     let add = use_callback(move |files: Vec<FileRef>| run.add(&files));
     let source = run.source();
     let shown = run.shown();

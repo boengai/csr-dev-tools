@@ -2,6 +2,11 @@
 //! `strippedCacheRef`. A change of background reuses it, and a run asked for
 //! while it is under way waits for the same one. One that failed is not kept,
 //! so the next run tries again, as on `main`.
+//!
+//! A removal that is under way for an image no longer on show, because another
+//! was chosen or the dialog closed, is stopped, where `main` lets it finish
+//! first (#927): the worker has one job at a time, and the next image would wait
+//! behind it. Stopping it is the caller's `stop`, which terminates the worker.
 
 use std::cell::RefCell;
 use std::future::Future;
@@ -39,6 +44,11 @@ impl Pending {
     fn failed(&self) -> bool {
         matches!(self.0.borrow().cut, Some(Err(_)))
     }
+
+    /// Whether the removal has ended, with a cut-out or without.
+    fn is_over(&self) -> bool {
+        self.0.borrow().cut.is_some()
+    }
 }
 
 impl Future for Pending {
@@ -61,8 +71,14 @@ thread_local! {
 }
 
 /// The removal of `source`'s background: the one kept for it, or else a new one
-/// that `start` begins, which replaces whatever was kept.
-pub(crate) fn of(source: &Rc<Source>, start: impl FnOnce(&Source, Pending)) -> Pending {
+/// that `start` begins, which replaces whatever was kept. A kept removal that is
+/// still under way is of another image, and `stop` ends it first, before `start`
+/// asks for the new one: `stop` ends whatever the worker is doing.
+pub(crate) fn of(
+    source: &Rc<Source>,
+    start: impl FnOnce(&Source, Pending),
+    stop: impl FnOnce(),
+) -> Pending {
     let kept = KEPT.with_borrow(|kept| {
         kept.as_ref()
             .filter(|(of, pending)| {
@@ -73,13 +89,19 @@ pub(crate) fn of(source: &Rc<Source>, start: impl FnOnce(&Source, Pending)) -> P
     if let Some(pending) = kept {
         return pending;
     }
+    forget(stop);
     let pending = Pending::default();
     KEPT.set(Some((Rc::downgrade(source), pending.clone())));
     start(source, pending.clone());
     pending
 }
 
-/// Drops what is kept: the dialog closed, and the cut-out goes with it.
-pub(crate) fn forget() {
-    KEPT.set(None);
+/// Drops what is kept: the dialog closed, and the cut-out goes with it. A removal
+/// still under way is stopped by `stop`, since nobody will ask for it.
+pub(crate) fn forget(stop: impl FnOnce()) {
+    if let Some((_, pending)) = KEPT.take()
+        && !pending.is_over()
+    {
+        stop();
+    }
 }
