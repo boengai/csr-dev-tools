@@ -6965,6 +6965,7 @@ name = "tool-json-schema-validator"
 version = "0.0.0"
 dependencies = [
  "logic-json-schema",
+ "platform",
  "registry",
  "serde",
  "serde_json",

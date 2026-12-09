@@ -66,6 +66,14 @@ impl PartialEq for SecondControl {
 }
 
 impl SecondControl {
+    /// The control for `source`, drawn as a code field.
+    pub(super) fn code(source: SecondSource) -> Self {
+        Self {
+            source,
+            draw: code_second,
+        }
+    }
+
     /// The field, over what the pipeline holds.
     pub(super) fn field(&self, transform: &Transform) -> Element {
         (self.draw)(self.source, transform)
@@ -87,10 +95,7 @@ impl From<TransformerSecondShellProps> for Tool {
             controls: None,
             source_button: None,
             notices: Some(props.notices),
-            second: Some(SecondControl {
-                source: props.second,
-                draw: code_second,
-            }),
+            second: Some(SecondControl::code(props.second)),
         }
     }
 }
@@ -113,7 +118,7 @@ impl ToolView<Transformer> {
 }
 
 /// `main`'s `migrateStoredBag`.
-struct LegacyBag;
+pub(super) struct LegacyBag;
 
 impl Migration for LegacyBag {
     fn run(store: &dyn Store, key: &str) {

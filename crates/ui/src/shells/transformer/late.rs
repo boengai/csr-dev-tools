@@ -99,4 +99,4 @@ pub(in crate::shells::transformer) fn use_late_report(message: Option<&str>) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

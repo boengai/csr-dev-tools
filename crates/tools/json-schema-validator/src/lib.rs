@@ -4,12 +4,24 @@
 //! valid; data that does not lists each violation in the status slot. It saves
 //! its data and its schema, and moves a value saved as `{jsonData, jsonSchema}`
 //! to `{source, schema}` when it opens, as `main` does.
+//!
+//! # Differences from `main`
+//!
+//! The check runs in a worker (`worker-json-schema`), with a deadline of
+//! [`worker::DEADLINE`]. A schema and data that ask for more than that are
+//! stopped, the worker is terminated and the status slot says so, and a result
+//! that is no longer wanted, because the input changed or the Tool closed, stops
+//! the worker too. `main` runs `ajv` on the page's thread with no limit, so a
+//! schema that never finishes freezes its tab.
 
-use logic_json_schema::check;
+mod worker;
+
+use std::future::Future;
+
 use registry::{StorageKey, ToolKey};
 use serde::{Deserialize, Serialize};
 use ui::entry::{ToolEntry, ToolView, Transformer};
-use ui::shells::transformer::{SecondSource, Stored, TransformerSecondShellProps};
+use ui::shells::transformer::{Checked, SecondSource, Stored, TransformerCheckedShellProps};
 
 pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
     JsonSchemaValidator,
@@ -22,8 +34,8 @@ const SCHEMA_PLACEHOLDER: &str =
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 fn JsonSchemaValidatorEntry((): ()) -> ToolView<Transformer> {
-    ToolView::transformer_code_second_saved::<Fields>(
-        TransformerSecondShellProps {
+    ToolView::transformer_code_second_checked_saved::<Validate, Fields>(
+        TransformerCheckedShellProps {
             title: ToolKey::JsonSchemaValidator.tool().name.to_owned(),
             description: Some(ToolKey::JsonSchemaValidator.tool().description.to_owned()),
             trigger_label: "Validate",
@@ -37,8 +49,6 @@ fn JsonSchemaValidatorEntry((): ()) -> ToolView<Transformer> {
                 name: "dialog-source-schema",
                 placeholder: SCHEMA_PLACEHOLDER,
             },
-            notices: |_| vec![VALID.to_owned()],
-            compute: check,
         },
         StorageKey::JSON_SCHEMA_VALIDATOR,
     )
@@ -46,6 +56,17 @@ fn JsonSchemaValidatorEntry((): ()) -> ToolView<Transformer> {
 
 /// What a valid result says, `main`'s `notices`.
 const VALID: &str = "Valid — the JSON conforms to the schema";
+
+/// The Tool's check: the worker's, under its deadline.
+struct Validate;
+
+impl Checked for Validate {
+    const VALID: &'static str = VALID;
+
+    fn check(source: String, second: String) -> impl Future<Output = Result<String, String>> {
+        worker::validate(source, second)
+    }
+}
 
 /// What the Tool saves: `main`'s `JsonSchemaValidatorInput`.
 #[derive(Default, Deserialize, Serialize)]
