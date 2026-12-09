@@ -397,6 +397,20 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     await expect(dialog, 'the dialog stays open').toBeVisible()
   })
 
+  test('a drag that ends well outside the toast dismisses it all the same, since the toast holds the pointer', async ({
+    page,
+  }) => {
+    const dialog = await openDialog(page)
+    const { toast, ...middle } = await raise(page, dialog)
+    const box = await toast.boundingBox()
+    expect(box, 'the toast has a box').toBeTruthy()
+
+    // Ends over the backdrop, past the toast's edge: only a toast that holds the pointer hears it go up there.
+    await dragWithMouse(page, middle, box!.width / 2 + 150)
+    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 1_500 })
+    await expect(dialog, 'the release did not reach the backdrop').toBeVisible()
+  })
+
   test('a drag of 30 px to the right, or 80 px to the left, leaves the toast', async ({ page }) => {
     const dialog = await openDialog(page)
     const { toast, ...middle } = await raise(page, dialog)
