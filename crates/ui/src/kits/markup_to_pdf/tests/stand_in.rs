@@ -19,6 +19,13 @@ pub(super) fn reply(pages: u32, pdf: &[u8]) -> Payload {
     Payload::bytes(bytes)
 }
 
+/// A reply of the one page `svg`, and the PDF `%PDF`. The host has no
+/// sanitiser, so unless `svg` is empty the page cannot be drawn.
+pub(super) fn one_page(svg: &str) -> Payload {
+    let length = u32::try_from(svg.len()).unwrap().to_le_bytes();
+    Payload::bytes([&[1, 0, 0, 0][..], &length, svg.as_bytes(), b"%PDF"].concat())
+}
+
 #[derive(Default)]
 struct Slot {
     answer: Option<Result<Payload, WorkerError>>,

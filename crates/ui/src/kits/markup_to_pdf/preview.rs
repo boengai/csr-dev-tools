@@ -41,6 +41,12 @@ pub(super) fn PdfSvgPreview(pages: Rc<[Rc<SanitizedMarkup>]>) -> Element {
 }
 
 /// One page, in a shadow root of its own: its glyphs' ids are the page's.
+///
+/// The browser lays out and paints only the pages near the scroll position
+/// (`content-visibility: auto`), which is most of the time a long document takes
+/// to show (#923: 2.7 s of a 64-page preview). A page it has not laid out has the
+/// shape of the page Typst draws, `us-letter` (`logic-pdf`'s preamble): 612 by
+/// 792 points, so the scrollbar is the document's.
 #[component]
 fn Page(number: usize, markup: Rc<SanitizedMarkup>) -> Element {
     let shadow = use_shadow_markup(&markup, RULES);
@@ -51,7 +57,7 @@ fn Page(number: usize, markup: Rc<SanitizedMarkup>) -> Element {
             }
         }
         div {
-            class: "mx-auto w-full max-w-full",
+            class: "mx-auto w-full max-w-full [aspect-ratio:612/792] [content-visibility:auto]",
             "aria-label": "Page {number}",
             onmounted: move |event| shadow.mount(&event),
         }

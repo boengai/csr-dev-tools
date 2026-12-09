@@ -42,6 +42,7 @@ pub(super) fn Converter(tool: MarkupToPdfProps) -> Element {
                 source: text.get(),
                 fault: fault(),
                 error: outcome.error,
+                undrawn: outcome.undrawn,
                 pages: outcome.document.pages,
                 pdf: outcome.document.pdf,
                 pending: pipeline.pending(),
@@ -57,7 +58,9 @@ pub(super) fn Converter(tool: MarkupToPdfProps) -> Element {
 
 /// The dialog's body for one state: the status slot over the source and the
 /// preview. `error`, the compile's, hides the download and the preview, which
-/// are of another source. `fault`, the editor's, only says its message.
+/// are of another source. `undrawn`, why a page could not be drawn, hides the
+/// preview alone: the PDF is the source's. `fault`, the editor's, only says its
+/// message.
 #[component]
 pub(super) fn Screen(
     label: &'static str,
@@ -67,6 +70,7 @@ pub(super) fn Screen(
     source: String,
     fault: Option<String>,
     error: Option<String>,
+    undrawn: Option<String>,
     pages: Rc<[Rc<SanitizedMarkup>]>,
     pdf: PdfBytes,
     /// The source on screen is still to be compiled.
@@ -75,9 +79,10 @@ pub(super) fn Screen(
     on_fault: EventHandler<String>,
 ) -> Element {
     let failed = error.is_some();
+    let drawn = !failed && undrawn.is_none();
     rsx! {
         div { class: "flex min-h-0 w-full grow flex-col gap-4",
-            ToolStatus { error: fault.or(error) }
+            ToolStatus { error: fault.or(error).or(undrawn) }
             SplitPanel {
                 input: rsx! {
                     CodeField {
@@ -105,7 +110,7 @@ pub(super) fn Screen(
                             DownloadPdfButton { bytes: pdf, filename_slug }
                         }
                     }
-                    if !failed {
+                    if drawn {
                         PdfSvgPreview { pages }
                     }
                 },

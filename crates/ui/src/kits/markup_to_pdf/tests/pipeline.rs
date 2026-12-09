@@ -11,7 +11,7 @@ use platform::worker::{Payload, WorkerError};
 
 use super::super::document::{FAILED, TIMED_OUT};
 use super::super::pipeline::{Pipeline, use_pipeline};
-use super::stand_in::{StandIn, reply};
+use super::stand_in::{StandIn, one_page, reply};
 
 #[derive(Clone, Default)]
 struct Kept {
@@ -234,4 +234,23 @@ fn a_waiting_source_that_has_been_changed_is_never_compiled() {
     tool.dom.in_runtime(|| pipeline.changed("c"));
     tool.answer(0, Ok(reply(1, b"a")));
     assert_eq!(tool.worker.markdowns(), ["md a", "md c"]);
+}
+
+/// #923: the PDF of a compile whose page cannot be sanitised is its own, and is
+/// there to download. The error that hides it is the compile's alone.
+#[test]
+fn a_page_that_cannot_be_drawn_leaves_the_pdf_and_says_why() {
+    let mut tool = Mounted::with_saved("");
+    tool.type_source("a");
+    tool.answer(0, Ok(one_page("<svg/>")));
+    assert_eq!(tool.shown(), (b"%PDF".to_vec(), 0, None, false));
+    let pipeline = tool.pipeline;
+    let undrawn = tool.dom.in_runtime(|| pipeline.outcome().undrawn.is_some());
+    assert!(undrawn);
+    // The next compile that goes well says nothing of it.
+    tool.type_source("b");
+    tool.answer(1, Ok(reply(1, b"B")));
+    assert_eq!(tool.shown(), (b"B".to_vec(), 1, None, false));
+    let undrawn = tool.dom.in_runtime(|| pipeline.outcome().undrawn.is_some());
+    assert!(!undrawn);
 }

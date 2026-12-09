@@ -1167,6 +1167,10 @@
     display: table;
   }
 
+  .\[aspect-ratio\:612\/792\] {
+    aspect-ratio: 612 / 792;
+  }
+
   .aspect-square {
     aspect-ratio: 1;
   }
@@ -3065,6 +3069,10 @@
   .select-text {
     -webkit-user-select: text;
     user-select: text;
+  }
+
+  .\[content-visibility\:auto\] {
+    content-visibility: auto;
   }
 
   .\[transition\:opacity_200ms_ease-out\,scale_450ms_var\(--ease-select-open\)\,translate_450ms_var\(--ease-select-open\)\] {
