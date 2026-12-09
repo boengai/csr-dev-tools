@@ -70,13 +70,15 @@ impl Block {
 }
 
 /// The blocks of a notice. A block starts at an unindented line that names a
-/// font file, and its indented `Key: value` lines follow. Other lines, the
-/// introduction among them, belong to no block.
+/// font file, and its indented `Key: value` lines follow. Any other unindented
+/// line, a heading or the introduction, ends the block, so the indented lines
+/// after it belong to none.
 pub fn parse_notice(text: &str) -> Vec<Block> {
     let mut blocks: Vec<Block> = Vec::new();
+    let mut open = false;
     for (index, line) in text.lines().enumerate() {
         if line.starts_with(char::is_whitespace) {
-            let Some(block) = blocks.last_mut() else {
+            let Some(block) = blocks.last_mut().filter(|_| open) else {
                 continue;
             };
             if let Some((key, value)) = line.split_once(':') {
@@ -85,11 +87,14 @@ pub fn parse_notice(text: &str) -> Vec<Block> {
                     .insert(key.trim().to_owned(), value.trim().to_owned());
             }
         } else if is_font_file(line.trim()) {
+            open = true;
             blocks.push(Block {
                 file: line.trim().to_owned(),
                 line: index + 1,
                 fields: BTreeMap::new(),
             });
+        } else if !line.trim().is_empty() {
+            open = false;
         }
     }
     blocks

@@ -92,6 +92,18 @@ fn a_block_naming_a_folder_as_its_text_fails() {
 }
 
 #[test]
+fn indented_lines_after_a_heading_do_not_complete_the_block_above_it() {
+    let sha = "f".repeat(64);
+    let text = format!(
+        "A.ttf\n    Name: A\nSee also\n    Version: 1\n    Copyright: c\n    Licence: l\n    Texts: T.txt\n    Source: https://x\n    SHA-256: {sha}\n"
+    );
+    let fonts = std::collections::BTreeMap::from([("a/A.ttf".to_owned(), sha)]);
+    let texts = std::collections::BTreeMap::from([("T.txt".to_owned(), 1)]);
+    let findings = gates::font_notices::check(&parse_notice(&text), &fonts, &texts);
+    assert!(says(&findings, "A.ttf has no `Version`"), "{findings:?}");
+}
+
+#[test]
 fn a_block_for_a_font_that_is_not_embedded_is_stale() {
     let findings = found("stale").unwrap();
     assert_eq!(report(&findings), [("font-notice-stale", NOTICE)]);
