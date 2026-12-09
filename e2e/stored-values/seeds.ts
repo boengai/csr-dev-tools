@@ -16,7 +16,7 @@ export type Seed = {
   key: string
   /** Open the Tool to restore: a migration or the handoff runs when it opens and writes. */
   open?: true
-  shape: 'damaged' | 'handoff' | 'older'
+  shape: 'damaged' | 'dioxus' | 'handoff' | 'older'
   stored: StorageSnapshot
 }
 
@@ -115,6 +115,17 @@ export const SEEDS: Array<Seed> = [
       }),
     },
   },
+  // What the Dioxus build's Now writes in the second pass of a repeated hour (#746). `main` reads it too (#773).
+  one(
+    'timezone-converter/dioxus-repeated-hour',
+    `${P}timezone-converter`,
+    json({
+      source: '2024-11-03 01:30 -05:00',
+      sourceTz: 'America/New_York',
+      targetTzIds: ['UTC', 'Europe/London'],
+    }),
+    { shape: 'dioxus' },
+  ),
   one('text-diff/empty-object', `${P}text-diff`, '{}'),
   one('text-diff/modified-null', `${P}text-diff`, '{"original":"a","modified":null}'),
 

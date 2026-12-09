@@ -40,7 +40,7 @@ The unit spec reads every key the React source can write (its key literals, each
 `golden.json` has `defaults`, the value each key restores to when nothing is stored, and `entries`. Each entry is one stored state and the value it restores to:
 
 - `stored`: the raw stored text, by key, before the Tool opens.
-- `shape`: `current` (what `main` writes today), `older` (a shape a migration reads), `damaged`, or `handoff` (the Mermaid handoff, which `main` writes from DB Diagram's export; it is seeded by hand).
+- `shape`: `current` (what `main` writes today), `older` (a shape a migration reads), `damaged`, `dioxus` (a value only the Dioxus build writes, which `main` must read for a rollback to lose nothing; seeded by hand), or `handoff` (the Mermaid handoff, which `main` writes from DB Diagram's export; it is seeded by hand).
 - `provenance`:
   - `written-by-react`: React wrote `stored` when the capture drove its UI. Every `current` entry is one.
   - `seeded`: `stored` was written by hand, in `seeds.ts`. `main` cannot write older shapes or damage.
