@@ -372,8 +372,20 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
   const raise = async (page: Page, dialog: Locator): Promise<{ toast: Locator; x: number; y: number }> => {
     await dialogCopy(dialog).click()
     const toast = dialogToast(page)
-    // A trial click waits for the toast to stop moving, so its box is where it rests.
-    await toast.click({ trial: true })
+    // Its slide in starts after the first frame, which a trial click may take for rest: wait until two looks, a few
+    // frames apart, find it in one place.
+    let previous = ''
+    await expect
+      .poll(
+        async () => {
+          const now = JSON.stringify(await toast.boundingBox())
+          const settled = now === previous
+          previous = now
+          return settled
+        },
+        { intervals: [150], message: 'the toast stops moving' },
+      )
+      .toBe(true)
     const box = await toast.boundingBox()
     expect(box, 'the toast has a box').toBeTruthy()
     return { toast, x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }
@@ -404,10 +416,13 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     const { toast, ...middle } = await raise(page, dialog)
     const box = await toast.boundingBox()
     expect(box, 'the toast has a box').toBeTruthy()
+    // Holds the toast's timer from here, and the pointer leaving the list resumes it with its whole time left: a toast
+    // that is gone within 700 ms of the release was swiped, however late the drag started.
+    await fireWindowEvent(page, 'blur')
 
     // Ends over the backdrop, past the toast's edge: only a toast that holds the pointer hears it go up there.
     await dragWithMouse(page, middle, box!.width / 2 + 150)
-    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 1_500 })
+    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 700 })
     await expect(dialog, 'the release did not reach the backdrop').toBeVisible()
   })
 
@@ -430,10 +445,14 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
   test('a finger dragged 80 px to the right on the toast dismisses it, and nothing scrolls', async ({ page }) => {
     const dialog = await openDialog(page)
     const { toast, x, y } = await raise(page, dialog)
-    // Every scroll position on the page: the window's, and the dashboard's and the dialog's, which scroll inside it.
+    // Every scroll position on the page, across and down: the window's, and the dashboard's and the dialog's, which
+    // scroll inside it.
     const scrolled = (): Promise<number> =>
       page.evaluate(
-        () => window.scrollY + [...document.querySelectorAll('*')].reduce((sum, node) => sum + node.scrollTop, 0),
+        () =>
+          window.scrollX +
+          window.scrollY +
+          [...document.querySelectorAll('*')].reduce((sum, node) => sum + node.scrollLeft + node.scrollTop, 0),
       )
     const scrollBefore = await scrolled()
     // Holds the toast's timer from here whatever the gesture does, however late it starts: the finger lifting
