@@ -14,6 +14,12 @@ import { NO_HOME_REASON, parityHasHome } from './parity/tools'
  * - hover pause: on the page the list takes no pointer, so neither build pauses
  *   on hover, while React's toasts over a modal do. The checks that wait for a
  *   toast to expire park the mouse away from it first.
+ * - swipe: only a toast over a modal takes a pointer, so only there can one be
+ *   dragged. A drag to the right dismisses it (Radix's swipe: more than 50 px,
+ *   after 2 px for a mouse or 10 px for a finger); a shorter drag, or one to the
+ *   left, leaves it. The pointer comes to rest over the list, which holds the
+ *   toast's timer, so a toast that is still there well past its lifetime was not
+ *   swiped, and one that is gone soon after the drag was (#394).
  *
  * Window blur and focus are dispatched from a script: headless Chromium never
  * moves window focus, so `document.hasFocus()` stays true even with another
@@ -357,5 +363,115 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
     await page.mouse.click(beside.x, beside.y)
     await expect(page.locator(DIALOG), 'the backdrop took the click and closed the dialog').toHaveCount(0)
+  })
+
+  /** A toast's lifetime is 1.5 s: after this, a toast nothing is holding is gone. */
+  const WELL_PAST_LIFETIME = 2_500
+
+  /** Raises a toast over the open dialog and returns it with the middle of its box, once it has stopped moving. */
+  const raise = async (page: Page, dialog: Locator): Promise<{ toast: Locator; x: number; y: number }> => {
+    await dialogCopy(dialog).click()
+    const toast = dialogToast(page)
+    // Its slide in starts after the first frame, which a trial click may take for rest: wait until two looks, a few
+    // frames apart, find it in one place.
+    let previous = ''
+    await expect
+      .poll(
+        async () => {
+          const now = JSON.stringify(await toast.boundingBox())
+          const settled = now === previous
+          previous = now
+          return settled
+        },
+        { intervals: [150], message: 'the toast stops moving' },
+      )
+      .toBe(true)
+    const box = await toast.boundingBox()
+    expect(box, 'the toast has a box').toBeTruthy()
+    return { toast, x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }
+  }
+
+  /** Presses on the toast's middle, moves `dx` px to the right (left if negative) in five steps, and lets go. */
+  const dragWithMouse = async (page: Page, from: { x: number; y: number }, dx: number): Promise<void> => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + dx, from.y, { steps: 5 })
+    await page.mouse.up()
+  }
+
+  test('a drag of 80 px to the right on the toast dismisses it, and the dialog stays open', async ({ page }) => {
+    const dialog = await openDialog(page)
+    const { toast, ...middle } = await raise(page, dialog)
+
+    await dragWithMouse(page, middle, 80)
+    // The pointer rests over the list, which holds the timer: only a swipe takes the toast away now.
+    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 1_500 })
+    await expect(dialog, 'the dialog stays open').toBeVisible()
+  })
+
+  test('a drag that ends well outside the toast dismisses it all the same, since the toast holds the pointer', async ({
+    page,
+  }) => {
+    const dialog = await openDialog(page)
+    const { toast, ...middle } = await raise(page, dialog)
+    const box = await toast.boundingBox()
+    expect(box, 'the toast has a box').toBeTruthy()
+    // Holds the toast's timer from here, and the pointer leaving the list resumes it with its whole time left: a toast
+    // that is gone within 700 ms of the release was swiped, however late the drag started.
+    await fireWindowEvent(page, 'blur')
+
+    // Ends over the backdrop, past the toast's edge: only a toast that holds the pointer hears it go up there.
+    await dragWithMouse(page, middle, box!.width / 2 + 150)
+    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 700 })
+    await expect(dialog, 'the release did not reach the backdrop').toBeVisible()
+  })
+
+  test('a drag of 30 px to the right, or 80 px to the left, leaves the toast', async ({ page }) => {
+    const dialog = await openDialog(page)
+    const { toast, ...middle } = await raise(page, dialog)
+
+    await dragWithMouse(page, middle, 30)
+    await dragWithMouse(page, middle, -80)
+    // Past its lifetime: still there, since the pointer over the list holds it, and neither drag took it away.
+    await page.waitForTimeout(WELL_PAST_LIFETIME)
+    await expect(toast, 'neither drag dismissed the toast').toHaveCount(1)
+    await expect(dialog).toBeVisible()
+    await parkMouse(page)
+    await expect(toast, 'the toast goes on its own once the pointer leaves').toHaveCount(0, {
+      timeout: EXPIRY_TIMEOUT,
+    })
+  })
+
+  test('a finger dragged 80 px to the right on the toast dismisses it, and nothing scrolls', async ({ page }) => {
+    const dialog = await openDialog(page)
+    const { toast, x, y } = await raise(page, dialog)
+    // Every scroll position on the page, across and down: the window's, and the dashboard's and the dialog's, which
+    // scroll inside it.
+    const scrolled = (): Promise<number> =>
+      page.evaluate(
+        () =>
+          window.scrollX +
+          window.scrollY +
+          [...document.querySelectorAll('*')].reduce((sum, node) => sum + node.scrollLeft + node.scrollTop, 0),
+      )
+    const scrollBefore = await scrolled()
+    // Holds the toast's timer from here whatever the gesture does, however late it starts: the finger lifting
+    // resumes it with its whole time left, so a toast that is gone within 700 ms of that was swiped.
+    await fireWindowEvent(page, 'blur')
+
+    const touch = await page.context().newCDPSession(page)
+    await touch.send('Input.dispatchTouchEvent', { touchPoints: [{ x, y }], type: 'touchStart' })
+    for (let step = 1; step <= 5; step++) {
+      // Down as well as to the right, which a pan would scroll: the toast takes no gesture from the browser.
+      await touch.send('Input.dispatchTouchEvent', {
+        touchPoints: [{ x: x + 16 * step, y: y + 6 * step }],
+        type: 'touchMove',
+      })
+    }
+    await touch.send('Input.dispatchTouchEvent', { touchPoints: [], type: 'touchEnd' })
+
+    await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 700 })
+    await expect(dialog, 'the dialog stays open').toBeVisible()
+    expect(await scrolled(), 'nothing scrolled').toBe(scrollBefore)
   })
 })
