@@ -1,8 +1,9 @@
 //! The app's own parts that load late: the home page's widgets, the
-//! navigation drawer and the command palette, each in a wasm module of its own
-//! (ADR-0035 §7), so that what only they use stays out of the main module,
-//! which every Tool page downloads. The header's button that opens the palette
-//! is here too, for the icon and the key it names; it is in the main module.
+//! navigation drawer, the command palette, and the settings with the stars
+//! they turn on, each in a wasm module of its own (ADR-0035 §7), so that what
+//! only they use stays out of the main module, which every Tool page
+//! downloads. The header's button that opens the palette is here too, for the
+//! icon and the key it names; it is in the main module.
 //!
 //! They are here and not in `app` for the split to work: wasm-split 0.7.10
 //! reads a `call_indirect`'s type index as a symbol index, and `app`'s symbols
@@ -10,7 +11,7 @@
 //! stays in main.
 //!
 //! A part is compiled only once the app turns its feature on (`app-home`,
-//! `app-palette`), and in this crate's tests.
+//! `app-palette`, `app-settings`), and in this crate's tests.
 
 mod layout;
 mod overlay;
@@ -19,7 +20,13 @@ mod palette;
 mod picker;
 #[cfg(any(feature = "app-palette", test))]
 mod search;
+#[cfg(any(feature = "app-settings", test))]
+mod settings;
+#[cfg(any(feature = "app-settings", test))]
+mod settings_dialog;
 mod sidebar;
+#[cfg(any(feature = "app-settings", test))]
+mod stars;
 mod widgets;
 
 #[cfg(test)]
@@ -36,11 +43,19 @@ pub use self::layout::Dashboard;
 #[cfg(any(feature = "app-palette", test))]
 pub use self::overlay::LazyPalette;
 pub use self::overlay::LazySidebar;
+#[cfg(any(feature = "app-settings", test))]
+pub use self::overlay::{LazySettings, LazyStars};
 #[cfg(any(feature = "app-palette", test))]
 use self::palette::Palette;
 #[cfg(any(feature = "app-palette", test))]
 pub use self::search::SearchButton;
+#[cfg(any(feature = "app-settings", test))]
+pub use self::settings::Settings;
+#[cfg(any(feature = "app-settings", test))]
+use self::settings_dialog::SettingsDialog;
 use self::sidebar::Sidebar;
+#[cfg(any(feature = "app-settings", test))]
+use self::stars::Stars;
 pub use self::widgets::DashboardLoading;
 use self::widgets::Widgets;
 
@@ -84,6 +99,28 @@ fn PaletteEntry(Toggle { open, on_close }: Toggle) -> Element {
     }
 }
 
+/// What the settings module draws. One module holds both, so that reading the
+/// saved settings is downloaded once.
+#[cfg(any(feature = "app-settings", test))]
+#[derive(Clone, Copy, PartialEq)]
+enum SettingsView {
+    Dialog(Toggle),
+    Stars,
+}
+
+#[cfg(any(feature = "app-settings", test))]
+#[expect(non_snake_case, reason = "the module is named for its entry")]
+fn SettingsEntry(view: SettingsView) -> Element {
+    match view {
+        SettingsView::Dialog(Toggle { open, on_close }) => rsx! {
+            SettingsDialog { open, on_close }
+        },
+        SettingsView::Stars => rsx! {
+            Stars {}
+        },
+    }
+}
+
 /// A loader on wasm32, and the function itself on the host, which has no
 /// modules (`entry`'s loader says why the host builds no `LazyLoader`).
 macro_rules! module {
@@ -119,6 +156,8 @@ module!(widgets_module, "dashboard", DashboardEntry, ToolViews);
 module!(drawer_module, "drawer", SidebarEntry, Toggle);
 #[cfg(any(feature = "app-palette", test))]
 module!(palette_module, "palette", PaletteEntry, Toggle);
+#[cfg(any(feature = "app-settings", test))]
+module!(settings_module, "settings", SettingsEntry, SettingsView);
 
 /// The home page's widgets, in the app's [`Dashboard`] context. It suspends
 /// while the module downloads, and a module that fails to download is an error

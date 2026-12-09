@@ -1,10 +1,13 @@
-//! The drawer and the palette, each fetched when it is first opened.
+//! The drawer, the palette, the settings and the stars, each fetched when it
+//! is first wanted.
 
 use dioxus::prelude::*;
 use wasm_splitter::SplitLoaderError;
 
 #[cfg(any(feature = "app-palette", test))]
 use super::palette_module;
+#[cfg(any(feature = "app-settings", test))]
+use super::{Settings, SettingsView, settings_module};
 use super::{Toggle, drawer_module};
 use crate::primitives::toast;
 
@@ -13,6 +16,10 @@ pub(super) enum Part {
     Drawer,
     #[cfg(any(feature = "app-palette", test))]
     Palette,
+    #[cfg(any(feature = "app-settings", test))]
+    Settings,
+    #[cfg(any(feature = "app-settings", test))]
+    Stars,
     /// For the tests: a part whose module never arrives, which no host build
     /// would otherwise have.
     #[cfg(test)]
@@ -25,6 +32,8 @@ impl Part {
             Self::Drawer => drawer_module::load().await,
             #[cfg(any(feature = "app-palette", test))]
             Self::Palette => palette_module::load().await,
+            #[cfg(any(feature = "app-settings", test))]
+            Self::Settings | Self::Stars => settings_module::load().await,
             #[cfg(test)]
             Self::Broken => false,
         }
@@ -35,6 +44,10 @@ impl Part {
             Self::Drawer => drawer_module::view(toggle),
             #[cfg(any(feature = "app-palette", test))]
             Self::Palette => palette_module::view(toggle),
+            #[cfg(any(feature = "app-settings", test))]
+            Self::Settings => settings_module::view(SettingsView::Dialog(toggle)),
+            #[cfg(any(feature = "app-settings", test))]
+            Self::Stars => settings_module::view(SettingsView::Stars),
             #[cfg(test)]
             Self::Broken => Err(SplitLoaderError::FailedToLoad),
         }
@@ -47,6 +60,10 @@ impl Part {
             Self::Drawer => "Couldn't load the navigation. Reload the page to try again.",
             #[cfg(any(feature = "app-palette", test))]
             Self::Palette => "Couldn't load the search. Reload the page to try again.",
+            #[cfg(any(feature = "app-settings", test))]
+            Self::Settings => "Couldn't load the settings. Reload the page to try again.",
+            #[cfg(any(feature = "app-settings", test))]
+            Self::Stars => "Couldn't load the background animation. Reload the page to try again.",
             #[cfg(test)]
             Self::Broken => "Couldn't load it.",
         }
@@ -95,5 +112,26 @@ pub fn LazySidebar(open: bool, on_close: EventHandler<()>) -> Element {
 pub fn LazyPalette(open: bool, on_close: EventHandler<()>) -> Element {
     rsx! {
         LazyPart { part: Part::Palette, open, on_close }
+    }
+}
+
+/// The Settings dialog. The owner holds `open`, and sets it to `false` when
+/// `on_close` asks. It reads the app's [`Settings`] context.
+#[cfg(any(feature = "app-settings", test))]
+#[component]
+pub fn LazySettings(open: bool, on_close: EventHandler<()>) -> Element {
+    rsx! {
+        LazyPart { part: Part::Settings, open, on_close }
+    }
+}
+
+/// The stars behind the page, while the app's [`Settings`] have them on. Their
+/// module is not fetched for a visitor who never turned them on.
+#[cfg(any(feature = "app-settings", test))]
+#[component]
+pub fn LazyStars() -> Element {
+    let open = use_context::<Settings>().may_animate();
+    rsx! {
+        LazyPart { part: Part::Stars, open, on_close: move |()| {} }
     }
 }
