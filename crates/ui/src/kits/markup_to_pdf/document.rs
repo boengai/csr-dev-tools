@@ -145,6 +145,10 @@ pub(super) async fn read(
             Ok(page) => document = document.with_page(place, Rc::new(page), mark),
             Err(error) => return Reading::Undrawn(error.to_string()),
         }
+        // The source may have changed while the sanitiser worked.
+        if !wanted() {
+            return Reading::Gone;
+        }
         show(document.clone());
     }
     if document.pages.len() > count {

@@ -193,12 +193,17 @@ impl Pipeline {
             // sanitised. That takes turns, and the source may change between them.
             let wanted = || jobs.latest.get() == count;
             let mut outcome = self.outcome;
+            // A page that was being sanitised when the source changed, or was
+            // cleared, is not shown: `settle` has cleared the output, or the next
+            // compile will replace it.
             let show = |document| {
-                outcome.set(Outcome {
-                    document,
-                    error: None,
-                    undrawn: None,
-                });
+                if wanted() {
+                    outcome.set(Outcome {
+                        document,
+                        error: None,
+                        undrawn: None,
+                    });
+                }
             };
             let reading = read(answer, &last, wanted, show).await;
             if !wanted() {

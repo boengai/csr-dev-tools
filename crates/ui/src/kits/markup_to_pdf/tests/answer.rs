@@ -155,3 +155,30 @@ fn a_document_no_longer_wanted_is_left() {
     assert_eq!(read.reading, Reading::Gone);
     assert!(read.document(&Document::default()).pages.is_empty());
 }
+
+/// The source may change while the sanitiser works on a page: that page is not
+/// shown, and only the PDF, which was shown at once, was (#979).
+#[test]
+fn a_page_made_after_the_source_changed_is_not_shown() {
+    let asked = std::cell::Cell::new(0);
+    let shown = RefCell::new(Vec::new());
+    let last = Document::default();
+    let mut reading = pin!(read(
+        Ok(one_page("")),
+        &last,
+        // Wanted when the page is begun, and not by the time it is made.
+        || {
+            asked.set(asked.get() + 1);
+            asked.get() < 2
+        },
+        |document| shown.borrow_mut().push(document)
+    ));
+    let Poll::Ready(reading) = reading
+        .as_mut()
+        .poll(&mut Context::from_waker(Waker::noop()))
+    else {
+        panic!("still reading");
+    };
+    assert_eq!(reading, Reading::Gone);
+    assert_eq!(shown.borrow().len(), 1, "the PDF alone");
+}
