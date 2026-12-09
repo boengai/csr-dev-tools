@@ -95,7 +95,7 @@ tool-user-agent-parser = { path = "../tools/user-agent-parser" }
 tool-uuid-generator = { path = "../tools/uuid-generator" }
 tool-word-counter = { path = "../tools/word-counter" }
 tool-yaml-formatter = { path = "../tools/yaml-formatter" }
-ui = { path = "../ui", features = ["app-palette"] }
+ui = { path = "../ui", features = ["app-palette", "app-settings"] }
 
 [lints]
 workspace = true

@@ -162,6 +162,7 @@
   "wasm:QrCodeGeneratorEntry": 113664,
   "wasm:RegexTesterEntry": 79872,
   "wasm:RsaKeyGeneratorEntry": 76800,
+  "wasm:SettingsEntry": 41984,
   "wasm:SidebarEntry": 24576,
   "wasm:SplashScreenGeneratorEntry": 147456,
   "wasm:SqlFormatterEntry": 105472,

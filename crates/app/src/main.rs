@@ -21,7 +21,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use dioxus::web::WebHistory;
-use ui::app::Dashboard;
+use ui::app::{Dashboard, Settings};
 use ui::primitives::toast::Toaster;
 
 use crate::head::Metas;
@@ -58,6 +58,7 @@ fn App() -> Element {
     // Read here, above every page, so no page has edited the head yet.
     use_context_provider(Metas::read);
     use_context_provider(Dashboard::unopened);
+    use_context_provider(Settings::unread);
     rsx! {
         Router::<Route> {}
         // After `main`, as React's `ToastProvider` is. Outside the router, so
