@@ -118,11 +118,15 @@ pub(crate) async fn check<E: Engine>(
 ) -> Result<String, String> {
     let request = request(&data, &schema).ok_or_else(|| TOO_LARGE.to_owned())?;
     drop((data, schema));
+    // Pinned before the guard, so that a drop runs the guard first: the call
+    // forgets itself, and its deadline with it, when it drops, and after that
+    // the worker has nothing pending to stop.
+    let mut reply = std::pin::pin!(engine.call(request, DEADLINE));
     let mut waiting = Waiting {
         engine: &engine,
         ended: false,
     };
-    let reply = engine.call(request, DEADLINE).await;
+    let reply = reply.as_mut().await;
     waiting.ended = true;
     reading(reply)
 }

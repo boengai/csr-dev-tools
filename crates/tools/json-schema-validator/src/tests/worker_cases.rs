@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::future::{Future, Pending, Ready, pending, ready};
 use std::pin::pin;
+use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
@@ -17,7 +18,7 @@ struct Stand<R> {
     deadlines: RefCell<Vec<Duration>>,
     requests: RefCell<Vec<Vec<u8>>>,
     cancelled: Cell<u32>,
-    in_flight: Cell<bool>,
+    in_flight: Rc<Cell<bool>>,
 }
 
 impl<R> Stand<R> {
@@ -27,7 +28,7 @@ impl<R> Stand<R> {
             deadlines: RefCell::default(),
             requests: RefCell::default(),
             cancelled: Cell::new(0),
-            in_flight: Cell::new(false),
+            in_flight: Rc::new(Cell::new(false)),
         }
     }
 }
@@ -53,14 +54,33 @@ impl Engine for &Stand<Ready<Result<Payload, WorkerError>>> {
 /// A worker that is busy for good, as one is on a schema that never finishes.
 struct Busy<'a>(&'a Stand<()>);
 
+/// The call to a busy worker. Dropped, it is forgotten, as the bridge's call is:
+/// the worker has nothing pending after that, and a guard that looks then finds
+/// nothing to stop.
+struct Forgotten(Rc<Cell<bool>>, Pending<Result<Payload, WorkerError>>);
+
+impl Future for Forgotten {
+    type Output = Result<Payload, WorkerError>;
+
+    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        std::pin::Pin::new(&mut self.1).poll(cx)
+    }
+}
+
+impl Drop for Forgotten {
+    fn drop(&mut self) {
+        self.0.set(false);
+    }
+}
+
 impl Engine for Busy<'_> {
-    type Reply = Pending<Result<Payload, WorkerError>>;
+    type Reply = Forgotten;
 
     fn call(&self, request: Vec<u8>, deadline: Duration) -> Self::Reply {
         self.0.requests.borrow_mut().push(request);
         self.0.deadlines.borrow_mut().push(deadline);
         self.0.in_flight.set(true);
-        pending()
+        Forgotten(Rc::clone(&self.0.in_flight), pending())
     }
 
     fn cancel(&self) {
