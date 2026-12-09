@@ -275,6 +275,31 @@ const withoutWorkerFallbacks = (): Plugin => ({
 })
 
 /**
+ * DOMPurify's `unapply` makes the helper behind every regular-expression and string call it
+ * makes: `regExpTest(re, value)`, `stringReplace(...)` and the rest. It collects the extra
+ * arguments with Babel's loop over `arguments`, and Rolldown's minifier folds that loop into
+ * `[...arguments].slice(1)`, which V8 runs about 1.6 times slower in the sanitiser's hot path
+ * (a 466 KB page of Typst's SVG took 69 ms instead of 42 ms, #923). Written with a rest
+ * parameter, the minifier keeps it as it is. The sanitiser's output is the same; a DOMPurify
+ * that no longer holds the loop fails the build, so a version bump cannot leave this in unseen.
+ */
+const UNAPPLY_LOOP =
+  /return function\(thisArg\) \{\s*if \(thisArg instanceof RegExp\) thisArg\.lastIndex = 0;\s*for \(var _len3 = arguments\.length[^\n]*\n\s*return apply\(func, thisArg, args\);\s*\};/
+const UNAPPLY_REST =
+  'return function(thisArg, ...args) { if (thisArg instanceof RegExp) thisArg.lastIndex = 0; return apply(func, thisArg, args); };'
+
+const withRestUnapply = (): Plugin => ({
+  name: 'bridge-dompurify-rest-unapply',
+  transform(code, id) {
+    if (!/\/dompurify\/dist\/purify\.es\.mjs$/.test(id)) return undefined
+    if (!UNAPPLY_LOOP.test(code)) {
+      throw new Error(`bridge dompurify: ${id} no longer holds the unapply loop this build rewrites`)
+    }
+    return code.replace(UNAPPLY_LOOP, UNAPPLY_REST)
+  },
+})
+
+/**
  * Copies each file of a bridge's `copies` from its package into the outputs,
  * under the banner that names the licences file. The package must be one the
  * bridges package depends on, found as Node finds it, and the path stays inside it.
@@ -324,7 +349,12 @@ const buildModule = (name: string, entry: string, file: string, writeLicences: b
     },
     configFile: false,
     logLevel: 'warn',
-    plugins: [withoutWorkerFallbacks(), notices(name, writeLicences)],
+    // The DOMPurify bridge alone: Mermaid's copy of the package is its own, and its row is its own.
+    plugins: [
+      withoutWorkerFallbacks(),
+      ...(name === 'dompurify' ? [withRestUnapply()] : []),
+      notices(name, writeLicences),
+    ],
     publicDir: false,
     root,
   })
