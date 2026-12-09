@@ -56,9 +56,14 @@ pub(crate) fn shown(reason: &str) -> String {
 }
 
 /// Ends the removal the worker is on: terminates it. The next one starts a new
-/// worker, which loads the model from Cache Storage.
+/// worker, which loads the model from Cache Storage. A worker that has answered
+/// is left alone, even while the page encodes its answer, since ending it would
+/// only make the next removal load the model again.
 pub(crate) fn stop() {
-    WorkerBridge::shared(WorkerPackage::BgRemoval).cancel();
+    let bridge = WorkerBridge::shared(WorkerPackage::BgRemoval);
+    if bridge.has_pending() {
+        bridge.cancel();
+    }
 }
 
 /// Starts removing `source`'s background. It runs to its end unless [`stop`]
