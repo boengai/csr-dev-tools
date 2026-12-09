@@ -115,7 +115,7 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
-          expected=$(sed -n 's/^  Content-Security-Policy: //p' dist-dioxus/_headers)
+          expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist-dioxus/_headers)
           if [[ -z "$expected" || $(wc -l <<<"$expected") -ne 1 ]]; then
             echo "::error::dist-dioxus/_headers does not hold exactly one Content-Security-Policy"
             exit 1
@@ -123,7 +123,7 @@ jobs:
           url="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
           # The alias can serve the previous deployment for a moment after the deploy.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            headers=$(curl -sSI --fail --retry 10 --retry-delay 5 --retry-all-errors "$url" | tr -d '\r' || true)
+            headers=$(curl -sSI --fail --max-time 30 "$url" | tr -d '\r' || true)
             actual=$(sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p' <<<"$headers")
             if grep -qi '^x-robots-tag:.*noindex' <<<"$headers" && [[ "$actual" == "$expected" ]]; then
               echo "$url is noindex and sends the build's CSP"
