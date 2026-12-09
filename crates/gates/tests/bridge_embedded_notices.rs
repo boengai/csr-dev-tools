@@ -59,7 +59,7 @@ fn embedding(sections: &[Section]) -> Value {
         "embedded": { "helper": { "licence": "MIT", "text": HELPER_TEXT } },
         "shipped": {
             "assets/bridge-probe-dxh01.js": "aa",
-            "assets/bridge-probe.LICENSES.txt": "bb"
+            "licenses/bridge-probe.LICENSES.txt": "bb"
         }
     })
 }

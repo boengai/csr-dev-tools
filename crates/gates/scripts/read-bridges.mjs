@@ -459,7 +459,11 @@ process.stdout.write(
     notices: Object.fromEntries(Object.entries(manifest).map(([name, bridge]) => [name, bundledBy(bridge)])),
     outputs: Object.fromEntries([...outputs, ...workerOutputs]),
     shipped: Object.fromEntries(
-      built(join(dist, 'assets')).map((name) => [`assets/${name}`, sha256(join(dist, 'assets', name))]),
+      ['assets', 'licenses'].flatMap((directory) =>
+        existsSync(join(dist, directory))
+          ? built(join(dist, directory)).map((name) => [`${directory}/${name}`, sha256(join(dist, directory, name))])
+          : [],
+      ),
     ),
     sources: loadsBySource,
     symlinks: packageFiles.symlinks,

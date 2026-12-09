@@ -7,8 +7,9 @@
 //!
 //! A bridge that bundles packages also emits their licences file,
 //! `bridge-<name>.LICENSES.txt`, which ships under that very name, since the
-//! module's banner names it. No page fetches it, so [`bridge_of`] and
-//! [`shipped_from`], which the byte check reads, do not know it.
+//! module's banner names it, as `licenses/bridge-<name>.LICENSES.txt`: not under
+//! `assets/`, which the host caches as immutable. No page fetches it, so
+//! [`bridge_of`] and [`shipped_from`], which the byte check reads, do not know it.
 
 /// What dx ships and the byte check measures. A bridge's output holds nothing else.
 const EXTENSIONS: [&str; 4] = ["js", "mjs", "css", "wasm"];

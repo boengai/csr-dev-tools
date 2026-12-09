@@ -51,7 +51,7 @@ pub(crate) fn check_shipped(facts: &Facts) -> Vec<Finding> {
             }
             continue;
         }
-        if !path.starts_with("assets/bridge-") {
+        if !path.starts_with("assets/bridge-") && !path.starts_with("licenses/bridge-") {
             continue;
         }
         let output = output_of(path).and_then(|name| Some((facts.outputs.get(&name)?, name)));
@@ -73,7 +73,9 @@ pub(crate) fn check_shipped(facts: &Facts) -> Vec<Finding> {
             .filter(|file| !shipped.contains(*file))
             .map(|file| {
                 let hash = match licences_of(file) {
-                    Some(_) => ", with `with_hash_suffix(false)`",
+                    Some(_) => {
+                        ", with `with_hash_suffix(false)`, which build-dioxus.sh moves to licenses/"
+                    }
                     None if file.starts_with("worker-") => {
                         " of its folder, `AssetOptions::folder()`"
                     }
@@ -112,9 +114,11 @@ fn check_worker_file(path: &str, output: &Output) -> Vec<Finding> {
 }
 
 /// The output a shipped `bridge-*` file is a copy of. dx hashes each file's
-/// name but the licences file's, which the module's banner names.
+/// name but the licences file's, which the module's banner names. That file
+/// is at a fixed URL, so `build-dioxus.sh` moves it from `assets/`, which is
+/// cached as immutable, to `licenses/`.
 fn output_of(path: &str) -> Option<String> {
-    path.strip_prefix("assets/")
+    path.strip_prefix("licenses/")
         .filter(|file| licences_of(file).is_some())
         .map(str::to_owned)
         .or_else(|| shipped_from(path))

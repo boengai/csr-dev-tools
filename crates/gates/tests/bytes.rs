@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use gates::asset_names::check_asset_names;
 use gates::bytes::{Build, Rows, check_ceilings, parse_rows, rows};
 use gates::ceiling_rows::check_ceiling_rows;
 use gates::file_limit::over_limit;
@@ -212,7 +213,10 @@ fn byte_check() {
     let ceilings =
         parse_rows(&std::fs::read_to_string(root.join(gates::paths::CEILING_FILE)).unwrap())
             .unwrap();
-    let (head, mut findings) = rows(&head);
+    // `/assets/*` is cached as immutable, so each file there must be named by its content.
+    let mut findings = check_asset_names(&head);
+    let (head, row_findings) = rows(&head);
+    findings.extend(row_findings);
     findings.extend(check_tool_rows(
         &gates::tree::ported_list(&root).unwrap(),
         &head,
