@@ -17,7 +17,7 @@ use dioxus::prelude::*;
 #[cfg(test)]
 pub(crate) const NAMES: [&str; 5] = [
     "worker-bcrypt-dxh0c2a7837758af9f1",
-    "worker-bg-removal-dxh82f6682675d6153f",
+    "worker-bg-removal-dxhcea2bf3d7fd7a27b",
     "worker-json-schema-dxh2233da0022754af4",
     "worker-regex-dxhe34910c08f8ad664",
     "worker-typst-dxh3adbfe57f356a9f9",
@@ -33,7 +33,7 @@ pub(crate) static BCRYPT: Asset = asset!(
 /// The `bg-removal` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BG_REMOVAL: Asset = asset!(
-    "/assets/workers/worker-bg-removal-dxh82f6682675d6153f",
+    "/assets/workers/worker-bg-removal-dxhcea2bf3d7fd7a27b",
     AssetOptions::folder()
 );
 

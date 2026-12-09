@@ -10,7 +10,9 @@
 //!
 //! 1. loads the model from the URL in the request, once: from Cache Storage, or
 //!    from the network and then stored there ([`model`]). While it downloads,
-//!    `progress` is the percentage received, as `main`'s was;
+//!    `progress` is the percentage received, as `main`'s was. The download has a
+//!    deadline ([`deadline`]): no bytes for 30 seconds, or 5 minutes in all, end
+//!    it with a refusal, and the next request asks again;
 //! 2. decodes the image, runs the model and puts the mask over the image as its
 //!    alpha, with both resizes on a canvas as `main`'s transformers.js does
 //!    them (`remove`);
@@ -29,6 +31,7 @@
 //! - the model is the page's own file under the app's origin, in this worker's
 //!   cache, and `main`'s `transformers-cache` is deleted once it is stored;
 //! - progress is reported only for a download, not for a cached model;
+//! - the model's download has a deadline, where `main`'s waits for good;
 //! - the reply can ask for the worker to be dropped;
 //! - requests run one at a time.
 //!
@@ -36,6 +39,8 @@
 //! trap, such as memory running out, ends the worker. A cancel is the bridge
 //! terminating the worker, which is the only way to stop the inference.
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod deadline;
 #[cfg(any(target_arch = "wasm32", test))]
 mod request;
 

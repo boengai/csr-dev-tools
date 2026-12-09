@@ -27,6 +27,8 @@ logic-bg-removal = { path = "../../logic/bg-removal" }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 web-sys = { workspace = true, features = [
+  "AbortController",
+  "AbortSignal",
   "Blob",
   "BlobPropertyBag",
   "Cache",
@@ -37,9 +39,11 @@ web-sys = { workspace = true, features = [
   "ImageData",
   "OffscreenCanvas",
   "OffscreenCanvasRenderingContext2d",
+  "Performance",
   "ReadableStream",
   "ReadableStreamDefaultReader",
   "Request",
+  "RequestInit",
   "Response",
   "WorkerGlobalScope",
 ] }
