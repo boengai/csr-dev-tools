@@ -74,8 +74,10 @@ enum State {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Moved {
     Nothing,
-    /// It is a swipe now: the toast takes hold of the pointer.
+    /// It is a swipe now.
     Started,
+    /// It is no swipe, and will not be one: the toast lets go of the pointer.
+    Rejected,
 }
 
 /// What a release came to.
@@ -125,7 +127,7 @@ impl Swipe {
         }
         if !held {
             self.state = State::Idle;
-            return Moved::Nothing;
+            return Moved::Rejected;
         }
         let (x, y) = (at.0 - from.0, at.1 - from.1);
         let length = x.max(0.0);
@@ -151,6 +153,7 @@ impl Swipe {
                 // Radix gives up on a press that went another way first.
                 if x.abs() > buffer || y.abs() > buffer {
                     self.state = State::Idle;
+                    return Moved::Rejected;
                 }
                 Moved::Nothing
             }
@@ -240,9 +243,18 @@ impl Drag {
             Device::Pointer
         };
         let held = event.held_buttons().contains(MouseButton::Primary);
-        self.swipe
+        let moved = self
+            .swipe
             .write()
             .moved(event.pointer_id(), (point.x, point.y), device, held);
+        // A press that is no swipe is not held on to, so that the pointer leaving
+        // the list resumes the toasts, as on `main`, where it never was.
+        if moved == Moved::Rejected
+            && let Some(node) = self.node.peek().as_ref()
+            && let Err(error) = pointer::release_pointer_capture(node, event.pointer_id())
+        {
+            warn!("a toast could not let go of the pointer: {error}");
+        }
     }
 
     pub(super) fn released(mut self, event: &PointerEvent) {

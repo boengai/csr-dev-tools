@@ -101,7 +101,7 @@ fn a_drag_that_drifts_up_or_down_still_dismisses() {
 #[test]
 fn a_press_that_goes_left_first_is_no_swipe() {
     let mut swipe = pressed();
-    assert_eq!(swipe.moved(7, (-5.0, 0.0), MOUSE, true), Moved::Nothing);
+    assert_eq!(swipe.moved(7, (-5.0, 0.0), MOUSE, true), Moved::Rejected);
     assert_eq!(swipe.moved(7, (80.0, 0.0), MOUSE, true), Moved::Nothing);
     assert_eq!(swipe.released(7), Released::Left);
 }
@@ -110,7 +110,7 @@ fn a_press_that_goes_left_first_is_no_swipe() {
 fn a_press_that_goes_up_or_down_first_is_no_swipe() {
     for y in [-5.0, 5.0] {
         let mut swipe = pressed();
-        assert_eq!(swipe.moved(7, (0.0, y), MOUSE, true), Moved::Nothing);
+        assert_eq!(swipe.moved(7, (0.0, y), MOUSE, true), Moved::Rejected);
         assert_eq!(swipe.moved(7, (80.0, 0.0), MOUSE, true), Moved::Nothing);
         assert_eq!(swipe.released(7), Released::Left);
     }
@@ -125,7 +125,7 @@ fn a_finger_may_wander_before_it_is_taken_for_going_the_wrong_way() {
     assert_eq!(swipe.released(7), Released::Left);
 
     let mut swipe = pressed();
-    assert_eq!(swipe.moved(7, (0.0, 11.0), FINGER, true), Moved::Nothing);
+    assert_eq!(swipe.moved(7, (0.0, 11.0), FINGER, true), Moved::Rejected);
     assert_eq!(swipe.moved(7, (80.0, 11.0), FINGER, true), Moved::Nothing);
     assert_eq!(swipe.released(7), Released::Left);
 }
@@ -160,7 +160,7 @@ fn a_press_and_a_release_with_no_move_leaves_the_toast() {
 fn a_move_with_the_button_up_ends_the_gesture() {
     let mut swipe = pressed();
     assert_eq!(swipe.moved(7, (1.0, 0.0), MOUSE, true), Moved::Nothing);
-    assert_eq!(swipe.moved(7, (80.0, 0.0), MOUSE, false), Moved::Nothing);
+    assert_eq!(swipe.moved(7, (80.0, 0.0), MOUSE, false), Moved::Rejected);
     assert_eq!(swipe.moved(7, (90.0, 0.0), MOUSE, true), Moved::Nothing);
     assert_eq!(swipe.released(7), Released::Left);
 }
@@ -258,4 +258,32 @@ fn the_same_pointer_going_down_again_starts_over() {
     swipe.press(7, (0.0, 0.0));
     assert_eq!(swipe.moved(7, (20.0, 0.0), MOUSE, true), Moved::Started);
     assert_eq!(swipe.released(7), Released::Left);
+}
+
+/// What a move says of a press: it is no swipe, and the toast lets go of the
+/// pointer, so that the pointer leaving the list resumes the toasts.
+#[test]
+fn a_press_that_goes_the_wrong_way_is_rejected_once() {
+    for (x, y) in [(-5.0, 0.0), (0.0, 5.0), (0.0, -5.0)] {
+        let mut swipe = pressed();
+        assert_eq!(swipe.moved(7, (x, y), MOUSE, true), Moved::Rejected);
+        assert_eq!(swipe.moved(7, (x, y), MOUSE, true), Moved::Nothing);
+    }
+    let mut swipe = pressed();
+    assert_eq!(swipe.moved(7, (0.0, 11.0), FINGER, true), Moved::Rejected);
+}
+
+#[test]
+fn a_move_with_the_button_up_is_rejected() {
+    let mut swipe = pressed();
+    assert_eq!(swipe.moved(7, (1.0, 0.0), MOUSE, false), Moved::Rejected);
+    assert_eq!(swipe.moved(7, (1.0, 0.0), MOUSE, false), Moved::Nothing);
+}
+
+#[test]
+fn a_press_still_deciding_and_a_swipe_are_not_rejected() {
+    let mut swipe = pressed();
+    assert_eq!(swipe.moved(7, (1.0, 1.0), MOUSE, true), Moved::Nothing);
+    assert_eq!(swipe.moved(7, (30.0, 0.0), MOUSE, true), Moved::Started);
+    assert_eq!(swipe.moved(7, (-30.0, 90.0), MOUSE, true), Moved::Nothing);
 }

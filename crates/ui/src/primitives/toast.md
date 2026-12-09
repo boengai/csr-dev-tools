@@ -134,6 +134,10 @@ behaves in Chromium.
     in `src/index.css` already covers.
   - the toast has `touch-action: none` (above), so a finger on it scrolls
     nothing. The page keeps scrolling anywhere else.
+  - a press that goes the wrong way first is let go of at once (the toast held
+    the pointer from the press), so the pointer leaving the list resumes the
+    toasts while the button is still down, as on `main`; one that is a swipe
+    keeps the pointer until it goes up, which holds the toasts, as on `main`;
   - a pointer that is not the main button or the first finger takes no part, a
     pointer going down while a swipe has started does not take it, and a
     cancelled pointer (`pointercancel`) ends the drag.
