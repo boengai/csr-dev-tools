@@ -63,7 +63,7 @@ Image Converter's React LCP spread stayed within 10% (4.9%), so its pooled media
 
 ### Each miss, run by run
 
-Run medians of 5, runs a, b and c. The re-check budgets.md asks for before a miss counts: a miss that is noise would come in under its limit in at least one run.
+Run medians of 5, runs a, b and c. The re-check for noise that budgets.md asks for (it is this run's own test, not a rule in budgets.md): a miss that is noise would come in under its limit in at least one run.
 
 | Page | Metric | React a / b / c | Dioxus a / b / c | Dioxus over React, per run | Limit |
 | --- | --- | --- | --- | --- | --- |
@@ -96,11 +96,12 @@ budgets.md's three reasons to discard a session, checked:
 The session was **not on an idle machine.** `develop`'s other agents run on it, and the owner's own programs too. The harness held `flock /tmp/claude-1000/heavy-build.lock` for each measuring run, which stops other agents' builds but not their other work. [load.log](runs/cutover/load.log) records the load average and the three busiest processes every 30 s:
 
 - The median load average was 1.07 and the highest 8.17, on 12 CPUs.
-- **17:27 to 18:50**: another program used 0.4 to 0.8 of a core throughout. From **18:36 to 18:50**, in React's second run, a second program used up to 3.5 cores and the load average reached 8.2.
-- **20:05 to 20:14**, in Dioxus's third run, a program used 1.3 to 2.8 cores; the load average reached 4.6.
+- **17:27 to 18:36**: another program used 2 to 113% of a core (median about 30%, mostly 0.4 to 0.8). From **18:36 to 18:50**, in React's second run, a second program used up to 3.7 cores and the load average reached 8.2.
+- **20:07 to 20:14**, in Dioxus's third run, a program used 1.3 to 2.8 cores; the load average reached 4.6.
+- Two more load-average peaks, 4.2 at 18:24 and 5.8 at 19:41, are dominated by the harness's own Chromium, so they are not counted as other programs.
 - 38 of 480 samples show another program at 100% of a core or more.
 
-Measurements under CPU contention are not valid, so this is checked in the results, not assumed. The two contended runs agree with their quiet siblings: on any page, React's three runs differ by at most 2.0% on FCP, 4.9% on LCP, 1.1% on Ready and 4.4% on repeat Ready, and Dioxus's by at most 1.9%, 1.5%, 1.3% and 3.1%. The run-average CPU index fell lowest in exactly those runs (React b 3,067 against 3,121 and 3,211; Dioxus c 3,011 against 3,174 and 3,217), which is the contention showing, and it stays inside the 5% rule. Nothing at that size changes a miss: the smallest is 3.9 points over its limit, and the closest pass, 2.1 points under (JSON Diff FCP), is about the size of the largest run-to-run FCP spread.
+Measurements under CPU contention are not valid, so this is checked in the results, not assumed. The two contended runs agree with their quiet siblings: on any page, React's three runs differ by at most 2.0% on FCP, 4.9% on LCP, 1.1% on Ready and 4.4% on repeat Ready, and Dioxus's by at most 1.9%, 1.5%, 1.3% and 3.1%. The run-average CPU index fell lowest in exactly those runs (React b 3,067 against 3,121 and 3,211; Dioxus c 3,011 against 3,174 and 3,217), which is probably the contention showing, and it stays inside the 5% rule. Nothing at that size changes a miss: the smallest is 3.9 points over its limit, and the closest pass, 2.1 points under (JSON Diff FCP), is about the size of the largest run-to-run FCP spread.
 
 **A re-run in a quiet hour is unlikely to change a verdict**, and would be the way to settle it. "Repeating the run" gives the commands.
 
@@ -167,7 +168,7 @@ Three rounds of each, React then Dioxus ([report-tracked.md](runs/cutover/report
 - **Emoji removal in the Dioxus build is a same-length swap of the URL prefix in the built `.wasm`**, not a build flag. Its image fails to decode, as React's does after its swap, and neither build requests anything for it.
 - **Chromium only**, as the harness is. A real Safari or iPhone check of the early fetch is still owed by [wasm-early-fetch.md](wasm-early-fetch.md).
 - **One build of each**, from one checkout; the 3 × 5 samples are repeat loads of the same files. A second build was not compared (README.md notes the `dist` hash only repeats on the same paths).
-- **The page list is the seven baseline pages.** The other 77 tools' first loads are checked by the byte check, not by timing.
+- **The page list is the seven baseline pages.** The other 78 tools' first loads are checked by the byte check, not by timing.
 
 ## Repeating the run
 
