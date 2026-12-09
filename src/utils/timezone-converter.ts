@@ -165,14 +165,15 @@ export function formatOffsetMinutes(minutes: number): string {
  * ones in force a day before and a day after it, each kept when the zone still
  * has it at the moment it gives. The Dioxus build's Now writes this form in
  * the second pass of a repeated hour (` -05:00`), so a saved source can carry it.
+ * The seconds count here, as the Dioxus build reads them.
  */
 function parseNamedMoment(
-  [year, month, day, hour, minute]: [number, number, number, number, number],
+  [year, month, day, hour, minute, second]: [number, number, number, number, number, number],
   timezone: string,
   offsetMinutes: number,
   label: string,
 ): Date {
-  const clock = Date.UTC(year, month - 1, day, hour, minute, 0)
+  const clock = Date.UTC(year, month - 1, day, hour, minute, second)
   for (const candidate of [getOffsetMs(timezone, clock - MS_PER_DAY), getOffsetMs(timezone, clock + MS_PER_DAY)]) {
     const moment = clock - candidate
     if (candidate === offsetMinutes * MS_PER_MINUTE && getOffsetMs(timezone, moment) === candidate) {
@@ -212,7 +213,9 @@ export function parseDateTimeInput(
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
 
   if (offsetMinutes !== undefined) {
-    return parseNamedMoment([year, month, day, hour, minute], timezone, offsetMinutes, `${dateStr} ${timeStr}`)
+    const second = Number(timeParts[2] ?? 0)
+    if (Number.isNaN(second) || second < 0 || second > 59) return null
+    return parseNamedMoment([year, month, day, hour, minute, second], timezone, offsetMinutes, `${dateStr} ${timeStr}`)
   }
 
   // Build a guess date in UTC and compute the offset for the source timezone

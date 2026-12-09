@@ -45,7 +45,7 @@ describe('TimezoneConverter — saved input', () => {
       ['2024-11-03 01:30 -04:00', '2024-11-03 05:30:00 UTC'],
       ['2024-11-03 01:30 -05:00', '2024-11-03 06:30:00 UTC'],
       ['2024-11-03T01:30-05:00', '2024-11-03 06:30:00 UTC'],
-      ['2024-11-10 12:00:45 -05:00', '2024-11-10 17:00:00 UTC'],
+      ['2024-11-10 12:00:45 -05:00', '2024-11-10 17:00:45 UTC'],
     ])('converts %s at its own offset', async (source, row) => {
       save(source)
       render(<TimezoneConverter autoOpen />)
