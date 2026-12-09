@@ -102,6 +102,7 @@ jobs:
         run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
 
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -110,27 +111,44 @@ jobs:
 
       # The preview is not indexed, and it sends the CSP the build's `_headers`
       # holds, so a host that stopped reading `_headers` fails here and not in a
-      # browser. Pages serves branch a/b at the alias a-b.
+      # browser. Both are read from a response that succeeded, and from the new
+      # deployment's own URL, which cannot be the previous one; the branch alias
+      # (Pages serves branch a/b at a-b) must then serve the same home page, so it
+      # has moved to the new deployment, whose headers do not change with the app.
       - name: Check the preview is not indexed and sends the CSP
         env:
           BRANCH: ${{ github.ref_name }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
         run: |
           expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist-dioxus/_headers)
           if [[ -z "$expected" || $(wc -l <<<"$expected") -ne 1 ]]; then
             echo "::error::dist-dioxus/_headers does not hold exactly one Content-Security-Policy"
             exit 1
           fi
-          url="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
-          # The alias can serve the previous deployment for a moment after the deploy.
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            headers=$(curl -sSI --fail --max-time 30 "$url" | tr -d '\r' || true)
+          if [[ ! "$DEPLOYMENT_URL" =~ ^https://[a-z0-9.-]+$ ]]; then
+            echo "::error::the deploy step gave no deployment URL: '$DEPLOYMENT_URL'"
+            exit 1
+          fi
+          alias="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
+          # Fetches the home page; succeeds only on a 2xx that is noindex and sends the CSP.
+          probe() {
+            local url="$1" name="$2" headers actual
+            rm -f "$RUNNER_TEMP/$name.headers" "$RUNNER_TEMP/$name.body"
+            curl -sS --fail --max-time 30 -D "$RUNNER_TEMP/$name.headers" -o "$RUNNER_TEMP/$name.body" "$url" || return 1
+            headers=$(tr -d '\r' <"$RUNNER_TEMP/$name.headers")
             actual=$(sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p' <<<"$headers")
-            if grep -qi '^x-robots-tag:.*noindex' <<<"$headers" && [[ "$actual" == "$expected" ]]; then
-              echo "$url is noindex and sends the build's CSP"
+            grep -qi '^x-robots-tag:.*noindex' <<<"$headers" && [[ "$actual" == "$expected" ]]
+          }
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if probe "$DEPLOYMENT_URL/" deployment && probe "$alias" alias && cmp -s "$RUNNER_TEMP/deployment.body" "$RUNNER_TEMP/alias.body"; then
+              echo "$alias is noindex, sends the build's CSP and serves $DEPLOYMENT_URL"
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
-          echo "::error::$url is not noindex, or does not send the CSP in dist-dioxus/_headers"
-          printf '%s\n' "$headers"
+          echo "::error::$DEPLOYMENT_URL or $alias is not noindex, does not send the CSP in dist-dioxus/_headers, or the alias still serves another deployment"
+          for name in deployment alias; do
+            echo "--- $name"
+            cat "$RUNNER_TEMP/$name.headers" 2>/dev/null || true
+          done
           exit 1
