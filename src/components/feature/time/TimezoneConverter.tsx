@@ -35,11 +35,20 @@ const getInitialTargets = (localTz: string): Array<string> => DEFAULT_TARGETS.fi
 
 const cityOf = (tzId: string): string => (tzId.split('/').pop() ?? tzId).replace(/_/g, ' ')
 
-const DATE_TIME = /^(\d{4}-\d{1,2}-\d{1,2})[ T](\d{1,2}:\d{2}(?::\d{2})?)$/
+/** The date, the time, and the offset the time may end with (`2026-11-03 01:30 -05:00`). */
+const DATE_TIME = /^(\d{4}-\d{1,2}-\d{1,2})[ T](\d{1,2}:\d{2}(?::\d{2})?)(?:\s*([+-])(\d{2}):(\d{2}))?$/
+
+/** The offset's signed minutes: `undefined` where the source has none, `null` for one past 23:59. */
+const offsetOf = (sign: string | undefined, hours: string | undefined, minutes: string | undefined) => {
+  if (sign === undefined) return undefined
+  const [h, m] = [Number(hours), Number(minutes)]
+  return h > 23 || m > 59 ? null : (sign === '-' ? -1 : 1) * (h * 60 + m)
+}
 
 const computeConversion = ({ source, sourceTz, targetTzIds }: TimezoneConverterInput): Array<TransformerField> => {
   const match = DATE_TIME.exec(source.trim())
-  const parsed = match ? parseDateTimeInput(match[1] ?? '', match[2] ?? '', sourceTz) : null
+  const offset = match ? offsetOf(match[3], match[4], match[5]) : null
+  const parsed = match && offset !== null ? parseDateTimeInput(match[1] ?? '', match[2] ?? '', sourceTz, offset) : null
   if (!parsed) throw new Error('Enter a date and time as YYYY-MM-DD HH:mm (e.g. 2026-11-10 14:30)')
   return targetTzIds.map((tzId) => {
     const { abbreviation, date, offset, time } = convertTimezone(parsed, sourceTz, tzId)

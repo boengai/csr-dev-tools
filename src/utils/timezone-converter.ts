@@ -130,7 +130,70 @@ export function convertTimezone(date: Date, _sourceTimezone: string, targetTimez
   }
 }
 
-export function parseDateTimeInput(dateStr: string, timeStr: string, timezone: string): Date | null {
+const MS_PER_MINUTE = 60_000
+const MS_PER_DAY = 86_400_000
+
+/** How far `timezone`'s clock is ahead of UTC at `ms`, in milliseconds, to the second. */
+function getOffsetMs(timezone: string, ms: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+    minute: '2-digit',
+    month: '2-digit',
+    second: '2-digit',
+    timeZone: timezone,
+    year: 'numeric',
+  }).formatToParts(new Date(ms))
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0')
+  const clock = new Date(0)
+  clock.setUTCFullYear(get('year'), get('month') - 1, get('day'))
+  clock.setUTCHours(get('hour'), get('minute'), get('second'), 0)
+  return clock.getTime() - Math.floor(ms / 1000) * 1000
+}
+
+/** An offset as a source writes it: `+05:30`, `-05:00`. */
+export function formatOffsetMinutes(minutes: number): string {
+  const abs = Math.abs(minutes)
+  return `${minutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`
+}
+
+/**
+ * The moment a wall clock names in `timezone` when its offset is given. A clock
+ * the zone repeats (the hour its clocks go back) has two moments, and the
+ * offset says which. Only offsets the zone has at that clock are taken: the
+ * ones in force a day before and a day after it, each kept when the zone still
+ * has it at the moment it gives. The Dioxus build's Now writes this form in
+ * the second pass of a repeated hour (` -05:00`), so a saved source can carry it.
+ */
+function parseNamedMoment(
+  [year, month, day, hour, minute]: [number, number, number, number, number],
+  timezone: string,
+  offsetMinutes: number,
+  label: string,
+): Date {
+  const clock = Date.UTC(year, month - 1, day, hour, minute, 0)
+  for (const candidate of [getOffsetMs(timezone, clock - MS_PER_DAY), getOffsetMs(timezone, clock + MS_PER_DAY)]) {
+    const moment = clock - candidate
+    if (candidate === offsetMinutes * MS_PER_MINUTE && getOffsetMs(timezone, moment) === candidate) {
+      return new Date(moment)
+    }
+  }
+  throw new Error(`${timezone} has no ${label} at ${formatOffsetMinutes(offsetMinutes)}`)
+}
+
+/**
+ * The moment a date and a time name in `timezone`. `offsetMinutes` is the
+ * offset the source names after the time, if it does: it throws when the zone
+ * has no such moment at that clock. Without it, a repeated clock reads as its
+ * first pass.
+ */
+export function parseDateTimeInput(
+  dateStr: string,
+  timeStr: string,
+  timezone: string,
+  offsetMinutes?: number,
+): Date | null {
   if (!dateStr || !timeStr) return null
 
   const dateParts = dateStr.split('-')
@@ -147,6 +210,10 @@ export function parseDateTimeInput(dateStr: string, timeStr: string, timezone: s
   if ([year, month, day, hour, minute].some((n) => Number.isNaN(n))) return null
   if (month < 1 || month > 12 || day < 1 || day > 31) return null
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
+
+  if (offsetMinutes !== undefined) {
+    return parseNamedMoment([year, month, day, hour, minute], timezone, offsetMinutes, `${dateStr} ${timeStr}`)
+  }
 
   // Build a guess date in UTC and compute the offset for the source timezone
   const guessUtc = new Date(Date.UTC(year, month - 1, day, hour, minute, 0))
