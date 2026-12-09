@@ -1,5 +1,16 @@
 name: Deploy to Cloudflare Pages Preview
 
+# The `develop` preview serves the Dioxus build, built as the `dioxus` check builds
+# it (crates/gates/scripts/build-dioxus.sh: dx release, wasm-split, the worker and
+# bridge builds, the head stamper) and not the React app (docs/quality/gates.md →
+# "Preview deploy"). The pages are the stamper's, and so is `_headers`, which holds
+# the post-migration CSP the Dioxus run is tested under. The preview is not indexed:
+# Pages marks every non-production deployment noindex, and the last step checks it.
+#
+# The `dioxus` check runs on pull requests, and a push to `develop` is another
+# commit, so its build cannot be reused here: this workflow builds the same
+# release app itself.
+
 # No pull_request trigger, so a fork can never reach the Cloudflare secrets.
 on:
   push:
@@ -8,72 +19,151 @@ on:
 permissions:
   contents: read
 
+# A deploy takes 60 to 70 minutes with no Rust cache (#916) and `develop` takes a
+# merge about as often. A newer push must not cancel a build that is running: the
+# Rust cache is saved after the build, so a cancelled run would leave the next one
+# as cold as this. A newer push waits, and replaces any push still waiting.
 concurrency:
   group: preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 90
     name: Deploy
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Cache Rust dependencies
-        uses: actions/cache@v4
+      # A cache of its own: the `dioxus` check's holds the clippy and test builds
+      # too, and a pull request's cache cannot be read from `develop` anyway.
+      # Restored here and saved right after the build, not at the end of the job: a
+      # failed upload or check must not throw away a 60-minute build's cache.
+      - name: Restore the Rust cache
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: dioxus-preview-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
-            rust-${{ runner.os }}-
+            dioxus-preview-${{ runner.os }}-
 
-      - name: Install wasm-pack
-        run: cargo install wasm-pack@0.15.1 --locked
+      # The tools are the `dioxus` check's, pinned the same way (ADR-0031,
+      # condition 3): dx from crates.io through the action's pinned
+      # cargo-binstall, the wasm-bindgen CLI at the lockfile's version, and
+      # binaryen against its own pinned sha256.
+      - name: Install dx
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: dioxus-cli@0.7.10
+          fallback: cargo-binstall
 
-      - name: Install wasm-opt (binaryen)
+      - name: wasm-bindgen version
+        id: bindgen
         run: |
-          curl -sSL https://github.com/WebAssembly/binaryen/releases/download/version_129/binaryen-version_129-x86_64-linux.tar.gz | tar xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/binaryen-version_129/bin" >> "$GITHUB_PATH"
+          echo "version=$(crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock)" >>"$GITHUB_OUTPUT"
+          echo "WASM_BINDGEN_CLIS=$RUNNER_TEMP/wasm-bindgen" >>"$GITHUB_ENV"
+      - name: Install the wasm-bindgen CLI
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+          # A version the action has no checksummed manifest for fails; it must not fall back to cargo-binstall.
+          fallback: none
+      - name: Keep the wasm-bindgen CLI
+        env:
+          VERSION: ${{ steps.bindgen.outputs.version }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
 
+      - name: Install binaryen
+        # Read first: `echo "$(…)"` would hide a failed install behind echo's status.
+        run: |
+          bin=$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")
+          echo "$bin" >>"$GITHUB_PATH"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      # build-dioxus.sh installs the npm packages, builds the files asset!()
+      # names (the bridges and the workers, with the CLI above) and runs dx, then
+      # the stamper over the output.
       - name: Build
-        run: pnpm run build
+        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
 
-      # ponytail: transformers.js loads ORT wasm from jsdelivr at runtime; the bundled copy
-      # (>25 MiB) is dead weight and exceeds the Pages per-file limit.
-      - name: Drop unused ONNX Runtime wasm
-        run: rm -f dist/assets/ort-wasm-*.wasm
+      - name: Save the Rust cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: dioxus-preview-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=csr-dev-tools --branch=${{ github.ref_name }}
+          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=${{ github.ref_name }}
 
-      - name: Check the preview is not indexed
+      # The preview is not indexed, and it sends the CSP the build's `_headers`
+      # holds, so a host that stopped reading `_headers` fails here and not in a
+      # browser. Both are read from a 200 response, and from the new
+      # deployment's own URL, which cannot be the previous one; the branch alias
+      # (Pages serves branch a/b at a-b) must then serve the same home page, so it
+      # has moved to the new deployment, whose headers do not change with the app.
+      - name: Check the preview is not indexed and sends the CSP
         env:
           BRANCH: ${{ github.ref_name }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
         run: |
-          # Pages serves branch a/b at the alias a-b.
-          curl -sSI --fail --retry 10 --retry-delay 5 --retry-all-errors \
-            "https://${BRANCH//\//-}.csr-dev-tools.pages.dev/" | grep -i '^x-robots-tag:.*noindex'
+          expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist-dioxus/_headers)
+          if [[ -z "$expected" || $(wc -l <<<"$expected") -ne 1 ]]; then
+            echo "::error::dist-dioxus/_headers does not hold exactly one Content-Security-Policy"
+            exit 1
+          fi
+          if [[ ! "$DEPLOYMENT_URL" =~ ^https://[a-z0-9.-]+$ ]]; then
+            echo "::error::the deploy step gave no deployment URL: '$DEPLOYMENT_URL'"
+            exit 1
+          fi
+          alias="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
+          # Fetches the home page; succeeds only on a 200 that is noindex and sends the CSP.
+          probe() {
+            local url="$1" name="$2" headers actual status
+            rm -f "$RUNNER_TEMP/$name.headers" "$RUNNER_TEMP/$name.body"
+            # Not followed, and only a 200 counts: a redirect or an error page is not the home page.
+            status=$(curl -sS --max-time 30 -D "$RUNNER_TEMP/$name.headers" -o "$RUNNER_TEMP/$name.body" -w '%{http_code}' "$url") || return 1
+            [[ "$status" == 200 ]] || return 1
+            headers=$(tr -d '\r' <"$RUNNER_TEMP/$name.headers")
+            actual=$(sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p' <<<"$headers")
+            grep -qi '^x-robots-tag:.*noindex' <<<"$headers" && [[ "$actual" == "$expected" ]]
+          }
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if probe "$DEPLOYMENT_URL/" deployment && probe "$alias" alias && cmp -s "$RUNNER_TEMP/deployment.body" "$RUNNER_TEMP/alias.body"; then
+              echo "$alias is noindex, sends the build's CSP and serves $DEPLOYMENT_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$DEPLOYMENT_URL or $alias is not noindex, does not send the CSP in dist-dioxus/_headers, or the alias still serves another deployment"
+          for name in deployment alias; do
+            echo "--- $name"
+            cat "$RUNNER_TEMP/$name.headers" 2>/dev/null || true
+          done
+          exit 1
