@@ -118,6 +118,29 @@ test.describe('Timezone Converter', () => {
     expect(clipboardText.length).toBeGreaterThan(0)
   })
 
+  // The Dioxus build's Now writes the offset in the second pass of a repeated hour, and a rollback to React reads it (#773).
+  test('a source saved with an offset converts at that offset', async ({ page }) => {
+    const bag = (source: string) =>
+      JSON.stringify({ source, sourceTz: 'America/New_York', targetTzIds: ['UTC', 'America/New_York'] })
+    await page.evaluate(
+      (value) => localStorage.setItem('csr-dev-tools-timezone-converter', value),
+      bag('2024-11-03 01:30 -05:00'),
+    )
+    await page.reload()
+    await expect(source(page)).toHaveValue('2024-11-03 01:30 -05:00')
+    await expect(rows(page)).toHaveText(['2024-11-03 06:30:00 UTC', '2024-11-03 01:30:00 EST'], { timeout: 5000 })
+
+    await source(page).fill('2024-11-03 01:30 -04:00')
+    await expect(rows(page)).toHaveText(['2024-11-03 05:30:00 UTC', '2024-11-03 01:30:00 EDT'], { timeout: 5000 })
+
+    await source(page).fill('2024-11-03 01:30 +09:00')
+    await expect(page.locator('[data-slot="tool-status"]').getByRole('alert')).toContainText(
+      'America/New_York has no 2024-11-03 01:30 at +09:00',
+      { timeout: 5000 },
+    )
+    await expect(rows(page)).toHaveCount(0)
+  })
+
   test('mobile viewport (375px) responsiveness — inputs and results stack vertically', async ({ page }) => {
     await page.setViewportSize({ height: 812, width: 375 })
     await page.getByTestId('now-button').click()
