@@ -21,8 +21,8 @@ permissions:
 
 # A deploy takes 60 to 70 minutes with no Rust cache (#916) and `develop` takes a
 # merge about as often. A newer push must not cancel a build that is running: the
-# Rust cache is saved only by a run that finishes, so a cancelled run would leave the
-# next one as cold as this. A newer push waits, and replaces any push still waiting.
+# Rust cache is saved after the build, so a cancelled run would leave the next one
+# as cold as this. A newer push waits, and replaces any push still waiting.
 concurrency:
   group: preview-${{ github.ref }}
   cancel-in-progress: false
@@ -43,8 +43,11 @@ jobs:
 
       # A cache of its own: the `dioxus` check's holds the clippy and test builds
       # too, and a pull request's cache cannot be read from `develop` anyway.
-      - name: Cache Rust
-        uses: actions/cache@v4
+      # Restored here and saved right after the build, not at the end of the job: a
+      # failed upload or check must not throw away a 60-minute build's cache.
+      - name: Restore the Rust cache
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -101,6 +104,16 @@ jobs:
       - name: Build
         run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
 
+      - name: Save the Rust cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: dioxus-preview-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
       - name: Deploy to Cloudflare Pages
         id: deploy
         uses: cloudflare/wrangler-action@v3
@@ -111,7 +124,7 @@ jobs:
 
       # The preview is not indexed, and it sends the CSP the build's `_headers`
       # holds, so a host that stopped reading `_headers` fails here and not in a
-      # browser. Both are read from a response that succeeded, and from the new
+      # browser. Both are read from a 200 response, and from the new
       # deployment's own URL, which cannot be the previous one; the branch alias
       # (Pages serves branch a/b at a-b) must then serve the same home page, so it
       # has moved to the new deployment, whose headers do not change with the app.
@@ -130,11 +143,13 @@ jobs:
             exit 1
           fi
           alias="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
-          # Fetches the home page; succeeds only on a 2xx that is noindex and sends the CSP.
+          # Fetches the home page; succeeds only on a 200 that is noindex and sends the CSP.
           probe() {
-            local url="$1" name="$2" headers actual
+            local url="$1" name="$2" headers actual status
             rm -f "$RUNNER_TEMP/$name.headers" "$RUNNER_TEMP/$name.body"
-            curl -sS --fail --max-time 30 -D "$RUNNER_TEMP/$name.headers" -o "$RUNNER_TEMP/$name.body" "$url" || return 1
+            # Not followed, and only a 200 counts: a redirect or an error page is not the home page.
+            status=$(curl -sS --max-time 30 -D "$RUNNER_TEMP/$name.headers" -o "$RUNNER_TEMP/$name.body" -w '%{http_code}' "$url") || return 1
+            [[ "$status" == 200 ]] || return 1
             headers=$(tr -d '\r' <"$RUNNER_TEMP/$name.headers")
             actual=$(sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p' <<<"$headers")
             grep -qi '^x-robots-tag:.*noindex' <<<"$headers" && [[ "$actual" == "$expected" ]]
