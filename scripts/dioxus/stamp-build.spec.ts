@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
+import { withEarlyFetch } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
@@ -148,8 +149,13 @@ describe('the home page', () => {
 
 describe('the early fetch', () => {
   const script = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8').trim()
-  const early = (html: string): string | undefined =>
-    html.match(/<meta name="wasm-early-fetch" content="([^"]*)">/)?.[1]
+  /** What the page's meta names: fetched at once, fetched later, and the main module's size. */
+  const early = (html: string): { content: string; later: string; size: string } | undefined => {
+    const found = html.match(
+      /<meta name="wasm-early-fetch" content="([^"]*)" data-size="(\d+)"(?: data-later="([^"]*)")?>/,
+    )
+    return found ? { content: found[1] ?? '', later: found[3] ?? '', size: found[2] ?? '' } : undefined
+  }
   const toolPage = (): string => {
     stampBuild(dist, ['base64-codec'])
     return page('tools/base64-codec/index.html')
@@ -158,7 +164,7 @@ describe('the early fetch', () => {
   it('is a meta and the committed script, straight after the charset and ahead of the stylesheet', () => {
     asset('module_3_Base64CodecEntry-dxhcccc.wasm')
     const meta =
-      '<meta name="wasm-early-fetch" content="/assets/app_bg-dxhaaaa.wasm /assets/module_3_Base64CodecEntry-dxhcccc.wasm">'
+      '<meta name="wasm-early-fetch" content="/assets/app_bg-dxhaaaa.wasm /assets/module_3_Base64CodecEntry-dxhcccc.wasm" data-size="8">'
 
     const html = toolPage()
 
@@ -167,13 +173,25 @@ describe('the early fetch', () => {
     expect(html).not.toMatch(/<link rel="preload"[^>]*\.wasm/)
   })
 
+  it("names the main module's size, uncompressed, for the script to count its download against", () => {
+    asset('app_bg-dxhaaaa.wasm', 737_051)
+
+    expect(early(toolPage())?.size).toBe('737051')
+  })
+
+  // The byte check counts what `content` names, as the page's own bytes, and reads nothing else.
   it.each([
-    ['at 128 KiB', 128 * 1024, '/assets/app_bg-dxhaaaa.wasm /assets/module_0_Base64CodecEntry-dxhcccc.wasm'],
-    ['one byte over 128 KiB', 128 * 1024 + 1, '/assets/app_bg-dxhaaaa.wasm'],
-  ])('names the route module only up to 128 KiB: %s', (_, bytes, named) => {
+    ['at 128 KiB', 128 * 1024, '/assets/app_bg-dxhaaaa.wasm /assets/module_0_Base64CodecEntry-dxhcccc.wasm', ''],
+    [
+      'one byte over 128 KiB',
+      128 * 1024 + 1,
+      '/assets/app_bg-dxhaaaa.wasm',
+      '/assets/module_0_Base64CodecEntry-dxhcccc.wasm',
+    ],
+  ])('names the route module up to 128 KiB as its own, and over it for later: %s', (_, bytes, content, later) => {
     asset('module_0_Base64CodecEntry-dxhcccc.wasm', bytes)
 
-    expect(early(toolPage())).toBe(named)
+    expect(early(toolPage())).toMatchObject({ content, later })
   })
 
   it("names the main module alone when the build holds no module for the Tool's entry", () => {
@@ -181,7 +199,34 @@ describe('the early fetch', () => {
     asset('module_0_UrlParserEntry-dxhcccc.wasm')
     asset('module_1_XBase64CodecEntry-dxhdddd.wasm')
 
-    expect(early(toolPage())).toBe('/assets/app_bg-dxhaaaa.wasm')
+    expect(early(toolPage())).toMatchObject({ content: '/assets/app_bg-dxhaaaa.wasm', later: '' })
+  })
+
+  describe('the CodeMirror bridge', () => {
+    const route = 'module_0_Base64CodecEntry-dxhcccc.wasm'
+    // dx writes the asset's path in a module's data, as a name that has no folder.
+    const holds = (...names: Array<string>) => writeFileSync(join(dist, 'assets', route), `\0${names.join('\0')}\0`)
+
+    it('is named for later when the Tool module names it, once', () => {
+      holds('bridge-codemirror-dxh1111.js', 'bridge-codemirror-dxh1111.js')
+
+      expect(early(toolPage())).toMatchObject({
+        content: '/assets/app_bg-dxhaaaa.wasm /assets/module_0_Base64CodecEntry-dxhcccc.wasm',
+        later: '/assets/bridge-codemirror-dxh1111.js',
+      })
+    })
+
+    it('is the language build too, and no other bridge', () => {
+      holds('bridge-codemirror-lang-dxh2222.js', 'bridge-mermaid-dxh3333.js', 'bridge-codemirror.LICENSES.txt')
+
+      expect(early(toolPage())?.later).toBe('/assets/bridge-codemirror-lang-dxh2222.js')
+    })
+
+    it('is not named for a Tool module that does not name it', () => {
+      holds('bridge-mermaid-dxh3333.js')
+
+      expect(early(toolPage())?.later).toBe('')
+    })
   })
 
   it('is not on the home page', () => {
@@ -279,6 +324,17 @@ describe('the early fetch', () => {
   })
 })
 
+describe('withEarlyFetch given a bare list of modules', () => {
+  it('fetches them all at once, with no size and nothing after them', () => {
+    const html = withEarlyFetch('<meta charset="UTF-8">', ['/assets/a-dxh0a.wasm', '/assets/b-dxh0b.wasm'])
+
+    // The script after the tag may name `data-later` in a comment, so only the tag is judged.
+    expect(/<meta name="wasm-early-fetch"[^>]*>/.exec(html)?.[0]).toBe(
+      '<meta name="wasm-early-fetch" content="/assets/a-dxh0a.wasm /assets/b-dxh0b.wasm" data-size="0">',
+    )
+  })
+})
+
 describe('a checkout with other line endings', () => {
   // A browser reads CRLF and CR as LF before it hashes an inline script.
   const committed = readFileSync(new URL('./wasm-early-fetch.js', import.meta.url), 'utf8').trim()
@@ -291,7 +347,7 @@ describe('a checkout with other line endings', () => {
     cpSync(new URL('./early-fetch.ts', import.meta.url), join(dist, 'early-fetch.ts'))
     writeFileSync(join(dist, 'wasm-early-fetch.js'), `${committed}\n`.replaceAll('\n', ending))
     const print = `const { EARLY_FETCH_SOURCE, withEarlyFetch } = await import('./early-fetch.ts')
-      console.log(JSON.stringify([EARLY_FETCH_SOURCE, withEarlyFetch('<meta charset="UTF-8">', [])]))`
+      console.log(JSON.stringify([EARLY_FETCH_SOURCE, withEarlyFetch('<meta charset="UTF-8">', { content: [], later: [], size: 0 })]))`
 
     const out = execFileSync(process.execPath, ['--input-type=module', '--eval', print], { cwd: dist, stdio: 'pipe' })
     const [source, html] = JSON.parse(out.toString()) as [string, string]
