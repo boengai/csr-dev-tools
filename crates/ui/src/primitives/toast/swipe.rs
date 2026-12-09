@@ -12,8 +12,11 @@
 //!   10 px for a finger. A press that goes the wrong way first, more than that
 //!   left or up or down, with no rightward length over it, is no swipe, however
 //!   the pointer then moves;
-//! - once started, the toast holds the pointer, so the drag goes on outside the
-//!   toast and the window;
+//! - the toast holds the pointer from the press, so the drag goes on outside the
+//!   toast and the window, and its release is always heard. Radix takes hold
+//!   when the swipe starts, so a press that left the toast before that, and went
+//!   up elsewhere, leaves a gesture on that a later drag over the toast would
+//!   go on with;
 //! - on release, a drag of more than 50 px dismisses the toast, and anything
 //!   less, such as one dragged back, leaves it. Nothing follows the finger on
 //!   `main` (no style reads Radix's `data-swipe` attributes or its
@@ -93,8 +96,7 @@ impl Swipe {
     /// A pointer went down on the toast: its main button, or a finger or a
     /// pen, and the first of them. A swipe that has started stays with its
     /// pointer: another one going down, a mouse over a finger, does not take
-    /// it. One that has not started is given up, which the pointer going up or
-    /// away would have ended, if the toast had heard it.
+    /// it. A press that has not become a swipe is given up for the new one.
     pub(super) fn press(&mut self, pointer: i32, at: (f64, f64)) {
         if matches!(self.state, State::Swiping { pointer: id, .. } if id != pointer) {
             return;
@@ -178,10 +180,9 @@ impl Swipe {
         }
     }
 
-    /// The system took the pointer back (`pointercancel`), or it left the
-    /// toast before the toast had hold of it. Radix hears of neither and keeps
-    /// the gesture, so a pointer that came back, or one that went down
-    /// elsewhere and came over the toast, would go on with it: here it ends.
+    /// The system took the pointer back (`pointercancel`). Radix hears
+    /// nothing of it and keeps the gesture, so the next move would go on with
+    /// it: here it ends.
     pub(super) fn cancelled(&mut self, pointer: i32) {
         let (State::Pressed { pointer: id, .. } | State::Swiping { pointer: id, .. }) = self.state
         else {
@@ -224,6 +225,11 @@ impl Drag {
         self.swipe
             .write()
             .press(event.pointer_id(), (point.x, point.y));
+        if let Some(node) = self.node.peek().as_ref()
+            && let Err(error) = pointer::set_pointer_capture(node, event.pointer_id())
+        {
+            warn!("a toast could not capture the pointer: {error}");
+        }
     }
 
     pub(super) fn moved(mut self, event: &PointerEvent) {
@@ -234,16 +240,9 @@ impl Drag {
             Device::Pointer
         };
         let held = event.held_buttons().contains(MouseButton::Primary);
-        let moved = self
-            .swipe
+        self.swipe
             .write()
             .moved(event.pointer_id(), (point.x, point.y), device, held);
-        if moved == Moved::Started
-            && let Some(node) = self.node.peek().as_ref()
-            && let Err(error) = pointer::set_pointer_capture(node, event.pointer_id())
-        {
-            warn!("a toast could not capture the pointer: {error}");
-        }
     }
 
     pub(super) fn released(mut self, event: &PointerEvent) {
@@ -252,9 +251,6 @@ impl Drag {
         }
     }
 
-    /// The system took the pointer back, or the pointer left the toast. A swipe
-    /// that has started holds the pointer, and hears of neither before it goes
-    /// up.
     pub(super) fn cancelled(mut self, event: &PointerEvent) {
         self.swipe.write().cancelled(event.pointer_id());
     }

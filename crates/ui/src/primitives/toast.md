@@ -122,8 +122,9 @@ behaves in Chromium.
     less than nothing. It starts past 2 px for a mouse or a pen, and past
     10 px for a finger. A press that goes left, up or down by more than that
     before it has gone right is no swipe, however it moves after;
-  - once it has started, the toast holds the pointer, so the drag goes on over
-    the rest of the dialog, outside the toast and outside the window;
+  - the toast holds the pointer from the press (`platform::pointer`), so the
+    drag goes on over the rest of the dialog, outside the toast and outside the
+    window, and the release is always heard;
   - when the pointer goes up, a length of **more than 50 px** dismisses the
     toast: it leaves as it does when its time is up. A shorter one, or a drag
     taken back before the release, leaves it. A leftward drag does nothing.
@@ -133,16 +134,19 @@ behaves in Chromium.
     in `src/index.css` already covers.
   - the toast has `touch-action: none` (above), so a finger on it scrolls
     nothing. The page keeps scrolling anywhere else.
-  - a pointer that is not the main button or the first finger takes no part,
-    and a cancelled pointer (`pointercancel`) ends the drag.
+  - a pointer that is not the main button or the first finger takes no part, a
+    pointer going down while a swipe has started does not take it, and a
+    cancelled pointer (`pointercancel`) ends the drag.
   - the timers are held while the pointer is over the list, as above, so a
     dismissed toast leaves while the others stay held until the pointer leaves.
   - the gesture adds no key and no role: Escape on a focused toast still removes
     it, and a screen reader's way to close a toast has not changed. Nothing in
     the markup changes, so the live nodes are the same.
-  - `main` keeps a press that was let go outside the toast, so a mouse that
-    comes back with no button down can start a swipe, and a cancelled pointer
-    leaves its gesture on. Here a move with no button down, and a cancel, end it.
+  - `main` holds the pointer only once the swipe has started, and keeps a press
+    that was let go outside the toast, so a mouse that comes back with no button
+    down can start a swipe, and a cancelled pointer leaves its gesture on. Here
+    the toast holds the pointer from the press, so the release is heard, and a
+    move with no button down, and a cancel, end the gesture.
   - `main` also stops the next click after a swipe from reaching what is in the
     toast. A toast holds nothing to click, so this is not built.
 - A toast leaving a modal keeps taking the click for the last 50 ms of its

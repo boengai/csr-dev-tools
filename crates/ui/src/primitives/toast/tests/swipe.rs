@@ -14,7 +14,6 @@ struct Listeners {
     moved: ElementId,
     up: ElementId,
     cancel: ElementId,
-    leave: ElementId,
 }
 
 fn listeners(edits: &[Mutation]) -> Listeners {
@@ -24,7 +23,6 @@ fn listeners(edits: &[Mutation]) -> Listeners {
         moved: find("pointermove"),
         up: find("pointerup"),
         cancel: find("pointercancel"),
-        leave: find("pointerleave"),
     }
 }
 
@@ -147,24 +145,8 @@ fn a_dismissed_toast_leaves_while_the_toasts_are_held() {
     assert!(leaving(&dom));
 }
 
-/// A mouse that went down on the toast and left it before the toast had hold
-/// of it, and went up elsewhere, takes no later drag in with it: the press that
-/// is left over would count from where it went down.
-#[test]
-fn a_press_that_left_the_toast_before_the_swipe_started_is_over() {
-    let (dom, on) = toast_in_a_modal();
-    send_with(&dom, "pointerdown", on.down, at(100.0, false));
-    send_with(&dom, "pointerleave", on.leave, at(100.0, false));
-    // Released outside, where the toast did not hear it. A new drag begins
-    // elsewhere, with the button down, and comes over the toast.
-    send_with(&dom, "pointermove", on.moved, at(180.0, false));
-    send_with(&dom, "pointerup", on.up, at(180.0, false));
-    assert!(!leaving(&dom));
-}
-
-/// A swipe that has started holds the pointer, so a pointer that goes up
-/// outside the toast is heard by the toast: the leave is not a cancel then,
-/// and a browser sends none while it holds the pointer.
+/// A finger that goes down while a mouse swipes the toast does not take the
+/// swipe from it.
 #[test]
 fn a_finger_that_goes_down_over_a_mouses_swipe_does_not_end_it() {
     let (dom, on) = toast_in_a_modal();
