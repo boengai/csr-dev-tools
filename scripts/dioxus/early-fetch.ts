@@ -1,11 +1,15 @@
-// The early WebAssembly download of a Tool page (docs/perf/wasm-early-fetch.md,
-// ADR-0035 §7): a <meta> naming the modules, then wasm-early-fetch.js inline,
-// which fetches them and hands each response to dx's loader.
+// The early download of a Tool page (docs/perf/wasm-early-fetch.md, ADR-0035 §7):
+// a <meta> naming the modules, then wasm-early-fetch.js inline, which fetches the
+// first at once and the rest as the first finishes, and hands each response to
+// dx's loader. A CodeMirror bridge the Tool's module names is preloaded the same way.
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** The route module is fetched early only up to this size, uncompressed. */
+/**
+ * The route module is named in `content`, which the byte check counts as the page's own bytes,
+ * only up to this size, uncompressed. A larger one is named in `data-later`, which it does not.
+ */
 const ROUTE_MODULE_LIMIT = 128 * 1024
 
 // The inline script, byte for byte on every page, so one hash covers them all.
@@ -27,26 +31,65 @@ const entryOf = (key: string): string =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join('')}Entry`
 
-/**
- * The modules a Tool's page starts early: the main one, and the Tool's own
- * when it is small enough. dx names a module's file for the function it loads,
- * `module_<n>_<Entry>-dxh<hex>.wasm`. A Tool with no such file gets the main
- * module alone: the byte check is what fails a Tool that emits none.
- */
-export const earlyModules = (dist: string, key: string): Array<string> => {
-  const files = readdirSync(join(dist, 'assets'))
+/** The modules and scripts a Tool's page starts early. */
+export type EarlyFetch = {
+  /** The main module, which starts at the page's first tag, and the Tool's own when it is small. */
+  content: Array<string>
+  /** Started once the main module has about one round trip left to download. */
+  later: Array<string>
+  /** The main module's size, uncompressed, which the script counts its download against. */
+  size: number
+}
+
+const BRIDGE = /bridge-codemirror(?:-lang)?-dxh[0-9a-f]+\.js/g
+
+const mainModule = (files: ReadonlyArray<string>): string => {
   const [main, ...otherMains] = files.filter((file) => /^app_bg-dxh[0-9a-f]+\.wasm$/.test(file))
   if (!main || otherMains.length > 0) {
     throw new Error(`[stamp] the build has ${main ? otherMains.length + 1 : 0} main modules, not one`)
   }
-  const entry = entryOf(key)
+  return main
+}
+
+/** The module of the loader named `Entry`, or none when the build emits no such file. */
+const moduleOf = (files: ReadonlyArray<string>, entry: string): string | undefined => {
   const pattern = new RegExp(`^module_\\d+_${entry}-dxh[0-9a-f]+\\.wasm$`)
-  const [route, ...otherRoutes] = files.filter((file) => pattern.test(file))
-  if (otherRoutes.length > 0) {
-    throw new Error(`[stamp] the build has ${otherRoutes.length + 1} modules for ${entry}`)
-  }
+  const [module, ...others] = files.filter((file) => pattern.test(file))
+  if (others.length > 0) throw new Error(`[stamp] the build has ${others.length + 1} modules for ${entry}`)
+  return module
+}
+
+/** The CodeMirror bridges a module names, as the paths they are served at. */
+const bridgesOf = (dist: string, module: string | undefined): Array<string> =>
+  module
+    ? [
+        ...new Set(
+          readFileSync(join(dist, 'assets', module))
+            .toString('latin1')
+            .match(BRIDGE) ?? [],
+        ),
+      ].map((file) => `/assets/${file}`)
+    : []
+
+/**
+ * What a Tool's page starts early: the main module, the Tool's own when it is
+ * small enough, and for later the Tool's own when it is not, and the CodeMirror
+ * bridge it names (the editor that Ready waits for). dx names a module's file
+ * for the function it loads, `module_<n>_<Entry>-dxh<hex>.wasm`. A Tool with no
+ * such file gets the main module alone: the byte check is what fails a Tool
+ * that emits none. A module's data holds the path of each asset it uses, so
+ * the bridge is found by reading the Tool's module.
+ */
+export const earlyModules = (dist: string, key: string): EarlyFetch => {
+  const files = readdirSync(join(dist, 'assets'))
+  const main = mainModule(files)
+  const route = moduleOf(files, entryOf(key))
   const small = route && statSync(join(dist, 'assets', route)).size <= ROUTE_MODULE_LIMIT
-  return [main, ...(small ? [route] : [])].map((file) => `/assets/${file}`)
+  return {
+    content: [main, ...(small ? [route] : [])].map((file) => `/assets/${file}`),
+    later: [...(route && !small ? [`/assets/${route}`] : []), ...bridgesOf(dist, route)],
+    size: statSync(join(dist, 'assets', main)).size,
+  }
 }
 
 const linksIn = (html: string): Array<string> => html.match(/<link\b[^>]*>/gi) ?? []
@@ -79,8 +122,9 @@ export const checkPage = (html: string): void => {
   if (!html.includes('<div id="root"></div>')) throw new Error('[stamp] index.html has no empty #root')
 }
 
-/** The page with `modules` fetched early, straight after its `<meta charset>`. */
-export const withEarlyFetch = (html: string, modules: ReadonlyArray<string>): string => {
-  const meta = `<meta name="wasm-early-fetch" content="${modules.join(' ')}">`
+/** The page with `early` fetched, straight after its `<meta charset>`. */
+export const withEarlyFetch = (html: string, { content, later, size }: EarlyFetch): string => {
+  const rest = later.length > 0 ? ` data-later="${later.join(' ')}"` : ''
+  const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}>`
   return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)
 }
