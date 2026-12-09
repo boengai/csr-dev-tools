@@ -15,7 +15,7 @@ NewCM10-Regular.otf
     Copyright: (Copyleft) 2019-2026 Antonis Tsolomitis
     Licence:   GPL 3.0 or later, with the Font Exception and the Distribution Exception
     Texts:     NewComputerModern-LICENSE.txt
-    Source:    FontForge source sfd/NewCM10-Regular.sfd, tag 8.0.1 of git://git.gnu.org.ua/newcm.git
+    Source:    git://git.gnu.org.ua/newcm.git (tag 8.0.1, FontForge file sfd/NewCM10-Regular.sfd)
     Release:   https://download.gnu.org.ua/release/newcm/newcm-8.0.1.txz
     SHA-256:   343ec8bb2bca1ba863b252bf5ccf15f21a527939e7dcf5a9ca4f3322ae0a60bb
 
@@ -25,7 +25,7 @@ NewCM10-Bold.otf
     Copyright: (C) 2019-2026 Antonis Tsolomitis
     Licence:   GUST Font License 1.0 (the LaTeX Project Public License 1.3c or later)
     Texts:     GUST-FONT-LICENSE.txt LPPL-1.3c.txt
-    Source:    FontForge source sfd/NewCM10-Bold.sfd, tag 8.0.1 of git://git.gnu.org.ua/newcm.git
+    Source:    git://git.gnu.org.ua/newcm.git (tag 8.0.1, FontForge file sfd/NewCM10-Bold.sfd)
     Release:   https://download.gnu.org.ua/release/newcm/newcm-8.0.1.txz
     SHA-256:   d1ad3ed66261b1340b1fc47b310e7a35f9737ba208b327ae58ec3acea077ecbe
 
@@ -35,7 +35,7 @@ NewCM10-Italic.otf
     Copyright: (C) 2019-2016 Antonis Tsolomitis (the years as the font states them)
     Licence:   GUST Font License 1.0 (the LaTeX Project Public License 1.3c or later)
     Texts:     GUST-FONT-LICENSE.txt LPPL-1.3c.txt
-    Source:    FontForge source sfd/NewCM10-Italic.sfd, tag 8.0.1 of git://git.gnu.org.ua/newcm.git
+    Source:    git://git.gnu.org.ua/newcm.git (tag 8.0.1, FontForge file sfd/NewCM10-Italic.sfd)
     Release:   https://download.gnu.org.ua/release/newcm/newcm-8.0.1.txz
     SHA-256:   9cbe2aedf155e09db65de3be440cc3aafac2dd48f8a3ee9583caf9b8f9cd7dd0
 
