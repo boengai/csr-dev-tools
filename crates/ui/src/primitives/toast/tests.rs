@@ -5,6 +5,7 @@ use dioxus::core::{AttributeValue, Mutation, NoOpMutations};
 
 mod events;
 mod pointer;
+mod swipe;
 
 use super::*;
 use crate::primitives::dialog::Dialog;

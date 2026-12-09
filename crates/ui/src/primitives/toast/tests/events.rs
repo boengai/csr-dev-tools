@@ -17,12 +17,38 @@ use dioxus::html::{
 
 use crate::test_support::EVENT_CONVERTER;
 
-/// A mouse at the origin, holding nothing.
-struct Mouse;
+/// What a pointer event says: a mouse at the origin, holding nothing, unless
+/// a test says otherwise.
+#[derive(Clone, Copy)]
+pub(super) struct Sent {
+    pub(super) at: (f64, f64),
+    pub(super) touch: bool,
+    /// The button that went down or up, if any.
+    pub(super) button: Option<MouseButton>,
+    /// Whether the pointer's main button, or a contact, is down.
+    pub(super) held: bool,
+    pub(super) pointer: i32,
+    pub(super) primary: bool,
+}
+
+impl Default for Sent {
+    fn default() -> Self {
+        Self {
+            at: (0.0, 0.0),
+            touch: false,
+            button: None,
+            held: false,
+            pointer: 1,
+            primary: true,
+        }
+    }
+}
+
+struct Mouse(Sent);
 
 impl InteractionLocation for Mouse {
     fn client_coordinates(&self) -> ClientPoint {
-        ClientPoint::default()
+        ClientPoint::new(self.0.at.0, self.0.at.1)
     }
     fn screen_coordinates(&self) -> ScreenPoint {
         ScreenPoint::default()
@@ -46,16 +72,20 @@ impl ModifiersInteraction for Mouse {
 
 impl PointerInteraction for Mouse {
     fn trigger_button(&self) -> Option<MouseButton> {
-        None
+        self.0.button
     }
     fn held_buttons(&self) -> MouseButtonSet {
-        MouseButtonSet::empty()
+        if self.0.held {
+            MouseButtonSet::only(MouseButton::Primary)
+        } else {
+            MouseButtonSet::empty()
+        }
     }
 }
 
 impl HasPointerData for Mouse {
     fn pointer_id(&self) -> i32 {
-        1
+        self.0.pointer
     }
     fn width(&self) -> f64 {
         1.0
@@ -79,17 +109,17 @@ impl HasPointerData for Mouse {
         0
     }
     fn pointer_type(&self) -> String {
-        "mouse".to_owned()
+        if self.0.touch { "touch" } else { "mouse" }.to_owned()
     }
     fn is_primary(&self) -> bool {
-        true
+        self.0.primary
     }
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
-struct Converter;
+struct Converter(Sent);
 
 /// Every event but the pointer's is one these tests never send.
 macro_rules! not_sent {
@@ -104,7 +134,7 @@ macro_rules! not_sent {
 
 impl HtmlEventConverter for Converter {
     fn convert_pointer_data(&self, _: &PlatformEventData) -> PointerData {
-        PointerData::new(Mouse)
+        PointerData::new(Mouse(self.0))
     }
 
     not_sent! {
@@ -142,10 +172,15 @@ pub(super) fn listener(edits: &[Mutation], name: &str) -> Option<ElementId> {
 /// Sends the pointer event `name` to `id`, with the pointer converter
 /// installed and held, so no other test's converter is in its place.
 pub(super) fn send(dom: &dioxus::prelude::VirtualDom, name: &str, id: ElementId) {
+    send_with(dom, name, id, Sent::default());
+}
+
+/// [`send`], with the pointer saying what `sent` does.
+pub(super) fn send_with(dom: &dioxus::prelude::VirtualDom, name: &str, id: ElementId, sent: Sent) {
     let _sending = EVENT_CONVERTER
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
-    set_event_converter(Box::new(Converter));
+    set_event_converter(Box::new(Converter(sent)));
     let data: Rc<dyn Any> = Rc::new(PlatformEventData::new(Box::new(())));
     dom.runtime().handle_event(name, Event::new(data, true), id);
 }
