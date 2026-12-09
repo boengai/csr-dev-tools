@@ -1,0 +1,9 @@
+Fonts in the fixture
+====================
+
+Fake.ttf
+    Name:      Fake Sans, Regular
+    Version:   1.0
+    Licence:   SIL Open Font License 1.1
+    Texts:     Fake-LICENSE.txt
+    SHA-256:   f4bc6567486b37bb07780d6fd05e58a7cfb25f35662a8f353e05b1804277597e

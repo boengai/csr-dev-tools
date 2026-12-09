@@ -2231,6 +2231,7 @@ version = "0.0.0"
 dependencies = [
  "cargo_metadata",
  "dioxus-rsx",
+ "logic-shared",
  "proc-macro2",
  "registry",
  "serde_json",
