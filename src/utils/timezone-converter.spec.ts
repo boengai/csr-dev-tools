@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTimezoneIndex,
   convertTimezone,
+  formatOffsetMinutes,
   getLocalTimezone,
   getTimezoneList,
   parseDateTimeInput,
@@ -202,6 +203,63 @@ describe('timezone-converter', () => {
       // 12:00 IST = 06:30 UTC
       expect(result!.getUTCHours()).toBe(6)
       expect(result!.getUTCMinutes()).toBe(30)
+    })
+  })
+
+  // The Dioxus build's Now writes the offset in the second pass of a repeated hour, and a rollback
+  // to this build must read it (ADR-0032 Decision 1, #773).
+  describe('parseDateTimeInput with an offset', () => {
+    const NY = 'America/New_York'
+    const at = (date: string, time: string, zone: string, minutes: number) =>
+      parseDateTimeInput(date, time, zone, minutes)?.toISOString()
+
+    it('reads the first pass of a repeated hour from its own offset, and the same as no offset', () => {
+      expect(at('2024-11-03', '01:30', NY, -240)).toBe('2024-11-03T05:30:00.000Z')
+      expect(parseDateTimeInput('2024-11-03', '01:30', NY)?.toISOString()).toBe('2024-11-03T05:30:00.000Z')
+    })
+
+    it('reads the second pass of a repeated hour from the later offset', () => {
+      expect(at('2024-11-03', '01:30', NY, -300)).toBe('2024-11-03T06:30:00.000Z')
+      expect(at('2024-11-03', '01:00', NY, -300)).toBe('2024-11-03T06:00:00.000Z')
+    })
+
+    it('reads an offset on a clock that is not repeated', () => {
+      expect(at('2024-11-10', '12:00', NY, -300)).toBe('2024-11-10T17:00:00.000Z')
+      expect(at('2024-07-10', '12:00', NY, -240)).toBe('2024-07-10T16:00:00.000Z')
+      expect(at('2024-01-15', '12:00', 'Asia/Kolkata', 330)).toBe('2024-01-15T06:30:00.000Z')
+      expect(at('2024-01-15', '12:00', 'UTC', 0)).toBe('2024-01-15T12:00:00.000Z')
+    })
+
+    it('throws when the zone has no such offset at that clock', () => {
+      expect(() => parseDateTimeInput('2024-11-03', '01:30', NY, 540)).toThrow(
+        'America/New_York has no 2024-11-03 01:30 at +09:00',
+      )
+      // After the clocks went back, the zone never read 12:00 at -04:00 that day.
+      expect(() => parseDateTimeInput('2024-11-10', '12:00', NY, -240)).toThrow(/has no 2024-11-10 12:00 at -04:00/)
+    })
+
+    it('throws for a clock the zone skips, at either offset', () => {
+      expect(() => parseDateTimeInput('2024-03-10', '02:30', NY, -300)).toThrow(/has no 2024-03-10 02:30 at -05:00/)
+      expect(() => parseDateTimeInput('2024-03-10', '02:30', NY, -240)).toThrow(/has no 2024-03-10 02:30 at -04:00/)
+    })
+
+    it('reads the seconds, as the Dioxus build does', () => {
+      expect(at('2024-11-10', '12:00:45', NY, -300)).toBe('2024-11-10T17:00:45.000Z')
+      expect(at('2024-11-03', '01:59:59', NY, -300)).toBe('2024-11-03T06:59:59.000Z')
+    })
+
+    it('still returns null for a date or time that is not one', () => {
+      expect(parseDateTimeInput('2024-13-01', '12:00', 'UTC', 0)).toBeNull()
+      expect(parseDateTimeInput('2024-01-15', '25:00', 'UTC', 0)).toBeNull()
+      expect(parseDateTimeInput('2024-01-15', '12:00:60', 'UTC', 0)).toBeNull()
+    })
+  })
+
+  describe('formatOffsetMinutes', () => {
+    it('writes the offset as a source does', () => {
+      expect(formatOffsetMinutes(-300)).toBe('-05:00')
+      expect(formatOffsetMinutes(330)).toBe('+05:30')
+      expect(formatOffsetMinutes(0)).toBe('+00:00')
     })
   })
 

@@ -1,5 +1,5 @@
 {
-  "capturedFrom": "React main, c9ffd286",
+  "capturedFrom": "React main, c9f58e23",
   "defaults": {
     "csr-dev-tools-aes-encrypt-decrypt-mode": "encrypt",
     "csr-dev-tools-base64-decode-source": "",
@@ -2709,6 +2709,24 @@
         ],
         "timeInput": "14:30",
         "source": ""
+      }
+    },
+    {
+      "id": "timezone-converter/dioxus-repeated-hour",
+      "key": "csr-dev-tools-timezone-converter",
+      "reader": "fields",
+      "shape": "dioxus",
+      "provenance": "seeded",
+      "stored": {
+        "csr-dev-tools-timezone-converter": "{\"source\":\"2024-11-03 01:30 -05:00\",\"sourceTz\":\"America/New_York\",\"targetTzIds\":[\"UTC\",\"Europe/London\"]}"
+      },
+      "expected": {
+        "source": "2024-11-03 01:30 -05:00",
+        "sourceTz": "America/New_York",
+        "targetTzIds": [
+          "UTC",
+          "Europe/London"
+        ]
       }
     },
     {
