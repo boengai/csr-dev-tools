@@ -317,6 +317,8 @@ describe('_headers', () => {
 
     expect(inline).toContain('wasm-early-fetch')
     expect(page('_headers').split('\n').slice(1)).toEqual([
+      '/assets/*',
+      '  Cache-Control: public, max-age=31536000, immutable',
       '/*',
       `  Content-Security-Policy: ${policy.replace(scriptSrc, `${scriptSrc} 'sha256-${hash}'`)}`,
       '',
