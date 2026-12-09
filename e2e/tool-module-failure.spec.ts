@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, type Route, test } from '@playwright/test'
 
 import { parityHasHome, parityToolFilter } from './parity/tools'
 
@@ -10,6 +10,12 @@ import { parityHasHome, parityToolFilter } from './parity/tools'
 const URL_PARSER_MODULE = /UrlParser/
 
 const CRASH = 'Something went wrong!'
+
+/** The two ways the download fails: no answer, and a host that no longer has the file. */
+const FAILURES: ReadonlyArray<readonly [string, (route: Route) => Promise<void>]> = [
+  ['the request is aborted', (route) => route.abort()],
+  ['the host answers 404', (route) => route.fulfill({ status: 404 })],
+]
 
 /**
  * Goes to `path` inside the running app, as a link would, without loading a
@@ -32,42 +38,46 @@ const expectSettled = async (page: Page): Promise<void> => {
 }
 
 test.describe('URL Parser', () => {
-  test('a Tool whose module fails to download shows the failure screen, and leaving it recovers', async ({ page }) => {
-    await page.route(URL_PARSER_MODULE, (route) => route.abort())
-    await page.goto('/')
-    const firstDocument = await page.evaluate(() => performance.timeOrigin)
+  for (const [how, fail] of FAILURES) {
+    test(`a Tool whose module fails to download (${how}) shows the failure screen, and leaving it recovers`, async ({
+      page,
+    }) => {
+      await page.route(URL_PARSER_MODULE, fail)
+      await page.goto('/')
+      const firstDocument = await page.evaluate(() => performance.timeOrigin)
 
-    await navigateInApp(page, '/tools/url-parser')
+      await navigateInApp(page, '/tools/url-parser')
 
-    await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
-    // Whether the message starts shown differs between the builds; the button toggles either way.
-    const shown = await page.getByRole('button', { name: 'Hide Error' }).count()
-    await page.getByRole('button', { name: shown > 0 ? 'Hide Error' : 'Show Error' }).click()
-    await expect(page.getByRole('button', { name: shown > 0 ? 'Show Error' : 'Hide Error' })).toBeVisible()
+      await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
+      // Whether the message starts shown differs between the builds; the button toggles either way.
+      const shown = await page.getByRole('button', { name: 'Hide Error' }).count()
+      await page.getByRole('button', { name: shown > 0 ? 'Hide Error' : 'Show Error' }).click()
+      await expect(page.getByRole('button', { name: shown > 0 ? 'Show Error' : 'Hide Error' })).toBeVisible()
 
-    // Back, to the page it was opened from, in the same app: the crash goes.
-    await page.goBack()
-    await expect(page).toHaveURL(/\/$/)
-    await expectSettled(page)
-    if (parityHasHome()) {
-      await expect(page.getByTestId('dashboard-widget').first()).toBeVisible()
-    }
-
-    // Straight from the crash to another Tool: the crash does not follow it.
-    // The Dioxus build sends a Tool it has not ported home. React has every
-    // Tool, whatever `PARITY_TOOLS` narrows the run to.
-    await navigateInApp(page, '/tools/url-parser')
-    await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
-    await navigateInApp(page, '/tools/hash-generator')
-    const ported = parityToolFilter()
-    if (process.env.PARITY_BUILD !== 'dioxus' || !ported || ported.has('hash-generator')) {
-      await expect(page.getByRole('heading', { level: 1, name: 'Hash Generator' })).toBeVisible()
-    } else {
+      // Back, to the page it was opened from, in the same app: the crash goes.
+      await page.goBack()
       await expect(page).toHaveURL(/\/$/)
-    }
-    await expectSettled(page)
+      await expectSettled(page)
+      if (parityHasHome()) {
+        await expect(page.getByTestId('dashboard-widget').first()).toBeVisible()
+      }
 
-    // All of it happened in the document loaded first.
-    expect(await page.evaluate(() => performance.timeOrigin)).toBe(firstDocument)
-  })
+      // Straight from the crash to another Tool: the crash does not follow it.
+      // The Dioxus build sends a Tool it has not ported home. React has every
+      // Tool, whatever `PARITY_TOOLS` narrows the run to.
+      await navigateInApp(page, '/tools/url-parser')
+      await expect(page.getByText(CRASH)).toBeVisible({ timeout: 15_000 })
+      await navigateInApp(page, '/tools/hash-generator')
+      const ported = parityToolFilter()
+      if (process.env.PARITY_BUILD !== 'dioxus' || !ported || ported.has('hash-generator')) {
+        await expect(page.getByRole('heading', { level: 1, name: 'Hash Generator' })).toBeVisible()
+      } else {
+        await expect(page).toHaveURL(/\/$/)
+      }
+      await expectSettled(page)
+
+      // All of it happened in the document loaded first.
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(firstDocument)
+    })
+  }
 })
