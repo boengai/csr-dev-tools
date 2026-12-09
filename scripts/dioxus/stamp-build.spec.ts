@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
+import { withEarlyFetch } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
@@ -320,6 +321,17 @@ describe('the early fetch', () => {
     writeFileSync(join(dist, 'index.html'), DX_PAGE.replace(from, to))
 
     expect(toolPage).toThrow(message)
+  })
+})
+
+describe('withEarlyFetch given a bare list of modules', () => {
+  it('fetches them all at once, with no size and nothing after them', () => {
+    const html = withEarlyFetch('<meta charset="UTF-8">', ['/assets/a-dxh0a.wasm', '/assets/b-dxh0b.wasm'])
+
+    expect(html).toContain(
+      '<meta name="wasm-early-fetch" content="/assets/a-dxh0a.wasm /assets/b-dxh0b.wasm" data-size="0">',
+    )
+    expect(html).not.toContain('data-later')
   })
 })
 

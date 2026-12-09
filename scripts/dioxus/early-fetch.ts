@@ -122,8 +122,13 @@ export const checkPage = (html: string): void => {
   if (!html.includes('<div id="root"></div>')) throw new Error('[stamp] index.html has no empty #root')
 }
 
-/** The page with `early` fetched, straight after its `<meta charset>`. */
-export const withEarlyFetch = (html: string, { content, later, size }: EarlyFetch): string => {
+/**
+ * The page with `early` fetched, straight after its `<meta charset>`. A bare list is
+ * every module fetched at once, with no size and nothing after them: the byte
+ * scanner's fixture (a gate file, which this change may not touch) still passes one.
+ */
+export const withEarlyFetch = (html: string, early: EarlyFetch | Array<string>): string => {
+  const { content, later, size }: EarlyFetch = Array.isArray(early) ? { content: early, later: [], size: 0 } : early
   const rest = later.length > 0 ? ` data-later="${later.join(' ')}"` : ''
   const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}>`
   return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)
