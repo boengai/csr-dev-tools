@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use platform::timers::Timeout;
 
 use super::compiler::Compiler;
-use super::document::{Document, read};
+use super::document::{Document, Reading, read};
 use super::source::{ToMarkdown, is_blank, markdown_of};
 
 /// How long the source rests before it is compiled.
@@ -22,6 +22,9 @@ pub(super) struct Outcome {
     /// Kept while a later compile fails: the view hides it for the error.
     pub(super) document: Document,
     pub(super) error: Option<String>,
+    /// Why a page of the last compile could not be drawn. The PDF is that
+    /// compile's all the same, so only the preview is hidden for it.
+    pub(super) undrawn: Option<String>,
 }
 
 /// The calls: what is running and what waits for it. It is not read by a render.
@@ -167,6 +170,7 @@ impl Pipeline {
                     Outcome {
                         document,
                         error: Some(error),
+                        undrawn: None,
                     },
                 );
             }
@@ -185,18 +189,31 @@ impl Pipeline {
                 continue;
             }
             let last = self.outcome.peek().document.clone();
-            // Sanitising takes turns, and the source may change between them.
+            // The PDF is shown as soon as it is read, and each page as it is
+            // sanitised. That takes turns, and the source may change between them.
             let wanted = || jobs.latest.get() == count;
-            let made = read(answer, &last, wanted).await;
-            let Some(made) = made.filter(|_| wanted()) else {
-                continue;
-            };
-            match made {
-                Ok(document) => self.outcome.set(Outcome {
+            let mut outcome = self.outcome;
+            let show = |document| {
+                outcome.set(Outcome {
                     document,
                     error: None,
-                }),
-                Err(error) => self.outcome.with_mut(|outcome| outcome.error = Some(error)),
+                    undrawn: None,
+                });
+            };
+            let reading = read(answer, &last, wanted, show).await;
+            if !wanted() {
+                continue;
+            }
+            match reading {
+                Reading::Gone => continue,
+                Reading::Refused(error) => {
+                    self.outcome.with_mut(|outcome| outcome.error = Some(error));
+                }
+                Reading::Undrawn(error) => {
+                    self.outcome
+                        .with_mut(|outcome| outcome.undrawn = Some(error));
+                }
+                Reading::Done => {}
             }
             self.pending.set(false);
         }
