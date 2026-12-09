@@ -34,11 +34,6 @@ const parity =
       })
     : undefined
 
-// There is no Settings dialog until #224, so its stored-value journey waits for it.
-const projects = (parity?.projects ?? []).map((project) =>
-  project.name === 'persistence' ? { ...project, grepInvert: /Settings: / } : project,
-)
-
 export default defineConfig({
   forbidOnly: !!process.env.CI,
   outputDir: 'test-results/parity-dioxus',
@@ -60,7 +55,7 @@ export default defineConfig({
     },
     { name: 'downloads', testMatch: DOWNLOADS, use: { ...devices['Desktop Chrome'] } },
     { name: 'downloads-webkit', testMatch: DOWNLOADS, use: { ...devices['Desktop Safari'] } },
-    ...projects,
+    ...(parity?.projects ?? []),
   ],
   tsconfig: './e2e/tsconfig.dioxus.json',
   // After `...parity`, whose own `use` would replace it. A trace's DOM snapshots re-fetch the

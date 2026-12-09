@@ -37,16 +37,18 @@ export const combineJourneys = (lines: Array<ToolJourneys>): ToolJourneys => ({
 export const PORTED = Object.keys(JOURNEYS) as Array<ToolRegistryKey>
 
 /**
- * The journeys no port adds: the home page, navigation, the command palette, and
- * the dialog and toast journeys that open a dialog from the dashboard.
+ * The journeys no port adds: the home page, navigation, the command palette, the
+ * Settings switch, and the dialog and toast journeys that open a dialog from the
+ * dashboard.
  */
 const APP_JOURNEYS: ToolJourneys = {
-  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Toast over an open dialog/,
+  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Switch keyboard and focus|Toast over an open dialog/,
   testMatch: [
     'command-palette-focus.spec.ts',
     'dialog-focus.spec.ts',
     'platform/home.spec.ts',
     'platform/navigation.spec.ts',
+    'switch-focus.spec.ts',
     'toast-focus.spec.ts',
   ],
 }
