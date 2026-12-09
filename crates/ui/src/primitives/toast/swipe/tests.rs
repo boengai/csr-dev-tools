@@ -227,3 +227,35 @@ fn the_length_is_measured_from_where_the_pointer_went_down() {
     swipe.moved(7, (360.0, 40.0), MOUSE, true);
     assert_eq!(swipe.released(7), Released::Dismiss);
 }
+
+/// A mouse pressed over a finger's swipe does not take it: the finger's lift
+/// still dismisses the toast.
+#[test]
+fn another_pointer_going_down_does_not_take_a_swipe_that_has_started() {
+    let mut swipe = pressed();
+    swipe.moved(7, (80.0, 0.0), FINGER, true);
+    swipe.press(1, (300.0, 0.0));
+    assert_eq!(swipe.moved(1, (400.0, 0.0), MOUSE, true), Moved::Nothing);
+    assert_eq!(swipe.released(1), Released::Left);
+    assert_eq!(swipe.released(7), Released::Dismiss);
+}
+
+/// A press that has not become a swipe is given up for another pointer's:
+/// the one before may never have gone up where the toast could hear it.
+#[test]
+fn another_pointer_going_down_takes_a_press_that_is_no_swipe_yet() {
+    let mut swipe = pressed();
+    swipe.press(1, (300.0, 0.0));
+    assert_eq!(swipe.moved(1, (380.0, 0.0), MOUSE, true), Moved::Started);
+    assert_eq!(swipe.released(1), Released::Dismiss);
+}
+
+/// The same pointer going down again starts over, even from a swipe it began.
+#[test]
+fn the_same_pointer_going_down_again_starts_over() {
+    let mut swipe = pressed();
+    swipe.moved(7, (80.0, 0.0), MOUSE, true);
+    swipe.press(7, (0.0, 0.0));
+    assert_eq!(swipe.moved(7, (20.0, 0.0), MOUSE, true), Moved::Started);
+    assert_eq!(swipe.released(7), Released::Left);
+}

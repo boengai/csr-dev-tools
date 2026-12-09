@@ -225,6 +225,7 @@ fn Item(toast: Toast, in_modal: bool, on_escape: EventHandler<()>) -> Element {
             onpointermove: move |event| drag.moved(&event),
             onpointerup: move |event| drag.released(&event),
             onpointercancel: move |event| drag.cancelled(&event),
+            onpointerleave: move |event| drag.cancelled(&event),
             Icon { kind: toast.kind, moved: toast.moved }
             div { class: "capitalize", "{toast.message}" }
         }

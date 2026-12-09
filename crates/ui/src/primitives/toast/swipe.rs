@@ -91,8 +91,14 @@ pub(super) struct Swipe {
 
 impl Swipe {
     /// A pointer went down on the toast: its main button, or a finger or a
-    /// pen, and the first of them.
+    /// pen, and the first of them. A swipe that has started stays with its
+    /// pointer: another one going down, a mouse over a finger, does not take
+    /// it. One that has not started is given up, which the pointer going up or
+    /// away would have ended, if the toast had heard it.
     pub(super) fn press(&mut self, pointer: i32, at: (f64, f64)) {
+        if matches!(self.state, State::Swiping { pointer: id, .. } if id != pointer) {
+            return;
+        }
         self.state = State::Pressed { pointer, from: at };
     }
 
@@ -172,9 +178,10 @@ impl Swipe {
         }
     }
 
-    /// The system took the pointer back (`pointercancel`). Radix hears
-    /// nothing of it and keeps the gesture, so the next move would go on with
-    /// it: here it ends.
+    /// The system took the pointer back (`pointercancel`), or it left the
+    /// toast before the toast had hold of it. Radix hears of neither and keeps
+    /// the gesture, so a pointer that came back, or one that went down
+    /// elsewhere and came over the toast, would go on with it: here it ends.
     pub(super) fn cancelled(&mut self, pointer: i32) {
         let (State::Pressed { pointer: id, .. } | State::Swiping { pointer: id, .. }) = self.state
         else {
@@ -245,6 +252,9 @@ impl Drag {
         }
     }
 
+    /// The system took the pointer back, or the pointer left the toast. A swipe
+    /// that has started holds the pointer, and hears of neither before it goes
+    /// up.
     pub(super) fn cancelled(mut self, event: &PointerEvent) {
         self.swipe.write().cancelled(event.pointer_id());
     }
