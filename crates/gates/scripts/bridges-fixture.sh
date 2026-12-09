@@ -86,17 +86,17 @@ printf 'export const = ;\n' >"$scratch/broken/bridge-bad.js"
 expect_failure "$fixture/shipped" "$fixture/js" "$scratch/broken" "bridge-bad.js does not parse"
 expect_failure "$fixture/shipped" "$fixture/js" "$scratch/no-such-directory" "no-such-directory"
 
-# ship <outputs> <dist>: dx's part, stood in for. It ships each output unchanged
-# under a hashed name, but a licences file under its own, as `platform`'s
-# asset!() has it.
+# ship <outputs> <dist>: dx's part, and build-dioxus.sh's move, stood in for. It
+# ships each output unchanged under a hashed name, but a licences file under its
+# own name, in licenses/ (assets/ is cached as immutable).
 ship() {
   local file name
   rm -rf "$2"
-  mkdir -p "$2/assets"
+  mkdir -p "$2/assets" "$2/licenses"
   for file in "$1"/*; do
     name=${file##*/}
     if [[ "$name" == *.LICENSES.txt ]]; then
-      cp "$file" "$2/assets/$name"
+      cp "$file" "$2/licenses/$name"
     else
       cp "$file" "$2/assets/${name%.*}-dxh01.${name##*.}"
     fi
@@ -264,7 +264,7 @@ if build_and_pass "$licensed" "$scratch/notes"; then
 
   # Beside the module, but not in the Dioxus build.
   ship "$scratch/notes" "$scratch/dist"
-  rm "$scratch/dist/assets/bridge-notes.LICENSES.txt"
+  rm "$scratch/dist/licenses/bridge-notes.LICENSES.txt"
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
     '[bridge-shipped] bridge-notes.LICENSES.txt: is not in the Dioxus build'
   expect_absent '[bridge-licence]'

@@ -39,7 +39,11 @@ cat >"$scratch/bin/dx" <<'STUB'
 #!/usr/bin/env bash
 echo "dx $*" >>"$CALLS"
 mkdir -p "$CARGO_TARGET_DIR/dx/app/release/web/public"
-touch "$CARGO_TARGET_DIR/dx/app/release/web/public/index.html"
+public="$CARGO_TARGET_DIR/dx/app/release/web/public"
+touch "$public/index.html"
+# Two licence notices, shipped unhashed as `with_hash_suffix(false)` does, and a hashed module.
+mkdir -p "$public/assets"
+touch "$public/assets/bridge-a.LICENSES.txt" "$public/assets/modnet.LICENSE.txt" "$public/assets/bridge-a-dxh0123456789abcdef.js"
 STUB
 chmod +x "$scratch/bin/pnpm" "$scratch/bin/dx"
 
@@ -115,5 +119,21 @@ if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scrat
   missing=1
 fi
 
-[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset and worker files are built once with the lockfile's CLI, and the stamper runs where there is one."
+# A licence notice leaves assets/, which is cached as immutable, for licenses/; a hashed file stays.
+lockfile 0.2.117
+printf '{"type":"module","scripts":{}}\n' >"$scratch/checkout/package.json"
+rm -rf "$scratch/out"
+rm -f "$scratch/checkout/scripts/dioxus/stamp.ts"
+if ! env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" DIOXUS_ASSETS_BUILT=1 \
+  "$root/crates/gates/scripts/build-dioxus.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1; then
+  echo "::error::build-dioxus.sh failed over a build with licence notices" >&2
+  missing=1
+fi
+listed=$(cd "$scratch/out" && find assets licenses -type f | sort | tr '\n' ' ')
+if [[ "$listed" != "assets/bridge-a-dxh0123456789abcdef.js licenses/bridge-a.LICENSES.txt licenses/modnet.LICENSE.txt " ]]; then
+  echo "::error::build-dioxus.sh left the build with: $listed" >&2
+  missing=1
+fi
+
+[[ $missing -eq 0 ]] && echo "build-dioxus fixture: the asset and worker files are built once with the lockfile's CLI, the stamper runs where there is one, and licence notices leave assets/."
 exit $missing

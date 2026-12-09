@@ -12,6 +12,10 @@
 # reach the byte comparison. DIOXUS_ASSETS_BUILT=1 says this checkout's are
 # already installed and built, as CI's are by the time it builds the pull
 # request's, so neither is done again; never set it for another checkout.
+# A licence notice has a fixed URL (the module's banner names it): dx ships it
+# unhashed, under assets/, which the host serves as immutable. So it is moved to
+# licenses/ first, where no cache rule reaches it. Any other unhashed file left
+# under assets/ fails the byte check (gates.md → "Cache rule for /assets/*").
 # After dx, the checkout's own stamper (scripts/dioxus/stamp.ts) head-stamps
 # <out>: the Tool pages, the home page's head and _headers. A checkout without
 # one, such as an older base branch, is left as dx wrote it. It runs with Node
@@ -33,6 +37,17 @@ rm -rf "$public" "$out"
 # it. A browser's stack traces lose function names.
 (cd "$checkout/crates/app" && dx build --release --platform web --package app --wasm-split --debug-symbols false)
 cp -R "$public" "$out"
+if [[ -d "$out/assets" ]]; then
+  mkdir -p "$out/licenses"
+  for notice in "$out"/assets/*.LICENSES.txt "$out"/assets/*.LICENSE.txt; do
+    [[ -e "$notice" ]] || continue
+    if [[ -e "$out/licenses/${notice##*/}" ]]; then
+      echo "build-dioxus.sh: licenses/${notice##*/} is already in the build, so the notice of that name cannot move there" >&2
+      exit 1
+    fi
+    mv -- "$notice" "$out/licenses/"
+  done
+fi
 if [[ -f "$checkout/scripts/dioxus/stamp.ts" ]]; then
   node "$checkout/scripts/dioxus/stamp.ts" "$out"
 fi

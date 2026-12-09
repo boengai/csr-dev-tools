@@ -23,7 +23,7 @@ fn licensed() -> Value {
         "embedded": {},
         "shipped": {
             "assets/bridge-probe-dxh01.js": "aa",
-            "assets/bridge-probe.LICENSES.txt": "bb"
+            "licenses/bridge-probe.LICENSES.txt": "bb"
         }
     })
 }
@@ -42,7 +42,9 @@ fn at(rule: &'static str, at: &str) -> (&'static str, String) {
 }
 
 /// A bridge's licences file ships under its own name, unhashed, since the
-/// module's banner names it, and with the bytes the build wrote.
+/// module's banner names it, and with the bytes the build wrote. Under
+/// `licenses/`, not `assets/`: `/assets/*` is cached as immutable, and a file
+/// at a fixed URL would be kept for a year.
 #[test]
 fn a_licences_file_ships_under_the_name_the_banner_gives_it() {
     assert_eq!(found(&licensed()).unwrap(), vec![]);
@@ -73,19 +75,30 @@ fn a_licences_file_ships_under_the_name_the_banner_gives_it() {
         ]
     );
 
-    let mut facts = licensed();
-    facts["shipped"]["assets/bridge-probe.LICENSES.txt"] = json!("changed");
+    // Left under assets/ at its own name, it is unhashed in a cached folder: not shipped.
+    let mut facts = unshipped();
+    facts["shipped"]["assets/bridge-probe.LICENSES.txt"] = json!("bb");
     assert_eq!(
         found(&facts).unwrap(),
-        vec![at("bridge-shipped", "assets/bridge-probe.LICENSES.txt")]
+        vec![
+            at("bridge-shipped", "assets/bridge-probe.LICENSES.txt"),
+            at("bridge-shipped", "bridge-probe.LICENSES.txt"),
+        ]
+    );
+
+    let mut facts = licensed();
+    facts["shipped"]["licenses/bridge-probe.LICENSES.txt"] = json!("changed");
+    assert_eq!(
+        found(&facts).unwrap(),
+        vec![at("bridge-shipped", "licenses/bridge-probe.LICENSES.txt")]
     );
 
     // One the build never wrote.
     let mut facts = licensed();
-    facts["shipped"]["assets/bridge-by-hand.LICENSES.txt"] = json!("cc");
+    facts["shipped"]["licenses/bridge-by-hand.LICENSES.txt"] = json!("cc");
     assert_eq!(
         found(&facts).unwrap(),
-        vec![at("bridge-shipped", "assets/bridge-by-hand.LICENSES.txt")]
+        vec![at("bridge-shipped", "licenses/bridge-by-hand.LICENSES.txt")]
     );
 }
 
