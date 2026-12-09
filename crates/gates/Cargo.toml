@@ -9,6 +9,7 @@ description = "The custom anti-slop checks (ADR-0036 §6). Test-only: nothing de
 [dependencies]
 cargo_metadata = { workspace = true }
 dioxus-rsx = { workspace = true }
+logic-shared = { path = "../logic/shared" }
 proc-macro2 = { workspace = true }
 registry = { path = "../registry" }
 serde_json = { workspace = true }

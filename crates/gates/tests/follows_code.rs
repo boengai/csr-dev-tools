@@ -43,3 +43,34 @@ fn the_size_warning_does_not_count_the_generated_stylesheet() {
     let file = ChangedFile::new("crates/ui/assets/stylesheet.css", 5000, 0);
     assert_eq!(size_warning(&[file]), None);
 }
+
+#[test]
+fn the_notice_of_an_embedded_font_changes_with_the_font_in_any_kind_but_docs() {
+    // The font notices check wants a font's block in the same PR as the font.
+    let notice = "public/licenses/fonts/NOTICE.txt";
+    let text = "public/licenses/fonts/GUST-FONT-LICENSE.txt";
+    for (title, code) in [
+        ("split(pdf): x", "crates/logic/pdf/assets/fonts/A.otf"),
+        ("logic(pdf): x", "crates/logic/pdf/src/fonts.rs"),
+        ("worker(typst): x", "crates/workers/typst/src/lib.rs"),
+        ("gates: x", "crates/gates/src/lib.rs"),
+    ] {
+        assert!(
+            rules(title, &[code, notice, text]).unwrap().is_empty(),
+            "{title}"
+        );
+    }
+    assert_eq!(
+        rules("docs: x", &["docs/ux/README.md", notice]).unwrap(),
+        vec!["pr-paths"]
+    );
+    // Not the rest of `public/`.
+    assert_eq!(
+        rules(
+            "logic(pdf): x",
+            &["crates/logic/pdf/src/fonts.rs", "public/robots.txt"]
+        )
+        .unwrap(),
+        vec!["pr-paths"]
+    );
+}

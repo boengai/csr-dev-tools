@@ -13,6 +13,8 @@ pub mod bytes;
 pub mod ceiling_rows;
 pub mod comments;
 pub mod file_limit;
+pub mod font_features;
+pub mod font_notices;
 pub mod layers;
 pub mod manifests;
 pub mod npm_exceptions;

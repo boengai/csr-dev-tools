@@ -121,10 +121,13 @@ pub fn is_generated(path: &str) -> bool {
 }
 
 /// Files that follow any code change, so every kind but `docs` may change
-/// them: the lockfile, and the stylesheet, since Tailwind reads class names
-/// from every `.rs` file under `crates/`.
+/// them: the lockfile, the stylesheet, since Tailwind reads class names from
+/// every `.rs` file under `crates/`, and the notice of an embedded font, which
+/// the font notices check wants with the font (`docs/quality/gates.md`).
 pub fn follows_code(path: &str) -> bool {
-    path == "Cargo.lock" || path == STYLESHEET
+    path == "Cargo.lock"
+        || path == STYLESHEET
+        || path.starts_with(&format!("{}/", crate::font_notices::NOTICE_DIR))
 }
 
 /// The key of the Tool crate a path is in, if any.

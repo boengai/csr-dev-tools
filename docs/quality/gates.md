@@ -363,6 +363,18 @@ How a bridge is built and shipped is ADR-0033, "Amendment, 2026-11-29: how a bri
 - **The probe bridge** (`probe`) is the smallest code these gates run on. No Tool calls it. Removing it removes its `bridge:probe` row, so that is a `gates` PR.
 - **No browser runs a bridge yet.** ADR-0033 §6 puts each bridge's CSP check on its Tool's journey, and no Tool calls a bridge yet. The browser proof is deferred to the browser test runner ([#272](https://github.com/boengai/csr-dev-tools/issues/272)).
 
+## Font notices
+
+Issue [#897](https://github.com/boengai/csr-dev-tools/issues/897). The Typst compiler's wasm embeds six fonts, and a font's licence asks for its text, its copyright and, for GPL 3, a pointer to its source in a form a user can read. A worker's folder holds exactly its worker's files and a wasm cannot carry a banner, so the notice is a file of the site: `public/licenses/fonts/NOTICE.txt`, beside the texts it names. `public/` is Vite's folder on `main` and `public_dir` in `crates/app/Dioxus.toml` here, so both builds serve it at `/licenses/fonts/`. The `gates` crate checks it (`font_notices.rs`, `font_features.rs`, in `cargo test`):
+
+- **Every font file has a block.** The walk over `crates/`, `wasm/` and `public/` (leaving out `target`, `node_modules` and `crates/gates/fixtures`) takes each file with a font extension (`otf`, `ttf`, `ttc`, `woff`, `woff2`, `pfb`, `eot`) and hashes it. `NOTICE.txt` must hold a block headed by that file's name whose `SHA-256` is the file's. A font that changed, so its version, copyright and source may have too, fails until its block follows it (`font-notice`).
+- **A block is complete** (`font-notice`): it has `Name`, `Version`, `Copyright`, `Licence`, `Texts`, `Source` and `SHA-256`. The hash is 64 lowercase hex digits, the source starts with `https://`, `http://` or `git://`, and each text it names is a non-empty file in `public/licenses/fonts/`. A GPL font's source is the font's editable source (its FontForge file), not its release.
+- **A block no font matches is stale** (`font-notice-stale`), so notices do not outlive their fonts.
+- **A dependency feature that embeds fonts fails** (`font-feature`). A font that no file holds comes in through a feature: `typst-assets`' `fonts` (Libertinus, DejaVu Sans Mono, New Computer Modern, New Computer Modern Math) and `embed-fonts` of `hayro`, `hayro-interpret` and `hayro-svg` (the Foxit fonts). The check reads the features cargo resolves for `wasm32-unknown-unknown` (`cargo metadata --offline`). It needs those fonts' blocks first, then the entry of `FONT_FEATURES` removed in the same `gates` PR.
+- **The notice is in what `dx` serves**: a test reads `public_dir` from `crates/app/Dioxus.toml` and fails if it is not the folder the notice is in.
+- **Its must-fail fixtures** are `crates/gates/fixtures/fonts/`, one tree per case (a font with no block, with no notice file, one that changed, an incomplete block, a text that is not beside the notice, a stale block, a malformed hash and source, and a font in a folder called `fixtures`), run by `tests/font_notices.rs`, and the feature check's own cases there.
+- **Not checked,** so the reviewer's to catch: that a block's licence, copyright and source are true (the PR that adds the font checks them against the release), that a text is the licence the block names, that a font is the unmodified file of its release, and a font in a form this list of extensions does not know, or built into code. Nothing in the app links to the notice.
+
 ## Head-stamped pages
 
 `scripts/dioxus/stamp.ts` runs over the build after dx (ADR-0035 §6; issue [#26](https://github.com/boengai/csr-dev-tools/issues/26)). Its tests (`stamp-build.spec.ts`) run in `ci`.
@@ -415,7 +427,7 @@ The PR that first ships a file sets its row.
 
 ## PR kinds
 
-The title starts with the kind. The path check fails a PR that changes a file outside its kind's set. `Cargo.lock` and the generated stylesheet (`crates/ui/assets/stylesheet.css`) may change in any kind except `docs`: Tailwind reads class names from every `.rs` file under `crates/`, so a PR that adds one rebuilds the stylesheet.
+The title starts with the kind. The path check fails a PR that changes a file outside its kind's set. `Cargo.lock` and the generated stylesheet (`crates/ui/assets/stylesheet.css`) may change in any kind except `docs`: Tailwind reads class names from every `.rs` file under `crates/`, so a PR that adds one rebuilds the stylesheet. So may the font notices (`public/licenses/fonts/`, "Font notices"), since the check wants a font's block in the PR that adds or changes the font.
 
 | Kind | Title | May change |
 |---|---|---|
