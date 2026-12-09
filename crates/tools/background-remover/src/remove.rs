@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use logic_background_remover::{Cutout, MODEL_FAILED, FAILED, answer, fits, model_retry, request};
+use logic_background_remover::{Cutout, FAILED, MODEL_FAILED, answer, fits, model_retry, request};
 use platform::image::{Canvas, Format, Pixels, Rect};
 use platform::worker::{CallOptions, Payload, WorkerBridge, WorkerError};
 use platform::workers::WorkerPackage;
@@ -25,7 +25,11 @@ pub(crate) const TOO_LARGE: &str = "Image is too large to process";
 pub(crate) const BAD_ANSWER: &str = "The worker's answer is not a cut-out";
 
 pub(crate) fn make(source: Rc<Source>, controls: Controls) -> Making<FileOutput> {
-    Box::pin(async move { run(&source, &controls).await.map_err(shown) })
+    Box::pin(async move {
+        run(&source, &controls)
+            .await
+            .map_err(|reason| shown(&reason))
+    })
 }
 
 async fn run(source: &Rc<Source>, controls: &Controls) -> Result<FileOutput, String> {
@@ -43,9 +47,9 @@ async fn run(source: &Rc<Source>, controls: &Controls) -> Result<FileOutput, Str
 /// What the status slot says of a failed removal: that the model could not be
 /// loaded, with how to try again, and for every other reason `main`'s one
 /// sentence (`error_label`).
-pub(crate) fn shown(reason: String) -> String {
+pub(crate) fn shown(reason: &str) -> String {
     if reason.starts_with(MODEL_FAILED) {
-        model_retry(&reason)
+        model_retry(reason)
     } else {
         FAILED.to_owned()
     }

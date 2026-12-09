@@ -223,11 +223,17 @@ fn closing_the_dialog_after_the_removal_ended_stops_nothing() {
 #[test]
 fn a_model_that_did_not_load_says_why_and_how_to_retry() {
     assert_eq!(
-        shown("Failed to load the model: no data arrived for 30 seconds".to_owned()),
+        shown("Failed to load the model: no data arrived for 30 seconds"),
         "Failed to load the model: no data arrived for 30 seconds. Change the background or add the image again to retry."
     );
-    for reason in [UNDECODED, TOO_LARGE, BAD_ANSWER, "Worker failed", "out of memory"] {
-        assert_eq!(shown(reason.to_owned()), FAILED, "{reason}");
+    for reason in [
+        UNDECODED,
+        TOO_LARGE,
+        BAD_ANSWER,
+        "Worker failed",
+        "out of memory",
+    ] {
+        assert_eq!(shown(reason), FAILED, "{reason}");
     }
 }
 

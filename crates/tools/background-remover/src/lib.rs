@@ -79,25 +79,28 @@ impl Controls {
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
 fn BackgroundRemoverEntry((): ()) -> ToolView<FileProcessor> {
-    ToolView::file_processor_file_limited(FileProps {
-        title: ToolKey::BackgroundRemover.tool().name.to_owned(),
-        description: Some(ToolKey::BackgroundRemover.tool().description.to_owned()),
-        trigger_label: "Remove Background",
-        upload_label: "Select image to remove background",
-        noun: "image",
-        accept: "image/png,image/jpeg,image/webp",
-        reject_label: NOT_AN_IMAGE,
-        // The reasons are `remove::shown`'s, which is `main`'s `errorLabel` for every
-        // one but a model that could not be loaded.
-        error_label: None,
-        initial: Controls::initial(),
-        debounce: None,
-        controls: draw_controls,
-        source: draw_source,
-        process: make,
-        result: draw_result,
-        download_name: name,
-    }, MAX_FILE_BYTES)
+    ToolView::file_processor_file_limited(
+        FileProps {
+            title: ToolKey::BackgroundRemover.tool().name.to_owned(),
+            description: Some(ToolKey::BackgroundRemover.tool().description.to_owned()),
+            trigger_label: "Remove Background",
+            upload_label: "Select image to remove background",
+            noun: "image",
+            accept: "image/png,image/jpeg,image/webp",
+            reject_label: NOT_AN_IMAGE,
+            // The reasons are `remove::shown`'s, which is `main`'s `errorLabel` for every
+            // one but a model that could not be loaded.
+            error_label: None,
+            initial: Controls::initial(),
+            debounce: None,
+            controls: draw_controls,
+            source: draw_source,
+            process: make,
+            result: draw_result,
+            download_name: name,
+        },
+        MAX_FILE_BYTES,
+    )
 }
 
 fn name(_: &FileOutput, _: &Source, _: &Controls) -> String {
