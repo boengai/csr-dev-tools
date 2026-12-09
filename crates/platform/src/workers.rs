@@ -42,6 +42,12 @@ pub enum WorkerPackage {
     /// The bcrypt worker (`crates/workers/bcrypt`): hashes and verifies, with the
     /// caller's salt. Its request is bytes, which that crate lays out.
     Bcrypt,
+    /// The JSON Schema worker (`crates/workers/json-schema`): validates data against
+    /// a schema. Its request is bytes and its result text, which that crate lays out
+    /// (`request.rs`). The deadline is the caller's, with
+    /// [`crate::worker::CallOptions::timeout`], and a call that is no longer wanted
+    /// is stopped with [`crate::worker::WorkerBridge::cancel`].
+    JsonSchema,
     /// The JavaScript regex worker (`crates/bridges/js/src/worker-regex.ts`): runs a
     /// user's `RegExp`. Its request and result are JSON text, which that folder's
     /// `worker-regex.execute.ts` lays out. The timeout and "the latest call wins"
@@ -70,6 +76,7 @@ impl WorkerPackage {
         match self {
             Self::Bcrypt => folders::BCRYPT.to_string(),
             Self::BgRemoval => folders::BG_REMOVAL.to_string(),
+            Self::JsonSchema => folders::JSON_SCHEMA.to_string(),
             Self::Regex => folders::REGEX.to_string(),
             Self::Typst => folders::TYPST.to_string(),
         }

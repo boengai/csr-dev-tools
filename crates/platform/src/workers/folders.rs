@@ -15,9 +15,10 @@ use dioxus::prelude::*;
 
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
-pub(crate) const NAMES: [&str; 4] = [
+pub(crate) const NAMES: [&str; 5] = [
     "worker-bcrypt-dxh0c2a7837758af9f1",
     "worker-bg-removal-dxh82f6682675d6153f",
+    "worker-json-schema-dxh2233da0022754af4",
     "worker-regex-dxhe34910c08f8ad664",
     "worker-typst-dxh3adbfe57f356a9f9",
 ];
@@ -33,6 +34,13 @@ pub(crate) static BCRYPT: Asset = asset!(
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BG_REMOVAL: Asset = asset!(
     "/assets/workers/worker-bg-removal-dxh82f6682675d6153f",
+    AssetOptions::folder()
+);
+
+/// The `json-schema` worker's folder.
+#[cfg(target_arch = "wasm32")]
+pub(crate) static JSON_SCHEMA: Asset = asset!(
+    "/assets/workers/worker-json-schema-dxh2233da0022754af4",
     AssetOptions::folder()
 );
 
