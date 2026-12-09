@@ -136,8 +136,12 @@ behaves in Chromium.
     nothing. The page keeps scrolling anywhere else.
   - a press that goes the wrong way first is let go of at once (the toast held
     the pointer from the press), so the pointer leaving the list resumes the
-    toasts while the button is still down, as on `main`; one that is a swipe
-    keeps the pointer until it goes up, which holds the toasts, as on `main`;
+    toasts while the button is still down, as on `main` (measured: a 1.5 s toast
+    dragged left off the list is gone 1.25 s after the press, `main` 1.23 s);
+  - a swipe keeps the pointer until it goes up. Measured with the button held
+    down off the list after a drag to the right, `main`'s toast is gone 1.22 s
+    after the press and this one stays until the release, which then resumes
+    it. Nobody holds a swipe for that long, so it is left;
   - a pointer that is not the main button or the first finger takes no part, a
     pointer going down while a swipe has started does not take it, and a
     cancelled pointer (`pointercancel`) ends the drag.
