@@ -8,6 +8,7 @@
 //! the shell's type parameter, chosen by the props a Tool builds.
 
 mod adjust;
+mod checked;
 mod choice;
 mod controlled;
 mod controls;
@@ -42,6 +43,7 @@ use dioxus::prelude::*;
 use registry::StorageKey;
 
 pub use self::adjust::{Adjust, RowColor, RowRange, TransformerAdjustShellProps};
+pub use self::checked::{Checked, TransformerCheckedShellProps};
 pub use self::choice::Choice;
 pub use self::formatter::{
     BeautifyFirst, Format, MinifyFirst, Opens, TransformerFormatterShellProps,

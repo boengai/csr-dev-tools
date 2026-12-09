@@ -15,7 +15,11 @@ fn Reporter(message: Option<String>) -> Element {
 /// What the status slot says after the shell drew `child`, and the effects
 /// that settle it ran.
 fn slot_after(app: fn() -> Element) -> Vec<String> {
-    let mut dom = VirtualDom::new(app);
+    written_after(VirtualDom::new(app))
+}
+
+/// What `dom` writes as it is built, and as the effects and tasks it queued run.
+pub(in crate::shells::transformer) fn written_after(mut dom: VirtualDom) -> Vec<String> {
     let mut written = Templates::default();
     dom.rebuild(&mut written);
     let mut context = Context::from_waker(Waker::noop());

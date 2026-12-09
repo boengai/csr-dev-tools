@@ -62,16 +62,31 @@ pub(super) fn query_output<Q: Queried>(
     }
 }
 
+/// Asks `ask` the run's first row, the label as the second input and the value as
+/// the source, again for each new run. The question the last run asked and
+/// nobody has answered is dropped when the next one starts, or when the caller
+/// goes, so an answer never lands on a newer source.
+pub(in crate::shells::transformer) fn use_asked<T: 'static, Fut>(
+    run: &Run,
+    ask: impl Fn(String, String) -> Fut + Copy + 'static,
+) -> Resource<Result<T, String>>
+where
+    Fut: Future<Output = Result<T, String>> + 'static,
+{
+    let run = run.clone();
+    use_resource(use_reactive!(|run| async move {
+        let Some(request) = run.0.first() else {
+            return Err(String::new());
+        };
+        ask(request.value.clone(), request.label.clone()).await
+    }))
+}
+
 /// Asks the Tool, and draws what it answers. A question still waiting when the
 /// next one comes is dropped, so an answer never lands on a newer source.
 #[component]
 pub(super) fn Answered(label: String, placeholder: String, ask: Ask, run: Run) -> Element {
-    let answer = use_resource(use_reactive!(|run| async move {
-        let Some(request) = run.0.first() else {
-            return Err(String::new());
-        };
-        (ask.0)(request.value.clone(), request.label.clone()).await
-    }));
+    let answer = use_asked(&run, ask.0);
     let answer = answer.value();
     let answer = answer.read();
     let (answered, error) = match answer.as_ref() {

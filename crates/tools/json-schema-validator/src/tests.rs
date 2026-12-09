@@ -1,7 +1,11 @@
 //! What `main`'s `JsonSchemaValidator.tsx` and its DOM spec expect of the
 //! Tool: the fields it saves, the words it says, and the samples it shows.
 
+use logic_json_schema::check;
+
 use super::*;
+
+mod worker_cases;
 
 #[test]
 fn the_tool_saves_its_data_and_its_schema_under_main_s_names() {
