@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,7 +34,14 @@ let dist: string
 const asset = (name: string, bytes = 8): void => writeFileSync(join(dist, 'assets', name), 'x'.repeat(bytes))
 const page = (path: string): string => readFileSync(join(dist, path), 'utf8')
 
-beforeEach(() => {
+/** The one script `assets` holds under the app's name, whatever the stamper named it. */
+const patchedScript = (): string => {
+  const [name, ...others] = readdirSync(join(dist, 'assets')).filter((file) => /^app-dxh[0-9a-f]+\.js$/.test(file))
+  if (!name || others.length > 0) throw new Error('assets does not hold one app script')
+  return name
+}
+
+const beforeEachDist = (): void => {
   dist = mkdtempSync(join(tmpdir(), 'stamp-'))
   mkdirSync(join(dist, 'assets'))
   writeFileSync(join(dist, 'index.html'), DX_PAGE)
@@ -42,7 +49,9 @@ beforeEach(() => {
   asset('chunk_0_split-dxhbbbb.wasm')
   // The script the page loads, which holds the split loader the stamper patches.
   writeFileSync(join(dist, 'assets', 'app-dxh2.js'), DX_MAKE_LOAD)
-})
+}
+
+beforeEach(beforeEachDist)
 
 afterEach(() => rmSync(dist, { force: true, recursive: true }))
 
@@ -87,7 +96,58 @@ describe('a Tool page', () => {
   it('patches the split loader it shipped, so a module that fails reports it', () => {
     stampBuild(dist, ['base64-codec'])
 
-    expect(page('assets/app-dxh2.js')).toBe(reportFailedLoads(DX_MAKE_LOAD))
+    expect(page(`assets/${patchedScript()}`)).toBe(reportFailedLoads(DX_MAKE_LOAD))
+  })
+
+  describe('the script it patched', () => {
+    const pagesOf = (): Array<string> => ['index.html', 'tools/base64-codec/index.html', 'tools/url-parser/index.html']
+    const stampWith = (patch: (script: string) => string): string => {
+      stampBuild(dist, ['base64-codec', 'url-parser'], patch)
+      return patchedScript()
+    }
+
+    it('is named by a hash of its final bytes, and each page names it so', () => {
+      const name = stampWith(reportFailedLoads)
+
+      const hash = createHash('sha256')
+        .update(readFileSync(join(dist, 'assets', name)))
+        .digest('hex')
+        .slice(0, 16)
+      expect(name).toBe(`app-dxh${hash}.js`)
+      for (const path of pagesOf()) {
+        expect(page(path)).toContain(`src="/./assets/${name}"`)
+        expect(page(path)).not.toContain('app-dxh2.js')
+      }
+    })
+
+    it('is renamed, and no page names the old file, when only the patch changes', () => {
+      const first = stampWith(reportFailedLoads)
+      rmSync(dist, { force: true, recursive: true })
+      beforeEachDist()
+
+      const second = stampWith((script) => `${reportFailedLoads(script)}\n// a changed patch`)
+
+      expect(second).not.toBe(first)
+      expect(readdirSync(join(dist, 'assets')).filter((file) => file.startsWith('app-'))).toEqual([second])
+      for (const path of pagesOf()) {
+        expect(page(path)).toContain(`/./assets/${second}"`)
+        expect(page(path)).not.toContain(first)
+        expect(page(path)).not.toContain('app-dxh2.js')
+      }
+    })
+
+    it('keeps its name when stamped again with the same patch', () => {
+      const first = stampWith(reportFailedLoads)
+      writeFileSync(join(dist, 'index.html'), DX_PAGE.replaceAll('app-dxh2.js', first))
+
+      expect(stampWith(reportFailedLoads)).toBe(first)
+    })
+
+    it('fails the build when another script names it, since only pages are rewritten', () => {
+      writeFileSync(join(dist, 'assets', 'other-dxh3.js'), 'import "./app-dxh2.js"')
+
+      expect(() => stampBuild(dist, ['base64-codec'])).toThrow('other-dxh3.js names assets/app-dxh2.js')
+    })
   })
 })
 
