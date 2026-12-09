@@ -8801,6 +8801,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "worker-json-schema"
+version = "0.0.0"
+dependencies = [
+ "logic-json-schema",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "worker-typst"
 version = "0.0.0"
 dependencies = [

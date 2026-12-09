@@ -185,6 +185,7 @@
   "wasm:main": 240640,
   "worker:bcrypt": 18432,
   "worker:bg-removal": 2246656,
+  "worker:json-schema": 563200,
   "worker:regex": 1024,
   "worker:typst": 7182336
 }
