@@ -4,15 +4,18 @@
 
 use std::cell::RefCell;
 
-use js_sys::{Array, Promise, Reflect, Uint8Array};
+use js_sys::{Array, Date, Function, Promise, Reflect, Uint8Array};
 use logic_bg_removal::{Model, Size};
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsError, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
-    Cache, CacheStorage, ReadableStreamDefaultReader, Request, Response, WorkerGlobalScope,
+    AbortController, Cache, CacheStorage, ReadableStreamDefaultReader, Request, RequestInit,
+    Response, WorkerGlobalScope,
 };
 
 use super::message;
+use crate::deadline::{self, Cause, Wait};
 
 /// This worker's cache, which holds one model.
 const CACHE: &str = "bg-removal-model";
@@ -141,12 +144,97 @@ async fn prune(cache: &Cache, url: &str) {
     }
 }
 
+/// What the deadline's timer rejects with.
+const TIMED_OUT: &str = "timed out";
+
+fn failed(why: &str) -> JsError {
+    JsError::new(&format!("Failed to load the model: {why}"))
+}
+
+/// A promise that rejects with [`TIMED_OUT`] after `ms` milliseconds, the timer's
+/// handle to clear, and the callback it runs. The caller keeps the callback until
+/// the timer has fired or been cleared, and then drops it, which frees what it
+/// holds.
+fn timer(ms: u32) -> (Promise, i32, Closure<dyn FnMut()>) {
+    let mut timer = None;
+    let promise = Promise::new(&mut |_, reject: Function| {
+        let fire = Closure::once(move || {
+            drop(reject.call1(&JsValue::NULL, &JsValue::from_str(TIMED_OUT)));
+        });
+        let handle = scope()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                fire.as_ref().unchecked_ref(),
+                i32::try_from(ms).unwrap_or(i32::MAX),
+            )
+            .unwrap_or(0);
+        timer = Some((handle, fire));
+    });
+    // A promise runs its executor before `new` returns, so there is always a timer.
+    let (handle, fire) = timer.unwrap_or_else(|| (0, Closure::once(|| {})));
+    (promise, handle, fire)
+}
+
+/// The page's monotonic clock in milliseconds, which a change of the system clock
+/// does not move.
+fn now() -> f64 {
+    scope()
+        .performance()
+        .map_or_else(Date::now, |clock| clock.now())
+}
+
+/// The milliseconds since `started`, as the deadline counts them.
+fn elapsed(started: f64) -> u32 {
+    let ms = (now() - started).clamp(0.0, f64::from(u32::MAX));
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "clamped to the range of a u32 above"
+    )]
+    let ms = ms as u32;
+    ms
+}
+
+/// Waits for `promise` of the download that began at `started`, within what
+/// [`deadline::next`] allows. When that runs out the request is aborted, which
+/// ends the stream too, and the refusal says which bound it was.
+async fn within(
+    abort: &AbortController,
+    promise: Promise,
+    started: f64,
+) -> Result<JsValue, JsError> {
+    let (ms, cause) = match deadline::next(elapsed(started)) {
+        Wait::For(ms, cause) => (ms, cause),
+        Wait::Over => {
+            abort.abort();
+            // The request just ended rejects `promise`: something has to take it.
+            wasm_bindgen_futures::spawn_local(async move {
+                drop(JsFuture::from(promise).await);
+            });
+            return Err(failed(&deadline::reason(Cause::TooSlow)));
+        }
+    };
+    let (late, handle, fire) = timer(ms);
+    let raced = JsFuture::from(Promise::race(&Array::of2(&promise, &late))).await;
+    scope().clear_timeout_with_handle(handle);
+    drop(fire);
+    raced.map_err(|error| {
+        if error.as_string().as_deref() == Some(TIMED_OUT) {
+            abort.abort();
+            failed(&deadline::reason(cause))
+        } else {
+            failed(&message(&error))
+        }
+    })
+}
+
 async fn download(url: &str, progress: impl Fn(f64)) -> Result<Vec<u8>, JsError> {
-    let failed = |why: &str| JsError::new(&format!("Failed to load the model: {why}"));
     let network = |e: JsValue| failed(&message(&e));
-    let response: Response = JsFuture::from(scope().fetch_with_str(url))
-        .await
-        .map_err(network)?
+    let abort = AbortController::new().map_err(network)?;
+    let init = RequestInit::new();
+    init.set_signal(Some(&abort.signal()));
+    let started = now();
+    let response: Response = within(&abort, scope().fetch_with_str_and_init(url, &init), started)
+        .await?
         .unchecked_into();
     if !response.ok() {
         return Err(failed(&format!("HTTP {}", response.status())));
@@ -166,7 +254,7 @@ async fn download(url: &str, progress: impl Fn(f64)) -> Result<Vec<u8>, JsError>
     let mut bytes = Vec::with_capacity(total.unwrap_or(0) as usize);
     let mut reported = None;
     loop {
-        let chunk = JsFuture::from(reader.read()).await.map_err(network)?;
+        let chunk = within(&abort, reader.read(), started).await?;
         let field = |name: &str| Reflect::get(&chunk, &JsValue::from_str(name)).map_err(network);
         if field("done")?.is_truthy() {
             return Ok(bytes);
