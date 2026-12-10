@@ -1,0 +1,9 @@
+[package]
+name = "bundle-lean"
+version = "0.0.0"
+edition = "2024"
+
+# Clean on its own. A Tool and ui that take it, and the bundle that takes it
+# from another bundle, are what the fixture plants.
+[dependencies]
+registry = { path = "../../registry" }

@@ -121,10 +121,12 @@ fn browser_test_dev_dep(member: &Member, dep: &Dependency) -> bool {
 }
 
 fn internal_allowed(from: &Layer, to: &Layer, name: &str) -> bool {
-    use Layer::{App, Bridges, Logic, Persist, Platform, Registry, Tool, Ui, Worker};
+    use Layer::{App, Bridges, Bundle, Logic, Persist, Platform, Registry, Tool, Ui, Worker};
     match (from, to) {
         (App, Logic { .. }) => !WORKER_ONLY_LOGIC.contains(&name),
-        (App, Tool { .. } | Ui | Platform | Bridges | Persist | Registry)
+        (App, Bundle { .. } | Tool { .. } | Ui | Platform | Bridges | Persist | Registry)
+        // A bundle holds the split point over several Tools' entries, which a Tool may not.
+        | (Bundle { .. }, Tool { .. } | Ui | Registry)
         | (Tool { .. }, Ui | Platform | Bridges | Registry | Logic { .. })
         | (Ui, Platform | Bridges | Registry | Persist)
         // Logic may share logic (as `hash` shares `shared`'s digests today).
@@ -137,7 +139,7 @@ fn external_allowed(from: &Layer, name: &str) -> bool {
     let dioxus = name == "dioxus" || name.starts_with("dioxus-") || name == "wasm-splitter";
     let browser = BROWSER.contains(&name);
     match from {
-        Layer::App | Layer::Ui | Layer::Tool { .. } => !browser,
+        Layer::App | Layer::Ui | Layer::Tool { .. } | Layer::Bundle { .. } => !browser,
         // `platform` turns Dioxus events into its opaque types (ADR-0035 §8).
         Layer::Platform => dioxus || matches!(name, "web-sys" | "js-sys" | "wasm-bindgen"),
         Layer::Bridges => matches!(name, "wasm-bindgen" | "js-sys"),

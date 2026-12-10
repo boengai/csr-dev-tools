@@ -9,6 +9,9 @@
   [the amendment](#amendment-2026-11-30-the-stamper).
   2026-12-07. A worker may take the browser crates. See
   [the amendment](#amendment-2026-12-07-a-worker-may-take-the-browser-crates-174).
+  2026-12-10. A bundle layer, for one module over the home page's default
+  widgets. See
+  [the amendment](#amendment-2026-12-10-a-bundle-layer-994).
 
 ## Context
 
@@ -655,3 +658,44 @@ Storage, decodes the user's image, and resizes on an `OffscreenCanvas`.
   runs in native tests. It is one more logic crate that only a worker
   uses, so `app` does not depend on it.
 
+## Amendment, 2026-12-10: a bundle layer (#994)
+
+The home page of a first visit shows six widgets, each a Tool, and each Tool
+is its own module (section 7). Six round trips behind main and the
+dashboard's module put the page's Ready time 20% over React's, where the
+budget is 5% ([#994](https://github.com/boengai/csr-dev-tools/issues/994)).
+One module over those six Tools is a measured -12% to -13%. A split point
+that names six Tools fits no layer: a Tool never takes another (section 2),
+`ui` takes no Tool, and a `lazy_loader!` declared in `app` gives an empty
+module (`wasm-split-cli` 0.7.10 reads `app`'s type-index relocations as
+symbols; the same code in `app` measured 484 B).
+
+- **Section 2: a tenth layer, the bundle.** `crates/bundles/<name>`, package
+  `bundle-<name>`. It may depend on Tool crates, `ui` and `registry`, and on
+  third-party crates as `ui` and a Tool may (no browser crate, no `dioxus/web`).
+  Never `platform`, `bridges`, `persist`, logic, a worker, `app` or another
+  bundle. Only `app` depends on a bundle. A Tool and `ui` never do, so a
+  Tool's own page cannot reach another Tool through one.
+- **What a bundle is for: one `lazy_loader!` over several Tools' entries,**
+  and nothing else. Its body matches the key and calls the entry of the Tool
+  that key names. It holds no logic, no state and no markup of its own beyond
+  the component that loads it.
+- **Section 7, "code shared between Tools is copied": the exception.** The
+  bundle's module holds a copy of the six Tools' code, 155,698 B brotli
+  (458,720 raw), and each Tool keeps its own module for its own page, which
+  the byte check still holds. It is accepted for the home page's default
+  widgets, whose saved-layout case is the one that matters (the bundle is
+  used when a saved layout holds at least three of the six; the stamper does
+  not fetch it when a layout is saved). Any other bundle needs its own amendment
+  with its own measurements.
+- **A Tool crate changes one word for it:** the entry becomes `pub fn`, so the
+  bundle can call it. The Tool's own `tool_entry!` loader and its page are
+  unchanged.
+- **Enforced by `crates/gates`.** `layers.rs` holds the edges and
+  `fixtures/workspaces/layers` plants the ones a bundle may not make (a Tool,
+  `ui` or another bundle taking one; a bundle taking `platform` or a browser
+  crate). The `app(home)` PR may change the bundle crate, the root manifest's
+  `crates/bundles/*` member and the stamper's early-fetch lines, and in the
+  six default widgets' Tools only the line that makes the entry `pub`
+  (`docs/quality/gates.md` → "PR kinds"); the path check reads that diff, and
+  any other Tool file fails (`tests/home_paths.rs`, `tests/home_pub_edit.rs`).

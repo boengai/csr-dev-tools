@@ -70,6 +70,39 @@ pub const LOCKFILE: &str = "pnpm-lock.yaml";
 /// What a `bridge(<name>)` PR changes outside its crate: the bridge's URL, the
 /// lockfile of the npm packages it declares, and its own row.
 pub const BRIDGE_PR_FILES: [&str; 3] = [BRIDGE_URLS, LOCKFILE, CEILING_FILE];
+/// The bundle that holds the home page's default widgets (ADR-0035,
+/// "Amendment, 2026-12-10: a bundle"): one lazily loaded module over the Tools
+/// of the six widgets a first visit shows.
+pub const HOME_BUNDLE: &str = "crates/bundles/home-widgets/";
+/// The member the root manifest adds for it: the glob every bundle comes under.
+pub const BUNDLE_MEMBER: &str = "crates/bundles/*";
+/// The Tools of the home page's default widgets (`DEFAULTS` in
+/// `crates/ui/src/app/layout.rs`). The bundle calls each one's entry, so each
+/// makes it `pub`; the `app(home)` PR may change that one word and nothing else
+/// in these Tools.
+pub const HOME_WIDGET_TOOLS: [&str; 6] = [
+    "json-formatter",
+    "uuid-generator",
+    "base64-codec",
+    "jwt-decoder",
+    "unix-timestamp",
+    "regex-tester",
+];
+/// What the stamper changes to fetch the bundle's module with the home page:
+/// the one file that names the early fetches, and its spec.
+pub const HOME_STAMPER_FILES: [&str; 2] = [
+    "scripts/dioxus/early-fetch.ts",
+    "scripts/dioxus/stamp-build.spec.ts",
+];
+
+/// The one file of a default widget's Tool that the `app(home)` PR may change:
+/// its crate root, where the entry is.
+pub fn home_widget_entry_file(path: &str) -> bool {
+    HOME_WIDGET_TOOLS
+        .iter()
+        .any(|key| path == format!("crates/tools/{key}/src/lib.rs"))
+}
+
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 

@@ -5,6 +5,8 @@
 //! - `GATES_BASE_REF`: the PR's base as a remote ref, such as `origin/develop`;
 //! - `GATES_NUMSTAT`: a file holding `git diff --numstat --no-renames` from
 //!   the merge base;
+//! - `MERGE_BASE`: the merge base the numstat is taken from (an `app(home)`
+//!   PR's diff of a default widget's Tool is read from it);
 //! - `GATES_BASE_MANIFEST`: a file holding the root `Cargo.toml` at the merge
 //!   base;
 //! - `GATES_BASE_CEILINGS`: a file holding the ceiling file at the base
@@ -27,7 +29,9 @@ use gates::ceiling_rows::check_ceiling_rows;
 use gates::paths::{CEILING_FILE, LOCKFILE};
 use gates::pr_body::{check_body, template_name};
 use gates::pr_kind::{ChangedFile, Kind, check_paths, parse_title, size_warning};
-use gates::pr_source::{added_member, check_sync_source, merges_main, skips_mutants};
+use gates::pr_source::{
+    added_member, check_sync_source, merges_main, pub_only_entries, skips_mutants,
+};
 
 fn var(name: &str) -> Result<String, String> {
     env::var(name).map_err(|_| format!("{name} is not set; CI sets it"))
@@ -91,6 +95,12 @@ fn pr_paths() {
         let base = fs::read_to_string(var("GATES_BASE_MANIFEST").unwrap()).unwrap();
         let head = fs::read_to_string(root().join("Cargo.toml")).unwrap();
         context.added_member = added_member(&base, &head);
+    }
+    if kind.is_home() {
+        // The path check sees names; which lines changed in a default widget's Tool
+        // is read from the diff, over the same two commits as the numstat.
+        context.pub_only_entries =
+            pub_only_entries(root(), &var("MERGE_BASE").unwrap(), "HEAD^2").unwrap();
     }
     let mut findings = check_paths(&kind, &files, &context);
     if files.iter().any(|file| file.path == CEILING_FILE) {

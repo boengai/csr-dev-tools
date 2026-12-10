@@ -36,6 +36,7 @@ fn an_app_pr_adds_the_rows_of_the_apps_own_modules_and_no_other() {
     let own = row_set(&[
         ("wasm:main", 100),
         ("wasm:DashboardEntry", 1),
+        ("wasm:HomeWidgetsEntry", 1),
         ("wasm:PaletteEntry", 1),
         ("wasm:SettingsEntry", 1),
         ("wasm:SidebarEntry", 1),

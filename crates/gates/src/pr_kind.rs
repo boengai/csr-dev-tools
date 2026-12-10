@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Finding;
+use crate::home_pr;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
     LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
@@ -30,6 +31,12 @@ impl Kind {
     /// Whether this is a `bridge(<name>)` PR.
     pub fn is_bridge(&self) -> bool {
         matches!(self, Self::Foundation { layer, .. } if layer == "bridge")
+    }
+
+    /// Whether this is the `app(home)` PR, the one that brings the home page's
+    /// default-widgets bundle.
+    pub fn is_home(&self) -> bool {
+        matches!(self, Self::Foundation { layer, part } if layer == "app" && part == "home")
     }
 
     /// The kind as a PR title names it.
@@ -75,6 +82,10 @@ pub struct PathContext {
     /// The one member the PR adds to the root manifest, when that is the
     /// manifest's only change (`pr_source::added_member`).
     pub added_member: Option<String>,
+    /// The files whose whole change is the one word `pub` before the entry
+    /// function (`entry_edit::is_pub_only`, read from the diff in CI). Only
+    /// the `app(home)` PR's default-widget Tool files can use it.
+    pub pub_only_entries: BTreeSet<String>,
 }
 
 /// Reads the PR kind from the title's prefix.
@@ -191,6 +202,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                 || (layer == "app" && path == CEILING_FILE)
                 || follows_code(path)
                 || adds_own_member
+                || (kind.is_home() && home_pr::file(path, ctx))
                 // A gate file inside a layer's directory stays a gate file.
                 || (path != EARLY_FETCH_SCRIPT && roots.iter().any(|root| path.starts_with(root)))
         }
