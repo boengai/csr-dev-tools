@@ -77,9 +77,12 @@ export const reportFailedLoads = (script: string): string => {
  * scripts `dist/index.html` runs count, named by a `<script src>` (not a
  * preload, which only fetches), so a stale bundle an older build left behind
  * can neither take the patch nor fail the build. A build that emits a Tool's
- * module must run exactly one such script.
+ * module must run exactly one such script. Returns the names of the scripts it patched.
  */
-export const patchSplitLoader = (dist: string): void => {
+export const patchSplitLoader = (
+  dist: string,
+  patch: (script: string) => string = reportFailedLoads,
+): Array<string> => {
   const assets = join(dist, 'assets')
   const page = readFileSync(join(dist, 'index.html'), 'utf8')
   // Each `<script src>` value, absolute or relative, names its file after `assets/`.
@@ -100,6 +103,7 @@ export const patchSplitLoader = (dist: string): void => {
   }
   for (const file of scripts) {
     const path = join(assets, file)
-    writeFileSync(path, reportFailedLoads(readFileSync(path, 'utf8')))
+    writeFileSync(path, patch(readFileSync(path, 'utf8')))
   }
+  return scripts
 }
