@@ -89,12 +89,14 @@ const recordAnnouncements = (page: Page): Promise<void> =>
         node.closest('[aria-hidden="true"], [hidden]') === null && node.checkVisibility({ visibilityProperty: true })
       const live = (node: Element): boolean =>
         node.closest('[aria-live]')?.getAttribute('aria-live')?.trim().toLowerCase() !== 'off'
-      // The text a screen reader can reach under a node: its text nodes, leaving out any hidden or unrendered subtree.
+      // The text a screen reader can reach under a node: its text nodes, leaving out any hidden subtree. `display: none`
+      // drops the whole subtree, but `visibility: hidden` only the text it holds, since a child can show itself again,
+      // and `display: contents` has no box, which `checkVisibility()` takes for hidden.
       const exposedText = (node: Node): string => {
-        if (node instanceof Text) return node.data
+        if (node instanceof Text)
+          return node.parentElement && getComputedStyle(node.parentElement).visibility === 'visible' ? node.data : ''
         if (!(node instanceof Element)) return ''
-        if (node.matches('[aria-hidden="true"], [hidden]') || !node.checkVisibility({ visibilityProperty: true }))
-          return ''
+        if (node.matches('[aria-hidden="true"], [hidden]') || getComputedStyle(node).display === 'none') return ''
         return Array.from(node.childNodes, exposedText).join('')
       }
       // How many copies of the text each live region node held at the last look; a node gone or hidden holds none.
