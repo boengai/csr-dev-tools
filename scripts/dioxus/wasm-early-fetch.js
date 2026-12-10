@@ -6,7 +6,20 @@
   // The first module starts now. The rest, and the scripts of `data-later`, wait until
   // the first has about one round trip left to download: their requests then cross the wire
   // while it finishes, and their bytes do not share its bandwidth.
-  const [first, ...others] = `${meta.content} ${meta.dataset.later ?? ''}`.split(' ').filter(Boolean)
+  // A visitor with a saved value under `data-skip-when-stored` may not need what `data-skip`
+  // names (a saved dashboard layout may show other Tools than the defaults): the app then asks
+  // for what it needs, when it needs it.
+  const stored = (() => {
+    try {
+      return !!meta.dataset.skipWhenStored && localStorage.getItem(meta.dataset.skipWhenStored) !== null
+    } catch {
+      return false
+    }
+  })()
+  const skipped = stored ? (meta.dataset.skip ?? '').split(' ') : []
+  // Only a `data-later` URL can be skipped: the first of `content` is the main module.
+  const later = (meta.dataset.later ?? '').split(' ').filter((url) => !skipped.includes(url))
+  const [first, ...others] = `${meta.content} ${later.join(' ')}`.split(' ').filter(Boolean)
   const started = new Map()
   const waiting = new Map()
   let released = false
