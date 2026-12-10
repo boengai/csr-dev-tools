@@ -27,7 +27,7 @@ pub static ENTRY: ToolEntry<Custom> = ui::tool_entry!(
 );
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn RegexTesterEntry((): ()) -> ToolView<Custom> {
+pub fn RegexTesterEntry((): ()) -> ToolView<Custom> {
     ToolView::frame(ToolFrameProps {
         title: ToolKey::RegexTester.tool().name.to_owned(),
         description: Some(ToolKey::RegexTester.tool().description.to_owned()),

@@ -7,6 +7,7 @@ publish = false
 description = "The Dioxus app: the shell, the router and the ported-Tool list (ADR-0035)."
 
 [dependencies]
+bundle-home-widgets = { path = "../bundles/home-widgets" }
 dioxus = { workspace = true, features = ["router", "web"] }
 log = { workspace = true }
 platform = { path = "../platform" }

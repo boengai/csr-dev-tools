@@ -39,6 +39,8 @@ export type EarlyFetch = {
   later: Array<string>
   /** The main module's size, uncompressed, which the script counts its download against. */
   size: number
+  /** Modules the script does not start when a value is saved under `key` (the dashboard's saved layout). */
+  skipWhenStored?: { key: string; urls: Array<string> }
 }
 
 const BRIDGE = /bridge-codemirror(?:-lang)?-dxh[0-9a-f]+\.js/g
@@ -92,6 +94,9 @@ export const earlyModules = (dist: string, key: string): EarlyFetch => {
   }
 }
 
+/** The one module the six default widgets' Tools share: `HomeWidgetsEntry` of crates/bundles/home-widgets. */
+const HOME_MODULE = 'HomeWidgetsEntry'
+
 /** What the dashboard shows when nothing is saved: `DEFAULTS` in crates/ui/src/app/layout.rs. */
 export const HOME_WIDGETS = [
   'json-formatter',
@@ -104,19 +109,22 @@ export const HOME_WIDGETS = [
 
 /**
  * What the home page starts early: the main module at once, and once it is nearly
- * down the dashboard's module and each default widget's. A saved layout that
- * differs from the defaults still pays for the modules it does not use, and none
- * of them is counted in the page's row (`data-later`, which the byte check skips).
+ * down the dashboard's module and the one module the six default widgets share.
+ * A visitor with a saved layout may show other Tools, so the script does not start
+ * the widgets module for one (`data-skip-when-stored`). None of them is counted in
+ * the page's row (`data-later`, which the byte check skips).
  * No CodeMirror bridge: starting it with the page cost the home page's Ready about 500 ms.
  */
 export const homeEarly = (dist: string): EarlyFetch => {
   const files = readdirSync(join(dist, 'assets'))
   const main = mainModule(files)
-  const modules = [moduleOf(files, 'DashboardEntry'), ...HOME_WIDGETS.map((key) => moduleOf(files, entryOf(key)))]
+  const widgets = moduleOf(files, HOME_MODULE)
+  const modules = [moduleOf(files, 'DashboardEntry'), widgets]
   return {
     content: [`/assets/${main}`],
     later: modules.filter((file): file is string => file !== undefined).map((file) => `/assets/${file}`),
     size: statSync(join(dist, 'assets', main)).size,
+    skipWhenStored: widgets ? { key: 'feature_layout', urls: [`/assets/${widgets}`] } : undefined,
   }
 }
 
@@ -151,8 +159,11 @@ export const checkPage = (html: string): void => {
 }
 
 /** The page with `early` fetched, straight after its `<meta charset>`. */
-export const withEarlyFetch = (html: string, { content, later, size }: EarlyFetch): string => {
+export const withEarlyFetch = (html: string, { content, later, size, skipWhenStored }: EarlyFetch): string => {
   const rest = later.length > 0 ? ` data-later="${later.join(' ')}"` : ''
-  const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}>`
+  const skip = skipWhenStored
+    ? ` data-skip-when-stored="${skipWhenStored.key}" data-skip="${skipWhenStored.urls.join(' ')}"`
+    : ''
+  const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}${skip}>`
   return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)
 }

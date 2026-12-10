@@ -16,7 +16,7 @@ pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
 const INDENT: u32 = 2;
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn JsonFormatterEntry((): ()) -> ToolView<Transformer> {
+pub fn JsonFormatterEntry((): ()) -> ToolView<Transformer> {
     ToolView::transformer_code_saved(
         TransformerTextShellProps {
             title: ToolKey::JsonFormatter.tool().name.to_owned(),
