@@ -1,0 +1,54 @@
+{
+ "errors": [],
+ "headings": [
+  "JSON Formatter",
+  "UUID Generator",
+  "Hash Generator",
+  "URL Parser",
+  "CSS Formatter",
+  "SQL Formatter"
+ ],
+ "requests": [
+  {
+   "bytes": 290419,
+   "url": "app_bg-dxh5344ee95c422531b.wasm"
+  },
+  {
+   "bytes": 24365,
+   "url": "app-dxh1a36e86d7c464b46.js"
+  },
+  {
+   "bytes": 69655,
+   "url": "module_20_DashboardEntry-dxh9bef7a4e4324b11.wasm"
+  },
+  {
+   "bytes": 186167,
+   "url": "module_30_HomeWidgetsEntry-dxhee1427ec4713ce6.wasm"
+  },
+  {
+   "bytes": 88675,
+   "url": "module_86_UuidGeneratorEntry-dxhd6b4b93d575096be.wasm"
+  },
+  {
+   "bytes": 85397,
+   "url": "module_46_JsonFormatterEntry-dxh2b1e399b1c8e4ad.wasm"
+  },
+  {
+   "bytes": 63636,
+   "url": "module_28_HashGeneratorEntry-dxhe83c74660c6b44c.wasm"
+  },
+  {
+   "bytes": 129721,
+   "url": "module_84_UrlParserEntry-dxh6ad24243120f482.wasm"
+  },
+  {
+   "bytes": 119784,
+   "url": "module_17_CssFormatterEntry-dxh8bf647729f90638e.wasm"
+  },
+  {
+   "bytes": 125789,
+   "url": "module_73_SqlFormatterEntry-dxhd0eab23c5b62756.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"json-formatter\",\"1\":\"uuid-generator\",\"2\":\"hash-generator\",\"3\":\"url-parser\",\"4\":\"css-formatter\",\"5\":\"sql-formatter\"}},\"version\":2}"
+}

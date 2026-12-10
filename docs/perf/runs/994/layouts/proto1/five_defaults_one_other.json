@@ -1,0 +1,34 @@
+{
+ "errors": [],
+ "headings": [
+  "JSON Formatter",
+  "UUID Generator",
+  "Base64 Codec",
+  "JWT Decoder",
+  "Unix Timestamp",
+  "Hash Generator"
+ ],
+ "requests": [
+  {
+   "bytes": 290419,
+   "url": "app_bg-dxh5344ee95c422531b.wasm"
+  },
+  {
+   "bytes": 24365,
+   "url": "app-dxh1a36e86d7c464b46.js"
+  },
+  {
+   "bytes": 69655,
+   "url": "module_20_DashboardEntry-dxh9bef7a4e4324b11.wasm"
+  },
+  {
+   "bytes": 186167,
+   "url": "module_30_HomeWidgetsEntry-dxhee1427ec4713ce6.wasm"
+  },
+  {
+   "bytes": 63636,
+   "url": "module_28_HashGeneratorEntry-dxhe83c74660c6b44c.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"json-formatter\",\"1\":\"uuid-generator\",\"2\":\"base64-codec\",\"3\":\"jwt-decoder\",\"4\":\"unix-timestamp\",\"5\":\"hash-generator\"}},\"version\":2}"
+}
