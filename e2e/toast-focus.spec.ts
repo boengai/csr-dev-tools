@@ -418,6 +418,8 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     )
 
     await copy.click()
+    // Holds the toast's timer from here, so it cannot expire before the click beside it, however late the checks run.
+    await fireWindowEvent(page, 'blur')
     // Both boxes are read where they rest: the new toast slides in, and the dialog it sits in may still be settling.
     const toastBox = await atRest(toast)
     const dialogBox = await atRest(dialog)
@@ -432,9 +434,11 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     expect(beside.y, 'the point is level with the toast').toBeGreaterThanOrEqual(toastBox.y)
     expect(beside.y, 'the point is on the page').toBeGreaterThan(0)
 
+    await expect(toast, 'the toast is still there when the click beside it lands').toHaveCount(1)
     await page.mouse.click(beside.x, beside.y)
     await expect(page.locator(DIALOG), 'the backdrop took the click and closed the dialog').toHaveCount(0)
     // A late copy of the text, after the toast has gone, would be a third announcement: count again once it has left.
+    await fireWindowEvent(page, 'focus')
     await parkMouse(page)
     await expect(toast, 'the second toast leaves').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
     await expect(
