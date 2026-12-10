@@ -39,7 +39,7 @@ use registry::ToolKey;
 use wasm_splitter as wasm_split;
 use wasm_splitter::SplitLoaderError;
 
-pub use self::layout::Dashboard;
+pub use self::layout::{DEFAULTS, Dashboard};
 #[cfg(any(feature = "app-palette", test))]
 pub use self::overlay::LazyPalette;
 pub use self::overlay::LazySidebar;

@@ -217,3 +217,65 @@ fn the_drawer_links_home_and_to_every_tool_under_its_category() {
     assert!(links.contains(&"/tools/uuid-generator"), "{links:?}");
     assert!(links.contains(&"/"), "{links:?}");
 }
+
+/// What `open_tools` says, as the text a render of it draws, one Tool a line.
+/// `open` loads the layout first, as the home page does; `change` is a widget
+/// closed (`None`) or given a Tool.
+fn open_tools_drawn(open: bool, change: Option<(u32, Option<ToolKey>)>) -> Vec<String> {
+    #[component]
+    fn Listed(open: bool, change: Option<(u32, Option<ToolKey>)>) -> Element {
+        use_context_provider(Dashboard::unopened);
+        let dashboard = if open {
+            layout::use_dashboard()
+        } else {
+            use_context::<Dashboard>()
+        };
+        use_hook(|| {
+            if let Some((position, tool)) = change {
+                dashboard.set(position, tool);
+            }
+        });
+        rsx! {
+            for tool in dashboard.open_tools() {
+                "open {tool.as_str()}"
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Listed, ListedProps { open, change });
+    let drawn = dom.rebuild_to_vec().edits;
+    texts(&drawn).into_iter().map(str::to_owned).collect()
+}
+
+#[test]
+fn the_open_tools_are_the_saved_layouts_in_position_order() {
+    let defaults: Vec<String> = DEFAULTS
+        .iter()
+        .map(|tool| format!("open {}", tool.as_str()))
+        .collect();
+    assert_eq!(open_tools_drawn(true, None), defaults);
+
+    // A closed widget is no open Tool, and the others keep their order.
+    let mut without_first = defaults.clone();
+    without_first.remove(0);
+    assert_eq!(open_tools_drawn(true, Some((0, None))), without_first);
+
+    // A Tool put in a widget takes that widget's place in the order, not its key's.
+    let mut replaced = defaults;
+    replaced[2] = "open hash-generator".to_owned();
+    assert_eq!(
+        open_tools_drawn(true, Some((2, Some(ToolKey::HashGenerator)))),
+        replaced
+    );
+}
+
+#[test]
+fn no_tool_is_open_until_the_home_page_loads_the_layout() {
+    assert_eq!(open_tools_drawn(false, None), Vec::<String>::new());
+}
+
+#[test]
+fn the_default_layout_is_one_tool_for_each_of_the_six_widgets() {
+    assert_eq!(DEFAULTS.len(), widgets::WIDGETS as usize);
+    let keys: std::collections::BTreeSet<&str> = DEFAULTS.iter().map(|t| t.as_str()).collect();
+    assert_eq!(keys.len(), DEFAULTS.len(), "no Tool twice");
+}
