@@ -96,7 +96,10 @@ const recordAnnouncements = (page: Page): Promise<void> =>
         if (node instanceof Text)
           return node.parentElement && getComputedStyle(node.parentElement).visibility === 'visible' ? node.data : ''
         if (!(node instanceof Element)) return ''
-        if (node.matches('[aria-hidden="true"], [hidden]') || getComputedStyle(node).display === 'none') return ''
+        const style = getComputedStyle(node)
+        // `content-visibility: hidden` skips the contents of the element: no box, and nothing in the accessibility tree.
+        if (node.matches('[aria-hidden="true"], [hidden]') || style.display === 'none') return ''
+        if (style.contentVisibility === 'hidden') return ''
         return Array.from(node.childNodes, exposedText).join('')
       }
       // How many copies of the text each live region node held at the last look; a node gone or hidden holds none.
@@ -183,6 +186,22 @@ const atRest = (target: Locator): Promise<Box> =>
       }),
     { frames: REST_FRAMES, timeout: REST_TIMEOUT },
   )
+
+/**
+ * Holds a toast's timer with a window blur, waits for it to come to rest, and returns its box. The toast lives 1.5 s,
+ * and on a runner starved of CPU the frames `atRest` waits for can take that long: held, it cannot expire while it is
+ * measured. The blur is fired twice, as a second one does nothing in either build. The first goes out as soon as the
+ * toast is in the DOM, but React hears a window blur only once a toast is mounted and its effects have run, and being
+ * in the DOM does not show that; the second goes out once the toast has come to rest, which is long after, and holds it
+ * if the first was missed. Window focus lets it go.
+ */
+const holdAtRest = async (page: Page, toast: Locator): Promise<Box> => {
+  await expect(toast).toBeVisible()
+  await fireWindowEvent(page, 'blur')
+  const box = await atRest(toast)
+  await fireWindowEvent(page, 'blur')
+  return box
+}
 
 /** Raises one toast with the pointer parked, and returns how long it stayed in the DOM, from when it appeared. */
 const measureLifetime = async (page: Page): Promise<number> => {
@@ -401,8 +420,9 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
     // The click is aimed at where the toast rests, not at where it is while it slides in. It fails if anything else
     // would take the click.
-    await atRest(toast)
+    await holdAtRest(page, toast)
     await toast.click()
+    await fireWindowEvent(page, 'focus')
     // A closing dialog stays in the DOM while it animates out: wait for the toast to leave, which takes longer,
     // before checking that the dialog is still there.
     await parkMouse(page)
@@ -418,10 +438,9 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     )
 
     await copy.click()
-    // Holds the toast's timer from here, so it cannot expire before the click beside it, however late the checks run.
-    await fireWindowEvent(page, 'blur')
-    // Both boxes are read where they rest: the new toast slides in, and the dialog it sits in may still be settling.
-    const toastBox = await atRest(toast)
+    // Held, so it cannot expire before the click beside it, however late the checks run, and read where it rests: it
+    // slides in, and the dialog it sits in may still be settling.
+    const toastBox = await holdAtRest(page, toast)
     const dialogBox = await atRest(dialog)
     await toast.click({ trial: true })
     await expect(page.locator('html'), 'the second toast reached a live region exactly once').toHaveAttribute(
