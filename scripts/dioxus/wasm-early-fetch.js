@@ -34,16 +34,19 @@
   begin(first)
     .then((early) => {
       const reader = early.clone().body?.getReader()
-      if (!reader) return release()
-      const roundTrip = performance.now() - sent
       const size = Number(meta.dataset.size)
+      // With no size to count down from, the main module's answer is the signal.
+      if (!reader || !(size > 0)) return release()
+      const roundTrip = performance.now() - sent
       const opened = performance.now()
       let received = 0
       const read = () =>
         reader.read().then(({ done, value }) => {
           if (done) return release()
           received += value.length
-          if ((size - received) * ((performance.now() - opened) / received) <= roundTrip) release()
+          // A speed needs time to have passed: bytes that were buffered already say nothing of it.
+          const elapsed = performance.now() - opened
+          if (elapsed > 0 && (size - received) * (elapsed / received) <= roundTrip) release()
           return read()
         })
       return read()
