@@ -70,7 +70,7 @@ This is `dioxus/js/wasm-early-fetch.js` as measured, at `f68cef16`. What matters
 - **`window.fetch` is wrapped only until each early response has been handed over once.** The loader's URLs are hard-coded in `dx`'s output, so the hand-off is done at `fetch` and the loader is not patched. A later call for the same URL, a call with options, and a failed early request all go to the real `fetch`.
 - **The URLs are in the `<meta>`, not in the script**, so the script is the same bytes on every page and one hash covers them all. The build computes the hash from the script and writes it into `_headers`. The CSP keeps no `'unsafe-inline'`, and nothing uses `document::eval`.
 - **It sits above every stylesheet.** A script below a stylesheet waits for that stylesheet, and the head links one from Google Fonts.
-- **The `auto` rule is unchanged:** the main module always, the route module only when it is at most 128 KiB.
+- **What the spike did with the route module** is superseded by "Staged" below: the main module at once, and the rest once the main module has about a round trip left.
 
 If the real port can pass the promise to the loader's init directly, it should, and drop the `fetch` wrapper. The requirement is one request, started before the loader's JavaScript arrives.
 
@@ -167,8 +167,39 @@ The same script as `/assets/wasm-early-fetch-<hash>.js`, with the CSP untouched:
 
 On slow 4G the extra request costs about 440 ms before any module starts. It is not an option.
 
+## Staged: the rest starts a round trip before the main module ends
+
+Added 2026-12-10, from the cutover run ([cutover-run.md](cutover-run.md)). The script above started every module at once. On slow 4G that was the cause of two misses: Number Base Converter's small Tool module shared bandwidth with the 737 kB main module, so the main module, which draws the first paint, came later (FCP +12.7% over React); and the 125 kB CodeMirror bridge was asked for only after the Tool's module ran, a round trip after everything else (Escaped JSON Stringifier's Ready +12.3%, JSON Diff's +10.0%).
+
+The committed script is `scripts/dioxus/wasm-early-fetch.js`; its `<meta>` is now:
+
+```html
+<meta name="wasm-early-fetch" content="/assets/<main>.wasm" data-size="737051" data-later="/assets/<route>.wasm /assets/bridge-codemirror-….js">
+```
+
+- **`content`** is fetched at once: the main module, and the Tool's own module only when it is at most 128 KiB (Number Base Converter's alone). The byte check counts what `content` names.
+- **`data-size`** is the main module's uncompressed size.
+- **`data-later`** is started when the main module has about one round trip left: the Tool's module when it is over 128 KiB, and the CodeMirror bridge the Tool's module names. A `.wasm` starts as a `fetch` that the loader takes over, as before. A `.js` bridge starts as an injected `<link rel="modulepreload">`, which the app's `import()` reuses. (A `rel="preload"` for a `.wasm` is still never written: WebKit downloads it twice.)
+- **The rule:** the script reads a clone of the main module's body and releases the rest when `(size − received) × (time per byte so far) ≤ the time to the headers`. Started later than that, the link idles for a round trip (Number Base Converter's Ready +19.7%); started with the main module, the bytes share its bandwidth.
+- **The home page** fetches the main module at once and the dashboard's and six default widgets' modules after it. No bridge: with the page, it cost Ready about 500 ms. A `fetch` with `priority: 'low'` changed nothing in the harness.
+
+Measured with the cutover harness (slow 4G, 4× CPU, medians of 5 interleaved rounds, load average 1.0 to 4.7):
+
+| Page | Metric | React | Started at once | Staged |
+|---|---|--:|--:|--:|
+| Number Base Converter | FCP | 3,038 | 3,411 (+12.3%) | 3,130 (+3.0%) |
+| | Ready | 4,910 | 3,365 | 3,362 |
+| | First result | 6,504 | 3,752 | 3,730 |
+| Escaped JSON Stringifier | Ready | 5,059 | 5,691 (+12.5%) | 4,475 (−11.5%) |
+| JSON Diff Checker | Ready | 4,996 | 5,553 (+11.2%) | 4,404 (−11.9%) |
+| Home | FCP | 3,351 | 3,747 (+11.8%) | 3,179 (−5.1%) |
+| | LCP | 5,403 | 8,340 (+54.4%) | 6,559 (+21.4%) |
+| | Ready | 5,270 | 8,095 (+53.6%) | 6,318 (+19.9%) |
+
+The home page's LCP and Ready stay over their budgets: the six widgets' modules are 237 kB of code each Tool module copies, and nothing in the early fetch removes bytes. [#994](https://github.com/boengai/csr-dev-tools/issues/994) holds the options.
+
 ## What the port must keep
 
-- The inline script and its `<meta>`, first in the head of every tool page, with its hash added to `script-src` by the build. The hash is computed from the script's bytes, so it changes whenever the script does; never add `'unsafe-inline'` instead.
+- The inline script and its `<meta>`, first in the head of every tool page and the home page, with its hash added to `script-src` by the build. The hash is computed from the script's bytes, so it changes whenever the script does; never add `'unsafe-inline'` instead.
 - The two-engine download test, running in CI.
 - No `<link rel="preload">` for a `.wasm` file.
