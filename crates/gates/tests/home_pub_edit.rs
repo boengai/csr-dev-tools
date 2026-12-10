@@ -10,12 +10,15 @@ use gates::entry_edit::is_pub_only;
 use gates::paths::HOME_WIDGET_TOOLS;
 use gates::pr_source::pub_only_entries;
 
+const HEADER: &str = "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n";
+const PUB_EDIT: &str = "@@ -9 +9 @@ use x;\n-fn JsonFormatterEntry((): ()) -> Element {\n+pub fn JsonFormatterEntry((): ()) -> Element {\n";
+
 #[test]
 fn the_edit_is_the_word_pub_before_an_entry_and_nothing_else() {
-    let pub_edit = "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -9 +9 @@ use x;\n-fn JsonFormatterEntry((): ()) -> Element {\n+pub fn JsonFormatterEntry((): ()) -> Element {\n";
-    assert!(is_pub_only(pub_edit));
+    assert!(is_pub_only(&format!("{HEADER}{PUB_EDIT}")));
 
-    for (why, diff) in [
+    // Each case differs from that diff in the one way it names.
+    for (why, hunks) in [
         ("nothing", ""),
         (
             "another line besides",
@@ -39,6 +42,14 @@ fn the_edit_is_the_word_pub_before_an_entry_and_nothing_else() {
             "@@ -9 +9 @@\n-fn helper() {\n+pub fn helper() {\n",
         ),
         (
+            "a function that only calls an entry",
+            "@@ -9 +9 @@\n-fn helper() -> X { AEntry() }\n+pub fn helper() -> X { AEntry() }\n",
+        ),
+        (
+            "a function named Entry with no key",
+            "@@ -9 +9 @@\n-fn Entry() {\n+pub fn Entry() {\n",
+        ),
+        (
             "a rename",
             "@@ -9 +9 @@\n-fn AEntry() {\n+pub fn BEntry() {\n",
         ),
@@ -54,8 +65,45 @@ fn the_edit_is_the_word_pub_before_an_entry_and_nothing_else() {
             "an indented fn, as in an impl",
             "@@ -9 +9 @@\n-    fn AEntry() {\n+    pub fn AEntry() {\n",
         ),
+        (
+            "a removed line that begins with dashes",
+            "@@ -9 +9 @@\n--- fn AEntry() {\n++++ pub fn AEntry() {\n",
+        ),
     ] {
-        assert!(!is_pub_only(diff), "{why}");
+        assert!(!is_pub_only(&format!("{HEADER}{hunks}")), "{why}");
+    }
+}
+
+#[test]
+fn only_the_header_of_a_plain_change_to_a_regular_file_counts() {
+    for (why, header) in [
+        (
+            "a mode change",
+            "diff --git a/x b/x\nold mode 100644\nnew mode 100755\nindex 1..2\n--- a/x\n+++ b/x\n",
+        ),
+        (
+            "an executable file",
+            "diff --git a/x b/x\nindex 1..2 100755\n--- a/x\n+++ b/x\n",
+        ),
+        (
+            "a symlink",
+            "diff --git a/x b/x\nindex 1..2 120000\n--- a/x\n+++ b/x\n",
+        ),
+        (
+            "a new file",
+            "diff --git a/x b/x\nnew file mode 100644\nindex 0..2\n--- /dev/null\n+++ b/x\n",
+        ),
+        (
+            "a deleted file",
+            "diff --git a/x b/x\ndeleted file mode 100644\nindex 1..0\n--- a/x\n+++ /dev/null\n",
+        ),
+        ("no header at all", ""),
+        (
+            "an extra header line",
+            "diff --git a/x b/x\nsimilarity index 90%\nindex 1..2 100644\n--- a/x\n+++ b/x\n",
+        ),
+    ] {
+        assert!(!is_pub_only(&format!("{header}{PUB_EDIT}")), "{why}");
     }
 }
 
@@ -91,7 +139,7 @@ fn write(repo: &Path, key: &str, text: &str) -> Result<(), String> {
 }
 
 fn entry(key: &str) -> String {
-    let name = key.replace('-', "_");
+    let name = key.replace('-', "");
     format!("fn {name}Entry((): ()) -> Element {{\n    rsx! {{}}\n}}\n")
 }
 
@@ -115,7 +163,7 @@ fn repo(name: &str) -> Result<PathBuf, String> {
 fn the_diff_decides_which_tool_files_hold_only_the_pub_edit() {
     let repo = repo("home-pub").unwrap();
     // Three get the edit alone; one gets it with another line; one is changed
-    // with no `pub`; two are left as they were.
+    // with no `pub`; one gets it and a mode change; one is left as it was.
     for key in ["json-formatter", "uuid-generator", "base64-codec"] {
         write(&repo, key, &format!("pub {}", entry(key))).unwrap();
     }
@@ -131,7 +179,24 @@ fn the_diff_decides_which_tool_files_hold_only_the_pub_edit() {
         &entry("regex-tester").replace("rsx! {}", "rsx! { p {} }"),
     )
     .unwrap();
-    git(&repo, &["commit", "-q", "-a", "-m", "topic"]).unwrap();
+    // The edit alone, but the file is made executable.
+    write(
+        &repo,
+        "unix-timestamp",
+        &format!("pub {}", entry("unix-timestamp")),
+    )
+    .unwrap();
+    git(&repo, &["add", "-A"]).unwrap();
+    git(
+        &repo,
+        &[
+            "update-index",
+            "--chmod=+x",
+            "crates/tools/unix-timestamp/src/lib.rs",
+        ],
+    )
+    .unwrap();
+    git(&repo, &["commit", "-q", "-m", "topic"]).unwrap();
 
     let found = pub_only_entries(&repo, "develop", "topic").unwrap();
     let expect: BTreeSet<String> = ["json-formatter", "uuid-generator", "base64-codec"]

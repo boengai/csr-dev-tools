@@ -158,3 +158,22 @@ fn no_other_kind_gets_the_bundle_the_glob_or_the_edit() {
         );
     }
 }
+
+/// The rule names six crate roots and an entry line in each. A Tool whose entry
+/// moved or was renamed would leave the rule matching nothing, and the `app(home)`
+/// PR could no longer make it `pub`: that surfaces here, not in that PR.
+#[test]
+fn each_default_widgets_crate_root_still_holds_its_entry_at_the_start_of_a_line() {
+    for path in all_entries() {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(&path);
+        let text = std::fs::read_to_string(&file).unwrap();
+        let entries = text
+            .lines()
+            .map(|line| line.strip_prefix("pub ").unwrap_or(line))
+            .filter(|line| gates::entry_edit::is_entry_line(line))
+            .count();
+        assert_eq!(entries, 1, "{path}: one `fn <Name>Entry(` line");
+    }
+}
