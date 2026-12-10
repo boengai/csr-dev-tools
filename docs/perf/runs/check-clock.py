@@ -25,6 +25,8 @@ parser.add_argument('--every', type=int, help='window length in seconds (15; 30 
 parser.add_argument('--log', help='append one line per window to this file and run until stopped')
 args = parser.parse_args()
 every = args.every or (30 if args.log else 15)
+if args.seconds < 1 or every < 1:
+    parser.error('--seconds and --every must be at least 1')
 
 start = previous = read()
 worst = 0.0

@@ -187,6 +187,7 @@ The budgets do not apply to these. FCP would be over +5% on three of the seven p
 - **One build of each**, from one checkout; the 3 × 5 samples are repeat loads of the same files.
 - **The page list is the seven baseline pages.**
 - **The load log's "other program" column is a lifetime average** (see "Other programs on the machine").
+- **`run-step.sh` is committed as it ran**, not tidied. It does not stop if `flock` itself fails (it was run with the lock free), it finds `clock-log.py` from `$0` after a `cd` (so it needs an absolute path, as it was run), and an unknown step name runs nothing and still ends with code 0. Each is harmless for the four steps it was used for and would be worth fixing before another session reuses it.
 
 ## Repeating the run
 
