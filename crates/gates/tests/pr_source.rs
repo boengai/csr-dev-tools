@@ -49,6 +49,31 @@ fn only_a_new_member_line_is_read_as_an_added_member() {
     );
     assert_eq!(added_member(BASE, &two), None);
     assert_eq!(added_member(BASE, BASE), None);
+
+    // One member dropped and another listed twice has the count of an addition.
+    let swapped = BASE.replace(
+        "  \"crates/logic/*\",\n",
+        "  \"crates/ui\",\n  \"crates/ui\",\n",
+    );
+    assert_eq!(added_member(BASE, &swapped), None);
+    let dropped_and_doubled = BASE
+        .replace("  \"crates/gates\",\n", "  \"crates/logic/*\",\n")
+        .replace(
+            "  \"crates/logic/*\",\n  \"crates/logic/*\",\n",
+            "  \"crates/logic/*\",\n  \"crates/logic/*\",\n  \"crates/ui\",\n",
+        );
+    assert_eq!(added_member(BASE, &dropped_and_doubled), None);
+    // The added member is found wherever it is listed, and the others keep their order.
+    let first = BASE.replace(
+        "  \"crates/gates\",\n",
+        "  \"crates/ui\",\n  \"crates/gates\",\n",
+    );
+    assert_eq!(added_member(BASE, &first), Some("crates/ui".to_owned()));
+    let reordered = BASE.replace(
+        "  \"crates/gates\",\n  \"crates/logic/*\",\n",
+        "  \"crates/logic/*\",\n  \"crates/gates\",\n  \"crates/ui\",\n",
+    );
+    assert_eq!(added_member(BASE, &reordered), None);
 }
 
 #[test]

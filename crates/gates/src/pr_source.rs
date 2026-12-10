@@ -27,6 +27,15 @@ pub fn added_member(base: &str, head: &str) -> Option<String> {
     if added.next().is_some() || head_members.len() != base_members.len() + 1 {
         return None;
     }
+    // The members the head keeps are the base's, in its order: a PR that drops
+    // one and lists another twice has the same count, and is no addition.
+    let kept: Vec<&Value> = head_members
+        .iter()
+        .filter(|candidate| candidate.as_str() != Some(member.as_str()))
+        .collect();
+    if kept.len() != base_members.len() || kept.iter().zip(&base_members).any(|(a, b)| *a != b) {
+        return None;
+    }
     let workspace = head.get_mut("workspace")?.as_table_mut()?;
     workspace.insert("members".to_owned(), Value::Array(base_members));
     (head == base).then_some(member)
