@@ -16,8 +16,11 @@ use typst::foundations::Bytes;
 /// Every font here is redistributed with the site, so each needs its entry in
 /// `public/licenses/fonts/NOTICE.txt`, beside its licence text.
 const FONT_DATA: &[&[u8]] = &[
-    // New Computer Modern — default serif
-    include_bytes!("../assets/fonts/NewCM10-Regular.otf"),
+    // New Computer Modern — default serif. The upright face is the Book weight
+    // of release 8.1.1 (GUST Font License): the Regular file of 8.0.0 and later
+    // is GPL. Do not move these files to a newer release without reading each
+    // file's licence (#1008).
+    include_bytes!("../assets/fonts/NewCM10-Book.otf"),
     include_bytes!("../assets/fonts/NewCM10-Bold.otf"),
     include_bytes!("../assets/fonts/NewCM10-Italic.otf"),
     // JetBrains Mono — monospace for code
