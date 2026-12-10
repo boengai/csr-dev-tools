@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -420,11 +420,22 @@ const saveLayout = async (page: Page, value: Record<number, string | null>): Pro
 const widgetsModule = (seen: Awaited<ReturnType<typeof download>>) =>
   Object.entries(seen.firstAt).find(([url]) => WIDGETS_MODULE.test(url))
 
+const dashboardModule = (seen: Awaited<ReturnType<typeof download>>) =>
+  Object.entries(seen.firstAt).find(([url]) => /\/module_\d+_DashboardEntry-dxh/.test(url))
+
+/** Skips the case unless the build ships the module: a build that does must have a home page that names it. */
+const skipUnlessBuildHasWidgets = async (): Promise<void> => {
+  const assets = await readdir(fileURLToPath(new URL('../../dist-dioxus/assets', import.meta.url)))
+  test.skip(
+    !assets.some((file) => /^module_\d+_HomeWidgetsEntry-dxh[0-9a-f]+\.wasm$/.test(file)),
+    'the build has no module over the default widgets',
+  )
+}
+
 test('the home page starts the default widgets module with the page, after the main module, for a first visit', async ({
   page,
 }) => {
-  const html = await (await page.request.get('/')).text()
-  test.skip(!html.includes('HomeWidgetsEntry'), 'the home page does not name the default widgets module')
+  await skipUnlessBuildHasWidgets()
 
   const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
 
@@ -436,12 +447,15 @@ test('the home page starts the default widgets module with the page, after the m
 })
 
 test('the home page does not download the default widgets module for a layout of other Tools', async ({ page }) => {
-  const html = await (await page.request.get('/')).text()
-  test.skip(!html.includes('HomeWidgetsEntry'), 'the home page does not name the default widgets module')
+  await skipUnlessBuildHasWidgets()
   await saveLayout(page, OTHERS)
 
-  const seen = await download(page, '/')
+  const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
 
+  // What the page starts early is still started: the dashboard's module, before the loader.
+  expect(dashboardModule(seen)?.[1], "the dashboard's module was started before the loader").toBeLessThan(
+    seen.loaderArrivedAt(),
+  )
   expect(widgetsModule(seen), 'no widget of it is open').toBeUndefined()
   expect(seen.counts()).toEqual(onceEach(seen.counts()))
 })
@@ -449,13 +463,15 @@ test('the home page does not download the default widgets module for a layout of
 test('the home page downloads the default widgets module once for a layout of three of its Tools, when the dashboard asks', async ({
   page,
 }) => {
-  const html = await (await page.request.get('/')).text()
-  test.skip(!html.includes('HomeWidgetsEntry'), 'the home page does not name the default widgets module')
+  await skipUnlessBuildHasWidgets()
   await saveLayout(page, SHARED)
 
   // The loader is held, so a module requested before it arrived was the page's own early fetch.
   const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
 
+  expect(dashboardModule(seen)?.[1], "the dashboard's module was started before the loader").toBeLessThan(
+    seen.loaderArrivedAt(),
+  )
   const module = widgetsModule(seen)
   expect(module, 'the dashboard asked for it').toBeDefined()
   expect(module?.[1], 'the page did not start it').toBeGreaterThanOrEqual(seen.loaderArrivedAt())
