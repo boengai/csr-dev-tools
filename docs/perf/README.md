@@ -1,6 +1,6 @@
 # Measuring a build
 
-`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It works on any `dist` directory that keeps the DOM hooks below, so the React site and a Dioxus build are measured the same way. Results are in [react-baseline.md](react-baseline.md), and the cutover run of the finished Dioxus build against React is in [cutover-run.md](cutover-run.md). The budgets a Dioxus build must meet against React, measured in the same session, are in [budgets.md](budgets.md).
+`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It works on any `dist` directory that keeps the DOM hooks below, so the React site and a Dioxus build are measured the same way. Results are in [react-baseline.md](react-baseline.md), and the cutover run of the finished Dioxus build against React is in [cutover-run.md](cutover-run.md), repeated after its fixes in [cutover-run-2.md](cutover-run-2.md). The budgets a Dioxus build must meet against React, measured in the same session, are in [budgets.md](budgets.md).
 
 ## Run it
 

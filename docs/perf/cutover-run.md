@@ -4,6 +4,8 @@ The seven-page budget run that [budgets.md](budgets.md) requires before cutover 
 
 ## Answer
 
+> **Superseded.** The fixes for these four issues landed and the run was repeated: the Dioxus build passes all 49 cells in the second run, [cutover-run-2.md](cutover-run-2.md). This report stays as it was, as history, apart from this note and the clock check and the `PATH` note under "Repeating the run".
+
 **The Dioxus build does not pass the budgets.** Four groups of budgets miss on a valid session, and each has its own issue. TBT, CLS and the three Lighthouse scores pass on all seven pages.
 
 | Miss | Pages | Dioxus against React | Limit | Issue |
@@ -174,6 +176,14 @@ Three rounds of each, React then Dioxus ([report-tracked.md](runs/cutover/report
 
 From a clean checkout of `develop`, with the tools CI uses, under the machine rules in [README.md](README.md):
 
+Check the clock first, because every number below is in milliseconds of it. It has to run true for two minutes, and again if the session starts later:
+
+```bash
+python3 docs/perf/runs/check-clock.py   # CLOCK_MONOTONIC against CLOCK_MONOTONIC_RAW: expect 1.000, exit 0
+```
+
+It reads 1.000 on a machine whose clock is not being slewed. On WSL2 it did not before the second run: Windows had never synced, and two time sources fought over the WSL clock (rate 1.03 to 1.08, `NO_FCP` errors and 60 s timeouts in Lighthouse). A rate off by more than 0.03% in any window means stop: sync Windows' clock and check again. During the session, `check-clock.py --log clock.txt` logs it every 30 s, as [cutover-run-2.md](cutover-run-2.md) does.
+
 ```bash
 # One checkout per build: the harness and Dioxus from `develop`, React from `main`.
 git worktree add --detach ../react-main origin/main
@@ -194,6 +204,8 @@ for run in a b c; do
 done
 node docs/perf/runs/cutover/budget-check.mjs react-{a,b,c}.json -- dioxus-{a,b,c}.json
 ```
+
+`pnpm run dioxus:workers` stops with an error unless a wasm-bindgen CLI at the version in `Cargo.lock` (0.2.117 at the time) is on the `PATH`; `dx` keeps a copy in its tools folder (`~/.local/share/.dx/tools/wasm-bindgen-<version>/`).
 
 Playwright's Chromium needs its system libraries on the path where they are not installed. `jq` is not needed when `dioxus:assets` and `dioxus:workers` are run first and `DIOXUS_ASSETS_BUILT=1` is set.
 
