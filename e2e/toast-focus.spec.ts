@@ -37,9 +37,12 @@ const EXPIRY_TIMEOUT = 10_000
 
 const DIALOG = '[role="dialog"]'
 
-const region = (page: Page): Locator => page.getByRole('region', { exact: true, name: 'Notifications (F8)' })
-const list = (page: Page): Locator => region(page).getByRole('list')
-const toasts = (page: Page): Locator => list(page).getByRole('listitem')
+// `includeHidden`: a toast is there, or removed, by its presence in the DOM, not by the accessible tree, which leaves out
+// a toast under `aria-hidden` while it is still on the page (React hides the page outside a modal that way).
+const region = (page: Page): Locator =>
+  page.getByRole('region', { exact: true, includeHidden: true, name: 'Notifications (F8)' })
+const list = (page: Page): Locator => region(page).getByRole('list', { includeHidden: true })
+const toasts = (page: Page): Locator => list(page).getByRole('listitem', { includeHidden: true })
 
 const pageCopy = (page: Page): Locator =>
   page.getByRole('button', { exact: true, name: 'Copy chmod command to clipboard' })
@@ -52,6 +55,9 @@ const fireWindowEvent = (page: Page, type: 'blur' | 'focus'): Promise<void> =>
   page.evaluate((eventType) => {
     window.dispatchEvent(new Event(eventType))
   }, type)
+
+// Every duration below is read from `performance.now()`, which only moves forward: `Date.now()` steps back when the
+// machine's clock is corrected (seen on a WSL2 host), and a toast's lifetime then comes out negative.
 
 /** Polls often enough to time a toast's exit to a few tens of milliseconds; the default backoff waits up to a second. */
 const FINE_POLL = { intervals: [25] }
@@ -71,8 +77,10 @@ const ANNOUNCEMENTS = 'data-toast-announcements'
  * the text appears in a live region node that did not hold it at the last look, so a node that clears and repeats
  * the text counts twice. A node that is `aria-hidden` or `hidden` (itself or an ancestor), or not rendered
  * (`display: none`, `visibility: hidden`), holds nothing; so does one that is not live, because the nearest
- * `aria-live` on it or an ancestor is `off`, which overrides the live behaviour its role implies. React announces through a node it adds outside the
- * notifications region and removes a second later, so the count is kept by an observer rather than read once.
+ * `aria-live` on it or an ancestor is `off`, which overrides the live behaviour its role implies. Inside a live
+ * region node, text under an `aria-hidden` or `hidden` descendant, or one that is not rendered, is not read out
+ * either, so it is not counted. React announces through a node it adds outside the notifications region and removes
+ * a second later, so the count is kept by an observer rather than read once.
  */
 const recordAnnouncements = (page: Page): Promise<void> =>
   page.evaluate(
@@ -81,13 +89,23 @@ const recordAnnouncements = (page: Page): Promise<void> =>
         node.closest('[aria-hidden="true"], [hidden]') === null && node.checkVisibility({ visibilityProperty: true })
       const live = (node: Element): boolean =>
         node.closest('[aria-live]')?.getAttribute('aria-live')?.trim().toLowerCase() !== 'off'
+      // The text a screen reader can reach under a node: its text nodes, leaving out any hidden subtree. `display: none`
+      // drops the whole subtree, but `visibility: hidden` only the text it holds, since a child can show itself again,
+      // and `display: contents` has no box, which `checkVisibility()` takes for hidden.
+      const exposedText = (node: Node): string => {
+        if (node instanceof Text)
+          return node.parentElement && getComputedStyle(node.parentElement).visibility === 'visible' ? node.data : ''
+        if (!(node instanceof Element)) return ''
+        if (node.matches('[aria-hidden="true"], [hidden]') || getComputedStyle(node).display === 'none') return ''
+        return Array.from(node.childNodes, exposedText).join('')
+      }
       // How many copies of the text each live region node held at the last look; a node gone or hidden holds none.
       let held = new Map<Element, number>()
       let arrivals = 0
       const scan = (): void => {
         const now = new Map<Element, number>()
         for (const node of document.querySelectorAll(selector)) {
-          const times = exposed(node) && live(node) ? (node.textContent ?? '').split(text).length - 1 : 0
+          const times = exposed(node) && live(node) ? exposedText(node).split(text).length - 1 : 0
           arrivals += Math.max(0, times - (held.get(node) ?? 0))
           now.set(node, times)
         }
@@ -114,14 +132,65 @@ const raiseToast = async (page: Page, copy: Locator): Promise<Locator> => {
   return toasts(page).filter({ hasText: TOAST_TEXT }).last()
 }
 
-/** Raises one toast with the pointer parked, and returns how long it stayed in the DOM. */
+/**
+ * Waits, polling finely, until `count` toasts are in the DOM, and returns the time it was seen. A toast is timed from
+ * here, not from the click that raised it: the click returns before the clipboard write, and the toast is pushed
+ * after that, so time from the click would count the wait for the write as part of the toast's life.
+ */
+const toastAppears = async (page: Page, count = 1): Promise<number> => {
+  await expect.poll(() => toasts(page).count(), { ...FINE_POLL, message: 'the toast appears' }).toBe(count)
+  return performance.now()
+}
+
+type Box = { height: number; width: number; x: number; y: number }
+
+/** Frames in a row an element must stay in one place, with nothing animating on it, to count as at rest. */
+const REST_FRAMES = 5
+
+/** The longest an element may take to come to rest before the check gives up. */
+const REST_TIMEOUT = 10_000
+
+/**
+ * Waits for an element to come to rest, and returns its box. A toast slides in from 20 px above its place, fading in:
+ * `toBeVisible` and a trial click return while it is still on its way, and its box is then somewhere between the
+ * place it starts from and the place it rests (which is how a click aimed at "just beside" it can land above the
+ * page). Playwright's own wait for a stable box, and a look a few milliseconds after another, can take two frames
+ * that are late alike for rest, since a slide that has not begun yet looks the same in each. So the wait is inside
+ * the page, frame by frame: the element's box must stay the same for `REST_FRAMES` frames in a row, and no animation
+ * or transition of its own may be running or waiting to start.
+ */
+const atRest = (target: Locator): Promise<Box> =>
+  target.evaluate(
+    (element, { frames, timeout }) =>
+      new Promise<Box>((resolve, reject) => {
+        const started = performance.now()
+        let previous = ''
+        let still = 0
+        const look = (): void => {
+          if (!element.isConnected) return reject(new Error('the element left the page before it came to rest'))
+          // The box is read first: it brings the style up to date, which starts a transition that is due, and
+          // `getAnimations()` then lists it.
+          const { height, width, x, y } = element.getBoundingClientRect()
+          const key = [height, width, x, y].join()
+          const animating = element.getAnimations().some((a) => a.pending || a.playState === 'running')
+          still = key === previous && !animating ? still + 1 : 0
+          previous = key
+          if (still >= frames) return resolve({ height, width, x, y })
+          if (performance.now() - started > timeout) return reject(new Error('the element did not come to rest'))
+          requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      }),
+    { frames: REST_FRAMES, timeout: REST_TIMEOUT },
+  )
+
+/** Raises one toast with the pointer parked, and returns how long it stayed in the DOM, from when it appeared. */
 const measureLifetime = async (page: Page): Promise<number> => {
   await pageCopy(page).click()
-  const started = Date.now()
   await parkMouse(page)
-  await expect(toasts(page)).toHaveCount(1)
+  const appeared = await toastAppears(page)
   await expectNoToasts(page, 'an untouched toast leaves on its own')
-  return Date.now() - started
+  return performance.now() - appeared
 }
 
 test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)', () => {
@@ -206,26 +275,26 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toast, 'the focused toast is still there after twice its lifetime').toBeVisible()
 
     await pageCopy(page).focus()
-    const left = Date.now()
+    const left = performance.now()
     await expect(toast, 'focus has left the toast').not.toBeFocused()
     // A dismissed toast stays in the DOM while it animates out, so only the lower bound below tells a resumed timer
     // from a dismissal.
     await expect(toasts(page), 'the toast is still there right after focus leaves it').toHaveCount(1)
     await expectNoToasts(page, 'the toast expires once focus has left it')
-    expect(Date.now() - left, 'focus leaving resumed the timer rather than dismissing the toast').toBeGreaterThan(
-      lifetime / 4,
-    )
+    expect(
+      performance.now() - left,
+      'focus leaving resumed the timer rather than dismissing the toast',
+    ).toBeGreaterThan(lifetime / 4)
   })
 
   test('window blur pauses a toast, and window focus resumes it with the time it had left', async ({ page }) => {
     const lifetime = await measureLifetime(page)
 
     await pageCopy(page).click()
-    const raised = Date.now()
     await parkMouse(page)
-    await expect(toasts(page)).toHaveCount(1)
+    const raised = await toastAppears(page)
     // Blur about halfway through the toast's life, so what is left is clearly shorter than a whole lifetime.
-    await page.waitForTimeout(Math.max(0, lifetime / 2 - (Date.now() - raised)))
+    await page.waitForTimeout(Math.max(0, lifetime / 2 - (performance.now() - raised)))
     await fireWindowEvent(page, 'blur')
 
     // Proving a toast stays needs time to pass, as above.
@@ -233,12 +302,12 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await expect(toasts(page), 'the toast is still there while the window is blurred').toHaveCount(1)
 
     await fireWindowEvent(page, 'focus')
-    const resumed = Date.now()
+    const resumed = performance.now()
     // A dismissed toast stays in the DOM while it animates out, so only the lower bound below tells a resumed timer
     // from a dismissal.
     await expect(toasts(page), 'the toast is still there right after window focus').toHaveCount(1)
     await expectNoToasts(page, 'the toast expires once the window has focus again')
-    const left = Date.now() - resumed
+    const left = performance.now() - resumed
     expect(left, 'window focus resumed the timer rather than dismissing the toast').toBeGreaterThan(lifetime / 4)
     expect(left, 'the timer resumed with the time it had left, not a whole new lifetime').toBeLessThan(0.8 * lifetime)
   })
@@ -257,13 +326,14 @@ test.describe('Toast keyboard and focus journey (on the page: Chmod Calculator)'
     await fireWindowEvent(page, 'blur')
     await expect(toast, 'the toast keeps focus through window blur').toBeFocused()
     await fireWindowEvent(page, 'focus')
-    const resumed = Date.now()
+    const resumed = performance.now()
     await expect(toast, 'the toast keeps focus through window focus').toBeFocused()
     await expect(toasts(page), 'the toast is still there right after window focus').toHaveCount(1)
     await expectNoToasts(page, 'the focused toast expires after a window blur and focus')
-    expect(Date.now() - resumed, 'window focus resumed the timer rather than dismissing the toast').toBeGreaterThan(
-      lifetime / 4,
-    )
+    expect(
+      performance.now() - resumed,
+      'window focus resumed the timer rather than dismissing the toast',
+    ).toBeGreaterThan(lifetime / 4)
   })
 
   test('Escape on a focused toast removes it, and focus moves to the list', async ({ page }) => {
@@ -329,7 +399,9 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     await expect(toast).toBeVisible()
     const focusedBefore = await page.evaluateHandle(() => document.activeElement)
 
-    // A locator click waits for the toast to stop moving, and fails if anything else would take the click.
+    // The click is aimed at where the toast rests, not at where it is while it slides in. It fails if anything else
+    // would take the click.
+    await atRest(toast)
     await toast.click()
     // A closing dialog stays in the DOM while it animates out: wait for the toast to leave, which takes longer,
     // before checking that the dialog is still there.
@@ -346,49 +418,44 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     )
 
     await copy.click()
-    // A trial click waits for the new toast to stop moving, so its box is where it rests.
+    // Holds the toast's timer from here, so it cannot expire before the click beside it, however late the checks run.
+    await fireWindowEvent(page, 'blur')
+    // Both boxes are read where they rest: the new toast slides in, and the dialog it sits in may still be settling.
+    const toastBox = await atRest(toast)
+    const dialogBox = await atRest(dialog)
     await toast.click({ trial: true })
     await expect(page.locator('html'), 'the second toast reached a live region exactly once').toHaveAttribute(
       ANNOUNCEMENTS,
       '2',
     )
-    const toastBox = await toast.boundingBox()
-    const dialogBox = await dialog.boundingBox()
-    expect(toastBox && dialogBox, 'the toast and the dialog both have a box').toBeTruthy()
     // Just beside the toast, above the dialog's top edge: only the backdrop is there.
-    const beside = { x: toastBox!.x + toastBox!.width + 20, y: Math.min(toastBox!.y + 4, dialogBox!.y - 4) }
-    expect(beside.y, 'the point is above the dialog').toBeLessThan(dialogBox!.y)
-    expect(beside.y, 'the point is level with the toast').toBeGreaterThanOrEqual(toastBox!.y)
+    const beside = { x: toastBox.x + toastBox.width + 20, y: Math.min(toastBox.y + 4, dialogBox.y - 4) }
+    expect(beside.y, 'the point is above the dialog').toBeLessThan(dialogBox.y)
+    expect(beside.y, 'the point is level with the toast').toBeGreaterThanOrEqual(toastBox.y)
     expect(beside.y, 'the point is on the page').toBeGreaterThan(0)
 
+    await expect(toast, 'the toast is still there when the click beside it lands').toHaveCount(1)
     await page.mouse.click(beside.x, beside.y)
     await expect(page.locator(DIALOG), 'the backdrop took the click and closed the dialog').toHaveCount(0)
+    // A late copy of the text, after the toast has gone, would be a third announcement: count again once it has left.
+    await fireWindowEvent(page, 'focus')
+    await parkMouse(page)
+    await expect(toast, 'the second toast leaves').toHaveCount(0, { timeout: EXPIRY_TIMEOUT })
+    await expect(
+      page.locator('html'),
+      'the second toast reached a live region exactly once, and nothing after it',
+    ).toHaveAttribute(ANNOUNCEMENTS, '2')
   })
 
   /** A toast's lifetime is 1.5 s: after this, a toast nothing is holding is gone. */
   const WELL_PAST_LIFETIME = 2_500
 
-  /** Raises a toast over the open dialog and returns it with the middle of its box, once it has stopped moving. */
-  const raise = async (page: Page, dialog: Locator): Promise<{ toast: Locator; x: number; y: number }> => {
+  /** Raises a toast over the open dialog and returns it with its box and the middle of it, once it has come to rest. */
+  const raise = async (page: Page, dialog: Locator): Promise<{ box: Box; toast: Locator; x: number; y: number }> => {
     await dialogCopy(dialog).click()
     const toast = dialogToast(page)
-    // Its slide in starts after the first frame, which a trial click may take for rest: wait until two looks, a few
-    // frames apart, find it in one place.
-    let previous = ''
-    await expect
-      .poll(
-        async () => {
-          const now = JSON.stringify(await toast.boundingBox())
-          const settled = now === previous
-          previous = now
-          return settled
-        },
-        { intervals: [150], message: 'the toast stops moving' },
-      )
-      .toBe(true)
-    const box = await toast.boundingBox()
-    expect(box, 'the toast has a box').toBeTruthy()
-    return { toast, x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }
+    const box = await atRest(toast)
+    return { box, toast, x: box.x + box.width / 2, y: box.y + box.height / 2 }
   }
 
   /** Presses on the toast's middle, moves `dx` px to the right (left if negative) in five steps, and lets go. */
@@ -401,9 +468,9 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
   test('a drag of 80 px to the right on the toast dismisses it, and the dialog stays open', async ({ page }) => {
     const dialog = await openDialog(page)
-    const { toast, ...middle } = await raise(page, dialog)
+    const { toast, x, y } = await raise(page, dialog)
 
-    await dragWithMouse(page, middle, 80)
+    await dragWithMouse(page, { x, y }, 80)
     // The pointer rests over the list, which holds the timer: only a swipe takes the toast away now.
     await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 1_500 })
     await expect(dialog, 'the dialog stays open').toBeVisible()
@@ -413,25 +480,23 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     page,
   }) => {
     const dialog = await openDialog(page)
-    const { toast, ...middle } = await raise(page, dialog)
-    const box = await toast.boundingBox()
-    expect(box, 'the toast has a box').toBeTruthy()
+    const { box, toast, x, y } = await raise(page, dialog)
     // Holds the toast's timer from here, and the pointer leaving the list resumes it with its whole time left: a toast
     // that is gone within 700 ms of the release was swiped, however late the drag started.
     await fireWindowEvent(page, 'blur')
 
     // Ends over the backdrop, past the toast's edge: only a toast that holds the pointer hears it go up there.
-    await dragWithMouse(page, middle, box!.width / 2 + 150)
+    await dragWithMouse(page, { x, y }, box.width / 2 + 150)
     await expect(toast, 'the swipe dismissed the toast').toHaveCount(0, { timeout: 700 })
     await expect(dialog, 'the release did not reach the backdrop').toBeVisible()
   })
 
   test('a drag of 30 px to the right, or 80 px to the left, leaves the toast', async ({ page }) => {
     const dialog = await openDialog(page)
-    const { toast, ...middle } = await raise(page, dialog)
+    const { toast, x, y } = await raise(page, dialog)
 
-    await dragWithMouse(page, middle, 30)
-    await dragWithMouse(page, middle, -80)
+    await dragWithMouse(page, { x, y }, 30)
+    await dragWithMouse(page, { x, y }, -80)
     // Past its lifetime: still there, since the pointer over the list holds it, and neither drag took it away.
     await page.waitForTimeout(WELL_PAST_LIFETIME)
     await expect(toast, 'neither drag dismissed the toast').toHaveCount(1)
