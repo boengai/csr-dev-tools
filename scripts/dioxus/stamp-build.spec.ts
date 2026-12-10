@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
-import { withEarlyFetch } from './early-fetch.ts'
+import { HOME_WIDGETS } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
@@ -289,11 +289,64 @@ describe('the early fetch', () => {
     })
   })
 
-  it('is not on the home page', () => {
-    stampBuild(dist, ['base64-codec'])
+  describe('on the home page', () => {
+    const homePageEarly = (): ReturnType<typeof early> => {
+      stampBuild(dist, ['base64-codec'])
+      return early(page('index.html'))
+    }
 
-    expect(page('index.html')).not.toContain('wasm-early-fetch')
-    expect(page('index.html')).not.toContain('<script>')
+    it('is the main module at once, then the dashboard and the six default widgets', () => {
+      asset('module_0_DashboardEntry-dxh0000.wasm')
+      asset('module_1_JsonFormatterEntry-dxh1111.wasm')
+      asset('module_2_UuidGeneratorEntry-dxh2222.wasm')
+      asset('module_3_Base64CodecEntry-dxh3333.wasm')
+      asset('module_4_JwtDecoderEntry-dxh4444.wasm')
+      asset('module_5_UnixTimestampEntry-dxh5555.wasm')
+      asset('module_6_RegexTesterEntry-dxh6666.wasm')
+      // A Tool the dashboard does not show by default is not fetched.
+      asset('module_7_HashGeneratorEntry-dxh7777.wasm')
+
+      expect(homePageEarly()).toEqual({
+        content: '/assets/app_bg-dxhaaaa.wasm',
+        later: [
+          'module_0_DashboardEntry-dxh0000',
+          'module_1_JsonFormatterEntry-dxh1111',
+          'module_2_UuidGeneratorEntry-dxh2222',
+          'module_3_Base64CodecEntry-dxh3333',
+          'module_4_JwtDecoderEntry-dxh4444',
+          'module_5_UnixTimestampEntry-dxh5555',
+          'module_6_RegexTesterEntry-dxh6666',
+        ]
+          .map((name) => `/assets/${name}.wasm`)
+          .join(' '),
+        size: '8',
+      })
+      expect(page('index.html')).toContain(`<script>${script}</script>`)
+    })
+
+    it('names no bridge: starting one with the page delayed its Ready', () => {
+      asset('module_1_JsonFormatterEntry-dxh1111.wasm')
+      writeFileSync(
+        join(dist, 'assets', 'module_1_JsonFormatterEntry-dxh1111.wasm'),
+        '\0bridge-codemirror-dxh9999.js\0',
+      )
+
+      expect(homePageEarly()?.later).not.toContain('bridge-codemirror')
+    })
+
+    it('names the main module alone when the build holds no module of the widgets', () => {
+      expect(homePageEarly()).toEqual({ content: '/assets/app_bg-dxhaaaa.wasm', later: '', size: '8' })
+    })
+
+    it('lists the Tools crates/ui/src/app/layout.rs shows by default, in its order', () => {
+      const rust = readFileSync(new URL('../../crates/ui/src/app/layout.rs', import.meta.url), 'utf8')
+      const defaults = /const DEFAULTS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(rust)?.[1] ?? ''
+      const keys = [...defaults.matchAll(/ToolKey::(\w+)/g)].map((found) =>
+        (found[1] ?? '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+      )
+
+      expect(HOME_WIDGETS).toEqual(keys)
+    })
   })
 
   it.each([
@@ -381,17 +434,6 @@ describe('the early fetch', () => {
     writeFileSync(join(dist, 'index.html'), DX_PAGE.replace(from, to))
 
     expect(toolPage).toThrow(message)
-  })
-})
-
-describe('withEarlyFetch given a bare list of modules', () => {
-  it('fetches them all at once, with no size and nothing after them', () => {
-    const html = withEarlyFetch('<meta charset="UTF-8">', ['/assets/a-dxh0a.wasm', '/assets/b-dxh0b.wasm'])
-
-    // The script after the tag may name `data-later` in a comment, so only the tag is judged.
-    expect(/<meta name="wasm-early-fetch"[^>]*>/.exec(html)?.[0]).toBe(
-      '<meta name="wasm-early-fetch" content="/assets/a-dxh0a.wasm /assets/b-dxh0b.wasm" data-size="0">',
-    )
   })
 })
 

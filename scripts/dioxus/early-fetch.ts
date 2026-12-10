@@ -92,6 +92,34 @@ export const earlyModules = (dist: string, key: string): EarlyFetch => {
   }
 }
 
+/** What the dashboard shows when nothing is saved: `DEFAULTS` in crates/ui/src/app/layout.rs. */
+export const HOME_WIDGETS = [
+  'json-formatter',
+  'uuid-generator',
+  'base64-codec',
+  'jwt-decoder',
+  'unix-timestamp',
+  'regex-tester',
+]
+
+/**
+ * What the home page starts early: the main module at once, and once it is nearly
+ * down the dashboard's module and each default widget's. A saved layout that
+ * differs from the defaults still pays for the modules it does not use, and none
+ * of them is counted in the page's row (`data-later`, which the byte check skips).
+ * No CodeMirror bridge: starting it with the page cost the home page's Ready about 500 ms.
+ */
+export const homeEarly = (dist: string): EarlyFetch => {
+  const files = readdirSync(join(dist, 'assets'))
+  const main = mainModule(files)
+  const modules = [moduleOf(files, 'DashboardEntry'), ...HOME_WIDGETS.map((key) => moduleOf(files, entryOf(key)))]
+  return {
+    content: [`/assets/${main}`],
+    later: modules.filter((file): file is string => file !== undefined).map((file) => `/assets/${file}`),
+    size: statSync(join(dist, 'assets', main)).size,
+  }
+}
+
 const linksIn = (html: string): Array<string> => html.match(/<link\b[^>]*>/gi) ?? []
 
 /** The keywords of a tag's `rel`, double-quoted, single-quoted or bare. */
@@ -122,13 +150,8 @@ export const checkPage = (html: string): void => {
   if (!html.includes('<div id="root"></div>')) throw new Error('[stamp] index.html has no empty #root')
 }
 
-/**
- * The page with `early` fetched, straight after its `<meta charset>`. A bare list is
- * every module fetched at once, with no size and nothing after them: the byte
- * scanner's fixture (a gate file, which this change may not touch) still passes one.
- */
-export const withEarlyFetch = (html: string, early: EarlyFetch | Array<string>): string => {
-  const { content, later, size }: EarlyFetch = Array.isArray(early) ? { content: early, later: [], size: 0 } : early
+/** The page with `early` fetched, straight after its `<meta charset>`. */
+export const withEarlyFetch = (html: string, { content, later, size }: EarlyFetch): string => {
   const rest = later.length > 0 ? ` data-later="${later.join(' ')}"` : ''
   const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}>`
   return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)

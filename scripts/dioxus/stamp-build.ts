@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { TOOL_ROUTES } from '../../src/constants/tool-routes.ts'
 import { renderRouteHtml } from '../../vite-plugins/prerender.ts'
 import { nameByContent } from './content-name.ts'
-import { checkPage, earlyModules, withEarlyFetch } from './early-fetch.ts'
+import { checkPage, earlyModules, homeEarly, withEarlyFetch } from './early-fetch.ts'
 import { renderHeaders } from './headers.ts'
 import { type HomeHead, readHomeHead } from './home-head.ts'
 import { patchSplitLoader, reportFailedLoads } from './split-loader.ts'
@@ -121,7 +121,7 @@ export const stampBuild = (
       url: route.routePath,
     }),
   }))
-  const home = homePage(template, reactHomeHead())
+  const home = homePage(withEarlyFetch(template, homeEarly(dist)), reactHomeHead())
   const scripts = patchSplitLoader(dist, patch)
   const renames = scripts.map((file) => [file, nameByContent(dist, file)] as const)
   const renamed = (html: string): string => renames.reduce((text, [from, to]) => text.replaceAll(from, to), html)
