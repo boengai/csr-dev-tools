@@ -9,7 +9,7 @@ use registry::{RENAMED_KEYS, StorageKey, TOOLS, ToolKey};
 use crate::shells::local_store::LocalStore;
 
 /// The layout nothing has changed, `usePersistFeatureLayout`'s own value.
-const DEFAULTS: [ToolKey; 6] = [
+pub const DEFAULTS: [ToolKey; 6] = [
     ToolKey::JsonFormatter,
     ToolKey::UuidGenerator,
     ToolKey::Base64Codec,
@@ -50,6 +50,16 @@ impl Dashboard {
             .iter()
             .map(|tool| tool.key)
             .find(|tool| tool.as_str() == key)
+    }
+
+    /// The Tools now open in the widgets, in position order. Empty until the
+    /// home page is first opened. A hand-edited layout may hold a Tool twice, and
+    /// so may this. It reads the layout's signal, so call it where the caller
+    /// should re-render when the layout changes (a component or a memo).
+    pub fn open_tools(self) -> Vec<ToolKey> {
+        (0..super::widgets::WIDGETS)
+            .filter_map(|position| self.tool_at(position))
+            .collect()
     }
 
     /// Puts a Tool in a widget, or closes it, and saves the layout.

@@ -217,3 +217,5 @@ fn the_drawer_links_home_and_to_every_tool_under_its_category() {
     assert!(links.contains(&"/tools/uuid-generator"), "{links:?}");
     assert!(links.contains(&"/"), "{links:?}");
 }
+
+mod open_tools;
