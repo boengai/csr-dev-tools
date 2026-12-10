@@ -161,7 +161,9 @@ export const checkPage = (html: string): void => {
 /** The page with `early` fetched, straight after its `<meta charset>`. */
 export const withEarlyFetch = (html: string, { content, later, size, skipWhenStored }: EarlyFetch): string => {
   const rest = later.length > 0 ? ` data-later="${later.join(' ')}"` : ''
-  const skip = skipWhenStored ? ` data-skip-when-stored="${skipWhenStored.key}" data-skip="${skipWhenStored.urls.join(' ')}"` : ''
+  const skip = skipWhenStored
+    ? ` data-skip-when-stored="${skipWhenStored.key}" data-skip="${skipWhenStored.urls.join(' ')}"`
+    : ''
   const meta = `<meta name="wasm-early-fetch" content="${content.join(' ')}" data-size="${size}"${rest}${skip}>`
   return html.replace(CHARSET, (charset) => `${charset}${meta}<script>${SCRIPT}</script>`)
 }

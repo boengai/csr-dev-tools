@@ -325,10 +325,7 @@ describe('the early fetch', () => {
 
     it('names no bridge: starting one with the page delayed its Ready', () => {
       asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
-      writeFileSync(
-        join(dist, 'assets', 'module_1_HomeWidgetsEntry-dxh1111.wasm'),
-        '\0bridge-codemirror-dxh9999.js\0',
-      )
+      writeFileSync(join(dist, 'assets', 'module_1_HomeWidgetsEntry-dxh1111.wasm'), '\0bridge-codemirror-dxh9999.js\0')
 
       expect(homePageEarly()?.later).not.toContain('bridge-codemirror')
     })
@@ -346,9 +343,7 @@ describe('the early fetch', () => {
       )
 
     it('lists the Tools crates/ui/src/app/layout.rs shows by default, in its order', () => {
-      const defaults = /const DEFAULTS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(
-        rust('crates/ui/src/app/layout.rs'),
-      )?.[1]
+      const defaults = /const DEFAULTS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(rust('crates/ui/src/app/layout.rs'))?.[1]
 
       expect(defaults, 'DEFAULTS was found').toBeDefined()
       expect(HOME_WIDGETS).toEqual(keysIn(defaults ?? ''))
@@ -364,7 +359,9 @@ describe('the early fetch', () => {
     })
 
     it('skips the widgets module under the key the app saves the dashboard layout under', () => {
-      const saved = /pub const FEATURE_LAYOUT: Self = Self\("([^"]+)"\)/.exec(rust('crates/registry/src/storage.rs'))?.[1]
+      const saved = /pub const FEATURE_LAYOUT: Self = Self\("([^"]+)"\)/.exec(
+        rust('crates/registry/src/storage.rs'),
+      )?.[1]
       asset('module_0_DashboardEntry-dxh0000.wasm')
       asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
 
