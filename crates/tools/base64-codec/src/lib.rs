@@ -36,7 +36,7 @@ const MODES: &[CodecMode] = &[
 ];
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn Base64CodecEntry((): ()) -> ToolView<Codec> {
+pub fn Base64CodecEntry((): ()) -> ToolView<Codec> {
     ToolView::codec(CodecProps {
         description: Some(ToolKey::Base64Codec.tool().description),
         mode_key: StorageKey::BASE64_MODE,

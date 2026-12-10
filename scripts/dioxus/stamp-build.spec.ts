@@ -212,7 +212,7 @@ describe('the early fetch', () => {
   /** What the page's meta names: fetched at once, fetched later, and the main module's size. */
   const early = (html: string): { content: string; later: string; size: string } | undefined => {
     const found = html.match(
-      /<meta name="wasm-early-fetch" content="([^"]*)" data-size="(\d+)"(?: data-later="([^"]*)")?>/,
+      /<meta name="wasm-early-fetch" content="([^"]*)" data-size="(\d+)"(?: data-later="([^"]*)")?[^>]*>/,
     )
     return found ? { content: found[1] ?? '', later: found[3] ?? '', size: found[2] ?? '' } : undefined
   }
@@ -295,28 +295,16 @@ describe('the early fetch', () => {
       return early(page('index.html'))
     }
 
-    it('is the main module at once, then the dashboard and the six default widgets', () => {
+    it('is the main module at once, then the dashboard and the one module of the six default widgets', () => {
       asset('module_0_DashboardEntry-dxh0000.wasm')
-      asset('module_1_JsonFormatterEntry-dxh1111.wasm')
+      asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
+      // A Tool's own module, which the default widgets do not need together, is not fetched.
       asset('module_2_UuidGeneratorEntry-dxh2222.wasm')
-      asset('module_3_Base64CodecEntry-dxh3333.wasm')
-      asset('module_4_JwtDecoderEntry-dxh4444.wasm')
-      asset('module_5_UnixTimestampEntry-dxh5555.wasm')
-      asset('module_6_RegexTesterEntry-dxh6666.wasm')
-      // A Tool the dashboard does not show by default is not fetched.
       asset('module_7_HashGeneratorEntry-dxh7777.wasm')
 
       expect(homePageEarly()).toEqual({
         content: '/assets/app_bg-dxhaaaa.wasm',
-        later: [
-          'module_0_DashboardEntry-dxh0000',
-          'module_1_JsonFormatterEntry-dxh1111',
-          'module_2_UuidGeneratorEntry-dxh2222',
-          'module_3_Base64CodecEntry-dxh3333',
-          'module_4_JwtDecoderEntry-dxh4444',
-          'module_5_UnixTimestampEntry-dxh5555',
-          'module_6_RegexTesterEntry-dxh6666',
-        ]
+        later: ['module_0_DashboardEntry-dxh0000', 'module_1_HomeWidgetsEntry-dxh1111']
           .map((name) => `/assets/${name}.wasm`)
           .join(' '),
         size: '8',
@@ -324,28 +312,66 @@ describe('the early fetch', () => {
       expect(page('index.html')).toContain(`<script>${script}</script>`)
     })
 
+    it('does not start the widgets module for a visitor with a saved layout', () => {
+      asset('module_0_DashboardEntry-dxh0000.wasm')
+      asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
+
+      stampBuild(dist, ['base64-codec'])
+
+      expect(page('index.html')).toContain(
+        ' data-skip-when-stored="feature_layout" data-skip="/assets/module_1_HomeWidgetsEntry-dxh1111.wasm">',
+      )
+    })
+
     it('names no bridge: starting one with the page delayed its Ready', () => {
-      asset('module_1_JsonFormatterEntry-dxh1111.wasm')
+      asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
       writeFileSync(
-        join(dist, 'assets', 'module_1_JsonFormatterEntry-dxh1111.wasm'),
+        join(dist, 'assets', 'module_1_HomeWidgetsEntry-dxh1111.wasm'),
         '\0bridge-codemirror-dxh9999.js\0',
       )
 
       expect(homePageEarly()?.later).not.toContain('bridge-codemirror')
     })
 
-    it('names the main module alone when the build holds no module of the widgets', () => {
+    it('names the main module alone when the build holds no widgets module', () => {
       expect(homePageEarly()).toEqual({ content: '/assets/app_bg-dxhaaaa.wasm', later: '', size: '8' })
+      expect(page('index.html')).not.toContain('data-skip-when-stored="')
     })
 
-    it('lists the Tools crates/ui/src/app/layout.rs shows by default, in its order', () => {
-      const rust = readFileSync(new URL('../../crates/ui/src/app/layout.rs', import.meta.url), 'utf8')
-      const defaults = /const DEFAULTS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(rust)?.[1] ?? ''
-      const keys = [...defaults.matchAll(/ToolKey::(\w+)/g)].map((found) =>
+    const rust = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+    /** The keys of a Rust list of `ToolKey::<Variant>`, as the registry's kebab-case keys. */
+    const keysIn = (list: string): Array<string> =>
+      [...list.matchAll(/ToolKey::(\w+)/g)].map((found) =>
         (found[1] ?? '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
       )
 
-      expect(HOME_WIDGETS).toEqual(keys)
+    it('lists the Tools crates/ui/src/app/layout.rs shows by default, in its order', () => {
+      const defaults = /const DEFAULTS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(
+        rust('crates/ui/src/app/layout.rs'),
+      )?.[1]
+
+      expect(defaults, 'DEFAULTS was found').toBeDefined()
+      expect(HOME_WIDGETS).toEqual(keysIn(defaults ?? ''))
+    })
+
+    it('lists the Tools the home-widgets bundle holds, which are the same six', () => {
+      const widgets = /pub const WIDGETS: \[ToolKey; \d+\] = \[([^\]]*)\]/.exec(
+        rust('crates/bundles/home-widgets/src/lib.rs'),
+      )?.[1]
+
+      expect(widgets, 'WIDGETS was found').toBeDefined()
+      expect(HOME_WIDGETS).toEqual(keysIn(widgets ?? ''))
+    })
+
+    it('skips the widgets module under the key the app saves the dashboard layout under', () => {
+      const saved = /pub const FEATURE_LAYOUT: Self = Self\("([^"]+)"\)/.exec(rust('crates/registry/src/storage.rs'))?.[1]
+      asset('module_0_DashboardEntry-dxh0000.wasm')
+      asset('module_1_HomeWidgetsEntry-dxh1111.wasm')
+
+      stampBuild(dist, ['base64-codec'])
+
+      expect(saved, 'FEATURE_LAYOUT was found').toBeDefined()
+      expect(page('index.html')).toContain(` data-skip-when-stored="${saved}" `)
     })
   })
 

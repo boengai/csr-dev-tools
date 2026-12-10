@@ -18,7 +18,7 @@ pub static ENTRY: ToolEntry<Transformer> = ui::tool_entry!(
 );
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn UnixTimestampEntry((): ()) -> ToolView<Transformer> {
+pub fn UnixTimestampEntry((): ()) -> ToolView<Transformer> {
     ToolView::transformer_pickers(
         TransformerShellProps {
             title: ToolKey::UnixTimestamp.tool().name.to_owned(),

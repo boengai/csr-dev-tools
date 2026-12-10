@@ -22,7 +22,7 @@ const EXPIRY: &str = "Expiry";
 const SAMPLE: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjk5OTk5OTk5OTl9.dummy-sig";
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn JwtDecoderEntry((): ()) -> ToolView<Transformer> {
+pub fn JwtDecoderEntry((): ()) -> ToolView<Transformer> {
     ToolView::transformer_code_source_button_noted(
         TransformerShellProps {
             title: ToolKey::JwtDecoder.tool().name.to_owned(),

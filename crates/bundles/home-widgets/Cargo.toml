@@ -1,0 +1,21 @@
+[package]
+name = "bundle-home-widgets"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The home page's six default widgets' Tools in one lazily loaded module."
+
+[dependencies]
+dioxus = { workspace = true }
+registry = { path = "../../registry" }
+tool-base64-codec = { path = "../../tools/base64-codec" }
+tool-json-formatter = { path = "../../tools/json-formatter" }
+tool-jwt-decoder = { path = "../../tools/jwt-decoder" }
+tool-regex-tester = { path = "../../tools/regex-tester" }
+tool-unix-timestamp = { path = "../../tools/unix-timestamp" }
+tool-uuid-generator = { path = "../../tools/uuid-generator" }
+wasm-splitter = { workspace = true }
+
+[lints]
+workspace = true

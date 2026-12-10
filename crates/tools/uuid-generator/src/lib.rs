@@ -18,7 +18,7 @@ pub static ENTRY: ToolEntry<Generator> = ui::tool_entry!(
 );
 
 #[expect(non_snake_case, reason = "ADR-0035 §7 names the entry so")]
-fn UuidGeneratorEntry((): ()) -> ToolView<Generator> {
+pub fn UuidGeneratorEntry((): ()) -> ToolView<Generator> {
     ToolView::generator_random_list(GeneratorProps {
         title: ToolKey::UuidGenerator.tool().name.to_owned(),
         description: Some(ToolKey::UuidGenerator.tool().description.to_owned()),
