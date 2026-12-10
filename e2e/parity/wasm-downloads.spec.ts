@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,6 +43,13 @@ const fixturePage = async (): Promise<string> => {
   const copy = await mkdtemp(join(tmpdir(), 'download-fixture-'))
   try {
     await cp(fileURLToPath(new URL('../../dist-dioxus', import.meta.url)), copy, { recursive: true })
+    // The stamper starts from dx's page and adds an early fetch of its own. The served build's home
+    // page has one already once the stamper gives it one, and a second would make every request twice.
+    const home = join(copy, 'index.html')
+    await writeFile(
+      home,
+      (await readFile(home, 'utf8')).replace(/<meta name="wasm-early-fetch"[^>]*><script>[\s\S]*?<\/script>/, ''),
+    )
     stampBuild(copy, [FIXTURE])
     return await readFile(join(copy, 'tools', FIXTURE, 'index.html'), 'utf8')
   } finally {
