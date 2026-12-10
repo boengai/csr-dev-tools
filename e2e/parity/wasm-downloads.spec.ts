@@ -9,11 +9,12 @@ import { stampBuild } from '../../scripts/dioxus/stamp-build'
 import { PORTED } from './dioxus-journeys'
 
 // The two-engine download test (docs/quality/gates.md → "CSP",
-// docs/perf/wasm-early-fetch.md → The test): a Tool page starts its
-// WebAssembly downloads before dx's loader has arrived, and each engine
-// downloads each module once. The Dioxus run holds it in Chromium and WebKit,
-// under the CSP fixture, so the inline script also has to run under the hash
-// the CSP run serves.
+// docs/perf/wasm-early-fetch.md → The test): a Tool page starts its main
+// module before dx's loader has arrived, the modules and the CodeMirror bridge
+// that follow it once the main module's body is in, and each engine downloads
+// each of them once. The Dioxus run holds it in Chromium and WebKit, under the
+// CSP fixture, so the inline script also has to run under the hash the CSP run
+// serves.
 //
 // It runs over every ported Tool's page, so a port adds no spec. It also runs
 // over a fixture page, which needs no ported Tool: the real stamper's page for
@@ -27,6 +28,9 @@ const FIXTURE_PATH = `/tools/${FIXTURE}/`
 const HOLD_MS = 400
 const MAIN = /^\/assets\/app_bg-dxh[0-9a-f]+\.wasm$/
 const LOADER = /\/assets\/app-dxh[0-9a-f]+\.js$/
+/** What the test counts and holds: every module, and the bridge. */
+const HELD = /\.wasm$|\/bridge-codemirror(?:-lang)?-dxh[0-9a-f]+\.js$/
+const LOADER_HOLD_MS = 3000
 
 const hold = () => new Promise((resolve) => setTimeout(resolve, HOLD_MS))
 
@@ -48,13 +52,18 @@ const fixturePage = async (): Promise<string> => {
 
 /**
  * Answers the fixture's URL with its stamped page, under the headers the server
- * sends. `alsoEarly` is one more module for the page to fetch early.
+ * sends. `alsoEarly` is one more module for the page to fetch early, and
+ * `rewrite` changes the page first.
  */
-const serveFixture = async (page: Page, alsoEarly?: string): Promise<void> => {
+const serveFixture = async (
+  page: Page,
+  { alsoEarly, rewrite }: { alsoEarly?: string; rewrite?: (html: string) => string } = {},
+): Promise<void> => {
   const stamped = await fixturePage()
-  const body = alsoEarly
+  const named = alsoEarly
     ? stamped.replace(/<meta name="wasm-early-fetch" content="[^"]*(?=")/, (meta) => `${meta} ${alsoEarly}`)
     : stamped
+  const body = rewrite ? rewrite(named) : named
   const csp = (await page.request.get('/')).headers()['content-security-policy'] ?? ''
   await page.route(
     (url) => url.pathname === FIXTURE_PATH,
@@ -67,29 +76,42 @@ const serveFixture = async (page: Page, alsoEarly?: string): Promise<void> => {
 }
 
 /**
- * Loads `path` and says what it downloaded: each wasm module's request count,
- * and whether the main one was asked for before the loader arrived. Responses
- * are held, so both requests of a double download are in flight together and
- * neither can be answered from the other's cache entry; holding the loader
- * tells a download the page started from one the loader started.
+ * Loads `path` and says what it downloaded: each module's and bridge's request
+ * count, when each was first requested, whether the main module was asked for
+ * before the loader arrived, and when it answered. Responses are held, so both
+ * requests of a double download are in flight together and neither can be
+ * answered from the other's cache entry; holding the loader tells a download
+ * the page started from one the loader started.
  */
-const download = async (page: Page, path: string, andRoute?: () => Promise<unknown>) => {
+const download = async (
+  page: Page,
+  path: string,
+  { andRoute, loaderHoldMs = HOLD_MS }: { andRoute?: () => Promise<unknown>; loaderHoldMs?: number } = {},
+) => {
   const requests: Array<string> = []
+  const firstAt: Record<string, number> = {}
   let loaderArrived = false
   let mainBeforeLoader = false
+  let mainAnsweredAt = Number.POSITIVE_INFINITY
+  let loaderArrivedAt = Number.POSITIVE_INFINITY
   page.on('request', (request) => {
     const { pathname } = new URL(request.url())
-    if (!pathname.endsWith('.wasm')) return
+    if (!HELD.test(pathname)) return
     requests.push(pathname)
+    firstAt[pathname] ??= Date.now()
     if (MAIN.test(pathname) && !loaderArrived) mainBeforeLoader = true
   })
-  await page.route(/\.wasm$/, async (route) => {
+  page.on('response', (response) => {
+    if (MAIN.test(new URL(response.url()).pathname)) mainAnsweredAt = Math.min(mainAnsweredAt, Date.now())
+  })
+  await page.route(HELD, async (route) => {
     await hold()
     await route.continue()
   })
   await page.route(LOADER, async (route) => {
-    await hold()
+    await new Promise((resolve) => setTimeout(resolve, loaderHoldMs))
     loaderArrived = true
+    loaderArrivedAt = Math.min(loaderArrivedAt, Date.now())
     await route.continue()
   })
   // The last route added is asked first.
@@ -104,7 +126,14 @@ const download = async (page: Page, path: string, andRoute?: () => Promise<unkno
   const counts = (): Record<string, number> =>
     Object.fromEntries([...new Set(requests)].map((url) => [url, requests.filter((other) => other === url).length]))
   const main = Object.keys(counts()).find((url) => MAIN.test(url)) ?? ''
-  return { counts, main, mainBeforeLoader }
+  return {
+    counts,
+    firstAt,
+    loaderArrivedAt: () => loaderArrivedAt,
+    main,
+    mainAnsweredAt: () => mainAnsweredAt,
+    mainBeforeLoader,
+  }
 }
 
 const onceEach = (counts: Record<string, number>) => Object.fromEntries(Object.keys(counts).map((url) => [url, 1]))
@@ -134,6 +163,43 @@ test('the fixture Tool page downloads each module once, the main one before the 
   expect(counts()).toEqual(onceEach(counts()))
 })
 
+/** The Tool's own module, which the fixture's page names for after the main one. */
+const FIXTURE_MODULE = new RegExp(`/module_\\d+_${entryOf(FIXTURE)}-dxh[0-9a-f]+\\.wasm$`)
+
+/** When each module that is not the main one was first requested, and whether that was before the loader came. */
+const followers = (seen: Awaited<ReturnType<typeof download>>) =>
+  Object.entries(seen.firstAt).filter(([url]) => !MAIN.test(url))
+
+// The loader is held for three seconds, so the app cannot ask for anything in that time: a module
+// requested then was requested by the page's own script, and it was after the main module's answer.
+test('the modules after the main one are requested by the page once the main module has answered', async ({ page }) => {
+  await serveFixture(page)
+
+  const seen = await download(page, FIXTURE_PATH, { loaderHoldMs: LOADER_HOLD_MS })
+
+  const module = followers(seen).find(([url]) => FIXTURE_MODULE.test(url))
+  expect(module, "the Tool's module was requested").toBeDefined()
+  expect(module?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
+})
+
+// The probe: the same page with the Tool's module first in the meta, which is started at once.
+test("a page that starts the Tool's module first requests it before the main module has answered", async ({ page }) => {
+  await serveFixture(page, {
+    rewrite: (html) =>
+      html.replace(
+        /(<meta name="wasm-early-fetch" content=")([^ "]*)( ?)([^"]*)(" data-size="\d+")(?: data-later="([^"]*)")?/,
+        (_, open: string, main: string, __: string, ___: string, close: string, later = '') =>
+          `${open}${later} ${main}${close}`,
+      ),
+  })
+
+  const seen = await download(page, FIXTURE_PATH, { loaderHoldMs: LOADER_HOLD_MS })
+
+  const module = followers(seen).find(([url]) => FIXTURE_MODULE.test(url))
+  expect(module, "the Tool's module was requested").toBeDefined()
+  expect(module?.[1]).toBeLessThan(seen.mainAnsweredAt())
+})
+
 /** Answers the first request for the main module, the early one, with a 503, as a host's passing error would. */
 const failFirstMain = async (page: Page): Promise<void> => {
   let failed = false
@@ -154,15 +220,21 @@ test('a failed early request is not handed to the loader, which makes its own', 
   await serveFixture(page)
 
   // `download` waits for the app to render.
-  const { counts, main, mainBeforeLoader } = await download(page, FIXTURE_PATH, () => failFirstMain(page))
+  const { counts, main, mainBeforeLoader } = await download(page, FIXTURE_PATH, {
+    andRoute: () => failFirstMain(page),
+  })
 
   expect(mainBeforeLoader, 'the request that failed was the early one').toBe(true)
   expect(counts()[main]).toBe(2)
 })
 
 // The two probes: each assertion of the first test can come out the other way.
-test('the home page, with no early fetch, asks for the main module only after the loader', async ({ page }) => {
-  const { main, mainBeforeLoader } = await download(page, '/')
+test('a page with no early fetch asks for the main module only after the loader', async ({ page }) => {
+  await serveFixture(page, {
+    rewrite: (html) => html.replace(/<meta name="wasm-early-fetch"[^>]*><script>[\s\S]*?<\/script>/, ''),
+  })
+
+  const { main, mainBeforeLoader } = await download(page, FIXTURE_PATH)
 
   expect(main, 'the main module was requested').not.toBe('')
   expect(mainBeforeLoader).toBe(false)
@@ -191,6 +263,7 @@ const judgeToolPage = async (
   ).toBe(true)
   expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
   await expectAllClaimed(page)
+  // That counts the CodeMirror bridge too: the page fetches it early and the app then imports it.
   expect(counts()).toEqual(onceEach(counts()))
 }
 
@@ -198,14 +271,15 @@ const judgeToolPage = async (
 // The app has no such module, so no loader asks for it.
 test("a Tool module fetched early that the loader never asks for fails a ported Tool's checks", async ({ page }) => {
   const unasked = `/assets/module_9999_${entryOf(FIXTURE)}-dxh0.wasm`
-  await serveFixture(page, unasked)
+  await serveFixture(page, { alsoEarly: unasked })
 
-  const seen = await download(page, FIXTURE_PATH, () =>
-    page.route(
-      (url) => url.pathname === unasked,
-      (route) => route.fulfill({ body: '', contentType: 'application/wasm' }),
-    ),
-  )
+  const seen = await download(page, FIXTURE_PATH, {
+    andRoute: () =>
+      page.route(
+        (url) => url.pathname === unasked,
+        (route) => route.fulfill({ body: '', contentType: 'application/wasm' }),
+      ),
+  })
 
   expect(seen.counts()[unasked], 'the page fetched it early').toBe(1)
   await expect(judgeToolPage(page, FIXTURE, seen)).rejects.toThrow('the loader asked for every module fetched early')
@@ -216,3 +290,21 @@ for (const key of PORTED) {
     await judgeToolPage(page, key, await download(page, `/tools/${key}/`))
   })
 }
+
+// The home page fetches nothing early until the stamper gives it a meta, and is judged from then on.
+test('the home page starts the main module before the loader, and the dashboard and its widgets after the main one', async ({
+  page,
+}) => {
+  const stamped = (await (await page.request.get('/')).text()).includes('name="wasm-early-fetch"')
+  test.skip(!stamped, 'the home page has no early fetch yet')
+
+  const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
+
+  expect(seen.mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
+  const dashboard = Object.entries(seen.firstAt).find(([url]) => /\/module_\d+_DashboardEntry-dxh/.test(url))
+  expect(dashboard, "the dashboard's module was requested").toBeDefined()
+  expect(dashboard?.[1], 'before the loader arrived').toBeLessThan(seen.loaderArrivedAt())
+  expect(dashboard?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
+  await expectAllClaimed(page)
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})

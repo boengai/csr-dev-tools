@@ -13,7 +13,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 dist="$scratch/dist"
 mkdir -p "$dist/assets" "$dist/tools/early"
-for file in app_bg-dxh0a.wasm module_0_EarlyEntry-dxh0b.wasm described-dxh0c.wasm commented-dxh0d.wasm; do
+for file in app_bg-dxh0a.wasm module_0_EarlyEntry-dxh0b.wasm described-dxh0c.wasm commented-dxh0d.wasm later-dxh0g.js; do
   echo "$file" >"$dist/assets/$file"
 done
 
@@ -25,7 +25,9 @@ const page = '<head><meta charset="UTF-8">' +
   '<!-- <meta name="wasm-early-fetch" content="/assets/commented-dxh0d.wasm"> --></head>'
 // The last module is one the build does not hold: it must be reported, not dropped.
 const modules = ['/assets/app_bg-dxh0a.wasm', '/assets/module_0_EarlyEntry-dxh0b.wasm', '/assets/module_1_GoneEntry-dxh0e.wasm']
-writeFileSync(process.argv[3], withEarlyFetch(page, modules))
+// `data-later` names what the script starts once the main module is nearly down. It is not
+// in the byte check's page row, so a module listed there only (this one) is never counted.
+writeFileSync(process.argv[3], withEarlyFetch(page, { content: modules, later: ['/assets/later-dxh0g.js'], size: 18 }))
 STAMP
 node "$scratch/stamp.mjs" "$root" "$dist/tools/early/index.html" || exit 1
 echo '<head></head>' >"$dist/index.html"
