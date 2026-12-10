@@ -1,3 +1,6 @@
+use std::future::Future;
+use std::task::Poll;
+
 use dioxus::prelude::*;
 use registry::ToolKey;
 
@@ -16,15 +19,13 @@ fn drawn(mut dom: VirtualDom) -> Vec<String> {
         }
     };
     take(dom.rebuild_to_vec().edits);
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
     for _ in 0..4 {
-        {
-            let mut context = std::task::Context::from_waker(std::task::Waker::noop());
-            let work = std::pin::pin!(dom.wait_for_work());
-            // Pending when it has nothing left to do, which is as good as ready.
-            match std::future::Future::poll(work, &mut context) {
-                std::task::Poll::Ready(()) | std::task::Poll::Pending => {}
-            }
-        }
+        // Pending when it has nothing left to do, which is as good as ready.
+        let mut work = Box::pin(dom.wait_for_work());
+        let polled = work.as_mut().poll(&mut context);
+        assert!(matches!(polled, Poll::Pending | Poll::Ready(())));
+        drop(work);
         take(dom.render_immediate_to_vec().edits);
     }
     texts
