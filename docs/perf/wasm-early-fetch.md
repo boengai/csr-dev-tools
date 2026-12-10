@@ -185,7 +185,9 @@ The committed script is `scripts/dioxus/wasm-early-fetch.js`; its `<meta>` is no
 
 Measured with the cutover harness (slow 4G, 4× CPU, medians of 5 interleaved rounds, load average 1.0 to 4.7):
 
-| Page | Metric | React | Started at once | Staged |
+"Before" is the build before the staging. For Number Base Converter that is the main module and the Tool's module started together; for the two CodeMirror pages it started the main module alone, so the staged build's gain there is the bridge, and the Tool's module, started a round trip earlier; for the home page it had no early fetch.
+
+| Page | Metric | React | Before | Staged |
 |---|---|--:|--:|--:|
 | Number Base Converter | FCP | 3,038 | 3,411 (+12.3%) | 3,130 (+3.0%) |
 | | Ready | 4,910 | 3,365 | 3,362 |
