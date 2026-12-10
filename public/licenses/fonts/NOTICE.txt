@@ -9,15 +9,24 @@ CSR Dev Tools does not replace them.
 
 The licence texts named under "Texts" are in the same folder as this file.
 
-NewCM10-Regular.otf
-    Name:      New Computer Modern 10, Regular
-    Version:   8.0.1
-    Copyright: (Copyleft) 2019-2026 Antonis Tsolomitis
-    Licence:   GPL 3.0 or later, with the Font Exception and the Distribution Exception
-    Texts:     NewComputerModern-LICENSE.txt
-    Source:    git://git.gnu.org.ua/newcm.git (tag 8.0.1, FontForge file sfd/NewCM10-Regular.sfd)
-    Release:   https://download.gnu.org.ua/release/newcm/newcm-8.0.1.txz
-    SHA-256:   343ec8bb2bca1ba863b252bf5ccf15f21a527939e7dcf5a9ca4f3322ae0a60bb
+The Licence and Copyright lines of the New Computer Modern files repeat what
+each file's own name table says. New Computer Modern is pinned: Book is the
+file of release 8.1.1, Bold and Italic those of 8.0.1. The 8.1.1 manual says
+that its Regular file (and some other files) are under the GPL 3 or later with
+the Font Exception and the Distribution Exception, and that the remaining
+files are planned to move to the GPL in later versions. For that reason the
+site uses Book, not Regular, for the upright face, and these files must not be
+replaced by a newer release without reading each new file's licence.
+
+NewCM10-Book.otf
+    Name:      New Computer Modern 10, Book
+    Version:   8.1.1
+    Copyright: (C) 2019-2026 Antonis Tsolomitis
+    Licence:   GUST Font License 1.0 (the LaTeX Project Public License 1.3c or later)
+    Texts:     GUST-FONT-LICENSE.txt LPPL-1.3c.txt
+    Source:    https://download.gnu.org.ua/release/newcm/newcm-8.1.1.txz
+    Release:   https://download.gnu.org.ua/release/newcm/newcm-8.1.1.txz
+    SHA-256:   005f9b4e13b2a133df36d4ebfbb8f5fe402854bcb5882deb500b9c0f72b1bb49
 
 NewCM10-Bold.otf
     Name:      New Computer Modern 10, Bold

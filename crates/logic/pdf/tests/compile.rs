@@ -141,8 +141,8 @@ fn a_document_renders_to_a_pdf_with_its_link_and_fonts() {
         [
             "JetBrainsMono-Regular",
             "NewCM10-Bold",
+            "NewCM10-Book",
             "NewCM10-Italic",
-            "NewCM10-Regular",
         ]
     );
 }
