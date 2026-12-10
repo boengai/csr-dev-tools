@@ -38,6 +38,11 @@ fn the_layers_fixture_fails_on_every_planted_edge() {
         ("banned-crate", "tool-alpha", "dioxus-motion"),
         ("layers", "tool-gamma", "tool-beta"),
         ("layers", "tool-gamma", "[features]"),
+        ("layers", "tool-gamma", "bundle-lean"),
+        ("layers", "ui", "bundle-lean"),
+        ("layers", "bundle-home", "platform"),
+        ("layers", "bundle-home", "bundle-lean"),
+        ("layers", "bundle-home", "web-sys"),
         ("banned-crate", "wrapped", "dioxus-motion"),
         ("layers", "stray", "not in any layer"),
     ];
@@ -60,9 +65,51 @@ fn clean_members_raise_nothing() {
             |line| line.split(' ').nth(1).is_some_and(|at| at == "platform"
                 || at == "worker-pdf"
                 || at == "logic-table"
-                || at == "logic-bg-removal")
+                || at == "logic-bg-removal"
+                || at == "bundle-lean")
         ),
         "{found:#?}"
+    );
+}
+
+/// A bundle is the one layer between `app` and the Tools it holds a split point
+/// over (ADR-0035, "Amendment, 2026-12-10: a bundle"): `app` takes it, it takes
+/// Tools, `ui` and `registry`, and nothing else takes it.
+#[test]
+fn a_bundle_is_taken_by_app_alone_and_takes_tools_ui_and_registry_only() {
+    let found = fixture().unwrap();
+    let at = |name: &str| -> Vec<&String> {
+        found
+            .iter()
+            .filter(|line| line.starts_with(&format!("layers {name} ")))
+            .collect()
+    };
+    // app → bundle-home, bundle-home → tool-gamma, ui, registry: no finding.
+    assert!(!at("app").iter().any(|line| line.contains("bundle-home")));
+    assert!(!at("bundle-home").iter().any(|line| {
+        line.contains("tool-gamma") || line.contains(" ui ") || line.contains("registry")
+    }));
+    // A Tool, `ui` and another bundle may not take one.
+    assert_eq!(
+        at("tool-gamma")
+            .iter()
+            .filter(|l| l.contains("bundle-lean"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        at("ui")
+            .iter()
+            .filter(|l| l.contains("bundle-lean"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        at("bundle-home")
+            .iter()
+            .filter(|l| l.contains("bundle-lean"))
+            .count(),
+        1
     );
 }
 

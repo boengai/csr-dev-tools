@@ -9,6 +9,10 @@ use cargo_metadata::{MetadataCommand, Package};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Layer {
     App,
+    /// A split point over several Tools' entries: `crates/bundles/<name>`.
+    Bundle {
+        name: String,
+    },
     Tool {
         key: String,
     },
@@ -48,6 +52,9 @@ impl Layer {
             ["crates", "registry"] => Self::Registry,
             ["crates", "gates"] => Self::Gates,
             ["crates", "gates", "fixtures", ..] => Self::Fixture,
+            ["crates", "bundles", name] => Self::Bundle {
+                name: (*name).to_owned(),
+            },
             ["crates", "tools", key] => Self::Tool {
                 key: (*key).to_owned(),
             },
@@ -74,6 +81,7 @@ impl Layer {
             Self::Persist => Some("persist".into()),
             Self::Registry => Some("registry".into()),
             Self::Gates => Some("gates".into()),
+            Self::Bundle { name } => Some(format!("bundle-{name}")),
             Self::Tool { key } => Some(format!("tool-{key}")),
             Self::Logic { name } => Some(format!("logic-{name}")),
             Self::Worker { name } => Some(format!("worker-{name}")),

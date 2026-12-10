@@ -1,12 +1,15 @@
 //! What the path check reads beyond file names: the root manifest's change,
 //! and where a sync PR comes from.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
 use toml::{Table, Value};
 
 use crate::Finding;
+use crate::entry_edit::is_pub_only;
+use crate::paths::HOME_WIDGET_TOOLS;
 use crate::pr_kind::Kind;
 
 /// The one member the head's root manifest adds, when adding it is the
@@ -27,6 +30,26 @@ pub fn added_member(base: &str, head: &str) -> Option<String> {
     let workspace = head.get_mut("workspace")?.as_table_mut()?;
     workspace.insert("members".to_owned(), Value::Array(base_members));
     (head == base).then_some(member)
+}
+
+/// The default widgets' Tool files whose whole change from `base` to `head` is
+/// the one word `pub` before the entry function (`entry_edit::is_pub_only`).
+/// The `app(home)` PR may change those and no other line of those Tools. `repo`
+/// is the checkout; the refs are anything `git` resolves. A git error is an
+/// `Err`, never an empty set that would fail every PR the same way.
+pub fn pub_only_entries(repo: &Path, base: &str, head: &str) -> Result<BTreeSet<String>, String> {
+    let mut found = BTreeSet::new();
+    for key in HOME_WIDGET_TOOLS {
+        let path = format!("crates/tools/{key}/src/lib.rs");
+        let diff = git(
+            repo,
+            &["diff", "-U0", "--no-renames", base, head, "--", &path],
+        )?;
+        if is_pub_only(&diff) {
+            found.insert(path);
+        }
+    }
+    Ok(found)
 }
 
 fn members(manifest: &Table) -> Option<&Vec<Value>> {

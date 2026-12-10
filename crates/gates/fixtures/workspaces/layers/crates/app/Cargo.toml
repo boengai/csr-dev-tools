@@ -8,4 +8,6 @@ edition = "2024"
 worker-pdf = { path = "../workers/pdf" }
 logic-bg-removal = { path = "../logic/bg-removal" }
 logic-pdf = { path = "../logic/pdf" }
+# app may take a bundle.
+bundle-home = { path = "../bundles/home" }
 dioxus = { version = "=0.7.10", features = ["web"] }
