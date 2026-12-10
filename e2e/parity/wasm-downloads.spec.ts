@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -292,6 +292,92 @@ test("a Tool module fetched early that the loader never asks for fails a ported 
   await expect(judgeToolPage(page, FIXTURE, seen)).rejects.toThrow('the loader asked for every module fetched early')
 })
 
+// `data-skip-when-stored`: a visitor with a saved dashboard layout may show other Tools than the
+// defaults, so the module the stamper names under `data-skip` (the home page's combined widgets
+// module) is not fetched for them early. The fixture page holds the attributes with a module the
+// app never asks for, so each case reads the script alone.
+const SKIPPED = `/assets/module_9998_${entryOf(FIXTURE)}-dxh0.wasm`
+
+/**
+ * The fixture page naming `SKIPPED` in `data-later`, as the stamper names the module over the default
+ * widgets, and skipped for a visitor with a value saved under `feature_layout`.
+ */
+const serveSkippable = async (page: Page): Promise<void> => {
+  await serveFixture(page, {
+    rewrite: (html) => {
+      const named = html.includes(' data-later="')
+        ? html.replace(' data-later="', ` data-later="${SKIPPED} `)
+        : html.replace('<meta name="wasm-early-fetch"', `<meta name="wasm-early-fetch" data-later="${SKIPPED}"`)
+      return named.replace(
+        '<meta name="wasm-early-fetch"',
+        `<meta name="wasm-early-fetch" data-skip-when-stored="feature_layout" data-skip="${SKIPPED}"`,
+      )
+    },
+  })
+}
+
+const answerSkipped = (page: Page) =>
+  page.route(
+    (url) => url.pathname === SKIPPED,
+    (route) => route.fulfill({ body: '', contentType: 'application/wasm' }),
+  )
+
+test('a page with a saved layout leaves the module it may skip alone, and fetches the rest early', async ({ page }) => {
+  await serveSkippable(page)
+  await page.addInitScript(() => localStorage.setItem('feature_layout', '{}'))
+
+  const seen = await download(page, FIXTURE_PATH, { andRoute: () => answerSkipped(page) })
+
+  expect(seen.counts()[SKIPPED], 'the module it may skip was not requested').toBeUndefined()
+  expect(seen.mainBeforeLoader, 'the main module was still requested before the loader arrived').toBe(true)
+  await expectAllClaimed(page)
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})
+
+// The probe: the same page for a first-time visitor fetches it early, once.
+test('a page with no saved layout fetches the module it may skip, once', async ({ page }) => {
+  await serveSkippable(page)
+
+  const seen = await download(page, FIXTURE_PATH, { andRoute: () => answerSkipped(page) })
+
+  expect(seen.counts()[SKIPPED]).toBe(1)
+})
+
+// Only a module that comes after the main one can be skipped: naming the main module under
+// `data-skip` leaves it fetched, and early.
+test('a page that names the main module under data-skip still starts it before the loader', async ({ page }) => {
+  await serveFixture(page, {
+    rewrite: (html) => {
+      const main = /<meta name="wasm-early-fetch" content="([^ "]+)/.exec(html)?.[1] ?? ''
+      return html.replace(
+        '<meta name="wasm-early-fetch"',
+        `<meta name="wasm-early-fetch" data-skip-when-stored="feature_layout" data-skip="${main}"`,
+      )
+    },
+  })
+  await page.addInitScript(() => localStorage.setItem('feature_layout', '{}'))
+
+  const seen = await download(page, FIXTURE_PATH)
+
+  expect(seen.mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
+  await expectAllClaimed(page)
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})
+
+// Storage that cannot be read is no saved layout: the page must not lose its early fetch to it.
+test('a page whose storage cannot be read fetches the module it may skip', async ({ page }) => {
+  await serveSkippable(page)
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new Error('storage is blocked')
+    }
+  })
+
+  const seen = await download(page, FIXTURE_PATH, { andRoute: () => answerSkipped(page) })
+
+  expect(seen.counts()[SKIPPED]).toBe(1)
+})
+
 for (const key of PORTED) {
   test(`${key} downloads each module once, the main one before the loader arrives`, async ({ page }) => {
     await judgeToolPage(page, key, await download(page, `/tools/${key}/`))
@@ -313,5 +399,85 @@ test('the home page starts the main module before the loader, and the dashboard 
   expect(dashboard?.[1], 'before the loader arrived').toBeLessThan(seen.loaderArrivedAt())
   expect(dashboard?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
   await expectAllClaimed(page)
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})
+
+// The home page's one module over the six default widgets (crates/bundles/home-widgets): a first
+// visit starts it with the page, after the main module, as the dashboard's. A saved layout does not
+// start it, and a layout that still shows three of the six asks for it when the dashboard does.
+const WIDGETS_MODULE = /\/module_\d+_HomeWidgetsEntry-dxh[0-9a-f]+\.wasm$/
+const SHARED = { 0: 'json-formatter', 1: 'uuid-generator', 2: 'base64-codec', 3: null, 4: null, 5: null }
+const OTHERS = { 0: 'hash-generator', 1: 'url-parser', 2: null, 3: null, 4: null, 5: null }
+
+/** A saved dashboard layout (`feature_layout`, version 2) before the page's own scripts run. */
+const saveLayout = async (page: Page, value: Record<number, string | null>): Promise<void> => {
+  await page.addInitScript(
+    (layout: string) => localStorage.setItem('feature_layout', layout),
+    JSON.stringify({ state: { value }, version: 2 }),
+  )
+}
+
+const widgetsModule = (seen: Awaited<ReturnType<typeof download>>) =>
+  Object.entries(seen.firstAt).find(([url]) => WIDGETS_MODULE.test(url))
+
+const dashboardModule = (seen: Awaited<ReturnType<typeof download>>) =>
+  Object.entries(seen.firstAt).find(([url]) => /\/module_\d+_DashboardEntry-dxh/.test(url))
+
+/** Skips the case unless the build ships the module: a build that does must have a home page that names it. */
+const skipUnlessBuildHasWidgets = async (): Promise<void> => {
+  const assets = await readdir(fileURLToPath(new URL('../../dist-dioxus/assets', import.meta.url)))
+  test.skip(
+    !assets.some((file) => /^module_\d+_HomeWidgetsEntry-dxh[0-9a-f]+\.wasm$/.test(file)),
+    'the build has no module over the default widgets',
+  )
+}
+
+test('the home page starts the default widgets module with the page, after the main module, for a first visit', async ({
+  page,
+}) => {
+  await skipUnlessBuildHasWidgets()
+
+  const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
+
+  const module = widgetsModule(seen)
+  expect(module, 'the default widgets module was requested').toBeDefined()
+  expect(module?.[1], 'before the loader arrived').toBeLessThan(seen.loaderArrivedAt())
+  expect(module?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})
+
+test('the home page does not download the default widgets module for a layout of other Tools', async ({ page }) => {
+  await skipUnlessBuildHasWidgets()
+  await saveLayout(page, OTHERS)
+
+  const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
+
+  // What the page starts early is still started: the dashboard's module, before the loader.
+  expect(dashboardModule(seen)?.[1], "the dashboard's module was started before the loader").toBeLessThan(
+    seen.loaderArrivedAt(),
+  )
+  expect(widgetsModule(seen), 'no widget of it is open').toBeUndefined()
+  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+})
+
+test('the home page downloads the default widgets module once for a layout of three of its Tools, when the dashboard asks', async ({
+  page,
+}) => {
+  await skipUnlessBuildHasWidgets()
+  await saveLayout(page, SHARED)
+
+  // The loader is held, so a module requested before it arrived was the page's own early fetch.
+  const seen = await download(page, '/', { loaderHoldMs: LOADER_HOLD_MS })
+
+  expect(dashboardModule(seen)?.[1], "the dashboard's module was started before the loader").toBeLessThan(
+    seen.loaderArrivedAt(),
+  )
+  const module = widgetsModule(seen)
+  expect(module, 'the dashboard asked for it').toBeDefined()
+  expect(module?.[1], 'the page did not start it').toBeGreaterThanOrEqual(seen.loaderArrivedAt())
+  // The saved layout was read: its three Tools come from the shared module, not their own.
+  expect(
+    Object.keys(seen.counts()).filter((url) => /_(JsonFormatter|UuidGenerator|Base64Codec)Entry-/.test(url)),
+  ).toEqual([])
   expect(seen.counts()).toEqual(onceEach(seen.counts()))
 })
