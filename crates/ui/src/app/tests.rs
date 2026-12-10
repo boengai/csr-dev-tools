@@ -268,6 +268,28 @@ fn the_open_tools_are_the_saved_layouts_in_position_order() {
     );
 }
 
+/// A list that reads `open_tools` follows the layout: it is drawn again when a
+/// widget closes after it was first drawn.
+#[test]
+fn a_drawn_list_of_open_tools_follows_the_layout() {
+    #[component]
+    fn Count() -> Element {
+        use_context_provider(Dashboard::unopened);
+        let dashboard = layout::use_dashboard();
+        use_effect(move || dashboard.set(0, None));
+        rsx! { "{dashboard.open_tools().len()} open" }
+    }
+    let found = drawn(&mut VirtualDom::new(Count));
+    let position = |wanted: &str| found.written.iter().position(|text| text == wanted);
+    let six = position("6 open");
+    let five = position("5 open");
+    assert!(
+        six.is_some() && five.is_some() && six < five,
+        "{:?}",
+        found.written
+    );
+}
+
 #[test]
 fn no_tool_is_open_until_the_home_page_loads_the_layout() {
     assert_eq!(open_tools_drawn(false, None), Vec::<String>::new());
