@@ -177,7 +177,7 @@ The committed script is `scripts/dioxus/wasm-early-fetch.js`; its `<meta>` is no
 <meta name="wasm-early-fetch" content="/assets/<main>.wasm" data-size="737051" data-later="/assets/<route>.wasm /assets/bridge-codemirror-….js">
 ```
 
-- **`content`** is fetched at once: the main module, and the Tool's own module only when it is at most 128 KiB (Number Base Converter's alone). The byte check counts what `content` names.
+- **`content`** is what the byte check counts as the page's own bytes: the main module, and the Tool's own module only when it is at most 128 KiB (Number Base Converter's alone). The script starts only its first module at once; the rest of `content` waits for the release below, as `data-later` does.
 - **`data-size`** is the main module's uncompressed size.
 - **`data-later`** is started when the main module has about one round trip left: the Tool's module when it is over 128 KiB, and the CodeMirror bridge the Tool's module names. A `.wasm` starts as a `fetch` that the loader takes over, as before. A `.js` bridge starts as an injected `<link rel="modulepreload">`, which the app's `import()` reuses. (A `rel="preload"` for a `.wasm` is still never written: WebKit downloads it twice.)
 - **The rule:** the script reads a clone of the main module's body and releases the rest when `(size − received) × (time per byte so far) ≤ the time to the headers`. Started later than that, the link idles for a round trip (Number Base Converter's Ready +19.7%); started with the main module, the bytes share its bandwidth.
