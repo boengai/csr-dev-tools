@@ -259,6 +259,13 @@ describe('jsonpath-evaluator', () => {
       })
     })
 
+    it.each([0, false, '', null])('a script sees the real document as `@root` for root %j', (root) => {
+      expect(evaluateJsonPath(root, '$[(@root === @ ? "$" : "x")]')).toEqual({
+        results: [{ path: '$', value: root }],
+        success: true,
+      })
+    })
+
     it('keeps `$~` (the name selector) the same on a falsy root as on a truthy one', () => {
       expect(evaluateJsonPath(0, '$~')).toEqual(evaluateJsonPath(5, '$~'))
     })
@@ -280,6 +287,20 @@ describe('jsonpath-evaluator', () => {
     it('reports the evaluation as it ran: a filter that writes still matches', () => {
       const result = evaluateJsonPath({ items: [{ a: [1] }] }, '$.items[?(@.a.push(9))]')
       expect(result.success && result.results.map((r) => r.path)).toEqual(["$['items'][0]"])
+    })
+
+    it('still runs a filter, on a copy, when the document is nested too deep for structuredClone', () => {
+      const spy = vi.spyOn(globalThis, 'structuredClone').mockImplementation(() => {
+        throw new RangeError('Maximum call stack size exceeded')
+      })
+      try {
+        const doc = { items: [{ a: [1] }] }
+        const result = evaluateJsonPath(doc, '$.items[?(@.a.push(9))]')
+        expect(result.success && result.results.map((r) => r.path)).toEqual(["$['items'][0]"])
+        expect(doc).toEqual({ items: [{ a: [1] }] })
+      } finally {
+        spy.mockRestore()
+      }
     })
 
     it('does not copy the document for a plain path', () => {
