@@ -2,7 +2,8 @@
 //! profiles) and the schema's `computeFn` of its orchestrator.
 
 use super::{PERSON, PERSON_JSON};
-use crate::codec::{Action, Input, Outcome, Types, download, read_types, run, selected, utf8_text};
+use crate::codec::{Action, Input, Outcome, Types, download, read_types, run, selected};
+use crate::upload::utf8_text;
 
 fn input<'a>(source: &'a str, format: &'a str) -> Input<'a> {
     Input {
@@ -87,7 +88,7 @@ mod running {
                 source,
                 format: "base64",
             };
-            assert!(nothing.is_empty());
+            assert!(nothing.is_empty(Action::Encode));
             assert_eq!(run(Action::Encode, nothing), Outcome::Empty);
         }
     }

@@ -15,28 +15,37 @@ use crate::state::{State, use_state};
 type Job = (Action, fn(&mut State));
 
 /// Runs `body` in the body of the Tool opened to `action`, which is where a
-/// state is made.
-fn in_a_state(action: Action, body: fn(&mut State)) {
+/// state is made. Dioxus catches a panic in a component, so a failed assertion
+/// is taken out of the render and raised again here: it fails the test.
+pub(super) fn in_a_state(action: Action, body: fn(&mut State)) {
+    type Caught = Box<dyn std::any::Any + Send>;
     thread_local! {
         static BODY: Cell<Option<Job>> = const { Cell::new(None) };
+        static FAILED: Cell<Option<Caught>> = const { Cell::new(None) };
     }
     fn app() -> Element {
         if let Some((action, body)) = BODY.with(Cell::take) {
             *session::ASKED.write() = action;
             let mut state = use_state(action);
-            body(&mut state);
+            let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(&mut state)));
+            if let Err(failure) = run {
+                FAILED.with(|failed| failed.set(Some(failure)));
+            }
         }
         VNode::empty()
     }
     BODY.with(|slot| slot.set(Some((action, body))));
     VirtualDom::new(app).rebuild_in_place();
+    if let Some(failure) = FAILED.with(Cell::take) {
+        std::panic::resume_unwind(failure);
+    }
 }
 
-const AB: &str = "message A { string x = 1; }\nmessage B { string y = 1; }";
-const ABC: &str =
+pub(super) const AB: &str = "message A { string x = 1; }\nmessage B { string y = 1; }";
+pub(super) const ABC: &str =
     "message A { string x = 1; }\nmessage B { string y = 1; }\nmessage C { string z = 1; }";
 
-fn done(state: &State) -> Option<String> {
+pub(super) fn done(state: &State) -> Option<String> {
     match state.outcome.peek().clone() {
         Outcome::Done(text) => Some(text),
         _ => None,
@@ -186,7 +195,7 @@ mod uploads {
     fn an_encode_upload_is_the_source_as_text() {
         in_a_state(Action::Encode, |state| {
             state.type_schema(PERSON);
-            state.uploaded(PERSON_JSON.as_bytes());
+            state.uploaded("person.json", PERSON_JSON.as_bytes());
             assert_eq!(state.fields.get().encode_source, PERSON_JSON);
             assert_eq!(done(state).as_deref(), Some("CgVBbGljZRAeGAE="));
         });
@@ -197,7 +206,7 @@ mod uploads {
         in_a_state(Action::Decode, |state| {
             state.type_schema(PERSON);
             state.pick_format("hex".to_owned());
-            state.uploaded(b"CgVBbGljZRAeGAE=");
+            state.uploaded("payload.txt", b"CgVBbGljZRAeGAE=");
             let fields = state.fields.get();
             assert_eq!(fields.decode_format, "base64");
             assert_eq!(fields.decode_source, "CgVBbGljZRAeGAE=");
@@ -209,7 +218,7 @@ mod uploads {
     fn a_decode_upload_of_hex_text_sets_hex() {
         in_a_state(Action::Decode, |state| {
             state.type_schema(PERSON);
-            state.uploaded(b"0a05416c696365101e1801");
+            state.uploaded("payload.txt", b"0a05416c696365101e1801");
             assert_eq!(state.fields.get().decode_format, "hex");
             assert!(done(state).is_some());
         });
@@ -224,7 +233,7 @@ mod uploads {
             let bytes = [
                 0x0a, 0x05, b'A', b'l', b'i', b'c', b'e', 0x10, 0x1e, 0x18, 0x01,
             ];
-            state.uploaded(&bytes);
+            state.uploaded("payload.pb", &bytes);
             let fields = state.fields.get();
             assert_eq!(fields.decode_format, "binary");
             let units: Vec<u32> = fields.decode_source.chars().map(u32::from).collect();
@@ -236,7 +245,7 @@ mod uploads {
     #[test]
     fn a_decode_upload_with_a_high_byte_keeps_it() {
         in_a_state(Action::Decode, |state| {
-            state.uploaded(&[0x0a, 0xff, 0xfe, 0x80]);
+            state.uploaded("payload.bin", &[0x0a, 0xff, 0xfe, 0x80]);
             let units: Vec<u32> = state
                 .fields
                 .get()

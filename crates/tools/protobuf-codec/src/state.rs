@@ -10,20 +10,45 @@
 
 use std::time::Duration;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
-use platform::file::FileRef;
 use platform::timers::Timeout;
 use registry::StorageKey;
-use ui::primitives::toast;
 use ui::saved_text::{SavedValue, use_saved_value};
 
-use crate::codec::{Action, Input, Outcome, Types, download, read_types, run, selected, utf8_text};
+use crate::codec::{Action, Input, Outcome, Types, read_types, run, selected};
 use crate::session::{self, Fields};
 
 /// How long the visitor must pause before a typed value is read, as on `main`'s
 /// `useToolComputation`.
 const PAUSE: Duration = Duration::from_millis(300);
+
+/// The inputs a result was made for: a result is copied and downloaded only
+/// while these are the inputs on screen.
+#[derive(Clone, Default)]
+struct Made {
+    format: String,
+    message_type: String,
+    schema: String,
+    source: String,
+}
+
+impl Made {
+    fn of(action: Action, fields: &Fields, message_type: String) -> Self {
+        Self {
+            format: fields.format(action).to_owned(),
+            message_type,
+            schema: fields.schema.clone(),
+            source: fields.source(action).to_owned(),
+        }
+    }
+
+    fn is(&self, action: Action, fields: &Fields, message_type: &str) -> bool {
+        self.format == fields.format(action)
+            && self.message_type == message_type
+            && self.schema == fields.schema
+            && self.source == fields.source(action)
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(crate) struct State {
@@ -31,6 +56,11 @@ pub(crate) struct State {
     pub(crate) fields: SavedValue<Fields>,
     pub(crate) types: Signal<Types>,
     pub(crate) outcome: Signal<Outcome>,
+    /// The inputs `outcome` was made for.
+    made_for: Signal<Made>,
+    /// The schema `types` was read from, which is not the schema typed while
+    /// that waits for its pause.
+    read_of: Signal<String>,
     /// The run that is waiting for a pause, and the schema that is. Replacing
     /// a timer cancels the one before it, and closing the dialog cancels both.
     run_wait: Signal<Option<Timeout>>,
@@ -47,11 +77,22 @@ pub(crate) fn use_state(action: Action) -> State {
         let types = types.peek();
         outcome_of(action, &saved, &types.names)
     });
+    let made_for = use_signal(|| {
+        let message_type = selected(&types.peek().names, &session::chosen());
+        Made::of(action, &fields.get(), message_type)
+    });
+    let read_of = use_signal(|| fields.get().schema);
+    // A file still being read when the dialog closes is not wanted.
+    use_drop(|| {
+        session::supersede_reads();
+    });
     State {
         action,
         fields,
         types,
         outcome,
+        made_for,
+        read_of,
         run_wait: use_signal(|| None),
         read_wait: use_signal(|| None),
     }
@@ -72,12 +113,25 @@ fn outcome_of(action: Action, fields: &Fields, names: &[String]) -> Outcome {
 }
 
 impl State {
+    /// Whether the result shown was made for the inputs on screen. It is not
+    /// from an edit until its result lands: the pause after the source, a
+    /// format or message type picked, and the schema's own pause, in which the
+    /// message types are still the previous schema's.
+    pub(crate) fn is_current(&self) -> bool {
+        let fields = self.fields.get();
+        *self.read_of.read() == fields.schema
+            && self
+                .made_for
+                .read()
+                .is(self.action, &fields, &self.message_type())
+    }
+
     /// The message type in use.
     pub(crate) fn message_type(&self) -> String {
         selected(&self.types.read().names, &session::chosen())
     }
 
-    fn save(&self, change: impl FnOnce(Fields) -> Fields) {
+    pub(crate) fn save(&self, change: impl FnOnce(Fields) -> Fields) {
         let mut fields = self.fields;
         fields.set(change(fields.get()));
     }
@@ -85,8 +139,14 @@ impl State {
     /// Runs the codec on what the fields hold now.
     pub(crate) fn run_now(&mut self) {
         self.run_wait.set(None);
-        let outcome = outcome_of(self.action, &self.fields.get(), &self.types.peek().names);
-        self.outcome.set(outcome);
+        let fields = self.fields.get();
+        let names = self.types.peek().names.clone();
+        self.made_for.set(Made::of(
+            self.action,
+            &fields,
+            selected(&names, &session::chosen()),
+        ));
+        self.outcome.set(outcome_of(self.action, &fields, &names));
     }
 
     /// The same after a pause. With nothing to run it clears the result at
@@ -112,7 +172,7 @@ impl State {
             source: fields.source(self.action),
             format: fields.format(self.action),
         }
-        .is_empty()
+        .is_empty(self.action)
     }
 
     /// The schema was typed. It is saved at once and read after a pause, and
@@ -138,10 +198,12 @@ impl State {
     /// The schema read, and the codec run against what it defines.
     fn read_now(&mut self, schema: &str) {
         self.types.set(read_types(schema));
+        self.read_of.set(schema.to_owned());
         self.run_now();
     }
 
     pub(crate) fn type_source(&mut self, source: String) {
+        session::supersede_reads();
         let action = self.action;
         self.save(|fields| fields.with_source(action, source));
         self.run_later();
@@ -158,77 +220,5 @@ impl State {
     pub(crate) fn pick_type(&mut self, message_type: String) {
         session::choose(message_type);
         self.run_now();
-    }
-
-    /// Takes the first file picked, `main`'s `handleUpload`. A file that
-    /// cannot be read is a toast.
-    pub(crate) fn upload(&self, files: Vec<FileRef>) {
-        let Some(file) = files.into_iter().next() else {
-            return;
-        };
-        let mut state = *self;
-        spawn(async move {
-            match file.read().await {
-                Ok(bytes) => state.uploaded(&bytes),
-                Err(error) => {
-                    warn!("a file could not be read: {error}");
-                    toast::error("Failed to read file");
-                }
-            }
-        });
-    }
-
-    /// The bytes of the file: the source of an encode, as text. A decode
-    /// reads the bytes as they are, unless they are text in a format the
-    /// Tool knows, which sets the format too.
-    pub(crate) fn uploaded(&mut self, bytes: &[u8]) {
-        let action = self.action;
-        let text = utf8_text(bytes);
-        match action {
-            Action::Encode => self.save(|fields| fields.with_source(action, text)),
-            Action::Decode => {
-                let detected = logic_parsers::detect_protobuf_format(&text);
-                let value = if detected == "binary" {
-                    bytes.iter().map(|&byte| char::from(byte)).collect()
-                } else {
-                    text
-                };
-                let format = detected.clone();
-                self.save(|fields| {
-                    fields
-                        .with_format(action, format)
-                        .with_source(action, value)
-                });
-                toast::success(format!("Auto-detected format: {detected}"));
-            }
-        }
-        self.run_now();
-    }
-
-    /// Download, `main`'s `handleDownload`: the result, and a toast that says
-    /// how it went.
-    pub(crate) fn download(&self) {
-        let Outcome::Done(result) = self.outcome.peek().clone() else {
-            return;
-        };
-        if result.is_empty() {
-            return;
-        }
-        let fields = self.fields.get();
-        let stamp = platform::date::now().unwrap_or_default();
-        let file = download(
-            self.action,
-            &result,
-            &self.message_type(),
-            fields.format(self.action),
-            stamp,
-        );
-        match platform::download::save_bytes(&file.bytes, file.mime_type, &file.name) {
-            Ok(()) => toast::success(format!("Downloaded {}", file.name)),
-            Err(error) => {
-                warn!("a file could not be saved: {error}");
-                toast::error("Failed to download file");
-            }
-        }
     }
 }

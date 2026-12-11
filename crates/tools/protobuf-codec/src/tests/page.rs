@@ -15,7 +15,8 @@ pub(super) struct Args {
     pub(super) action: Action,
     pub(super) names: Vec<String>,
     pub(super) error: Option<String>,
-    pub(super) result: String,
+    pub(super) result: Option<String>,
+    pub(super) current: bool,
     pub(super) format: String,
 }
 
@@ -25,7 +26,8 @@ impl Args {
             action,
             names: Vec::new(),
             error: None,
-            result: String::new(),
+            result: None,
+            current: true,
             format: "base64".to_owned(),
         }
     }
@@ -78,8 +80,10 @@ impl WriteMutations for Page {
         value: &AttributeValue,
         _: ElementId,
     ) {
-        if let AttributeValue::Text(value) = value {
-            self.attributes.push((name, value.clone()));
+        match value {
+            AttributeValue::Text(value) => self.attributes.push((name, value.clone())),
+            AttributeValue::Bool(value) => self.attributes.push((name, value.to_string())),
+            _ => {}
         }
     }
 
@@ -109,6 +113,7 @@ fn app(args: Args) -> Element {
             message_type,
             error: args.error,
             result: args.result,
+            current: args.current,
             on_schema: move |_| {},
             on_source: move |_| {},
             on_format: move |_| {},

@@ -26,10 +26,12 @@ pub(crate) fn Body() -> Element {
         _ => None,
     };
     let error = fault().or(types.error).or(codec_error);
+    // `None` is no result; `Some("")` is a result of zero bytes.
     let result = match outcome {
-        Outcome::Done(text) if error.is_none() => text,
-        _ => String::new(),
+        Outcome::Done(text) if error.is_none() => Some(text),
+        _ => None,
     };
+    let current = state.is_current();
     rsx! {
         Screen {
             action,
@@ -40,6 +42,7 @@ pub(crate) fn Body() -> Element {
             message_type,
             error,
             result,
+            current,
             on_schema: move |text: String| state.type_schema(&text),
             on_source: move |text| state.type_source(text),
             on_format: move |value| state.pick_format(value),

@@ -115,7 +115,7 @@ mod status {
     #[test]
     fn a_result_is_marked_and_shown_in_the_output() {
         let page = render(Args {
-            result: "CgVBbGljZRAeGAE=".to_owned(),
+            result: Some("CgVBbGljZRAeGAE=".to_owned()),
             ..Args::new(Action::Encode).with_types(&["Person"])
         });
         assert_eq!(page.attrs("data-has-value"), [""]);
@@ -129,5 +129,64 @@ mod status {
     fn the_output_is_announced_as_it_changes() {
         let page = render(Args::new(Action::Decode));
         assert_eq!(page.attrs("aria-live"), ["polite"]);
+    }
+}
+
+/// #821 items 4 and 6, as `main` fixed them in #1025.
+mod issue_821 {
+    use super::*;
+
+    /// Whether Download and Copy are off, in that order: a render writes the
+    /// templates from the last to the first, and the page has no other button
+    /// that is off before them.
+    fn buttons_off(result: Option<&str>, current: bool) -> [bool; 2] {
+        let page = render(Args {
+            result: result.map(str::to_owned),
+            current,
+            ..Args::new(Action::Encode).with_types(&["Person"])
+        });
+        let off = page.attrs("disabled");
+        [off[0] == "true", off[1] == "true"]
+    }
+
+    #[test]
+    fn with_no_result_both_are_off() {
+        assert_eq!(buttons_off(None, true), [true, true]);
+    }
+
+    /// Zero bytes can be downloaded, as an empty file, and there is nothing to copy.
+    #[test]
+    fn a_result_of_zero_bytes_can_be_downloaded_and_not_copied() {
+        assert_eq!(buttons_off(Some(""), true), [false, true]);
+        let page = render(Args {
+            result: Some(String::new()),
+            ..Args::new(Action::Encode).with_types(&["Person"])
+        });
+        assert!(page.says("Empty message: 0 bytes"));
+        assert!(
+            !page.says("Paste a .proto schema, pick a message type and enter JSON to encode it")
+        );
+        assert_eq!(page.attrs("data-has-value"), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn a_result_is_copied_and_downloaded_while_it_is_current() {
+        assert_eq!(buttons_off(Some("abc"), true), [false, false]);
+    }
+
+    /// Between an edit and its result: the result stays on screen, and neither
+    /// button acts on it.
+    #[test]
+    fn a_result_that_is_not_current_stays_and_is_not_acted_on() {
+        for result in [Some("abc"), Some("")] {
+            assert_eq!(buttons_off(result, false), [true, true], "{result:?}");
+        }
+        let page = render(Args {
+            result: Some("abc".to_owned()),
+            current: false,
+            ..Args::new(Action::Decode)
+        });
+        assert!(page.says("abc"));
+        assert_eq!(page.attrs("data-has-value"), [""]);
     }
 }

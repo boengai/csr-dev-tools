@@ -43,9 +43,11 @@ fn ProtobufCodecEntry((): ()) -> ToolView<Custom> {
 // opens with (jscpd takes that run of imports and `mod`s for a clone of another Tool's).
 mod body;
 mod codec;
+mod files;
 mod parts;
 mod session;
 mod state;
+mod upload;
 mod view;
 
 use body::Body;
