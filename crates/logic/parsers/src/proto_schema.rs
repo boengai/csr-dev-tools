@@ -28,6 +28,21 @@ pub(crate) fn flat_messages(messages: &[ProtobufMessageInfo]) -> Vec<&ProtobufMe
         .collect()
 }
 
+/// The message a visitor picked by its short name, without its package or
+/// parents. The page offers only top-level messages, so one of them wins over a
+/// nested message of the same name; a nested name that no top-level message has
+/// is the first one in declaration order.
+pub(crate) fn message_by_name<'a>(
+    messages: &'a [ProtobufMessageInfo],
+    name: &str,
+) -> Option<&'a ProtobufMessageInfo> {
+    let named = |message: &&ProtobufMessageInfo| message.name == name;
+    messages
+        .iter()
+        .find(named)
+        .or_else(|| flat_messages(messages).into_iter().find(named))
+}
+
 /// `top_enums`, then each message's own followed by those of its nested
 /// messages.
 pub(crate) fn flat_enums<'a>(
@@ -91,7 +106,9 @@ fn line_number(error: &str) -> Option<u32> {
 }
 
 /// A sample JSON message for the message named `message_name`, from a schema
-/// as `parse_protobuf_schema` writes it.
+/// as `parse_protobuf_schema` writes it. The name is a full name (`pkg.Outer.Item`,
+/// as Protobuf to JSON lists nested messages) or a short one; a full name is
+/// tried first, and a short one is read as `message_by_name` reads it.
 pub fn generate_sample_json_from_schema(
     schema_json: &str,
     message_name: &str,
@@ -100,7 +117,8 @@ pub fn generate_sample_json_from_schema(
         serde_json::from_str(schema_json).map_err(|e| e.to_string())?;
     let message = flat_messages(&schema.messages)
         .into_iter()
-        .find(|message| message.name == message_name)
+        .find(|message| message.full_name == message_name)
+        .or_else(|| message_by_name(&schema.messages, message_name))
         .ok_or_else(|| format!("Message '{message_name}' not found"))?;
     json::to_pretty(&sample::generate_sample_json(
         message,
