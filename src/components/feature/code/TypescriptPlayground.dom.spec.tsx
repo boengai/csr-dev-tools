@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useToast } from '@/hooks'
@@ -161,6 +161,35 @@ describe('TypescriptPlayground: JavaScript output', () => {
     expect(copyButton()).toBeDisabled()
     expect(errorToasts()).toEqual(['Failed to transpile TypeScript'])
   })
+
+  it.each(['landed before it closed', 'lands after it closed'])(
+    'a reopened dialog never shows the JS of the last opening, when that %s',
+    async (when) => {
+      render(<TypescriptPlayground />)
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+      await flush()
+      expect(screen.getByTestId('js-output')).toHaveTextContent('const a = 1;')
+
+      let settleLate!: (v: ReturnType<typeof emitted>) => void
+      mocks.emit.mockReturnValueOnce(new Promise((resolve) => (settleLate = resolve)))
+      await typeAndWait()
+      if (when === 'landed before it closed') await act(async () => settleLate(emitted('const edited = 2;')))
+
+      fireEvent.click(screen.getByRole('button', { name: /close/i }))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000)
+      })
+      expect(screen.queryByTestId('js-output')).toBeNull()
+      if (when === 'lands after it closed') await act(async () => settleLate(emitted('const edited = 2;')))
+
+      // The sample's own emit is still running: nothing to show or copy yet.
+      mocks.emit.mockReturnValueOnce(new Promise(() => {}))
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+      await flush()
+      expect(screen.getByTestId('js-output').textContent).toBe('')
+      expect(copyButton()).toBeDisabled()
+    },
+  )
 })
 
 describe('TypescriptPlayground: Monaco cannot load', () => {
@@ -194,6 +223,15 @@ describe('TypescriptPlayground: Monaco cannot load', () => {
 
     expect(screen.getByText('No errors')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('does not start the CDN fetch for a tool left before the editor module arrived', async () => {
+    const { unmount } = render(<TypescriptPlayground autoOpen />)
+    expect(mocks.loaderInit).not.toHaveBeenCalled()
+    unmount()
+    await flush()
+
+    expect(mocks.loaderInit).not.toHaveBeenCalled()
   })
 
   it('ignores a cancelled load (not a failure)', async () => {

@@ -85,7 +85,7 @@ const MonacoLoadWatcher = ({ onFailure }: MonacoLoadWatcherProps) => {
   useEffect(() => {
     let active = true
     loadMonacoModule()
-      .then(({ loader }) => loader.init())
+      .then(({ loader }) => (active ? loader.init() : undefined))
       .catch((reason: unknown) => {
         const cancelled =
           typeof reason === 'object' && reason !== null && 'type' in reason && reason.type === 'cancelation'
@@ -109,6 +109,7 @@ export const TypescriptPlayground = ({ autoOpen, onAfterClose }: ToolComponentPr
   const monacoRef = useRef<Monaco | null>(null)
   const {
     pending: transpiling,
+    reset: clearOutput,
     result: transpiledJs,
     run: transpile,
   } = useAsyncAction<string>(
@@ -148,12 +149,18 @@ export const TypescriptPlayground = ({ autoOpen, onAfterClose }: ToolComponentPr
 
   const handleMonacoFailure = useCallback(() => setMonacoFailed(true), [])
   // The dialog body (and its editors) unmounts on close; the next open mounts fresh editors.
-  const handleReset = useCallback(() => setEditorMounted(false), [])
+  const handleReset = useCallback(() => {
+    setEditorMounted(false)
+    clearOutput()
+  }, [clearOutput])
 
   const handleEditorMount = (editorInstance: EditorInstance, monaco: Monaco) => {
     editorRef.current = editorInstance
     monacoRef.current = monaco
     setEditorMounted(true)
+    // A fresh editor holds the sample: output kept from the last opening (or
+    // from a run that landed after it closed) is not this source's.
+    clearOutput()
     transpile()
   }
 
