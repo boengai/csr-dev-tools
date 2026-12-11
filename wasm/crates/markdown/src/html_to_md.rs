@@ -11,6 +11,14 @@ pub fn convert(html: &str) -> String {
     clean_output(&out)
 }
 
+/// How many lists may be nested in one another before a deeper list stops
+/// adding a marker and an indent: its items run on as lines of the item
+/// around it. Every line of a nested item is indented once for each list
+/// around it, so without a limit a deep tree (the parser allows 256 levels)
+/// would write hundreds of spaces before each line of its text. The Markdown
+/// to PDF translator stops nesting at the same depth.
+const MAX_LIST_DEPTH: usize = 16;
+
 #[derive(Default, Clone)]
 struct Context {
     /// Inside a <pre> block — preserve whitespace
@@ -19,6 +27,11 @@ struct Context {
     list_type: Option<ListType>,
     /// Current ordered list counter
     list_counter: u32,
+    /// Inside an <li>, whose content is written apart and indented, so a list
+    /// in it starts on the next line, not after a blank one.
+    in_item: bool,
+    /// How many lists the node is in.
+    list_depth: usize,
 }
 
 #[derive(Clone)]
@@ -138,59 +151,9 @@ fn convert_element(
             }
         }
 
-        "ul" => {
-            ensure_blank_line(out);
-            let mut list_ctx = ctx.clone();
-            list_ctx.list_type = Some(ListType::Unordered);
-            list_ctx.list_counter = 0;
-            for child in children {
-                convert_node(child, out, &list_ctx);
-            }
-        }
-
-        "ol" => {
-            ensure_blank_line(out);
-            let mut list_ctx = ctx.clone();
-            list_ctx.list_type = Some(ListType::Ordered);
-            list_ctx.list_counter = 0;
-            for child in children {
-                list_ctx.list_counter += 1;
-                convert_node(child, out, &list_ctx);
-            }
-        }
-
-        "li" => {
-            match &ctx.list_type {
-                Some(ListType::Unordered) => {
-                    out.push_str("- ");
-                }
-                Some(ListType::Ordered) => {
-                    out.push_str(&format!("{}. ", ctx.list_counter));
-                }
-                None => {
-                    out.push_str("- ");
-                }
-            }
-            // Check for checkbox
-            for child in children {
-                if let HtmlNode::Element { tag, attrs, .. } = child {
-                    if tag == "input" {
-                        let is_checkbox = attrs.iter().any(|(k, v)| k == "type" && v == "checkbox");
-                        if is_checkbox {
-                            let checked = attrs.iter().any(|(k, _)| k == "checked");
-                            if checked {
-                                out.push_str("[x] ");
-                            } else {
-                                out.push_str("[ ] ");
-                            }
-                            continue;
-                        }
-                    }
-                }
-                convert_node(child, out, &Context::default());
-            }
-            ensure_newline(out);
-        }
+        "ul" => render_list(ListType::Unordered, children, out, ctx),
+        "ol" => render_list(ListType::Ordered, children, out, ctx),
+        "li" => render_item(children, out, ctx),
 
         "blockquote" => {
             ensure_blank_line(out);
@@ -261,6 +224,82 @@ fn convert_element(
             render_children(children, out, ctx);
         }
     }
+}
+
+/// A list. Its items are the `li` elements: the blanks between them are not
+/// items, and do not count in the numbering.
+fn render_list(kind: ListType, children: &[HtmlNode], out: &mut String, ctx: &Context) {
+    if ctx.in_item {
+        ensure_newline(out);
+    } else {
+        ensure_blank_line(out);
+    }
+    let mut list_ctx = ctx.clone();
+    list_ctx.list_type = Some(kind);
+    list_ctx.list_counter = 0;
+    list_ctx.list_depth += 1;
+    for child in children {
+        match child {
+            HtmlNode::Text(text) if text.chars().all(|c| c.is_ascii_whitespace()) => {}
+            _ => {
+                if child.tag() == Some("li") {
+                    list_ctx.list_counter += 1;
+                }
+                convert_node(child, out, &list_ctx);
+            }
+        }
+    }
+}
+
+/// An item: its marker, then its content, written apart so that every line
+/// after the first can be indented under the marker. That keeps a nested
+/// list, a second paragraph, a code block or a quote in the item.
+fn render_item(children: &[HtmlNode], out: &mut String, ctx: &Context) {
+    let nests = ctx.list_depth <= MAX_LIST_DEPTH;
+    let item_ctx = Context { in_item: true, list_depth: ctx.list_depth, ..Context::default() };
+
+    let mut inner = String::new();
+    for child in children {
+        if let HtmlNode::Element { tag, attrs, .. } = child {
+            if tag == "input" {
+                let is_checkbox = attrs.iter().any(|(k, v)| k == "type" && v == "checkbox");
+                if is_checkbox {
+                    let checked = attrs.iter().any(|(k, _)| k == "checked");
+                    inner.push_str(if checked { "[x] " } else { "[ ] " });
+                    continue;
+                }
+            }
+        }
+        convert_node(child, &mut inner, &item_ctx);
+    }
+
+    if !nests {
+        // Too deep to nest: the content stays, in the item around it.
+        ensure_newline(out);
+        out.push_str(inner.trim_matches(|c: char| c == ' ' || c == '\n'));
+        ensure_newline(out);
+        return;
+    }
+
+    let marker = match &ctx.list_type {
+        Some(ListType::Ordered) => format!("{}. ", ctx.list_counter),
+        _ => "- ".to_string(),
+    };
+    out.push_str(&marker);
+    // The content starts right after the marker, and a leading blank would
+    // push it past the column the later lines are indented to.
+    let inner = inner.trim_start_matches(' ').trim_end();
+    let indent = " ".repeat(marker.len());
+    for (i, line) in inner.split('\n').enumerate() {
+        if i > 0 {
+            out.push('\n');
+            if !line.is_empty() {
+                out.push_str(&indent);
+            }
+        }
+        out.push_str(line);
+    }
+    ensure_newline(out);
 }
 
 fn render_heading(level: u8, children: &[HtmlNode], out: &mut String, ctx: &Context) {
@@ -479,5 +518,89 @@ mod tests {
         let md = convert(html);
         assert!(md.contains("| Name | Age |"), "got: {}", md);
         assert!(md.contains("| John | 30 |"), "got: {}", md);
+    }
+
+    // ---- Lists (#350) ----
+
+    #[test]
+    fn a_nested_list_stays_nested() {
+        // It used to come out flat: `- parent\n\n- child`.
+        assert_eq!(
+            convert("<ul><li>parent<ul><li>child</li></ul></li></ul>"),
+            "- parent\n  - child\n"
+        );
+        assert_eq!(
+            convert("<ol><li>parent<ol><li>child</li></ol></li><li>next</li></ol>"),
+            "1. parent\n   1. child\n2. next\n"
+        );
+    }
+
+    #[test]
+    fn lists_of_both_kinds_nest_in_each_other() {
+        assert_eq!(
+            convert("<ol><li>a<ul><li>b<ol><li>c</li></ol></li></ul></li><li>d</li></ol>"),
+            "1. a\n   - b\n     1. c\n2. d\n"
+        );
+        assert_eq!(
+            convert("<ul><li>a<ol><li>b</li><li>c</li></ol></li><li>d</li></ul>"),
+            "- a\n  1. b\n  2. c\n- d\n"
+        );
+    }
+
+    #[test]
+    fn a_sublist_in_an_item_that_starts_with_it_nests() {
+        assert_eq!(convert("<ul><li><ul><li>x</li></ul></li></ul>"), "- - x\n");
+    }
+
+    #[test]
+    fn an_item_is_indented_past_a_two_digit_number() {
+        let items: String = (1..=10)
+            .map(|i| if i == 10 { "<li>ten<ul><li>sub</li></ul></li>".to_string() } else { format!("<li>{i}</li>") })
+            .collect();
+        let md = convert(&format!("<ol>{items}</ol>"));
+        assert!(md.contains("\n10. ten\n    - sub\n"), "got: {md:?}");
+    }
+
+    #[test]
+    fn whitespace_between_list_tags_is_not_an_item() {
+        // A pretty-printed list counted its blanks as items (`2.`, `4.`) and
+        // put a space before each marker.
+        assert_eq!(convert("<ol>\n<li>a</li>\n<li>b</li>\n</ol>"), "1. a\n2. b\n");
+        assert_eq!(
+            convert("<ul>\n  <li>a\n    <ul>\n      <li>b</li>\n    </ul>\n  </li>\n  <li>c</li>\n</ul>"),
+            "- a\n  - b\n- c\n"
+        );
+    }
+
+    #[test]
+    fn blocks_in_an_item_stay_in_the_item() {
+        assert_eq!(convert("<ul><li><p>a</p></li><li><p>b</p></li></ul>"), "- a\n- b\n");
+        assert_eq!(convert("<ul><li><p>a</p><p>b</p></li><li>c</li></ul>"), "- a\n\n  b\n- c\n");
+        assert_eq!(
+            convert("<ul><li>a<pre><code>x\n\ny</code></pre></li></ul>"),
+            "- a\n\n  ```\n  x\n\n  y\n  ```\n"
+        );
+        assert_eq!(convert("<ul><li>a<blockquote>q</blockquote></li></ul>"), "- a\n\n  > q\n");
+        assert_eq!(convert("<ul><li>a<br>b</li></ul>"), "- a\n  b\n");
+        assert_eq!(convert("<ul><li><input type=\"checkbox\" checked> done</li></ul>"), "- [x]  done\n");
+    }
+
+    #[test]
+    fn a_list_in_a_quote_or_a_table_cell_is_as_before() {
+        assert_eq!(convert("<blockquote><ul><li>a<ul><li>b</li></ul></li></ul></blockquote>"), "> - a\n>   - b\n");
+        assert_eq!(convert("<table><tr><td><ul><li>a</li></ul></td></tr></table>"), "| - a |\n| --- |\n");
+    }
+
+    #[test]
+    fn lists_nested_past_the_cap_keep_their_text_and_stop_indenting() {
+        let depth = MAX_LIST_DEPTH + 10;
+        let html = format!("{}x{}", "<ul><li>a".repeat(depth), "</li></ul>".repeat(depth));
+        let md = convert(&html);
+        // One marker for each level up to the cap, then the text of the rest.
+        assert_eq!(md.matches("- ").count(), MAX_LIST_DEPTH, "got: {md:?}");
+        assert_eq!(md.matches('a').count(), depth, "got: {md:?}");
+        assert!(md.contains('x'));
+        let widest = md.lines().map(|l| l.len() - l.trim_start().len()).max().unwrap();
+        assert_eq!(widest, 2 * MAX_LIST_DEPTH, "got: {md:?}");
     }
 }
