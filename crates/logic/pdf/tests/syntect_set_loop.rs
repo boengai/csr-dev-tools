@@ -6,9 +6,10 @@
 //! The tests themselves cannot run in place: syntect's `#[cfg(test)]` module
 //! needs its `testdata/` and default syntax dumps, which are not vendored.
 //!
-//! The four tests and their syntaxes are copied unchanged from
+//! The first four tests and their syntaxes are copied unchanged from
 //! `wasm/vendor/syntect/src/parsing/parser.rs`: the two that #706 added, and
 //! the two older ones that check a `set` after consumed input is still taken.
+//! The last is ours, for the captures in the guard's key (see PATCHED.md).
 //! `expect_scope_stacks` is rebuilt on syntect's public API, and each parse
 //! runs against a deadline so a loop fails the test instead of hanging CI.
 
@@ -214,4 +215,47 @@ contexts:
     let line = "hello";
     let expect = ["<source.test>, <test.matched>"];
     expect_scope_stacks(line, &expect, syntax).unwrap();
+}
+
+#[test]
+fn a_set_taken_again_with_other_captures_is_not_a_loop() {
+    // Not one of the upstream tests: it covers the key `set_state_hash`
+    // uses, which the vendored copy extends (see PATCHED.md).
+    //
+    // `x` and `y` take each other's `set` at one byte, which is a loop only
+    // if everything they carry is the same on the second lap. `y` carries what
+    // `main` captured, and its pop pattern `(?=\1a)` reads it, so a lap that
+    // arrives with other captures is not a repeat. On "baa" the guard used to
+    // read it as one, skipped the `a` at byte 1, and left it unscoped.
+    let syntax = r"
+name: test
+scope: source.test
+contexts:
+  main:
+    - match: (?=(b))
+      set: y
+    - match: (?=(a))
+      set: y
+  x:
+    - match: (?=\1a)
+      pop: true
+    - match: \1
+      scope: test.hit
+      pop: true
+  y:
+    - match: (?=\1a)
+      pop: true
+    - match: (?=(a))
+      set: x
+";
+
+    let syntax = SyntaxDefinition::load_from_str(syntax, true, None).unwrap();
+    let ops = parse_in_time("baa\n", syntax).unwrap();
+    let hit = syntect::parsing::Scope::new("test.hit").unwrap();
+    let starts: Vec<usize> = ops
+        .iter()
+        .filter(|(_, op)| matches!(op, ScopeStackOp::Push(scope) if *scope == hit))
+        .map(|(at, _)| *at)
+        .collect();
+    assert_eq!(starts, [1, 2], "both a's are scoped; got {ops:?}");
 }

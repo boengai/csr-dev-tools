@@ -99,12 +99,7 @@ impl<'a> Types<'a> {
     /// message of the same name; a nested name that no top-level message has is
     /// the first one in declaration order.
     fn by_name(&self, name: &str) -> Result<&'a ProtobufMessageInfo, String> {
-        let named = |message: &&ProtobufMessageInfo| message.name == name;
-        self.top
-            .iter()
-            .find(named)
-            .or_else(|| self.messages.iter().copied().find(named))
-            .ok_or_else(|| format!("no such type: {name}"))
+        proto_schema::message_by_name(self.top, name).ok_or_else(|| format!("no such type: {name}"))
     }
 
     fn message(&self, full_name: Option<&str>) -> Option<&'a ProtobufMessageInfo> {

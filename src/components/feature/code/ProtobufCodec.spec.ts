@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { nth } from '@/test/nth'
 /**
  * Cross-direction isolation invariant spec for ProtobufCodec.
  *
@@ -146,64 +145,122 @@ describe('ProtobufCodec direction-profile isolation', () => {
     })
   })
 
-  describe('upload handler', () => {
-    const makeCtx = () => ({
-      onFormatChange: vi.fn(),
-      onSourceChange: vi.fn(),
-      schema: 'syntax = "proto3"; message Foo { string bar = 1; }',
-      selectedMessageType: 'Foo',
-      format: 'base64' as const,
-      setInputImmediate: vi.fn(),
-      showError: vi.fn(),
-      showSuccess: vi.fn(),
-    })
-
-    it('encode upload reads file text and calls onSourceChange', async () => {
+  describe('upload reader', () => {
+    it('encode upload reads the file text and leaves the format and notice alone', async () => {
       const content = '{"bar":"hello"}'
       const file = new File([content], 'input.json', { type: 'application/json' })
-      const ctx = makeCtx()
 
-      await DIRECTION_PROFILES.encode.upload.handle(file, ctx)
+      const read = await DIRECTION_PROFILES.encode.upload.read(file)
 
-      expect(ctx.onSourceChange).toHaveBeenCalledOnce()
-      expect(ctx.onSourceChange).toHaveBeenCalledWith(content)
-      expect(ctx.setInputImmediate).toHaveBeenCalledOnce()
-      expect(ctx.setInputImmediate).toHaveBeenCalledWith(expect.objectContaining({ source: content }))
+      expect(read).toEqual({ source: content })
     })
 
-    it('decode upload calls onFormatChange, onSourceChange, and showSuccess with detected format', async () => {
-      const mockDetect = vi.mocked(parsers.detectProtobufFormat)
-      mockDetect.mockResolvedValueOnce('hex')
+    it('decode upload of a .txt file detects the format and says so', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValueOnce('hex')
+      const file = new File(['0a05'], 'payload.pb.txt')
 
-      const bytes = new Uint8Array([0x0a, 0x05, 0x68, 0x65, 0x6c, 0x6c, 0x6f])
-      const file = new File([bytes], 'payload.pb')
-      const ctx = makeCtx()
+      const read = await DIRECTION_PROFILES.decode.upload.read(file)
 
-      await DIRECTION_PROFILES.decode.upload.handle(file, ctx)
-
-      expect(ctx.onFormatChange).toHaveBeenCalledOnce()
-      expect(ctx.onFormatChange).toHaveBeenCalledWith('hex')
-      expect(ctx.onSourceChange).toHaveBeenCalledOnce()
-      expect(ctx.showSuccess).toHaveBeenCalledOnce()
-      expect(ctx.showSuccess).toHaveBeenCalledWith(expect.stringMatching(/Auto-detected format/))
+      expect(parsers.detectProtobufFormat).toHaveBeenCalledWith('0a05')
+      expect(read).toEqual({ format: 'hex', notice: 'Auto-detected format: hex', source: '0a05' })
     })
 
-    it('decode upload: binary detection sets source to latin1-encoded raw bytes', async () => {
-      const mockDetect = vi.mocked(parsers.detectProtobufFormat)
-      mockDetect.mockResolvedValueOnce('binary')
+    it('decode upload of a .protobuf file keeps the detection', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValueOnce('base64')
+      const file = new File(['CgVoZWxsbw=='], 'payload.protobuf')
 
-      const bytes = new Uint8Array([0x0a, 0x05, 0x68, 0x65, 0x6c, 0x6c, 0x6f])
-      const file = new File([bytes], 'payload.pb')
-      const ctx = makeCtx()
+      const read = await DIRECTION_PROFILES.decode.upload.read(file)
 
-      await DIRECTION_PROFILES.decode.upload.handle(file, ctx)
+      expect(read.format).toBe('base64')
+      expect(read.source).toBe('CgVoZWxsbw==')
+    })
 
-      expect(ctx.onFormatChange).toHaveBeenCalledWith('binary')
-      // source should be the latin1 string, not the UTF-8 decoded text
-      const calledSource = nth(nth(ctx.onSourceChange.mock.calls, 0), 0) as string
-      expect(calledSource).toHaveLength(bytes.length)
+    it('decode upload: a text detected as binary gives the latin1-encoded raw bytes', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValueOnce('binary')
+      const bytes = new Uint8Array([0x0a, 0x05, 0x68, 0x65, 0x6c, 0x6c, 0x6f, 0xff])
+      const file = new File([bytes], 'payload.txt')
+
+      const read = await DIRECTION_PROFILES.decode.upload.read(file)
+
+      expect(read.format).toBe('binary')
+      expect(read.source).toHaveLength(bytes.length)
       for (let i = 0; i < bytes.length; i++) {
-        expect(calledSource.charCodeAt(i)).toBe(bytes[i])
+        expect(read.source.charCodeAt(i)).toBe(bytes[i])
+      }
+    })
+
+    it.each(['payload.pb', 'payload.bin', 'PAYLOAD.PB', '.pb', 'a.b.bin'])(
+      'decode upload of %s is binary without any detection',
+      async (name) => {
+        // bytes that look like hex text: the tool itself downloads binary as .pb
+        vi.mocked(parsers.detectProtobufFormat).mockResolvedValue('hex')
+        const file = new File(['0801'], name)
+
+        const read = await DIRECTION_PROFILES.decode.upload.read(file)
+
+        expect(parsers.detectProtobufFormat).not.toHaveBeenCalled()
+        expect(read.format).toBe('binary')
+        expect(read.source).toBe('0801')
+        expect(read.notice).not.toMatch(/Auto-detected/)
+      },
+    )
+
+    it('decode upload: the binary bytes of a .pb file keep every value', async () => {
+      const bytes = new Uint8Array([0x00, 0x20, 0x20, 0x7f, 0x80, 0xff])
+      const read = await DIRECTION_PROFILES.decode.upload.read(new File([bytes], 'payload.pb'))
+      expect([...read.source].map((c) => c.charCodeAt(0))).toEqual([...bytes])
+    })
+
+    it('decode upload: a .pb file that starts with a UTF-8 BOM is text, so it is detected', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValueOnce('hex')
+      const file = new File([new Uint8Array([0xef, 0xbb, 0xbf]), '0801'], 'payload.pb')
+
+      const read = await DIRECTION_PROFILES.decode.upload.read(file)
+
+      expect(read).toEqual({ format: 'hex', notice: 'Auto-detected format: hex', source: '0801' })
+    })
+
+    it('a name that only contains pb or bin is not a binary file', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValue('hex')
+      for (const name of ['payload.pb.txt', 'bin', 'pb', 'payload.pbx']) {
+        const read = await DIRECTION_PROFILES.decode.upload.read(new File(['0801'], name))
+        expect(read.format).toBe('hex')
+      }
+    })
+  })
+
+  describe('empty source', () => {
+    it('encode: JSON of whitespace is empty whatever the output format', () => {
+      for (const format of ['base64', 'binary', 'hex'] as const) {
+        expect(DIRECTION_PROFILES.encode.isSourceEmpty('  \n', format)).toBe(true)
+        expect(DIRECTION_PROFILES.encode.isSourceEmpty('{}', format)).toBe(false)
+      }
+    })
+
+    it('decode: only the empty string is empty for binary', () => {
+      expect(DIRECTION_PROFILES.decode.isSourceEmpty('', 'binary')).toBe(true)
+      expect(DIRECTION_PROFILES.decode.isSourceEmpty('  ', 'binary')).toBe(false)
+      expect(DIRECTION_PROFILES.decode.isSourceEmpty('\n', 'binary')).toBe(false)
+    })
+
+    it('decode: hex and base64 keep the trim', () => {
+      for (const format of ['base64', 'hex'] as const) {
+        expect(DIRECTION_PROFILES.decode.isSourceEmpty('', format)).toBe(true)
+        expect(DIRECTION_PROFILES.decode.isSourceEmpty(' \n ', format)).toBe(true)
+        expect(DIRECTION_PROFILES.decode.isSourceEmpty('0a', format)).toBe(false)
+      }
+    })
+  })
+
+  describe('zero-byte download', () => {
+    it('builds a zero-byte .pb for binary and an empty text file for hex and base64', () => {
+      const binary = DIRECTION_PROFILES.encode.download.build('', 'M', 'binary')
+      expect(binary.blob.size).toBe(0)
+      expect(binary.filename).toMatch(/\.pb$/)
+      for (const format of ['hex', 'base64'] as const) {
+        const text = DIRECTION_PROFILES.encode.download.build('', 'M', format)
+        expect(text.blob.size).toBe(0)
+        expect(text.filename).toMatch(/\.pb\.txt$/)
       }
     })
   })

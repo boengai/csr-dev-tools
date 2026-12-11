@@ -31,6 +31,22 @@ const pageTexts = async (pdf: Uint8Array): Promise<Array<string>> => {
   return texts
 }
 
+/**
+ * The data of each file attachment annotation on page 1, as pdf.js reads it:
+ * a reader that shares no code with the decrypt step or pdf-lib.
+ */
+const attachmentsOnPageOne = async (pdf: Uint8Array): Promise<Array<Uint8Array>> => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await pdfjs.getDocument({ data: pdf.slice(), verbosity: 0 }).promise
+  const annotations = await (await doc.getPage(1)).getAnnotations()
+  const contents = await Promise.all(
+    annotations.map((annotation) =>
+      annotation.subtype === 'FileAttachment' ? doc.getAttachmentContent(annotation.fileId) : null,
+    ),
+  )
+  return contents.flatMap((content) => (content ? [new Uint8Array(content)] : []))
+}
+
 describe('combinePdfPages', () => {
   it('keeps the content of a plain PDF', async () => {
     const file = await fixture('plain.pdf')
@@ -93,9 +109,6 @@ describe('combinePdfPages', () => {
     'aes-128-bad-length.pdf',
     // A stream cut to its AES IV, which lopdf empties without a word.
     'aes-128-iv-only.pdf',
-    // A clear attachment (/EFF /Identity) lopdf would scramble, or empty.
-    'rc4-clear-attachment.pdf',
-    'aes-128-clear-attachment.pdf',
   ])('skips %s rather than merge a page that would come out wrong', async (name) => {
     const bad = await fixture(name)
     const plain = await fixture('plain.pdf')
@@ -106,6 +119,25 @@ describe('combinePdfPages', () => {
     expect(result.skipped).toEqual([name])
     expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT])
   })
+
+  // #285: /EFF /Identity leaves the attachment clear while the pages are
+  // encrypted, which lopdf, reading no /EFF, would scramble (RC4) or empty (AES).
+  it.each(['rc4-clear-attachment.pdf', 'aes-128-clear-attachment.pdf'])(
+    'merges %s with its clear attachment intact',
+    async (name) => {
+      const file = await fixture(name)
+      const plain = await fixture('plain.pdf')
+      const result = await combinePdfPages([
+        { file, pageIndex: 0 },
+        { file: plain, pageIndex: 0 },
+      ])
+      expect(result.skipped).toEqual([])
+      expect(await pageTexts(result.pdf)).toEqual([PAGE_ONE_TEXT, PAGE_ONE_TEXT])
+      const attachments = await attachmentsOnPageOne(result.pdf)
+      expect(attachments).toHaveLength(1)
+      expect(new TextDecoder().decode(attachments[0])).toBe('clear attachment')
+    },
+  )
 
   it('returns no PDF when every file is skipped, rather than a blank page', async () => {
     const locked = await fixture('locked.pdf')

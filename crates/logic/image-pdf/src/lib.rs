@@ -2,12 +2,19 @@
 //!
 //! `main` makes the PDF with pdf-lib and this makes it with krilla (ADR-0033
 //! §1). What goes on the page is the same: A4 portrait with a margin, each
-//! image held within its place without being cut, a PNG as its 8-bit pixels
-//! with no colour profile, and a JPEG's own bytes.
+//! image held within its place without being cut, a PNG as its 8-bit pixels, a
+//! JPEG's own bytes, an RGB or grey colour profile carried with either, and a
+//! JPEG's Exif orientation applied. A file that cannot be used is left out and
+//! the others still make the PDF.
 
+mod bytes;
+mod exif;
+mod icc;
 mod jpeg;
 mod layout;
 mod pixels;
+mod place;
+mod png_check;
 mod rotate;
 
 use std::fmt;
@@ -70,27 +77,31 @@ impl Rotation {
     }
 }
 
+/// What became of a file given to [`Pdf::add`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Added {
+    /// It is in the PDF.
+    Yes,
+    /// It is not a PNG or JPEG that can be used, or does not decode: the other
+    /// files still make the PDF.
+    Skipped,
+}
+
 /// Why no PDF was made. Its text is what the person is told.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// What pdf-lib says of the header of a JPEG it cannot embed.
-    Jpeg(&'static str),
-    /// pdf-lib's refusal of a PNG of more than one frame.
-    Animated,
     /// More pixels than can be held in the page's memory.
     TooLarge { width: u32, height: u32 },
     /// Images that can each be held, but not all at once.
     TooLargeTogether,
-    /// Any other file that cannot be read, or a PDF that cannot be written:
-    /// `main`'s words for a failure with no message of its own.
+    /// A PDF that cannot be written, or a file that cannot be read: `main`'s
+    /// words for a failure with no message of its own.
     Failed,
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Jpeg(message) => f.write_str(message),
-            Self::Animated => f.write_str("Animated PNGs are not supported"),
             Self::TooLarge { width, height } => {
                 write!(f, "Image is too large: {width} × {height} pixels")
             }
@@ -107,9 +118,24 @@ impl std::error::Error for Error {}
 /// end.
 pub struct Pdf {
     layout: Layout,
-    images: Vec<(Image, Rotation)>,
+    images: Vec<Placed>,
     /// What can still be taken of [`ALLOWANCE`].
     room: u64,
+}
+
+/// An image of the PDF, and how it is turned.
+struct Placed {
+    image: Image,
+    rotation: Rotation,
+    /// The Exif orientation, 1 to 8.
+    orientation: u8,
+}
+
+/// An image read from a file, and what it takes of the PDF's allowance.
+struct Taken {
+    image: Image,
+    orientation: u8,
+    cost: u64,
 }
 
 /// What all the images of one PDF may come to, in PNG pixels, a JPEG's byte
@@ -128,26 +154,30 @@ impl Pdf {
         }
     }
 
-    /// Reads one file and puts its image after the others. The grid layout draws
-    /// every image upright, whatever `rotation` says, as `main` does.
-    pub fn add(&mut self, kind: Kind, bytes: Vec<u8>, rotation: Rotation) -> Result<(), Error> {
-        let (image, cost) = match kind {
-            Kind::Png => {
-                let image = pixels::image(&bytes, self.room)?;
-                let (width, height) = image.size();
-                (image, u64::from(width).saturating_mul(u64::from(height)))
-            }
-            Kind::Jpeg => {
-                let cost = u64::try_from(bytes.len()).unwrap_or(u64::MAX) / 2;
-                if cost > self.room {
-                    return Err(Error::TooLargeTogether);
-                }
-                (jpeg::image(bytes)?, cost)
-            }
+    /// Reads one file and puts its image after the others. A file that cannot
+    /// be used is [`Added::Skipped`]; one that is too large for the page's
+    /// memory is the error. The grid turns each image inside its cell, and one
+    /// to a page turns the page.
+    pub fn add(&mut self, kind: Kind, bytes: &[u8], rotation: Rotation) -> Result<Added, Error> {
+        let taken = match kind {
+            Kind::Png => pixels::image(bytes, self.room)?,
+            Kind::Jpeg => jpeg::image(bytes, self.room)?,
+        };
+        let Some(Taken {
+            image,
+            orientation,
+            cost,
+        }) = taken
+        else {
+            return Ok(Added::Skipped);
         };
         self.room = self.room.saturating_sub(cost);
-        self.images.push((image, rotation));
-        Ok(())
+        self.images.push(Placed {
+            image,
+            rotation,
+            orientation,
+        });
+        Ok(Added::Yes)
     }
 
     /// The PDF's bytes, or none when no image was added, as `main` gives.

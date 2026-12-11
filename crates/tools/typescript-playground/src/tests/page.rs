@@ -13,7 +13,8 @@ use crate::view::Screen;
 #[derive(Clone, PartialEq)]
 pub(super) struct Args {
     pub(super) diagnostics: Vec<Diagnostic>,
-    pub(super) output: String,
+    /// What the copy button holds.
+    pub(super) copy: String,
     pub(super) loading: bool,
     pub(super) fault: Option<String>,
 }
@@ -23,7 +24,7 @@ impl Args {
     pub(super) fn ready() -> Self {
         Self {
             diagnostics: Vec::new(),
-            output: String::new(),
+            copy: String::new(),
             loading: false,
             fault: None,
         }
@@ -72,8 +73,10 @@ impl WriteMutations for Page {
         value: &AttributeValue,
         _: ElementId,
     ) {
-        if let AttributeValue::Text(value) = value {
-            self.attributes.push((name, value.clone()));
+        match value {
+            AttributeValue::Text(value) => self.attributes.push((name, value.clone())),
+            AttributeValue::Bool(value) => self.attributes.push((name, value.to_string())),
+            _ => {}
         }
     }
 
@@ -95,7 +98,7 @@ fn app(args: Args) -> Element {
     rsx! {
         Screen {
             diagnostics: args.diagnostics,
-            output: args.output,
+            copy: args.copy,
             loading: args.loading,
             fault: args.fault,
         }

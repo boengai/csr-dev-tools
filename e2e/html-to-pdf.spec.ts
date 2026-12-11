@@ -14,6 +14,23 @@ const pageOneText = async (path: string): Promise<string> => {
   return content.items.map((item) => ('str' in item ? item.str : '')).join('')
 }
 
+/** Where each run of text on page 1 starts, in PDF points, so indentation can be compared. */
+const pageOneRuns = async (path: string): Promise<Array<{ str: string; x: number }>> => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 }).promise
+  const content = await (await doc.getPage(1)).getTextContent()
+  return content.items.flatMap((item) =>
+    'str' in item && item.str.trim() !== '' ? [{ str: item.str, x: item.transform[4] }] : [],
+  )
+}
+
+/** The x of the first run that starts with `word`. */
+const startOf = (runs: Array<{ str: string; x: number }>, word: string): number => {
+  const run = runs.find((r) => r.str.trim().startsWith(word))
+  if (!run) throw new Error(`no run starts with ${word}: ${JSON.stringify(runs)}`)
+  return run.x
+}
+
 /** Type into the source editor through its test id + textbox role, not CodeMirror's classes. */
 const fillSource = async (page: Page, text: string) => {
   const editor = codeInput.byName(page, SOURCE).getByRole('textbox')
@@ -83,5 +100,25 @@ test.describe('HTML to PDF', () => {
     const text = await pageOneText(await download.path())
     expect(text).toContain('Back')
     expect(text).not.toContain('Before')
+  })
+
+  test('a nested list stays nested in the PDF', async ({ page }) => {
+    const dialog = toolSurface(page)
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await fillSource(
+      page,
+      '<ul>\n  <li>parent\n    <ul>\n      <li>child</li>\n    </ul>\n  </li>\n  <li>sibling</li>\n</ul>',
+    )
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Download' }).click(),
+    ])
+    const runs = await pageOneRuns(await download.path())
+    expect(startOf(runs, 'child')).toBeGreaterThan(startOf(runs, 'parent'))
+    expect(startOf(runs, 'sibling')).toBeCloseTo(startOf(runs, 'parent'), 1)
+    expect(errors).toEqual([])
   })
 })

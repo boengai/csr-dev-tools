@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test } from '@playwright/test'
 
 import { codeInput, toolSurface } from './helpers/selectors'
@@ -159,5 +161,44 @@ test.describe('Protobuf Codec', () => {
 
     const downloadBtn = page.getByRole('button', { name: /Download decoded JSON/ })
     await expect(downloadBtn).toBeEnabled()
+  })
+
+  // #821: the tool downloads Binary as `.pb`, and `{"b":[56,49]}` encodes to the
+  // bytes 30 38 30 31 — all of them hex digits. Uploading that file must give the
+  // bytes back, not the hex string "0801".
+  test('a binary .pb downloaded from Encode decodes back to the same value', async ({ page }, testInfo) => {
+    const schema = 'syntax = "proto3";\nmessage M { repeated int32 b = 6; }'
+    const dialog = toolSurface(page)
+
+    await page.getByRole('button', { name: /^Encode$/ }).click()
+    await codeInput.fill(page, 'proto-schema', schema)
+    await expect(dialog.locator('[role="combobox"]')).toContainText('M', { timeout: 5000 })
+    await codeInput.fill(page, 'dialog-source', '{"b":[56,49]}')
+    await dialog.getByRole('radio', { name: 'Binary' }).click()
+    await expect(dialog.locator('pre[data-has-value]')).toBeVisible({ timeout: 5000 })
+
+    const downloadButton = page.getByRole('button', { name: 'Download encoded result' })
+    await expect(downloadButton).toBeEnabled({ timeout: 5000 })
+    const downloading = page.waitForEvent('download')
+    await downloadButton.click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toMatch(/^encoded_M_\d+\.pb$/)
+    const file = testInfo.outputPath(download.suggestedFilename())
+    await download.saveAs(file)
+    expect([...(await readFile(file))]).toEqual([0x30, 0x38, 0x30, 0x31])
+
+    // the download toast holds the Escape key, so close with the dialog's own button
+    await dialog.getByRole('button', { name: 'Close dialog' }).click()
+    await expect(dialog).not.toBeVisible()
+    await page.getByRole('button', { name: /^Decode$/ }).click()
+    await expect(dialog.locator('[role="combobox"]')).toContainText('M', { timeout: 5000 })
+
+    await dialog.locator('input[name="upload-pb"]').setInputFiles(file)
+
+    // read as Binary, not guessed as the hex text "0801"
+    await expect(dialog.getByRole('radio', { name: 'Binary' })).toBeChecked()
+    const output = dialog.locator('pre[data-has-value]').first()
+    await expect(output).toBeVisible({ timeout: 5000 })
+    expect(JSON.parse((await output.textContent()) ?? '')).toEqual({ b: [56, 49] })
   })
 })

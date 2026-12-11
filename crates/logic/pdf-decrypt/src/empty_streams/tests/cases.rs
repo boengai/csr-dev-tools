@@ -467,7 +467,7 @@ mod streams {
     fn finds_every_spelling_of_the_encrypt_key() {
         let mut bytes =
             b"/Encrypt /Encryp#74 /#45ncrypt /Encrypted /Encry /#45#6e#63#72#79#70#74>>".to_vec();
-        hide_encrypt_names(&mut bytes);
+        hide_encrypt_names(&mut bytes, HIDDEN);
         assert_eq!(
             bytes,
             b"/_ncrypt /_ncryp#74 /_45ncrypt /Encrypted /Encry /_45#6e#63#72#79#70#74>>".to_vec()

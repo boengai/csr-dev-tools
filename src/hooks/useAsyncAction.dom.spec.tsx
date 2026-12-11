@@ -270,6 +270,118 @@ describe('useAsyncAction', () => {
     expect(toastLabels()).toEqual([])
   })
 
+  it('keepPreviousResult: keeps the last result while the next run is pending, then replaces it', async () => {
+    const d = deferred<string>()
+    let callCount = 0
+    const { result } = renderHook(() =>
+      useAsyncAction(
+        () => {
+          callCount += 1
+          return callCount === 1 ? Promise.resolve('first') : d.promise
+        },
+        { keepPreviousResult: true },
+      ),
+    )
+
+    await act(async () => {
+      await result.current.run()
+    })
+    expect(result.current.result).toBe('first')
+
+    let runPromise!: Promise<string | undefined>
+    act(() => {
+      runPromise = result.current.run()
+    })
+    expect(result.current.pending).toBe(true)
+    expect(result.current.result).toBe('first')
+
+    await act(async () => {
+      d.resolve('second')
+      await runPromise
+    })
+    expect(result.current.result).toBe('second')
+  })
+
+  it('keepPreviousResult: clears the result when the next run fails, so no stale value outlives its source', async () => {
+    let fail = false
+    const onError = vi.fn()
+    const { result } = renderHook(() =>
+      useAsyncAction(
+        async () => {
+          if (fail) throw new Error('boom')
+          return 'first'
+        },
+        { keepPreviousResult: true, onError },
+      ),
+    )
+
+    await act(async () => {
+      await result.current.run()
+    })
+    fail = true
+    await act(async () => {
+      await result.current.run()
+    })
+
+    expect(result.current.result).toBeNull()
+    expect(result.current.pending).toBe(false)
+    expect(onError).toHaveBeenCalledTimes(1)
+  })
+
+  it('keepPreviousResult: a superseded failure does not clear the result of the newer run', async () => {
+    const d1 = deferred<string>()
+    const d2 = deferred<string>()
+    let callCount = 0
+    const { result } = renderHook(() =>
+      useAsyncAction(
+        () => {
+          callCount += 1
+          return callCount === 1 ? d1.promise : d2.promise
+        },
+        { keepPreviousResult: true, onError: vi.fn() },
+      ),
+    )
+
+    let p1!: Promise<string | undefined>
+    let p2!: Promise<string | undefined>
+    act(() => {
+      p1 = result.current.run()
+    })
+    act(() => {
+      p2 = result.current.run()
+    })
+    await act(async () => {
+      d2.resolve('newer')
+      d1.reject(new Error('stale'))
+      await Promise.all([p1, p2])
+    })
+
+    expect(result.current.result).toBe('newer')
+  })
+
+  it('without keepPreviousResult the result is cleared as soon as a run starts (default unchanged)', async () => {
+    const d = deferred<string>()
+    let callCount = 0
+    const { result } = renderHook(() =>
+      useAsyncAction(() => {
+        callCount += 1
+        return callCount === 1 ? Promise.resolve('first') : d.promise
+      }),
+    )
+
+    await act(async () => {
+      await result.current.run()
+    })
+    act(() => {
+      void result.current.run()
+    })
+
+    expect(result.current.result).toBeNull()
+    await act(async () => {
+      d.resolve('second')
+    })
+  })
+
   it('reads the latest action closure even when run is invoked after the closure swaps', async () => {
     const { result, rerender } = renderHook(({ action }: { action: () => Promise<string> }) => useAsyncAction(action), {
       initialProps: { action: async () => 'v1' },

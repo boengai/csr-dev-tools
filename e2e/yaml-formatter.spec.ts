@@ -61,4 +61,28 @@ test.describe('YAML Formatter', () => {
     const output = dialog.locator('pre').first()
     await expect(output).toContainText('a: 2', { timeout: 3000 })
   })
+
+  test('drops a trailing comment and decodes an escape (#761)', async ({ page }) => {
+    const pageErrors: Array<string> = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+    const dialog = toolSurface(page)
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+
+    await codeInputIn.fill(page, dialog, 'greeting: "caf\\u00e9 \\U0001F600" # said once\ncount: 2 # items\nnote: a#b')
+
+    const output = dialog.locator('pre[data-has-value]')
+    await expect(output).toContainText('greeting: café 😀', { timeout: 3000 })
+    await expect(output).toContainText('count: 2')
+    await expect(output).toContainText('note: "a#b"')
+    await expect(output).not.toContainText('said once')
+    await expect(output).not.toContainText('items')
+
+    // An escape YAML does not have is an error in the status slot, with the output cleared.
+    await codeInputIn.fill(page, dialog, 'path: "C:\\Users"')
+    await expect(dialog.locator('[data-slot="tool-status"]').getByRole('alert')).toContainText(/Invalid YAML: .*\\U/, {
+      timeout: 3000,
+    })
+    await expect(dialog.locator('pre[data-has-value]')).toHaveCount(0)
+    expect(pageErrors).toEqual([])
+  })
 })

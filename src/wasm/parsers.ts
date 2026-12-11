@@ -91,7 +91,8 @@ export async function generateSampleJson(
   allEnums: Array<ProtobufEnumInfo>,
 ): Promise<Record<string, unknown>> {
   const schemaJson = JSON.stringify({ enums: allEnums, messages: allMessages, package: null, syntax: null })
-  const result = await generateSampleJsonFromSchema(schemaJson, message.name)
+  // The qualified name: a nested message may share its short name with another one.
+  const result = await generateSampleJsonFromSchema(schemaJson, message.fullName)
   return JSON.parse(result) as Record<string, unknown>
 }
 

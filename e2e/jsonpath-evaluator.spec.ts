@@ -124,4 +124,29 @@ test.describe('JSONPath Evaluator', () => {
     await expect(matchValue(page, 'Sayings of the Century')).toBeVisible()
     await expect(matchValue(page, 'Moby Dick')).toBeVisible()
   })
+
+  test('a falsy document (0) is one match of `$`, and `$.a` finds nothing', async ({ page }) => {
+    const errors: Array<string> = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await codeInput.fill(page, 'dialog-source', '0')
+    await expressionInput(page).fill('$')
+
+    await expect(matchCopyButtons(page)).toHaveCount(1, { timeout: 5000 })
+    await expect(matchValue(page, '0')).toBeVisible()
+
+    await expressionInput(page).fill('$.a')
+    await expect(output(page).getByText('No matches', { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(statusAlert(page)).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('a filter that writes does not change what the next expression sees', async ({ page }) => {
+    await codeInput.fill(page, 'dialog-source', '{"items":[{"a":[1]}]}')
+    await expressionInput(page).fill('$.items[?(@.a.push(9))]')
+    await expect(matchCopyButtons(page)).toHaveCount(1, { timeout: 5000 })
+
+    await expressionInput(page).fill('$.items[*].a')
+    await expect(matchCopyButtons(page)).toHaveCount(1, { timeout: 5000 })
+    await expect(output(page).locator('dd')).not.toContainText('9')
+  })
 })

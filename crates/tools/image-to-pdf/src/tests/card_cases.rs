@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use ui::kits::sortable_pdf::SortablePdfGrid;
 use ui::primitives::sortable_grid::SortableItem;
 
+use super::classes::classes;
 use crate::card::{ImageCard, file_size};
 
 fn card() -> Element {
@@ -58,6 +59,28 @@ fn a_card_names_its_image_its_page_and_its_size_and_can_turn_and_remove_it() {
                 .iter()
                 .any(|(name, value)| (*name, value.as_str()) == expected),
             "{expected:?} in {attributes:?}"
+        );
+    }
+}
+
+#[test]
+fn the_rotate_button_shows_when_it_or_the_card_has_the_keyboard_focus() {
+    let classes = classes(card);
+    // The button is hidden until it is shown, and shown to the keyboard as it
+    // is to the pointer (#880).
+    let rotate = classes
+        .iter()
+        .find(|class| class.contains("-left-2"))
+        .unwrap_or_else(|| panic!("no rotate button in {classes:?}"));
+    for shown in [
+        "opacity-0",
+        "group-hover:opacity-100",
+        "group-focus-within:opacity-100",
+        "focus-visible:opacity-100",
+    ] {
+        assert!(
+            rotate.split(' ').any(|class| class == shown),
+            "{shown} in {rotate}"
         );
     }
 }

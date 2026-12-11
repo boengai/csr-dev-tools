@@ -1,13 +1,19 @@
 import { generateDbml, parseDbml } from '@/diagram/codecs/dbml'
 import type { DiagramDocument, EntityIdMinters, ImportResult } from '@/types'
 
-import { documentToSchema } from './export'
+import { documentToSchema, toDbml } from './export'
 import { schemaToDocument } from './lifecycle'
 
 export const setDbmlText = (doc: DiagramDocument, text: string): DiagramDocument => ({
   ...doc,
   dbmlText: text,
   dbmlSource: 'editor',
+})
+
+// "Sync from Diagram": the text is the diagram's own, so the errors of the draft it replaces no longer apply.
+export const syncDbmlFromDocument = (doc: DiagramDocument): DiagramDocument => ({
+  ...setDbmlText(doc, toDbml(doc)),
+  dbmlErrors: [],
 })
 
 export const regenerateDbmlFromDocument = (doc: DiagramDocument): DiagramDocument => {

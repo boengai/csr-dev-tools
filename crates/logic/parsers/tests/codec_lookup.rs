@@ -6,7 +6,8 @@
 #[cfg(test)]
 mod codec_lookup_cases {
     use logic_parsers::{
-        EntryKind, decode_protobuf, detail, encode_protobuf, entries, read_schema,
+        EntryKind, decode_protobuf, detail, encode_protobuf, entries,
+        generate_sample_json_from_schema, parse_protobuf_schema, read_schema,
     };
     use serde_json::Value;
 
@@ -112,5 +113,71 @@ mod codec_lookup_cases {
                 );
             }
         }
+    }
+
+    /// What `main`'s `generate_sample_json_from_schema` answers (#1025, second
+    /// commit): the React wasm reads the picked message by its short name here,
+    /// and a top-level message wins over a nested one of the same name.
+    #[test]
+    fn the_sample_json_is_made_from_the_top_level_message_too() {
+        // `Outer.Item` has `n`, the top-level `Item` has `m`.
+        let schema =
+            "message Outer { message Item { int32 n = 1; } } message Item { int32 m = 2; }";
+        let sample = sample_of(schema, "Item");
+        assert!(sample.get("m").is_some(), "{sample}");
+        assert!(sample.get("n").is_none(), "{sample}");
+    }
+
+    /// A full name (the React page passes one, since Protobuf to JSON lists
+    /// nested messages) is that message, whichever comes first.
+    #[test]
+    fn the_sample_json_of_a_qualified_name_is_that_message_whichever_comes_first() {
+        for (schema, package) in [
+            (
+                "message Outer { message Item { int32 n = 1; } } message Item { int32 m = 2; }",
+                "",
+            ),
+            (
+                "message Item { int32 m = 2; } message Outer { message Item { int32 n = 1; } }",
+                "",
+            ),
+            (
+                "package p; message Outer { message Item { int32 n = 1; } } message Item { int32 m = 2; }",
+                ".p",
+            ),
+        ] {
+            for (name, field) in [("Outer.Item", "n"), ("Item", "m")] {
+                let full_name = format!("{package}.{name}");
+                let sample = sample_of(schema, &full_name);
+                assert!(sample.get(field).is_some(), "{full_name}: {sample}");
+                assert_eq!(
+                    sample.as_object().map(serde_json::Map::len),
+                    Some(1),
+                    "{full_name}: {sample}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_sample_json_of_a_name_that_exists_nowhere_is_an_error() {
+        let parsed = sample_schema(SHADOWED);
+        assert_eq!(
+            generate_sample_json_from_schema(&parsed, "Missing"),
+            Err("Message 'Missing' not found".to_owned())
+        );
+    }
+
+    fn sample_schema(source: &str) -> String {
+        let parsed: Value =
+            serde_json::from_str(&parse_protobuf_schema(source).unwrap_or_default())
+                .unwrap_or_default();
+        parsed["schema"].to_string()
+    }
+
+    fn sample_of(source: &str, message_name: &str) -> Value {
+        let sample = generate_sample_json_from_schema(&sample_schema(source), message_name)
+            .unwrap_or_default();
+        serde_json::from_str(&sample).unwrap_or_default()
     }
 }

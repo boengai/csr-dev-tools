@@ -70,16 +70,18 @@ fn Diagnostics(diagnostics: Vec<Diagnostic>) -> Element {
 }
 
 /// The whole Tool for a state. `loading` is the editors not made yet, and
-/// `fault` is why they could not be, or why the last emit failed. A fault takes
-/// `No errors` away, never the diagnostics already reported.
+/// `fault` is why they could not be, or why the last emit failed. Either takes
+/// `No errors` away, since nothing was checked, never the diagnostics already
+/// reported. `copy` is what the copy button holds, which is nothing while the
+/// output is not the document's.
 #[component]
 pub(crate) fn Screen(
     diagnostics: Vec<Diagnostic>,
-    output: String,
+    copy: String,
     loading: bool,
     fault: Option<String>,
 ) -> Element {
-    let unchecked = fault.is_some() && diagnostics.is_empty();
+    let unchecked = (loading || fault.is_some()) && diagnostics.is_empty();
     rsx! {
         div { class: "flex w-full grow flex-col gap-4",
             ToolStatus { error: fault }
@@ -95,8 +97,7 @@ pub(crate) fn Screen(
                     "aria-label": "JavaScript output (read-only)",
                     div { class: "flex items-center justify-between",
                         h3 { class: "text-body-sm font-semibold text-gray-100", "JavaScript" }
-                        // `main` names it `Copy JS`, so its accessible name is `Copy Copy JS to clipboard`.
-                        CopyButton { label: "Copy JS", value: output }
+                        CopyButton { label: "JS", value: copy }
                     }
                     Frame { host: JS_PARENT_ID, loading }
                 }

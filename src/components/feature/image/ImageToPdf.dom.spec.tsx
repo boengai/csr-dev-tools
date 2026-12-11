@@ -86,6 +86,21 @@ describe('ImageToPdf', () => {
     })
   })
 
+  it('shows the rotate button on keyboard focus, not only on hover', async () => {
+    render(<ImageToPdf autoOpen onAfterClose={() => {}} />)
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [makeFile('a.png', 'image/png')] } })
+
+    const rotate = await screen.findByRole('button', { name: /Rotate a\.png/i })
+    // jsdom has no stylesheet: the utility classes are the contract. The remove
+    // badge on the same card already carries these two.
+    expect(rotate.className).toContain('focus-visible:opacity-100')
+    expect(rotate.className).toContain('group-focus-within:opacity-100')
+    const remove = screen.getByRole('button', { name: /Remove a\.png/i })
+    expect(remove.className).toContain('focus-visible:opacity-100')
+    expect(remove.className).toContain('group-focus-within:opacity-100')
+  })
+
   it('surfaces skipped files', async () => {
     render(<ImageToPdf autoOpen onAfterClose={() => {}} />)
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
