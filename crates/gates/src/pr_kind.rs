@@ -215,7 +215,10 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
         Kind::Docs => {
             !is_gate_file(path)
                 && ((path.starts_with("docs/") && !path.starts_with("docs/quality/"))
-                    || matches!(path, "CONTEXT.md" | "CONTRIBUTING.md" | "CLAUDE.md")
+                    || matches!(
+                        path,
+                        "CONTEXT.md" | "CONTRIBUTING.md" | "CLAUDE.md" | "README.md"
+                    )
                     || path.starts_with(".claude/"))
         }
         Kind::Sync => true,

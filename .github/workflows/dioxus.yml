@@ -325,6 +325,17 @@ jobs:
       - name: Byte scanner fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/measure-bytes-fixture.sh
+      # The production deploy's own checks cannot run before it reaches `main`:
+      # its last step is proved over a stand-in site, and its build steps are
+      # held to the preview's (gates.md → "Production deploy").
+      - name: Production deploy check fixture
+        if: ${{ !cancelled() }}
+        run: node crates/gates/scripts/check-deployment-fixture.mjs
+      - name: Production deploy builds as the preview does
+        if: ${{ !cancelled() }}
+        run: |
+          node crates/gates/scripts/check-deploy-workflows.mjs
+          node crates/gates/scripts/check-deploy-workflows.mjs --fixture
 
       # The registry is generated from tool-routes.ts (ADR-0035 §6), and the
       # checked-in file must be what the generator writes now.

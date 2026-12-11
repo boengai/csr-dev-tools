@@ -1,73 +1,136 @@
 name: Deploy to Cloudflare Pages Production
 
+# Production serves the Dioxus build, built as the `dioxus` check and the
+# `develop` preview build it (docs/quality/gates.md → "Production deploy"): the
+# steps up to the upload are the preview's, and check-deploy-workflows.mjs
+# fails the `dioxus` check when the two drift. It is started by hand, from
+# `main`, and the upload at the end is what changes production: a build or a
+# check that fails before it leaves the site as it was.
+
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  deployments: write
+
+# Two deploys must not overlap, and a second one waits for the first: a build
+# takes 60 to 90 minutes with no Rust cache, and the cache is saved after it.
+# A dispatch from another branch is skipped by the job's guard below; it gets a
+# group of its own so that it cannot replace a release that is waiting here.
+concurrency:
+  group: production-deploy-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # The site's origin, which a visitor's saved inputs belong to (ADR-0032 §9):
+  # the check fails when the build's home page names another canonical URL.
+  PRODUCTION_URL: https://csr-dev-tools.pages.dev
 
 jobs:
   deploy:
     # workflow_dispatch has no branch filter; any branch can start this.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # The first run on `main` has no Rust cache: a cache saved by `develop` is
+    # not readable from here.
+    timeout-minutes: 120
     name: Deploy
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Install dependencies
-        run: pnpm install
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Cache Rust dependencies
-        uses: actions/cache@v4
+      - name: Restore the Rust cache
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: dioxus-production-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
-            rust-${{ runner.os }}-
+            dioxus-production-${{ runner.os }}-
 
-      - name: Install wasm-pack
-        run: cargo install wasm-pack@0.15.1 --locked
+      - name: Install dx
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: dioxus-cli@0.7.10
+          fallback: cargo-binstall
 
-      - name: Install wasm-opt (binaryen)
+      - name: wasm-bindgen version
+        id: bindgen
         run: |
-          curl -sSL https://github.com/WebAssembly/binaryen/releases/download/version_129/binaryen-version_129-x86_64-linux.tar.gz | tar xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/binaryen-version_129/bin" >> "$GITHUB_PATH"
+          echo "version=$(crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock)" >>"$GITHUB_OUTPUT"
+          echo "WASM_BINDGEN_CLIS=$RUNNER_TEMP/wasm-bindgen" >>"$GITHUB_ENV"
+      - name: Install the wasm-bindgen CLI
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+          # A version the action has no checksummed manifest for fails; it must not fall back to cargo-binstall.
+          fallback: none
+      - name: Keep the wasm-bindgen CLI
+        env:
+          VERSION: ${{ steps.bindgen.outputs.version }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
 
-      - name: Parse environment
-        env: 
-          ENV: ${{ vars.ENV_BASE64 }}
+      - name: Install binaryen
+        # Read first: `echo "$(…)"` would hide a failed install behind echo's status.
         run: |
-          echo -n $ENV | base64 --decode > ./.env
+          bin=$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")
+          echo "$bin" >>"$GITHUB_PATH"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
 
       - name: Build
-        run: pnpm run build
+        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
 
-      # ponytail: transformers.js loads ORT wasm from jsdelivr at runtime; the bundled copy
-      # (>25 MiB) is dead weight and exceeds the Pages per-file limit.
-      - name: Drop unused ONNX Runtime wasm
-        run: rm -f dist/assets/ort-wasm-*.wasm
+      - name: Save the Rust cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: dioxus-production-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
+      # Judged before the upload: a build whose canonical is off the production
+      # origin is never published. It must stay the last step before the upload,
+      # which `check-deploy-workflows.mjs` requires.
+      - name: Check the build before the upload
+        run: node crates/gates/scripts/check-deployment.mjs --build-only dist-dioxus "$PRODUCTION_URL"
+
+      # Named for the branch, not left to wrangler to read from git: only a
+      # deployment of the Pages project's production branch becomes production.
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=csr-dev-tools
+          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=main
+
+      # The reverse of the preview's last step: the production URL must be
+      # indexable. It must serve the new deployment (the old one answers for a
+      # moment), send the CSP and the cache rule that `dist-dioxus/_headers`
+      # holds, and serve the build's own files, the model and a worker among
+      # them. The Pages project's own settings are not visible from here.
+      - name: Check production serves this build and is indexable
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          if [[ ! "$DEPLOYMENT_URL" =~ ^https://[a-z0-9.-]+$ ]]; then
+            echo "::error::the deploy step gave no deployment URL: '$DEPLOYMENT_URL'"
+            exit 1
+          fi
+          node crates/gates/scripts/check-deployment.mjs dist-dioxus "$PRODUCTION_URL" "$DEPLOYMENT_URL"
