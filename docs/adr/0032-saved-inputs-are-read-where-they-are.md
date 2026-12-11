@@ -177,8 +177,11 @@ in conversation on 2026-11-27.
     > `transformers-cache`: the background-removal worker removes it once
     > its own copy of the model is stored
     > (`crates/workers/bg-removal/src/web/model.rs`), so the engine's
-    > replacement did decide. Nothing else is deleted beyond what the ported
-    > migrations and the handoff delete.
+    > replacement did decide. Beyond that, the worker keeps only its own cache
+    > (`bg-removal-model`) in order: it deletes the entries under an older
+    > model hash when it stores a new copy, and a cached copy that does not
+    > parse. Nothing else is deleted beyond what the ported migrations and the
+    > handoff delete.
 
 ## Considered options
 
