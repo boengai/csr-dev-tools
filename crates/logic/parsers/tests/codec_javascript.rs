@@ -7,8 +7,9 @@
 //! three calls the Codec makes: `encode_protobuf`, `decode_protobuf` and
 //! `detect_protobuf_format`.
 //!
-//! A case passes when both answer with the same text. The cases where the two
-//! part are in `DIFFERENCES`, each with the reason, and the test fails unless
+//! A case passes when both answer with the same text, except the cases in
+//! `SHADOWED_ON_MAIN`, which `main` has answered differently since #1025. The
+//! cases where the two part are in `DIFFERENCES`, each with the reason, and the test fails unless
 //! that list is exactly the cases that differ, so a difference cannot be added
 //! or fixed unseen. An input that traps `main`'s wasm has no answer to be held
 //! to, and it is listed in `DIFFERENCES`, with what this answers.
@@ -79,6 +80,17 @@ const DIFFERENCES: &[&str] = &[
     "decode wire uint32 over as person",
     "decode wire int32 wraps as person",
     "decode wire int32 wraps as maps",
+];
+
+/// The cases where `main` answered with the nested `Y` of `DUP` for the message
+/// `Y`, which the page lists only as the top-level one. `main` fixed that in
+/// #1025 (#821), after the corpus was written, so the corpus keeps the old
+/// answers. The test fails unless these answer differently from the corpus, and
+/// `codec_lookup.rs` holds what they answer now.
+const SHADOWED_ON_MAIN: &[&str] = &[
+    "encode dup names y hex",
+    "decode round trip dup names y hex",
+    "decode message \"Y\" in 100",
 ];
 
 /// `s` as JavaScript counts it, in UTF-16 units.
@@ -167,6 +179,10 @@ fn matches_main() {
                 ));
             }
             trapped.insert(name);
+        } else if SHADOWED_ON_MAIN.contains(&name.as_str()) {
+            if kept(&answer) == expected["answer"] {
+                failures.push(format!("{name}: answers as main did before #1025"));
+            }
         } else if kept(&answer) != expected["answer"] {
             failures.push(format!(
                 "{name}: {answer:.200} (main {:.200})",
