@@ -5,10 +5,9 @@
 
 use lopdf::{Document, Object};
 
-use super::fixtures::{
-    EOI, SCAN, SOI, cat, exif, jpeg, segment, small_jpeg, sof, sos,
-};
-use super::shim::{Added, add};
+use super::fixtures::{EOI, SCAN, SOI, cat, exif, jpeg, segment, small_jpeg, sof, sos};
+use super::shim::add;
+use crate::Added;
 use crate::{Kind, Layout, Pdf, Rotation};
 
 fn takes(bytes: Vec<u8>) -> bool {
@@ -27,8 +26,20 @@ fn a_sound_jpeg_is_taken_whatever_its_frame() {
 #[test]
 fn one_component_and_four_are_taken() {
     let grey_scan = segment(0xDA, &[1, 1, 0, 0, 63, 0]);
-    assert!(takes(cat(&[&SOI, &sof(4, 3, 1, 0xC0), &grey_scan, &SCAN, &EOI])));
-    assert!(takes(cat(&[&SOI, &sof(4, 3, 4, 0xC0), &sos(), &SCAN, &EOI])));
+    assert!(takes(cat(&[
+        &SOI,
+        &sof(4, 3, 1, 0xC0),
+        &grey_scan,
+        &SCAN,
+        &EOI
+    ])));
+    assert!(takes(cat(&[
+        &SOI,
+        &sof(4, 3, 4, 0xC0),
+        &sos(),
+        &SCAN,
+        &EOI
+    ])));
 }
 
 #[test]
@@ -69,17 +80,33 @@ fn what_cannot_be_a_jpeg_is_left_out() {
         ),
         ("a zero width", jpeg(&[], &SCAN, 0, 3)),
         ("a zero height", jpeg(&[], &SCAN, 4, 0)),
-        ("two components", cat(&[&SOI, &sof(4, 3, 2, 0xC0), &sos(), &SCAN, &EOI])),
-        ("a lossless frame", cat(&[&SOI, &sof(4, 3, 3, 0xC3), &sos(), &SCAN, &EOI])),
+        (
+            "two components",
+            cat(&[&SOI, &sof(4, 3, 2, 0xC0), &sos(), &SCAN, &EOI]),
+        ),
+        (
+            "a lossless frame",
+            cat(&[&SOI, &sof(4, 3, 3, 0xC3), &sos(), &SCAN, &EOI]),
+        ),
         (
             "an arithmetic-coded frame",
             cat(&[&SOI, &sof(4, 3, 3, 0xC9), &sos(), &SCAN, &EOI]),
         ),
         (
             "a DAC segment ahead of the frame",
-            cat(&[&SOI, &segment(0xCC, &[0, 0]), &sof(4, 3, 3, 0xC0), &sos(), &SCAN, &EOI]),
+            cat(&[
+                &SOI,
+                &segment(0xCC, &[0, 0]),
+                &sof(4, 3, 3, 0xC0),
+                &sos(),
+                &SCAN,
+                &EOI,
+            ]),
         ),
-        ("a 12-bit frame", cat(&[&SOI, &twelve_bit, &sos(), &SCAN, &EOI])),
+        (
+            "a 12-bit frame",
+            cat(&[&SOI, &twelve_bit, &sos(), &SCAN, &EOI]),
+        ),
         (
             "a frame segment of the wrong length",
             cat(&[&SOI, &wrong_length, &sos(), &SCAN, &EOI]),
@@ -91,8 +118,8 @@ fn what_cannot_be_a_jpeg_is_left_out() {
 }
 
 /// The bytes of the first DCT stream the PDF holds.
-fn held(pdf: Vec<u8>) -> Vec<u8> {
-    let document = Document::load_mem(&pdf).unwrap();
+fn held(pdf: &[u8]) -> Vec<u8> {
+    let document = Document::load_mem(pdf).unwrap();
     document
         .objects
         .values()
@@ -125,7 +152,7 @@ fn fill_bytes_before_the_markers_of_the_header_are_dropped() {
         &SCAN,
         &EOI,
     ]);
-    assert_eq!(held(pdf_of(filled)), clean);
+    assert_eq!(held(&pdf_of(filled)), clean);
 }
 
 #[test]
@@ -134,13 +161,23 @@ fn entropy_coded_data_is_left_alone_even_where_it_looks_like_fill_bytes() {
         0xFF, 0x00, 0xFF, 0x00, 0xFF, 0xFF, 0xD0, 0x01, 0xFF, 0xFF, 0xFF, 0xD9,
     ];
     let bytes = cat(&[&SOI, &[0xFF, 0xFF], &sof(4, 3, 3, 0xC0), &sos(), &scan]);
-    let held = held(pdf_of(bytes));
+    let held = held(&pdf_of(bytes));
     assert!(held.ends_with(&scan));
-    assert_eq!(held.len(), 2 + sof(4, 3, 3, 0xC0).len() + sos().len() + scan.len());
+    assert_eq!(
+        held.len(),
+        2 + sof(4, 3, 3, 0xC0).len() + sos().len() + scan.len()
+    );
 }
 
 #[test]
 fn a_long_run_of_fill_bytes_takes_no_time_to_speak_of() {
     let fill = vec![0xFF; 200_000];
-    assert!(takes(cat(&[&SOI, &fill, &sof(4, 3, 3, 0xC0), &sos(), &SCAN, &EOI])));
+    assert!(takes(cat(&[
+        &SOI,
+        &fill,
+        &sof(4, 3, 3, 0xC0),
+        &sos(),
+        &SCAN,
+        &EOI
+    ])));
 }

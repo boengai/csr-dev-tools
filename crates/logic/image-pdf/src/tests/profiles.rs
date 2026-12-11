@@ -6,11 +6,12 @@
 use lopdf::{Document, Object, ObjectId};
 
 use super::fixtures::{
-    PngSpec, SCAN, SOI, cat, chunk, display_profile, exif, icc_profile, icc_segment, iccp_chunk,
-    jpeg, noise, scanlines, small_jpeg, sof, sos, zlib, EOI,
+    EOI, PngSpec, SCAN, SOI, cat, chunk, display_profile, exif, icc_profile, icc_segment,
+    iccp_chunk, jpeg, noise, scanlines, small_jpeg, sof, sos, zlib,
 };
 use super::render::xobjects;
-use super::shim::{Added, add};
+use super::shim::add;
+use crate::Added;
 use crate::{Kind, Layout, Pdf, Rotation};
 
 /// The colour space of each image in the PDF, in the order of their pages: the
@@ -26,7 +27,11 @@ fn spaces(pdf: &[u8]) -> Vec<Option<(ObjectId, i64)>> {
         if stream.dict.get(b"Subtype").and_then(Object::as_name).ok() != Some(&b"Image"[..]) {
             continue;
         }
-        let space = stream.dict.get(b"ColorSpace").unwrap();
+        // krilla keeps a profiled colour space as an object of its own.
+        let space = document
+            .dereference(stream.dict.get(b"ColorSpace").unwrap())
+            .unwrap()
+            .1;
         let profile = space.as_array().ok().map(|array| {
             assert_eq!(array[0].as_name().unwrap(), b"ICCBased");
             let profile = array[1].as_reference().unwrap();
@@ -66,7 +71,9 @@ fn png_with(after: Vec<Vec<u8>>, color_type: u8) -> Vec<u8> {
     let mut spec = PngSpec {
         color_type,
         after,
-        idat: Some(zlib(&scanlines(4, 4, channels, |x, y, c| noise(x, y, c) % 2))),
+        idat: Some(zlib(&scanlines(4, 4, channels, |x, y, c| {
+            noise(x, y, c) % 2
+        }))),
         ..PngSpec::new(4, 4)
     };
     if color_type == 3 {
@@ -77,13 +84,19 @@ fn png_with(after: Vec<Vec<u8>>, color_type: u8) -> Vec<u8> {
 
 #[test]
 fn a_colour_png_carries_its_rgb_profile() {
-    let bytes = pdf_of(vec![(Kind::Png, png_with(vec![iccp_chunk(&display_profile("RGB "))], 2))]);
+    let bytes = pdf_of(vec![(
+        Kind::Png,
+        png_with(vec![iccp_chunk(&display_profile("RGB "))], 2),
+    )]);
     assert!(matches!(spaces(&bytes)[..], [Some((_, 3))]));
 }
 
 #[test]
 fn a_palette_png_carries_its_rgb_profile_too() {
-    let bytes = pdf_of(vec![(Kind::Png, png_with(vec![iccp_chunk(&display_profile("RGB "))], 3))]);
+    let bytes = pdf_of(vec![(
+        Kind::Png,
+        png_with(vec![iccp_chunk(&display_profile("RGB "))], 3),
+    )]);
     assert!(matches!(spaces(&bytes)[..], [Some((_, 3))]));
 }
 
@@ -103,8 +116,14 @@ fn a_profile_that_cannot_back_the_colour_is_not_carried() {
     let unreadable = chunk("iCCP", &cat(&[b"test", &[0, 0], &[1, 2, 3, 4, 5, 6]]));
     let bytes = pdf_of(vec![
         (Kind::Png, flawed(display_profile("GRAY"))),
-        (Kind::Png, flawed(icc_profile("CMYK", "prtr", 224, &["A2B0"]))),
-        (Kind::Png, flawed(icc_profile("RGB ", "link", 224, &["A2B0"]))),
+        (
+            Kind::Png,
+            flawed(icc_profile("CMYK", "prtr", 224, &["A2B0"])),
+        ),
+        (
+            Kind::Png,
+            flawed(icc_profile("RGB ", "link", 224, &["A2B0"])),
+        ),
         (Kind::Png, flawed(no_signature)),
         (Kind::Png, png_with(vec![unreadable], 2)),
         (Kind::Png, png_with(vec![], 2)),
@@ -146,9 +165,15 @@ fn a_jpeg_carries_its_profile_whole_or_in_chunks() {
             .collect(),
     );
     let spaces = spaces(&bytes);
-    assert!(matches!(spaces[..3], [Some((_, 3)), Some((_, 3)), Some((_, 3))]));
+    assert!(matches!(
+        spaces[..3],
+        [Some((_, 3)), Some((_, 3)), Some((_, 3))]
+    ));
     assert_eq!(spaces[3..], [None, None]);
-    assert!(spaces[0] == spaces[1] && spaces[1] == spaces[2], "one stream");
+    assert!(
+        spaces[0] == spaces[1] && spaces[1] == spaces[2],
+        "one stream"
+    );
 }
 
 #[test]

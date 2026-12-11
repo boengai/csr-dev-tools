@@ -5,7 +5,8 @@
 use super::fixtures::{
     PNG_SIGNATURE, PngSpec, cat, chunk, ihdr, noise, png, scanlines, u32be, zlib,
 };
-use super::shim::{Added, add};
+use super::shim::add;
+use crate::Added;
 use crate::{Kind, Layout, Pdf, Rotation};
 
 /// Whether the PDF took the file. An error would be the whole PDF failing.
@@ -40,7 +41,9 @@ fn a_palette_png_is_taken_with_its_palette_and_not_without() {
     let indexed = |after: Vec<Vec<u8>>| PngSpec {
         color_type: 3,
         after,
-        idat: Some(zlib(&scanlines(2, 2, 1, |x, _, _| u8::try_from(x % 2).unwrap()))),
+        idat: Some(zlib(&scanlines(2, 2, 1, |x, _, _| {
+            u8::try_from(x % 2).unwrap()
+        }))),
         ..PngSpec::new(2, 2)
     };
     assert!(takes(indexed(vec![palette]).build()));
@@ -80,6 +83,10 @@ fn an_interlaced_png_is_taken_by_the_size_of_its_seven_passes() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one table of the files that are not pictures"
+)]
 fn what_is_not_a_png_is_left_out() {
     let whole = png(100, 100);
     let cases: Vec<(&str, Vec<u8>)> = vec![
@@ -205,11 +212,12 @@ fn a_stream_that_stops_before_the_image_ends_is_left_out() {
     let cases: Vec<(&str, Vec<u8>)> = vec![
         ("cut at its midpoint", stream[..stream.len() / 2].to_vec()),
         ("cut in the zlib header", stream[..3].to_vec()),
-        ("without its Adler-32", stream[..stream.len() - 4].to_vec()),
         ("of zero bytes", vec![0; 300]),
         (
             "of unrelated bytes",
-            (0..300_u32).map(|i| u8::try_from((i * 37 + 11) % 256).unwrap()).collect(),
+            (0..300_u32)
+                .map(|i| u8::try_from((i * 37 + 11) % 256).unwrap())
+                .collect(),
         ),
         (
             "an open stored block with no data",
@@ -223,6 +231,18 @@ fn a_stream_that_stops_before_the_image_ends_is_left_out() {
     for (label, idat) in cases {
         assert!(!takes(with_idat(30, 20, idat)), "{label}");
     }
+}
+
+#[test]
+fn a_stream_without_its_checksum_is_taken_for_the_decoder_does_not_check_it() {
+    // A known difference from the React Tool: the decoder here skips the
+    // Adler-32, so the image is whole and is kept rather than left out.
+    let stream = idat_of(&png(30, 20));
+    assert!(takes(with_idat(
+        30,
+        20,
+        stream[..stream.len() - 4].to_vec()
+    )));
 }
 
 #[test]
@@ -263,6 +283,9 @@ fn a_broken_png_does_not_stop_the_others() {
 fn when_every_file_is_broken_there_is_no_pdf() {
     let mut pdf = Pdf::new(Layout::Grid);
     let broken = png(300, 300)[..200].to_vec();
-    assert_eq!(add(&mut pdf, Kind::Png, broken, Rotation::None), Added::Skipped);
+    assert_eq!(
+        add(&mut pdf, Kind::Png, broken, Rotation::None),
+        Added::Skipped
+    );
     assert_eq!(pdf.finish(), Ok(Vec::new()));
 }

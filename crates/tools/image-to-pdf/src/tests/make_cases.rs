@@ -9,14 +9,26 @@ use ui::kits::sortable_pdf::Compiled;
 
 use crate::make::{Image, Read, make, message};
 
-/// A file that is there, or one the browser will not read.
-struct Stand(Result<&'static [u8], &'static str>);
+/// A file that is there, or one the browser will not read, and whether the
+/// browser decodes it when it is a JPEG.
+struct Stand {
+    file: Result<&'static [u8], &'static str>,
+    decodes: bool,
+}
 
 impl Read for Stand {
     fn read(&self) -> impl Future<Output = Result<Vec<u8>, String>> {
-        ready(self.0.map(<[u8]>::to_vec).map_err(str::to_owned))
+        ready(self.file.map(<[u8]>::to_vec).map_err(str::to_owned))
+    }
+
+    fn decodes_jpeg(&self, _: &[u8]) -> impl Future<Output = bool> {
+        ready(self.decodes)
     }
 }
+
+/// A 1 × 1 grey JPEG: a frame, a scan header and one byte of scan data.
+const JPEG: &[u8] = b"\xff\xd8\xff\xc0\0\x0b\x08\0\x01\0\x01\x01\x01\x11\0\
+\xff\xda\0\x08\x01\x01\0\0\x3f\0\x7f\xff\xd9";
 
 /// A 1 × 1 grey PNG.
 const PNG: &[u8] =
@@ -27,7 +39,21 @@ fn image(name: &str, file: Result<&'static [u8], &'static str>) -> Image<Stand> 
     Image {
         name: name.to_owned(),
         rotation: Rotation::None,
-        file: Stand(file),
+        file: Stand {
+            file,
+            decodes: true,
+        },
+    }
+}
+
+/// A file whose data the browser's decoder refuses.
+fn undecodable(name: &str, file: &'static [u8]) -> Image<Stand> {
+    Image {
+        file: Stand {
+            file: Ok(file),
+            decodes: false,
+        },
+        ..image(name, Ok(file))
     }
 }
 
@@ -52,20 +78,6 @@ fn a_file_of_another_kind_is_skipped_by_name() {
     let made = run(vec![image("a.png", Ok(PNG)), image("b.webp", Ok(PNG))]).unwrap();
     assert!(made.bytes.as_slice().starts_with(b"%PDF-"));
     assert_eq!(made.skipped, ["b.webp"]);
-}
-
-#[test]
-fn the_first_file_that_cannot_be_used_is_the_error() {
-    let broken = run(vec![
-        image("a.png", Ok(PNG)),
-        image("broken.png", Ok(b"not really a png")),
-        image("gone.png", Err("gone")),
-    ]);
-    assert_eq!(broken.err().as_deref(), Some("Failed to generate PDF"));
-    let jpeg = run(vec![image("broken.jpg", Ok(b"not really a jpg"))]);
-    assert_eq!(jpeg.err().as_deref(), Some("SOI not found in JPEG"));
-    let gone = run(vec![image("gone.png", Err("gone"))]);
-    assert_eq!(gone.err().as_deref(), Some("gone"));
 }
 
 #[test]
@@ -104,6 +116,38 @@ fn when_every_file_is_broken_there_is_no_pdf_and_only_the_names_remain() {
 
 #[test]
 fn a_file_that_cannot_be_read_still_fails_the_whole_pdf() {
-    let gone = run(vec![image("a.png", Ok(PNG)), image("gone.png", Err("gone"))]);
+    let gone = run(vec![
+        image("a.png", Ok(PNG)),
+        image("gone.png", Err("gone")),
+    ]);
     assert_eq!(gone.err().as_deref(), Some("gone"));
+}
+
+#[test]
+fn a_jpeg_the_browser_decodes_is_in_the_pdf() {
+    let made = run(vec![image("a.jpg", Ok(JPEG)), image("b.JPEG", Ok(JPEG))]).unwrap();
+    assert!(made.bytes.as_slice().starts_with(b"%PDF-"));
+    assert_eq!(made.skipped, Vec::<String>::new());
+}
+
+#[test]
+fn a_jpeg_whose_data_the_browser_cannot_decode_is_skipped_and_the_others_convert() {
+    let made = run(vec![
+        image("a.jpg", Ok(JPEG)),
+        undecodable("cut.jpg", JPEG),
+        image("b.png", Ok(PNG)),
+    ])
+    .unwrap();
+    assert!(made.bytes.as_slice().starts_with(b"%PDF-"));
+    assert_eq!(made.skipped, ["cut.jpg"]);
+    let only = run(vec![undecodable("cut.jpg", JPEG)]).unwrap();
+    assert!(only.bytes.is_empty());
+    assert_eq!(only.skipped, ["cut.jpg"]);
+}
+
+#[test]
+fn a_png_is_not_asked_of_the_jpeg_decoder() {
+    let made = run(vec![undecodable("a.png", PNG)]).unwrap();
+    assert!(made.bytes.as_slice().starts_with(b"%PDF-"));
+    assert_eq!(made.skipped, Vec::<String>::new());
 }

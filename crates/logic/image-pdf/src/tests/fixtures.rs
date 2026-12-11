@@ -167,7 +167,11 @@ pub(crate) const RGB_TAGS: [&str; 6] = ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", 
 
 /// A display profile of a colour space, with the tags a viewer converts with.
 pub(crate) fn display_profile(space: &str) -> Vec<u8> {
-    let tags: &[&str] = if space == "GRAY" { &["kTRC"] } else { &RGB_TAGS };
+    let tags: &[&str] = if space == "GRAY" {
+        &["kTRC"]
+    } else {
+        &RGB_TAGS
+    };
     icc_profile(space, "mntr", 224, tags)
 }
 

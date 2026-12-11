@@ -1,6 +1,7 @@
 use png::{BitDepth, Encoder};
 
 use super::*;
+use crate::tests::fixtures::{PngSpec, chunk, display_profile, iccp_chunk, scanlines, zlib};
 
 /// A PNG of `width` by `height` whose data is `data`.
 fn encode(
@@ -25,8 +26,12 @@ fn plain(color: ColorType, data: &[u8]) -> Vec<u8> {
     encode((2, 1), color, BitDepth::Eight, data, |_| {})
 }
 
+fn decoded(bytes: &[u8]) -> Pixels {
+    decode(bytes, u64::MAX).unwrap().unwrap()
+}
+
 fn read(bytes: &[u8]) -> (Vec<u8>, Option<Vec<u8>>) {
-    let pixels = decode(bytes, u64::MAX).unwrap();
+    let pixels = decoded(bytes);
     (
         pixels.color_channel().to_vec(),
         pixels.alpha_channel().map(<[u8]>::to_vec),
@@ -92,7 +97,7 @@ fn one_bit_grey_is_scaled_to_eight() {
 }
 
 #[test]
-fn an_animation_of_two_frames_is_refused() {
+fn an_animation_of_two_frames_is_its_first_picture() {
     let mut bytes = Vec::new();
     let mut encoder = Encoder::new(&mut bytes, 1, 1);
     encoder.set_color(ColorType::Grayscale);
@@ -101,7 +106,7 @@ fn an_animation_of_two_frames_is_refused() {
     writer.write_image_data(&[0]).unwrap();
     writer.write_image_data(&[255]).unwrap();
     writer.finish().unwrap();
-    assert_eq!(decode(&bytes, u64::MAX).err(), Some(Error::Animated));
+    assert_eq!(read(&bytes), (vec![0, 0, 0], None));
 }
 
 #[test]
@@ -128,7 +133,7 @@ fn a_wrong_checksum_does_not_matter() {
 #[test]
 fn bytes_that_are_not_a_png_fail() {
     for bytes in [&b""[..], b"not really a png"] {
-        assert_eq!(decode(bytes, u64::MAX).err(), Some(Error::Failed));
+        assert_eq!(decode(bytes, u64::MAX).unwrap().map(|_| ()), None);
     }
 }
 
@@ -136,8 +141,10 @@ fn bytes_that_are_not_a_png_fail() {
 fn a_file_cut_short_fails() {
     let png = plain(ColorType::Rgb, &[1, 2, 3, 4, 5, 6]);
     assert_eq!(
-        decode(&png[..png.len() - 20], u64::MAX).err(),
-        Some(Error::Failed)
+        decode(&png[..png.len() - 20], u64::MAX)
+            .unwrap()
+            .map(|_| ()),
+        None
     );
 }
 
@@ -169,24 +176,67 @@ fn more_pixels_than_the_limit_are_refused_before_they_are_held() {
     );
     // At the limit it is read, and fails for its missing pixels.
     assert_eq!(
-        decode(&declaring(10_000, 10_000), u64::MAX).err(),
-        Some(Error::Failed)
+        decode(&declaring(10_000, 10_000), u64::MAX)
+            .unwrap()
+            .map(|_| ()),
+        None
     );
 }
 
+/// A PNG of 2 by 1 of `color_type` with `profile` in its iCCP chunk.
+fn profiled(color_type: u8, profile: &[u8]) -> Vec<u8> {
+    let channels = match color_type {
+        2 => 3,
+        4 => 2,
+        6 => 4,
+        _ => 1,
+    };
+    let mut after = vec![iccp_chunk(profile)];
+    if color_type == 3 {
+        after.push(chunk("PLTE", &[10, 20, 30, 40, 50, 60]));
+    }
+    PngSpec {
+        color_type,
+        after,
+        idat: Some(zlib(&scanlines(2, 1, channels, |x, _, _| {
+            u8::try_from(x % 2).unwrap()
+        }))),
+        ..PngSpec::new(2, 1)
+    }
+    .build()
+}
+
 #[test]
-fn no_colour_profile_is_given_even_when_the_file_has_one() {
-    let png = encode((2, 1), ColorType::Rgb, BitDepth::Eight, &[0; 6], |e| {
-        e.set_source_gamma(png::ScaledFloat::new(1.0));
-    });
-    assert_eq!(decode(&png, u64::MAX).unwrap().icc_profile(), None);
+fn an_rgb_profile_is_given_with_a_colour_picture() {
+    let profile = display_profile("RGB ");
+    for color_type in [2, 3, 6] {
+        let pixels = decoded(&profiled(color_type, &profile));
+        assert_eq!(pixels.icc_profile(), Some(&profile[..]), "{color_type}");
+    }
+}
+
+#[test]
+fn no_profile_is_given_for_a_grey_picture_or_a_profile_that_does_not_fit() {
+    let rgb = display_profile("RGB ");
+    for color_type in [0, 4] {
+        assert_eq!(
+            decoded(&profiled(color_type, &rgb)).icc_profile(),
+            None,
+            "{color_type}"
+        );
+    }
+    let grey = profiled(2, &display_profile("GRAY"));
+    assert_eq!(decoded(&grey).icc_profile(), None);
+    assert_eq!(decoded(&profiled(2, &[1, 2, 3])).icc_profile(), None);
+    let none = plain(ColorType::Rgb, &[0; 6]);
+    assert_eq!(decoded(&none).icc_profile(), None);
 }
 
 #[test]
 fn room_is_asked_for_once_and_for_no_more_than_is_used() {
     let data = [1; 4 * 100];
     let png = encode((100, 1), ColorType::Rgba, BitDepth::Eight, &data, |_| {});
-    let pixels = decode(&png, u64::MAX).unwrap();
+    let pixels = decoded(&png);
     assert_eq!(pixels.color.capacity(), 3 * 100);
     assert_eq!(pixels.alpha.map(|alpha| alpha.capacity()), Some(100));
 }
@@ -221,13 +271,9 @@ fn with_a_stand_in(frame: (u32, u32), data: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-fn the_animations_frame_is_taken_over_its_stand_in() {
-    let png = with_a_stand_in((2, 1), &[30, 40]);
-    assert_eq!(read(&png), (vec![30, 30, 30, 40, 40, 40], None));
-}
-
-#[test]
-fn a_frame_of_a_part_of_the_picture_is_refused() {
-    let png = with_a_stand_in((1, 1), &[30]);
-    assert_eq!(decode(&png, u64::MAX).err(), Some(Error::Animated));
+fn the_still_image_is_taken_whatever_the_animation_holds() {
+    for (frame, data) in [((2, 1), &[30, 40][..]), ((1, 1), &[30][..])] {
+        let png = with_a_stand_in(frame, data);
+        assert_eq!(read(&png), (vec![1, 1, 1, 2, 2, 2], None), "{frame:?}");
+    }
 }

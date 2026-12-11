@@ -1,17 +1,9 @@
 //! What the PDF did with a file. An error is the whole PDF failing, which no
 //! test of a file that is only left out expects.
 
-use crate::{Kind, Pdf, Rotation};
+use crate::{Added, Kind, Pdf, Rotation};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Added {
-    Yes,
-    Skipped,
-}
-
-pub(crate) fn add(pdf: &mut Pdf, kind: Kind, bytes: Vec<u8>, rotation: Rotation) -> Added {
-    match pdf.add(kind, bytes, rotation) {
-        Ok(()) => Added::Yes,
-        Err(error) => panic!("the whole PDF fails: {error}"),
-    }
+pub(crate) fn add(pdf: &mut Pdf, kind: Kind, bytes: impl AsRef<[u8]>, rotation: Rotation) -> Added {
+    pdf.add(kind, bytes.as_ref(), rotation)
+        .unwrap_or_else(|error| panic!("the whole PDF fails: {error}"))
 }

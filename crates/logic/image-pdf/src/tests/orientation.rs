@@ -5,7 +5,8 @@
 //! by the card's own rotation.
 
 use super::fixtures::{SCAN, exif, jpeg};
-use super::render::{Crop, Marks, Raster, marked, pages};
+use super::marks::{Crop, Marks, marked};
+use super::render::{Raster, pages};
 use crate::{Kind, Layout, Pdf, Rotation};
 
 /// Where the stored top left (red) and top right (blue) mark appear when the
@@ -42,7 +43,7 @@ fn photo(width: u16, height: u16, orientation: u16) -> Vec<u8> {
 fn make(layout: Layout, files: &[(Vec<u8>, Rotation)]) -> Vec<u8> {
     let mut pdf = Pdf::new(layout);
     for (bytes, rotation) in files {
-        pdf.add(Kind::Jpeg, bytes.clone(), *rotation).unwrap();
+        pdf.add(Kind::Jpeg, bytes, *rotation).unwrap();
     }
     pdf.finish().unwrap()
 }
@@ -73,11 +74,20 @@ const CELLS: [Crop; 2] = [
 /// The box holds the cell's size in one side, and its centre is the cell's.
 fn assert_contained_and_centred(marks: &Marks, cell: (f64, f64, f64, f64), what: &str) {
     let (x, y, width, height) = cell;
-    assert!(marks.width <= width + 1.5 && marks.height <= height + 1.5, "{what}: {marks:?}");
+    assert!(
+        marks.width <= width + 1.5 && marks.height <= height + 1.5,
+        "{what}: {marks:?}"
+    );
     let fill = (marks.width / width).max(marks.height / height);
     assert!(fill > 0.97, "{what}: as large as the cell holds: {marks:?}");
-    assert!((marks.cx - (x + width / 2.0)).abs() < 2.0, "{what}: {marks:?}");
-    assert!((marks.cy - (y + height / 2.0)).abs() < 2.0, "{what}: {marks:?}");
+    assert!(
+        (marks.cx - (x + width / 2.0)).abs() < 2.0,
+        "{what}: {marks:?}"
+    );
+    assert!(
+        (marks.cy - (y + height / 2.0)).abs() < 2.0,
+        "{what}: {marks:?}"
+    );
 }
 
 #[test]
@@ -89,7 +99,11 @@ fn each_orientation_looks_on_the_page_as_it_does_on_the_thumbnail() {
             &[(photo(96, 96, orientation), Rotation::None)],
         );
         let marks = shown(&bytes, 0).marks(None);
-        assert_eq!((marks.red, marks.blue), (red, blue), "orientation {orientation}");
+        assert_eq!(
+            (marks.red, marks.blue),
+            (red, blue),
+            "orientation {orientation}"
+        );
     }
 }
 
@@ -125,7 +139,11 @@ fn a_wide_photo_on_its_side_stands_up_on_the_page() {
             &[(photo(120, 60, orientation), Rotation::None)],
         );
         let marks = shown(&bytes, 0).marks(None);
-        assert_eq!(marks.height > marks.width, orientation >= 5, "{orientation}");
+        assert_eq!(
+            marks.height > marks.width,
+            orientation >= 5,
+            "{orientation}"
+        );
         assert_contained_and_centred(&marks, (36.0, 36.0, 523.0, 770.0), "one per page");
     }
 }
@@ -169,5 +187,9 @@ fn a_turned_image_does_not_move_the_ones_beside_it() {
     let upright = raster.marks(Some(CELLS[1]));
     assert_eq!((upright.red, upright.blue), ("tl", "tr"));
     assert!(upright.width > upright.height);
-    assert_contained_and_centred(&upright, (36.0 + CELL_W + 18.0, 36.0, CELL_W, CELL_H), "second cell");
+    assert_contained_and_centred(
+        &upright,
+        (36.0 + CELL_W + 18.0, 36.0, CELL_W, CELL_H),
+        "second cell",
+    );
 }
