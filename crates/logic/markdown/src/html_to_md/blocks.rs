@@ -1,8 +1,9 @@
 //! The elements that take lines of their own.
 
+use super::lists::{end_block_in_item, render_item, render_list};
 use super::table::render_table;
 use super::text::{ensure_blank_line, ensure_newline};
-use super::{Context, checkbox, render_node, render_nodes};
+use super::{Context, render_nodes};
 use crate::html_parse::HtmlNode;
 
 /// Renders `tag` if it is a block element, and says whether it was.
@@ -73,44 +74,6 @@ fn render_pre(children: &[HtmlNode], out: &mut String, context: Context) {
     out.push_str("```\n");
 }
 
-/// In an `<ol>`, every child counts towards the numbers, whitespace between
-/// the items included.
-fn render_list(children: &[HtmlNode], out: &mut String, context: Context, ordered: bool) {
-    ensure_blank_line(out);
-    for (child, number) in children.iter().zip(1..) {
-        let inside = Context {
-            number: ordered.then_some(number),
-            ..context
-        };
-        render_node(child, out, inside);
-    }
-}
-
-/// An item's content starts afresh: it keeps neither the list's number nor a
-/// surrounding `<pre>`.
-fn render_item(children: &[HtmlNode], out: &mut String, context: Context) {
-    match context.number {
-        Some(number) => out.extend([&number.to_string(), ". "]),
-        None => out.push_str("- "),
-    }
-    for child in children {
-        if is_task_box(child) {
-            out.extend([checkbox(child), " "]);
-        } else {
-            render_node(child, out, Context::default());
-        }
-    }
-    ensure_newline(out);
-}
-
-fn is_task_box(node: &HtmlNode) -> bool {
-    node.tag() == Some("input")
-        && node
-            .attrs()
-            .iter()
-            .any(|(name, value)| name == "type" && value == "checkbox")
-}
-
 fn render_quote(children: &[HtmlNode], out: &mut String, context: Context) {
     ensure_blank_line(out);
     let mut inner = String::new();
@@ -118,4 +81,5 @@ fn render_quote(children: &[HtmlNode], out: &mut String, context: Context) {
     for line in inner.trim().lines() {
         out.extend(["> ", line, "\n"]);
     }
+    end_block_in_item(out, context);
 }

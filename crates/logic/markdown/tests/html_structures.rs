@@ -1,6 +1,9 @@
 //! Lists, quotes and tables, as whole Markdown outputs.
 //!
-//! Every expected value is the output of the crate as it was before the split.
+//! Every expected value is the output of the crate as it was before the split,
+//! except the lists', which are as `main` writes them since #350: an item's
+//! content is indented under its marker, so a list in it stays nested, and
+//! only `li` elements are numbered.
 
 use logic_markdown::html_to_markdown;
 
@@ -18,24 +21,24 @@ fn lists() {
 const LISTS: &[(&str, &str)] = &[
     ("<ul><li>a</li><li>b</li></ul>", "- a\n- b\n"),
     ("<ol><li>a</li><li>b</li></ol>", "1. a\n2. b\n"),
-    ("<ol>\n<li>a</li>\n<li>b</li>\n</ol>", "2. a\n 4. b\n"),
+    ("<ol>\n<li>a</li>\n<li>b</li>\n</ol>", "1. a\n2. b\n"),
     (
         "<ol><li>a</li><p>x</p><li>b</li></ol>",
-        "1. a\n\nx\n\n3. b\n",
+        "1. a\n\nx\n\n2. b\n",
     ),
     ("<li>alone</li>", "- alone\n"),
     ("x<ul><li>a</li></ul>y", "x\n\n- a\ny\n"),
     ("x<ol><li>a</li></ol>y", "x\n\n1. a\ny\n"),
     (
         "<ol><li>a<ul><li>b</li></ul></li><li>c</li></ol>",
-        "1. a\n\n- b\n2. c\n",
+        "1. a\n   - b\n2. c\n",
     ),
-    ("<ul><li>a<ol><li>b</li></ol></li></ul>", "- a\n\n1. b\n"),
-    ("<ol><ul><li>a</li></ul><li>b</li></ol>", "- a\n2. b\n"),
-    ("<ol><div><li>a</li><li>b</li></div></ol>", "1. a\n1. b\n"),
+    ("<ul><li>a<ol><li>b</li></ol></li></ul>", "- a\n  1. b\n"),
+    ("<ol><ul><li>a</li></ul><li>b</li></ol>", "- a\n1. b\n"),
+    ("<ol><div><li>a</li><li>b</li></div></ol>", "0. a\n0. b\n"),
     (
         "<ol><li><p>a</p></li><li><span><li>b</li></span></li></ol>",
-        "1.\n\na\n\n2. - b\n",
+        "1. a\n2. - b\n",
     ),
     ("<ul></ul>", ""),
     ("<li></li><li></li>", "-\n-\n"),
@@ -89,10 +92,7 @@ const BLOCKQUOTES: &[(&str, &str)] = &[
     ),
     ("<blockquote>  </blockquote>", ""),
     ("<blockquote>a<br>b</blockquote>", "> a\n> b\n"),
-    (
-        "<ol><li><blockquote>q</blockquote></li></ol>",
-        "1.\n\n> q\n",
-    ),
+    ("<ol><li><blockquote>q</blockquote></li></ol>", "1. > q\n"),
     (
         "<pre><blockquote>a  b</blockquote></pre>",
         "```\n\n> a  b\n```\n",
@@ -159,7 +159,7 @@ const TABLES: &[(&str, &str)] = &[
     ),
     (
         "<ol><li><table><tr><td><li>c</li></td></tr></table></li></ol>",
-        "1.\n\n| - c |\n| --- |\n",
+        "1. | - c |\n   | --- |\n",
     ),
     ("<thead><tr><th>a</th><td>b</td></tr></thead>", "ab\n"),
     (

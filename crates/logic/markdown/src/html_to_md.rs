@@ -1,6 +1,7 @@
 //! HTML as Markdown.
 
 mod blocks;
+mod lists;
 mod table;
 mod text;
 
@@ -16,8 +17,16 @@ pub(crate) fn convert(html: &str) -> String {
 struct Context {
     /// Inside a `<pre>`, where whitespace is kept.
     in_pre: bool,
-    /// The number of this child of an `<ol>`. `None` anywhere else.
+    /// The number of this `<li>` of an `<ol>`. `None` anywhere else.
     number: Option<usize>,
+    /// Inside an `<li>`, whose content is written apart and indented, so a
+    /// list or a quote in it ends with a blank line and starts on the next
+    /// line, not after a blank one.
+    in_item: bool,
+    /// Inside an `<a>`, whose text is the label of a Markdown link.
+    in_link: bool,
+    /// How many lists the node is in.
+    list_depth: usize,
 }
 
 fn render_nodes(nodes: &[HtmlNode], out: &mut String, context: Context) {
@@ -29,7 +38,7 @@ fn render_nodes(nodes: &[HtmlNode], out: &mut String, context: Context) {
 fn render_node(node: &HtmlNode, out: &mut String, context: Context) {
     match node {
         HtmlNode::Text(text) if context.in_pre => out.push_str(text),
-        HtmlNode::Text(text) => out.push_str(&text::collapse_whitespace(text)),
+        HtmlNode::Text(text) => text::push_text(text, out, context),
         HtmlNode::Element { tag, children, .. } => {
             if !blocks::render_block(tag, children, out, context) {
                 render_inline(tag, node, out, context);
@@ -50,7 +59,11 @@ fn render_inline(tag: &str, node: &HtmlNode, out: &mut String, context: Context)
     match tag {
         "a" => {
             out.push('[');
-            render_nodes(children, out, context);
+            let label = Context {
+                in_link: true,
+                ..context
+            };
+            render_nodes(children, out, label);
             out.extend(["](", node.attr("href").unwrap_or(""), ")"]);
         }
         "img" => {
