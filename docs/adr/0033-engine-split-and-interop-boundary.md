@@ -25,6 +25,9 @@
   on an x86 desktop. The maintainer accepted that, so background-remover
   ships on it. See
   [its amendment](#amendment-2026-12-07-the-tract-latency-miss-on-x86).
+- **Amended:** 2026-12-11. The maintainer decided the headers the Dioxus
+  site sends at the cutover, and what the CSP still allows (#971). See
+  [its amendment](#amendment-2026-12-11-the-headers-the-dioxus-site-sends-971).
 
 ## Context
 
@@ -1004,3 +1007,71 @@ background-remover ships on the tract worker.
 - Someone wants a smaller download. `model_fp16.onnx` would need its own
   trial: whether tract loads it, and the 45 dB fidelity and 1.25× latency
   bars, with the latency margin already thin.
+
+## Amendment, 2026-12-11: the headers the Dioxus site sends (#971)
+
+[Issue 971](https://github.com/boengai/csr-dev-tools/issues/971) asked which
+cache and security headers the Dioxus build sends once it replaces React, and
+which sources of the CSP React needed that it does not. A proposal was built
+from `develop` and served locally under it: all 85 routes, and the Dioxus
+journeys (485), the persistence journeys (64) and the CSP fixture's checks (6)
+in Chromium, with the Background Remover model run, the Regex Tester worker
+and a remote image in Markdown Preview driven on their own, since no journey
+runs them. The sources were then taken out one at a time. **The maintainer
+approved the proposal as written, with every recommended choice.**
+
+- **The CSP** is Decision 6's without the two Cloudflare Insights hosts (no
+  page carries the beacon, on the preview or on production) and without
+  `connect-src data:` (no ported Tool fetches a data URL), and with
+  `frame-src 'none'`. Every other source stays, because removing it breaks a
+  Tool: `'unsafe-inline'` styles (CodeMirror, Monaco, Mermaid, the Markdown
+  pane), Google Fonts' two hosts (Space Mono and the emoji), `font-src data:`
+  (Monaco's icon font), `img-src data:` and `blob:` (data-URI, QR and image
+  tools, every object-URL preview), `'wasm-unsafe-eval'` and the early-fetch
+  hash. `img-src https:` **stays** (choice 2): narrowing it to
+  `https://fonts.gstatic.com` fails Markdown Preview's remote-image check and
+  nothing else, but it is the one way left for a page to send data out. A host
+  that turns Cloudflare Web Analytics on adds the two Insights sources back.
+- **Three headers** beside the CSP, on every path: `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (React's) and a
+  `Permissions-Policy` that turns off the camera, microphone, geolocation,
+  payment and USB, which no Tool uses.
+- **Not sent** (choices 4 and 5): `Strict-Transport-Security` (`http://` is
+  already a `301` to `https://`; `*.pages.dev` cannot be preloaded by this
+  project; set it in a custom domain's zone, without `preload` at first), the
+  three cross-origin isolation headers (nothing needs isolation, and
+  `COEP: require-corp` blocks remote images from hosts without CORP),
+  `upgrade-insecure-requests`, CSP reporting and `X-Frame-Options`.
+- **Cache.** The `/assets/*` immutable rule stays. Every file there has a
+  content hash in its name or its folder's (the byte check), HTML and the
+  fixed-name files keep Pages' revalidating default. A returning React visitor
+  keeps React's immutable files under names the Dioxus pages never ask for,
+  its `localStorage`, and a Cache Storage copy of the old model that the
+  Dioxus worker deletes. React never shipped a service worker and Dioxus
+  registers none, so nothing old takes the new site over.
+- **A missing file under `/assets/` is a real 404** (choice 3). Pages answered
+  `200`, the home page's HTML and `immutable`, for any missing path, on
+  production React too. A browser that fetched a module while it was missing
+  then kept the HTML under that URL for a year, and a reload did not help
+  (reproduced locally in Chromium: the crash screen stayed after the file came
+  back). The build gets `assets/404.html`: Pages' docs give a missing path
+  under a directory that holds a `404.html` a real `404` and leave every other
+  path on the app shell. A top-level `404.html` was not chosen because it turns
+  the fallback off everywhere, and a mistyped page would stop landing on the
+  home page. The file is the one name under `assets/` without a hash, and the
+  byte check exempts exactly it (512 bytes brotli at most). Pages' docs do
+  not say whether `_headers` reaches that `404`, so it was read from the
+  `develop` preview: `404`, `Cache-Control: no-store`, the CSP and the three
+  headers of the `/*` rule, and not the `/assets/*` rule, so the answer is not
+  immutable. The preview step reads this on every deploy.
+- **Self-hosting Space Mono** (choice 6), which would take Google's two hosts
+  out of the CSP, is a follow-up after the cutover, with the font's notice and
+  a repeat of the budget run.
+- **Not tested.** Firefox and Safari, and Pages itself for anything the preview
+  step does not read. Actions no journey drives, and Mermaid Renderer's new-tab
+  handoff under a COOP header.
+
+**Revisit when:** a Tool needs a camera, a microphone or another feature the
+`Permissions-Policy` turns off; Cloudflare Web Analytics is switched on; the
+site moves to a custom domain (HSTS); the Google Fonts hosts leave the page;
+`img-src https:` is narrowed.

@@ -3,7 +3,10 @@
 // Playwright project (docs/quality/gates.md → "CSP"). It routes as the repo's
 // model of the static host does (e2e/perf/pages-server.ts): a directory URL
 // redirects to its trailing slash, and a path with no file gets the root
-// index.html, the app shell.
+// index.html, the app shell, except under /assets/: a missing file there gets
+// the build's assets/404.html with a 404 (Cloudflare Pages' rule for a
+// `404.html` in a subdirectory), so a module that is gone fails to load and is
+// not read as the home page.
 // The CSP is the policy file's plus one source: the hash of the committed
 // early-fetch script, which the stamper inlines in every Tool page. The build's
 // `_headers` must hold exactly that CSP, once, for every path, or the server
@@ -123,7 +126,7 @@ const inside = (path) => {
   const real = realpathSync(path)
   return real === root || real.startsWith(root + sep)
 }
-/** What a request URL gets: a file, a redirect, or nothing; a URL that does not decode gets nothing. */
+/** What a request URL gets: a file (with its status, 200 unless said), a redirect, or nothing; a URL that does not decode gets nothing. */
 const resolve = (url) => {
   let pathname
   let rawPathname
@@ -146,6 +149,11 @@ const resolve = (url) => {
   }
   if (existsSync(path) && statSync(path).isFile()) return inside(path) ? { file: path } : undefined
   if (existsSync(directoryIndex)) return inside(directoryIndex) ? { file: directoryIndex } : undefined
+  // A missing file under /assets/: the page the stamper writes there, as a 404 (gates.md → "Cache rule for /assets/*").
+  const notFound = join(root, 'assets', '404.html')
+  if ((pathname === '/assets' || pathname.startsWith('/assets/')) && existsSync(notFound) && inside(notFound)) {
+    return { file: notFound, status: 404 }
+  }
   // A client route, at any depth: the app shell, never a Tool page above it.
   const shell = join(root, 'index.html')
   return existsSync(shell) && inside(shell) ? { file: shell } : undefined
@@ -161,7 +169,7 @@ const server = createServer((request, response) => {
     response.writeHead(308, { Location: served.redirect }).end()
     return
   }
-  response.writeHead(200, {
+  response.writeHead(served.status ?? 200, {
     'Content-Security-Policy': csp,
     'Content-Type': TYPES[extname(served.file)] ?? 'application/octet-stream',
   })
