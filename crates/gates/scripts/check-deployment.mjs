@@ -99,6 +99,9 @@ export const readExpectations = (dist) => {
   }
 }
 
+/** What the browser needs a script and a module to be served as. */
+const MIME = { '.js': /javascript/i, '.wasm': /^application\/wasm\b/i }
+
 const REQUEST_MS = 30_000
 const DEADLINE_MS = 20 * 60_000
 
@@ -138,7 +141,8 @@ const checkHtml = (name, page, title, assets, want) => {
   if (page.status !== 200) return problems
   const body = page.bytes.toString('utf8')
   if (!body.includes(`<title>${title}</title>`)) problems.push(`${name}: the title is not "${title}"`)
-  if (/<meta name="robots"[^>]*\b(?:noindex|none)\b/i.test(body)) problems.push(`${name}: the page asks not to be indexed`)
+  const robotsMeta = (body.match(/<meta\b[^>]*>/gi) ?? []).some((tag) => /\bname=["']?robots\b/i.test(tag) && /\bcontent=["'][^"']*\b(?:noindex|none)\b/i.test(tag))
+  if (robotsMeta) problems.push(`${name}: the page asks not to be indexed`)
   if (/immutable/i.test(page.headers.get('cache-control') ?? '')) problems.push(`${name}: an HTML page is cached as immutable`)
   if (assetUrls(body).join('\n') !== assets.join('\n')) problems.push(`${name}: it loads other /assets files than the build's page does (an earlier release)`)
   return problems
@@ -188,7 +192,10 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
     if (page.status !== 200) continue
     const type = page.headers.get('content-type') ?? ''
     if (/text\/html/i.test(type)) problems.push(`${file.path}: answered with an HTML page (a missing file falls back to the home page)`)
-    else if (page.bytes.length !== file.length) problems.push(`${file.path}: ${page.bytes.length} bytes, the build's file has ${file.length}`)
+    else if (MIME[file.path.slice(file.path.lastIndexOf('.'))] && !MIME[file.path.slice(file.path.lastIndexOf('.'))].test(type)) {
+      // A module worker and streaming compilation both refuse a file served with another type.
+      problems.push(`${file.path}: content-type is "${type}", which a browser would refuse for it`)
+    } else if (page.bytes.length !== file.length) problems.push(`${file.path}: ${page.bytes.length} bytes, the build's file has ${file.length}`)
     if (page.headers.get('cache-control') !== want.assetsCache) {
       problems.push(`${file.path}: cache-control is "${page.headers.get('cache-control')}", _headers says "${want.assetsCache}"`)
     }

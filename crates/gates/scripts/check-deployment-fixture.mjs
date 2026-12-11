@@ -66,6 +66,7 @@ const serve = (dist, fault = {}) => {
         body = readFileSync(join(dist, file))
         if (fault.short === pathname) body = body.subarray(0, 10)
         if (fault.oldAssets === pathname) body = Buffer.from(page('Hash Generator', 'https://example.test/', 'app-dxh0'))
+        if (fault.metaFirst && file === '/index.html') body = Buffer.from(page('Home', `http://${request.headers.host}/`).replace('<meta name="robots" content="index, follow" />', '<meta content="noindex" name="robots">'))
         if (fault.canonical && file === '/index.html') body = Buffer.from(page('Home', fault.canonical))
         if (fault.staleFile === pathname) body = Buffer.from('{"name":"previous release"}\n')
         if (fault.stale && file === '/index.html') body = Buffer.from(page('Old home', 'https://example.test/'))
@@ -74,6 +75,7 @@ const serve = (dist, fault = {}) => {
         file = '/index.html'
       }
       headers['content-type'] = file.endsWith('.html') ? 'text/html; charset=utf-8' : (TYPES[file.slice(file.lastIndexOf('.'))] ?? 'text/plain')
+      if (fault.mime === pathname) headers['content-type'] = 'text/plain'
       response.writeHead(200, headers)
       response.end(body)
     })
@@ -124,6 +126,8 @@ try {
   await run('stale-icon', { fault: { staleFile: '/favicon/favicon.svg' }, want: '/favicon/favicon.svg: differs from the build' })
   // A page that keeps its title but loads the previous release's files, a `none` directive, and a rewritten canonical.
   await run('old-tool-assets', { fault: { oldAssets: '/tools/hash-generator/' }, want: 'loads other /assets files' })
+  await run('meta-content-first', { fault: { metaFirst: true }, want: 'asks not to be indexed' })
+  await run('worker-mime', { fault: { mime: '/assets/worker-bcrypt-dxh1/entry.js' }, want: 'a browser would refuse' })
   await run('robots-none', { fault: { robots: 'none' }, want: 'would not be indexed' })
   await run('other-canonical', { deploymentFault: { canonical: 'https://elsewhere.test/' }, fault: { canonical: 'https://elsewhere.test/' }, want: "canonical is not the build's" })
   // Before the upload: a build whose canonical is off the production origin is refused without any network.

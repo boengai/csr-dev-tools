@@ -19,7 +19,7 @@ export const buildSteps = (text) => {
   const upload = lines.findIndex((line) => line.startsWith(UPLOAD))
   const before = lines.findIndex((line) => line.startsWith(BEFORE))
   // Nothing may sit between that step and the upload: it would be a build step the preview does not have.
-  if (before !== -1 && lines.slice(before + 1, upload).some((line) => line.startsWith('      - '))) {
+  if (before !== -1 && lines.slice(before + 1, upload).some((line) => /^ {6}-(?:\s|$)/.test(line))) {
     throw new Error(`a step sits between "${BEFORE.trim()}" and "${UPLOAD.trim()}"`)
   }
   const to = before === -1 ? upload : before
@@ -66,6 +66,7 @@ if (process.argv.includes('--fixture')) {
   expect('fails a checkout pin moved in one', firstDifference(preview, production.replace('actions/checkout@v4', 'actions/checkout@v5')) !== null)
   expect('fails a step added before checkout', firstDifference(preview, production.replace('    steps:\n', '    steps:\n      - run: echo early\n')) !== null)
   expect('fails a step between the pre-upload check and the upload', throws(() => buildSteps(production.replace('      - name: Deploy to Cloudflare Pages', '      - run: echo hidden\n\n      - name: Deploy to Cloudflare Pages'))))
+  expect('fails a step whose dash is on its own line', throws(() => buildSteps(production.replace('      - name: Deploy to Cloudflare Pages', '      -\n        run: echo hidden\n\n      - name: Deploy to Cloudflare Pages'))))
   expect('passes a comment on the steps header', firstDifference(preview.replace('    steps:\n', '    steps: # the build\n'), production) === null)
   expect('fails a changed tool version', firstDifference(preview, production.replace('dioxus-cli@0.7.10', 'dioxus-cli@0.7.11')) !== null)
   expect('fails a dropped step', firstDifference(preview, production.replace('      - name: Setup pnpm\n        uses: pnpm/action-setup@v4\n', '')) !== null)
