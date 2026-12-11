@@ -2,7 +2,7 @@
 //! [`Session::edit`] or [`Session::navigate`], which then tell the signals what
 //! changed. The editor has no timer: the 3 s autosave is here.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use logic_diagram::{
     AUTOSAVE_MS, DiagramDocument, DiagramEditor, DiagramIndexEntry, StorageStatus,
 };
-use platform::events::{Listener, on_page_hide};
+use platform::events::{Listener, on_page_hidden, on_page_hide};
 use platform::timers::Timeout;
 
 use crate::adapters;
@@ -19,6 +19,9 @@ use crate::adapters;
 #[derive(Clone, Copy)]
 pub(crate) struct Session {
     editor: CopyValue<Rc<RefCell<DiagramEditor>>>,
+    /// Set when the editor tells its index listeners, which is when it wrote
+    /// the saved diagrams or failed to.
+    told: CopyValue<Rc<Cell<bool>>>,
     pub(crate) document: Signal<DiagramDocument>,
     pub(crate) status: Signal<StorageStatus>,
     /// The saved diagrams, newest first.
@@ -42,12 +45,18 @@ impl Session {
         let Self {
             mut document,
             mut status,
+            mut index,
             editor,
+            told,
             ..
         } = self;
         let editor = editor.read();
         let mut editor = editor.borrow_mut();
         let done = change(&mut editor);
+        // A change may save the diagram it leaves, so the list is read again.
+        if told.read().take() {
+            index.set(newest_first(editor.list_diagrams()));
+        }
         let changed = *document.peek() != *editor.document();
         if changed {
             document.set(editor.document().clone());
@@ -72,11 +81,10 @@ impl Session {
     }
 
     /// A change that reads or writes the saved diagrams at once: a load, a new
-    /// or deleted diagram, a rename, a save. What is not saved yet is saved
-    /// first, so that another diagram takes no edit with it. It restarts no
-    /// timer.
+    /// or deleted diagram, a rename, a save. The editor saves what is not saved
+    /// yet before it replaces the diagram, so that no edit is left behind. It
+    /// restarts no timer.
     pub(crate) fn navigate(mut self, change: impl FnOnce(&mut DiagramEditor)) {
-        self.run(DiagramEditor::flush);
         self.run(change);
         let index = newest_first(self.read(DiagramEditor::list_diagrams));
         if *self.index.peek() != index {
@@ -90,7 +98,8 @@ impl Session {
 }
 
 /// The editor of the open dialog: the last diagram is loaded when it opens,
-/// and what is not saved yet is saved when it closes or the page goes.
+/// and what is not saved yet is saved when it closes, the page goes or the
+/// tab is hidden.
 pub(crate) fn use_session() -> Session {
     use_session_over(adapters::editor)
 }
@@ -99,6 +108,14 @@ pub(crate) fn use_session() -> Session {
 pub(crate) fn use_session_over(make: impl FnOnce() -> DiagramEditor) -> Session {
     let editor = use_hook(|| Rc::new(RefCell::new(make())));
     let held = use_hook(|| CopyValue::new(Rc::clone(&editor)));
+    let told = use_hook(|| {
+        let told = Rc::new(Cell::new(false));
+        let heard = Rc::clone(&told);
+        editor
+            .borrow_mut()
+            .subscribe_to_index(move |_| heard.set(true));
+        CopyValue::new(told)
+    });
     let document = use_signal(DiagramDocument::default);
     let status = use_signal(|| StorageStatus::Ok);
     let index = use_signal(Vec::new);
@@ -106,6 +123,7 @@ pub(crate) fn use_session_over(make: impl FnOnce() -> DiagramEditor) -> Session 
     let autosave = use_callback(Session::flush);
     let session = Session {
         editor: held,
+        told,
         document,
         status,
         index,
@@ -113,7 +131,12 @@ pub(crate) fn use_session_over(make: impl FnOnce() -> DiagramEditor) -> Session 
         autosave,
     };
     let leaving = use_callback(move |()| session.flush());
-    use_hook(move || Rc::new(on_page_hide(move || leaving.call(())).ok()) as Rc<Option<Listener>>);
+    use_hook(move || {
+        // Switching tabs fires no `pagehide`, and a hidden tab may be discarded.
+        let hidden = on_page_hidden(move || leaving.call(())).ok();
+        Rc::new((on_page_hide(move || leaving.call(())).ok(), hidden))
+            as Rc<(Option<Listener>, Option<Listener>)>
+    });
     // Reads no signal, so it runs once.
     use_effect(move || session.navigate(DiagramEditor::bootstrap));
     // The signals may be gone by now, so only the editor is asked.
