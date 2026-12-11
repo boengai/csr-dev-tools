@@ -1522,6 +1522,36 @@ mod tests {
     }
 
     #[test]
+    fn a_closed_quote_or_list_gives_its_level_back() {
+        // The next nesting starts from the top again, so all MAX_NESTING of
+        // its levels are written, whatever came before it.
+        let chain = format!("{}deep", "- ".repeat(MAX_NESTING));
+        let markers = |out: &str| {
+            out.lines()
+                .filter(|l| l.trim_start().starts_with("- "))
+                .count()
+        };
+        let out = md_to_typst(&format!("> q\n\n{chain}"));
+        assert_eq!(markers(&out), MAX_NESTING, "got {out:?}");
+        let out = md_to_typst(&format!("- a\n\ntext\n\n{chain}"));
+        assert_eq!(markers(&out), MAX_NESTING + 1, "got {out:?}");
+    }
+
+    #[test]
+    fn a_rule_in_an_item_counts_for_the_blank_lines_around_it() {
+        // No item holds any text, so only the blank lines between its blocks
+        // show the list is loose: after the rule, and before it.
+        for md in [
+            "- ***\n\n  ```\n  a\n  ```\n- ```\n  b\n  ```",
+            "- ```\n  a\n  ```\n\n  ***\n- ```\n  b\n  ```",
+        ] {
+            let out = md_to_typst(md);
+            assert!(out.contains(")\n\n- #raw(\"b\""), "{md:?} gave {out:?}");
+            compiles(md).unwrap();
+        }
+    }
+
+    #[test]
     fn lists_and_quotes_share_one_nesting_cap() {
         // Typst's limit is on what is nested in what, not on each kind, so
         // the levels of both count toward MAX_NESTING. Past it, the content
