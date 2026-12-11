@@ -100,6 +100,22 @@ fn only_the_top_level_list_counts() {
 }
 
 #[test]
+fn a_second_keys_list_or_a_second_key_in_a_row_fails() {
+    let two_lists =
+        r#"{"keys": [{"key": "csr-dev-tools-a"}], "keys": [{"key": "csr-dev-tools-b"}]}"#;
+    assert_eq!(
+        compare(&[A], two_lists),
+        ["keys.json cannot be read: keys.json has two top-level `keys` lists"]
+    );
+    let two_keys =
+        r#"{"keys": [{"key": "csr-dev-tools-a", "n": {"x": 1}, "key": "csr-dev-tools-b"}]}"#;
+    assert_eq!(
+        compare(&[A], two_keys),
+        ["keys.json cannot be read: a row of keys.json has two `key` properties"]
+    );
+}
+
+#[test]
 fn a_list_that_cannot_be_read_fails_with_one_message() {
     let broken = compare(&[A], r#"{"keys": [{"key": "csr-dev-tools-a"#);
     assert_eq!(

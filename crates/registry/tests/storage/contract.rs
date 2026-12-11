@@ -71,14 +71,24 @@ fn is_punct(token: Option<&Token>, punct: &[char]) -> bool {
 fn listed_keys(json: &str) -> Result<Vec<String>, String> {
     let tokens = tokens(json)?;
     let at = |i: usize, back: usize| i.checked_sub(back).and_then(|j| tokens.get(j));
-    let (mut depth, mut list_depth, mut found) = (0_usize, None, false);
+    let (mut depth, mut list_depth, mut found, mut row_has_key) = (0_usize, None, false, false);
     let mut keys = Vec::new();
     for (i, token) in tokens.iter().enumerate() {
         match token {
-            Token::Punct('{') => depth += 1,
+            Token::Punct('{') => {
+                depth += 1;
+                if depth == 3 {
+                    row_has_key = false;
+                }
+            }
             Token::Punct('[') => {
                 depth += 1;
-                if depth == 2 && !found && is_punct(at(i, 1), &[':']) && is_str(at(i, 2), "keys") {
+                if depth == 2 && is_punct(at(i, 1), &[':']) && is_str(at(i, 2), "keys") {
+                    // A reader that takes the last member (as the contract's
+                    // own TypeScript does) would disagree with the first.
+                    if found {
+                        return Err("keys.json has two top-level `keys` lists".to_owned());
+                    }
                     (list_depth, found) = (Some(depth), true);
                 }
             }
@@ -92,6 +102,10 @@ fn listed_keys(json: &str) -> Result<Vec<String>, String> {
                 let is_property =
                     is_punct(at(i, 1), &['{', ',']) && is_punct(tokens.get(i + 1), &[':']);
                 if let (true, Some(Token::Str(value))) = (is_property, tokens.get(i + 2)) {
+                    if row_has_key {
+                        return Err("a row of keys.json has two `key` properties".to_owned());
+                    }
+                    row_has_key = true;
                     keys.push(value.clone());
                 }
             }
