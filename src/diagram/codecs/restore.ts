@@ -41,14 +41,25 @@ export const restoreIndex = (stored: unknown, diagrams: Record<string, unknown>)
 }
 
 // An item stored without an id is kept, under an unused one made from its position.
+// So is a later item with an id an earlier one already has: both are kept, the
+// first keeps the id (whatever names it keeps pointing at it), and the id made
+// for the later one is not one that any item of the list holds.
 const restoreList = <T extends { id: string }>(stored: unknown, item: T, idPrefix: string): Array<T> => {
   if (!Array.isArray(stored)) return []
   const items = stored.filter(isRecord)
   const taken = new Set(items.map(({ id }) => id))
-  return items.map((value, i) => {
+  const used = new Set<string>()
+  const unusedId = (i: number): string => {
     let id = `${idPrefix}_${i}`
     while (taken.has(id)) id += '_'
-    return restoreJson(value, { ...item, id })
+    taken.add(id)
+    return id
+  }
+  return items.map((value, i) => {
+    const restored = restoreJson(value, { ...item, id: '' })
+    const id = typeof value.id === 'string' && !used.has(value.id) ? value.id : unusedId(i)
+    used.add(id)
+    return { ...restored, id }
   })
 }
 

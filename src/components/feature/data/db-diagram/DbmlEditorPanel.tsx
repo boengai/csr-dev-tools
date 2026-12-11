@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { Button, CodeInput, CopyButton } from '@/components/common'
 import { useDiagram } from '@/components/feature/data/db-diagram/DiagramContext'
@@ -10,15 +10,23 @@ import { DiagramSidePanel } from './DiagramSidePanel'
 export const DbmlEditorPanel = ({ onClose }: DbmlEditorPanelProps) => {
   const { document, editor } = useDiagram()
 
-  const applyNow = useCallback(() => editor.applyDbmlNow(), [editor])
+  // "Sync from Diagram" replaces the draft, so the parse the draft's last keystroke
+  // scheduled is obsolete: it would rebuild the diagram from the synced text.
+  const draftReplaced = useRef(false)
+  const applyNow = useCallback(() => {
+    if (draftReplaced.current) return
+    editor.applyDbmlNow()
+  }, [editor])
   const debouncedApply = useDebounceCallback(applyNow, 500)
 
   const handleChange = (text: string) => {
+    draftReplaced.current = false
     editor.setDbmlText(text)
     debouncedApply()
   }
 
   const handleSyncFromDiagram = () => {
+    draftReplaced.current = true
     editor.syncDbmlFromDiagram()
   }
 
