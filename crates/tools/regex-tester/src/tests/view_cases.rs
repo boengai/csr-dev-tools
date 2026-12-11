@@ -132,6 +132,64 @@ fn a_result_has_its_count_highlight_cards_and_copy_button() {
     assert!(classes.contains(&"rounded-xs bg-primary/20 text-primary"));
 }
 
+/// A group that took no part reads `undefined`, in italics, whether it is
+/// numbered or named (#885): `main` drew the named one blank.
+#[test]
+fn a_named_group_that_took_no_part_reads_undefined_like_a_numbered_one() {
+    let page = drawn(found(vec![hello()], false));
+    let undefined = page
+        .texts
+        .iter()
+        .filter(|text| *text == "undefined")
+        .count();
+    assert_eq!(undefined, 2, "{:?}", page.texts);
+    let italic = page
+        .attrs("class")
+        .into_iter()
+        .filter(|class| class.contains("italic"))
+        .count();
+    assert_eq!(italic, 2);
+}
+
+/// A named group that matched the empty string is not one that took no part.
+#[test]
+fn a_named_group_that_matched_nothing_stays_empty() {
+    let mut empty = hello();
+    empty.groups = Vec::new();
+    empty.named_groups = Some(vec![("tail".to_owned(), Some(String::new()))]);
+    let page = drawn(found(vec![empty], false));
+    assert!(page.says("tail: "), "{:?}", page.texts);
+    assert!(!page.says("undefined"), "{:?}", page.texts);
+}
+
+/// Copy takes the same words as the cards, and is made once per result, with
+/// the matches, not when the cards are drawn.
+#[test]
+fn copy_says_undefined_for_both_kinds_of_group() {
+    let state = found(vec![hello()], false);
+    let copy = state.found.unwrap().copy.clone();
+    assert_eq!(
+        copy,
+        "Match 1: \"hello\" at index 4\n  Group 1: hel\n  Group 2: undefined\n  tail: undefined"
+    );
+}
+
+/// The highlighted text wraps a long unbroken line instead of scrolling
+/// sideways (#885), and still shows newlines and runs of spaces.
+#[test]
+fn the_highlighted_text_wraps_a_long_line_and_keeps_its_spaces() {
+    for state in [State::default(), found(vec![hello()], false)] {
+        let page = drawn(state);
+        let panel: Vec<&str> = page
+            .attrs("class")
+            .into_iter()
+            .filter(|class| class.contains("whitespace-pre-wrap"))
+            .collect();
+        assert_eq!(panel.len(), 1, "{:?}", page.attrs("class"));
+        assert!(panel[0].split(' ').any(|class| class == "wrap-break-word"));
+    }
+}
+
 #[test]
 fn no_match_keeps_the_text_and_has_no_cards_or_copy_button() {
     let page = drawn(found(Vec::new(), false));

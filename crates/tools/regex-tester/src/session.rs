@@ -6,7 +6,6 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use logic_regex::{Match, Segment};
-use ui::text::trim_js;
 
 use crate::run::{self, Engine, Reading};
 
@@ -126,7 +125,9 @@ impl Default for Session {
 
 impl Session {
     /// Takes an edit in. Gives the ticket of the run to start after a pause,
-    /// or `None` with nothing to run: a blank pattern or text clears at once.
+    /// or `None` with nothing to run: an empty pattern or text clears at once.
+    /// Only the empty string is empty: a pattern of one space runs, and so does
+    /// a text of spaces or line breaks (#885).
     fn edit(&mut self, edit: Edit) -> Option<u64> {
         match edit {
             Edit::Pattern(pattern) => self.pattern = pattern,
@@ -134,7 +135,7 @@ impl Session {
             Edit::Flag(flag) => self.flags.toggle(flag),
         }
         self.latest += 1;
-        let blank = trim_js(&self.pattern).is_empty() || trim_js(&self.text).is_empty();
+        let blank = self.pattern.is_empty() || self.text.is_empty();
         if blank {
             self.found = None;
             self.error = None;

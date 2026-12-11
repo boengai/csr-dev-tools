@@ -61,18 +61,49 @@ fn the_flags_are_given_in_the_order_g_i_m() {
     assert_ne!(session.flags, Flags::default());
 }
 
+/// Only the empty string is empty (#885): `main`'s `isEmpty` trimmed both
+/// fields, so a pattern of one space, or text of spaces, never ran.
 #[test]
-fn a_blank_pattern_or_text_runs_nothing_and_clears() {
-    for blank in ["", " \t\n", "\u{feff}\u{a0}\u{3000}"] {
-        let mut session = showing();
-        assert_eq!(pattern(&mut session, blank), None, "{blank:?}");
-        assert!(session.found.is_none() && !session.pending, "{blank:?}");
-        let mut session = showing();
-        assert_eq!(text(&mut session, blank), None, "{blank:?}");
-        assert!(session.found.is_none() && !session.pending, "{blank:?}");
+fn an_empty_pattern_or_text_runs_nothing_and_clears() {
+    let mut session = showing();
+    assert_eq!(pattern(&mut session, ""), None);
+    assert!(session.found.is_none() && !session.pending);
+    let mut session = showing();
+    assert_eq!(text(&mut session, ""), None);
+    assert!(session.found.is_none() && !session.pending);
+}
+
+#[test]
+fn a_pattern_of_whitespace_runs() {
+    for blank in [" ", " \t\n", "\u{feff}\u{a0}\u{3000}", "\u{85}"] {
+        let mut session = Session::default();
+        text(&mut session, "a b");
+        assert!(pattern(&mut session, blank).is_some(), "{blank:?}");
+        assert!(session.pending, "{blank:?}");
     }
-    // U+0085 is not what JavaScript trims.
-    assert!(pattern(&mut showing(), "\u{85}").is_some());
+}
+
+#[test]
+fn a_text_of_whitespace_runs() {
+    for blank in [" ", "\n\n", " \t\n", "\u{feff}\u{a0}\u{3000}"] {
+        let mut session = Session::default();
+        pattern(&mut session, "\\s+");
+        assert!(text(&mut session, blank).is_some(), "{blank:?}");
+        assert!(session.pending, "{blank:?}");
+    }
+}
+
+/// A run for whitespace is a result like any other: the matches it finds are
+/// drawn, and the next edit to an empty field takes them down.
+#[test]
+fn whitespace_matches_are_kept_until_a_field_is_emptied() {
+    let mut session = Session::default();
+    pattern(&mut session, " ");
+    let ticket = text(&mut session, "a b").unwrap();
+    session.finish(ticket, Some(Ok(answer(" "))));
+    assert!(session.found.is_some() && !session.pending);
+    assert_eq!(text(&mut session, ""), None);
+    assert!(session.found.is_none() && session.error.is_none());
 }
 
 #[test]
