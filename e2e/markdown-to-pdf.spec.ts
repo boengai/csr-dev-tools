@@ -14,6 +14,23 @@ const pageOneText = async (path: string): Promise<string> => {
   return content.items.map((item) => ('str' in item ? item.str : '')).join('')
 }
 
+/** Where each run of text on page 1 starts, in PDF points, so indentation can be compared. */
+const pageOneRuns = async (path: string): Promise<Array<{ str: string; x: number }>> => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 }).promise
+  const content = await (await doc.getPage(1)).getTextContent()
+  return content.items.flatMap((item) =>
+    'str' in item && item.str.trim() !== '' ? [{ str: item.str, x: item.transform[4] }] : [],
+  )
+}
+
+/** The x of the first run that starts with `word`. */
+const startOf = (runs: Array<{ str: string; x: number }>, word: string): number => {
+  const run = runs.find((r) => r.str.trim().startsWith(word))
+  if (!run) throw new Error(`no run starts with ${word}: ${JSON.stringify(runs)}`)
+  return run.x
+}
+
 /** Type into the source editor through its test id + textbox role, not CodeMirror's classes. */
 const fillSource = async (page: Page, text: string) => {
   const editor = codeInput.byName(page, SOURCE).getByRole('textbox')
@@ -84,5 +101,44 @@ test.describe('Markdown to PDF', () => {
     const text = await pageOneText(await download.path())
     expect(text).toContain('Back')
     expect(text).not.toContain('Before')
+  })
+
+  test('a list keeps its start number and its nesting, and deep nesting still compiles', async ({ page }) => {
+    const dialog = toolSurface(page)
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const alert = dialog.locator('[data-slot="tool-status"] [role="alert"]')
+
+    await fillSource(page, '5. five\n6. six\n   - nested\n7. seven')
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
+    let [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Download' }).click(),
+    ])
+    let path = await download.path()
+    const text = await pageOneText(path)
+    expect(text).toContain('5.')
+    expect(text).toContain('7.')
+    expect(text).not.toContain('1.')
+    const runs = await pageOneRuns(path)
+    expect(startOf(runs, 'nested')).toBeGreaterThan(startOf(runs, 'six'))
+    expect(startOf(runs, 'seven')).toBeCloseTo(startOf(runs, 'six'), 1)
+
+    // Far past what Typst can nest: the preview is still there, with the text.
+    // The last PDF stays up until the new one is compiled, so wait for the change.
+    const preview = dialog.getByLabel('Page 1').locator('svg')
+    const before = await preview.innerHTML()
+    await fillSource(page, `${'> '.repeat(100)}deepest\n\n${'- '.repeat(100)}bottom`)
+    await expect.poll(() => preview.innerHTML(), { timeout: 30000 }).not.toBe(before)
+    await expect(alert).toHaveCount(0)
+    ;[download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Download' }).click(),
+    ])
+    path = await download.path()
+    const deep = await pageOneText(path)
+    expect(deep).toContain('deepest')
+    expect(deep).toContain('bottom')
+    expect(errors).toEqual([])
   })
 })

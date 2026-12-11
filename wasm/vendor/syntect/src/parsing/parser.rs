@@ -101,8 +101,13 @@ type SetStates = HashSet<(usize, u64), BuildHasherDefault<FnvHasher>>;
 /// the same, and hashing it once keeps the number of states finite. Hashing
 /// every copy would make each lap look new and the cycle would never break.
 ///
-/// `captures` are left out because `Region` isn't `Hash`. Two states that only
-/// differ in them are treated as one, which again can only skip a `set`.
+/// A level's `captures` are hashed as the text of each group, which is all a
+/// back-reference in the context's `pop` patterns reads (`Region` isn't `Hash`,
+/// and the positions would tell apart levels that match alike). Two states
+/// that differ in them are not the same state: a lap that comes back with other
+/// captures may behave differently from the first, so it must not be skipped
+/// as a repeat. Only levels that use back-references keep captures, so this
+/// costs nothing for the rest.
 fn set_state_hash(stack: &[StateLevel]) -> u64 {
     let mut hasher = FnvHasher::default();
     for level in stack {
@@ -115,6 +120,15 @@ fn set_state_hash(stack: &[StateLevel]) -> u64 {
             }
         }
         hasher.write_usize(unique_prototypes);
+        if let Some((region, text)) = &level.captures {
+            // `\0` to `\9`, the groups a back-reference can name.
+            for group in 0..10 {
+                match region.pos(group) {
+                    Some((start, end)) => text[start..end].hash(&mut hasher),
+                    None => hasher.write_u8(0),
+                }
+            }
+        }
     }
     hasher.finish()
 }

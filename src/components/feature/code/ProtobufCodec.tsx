@@ -15,22 +15,67 @@ import {
 } from '@/components/common'
 import { ToolDialogShell } from '@/components/common/dialog/ToolDialogShell'
 import { TOOL_REGISTRY_MAP } from '@/constants'
-import { useDownload, useInputLocalStorage, useMountOnce, useToast, useToolComputation } from '@/hooks'
+import {
+  useDownload,
+  useInputLocalStorage,
+  useLatestRef,
+  useMountOnce,
+  useStaleSafeAsync,
+  useToast,
+  useToolComputation,
+} from '@/hooks'
 import type {
   CodecInput,
   ContentProps,
   DirectionProfile,
   PersistedState,
   ProtobufCodecAction,
+  ProtobufCodecOutput,
   ProtobufContentProps,
   ProtobufDirection,
   ProtobufDownloadButtonProps,
   SchemaParseOutput,
   ToolComponentProps,
-  UploadCtx,
+  UploadRead,
 } from '@/types'
 import type { OutputFormat } from '@/types/utils/protobuf-codec'
 import { detectProtobufFormat } from '@/wasm/parsers'
+
+// ---------------------------------------------------------------------------
+// Decode upload — the tool downloads binary as `.pb` and hex/base64 text as
+// `.pb.txt`, so the extension decides: `.pb` / `.bin` are binary, anything else
+// is detected from its text. The source text is the same either way, so a
+// `.pb` that holds hex or base64 text is recovered by picking that format.
+// ---------------------------------------------------------------------------
+
+const BINARY_FILE = /\.(?:pb|bin)$/i
+
+// No protobuf message starts with a UTF-8 BOM (0xEF would be a tag of wire type
+// 7, which does not exist), so a file that does is text whatever its name is.
+const startsWithBom = (bytes: Uint8Array) => bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
+
+const readDecodeUpload = async (file: File): Promise<UploadRead> => {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  // latin1 string (preserves all byte values, unlike UTF-8)
+  let raw = ''
+  for (const byte of bytes) {
+    raw += String.fromCharCode(byte)
+  }
+  if (BINARY_FILE.test(file.name) && !startsWithBom(bytes)) {
+    return {
+      format: 'binary',
+      notice: 'Read as binary. Pick Hex or Base64 if the file holds that text.',
+      source: raw,
+    }
+  }
+  const text = new TextDecoder().decode(bytes)
+  const detected = await detectProtobufFormat(text)
+  return {
+    format: detected,
+    notice: `Auto-detected format: ${detected}`,
+    source: detected === 'binary' ? raw : text,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Direction profiles — static lookup table, defined once at module load.
@@ -49,22 +94,15 @@ export const DIRECTION_PROFILES: Record<ProtobufDirection, DirectionProfile> = {
     upload: {
       accept: '.json,application/json',
       buttonLabel: 'Upload JSON',
-      handle: async (file, ctx) => {
-        const text = await file.text()
-        ctx.onSourceChange(text)
-        ctx.setInputImmediate({
-          schema: ctx.schema,
-          msgType: ctx.selectedMessageType,
-          source: text,
-          format: ctx.format,
-        })
-      },
+      read: async (file) => ({ source: await file.text() }),
     },
     sourceInput: {
       kind: 'code',
       placeholder: '{"name": "Alice", "age": 30}',
     },
     formatRadio: { placement: 'belowDivider', label: '' },
+    // `format` is the OUTPUT format here: the source is JSON whatever it is.
+    isSourceEmpty: (source) => !source.trim(),
     download: {
       build: (result, msgType, format) => {
         const timestamp = Date.now()
@@ -100,34 +138,15 @@ export const DIRECTION_PROFILES: Record<ProtobufDirection, DirectionProfile> = {
     upload: {
       accept: '.pb,.bin,.txt,.protobuf',
       buttonLabel: 'Upload .pb',
-      handle: async (file, ctx) => {
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        // Convert to latin1 string (preserves all byte values, unlike UTF-8)
-        let raw = ''
-        for (const byte of bytes) {
-          raw += String.fromCharCode(byte)
-        }
-        // Try to detect if the content is base64 or hex text
-        const textDecoder = new TextDecoder()
-        const text = textDecoder.decode(bytes)
-        const detected = await detectProtobufFormat(text)
-        const value = detected === 'binary' ? raw : text
-        ctx.onFormatChange(detected)
-        ctx.onSourceChange(value)
-        ctx.setInputImmediate({
-          schema: ctx.schema,
-          msgType: ctx.selectedMessageType,
-          source: value,
-          format: detected,
-        })
-        ctx.showSuccess(`Auto-detected format: ${detected}`)
-      },
+      read: readDecodeUpload,
     },
     sourceInput: {
       kind: 'textarea',
       placeholder: 'Paste encoded protobuf data...',
     },
     formatRadio: { placement: 'toolbar', label: 'Input Format' },
+    // Binary bytes may all be whitespace (`0x20`), so only the empty string is empty there.
+    isSourceEmpty: (source, format) => (format === 'binary' ? source === '' : !source.trim()),
     download: {
       build: (result, msgType, _format) => {
         const timestamp = Date.now()
@@ -158,6 +177,12 @@ const INITIAL_STATE: PersistedState = {
 }
 
 const NO_MESSAGE_TYPES: Array<string> = []
+
+// An encode that produces zero bytes is a result, not the absence of one.
+const EMPTY_RESULT_PLACEHOLDER = 'Empty message: 0 bytes'
+
+const isSameInput = (a: CodecInput, b: CodecInput) =>
+  a.schema === b.schema && a.msgType === b.msgType && a.source === b.source && a.format === b.format
 
 const FORMAT_OPTIONS = [
   { label: 'Base64', value: 'base64' },
@@ -196,6 +221,7 @@ const ProtobufContent = ({
   onSourceChange,
   schema,
   schemaError,
+  schemaPending,
   selectedMessageType,
   source,
 }: ProtobufContentProps) => {
@@ -204,16 +230,36 @@ const ProtobufContent = ({
   const { downloadBlob } = useDownload()
   const profile = DIRECTION_PROFILES[direction]
 
+  // `null` is "no result" (nothing computed, or the input is empty or wrong);
+  // `''` is a result that happens to be zero bytes. Each result carries the
+  // input it was computed for, so what is shown can be checked against what is
+  // in the inputs now.
   const {
     error: codecError,
     result: lastResult,
     setInput,
     setInputImmediate,
-  } = useToolComputation<CodecInput, string>(profile.computeFn, {
-    debounceMs: 300,
-    initial: '',
-    isEmpty: ({ schema: schemaVal, msgType, source: sourceVal }) => !schemaVal.trim() || !msgType || !sourceVal.trim(),
-  })
+  } = useToolComputation<CodecInput, ProtobufCodecOutput | null>(
+    async (input) => ({ input, output: await profile.computeFn(input) }),
+    {
+      debounceMs: 300,
+      initial: null,
+      isEmpty: ({ format: formatVal, msgType, schema: schemaVal, source: sourceVal }) =>
+        !schemaVal.trim() || !msgType || profile.isSourceEmpty(sourceVal, formatVal),
+    },
+  )
+
+  const newUploadSession = useStaleSafeAsync()
+  const latest = useLatestRef({ format, schema, selectedMessageType })
+
+  // A file read still running when the dialog closes or the direction changes
+  // must not write into the persisted state, nor toast.
+  useEffect(
+    () => () => {
+      newUploadSession()
+    },
+    [direction, newUploadSession],
+  )
 
   // Re-run the codec whenever a fresh schema parse lands (new `messageTypes`
   // identity) or the effective message type changes, so the output always
@@ -227,14 +273,26 @@ const ProtobufContent = ({
 
   // A schema error outranks a codec error; either hides the stale output.
   const error = schemaError ?? codecError
-  const result = error != null ? '' : lastResult
+  const shown = error != null ? null : lastResult
+  const result = shown?.output ?? null
+  // Copy and Download act only on a result that matches the inputs now. That
+  // covers every window between an edit and its result landing, including the
+  // schema's own parse pause, and clears by itself when the matching result
+  // lands, or when the inputs return to what the result was computed for. A
+  // format edit or an upload during the parse pause computes with the previous
+  // schema's message type, so nothing is current until the parse lands.
+  const resultIsCurrent =
+    !schemaPending &&
+    shown !== null &&
+    isSameInput(shown.input, { schema, msgType: selectedMessageType, source, format })
 
   const handleSourceChange = useCallback(
     (value: string) => {
+      newUploadSession()
       onSourceChange(value)
       setInput({ schema, msgType: selectedMessageType, source: value, format })
     },
-    [onSourceChange, schema, selectedMessageType, format, setInput],
+    [newUploadSession, onSourceChange, schema, selectedMessageType, format, setInput],
   )
 
   const handleFormatChange = useCallback(
@@ -257,40 +315,46 @@ const ProtobufContent = ({
     async (files: Array<File>) => {
       const file = files[0]
       if (!file) return
+      // A later upload, typing in the source, closing the dialog or changing
+      // direction all make this read stale.
+      const session = newUploadSession()
       try {
-        const ctx: UploadCtx = {
-          onFormatChange,
-          onSourceChange,
-          schema,
-          selectedMessageType,
-          format,
-          setInputImmediate,
-          showError,
-          showSuccess,
-        }
-        await profile.upload.handle(file, ctx)
+        const read = await profile.upload.read(file)
+        session.ifFresh(() => {
+          // The schema, message type and format may have been edited during
+          // the read: apply to what they are now, not to what they were.
+          const current = latest.current
+          if (read.format) onFormatChange(read.format)
+          onSourceChange(read.source)
+          setInputImmediate({
+            schema: current.schema,
+            msgType: current.selectedMessageType,
+            source: read.source,
+            format: read.format ?? current.format,
+          })
+          if (read.notice) showSuccess(read.notice)
+        })
       } catch {
-        showError('Failed to read file')
+        if (session.isFresh()) showError('Failed to read file')
       }
     },
     [
+      latest,
+      newUploadSession,
       onFormatChange,
       onSourceChange,
-      schema,
-      selectedMessageType,
-      format,
+      profile.upload,
       setInputImmediate,
       showError,
       showSuccess,
-      profile.upload,
     ],
   )
 
   const handleDownload = useCallback(() => {
-    if (!result) return
+    if (result === null || !resultIsCurrent) return
     const { blob, filename } = profile.download.build(result, selectedMessageType, format)
     downloadBlob(blob, filename)
-  }, [downloadBlob, result, selectedMessageType, format, profile.download])
+  }, [downloadBlob, result, resultIsCurrent, selectedMessageType, format, profile.download])
 
   const toolbarFormatRadio = profile.formatRadio.placement === 'toolbar'
   const belowDividerFormatRadio = profile.formatRadio.placement === 'belowDivider'
@@ -370,8 +434,12 @@ const ProtobufContent = ({
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-1 pl-2">
             <span>Result</span>
-            <CopyButton label="result" value={result} />
-            <DownloadButton ariaLabel={profile.download.ariaLabel} disabled={!result} onClick={handleDownload} />
+            <CopyButton label="result" value={resultIsCurrent ? (result ?? '') : ''} />
+            <DownloadButton
+              ariaLabel={profile.download.ariaLabel}
+              disabled={!resultIsCurrent}
+              onClick={handleDownload}
+            />
           </div>
           <FieldForm
             label=""
@@ -388,11 +456,18 @@ const ProtobufContent = ({
         {!belowDividerFormatRadio && (
           <div className="flex items-center gap-1">
             <span>Result</span>
-            <CopyButton label="result" value={result} />
-            <DownloadButton ariaLabel={profile.download.ariaLabel} disabled={!result} onClick={handleDownload} />
+            <CopyButton label="result" value={resultIsCurrent ? (result ?? '') : ''} />
+            <DownloadButton
+              ariaLabel={profile.download.ariaLabel}
+              disabled={!resultIsCurrent}
+              onClick={handleDownload}
+            />
           </div>
         )}
-        <CodeOutput placeholder={profile.resultPlaceholder} value={result} />
+        <CodeOutput
+          placeholder={result === '' ? EMPTY_RESULT_PLACEHOLDER : profile.resultPlaceholder}
+          value={result ?? ''}
+        />
       </div>
     </div>
   )
@@ -422,6 +497,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
 
   const {
     error: schemaComputeError,
+    isPending: schemaPending,
     result: schemaResult,
     setInput: setSchemaInput,
     setInputImmediate: setSchemaInputImmediate,
@@ -477,6 +553,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
     onSourceChange: (v) => update({ encodeSource: v }),
     schema: persisted.schema,
     schemaError,
+    schemaPending,
     selectedMessageType,
     source: persisted.encodeSource,
   }
@@ -490,6 +567,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
     onSourceChange: (v) => update({ decodeSource: v }),
     schema: persisted.schema,
     schemaError,
+    schemaPending,
     selectedMessageType,
     source: persisted.decodeSource,
   }

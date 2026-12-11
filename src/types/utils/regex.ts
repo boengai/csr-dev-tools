@@ -2,7 +2,7 @@ export type RegexMatch = {
   fullMatch: string
   groups: Array<string | undefined>
   index: number
-  namedGroups: Record<string, string> | undefined
+  namedGroups: Record<string, string | undefined> | undefined
 }
 
 export type RegexResult = {

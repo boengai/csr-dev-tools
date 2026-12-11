@@ -59,7 +59,8 @@ node crypt-updates.mjs none-default-unused rc4-v4.pdf rc4-none-default-unused.pd
 `/EmbeddedFile` stream that page 1 holds in a file attachment annotation.
 pdf.js reads the attachment as `clear attachment`. lopdf ignores `/EFF`: it
 scrambles it under RC4, and under AES reads the 16 bytes as an IV with no
-data, which empties it.
+data, which empties it. The crate takes the attachment's bytes from the file
+instead, so both merge with it intact (#285).
 
 ```sh
 node crypt-updates.mjs clear-attachment rc4-v4.pdf rc4-clear-attachment.pdf

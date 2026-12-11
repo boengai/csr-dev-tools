@@ -40,29 +40,67 @@ export const restoreIndex = (stored: unknown, diagrams: Record<string, unknown>)
   return [...index, ...lost.map((id) => ({ ...INDEX_ENTRY, id }))]
 }
 
+const recordsOf = (stored: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(stored) ? stored.filter(isRecord) : []
+
 // An item stored without an id is kept, under an unused one made from its position.
-const restoreList = <T extends { id: string }>(stored: unknown, item: T, idPrefix: string): Array<T> => {
-  if (!Array.isArray(stored)) return []
-  const items = stored.filter(isRecord)
+// So is a later item with an id an earlier one already has: both are kept, the
+// first keeps the id (whatever names it keeps pointing at it), and the id made
+// for the later one is not one that any item of the list holds, nor one of `named`,
+// the ids something else in the diagram points at: a relationship with a missing
+// end would otherwise point at the made one.
+const restoreList = <T extends { id: string }>(
+  stored: unknown,
+  item: T,
+  idPrefix: string,
+  named: ReadonlySet<unknown> = new Set(),
+): Array<T> => {
+  const items = recordsOf(stored)
   const taken = new Set(items.map(({ id }) => id))
-  return items.map((value, i) => {
+  const used = new Set<string>()
+  const unusedId = (i: number): string => {
     let id = `${idPrefix}_${i}`
-    while (taken.has(id)) id += '_'
-    return restoreJson(value, { ...item, id })
+    while (taken.has(id) || named.has(id)) id += '_'
+    taken.add(id)
+    return id
+  }
+  return items.map((value, i) => {
+    const restored = restoreJson(value, { ...item, id: '' })
+    const id = typeof value.id === 'string' && !used.has(value.id) ? value.id : unusedId(i)
+    used.add(id)
+    return { ...restored, id }
   })
 }
 
 const toCoordinate = (value: unknown): number => (Number.isFinite(value) ? (value as number) : 0)
 
 export const restoreSchema = (stored: Record<string, unknown>): DiagramSchema => {
-  const tables = restoreList(stored.tables, TABLE, 't').map((table) => ({
+  const links = recordsOf(stored.relationships)
+  const namedTables = new Set(links.flatMap((link) => [link.sourceTableId, link.targetTableId]))
+  const namedColumns = new Set(links.flatMap((link) => [link.sourceColumnId, link.targetColumnId]))
+  const tables = restoreList(stored.tables, TABLE, 't', namedTables).map((table) => ({
     ...table,
-    columns: restoreList(table.columns, COLUMN, 'c'),
+    columns: restoreList(table.columns, COLUMN, 'c', namedColumns),
     position: { x: toCoordinate(table.position.x), y: toCoordinate(table.position.y) },
   }))
+  // Of several tables stored with one id, a relationship's end is the first that has its column.
+  const ownerOf = new Map<string, string>()
+  const endKey = (tableId: string, columnId: string) => JSON.stringify([tableId, columnId])
+  recordsOf(stored.tables).forEach(({ id: storedId }, i) => {
+    const table = tables[i]
+    if (!table || typeof storedId !== 'string') return
+    for (const column of table.columns) {
+      const key = endKey(storedId, column.id)
+      if (!ownerOf.has(key)) ownerOf.set(key, table.id)
+    }
+  })
   const tableIds = new Set(tables.map(({ id }) => id))
-  const relationships = restoreList(stored.relationships, RELATIONSHIP, 'r').filter(
-    ({ sourceTableId, targetTableId }) => tableIds.has(sourceTableId) && tableIds.has(targetTableId),
-  )
+  const relationships = restoreList(stored.relationships, RELATIONSHIP, 'r')
+    .map((link) => ({
+      ...link,
+      sourceTableId: ownerOf.get(endKey(link.sourceTableId, link.sourceColumnId)) ?? link.sourceTableId,
+      targetTableId: ownerOf.get(endKey(link.targetTableId, link.targetColumnId)) ?? link.targetTableId,
+    }))
+    .filter(({ sourceTableId, targetTableId }) => tableIds.has(sourceTableId) && tableIds.has(targetTableId))
   return { relationships, tables }
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { nth } from '@/test/nth'
 
@@ -212,27 +212,107 @@ describe('jsonpath-evaluator', () => {
       }
     })
 
-    it('handles numeric primitive root (0) gracefully', () => {
-      const result = evaluateJsonPath(0, '$')
-      expect(typeof result.success).toBe('boolean')
-      if (!result.success) {
-        expect(result.error).toBeTruthy()
+    describe.each([
+      { label: '0', root: 0, standIn: 5 },
+      { label: 'false', root: false, standIn: true },
+      { label: '""', root: '', standIn: 'a' },
+      { label: 'null', root: null, standIn: 5 },
+    ])('falsy root $label', ({ root, standIn }) => {
+      it('`$` gives one match: path `$` and the root value', () => {
+        expect(evaluateJsonPath(root, '$')).toEqual({ results: [{ path: '$', value: root }], success: true })
+      })
+
+      it.each(['$.a', '$..*', '$[?(@)]', '$.*', '$[?(@ == 0)]'])(
+        '`%s` finds nothing, like a truthy primitive',
+        (expr) => {
+          expect(evaluateJsonPath(standIn, expr)).toEqual({ results: [], success: true })
+          expect(evaluateJsonPath(root, expr)).toEqual({ results: [], success: true })
+        },
+      )
+
+      it('`$..` matches the root like a truthy primitive', () => {
+        expect(evaluateJsonPath(root, '$..')).toEqual({ results: [{ path: '$', value: root }], success: true })
+      })
+    })
+
+    it.each([0, false, null])('reports a script that fails on a truthy primitive as an error on root %s', (root) => {
+      expect(evaluateJsonPath(5, '$[(@.length-1)]').success).toBe(false)
+      expect(evaluateJsonPath(root, '$[(@.length-1)]').success).toBe(false)
+    })
+
+    it.each([
+      { root: 0, types: ['number', 'integer', 'scalar'] },
+      { root: false, types: ['boolean', 'scalar'] },
+      { root: '', types: ['string', 'scalar'] },
+      { root: null, types: ['null', 'scalar'] },
+    ])('type selectors read the real type of root $root', ({ root, types }) => {
+      const matching = ['number', 'integer', 'boolean', 'string', 'null', 'object', 'array', 'scalar'].filter(
+        (type) => {
+          const result = evaluateJsonPath(root, `$@${type}()`)
+          return result.success && result.results.length > 0
+        },
+      )
+      expect(matching.sort()).toEqual(types.sort())
+      expect(evaluateJsonPath(root, `$@${nth(types, 0)}()`)).toEqual({
+        results: [{ path: '$', value: root }],
+        success: true,
+      })
+    })
+
+    it.each([0, false, '', null])('a script sees the real document as `@root` for root %j', (root) => {
+      expect(evaluateJsonPath(root, '$[(@root === @ ? "$" : "x")]')).toEqual({
+        results: [{ path: '$', value: root }],
+        success: true,
+      })
+    })
+
+    it('keeps `$~` (the name selector) the same on a falsy root as on a truthy one', () => {
+      expect(evaluateJsonPath(0, '$~')).toEqual(evaluateJsonPath(5, '$~'))
+    })
+
+    it('does not change the document when a filter writes to it', () => {
+      const doc = { items: [{ a: [1] }, { a: [2] }] }
+      const result = evaluateJsonPath(doc, '$.items[?(@.a.push(9))]')
+      expect(result.success).toBe(true)
+      expect(doc).toEqual({ items: [{ a: [1] }, { a: [2] }] })
+    })
+
+    it('shows the next evaluation the original document, not an earlier write', () => {
+      const doc = { items: [{ a: [1] }, { a: [2] }] }
+      evaluateJsonPath(doc, '$.items[?(@.a.push(9))]')
+      const next = evaluateJsonPath(doc, '$.items[*].a')
+      expect(next.success && next.results.map((r) => r.value)).toEqual([[1], [2]])
+    })
+
+    it('reports the evaluation as it ran: a filter that writes still matches', () => {
+      const result = evaluateJsonPath({ items: [{ a: [1] }] }, '$.items[?(@.a.push(9))]')
+      expect(result.success && result.results.map((r) => r.path)).toEqual(["$['items'][0]"])
+    })
+
+    it('still runs a filter, on a copy, when the document is nested too deep for structuredClone', () => {
+      const spy = vi.spyOn(globalThis, 'structuredClone').mockImplementation(() => {
+        throw new RangeError('Maximum call stack size exceeded')
+      })
+      try {
+        const doc = { items: [{ a: [1] }] }
+        const result = evaluateJsonPath(doc, '$.items[?(@.a.push(9))]')
+        expect(result.success && result.results.map((r) => r.path)).toEqual(["$['items'][0]"])
+        expect(doc).toEqual({ items: [{ a: [1] }] })
+      } finally {
+        spy.mockRestore()
       }
     })
 
-    it('handles boolean primitive root (false) gracefully', () => {
-      const result = evaluateJsonPath(false, '$')
-      expect(typeof result.success).toBe('boolean')
-      if (!result.success) {
-        expect(result.error).toBeTruthy()
-      }
-    })
-
-    it('handles empty string primitive root gracefully', () => {
-      const result = evaluateJsonPath('', '$')
-      expect(typeof result.success).toBe('boolean')
-      if (!result.success) {
-        expect(result.error).toBeTruthy()
+    it('does not copy the document for a plain path', () => {
+      const spy = vi.spyOn(globalThis, 'structuredClone')
+      try {
+        evaluateJsonPath({ a: { b: 1 } }, '$.a.b')
+        evaluateJsonPath({ a: { b: 1 } }, '$..*')
+        expect(spy).not.toHaveBeenCalled()
+        evaluateJsonPath({ a: { b: 1 } }, '$[?(@.b)]')
+        expect(spy).toHaveBeenCalledTimes(1)
+      } finally {
+        spy.mockRestore()
       }
     })
   })

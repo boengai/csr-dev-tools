@@ -14,7 +14,10 @@ self.onmessage = async (e: MessageEvent<WorkerRequest<BcryptWorkerRequest>>) => 
   try {
     await ensureInit()
 
-    if (req.type === 'hash') {
+    if (req.type === 'warm-up') {
+      // The wasm module is ready: this reply is all the caller waits for.
+      post<null>({ id: req.id, result: null })
+    } else if (req.type === 'hash') {
       post<string>({ id: req.id, result: hash_password(req.password, req.rounds) })
     } else {
       post<boolean>({ id: req.id, result: verify_password(req.password, req.hash) })

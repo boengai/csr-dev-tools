@@ -83,6 +83,50 @@ describe('bcrypt-hasher', () => {
     })
   })
 
+  describe('isValidBcryptHash tail', () => {
+    const GOOD = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'
+    const ALPHABET = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+    const SALT_LAST = 28 // 7-char prefix + 22 salt chars: the last salt char
+    const HASH_LAST = 59
+    const withChar = (index: number, ch: string) => GOOD.slice(0, index) + ch + GOOD.slice(index + 1)
+
+    it('refuses any character outside ./A-Za-z0-9 after the cost', () => {
+      for (const bad of ['!', '-', '_', ' ', '+', '=', '$', 'é', '\n']) {
+        for (const index of [7, 20, 29, 45, 58]) {
+          expect(isValidBcryptHash(withChar(index, bad)), `${JSON.stringify(bad)} at ${index}`).toBe(false)
+        }
+      }
+    })
+
+    it('refuses 53 "a": spare bits of the last salt and hash characters are set', () => {
+      expect(isValidBcryptHash(`$2b$16$${'a'.repeat(53)}`)).toBe(false)
+    })
+
+    it('accepts only the last salt characters an encoder writes (4 spare bits are zero)', () => {
+      const accepted = [...ALPHABET].filter((ch) => isValidBcryptHash(withChar(SALT_LAST, ch)))
+      expect(accepted.join('')).toBe('.Oeu')
+    })
+
+    it('accepts only the last hash characters an encoder writes (2 spare bits are zero)', () => {
+      const accepted = [...ALPHABET].filter((ch) => isValidBcryptHash(withChar(HASH_LAST, ch)))
+      expect(accepted.join('')).toBe('.CGKOSWaeimquy26')
+    })
+
+    it('refuses only hashes the wasm verify can never accept', async () => {
+      // verify re-encodes salt and hash and compares the strings, so a non-canonical last character never matches.
+      const { hash } = await hashPassword('pw', 4)
+      for (const index of [SALT_LAST, HASH_LAST]) {
+        for (const ch of ALPHABET) {
+          const variant = hash.slice(0, index) + ch + hash.slice(index + 1)
+          if (isValidBcryptHash(variant)) continue
+          expect((await verifyPassword('pw', variant)).match, `${ch} at ${index}`).toBe(false)
+        }
+      }
+      expect(isValidBcryptHash(hash)).toBe(true)
+      expect((await verifyPassword('pw', hash)).match).toBe(true)
+    })
+  })
+
   describe('exceedsMaxBcryptCost', () => {
     it('is false for hashes at or below the max cost', () => {
       expect(exceedsMaxBcryptCost(`$2b$10$${'a'.repeat(53)}`)).toBe(false)

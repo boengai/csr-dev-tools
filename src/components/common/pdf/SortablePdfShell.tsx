@@ -60,8 +60,18 @@ export const SortablePdfShell = <TItem extends { id: string }, TExtras extends o
   // No error handler is passed — the pipeline populates `error` without
   // toasting. The shell renders it in the [[Tool status slot]]. Mirrors
   // MarkupToPdfShell's discipline (see CONTEXT.md → "Toast channel").
+  //
+  // Each result is tagged with the `items` + `extras` it was compiled from, so
+  // the shell can tell a result that no longer matches the screen without
+  // waiting for the pipeline: `isPending` only turns true once the effect below
+  // has handed the pipeline the edit, one committed frame after it.
+  const [sources] = useState(() => new WeakMap<BytesPdfResult, { items: Array<TItem>; extras: TExtras }>())
   const { error, result, setInput } = useToolComputation<{ items: Array<TItem>; extras: TExtras }, BytesPdfResult>(
-    (input) => compute(input.items, input.extras),
+    async (input) => {
+      const output = await compute(input.items, input.extras)
+      sources.set(output, input)
+      return output
+    },
     {
       debounceMs: 150,
       initial: EMPTY_RESULT,
@@ -120,6 +130,14 @@ export const SortablePdfShell = <TItem extends { id: string }, TExtras extends o
   // even before any items are added (e.g. to reflect stats or options).
   const hasResult = result.pdf.byteLength > 0
 
+  // The result is out of date from the commit of an edit until the compile of
+  // that edit (or of a newer one) lands. Compared by identity: every edit makes
+  // a new `items` array or `extras` object. The preview stays, so the pane does
+  // not flicker; Download is held back. A result the shell did not compile
+  // (the empty initial one) has no source and is never out of date.
+  const source = sources.get(result)
+  const outOfDate = source !== undefined && (source.items !== items || source.extras !== extras)
+
   const extraCardsNode = renderExtraCards?.()
   const hasExtraCards =
     extraCardsNode != null && (!Array.isArray(extraCardsNode) || (extraCardsNode as Array<unknown>).length > 0)
@@ -175,7 +193,9 @@ export const SortablePdfShell = <TItem extends { id: string }, TExtras extends o
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1">{renderControls?.({ extras, setExtras, result })}</div>
-                  {hasResult && <DownloadPdfButton bytes={result.pdf} filenameSlug={filenameSlug} />}
+                  {hasResult && (
+                    <DownloadPdfButton bytes={result.pdf} filenameSlug={filenameSlug} outOfDate={outOfDate} />
+                  )}
                 </div>
                 {hasResult && <PdfBytesPreview bytes={result.pdf} />}
               </>

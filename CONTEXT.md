@@ -1282,7 +1282,7 @@ envelope), and [[Tool dialog frame]] (dialog + title + triggers + onReset).
 All four pipeline invariants (debounced, stale-safe, empty-bypass,
 unmount-safe) apply to the `compute` function unchanged.
 
-Carries three invariants beyond the pipeline's four:
+Carries four invariants beyond the pipeline's four:
 
 1. **The `BytesPdfResult` empty shape** — `{ pdf: new Uint8Array(0),
    pageCount: 0, skipped: [] }` paired with `isEmpty: items.length === 0`.
@@ -1300,6 +1300,19 @@ Carries three invariants beyond the pipeline's four:
    displayed source. Distinct from the pipeline default —
    `useToolComputation` leaves `result` untouched on rejection, so without
    the shell the prior-success preview and download silently linger.
+4. **Download never hands out output from before an edit** — from the commit
+   of an edit (add, remove, reorder, update, an `extras` change) until the
+   compile of that edit, or of a newer one, lands, `<DownloadPdfButton>` gets
+   `outOfDate` and hands out nothing. The preview stays on screen (no
+   flicker) and the button is not hidden, so layout and focus hold; it is
+   `aria-disabled`, not `disabled`, because a focused button that turns
+   `disabled` loses keyboard focus. The shell does not read `isPending`: it
+   only turns true after the mirror effect runs, one committed frame after
+   the edit. Instead it tags each result (a `WeakMap` filled by the compute
+   wrapper) with the `items` + `extras` it was compiled from and compares them
+   by identity with the current ones. A result the shell never compiled (the
+   empty initial one) has no tag and is never out of date. `DownloadPdfButton`
+   without `outOfDate` (the [[Markup to PDF shell]]) is unchanged.
 
 The shell does NOT pass `errorLabel` / `errorFallback` / `onError` to the
 underlying pipeline — the status slot replaces the toast (same content,

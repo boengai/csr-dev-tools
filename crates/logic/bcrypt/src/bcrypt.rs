@@ -113,6 +113,12 @@ fn parse(hash_str: &str) -> Option<(u32, [u8; 16])> {
 
 /// Verify a password against a bcrypt hash string.
 /// Supports $2a$, $2b$, $2y$ versions.
+///
+/// Openwall's crypt_blowfish changes the key setup of a `$2a$` hash for some passwords (its
+/// "safety measure"). That needs a password byte of 0xff, which valid UTF-8 never holds, and the
+/// only caller passes a `&str`, so it is not reproduced. The result of the pre-2011
+/// sign-extension bug (`$2x$` in Openwall) is refused on purpose: distinct passwords collide
+/// under it.
 pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
     let Some((cost, salt)) = parse(hash_str) else {
         return false;
@@ -254,6 +260,66 @@ mod tests {
             verify(b"", &known_2y),
             "$2y$ hash with correct password should verify"
         );
+    }
+
+    // The rows below come from Openwall's crypt_blowfish 1.3
+    // (https://www.openwall.com/crypt/crypt_blowfish-1.3.tar.gz, SHA-256
+    // 83fa01fca6996fe8d882b7f8e9ba0305a5664936100b01481ea3c6a8ce8d72fd),
+    // file wrapper.c, `tests[][3]` under `#ifdef TEST`. Every row is
+    // {hash, password}: crypt(password, hash) must return `hash`. The
+    // passwords are raw bytes, most of them not valid UTF-8, so they go to
+    // the byte-level `verify` here (the wasm entry takes a `&str`).
+    const PW_FF_FF_A3: &[u8] = b"\xff\xff\xa3";
+    const PW_A3: &[u8] = b"\xa3";
+    const PW_FF_A3_345: &[u8] = b"\xff\xa3345";
+    const PW_LONG_FF: &[u8] = b"\xff\xa334\xff\xff\xff\xa3345";
+
+    /// Rows of the table that `verify` must accept, by version tag.
+    #[test]
+    fn openwall_rows_verify() {
+        let pw_aa = [&[0xaau8; 72][..], b"chars after 72 are ignored as usual"].concat();
+        let pw_aa55 = [0xaau8, 0x55].repeat(36);
+        let pw_55aaff = [0x55u8, 0xaa, 0xff].repeat(24);
+        let rows: &[(&str, &[u8])] = &[
+            ("$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW", b"U*U"),
+            ("$2a$05$CCCCCCCCCCCCCCCCCCCCC.VGOzA784oUp/Z0DY336zx7pLYAy0lwK", b"U*U*"),
+            ("$2a$05$XXXXXXXXXXXXXXXXXXXXXOAcXxm9kjPGEMsLznoKqmqw7tc8WCx4a", b"U*U*U"),
+            (
+                "$2a$05$abcdefghijklmnopqrstuu5s2v8.iXieOjg/.AySBTTZIIVFJeBui",
+                b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789chars after 72 are ignored",
+            ),
+            ("$2a$05$CCCCCCCCCCCCCCCCCCCCC.7uG0VCzI2bS7j6ymqJi9CdcdxiRTWNy", b""),
+            ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e", PW_FF_FF_A3),
+            ("$2b$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e", PW_FF_FF_A3),
+            ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi", PW_LONG_FF),
+            ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.Sa7shbm4.OzKpvFnX1pQLmQW96oUlCq", PW_A3),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.Sa7shbm4.OzKpvFnX1pQLmQW96oUlCq", PW_A3),
+            ("$2b$05$/OK.fbVrR/bpIqNJ5ianF.Sa7shbm4.OzKpvFnX1pQLmQW96oUlCq", PW_A3),
+            ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.nRht2l/HRhr6zmCp9vYUvvsqynflf9e", PW_FF_A3_345),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.nRht2l/HRhr6zmCp9vYUvvsqynflf9e", PW_FF_A3_345),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.6IflQkJytoRVc1yuaNtHfiuq.FRlSIS", b"\xa3ab"),
+            ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.6IflQkJytoRVc1yuaNtHfiuq.FRlSIS", b"\xa3ab"),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.swQOIzjOiJ9GHEPuhEkvqrUyvWhEMx6", &pw_aa),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.R9xrDjiycxMbQE2bp.vgqlYpW5wx2yy", &pw_aa55),
+            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.9tQZzcJfm3uj2NvJ/n5xkhpqLrMpWCe", &pw_55aaff),
+        ];
+        for (hash, password) in rows {
+            assert!(verify(password, hash), "{hash} should verify for {password:02x?}");
+        }
+    }
+
+    /// Rows that must NOT verify: results of the sign-extension bug (`$2x$`
+    /// in Openwall's table) are refused for every version.
+    #[test]
+    fn openwall_rows_that_must_not_verify() {
+        let x_of_a3 = "/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e";
+        let x_of_short = "/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi";
+        assert!(!verify(PW_A3, &format!("$2a$05${x_of_a3}")), "$2a$ must not accept the buggy hash of 0xa3");
+        assert!(!verify(b"1\xa3345", &format!("$2a$05${x_of_short}")));
+        assert!(!verify(PW_FF_A3_345, &format!("$2a$05${x_of_short}")));
+        // `$2x$` (the buggy expansion itself) is not a supported version.
+        assert!(!verify(PW_A3, &format!("$2x$05${x_of_a3}")));
+        assert!(!verify(PW_FF_FF_A3, &format!("$2x$05${x_of_a3}")));
     }
 
     /// Test against known bcrypt test vectors.

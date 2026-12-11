@@ -8,7 +8,9 @@ import type {
   DiagramEditorOptions,
   DiagramIndexEntry,
   DiagramIndexListener,
+  DiagramSchema,
   DiagramStorage,
+  DiagramStorageFailure,
   DiagramStorageStatus,
   EditorRelation,
   EntityIdMinters,
@@ -53,6 +55,13 @@ export class DiagramEditor {
   private autosaveTimer: ReturnType<typeof setTimeout> | null = null
   private idMinters: EntityIdMinters
   private storageStatus: DiagramStorageStatus = 'ok'
+  // The current document has an edit that is not in storage yet: the autosave
+  // timer is pending, or the last save of it failed. Lifecycle calls that
+  // replace the document save it first; only they and a successful save clear it.
+  private unsaved = false
+  // Why the last save of the current document failed. It outlives later
+  // successful writes of other things, so the status keeps reporting it.
+  private unsavedFailure: DiagramStorageFailure | null = null
 
   constructor(options: DiagramEditorOptions = {}) {
     this.storage = options.storage ?? localStorageDiagramStorage
@@ -66,8 +75,10 @@ export class DiagramEditor {
     return this.storage.loadIndex()
   }
 
-  // 'ok' until a storage write fails; reset by the next successful write.
-  // Changes are announced through the index listeners.
+  // 'ok' until a storage write fails; reset by the next successful write, except
+  // while the current document still has a failed autosave: that stays reported
+  // until the document is saved (or dropped). Changes are announced through the
+  // index listeners.
   getStorageStatus(): DiagramStorageStatus {
     return this.storageStatus
   }
@@ -81,20 +92,40 @@ export class DiagramEditor {
 
   loadDiagram(id: string): void {
     const schema = this.storage.loadDiagram(id)
+    // Nothing to open: leave the pending edit to its timer.
     if (!schema) return
+    this.openLoaded(id, schema)
+  }
+
+  private openLoaded(id: string, schema: DiagramSchema): void {
+    if (id === this.document.diagramId && this.unsaved) {
+      // The open diagram is newer than its stored copy. Reloading would show the
+      // older copy and drop the edit, so keep the document and retry the save.
+      this.flush()
+      return
+    }
+    this.saveBeforeReplace()
     const entry = this.storage.loadIndex().find((e) => e.id === id)
     const next = lifecycleOps.schemaToDocument(schema, createInitialDocument())
     this.applyLifecycle({ ...next, diagramId: id, diagramName: entry?.name ?? next.diagramName })
   }
 
   deleteDiagram(id: string): void {
-    if (!this.tryStorageWrite(() => this.storage.deleteDiagram(id))) {
+    const isOpen = this.document.diagramId === id
+    // Another diagram's delete does not replace the document, so a failed save
+    // here is only retried (below, once the delete has made room).
+    if (!isOpen) this.flush()
+    const deleted = this.tryStorageWrite(() => {
+      this.storage.deleteDiagram(id)
+      // The open diagram is gone: its pending edit must not write it back.
+      if (isOpen) this.dropUnsaved()
+    })
+    if (!deleted) {
       this.notifyIndex()
       return
     }
-    if (this.document.diagramId === id) {
-      this.applyLifecycle(createInitialDocument())
-    }
+    if (isOpen) this.applyLifecycle(createInitialDocument())
+    else this.retryFailedSave()
     this.notifyIndex()
   }
 
@@ -102,23 +133,31 @@ export class DiagramEditor {
     const trimmed = name.trim()
     if (!trimmed) return
     const idx = this.storage.loadIndex()
-    const entry = idx.find((e) => e.id === id)
-    if (!entry) return
-    entry.name = trimmed
-    if (!this.tryStorageWrite(() => this.storage.saveIndex(idx))) {
+    if (!idx.some((e) => e.id === id)) return
+    // New entry objects, so a failed write leaves the stored ones as they were
+    // and fields the types do not name are kept.
+    const renamed = idx.map((e) => (e.id === id ? { ...e, name: trimmed } : e))
+    if (!this.tryStorageWrite(() => this.storage.saveIndex(renamed))) {
       this.notifyIndex()
       return
     }
-    if (this.document.diagramId === id) {
-      this.applyLifecycle({ ...this.document, diagramName: trimmed })
-    }
+    // The open diagram keeps its pending edit; its autosave writes the new name.
+    if (this.document.diagramId === id) this.applyLifecycle({ ...this.document, diagramName: trimmed })
+    this.retryFailedSave()
     this.notifyIndex()
   }
 
+  // Opens the newest diagram that loads. An entry whose diagram is gone (a
+  // rollback or another tab may still have it) is skipped, not deleted or
+  // rewritten. Opening is not an edit: nothing is saved.
   bootstrap(): void {
-    const [latest] = [...this.storage.loadIndex()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    if (!latest) return
-    this.loadDiagram(latest.id)
+    const newestFirst = [...this.storage.loadIndex()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    for (const { id } of newestFirst) {
+      const schema = this.storage.loadDiagram(id)
+      if (!schema) continue
+      this.openLoaded(id, schema)
+      return
+    }
   }
 
   getDocument(): DiagramDocument {
@@ -133,11 +172,13 @@ export class DiagramEditor {
   }
 
   replaceDocument(next: DiagramDocument): void {
+    this.saveBeforeReplace()
     this.applyLifecycle(isValidDocument(next) ? cloneDocument(next) : createInitialDocument())
   }
 
   protected commit(next: DiagramDocument): void {
     this.document = next
+    this.unsaved = true
     this.notify()
     this.scheduleAutosave()
   }
@@ -146,45 +187,82 @@ export class DiagramEditor {
   // schedule autosave or run afterStructuralChange. Routed through by
   // load/new/delete/rename/replace — these represent navigation between
   // diagrams, not user edits, so they must not bump updatedAt or rewrite
-  // generated DBML.
+  // generated DBML. It leaves the pending-edit state alone: the callers that
+  // replace the document call saveBeforeReplace() first, and rename (the same
+  // document) keeps its edit.
   private applyLifecycle(next: DiagramDocument): void {
     this.document = next
     this.notify()
   }
 
+  // Saves a pending edit before the document is replaced, then forgets it: it
+  // belonged to the old document. If the save fails the edit cannot be kept:
+  // the status is then already 'full' / 'unavailable' and the index listeners
+  // have been told, which the persistent storage alert shows, so the loss is
+  // not silent. The minted id is not announced: the document listeners hear of
+  // the replacement only.
+  private saveBeforeReplace(): void {
+    if (!this.unsaved) return
+    this.clearAutosaveTimer()
+    this.performAutosave(false)
+    this.dropUnsaved()
+  }
+
+  // Saves the pending edit now. A failed save leaves the document marked
+  // unsaved, so the next edit, flush or lifecycle call tries again.
   flush(): void {
+    if (!this.unsaved) return
+    this.clearAutosaveTimer()
+    this.performAutosave(true)
+  }
+
+  // After a successful write of something else (a rename, a delete that made
+  // room): one more attempt at a save that failed earlier.
+  private retryFailedSave(): void {
+    if (this.unsavedFailure !== null) this.flush()
+  }
+
+  private dropUnsaved(): void {
+    this.clearAutosaveTimer()
+    this.unsaved = false
+    this.unsavedFailure = null
+  }
+
+  private clearAutosaveTimer(): void {
     if (this.autosaveTimer === null) return
     clearTimeout(this.autosaveTimer)
     this.autosaveTimer = null
-    this.performAutosave()
   }
 
+  // Cancels the timer only: the owner flushes before it disposes (the
+  // workspace does, on unmount), so nothing is dropped here.
   dispose(): void {
-    if (this.autosaveTimer !== null) {
-      clearTimeout(this.autosaveTimer)
-      this.autosaveTimer = null
-    }
+    this.clearAutosaveTimer()
     this.listeners.clear()
     this.indexListeners.clear()
   }
 
   private scheduleAutosave(): void {
-    if (this.autosaveTimer !== null) clearTimeout(this.autosaveTimer)
+    this.clearAutosaveTimer()
     this.autosaveTimer = setTimeout(() => {
       this.autosaveTimer = null
-      this.performAutosave()
+      this.performAutosave(true)
     }, this.autosaveMs)
   }
 
-  private performAutosave(): void {
+  private performAutosave(announceDocument: boolean): void {
     const doc = this.document
-    if (!doc.diagramId && doc.tableOrder.length === 0) return
+    if (!doc.diagramId && doc.tableOrder.length === 0) {
+      this.unsaved = false
+      return
+    }
 
     let id = doc.diagramId
+    let minted = false
     if (!id) {
       id = this.storage.generateId()
       this.document = { ...doc, diagramId: id }
-      this.notify()
+      minted = true
     }
 
     const schema = exportOps.documentToSchema(this.document)
@@ -195,9 +273,10 @@ export class DiagramEditor {
     let index: Array<DiagramIndexEntry> | undefined
     // Runs inside a timer: a throw here would be uncaught and the edit lost
     // silently, so failures become a storage status the UI can show instead.
-    // The document stays in memory; the next edit retries the save.
-    this.tryStorageWrite(() => {
+    // The document stays in memory and marked unsaved; see flush().
+    const saved = this.tryStorageWrite(() => {
       index = this.storage.saveDiagramWithIndex(savedId, schema, (previous) => ({
+        ...previous,
         id: savedId,
         name,
         tableCount,
@@ -205,14 +284,24 @@ export class DiagramEditor {
         updatedAt: now,
       }))
     })
+    if (saved) {
+      this.unsaved = false
+      this.unsavedFailure = null
+      this.storageStatus = 'ok'
+    } else if (this.storageStatus !== 'ok') {
+      this.unsavedFailure = this.storageStatus
+    }
+    // The index first: a listener that sees the new id finds its entry.
+    if (minted && announceDocument) this.notify()
     this.notifyIndex(index)
   }
 
-  // Runs a storage write, recording success/failure in storageStatus.
+  // Runs a storage write, recording success/failure in storageStatus. A
+  // failed autosave of the open document outlasts the success of this write.
   private tryStorageWrite(write: () => void): boolean {
     try {
       write()
-      this.storageStatus = 'ok'
+      this.storageStatus = this.unsavedFailure ?? 'ok'
       return true
     } catch (error) {
       this.storageStatus = error instanceof DiagramStorageError ? error.reason : 'unavailable'
@@ -315,6 +404,8 @@ export class DiagramEditor {
   }
 
   newDiagram(): void {
+    // Before the names are read: the diagram saved here takes one of them.
+    this.saveBeforeReplace()
     const existing = new Set(this.storage.loadIndex().map((entry) => entry.name))
     const base = 'Untitled Diagram'
     let name = base
@@ -335,12 +426,12 @@ export class DiagramEditor {
   }
 
   syncDbmlFromDiagram(): void {
-    const dbml = exportOps.toDbml(this.document)
-    this.commit(dbmlOps.setDbmlText(this.document, dbml))
+    this.commit(dbmlOps.syncDbmlFromDocument(this.document))
   }
 
   loadFromExportedJson(parsed: unknown, name: string): boolean {
     if (!validateDiagramSchema(parsed)) return false
+    this.saveBeforeReplace()
     const base = { ...createInitialDocument(), diagramName: name }
     const doc = lifecycleOps.schemaToDocument(parsed, base)
     this.commit({ ...doc, diagramId: null, diagramName: name })

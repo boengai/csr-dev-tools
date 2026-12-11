@@ -67,6 +67,55 @@ describe('JsonpathEvaluator', () => {
   })
 })
 
+describe('JsonpathEvaluator — a document that is falsy', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['0', '0'],
+    ['false', 'false'],
+    ['""', '""'],
+    ['null', 'null'],
+  ])('lists %s as the one match of `$` and copies it', async (source, shown) => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ expression: '$', source }))
+    render(<JsonpathEvaluator autoOpen />)
+
+    await waitFor(() => expect(within(output()).getByText(shown, { selector: 'dd' })).toBeTruthy())
+    fireEvent.click(within(output()).getByRole('button', { name: 'Copy $ to clipboard' }))
+    expect(writeText).toHaveBeenLastCalledWith(shown)
+    fireEvent.click(within(output()).getByRole('button', { name: 'Copy Matches to clipboard' }))
+    expect(JSON.parse(writeText.mock.lastCall?.[0] as string)).toEqual([JSON.parse(source)])
+  })
+
+  it.each(['0', 'false', '""', 'null'])('says "No matches" for `$.a` on %s', async (source) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ expression: '$.a', source }))
+    render(<JsonpathEvaluator autoOpen />)
+
+    await waitFor(() => expect(within(output()).getByText('No matches')).toBeTruthy())
+    expect(document.querySelector('[data-slot="tool-status"] [role="alert"]')).toBeNull()
+  })
+})
+
+describe('JsonpathEvaluator — a filter that writes', () => {
+  it('leaves the parsed document as it was for the next expression', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ expression: '$.items[?(@.a.push(9))]', source: '{"items":[{"a":[1]}]}' }),
+    )
+    render(<JsonpathEvaluator autoOpen />)
+    await waitFor(() =>
+      expect(within(output()).getAllByRole('button', { name: /^Copy \$.*to clipboard$/ })).toHaveLength(1),
+    )
+
+    fireEvent.change(await expressionInput(), { target: { value: '$.items[*].a' } })
+    await waitFor(() => expect(within(output()).getByText(/\[\s*1\s*\]/, { selector: 'dd' })).toBeTruthy())
+    expect(output().textContent).not.toContain('9')
+  })
+})
+
 describe('JsonpathEvaluator — pre-shell bag', () => {
   const LEGACY_BAG = JSON.stringify({ expression: '$.users[*].name', jsonInput: '{"users":[{"name":"Ada"}]}' })
 

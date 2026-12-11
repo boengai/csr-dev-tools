@@ -61,6 +61,11 @@ describe('env utilities', () => {
       expect(output).toContain('NAME: John')
       expect(output).toContain('AGE:')
     })
+
+    it('quotes a value a YAML reader would read as another type (#761)', async () => {
+      const { output } = await envToYaml('DEBUG=yes\nMODE=on\nSINCE=2024-01-15\nNAME=web')
+      expect(output).toBe('DEBUG: "yes"\nMODE: "on"\nSINCE: "2024-01-15"\nNAME: web\n')
+    })
   })
 
   describe('jsonToEnv', () => {
@@ -102,6 +107,13 @@ describe('env utilities', () => {
       const result = await yamlToEnv('FOO: bar\nBAZ: qux')
       expect(result).toContain('FOO=bar')
       expect(result).toContain('BAZ=qux')
+    })
+
+    it('ignores a trailing comment after a value (#761)', async () => {
+      const result = await yamlToEnv('FOO: bar # the foo\nBAZ: "q # r" # note')
+      expect(result).toContain('FOO=bar')
+      expect(result).not.toContain('the foo')
+      expect(result).toContain('BAZ="q # r"')
     })
 
     it('should throw on non-mapping YAML', async () => {

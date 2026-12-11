@@ -35,7 +35,7 @@ export function useAsyncAction<T>(action: () => Promise<T>, options?: UseAsyncAc
   const run = useCallback(async (): Promise<T | undefined> => {
     const session = newSession()
     setPending(true)
-    setResult(null)
+    if (!optionsRef.current?.keepPreviousResult) setResult(null)
     try {
       const value = await actionRef.current()
       if (!session.isFresh() || !mountedRef.current) return undefined
@@ -43,6 +43,9 @@ export function useAsyncAction<T>(action: () => Promise<T>, options?: UseAsyncAc
       return value
     } catch (err) {
       if (!session.isFresh() || !mountedRef.current) return undefined
+      // A kept result belongs to a source that has since changed: once the
+      // newer run fails, nothing may go on offering it.
+      setResult(null)
       reportPipelineError(err, undefined, optionsRef.current ?? {})
       return undefined
     } finally {
