@@ -50,11 +50,7 @@ fn Card(number: usize, entry: Match) -> Element {
                     for (place, group) in entry.groups.iter().enumerate() {
                         p { key: "{place}",
                             "Group {place + 1}: "
-                            if let Some(group) = group {
-                                span { class: "font-mono", "{group}" }
-                            } else {
-                                span { class: "text-gray-600 italic", "undefined" }
-                            }
+                            Taken { value: group.clone() }
                         }
                     }
                 }
@@ -64,11 +60,24 @@ fn Card(number: usize, entry: Match) -> Element {
                     for (place, (name, value)) in named.iter().enumerate() {
                         p { key: "{place}",
                             "{name}: "
-                            span { class: "font-mono", {value.as_deref().unwrap_or_default()} }
+                            Taken { value: value.clone() }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/// What a group took: its text, or `undefined` for one that took no part, as
+/// for a numbered group and, since #885, a named one.
+#[component]
+fn Taken(value: Option<String>) -> Element {
+    rsx! {
+        if let Some(value) = value {
+            span { class: "font-mono", "{value}" }
+        } else {
+            span { class: "text-gray-600 italic", "undefined" }
         }
     }
 }

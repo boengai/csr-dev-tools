@@ -149,7 +149,7 @@ fn Heading(pending: bool, found: Option<Rc<Found>>) -> Element {
 #[component]
 fn Highlighted(found: Option<Rc<Found>>) -> Element {
     rsx! {
-        div { class: "text-sm overflow-auto rounded-lg border border-gray-800 bg-gray-950 p-3 font-mono whitespace-pre-wrap",
+        div { class: "text-sm overflow-auto rounded-lg border border-gray-800 bg-gray-950 p-3 font-mono whitespace-pre-wrap wrap-break-word",
             if let Some(found) = found {
                 // By place: the segments are replaced as a whole.
                 for (place, segment) in found.segments.iter().enumerate() {

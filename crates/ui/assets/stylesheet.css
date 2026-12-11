@@ -2688,6 +2688,10 @@
     overflow-wrap: anywhere;
   }
 
+  .wrap-break-word {
+    overflow-wrap: break-word;
+  }
+
   .break-all {
     word-break: break-all;
   }

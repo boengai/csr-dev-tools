@@ -32,6 +32,27 @@ fn returns_matches_computed_in_the_worker() {
     assert_eq!(session.found.unwrap().matches.len(), 1);
 }
 
+/// A pattern or a text of whitespace is sent to the worker as typed (#885): not
+/// trimmed on its way, and not left unsent.
+#[test]
+fn whitespace_reaches_the_worker_as_typed() {
+    for (pattern, text) in [
+        (" ", "a b"),
+        ("\\s+", " \n "),
+        (" ", " "),
+        ("\t", "\u{a0}\t"),
+    ] {
+        let engine = Fake::default();
+        let (session, ticket) = typed(&engine, pattern, text);
+        assert!(start(&session, &engine, ticket).is_some(), "{pattern:?}");
+        assert_eq!(
+            engine.log(),
+            [logic_regex::request(pattern, "g", text)],
+            "{pattern:?} {text:?}"
+        );
+    }
+}
+
 #[test]
 fn times_out_a_runaway_pattern_and_recovers_on_the_next_call() {
     assert_eq!(TIMEOUT, Duration::from_millis(2000));
