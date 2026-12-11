@@ -12,7 +12,14 @@ The mechanical checks that keep slop out of `develop`, decided in [What are the 
 
 ## Required checks
 
-Pull requests into `develop` need three checks: `ci` (React, shared with `main`), `dioxus` and `pr-body`. Neither new workflow has path filters.
+Production serves the Dioxus build and is deployed by hand from `main` ("Production deploy"). Which checks gate which branch, as the cutover plan on [#972](https://github.com/boengai/csr-dev-tools/issues/972) read the rulesets on 2026-12-11 (the repository does not show them, and they are the maintainer's):
+
+| Branch | Required checks | Notes |
+|---|---|---|
+| `main` | `ci`, `tool-freeze` | `ci` is the React check (`ci.yml`: the React build, lint, unit tests, e2e and the UX parity suite). `tool-freeze` fails a pull request that changes the set of tool keys (`.github/scripts/check-tool-freeze.sh`). The `dioxus` and `pr-body` workflows trigger only on pull requests into `develop`, so neither runs for a pull request into `main`, and the checks below do not judge one. |
+| `develop` | `ci`, `dioxus`, and `pr-body` | Neither new workflow has path filters. This page has always required `pr-body`, but the plan found it missing from the ruleset (only `ci` and `dioxus` were in it) and has the maintainer add it. |
+
+Pull requests still target `develop`, and `sync`, `gh pr create --base develop` and the rest of this page are as written, until the plan's step A2. After the cutover and the deploy, the plan changes the checks in this order: (1) a pull request adds `main` to the `dioxus` and `pr-body` triggers, so that the every-Tool-is-ported test ([#955](https://github.com/boengai/csr-dev-tools/issues/955), "Manifests") runs against `main`; (2) the maintainer adds `dioxus` and `pr-body` to `main`'s ruleset and removes `tool-freeze`; (3) a pull request deletes `tool-freeze.yml` and its script; later `ci` leaves the ruleset and `ci.yml` is deleted. `develop` is then frozen, and deleted after the soak. Each step is a `gates` PR or the maintainer's, and this page changes with it.
 
 ### `dioxus` (`.github/workflows/dioxus.yml`, on `develop` only)
 
@@ -204,7 +211,7 @@ Each entry is proven by the Clippy fixture (`crates/gates/fixtures/clippy`), thr
 - ADR-0035's layer allowlist, over normal, dev, build, target-specific, optional and renamed dependencies, and every crate's own `[features]` for anything that turns on `dioxus/web` (only `app` may). Internal edges follow ADR-0035's table, with logic → logic allowed, as `hash` shares `shared`'s digests today. Third-party crates: `persist` takes only `serde` and `serde_json`, `registry` nothing, `bridges` `wasm-bindgen` and `js-sys`, workers `wasm-bindgen`; `platform` takes `web-sys`, `js-sys`, `wasm-bindgen` and the Dioxus family, because it turns Dioxus events into its opaque types (ADR-0035 §8), and `wasm-bindgen-test` as a dev-dependency ("Browser tests"); `app`, `ui` and Tools take no browser crate directly; logic takes neither browser crates nor Dioxus. Package names follow the layer (`tool-<key>`, `bundle-<name>`, `logic-<name>`, `worker-<name>`). A bundle (`crates/bundles/<name>`) takes Tools, `ui` and `registry`, no browser crate, nothing else internal; only `app` takes a bundle.
 - `dioxus-primitives` and `dioxus-motion` are denied by name for every gated member (ADR-0034). cargo-deny does not repeat the ban.
 - ADR-0035's four-set check: the `crates/tools/*` directories, `app`'s Tool dependencies, the Ported Tool list, and the registry keys of those Tools. The Tools with a line in the Dioxus spec filter must be the Ported Tool list too ("The Dioxus spec filter").
-- Every Tool in the generated registry (`registry::TOOLS`) is in the Ported Tool list, so cutover drops none (ADR-0038 §9). The four sets cannot show this: a Tool with no crate, no dependency and no entry leaves them equal. The registry gets a new Tool only from `main`'s `tool-routes.ts`, so the `sync` that brings one ports it on the same branch.
+- Every Tool in the generated registry (`registry::TOOLS`) is in the Ported Tool list, so cutover drops none (ADR-0038 §9). The four sets cannot show this: a Tool with no crate, no dependency and no entry leaves them equal. The registry gets a new Tool only when `src/constants/tool-routes.ts` does, and `tool-freeze` keeps `main` from changing its keys ("Required checks"), so the `sync` that brings one ports it on the same branch.
 - Every gated member sets `lints.workspace = true` and `license.workspace = true`, and takes each third-party dependency with `workspace = true`.
 - Every `layoutOptOutAdr` in the registry names an ADR file that exists.
 
@@ -323,7 +330,7 @@ export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
 - **Logic tests:** every case in the Tool's React spec (`src/utils/*.spec.ts`) has a native Rust test in its logic crate, with the same input and the same expected output. The PR body maps each case to its test. For a bridge-backed Tool, see "Definition of done for a ported Tool" item 2.
 - **Its journeys on Dioxus:** the Tool's one line in the Dioxus spec filter (`e2e/parity/dioxus-filter.ts`, "The Dioxus spec filter"), so its React journeys run there unchanged, and unported Tools' journeys stay out (`docs/ux/parity.md`). The contract suite and axe pick it up from the registry.
 - **Saved inputs:** if the Tool saves input, its #38 golden values and its rows in `crates/registry/src/storage.rs`.
-- **No new Playwright spec.** Specs come from `main` (`docs/ux/parity.md`).
+- **No new Playwright spec.** The specs are the React journeys that already exist (`docs/ux/parity.md`).
 
 ### Mutation testing
 
@@ -525,7 +532,7 @@ No AI reviewer runs in CI. That is revisited after the first ten ports.
 
 - **Only the maintainer merges into `develop`.** Agents never merge, not even `sync` PRs.
 - **Before merging, the maintainer checks** (nothing in the PR records it; merging is the record):
-  - the hand check in `docs/ux/parity.md` → "The reviewer's hand check": side by side with `main` in GPU Chrome, at desktop and phone width; the golden path and one error case; and how it feels;
+  - the hand check in `docs/ux/parity.md` → "The reviewer's hand check": side by side with the React build in GPU Chrome, at desktop and phone width; the golden path and one error case; and how it feels;
   - every new `#[expect]` reason;
   - every gate-file change and every new dependency;
   - the `## Automated review` section;
