@@ -1,10 +1,12 @@
 //! The layout: what the compile's error hides, and the one notice of the files
 //! that were skipped.
 
+use dioxus::core::{AttributeValue, Mutation};
 use dioxus::prelude::*;
 
-use super::super::{PdfBytes, SortablePdfLayout};
+use super::super::{CompiledPdf, PdfBytes, SortablePdfLayout};
 use super::words;
+use crate::test_support::text;
 
 fn has(words: &[String], expected: &str) -> bool {
     words.iter().any(|word| word == expected)
@@ -110,4 +112,57 @@ fn an_error_takes_the_stale_compile_skips_with_its_bytes_but_not_the_uploads() {
         !words.iter().any(|word| word.starts_with("Skipped")),
         "{words:?}"
     );
+}
+
+/// Every `aria-disabled` the render sets: each button sets its own, to nothing
+/// when it is available.
+fn aria_disabled(app: fn() -> Element) -> Vec<AttributeValue> {
+    VirtualDom::new(app)
+        .rebuild_to_vec()
+        .edits
+        .into_iter()
+        .filter_map(|edit| match edit {
+            Mutation::SetAttribute {
+                name: "aria-disabled",
+                value,
+                ..
+            } => Some(value),
+            _ => None,
+        })
+        .collect()
+}
+
+fn with_out_of_date(out_of_date: bool) -> Element {
+    rsx! {
+        SortablePdfLayout {
+            accept: "application/pdf",
+            bytes: CompiledPdf::new(PdfBytes::new(vec![1]), out_of_date),
+            filename_slug: "combined",
+            on_files: |_| {},
+            upload_label: "Select PDF files",
+            upload_name: "combine-pdf-source",
+            p { "the cards" }
+        }
+    }
+}
+
+#[test]
+fn out_of_date_bytes_keep_the_download_and_the_preview_but_make_the_download_unavailable() {
+    fn app() -> Element {
+        with_out_of_date(true)
+    }
+    let words = words(app);
+    assert!(
+        has(&words, "Download") && has(&words, "PDF preview"),
+        "{words:?}"
+    );
+    assert!(aria_disabled(app).contains(&text("true")));
+}
+
+#[test]
+fn current_bytes_leave_the_download_available() {
+    fn app() -> Element {
+        with_out_of_date(false)
+    }
+    assert!(!aria_disabled(app).contains(&text("true")));
 }

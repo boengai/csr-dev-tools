@@ -10,9 +10,13 @@
 //!   cards under it, and the output pane: its controls, [`DownloadPdfButton`]
 //!   and [`PdfBytesPreview`], two views of the one [`PdfBytes`] the Tool
 //!   compiled. An error hides both, so that no download is of bytes the
-//!   source no longer makes.
+//!   source no longer makes. A PDF that is out of date, from the render of an
+//!   edit until the compile of that edit lands, keeps the preview and the
+//!   button on screen, and the button is unavailable (`aria-disabled`, not
+//!   `disabled`, so focus stays on it): `main`'s invariant 4, #882.
 //! - [`use_pdf_compile`]: the Tool's compile, debounced and stale-safe, which
-//!   gives the layout its `bytes`, `compile_skipped` and `error`.
+//!   gives the layout its `bytes` (a [`CompiledPdf`]: the PDF, and whether the
+//!   input has changed since it was made), `compile_skipped` and `error`.
 //! - [`SortableBag`], `main`'s `useSortableItems`: the items, in order, and the
 //!   names of the files that were skipped.
 //! - [`SortablePdfGrid`] holds the cards, one [`ThumbCard`] for each of the
@@ -38,7 +42,7 @@ mod preview;
 mod tests;
 
 pub use self::bag::{Entry, SortableBag, skipped_notice, use_sortable_bag};
-pub use self::bytes::PdfBytes;
+pub use self::bytes::{CompiledPdf, PdfBytes};
 pub use self::cards::{LoadingCard, LoadingFile, PageCard, ThumbCard, ThumbFit};
 pub use self::compile::{Compile, Compiled, use_pdf_compile};
 pub use self::download::DownloadPdfButton;

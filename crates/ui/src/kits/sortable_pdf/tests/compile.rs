@@ -143,3 +143,86 @@ fn emptying_the_cards_clears_an_error_too() {
     settle(&mut vdom);
     vdom.in_runtime(|| assert_eq!(compile.error(), None));
 }
+
+#[test]
+fn the_bytes_are_out_of_date_from_the_edit_until_its_compile_lands() {
+    let (mut vdom, Parts { mut input, compile }, _) = mount();
+    vdom.in_runtime(|| {
+        assert!(
+            !compile.bytes().out_of_date(),
+            "nothing compiled is not out of date"
+        );
+        input.set(vec![1]);
+    });
+    settle(&mut vdom);
+    vdom.in_runtime(|| {
+        assert_eq!(compile.bytes().as_slice(), [1]);
+        assert!(!compile.bytes().out_of_date(), "the compile has landed");
+        // The edit, before the effect has handed it to the compile.
+        input.set(vec![2]);
+        assert_eq!(compile.bytes().as_slice(), [1], "the old bytes stay");
+        assert!(
+            compile.bytes().out_of_date(),
+            "the edit is not what they are of"
+        );
+    });
+    settle(&mut vdom);
+    vdom.in_runtime(|| {
+        assert_eq!(compile.bytes().as_slice(), [2]);
+        assert!(!compile.bytes().out_of_date());
+    });
+}
+
+#[test]
+fn a_newer_edit_keeps_the_bytes_out_of_date_until_its_own_compile_lands() {
+    let (mut vdom, Parts { mut input, compile }, _) = mount();
+    vdom.in_runtime(|| input.set(vec![1]));
+    settle(&mut vdom);
+    vdom.in_runtime(|| input.set(vec![2]));
+    // Another edit before the first one's compile: the result of `[2]` is never
+    // made, and `[1]` is the bytes of neither.
+    vdom.in_runtime(|| input.set(vec![3]));
+    vdom.in_runtime(|| assert!(compile.bytes().out_of_date()));
+    settle(&mut vdom);
+    vdom.in_runtime(|| {
+        assert_eq!(compile.bytes().as_slice(), [3]);
+        assert!(!compile.bytes().out_of_date());
+    });
+}
+
+#[test]
+fn emptying_the_cards_is_out_of_date_until_the_result_is_cleared() {
+    let (mut vdom, Parts { mut input, compile }, _) = mount();
+    vdom.in_runtime(|| input.set(vec![1]));
+    settle(&mut vdom);
+    vdom.in_runtime(|| {
+        input.set(vec![]);
+        assert!(
+            compile.bytes().out_of_date(),
+            "the old bytes are not of no cards"
+        );
+    });
+    settle(&mut vdom);
+    vdom.in_runtime(|| {
+        assert!(compile.bytes().is_empty());
+        assert!(!compile.bytes().out_of_date());
+    });
+}
+
+#[test]
+fn a_failed_compile_leaves_the_last_good_bytes_out_of_date_and_the_next_one_clears_it() {
+    let (mut vdom, Parts { mut input, compile }, _) = mount();
+    vdom.in_runtime(|| input.set(vec![1]));
+    settle(&mut vdom);
+    vdom.in_runtime(|| input.set(vec![9]));
+    settle(&mut vdom);
+    // The layout hides the download for the error; the bytes under it are of
+    // `[1]`, not of what is on screen.
+    vdom.in_runtime(|| {
+        assert_eq!(compile.error().as_deref(), Some("boom"));
+        assert!(compile.bytes().out_of_date());
+        input.set(vec![2]);
+    });
+    settle(&mut vdom);
+    vdom.in_runtime(|| assert!(!compile.bytes().out_of_date()));
+}

@@ -59,6 +59,17 @@ pub struct PageItem {
     pub thumbnail: Thumbnail,
 }
 
+/// A page is the one its `id` names: the card is made once, and nothing about
+/// it changes. A field that can change after the card is made must join this
+/// comparison, or its edit would not hold Download back. A [`FileRef`] cannot be compared, which is why the rest is left
+/// out; it is what lets a Tool tell the cards it compiled from the cards it has
+/// now.
+impl PartialEq for PageItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
 impl Entry for PageItem {
     fn id(&self) -> &str {
         &self.id

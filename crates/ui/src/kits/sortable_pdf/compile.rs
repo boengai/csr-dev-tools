@@ -2,12 +2,13 @@
 //! Tool's `compute` makes the PDF of the cards, 150 ms after the last change to
 //! them, and a result for an input that has changed since is never shown.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use dioxus::prelude::*;
 use platform::timers::Timeout;
 
-use super::bytes::PdfBytes;
+use super::bytes::{CompiledPdf, PdfBytes};
 
 /// How long the input rests before the compile runs.
 const DEBOUNCE: Duration = Duration::from_millis(150);
@@ -34,12 +35,22 @@ struct Outcome {
 #[derive(Clone, Copy, PartialEq)]
 pub struct Compile {
     outcome: Signal<Outcome>,
+    /// Compares the input as it is with the one `bytes` were made of.
+    out_of_date: Callback<(), bool>,
 }
 
 impl Compile {
-    /// The PDF the cards make, for the download and the preview.
-    pub fn bytes(&self) -> PdfBytes {
-        self.outcome.read().compiled.bytes.clone()
+    /// The PDF the cards make, for the download and the preview, and whether
+    /// it is out of date: the cards, as they are in this render, are not what
+    /// it was made of. That holds from the render of an edit until the compile
+    /// of that edit, or of a newer one, lands. It is decided by comparing the
+    /// input with the one the PDF came from, not by a flag the compile sets,
+    /// which lags the edit by a frame and the 150 ms.
+    pub fn bytes(&self) -> CompiledPdf {
+        CompiledPdf::new(
+            self.outcome.read().compiled.bytes.clone(),
+            self.out_of_date.call(()),
+        )
     }
 
     /// The files the compile left out.
@@ -61,19 +72,35 @@ impl Compile {
 ///   cleared at once.
 /// - An `Err` is the error, and the last good result stays under it. Its
 ///   message goes in the status slot, and not in a toast.
+/// - Each result is kept with the input it was made of, and
+///   [`Compile::bytes`] says it is out of date when the input, as it is in
+///   that render, is another. It does not wait for the 150 ms, or for the
+///   effect that starts the run: a flag set by either lags the edit.
 ///
 /// `input` is read in a reactive context, so each signal it reads is a thing
-/// that makes a change. Leaving the Tool ends a run that is going on.
+/// that makes a change, and it is compared by `==`, so two inputs that are
+/// equal are the same one. Leaving the Tool ends a run that is going on.
 pub fn use_pdf_compile<I, F>(
     input: impl Fn() -> I + 'static,
     is_empty: impl Fn(&I) -> bool + 'static,
     compute: impl Fn(I) -> F + 'static,
 ) -> Compile
 where
-    I: Clone + 'static,
+    I: Clone + PartialEq + 'static,
     F: Future<Output = Result<Compiled, String>> + 'static,
 {
     let mut outcome = use_signal(Outcome::default);
+    // The input the last good result was made of: `None` while there is none.
+    let mut made_of = use_signal(|| None::<I>);
+    let input = Rc::new(input);
+    let now = Rc::clone(&input);
+    let out_of_date = use_callback(move |()| {
+        let now = now();
+        made_of
+            .read()
+            .as_ref()
+            .is_some_and(|made_of| *made_of != now)
+    });
     // The input that has rested, and the run waiting to hand it over.
     let mut rested = use_signal(|| None::<I>);
     let mut waiting = use_signal(|| None::<Timeout>);
@@ -84,6 +111,7 @@ where
         if is_empty(&current) {
             waiting.set(None);
             outcome.set(Outcome::default());
+            made_of.set(None);
             return;
         }
         let later = current.clone();
@@ -95,18 +123,25 @@ where
     });
     // A new input cancels the run before it: its future is dropped.
     let _run = use_resource(move || {
-        let run = rested().map(&compute);
+        let source = rested();
+        let run = source.clone().map(&compute);
         async move {
             if let Some(run) = run {
                 match run.await {
-                    Ok(compiled) => outcome.set(Outcome {
-                        compiled,
-                        error: None,
-                    }),
+                    Ok(compiled) => {
+                        outcome.set(Outcome {
+                            compiled,
+                            error: None,
+                        });
+                        made_of.set(source);
+                    }
                     Err(error) => outcome.with_mut(|outcome| outcome.error = Some(error)),
                 }
             }
         }
     });
-    Compile { outcome }
+    Compile {
+        outcome,
+        out_of_date,
+    }
 }
