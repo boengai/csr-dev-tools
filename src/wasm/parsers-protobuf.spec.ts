@@ -278,6 +278,18 @@ message Simple {
       return result.schema
     }
 
+    it('uses the given message, not another one with the same short name', async () => {
+      const result = await parseProtobufSchema(
+        'message Outer { message Item { int32 nested = 1; } }\nmessage Item { string top = 1; }',
+      )
+      if (!result.success) throw new Error('Parse failed')
+      const { enums, messages } = result.schema
+      const nested = nth(nth(messages, 0).nestedMessages, 0)
+
+      expect(await generateSampleJson(nested, messages, enums)).toEqual({ nested: 0 })
+      expect(await generateSampleJson(nth(messages, 1), messages, enums)).toEqual({ top: '' })
+    })
+
     it('generates correct defaults for all scalar types', async () => {
       const allScalars = `
 syntax = "proto3";
