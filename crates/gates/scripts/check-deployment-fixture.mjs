@@ -19,7 +19,7 @@ const page = (title, canonical) =>
 
 const makeDist = (root, name) => {
   const dist = join(root, name)
-  for (const dir of ['assets/worker-bcrypt-dxh1', 'tools/hash-generator']) mkdirSync(join(dist, dir), { recursive: true })
+  for (const dir of ['assets/worker-bcrypt-dxh1', 'favicon', 'tools/hash-generator']) mkdirSync(join(dist, dir), { recursive: true })
   const files = {
     '_headers': `# stand-in\n/assets/*\n  Cache-Control: ${CACHE}\n/*\n  Content-Security-Policy: ${CSP}\n`,
     'assets/app-dxh1.js': 'export const app = 1\n',
@@ -27,6 +27,8 @@ const makeDist = (root, name) => {
     'assets/modnet-dxh3.onnx': 'x'.repeat(5000),
     'assets/worker-bcrypt-dxh1/entry.js': 'export const worker = 1\n',
     'index.html': page('Home', 'https://example.test/'),
+    'manifest.json': '{"name":"stand-in"}\n',
+    'favicon/favicon.svg': '<svg></svg>\n',
     'robots.txt': 'User-agent: *\nAllow: /\n',
     'sitemap.xml': '<urlset></urlset>\n',
     'tools/hash-generator/index.html': page('Hash Generator', 'https://example.test/'),
@@ -35,7 +37,7 @@ const makeDist = (root, name) => {
   return dist
 }
 
-const TYPES = { '.js': 'text/javascript', '.onnx': 'application/octet-stream', '.txt': 'text/plain', '.wasm': 'application/wasm', '.xml': 'application/xml' }
+const TYPES = { '.json': 'application/json', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.onnx': 'application/octet-stream', '.txt': 'text/plain', '.wasm': 'application/wasm', '.xml': 'application/xml' }
 
 /** The static host: `_headers` applied, `index.html` for what has no file, and the faults a case asks for. */
 const serve = (dist, fault = {}) => {
@@ -48,6 +50,11 @@ const serve = (dist, fault = {}) => {
         const prefix = rule.pattern.replace(/\*$/, '')
         if (pathname.startsWith(prefix)) for (const [name, value] of rule.headers) headers[name] = value
       }
+      if (fault.hang === pathname) return // never answers
+      if (fault.redirect === pathname) {
+        response.writeHead(301, { location: 'https://other.test/' })
+        return response.end()
+      }
       if (fault.noindex) headers['x-robots-tag'] = 'noindex'
       if (fault.csp) headers['content-security-policy'] = fault.csp
       if (fault.noCache && pathname.startsWith('/assets/')) delete headers['cache-control']
@@ -57,6 +64,7 @@ const serve = (dist, fault = {}) => {
       try {
         body = readFileSync(join(dist, file))
         if (fault.short === pathname) body = body.subarray(0, 10)
+        if (fault.staleFile === pathname) body = Buffer.from('{"name":"previous release"}\n')
         if (fault.stale && file === '/index.html') body = Buffer.from(page('Old home', 'https://example.test/'))
       } catch {
         body = readFileSync(join(dist, 'index.html'))
@@ -66,7 +74,7 @@ const serve = (dist, fault = {}) => {
       response.writeHead(200, headers)
       response.end(body)
     })
-    server.listen(0, '127.0.0.1', () => resolve({ close: () => server.close(), url: `http://127.0.0.1:${server.address().port}` }))
+    server.listen(0, '127.0.0.1', () => resolve({ close: () => { server.close(); server.closeAllConnections() }, url: `http://127.0.0.1:${server.address().port}` }))
   })
 }
 
@@ -80,7 +88,7 @@ const expect = (what, ok, detail = '') => {
 
 // `production` and `deployment` are the two sites; a fault applies to the production one.
 // The pages name `canonical` as their canonical URL, the production site's own by default.
-const run = async (name, { canonical, deploymentFault = {}, fault = {}, want }) => {
+const run = async (name, { canonical, deploymentFault = {}, fault = {}, options = {}, want }) => {
   const dist = makeDist(root, name)
   const production = await serve(dist, fault)
   const deployment = await serve(dist, deploymentFault)
@@ -89,7 +97,7 @@ const run = async (name, { canonical, deploymentFault = {}, fault = {}, want }) 
     writeFileSync(join(dist, path), page(title, canonical ?? `${production.url}/`))
   }
   try {
-    const problems = await checkDeployment(dist, production.url, deployment.url, { attempts: 2, delayMs: 5 })
+    const problems = await checkDeployment(dist, production.url, deployment.url, { attempts: 2, delayMs: 5, ...options })
     if (want === undefined) expect(`${name}: passes a faithful site`, problems.length === 0, problems.join('; '))
     else expect(`${name}: fails with "${want}"`, problems.some((problem) => problem.includes(want)), problems.join('; ') || 'it passed')
   } finally {
@@ -108,6 +116,26 @@ try {
   await run('short-wasm', { fault: { short: '/assets/app_bg-dxh2.wasm' }, want: 'bytes, the build\'s file has' })
   await run('no-immutable', { fault: { noCache: true }, want: 'cache-control is' })
   await run('canonical-off-origin', { canonical: 'https://other.test/', want: 'is not on the production origin' })
+  // A release that changed only a small file must not pass for the one before it.
+  await run('stale-manifest', { fault: { staleFile: '/manifest.json' }, want: '/manifest.json: differs from the build' })
+  await run('stale-icon', { fault: { staleFile: '/favicon/favicon.svg' }, want: '/favicon/favicon.svg: differs from the build' })
+  // A redirect is a failure, not a page judged at its destination.
+  await run('redirect', { fault: { redirect: '/' }, want: 'status 301, not 200' })
+  // A stalled site ends at the deadline, with its problems listed, instead of retrying for hours.
+  const started = Date.now()
+  await run('stalled', { fault: { hang: '/' }, options: { attempts: 50, deadlineMs: 600, delayMs: 20, requestMs: 200 }, want: 'status 0' })
+  expect('a stalled site ends at the deadline', Date.now() - started < 5000, `${Date.now() - started} ms`)
+
+  // A count that would run no pass is refused rather than reported as a success.
+  for (const attempts of [0, -1, 1.5, Number.NaN]) {
+    const dist = makeDist(root, `attempts-${attempts}`)
+    try {
+      await checkDeployment(dist, 'http://127.0.0.1:9', 'http://127.0.0.1:9', { attempts })
+      expect(`${attempts} attempts are refused`, false, 'it passed')
+    } catch (error) {
+      expect(`${attempts} attempts are refused`, /attempts must be/.test(String(error)), String(error))
+    }
+  }
 
   // A `_headers` the check cannot judge is an error, not a pass.
   const dist = makeDist(root, 'two-csp')

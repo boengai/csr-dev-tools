@@ -11,7 +11,7 @@
 // Usage: node crates/gates/scripts/check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]
 // Exit 0 when every check passes, 1 with every failed check listed, 2 on usage.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** `_headers` as Cloudflare Pages reads it: a path line, then indented `Name: value` lines. */
@@ -39,6 +39,23 @@ const ruleValue = (rules, pattern, name) => {
   return set[0].headers.get(name)
 }
 
+/** Every file of `dist` outside `assets/` and `tools/` that the host serves as it is: robots, sitemap, manifest, icons, licences. */
+const staticFiles = (dist) => {
+  const found = []
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(dist, dir), { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (dir !== '' || (entry.name !== 'assets' && entry.name !== 'tools')) walk(path)
+      } else if (dir !== '' || (entry.name !== '_headers' && entry.name !== 'index.html')) {
+        found.push({ bytes: readFileSync(join(dist, path)), path: `/${relative('.', path)}` })
+      }
+    }
+  }
+  walk('')
+  return found.sort((a, b) => a.path.localeCompare(b.path))
+}
+
 const only = (names, pattern, what) => {
   const found = names.filter((name) => pattern.test(name)).sort()
   if (found.length === 0) throw new Error(`the build has no ${what}`)
@@ -54,7 +71,6 @@ export const readExpectations = (dist) => {
   if (tools.length === 0) throw new Error('the build has no Tool page')
   const tool = tools[0]
   const worker = only(assets, /^worker-.*-dxh[0-9a-f]+$/, 'worker folder')
-  const file = (path) => ({ bytes: readFileSync(join(dist, path)), path: `/${path}` })
   const sized = (path) => ({ length: statSync(join(dist, path)).size, path: `/${path}` })
   return {
     assetsCache: ruleValue(rules, '/assets/*', 'cache-control'),
@@ -67,18 +83,25 @@ export const readExpectations = (dist) => {
       sized(`assets/${only(assets, /^modnet-dxh[0-9a-f]+\.onnx$/, 'background-removal model')}`),
     ],
     homeTitle: home.match(/<title>([^<]*)<\/title>/)?.[1],
-    texts: [file('robots.txt'), file('sitemap.xml')],
+    statics: staticFiles(dist),
     toolPage: `/tools/${tool}/`,
     toolTitle: readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)?.[1],
   }
 }
 
-const REQUEST_MS = 120_000
+const REQUEST_MS = 30_000
+const DEADLINE_MS = 20 * 60_000
 
-const get = async (base, path, fetcher) => {
+/** One request. It never follows a redirect, so the page judged is the one the URL itself serves; it ends at its own limit or the whole check's `deadline`, whichever is first. */
+const get = async (base, path, { deadline, fetcher, requestMs }) => {
+  const left = deadline - Date.now()
+  if (left <= 0) return { bytes: Buffer.alloc(0), error: 'the check ran out of time', headers: new Headers(), status: 0 }
   try {
-    // A stalled request must fail this attempt, not hold the job until its limit.
-    const response = await fetcher(new URL(path, base), { headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(REQUEST_MS) })
+    const response = await fetcher(new URL(path, base), {
+      headers: { 'accept-encoding': 'identity' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(Math.min(requestMs, left)),
+    })
     return { bytes: Buffer.from(await response.arrayBuffer()), headers: response.headers, status: response.status }
   } catch (error) {
     return { bytes: Buffer.alloc(0), error: String(error?.cause?.message ?? error), headers: new Headers(), status: 0 }
@@ -111,27 +134,28 @@ const checkHtml = (name, page, title, want) => {
 }
 
 /** One pass over the site. `fetcher` is `fetch`, or a stand-in. */
-export const checkOnce = async (want, production, deployment, fetcher = fetch) => {
+export const checkOnce = async (want, production, deployment, { deadline = Infinity, fetcher = fetch, requestMs = REQUEST_MS } = {}) => {
   const problems = []
-  const home = await get(production, '/', fetcher)
+  const send = (base, path) => get(base, path, { deadline, fetcher, requestMs })
+  const home = await send(production, '/')
   problems.push(...checkHtml('production home page', home, want.homeTitle, want))
   if (!want.canonical) problems.push("the build's home page has no canonical link")
   else if (new URL(want.canonical).origin !== new URL(production).origin) {
     problems.push(`the home page's canonical ${want.canonical} is not on the production origin ${new URL(production).origin}`)
   }
-  const deployed = await get(deployment, '/', fetcher)
+  const deployed = await send(deployment, '/')
   problems.push(...checkPage('deployment home page', deployed, want, false))
   if (home.status === 200 && deployed.status === 200 && !home.bytes.equals(deployed.bytes)) {
     problems.push('the production URL does not serve this deployment yet: its home page differs from the deployment URL\'s')
   }
-  problems.push(...checkHtml('Tool page', await get(production, want.toolPage, fetcher), want.toolTitle, want))
-  for (const text of want.texts) {
-    const page = await get(production, text.path, fetcher)
+  problems.push(...checkHtml('Tool page', await send(production, want.toolPage), want.toolTitle, want))
+  for (const text of want.statics) {
+    const page = await send(production, text.path)
     problems.push(...checkPage(text.path, page, want))
     if (page.status === 200 && !page.bytes.equals(text.bytes)) problems.push(`${text.path}: differs from the build's file`)
   }
   for (const file of want.files) {
-    const page = await get(production, file.path, fetcher)
+    const page = await send(production, file.path)
     problems.push(...checkPage(file.path, page, want))
     if (page.status !== 200) continue
     const type = page.headers.get('content-type') ?? ''
@@ -144,14 +168,24 @@ export const checkOnce = async (want, production, deployment, fetcher = fetch) =
   return problems
 }
 
-export const checkDeployment = async (dist, production, deployment, { attempts = 12, delayMs = 10_000, fetcher = fetch } = {}) => {
+export const checkDeployment = async (
+  dist,
+  production,
+  deployment,
+  { attempts = 12, deadlineMs = DEADLINE_MS, delayMs = 10_000, fetcher = fetch, requestMs = REQUEST_MS } = {},
+) => {
+  // A count that is not a whole number of at least one would run no pass and report success.
+  if (!Number.isInteger(attempts) || attempts < 1) throw new Error(`attempts must be a whole number of at least 1, not ${attempts}`)
+  if (!Number.isFinite(delayMs) || delayMs < 0) throw new Error(`delay-ms must be a number of at least 0, not ${delayMs}`)
   if (!existsSync(join(dist, '_headers'))) throw new Error(`${dist} has no _headers`)
   const want = readExpectations(dist)
+  const deadline = Date.now() + deadlineMs
   let problems = []
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    problems = await checkOnce(want, production, deployment, fetcher)
+    problems = await checkOnce(want, production, deployment, { deadline, fetcher, requestMs })
     if (problems.length === 0) return []
-    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, delayMs))
+    if (attempt < attempts && Date.now() + delayMs < deadline) await new Promise((resolve) => setTimeout(resolve, delayMs))
+    else break
   }
   return problems
 }
@@ -167,7 +201,7 @@ const main = async () => {
   const attempts = option('--attempts', 12)
   const delayMs = option('--delay-ms', 10_000)
   const [dist, production, deployment] = args
-  if (!dist || !/^https?:\/\//.test(production ?? '') || !/^https?:\/\//.test(deployment ?? '')) {
+  if (!Number.isInteger(attempts) || attempts < 1 || !Number.isFinite(delayMs) || delayMs < 0 || !dist || !/^https?:\/\//.test(production ?? '') || !/^https?:\/\//.test(deployment ?? '')) {
     process.stderr.write('usage: check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]\n')
     process.exit(2)
   }

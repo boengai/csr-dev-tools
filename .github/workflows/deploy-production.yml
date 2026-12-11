@@ -15,8 +15,10 @@ permissions:
 
 # Two deploys must not overlap, and a second one waits for the first: a build
 # takes 60 to 90 minutes with no Rust cache, and the cache is saved after it.
+# A dispatch from another branch is skipped by the job's guard below; it gets a
+# group of its own so that it cannot replace a release that is waiting here.
 concurrency:
-  group: production-deploy
+  group: production-deploy-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
   cancel-in-progress: false
 
 env:
