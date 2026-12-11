@@ -29,20 +29,25 @@ pub fn DownloadPdfButton(
 ) -> Element {
     let disabled = bytes.is_empty();
     rsx! {
-        Press {
-            disabled,
-            out_of_date,
-            on_press: move |()| {
-                let name = file_name(&filename_slug, platform::date::now().unwrap_or_default());
-                if let Err(error) = platform::download::save_bytes(
-                    bytes.as_slice(),
-                    "application/pdf",
-                    &name,
-                ) {
-                    warn!("{name} could not be saved: {error}");
-                    toast::error(format!("Failed to download {name}"));
-                }
-            },
+        {
+            press(
+                disabled,
+                out_of_date,
+                EventHandler::new(move |()| {
+                    let name = file_name(
+                        &filename_slug,
+                        platform::date::now().unwrap_or_default(),
+                    );
+                    if let Err(error) = platform::download::save_bytes(
+                        bytes.as_slice(),
+                        "application/pdf",
+                        &name,
+                    ) {
+                        warn!("{name} could not be saved: {error}");
+                        toast::error(format!("Failed to download {name}"));
+                    }
+                }),
+            )
         }
     }
 }
@@ -53,12 +58,10 @@ pub fn DownloadPdfButton(
 /// module that holds a button, and these Tools alone need it (as the menu's
 /// trigger wears them for its own attributes). `on_press` is not called while
 /// `out_of_date`, a key press included.
-#[component]
-fn Press(disabled: bool, out_of_date: bool, on_press: EventHandler<()>) -> Element {
+fn press(disabled: bool, out_of_date: bool, on_press: EventHandler<()>) -> Element {
     rsx! {
         button {
-            class: "{classes(ButtonVariant::Primary, ButtonSize::Default)}",
-            class: if out_of_date { "pointer-events-none opacity-50" },
+            class: "{classes(ButtonVariant::Primary, ButtonSize::Default)} aria-disabled:pointer-events-none aria-disabled:opacity-50",
             r#type: "button",
             // As `Button`'s: WebKit leaves a button out of the Tab order without it.
             tabindex: "0",
@@ -98,7 +101,7 @@ mod tests {
         }
     }
 
-    /// Presses the one button of a [`Press`], `out_of_date` or not, and counts
+    /// Presses the one button of a [`press`], `out_of_date` or not, and counts
     /// what its handler did.
     fn presses(out_of_date: bool) -> u32 {
         #[derive(Clone)]
@@ -109,10 +112,12 @@ mod tests {
             let Count(count) = use_context::<Count>();
             let out_of_date = use_context::<Rc<Cell<bool>>>().get();
             rsx! {
-                Press {
-                    disabled: false,
-                    out_of_date,
-                    on_press: move |()| count.set(count.get() + 1),
+                {
+                    press(
+                        false,
+                        out_of_date,
+                        EventHandler::new(move |()| count.set(count.get() + 1)),
+                    )
                 }
             }
         })
@@ -144,25 +149,25 @@ mod tests {
     }
 
     #[test]
-    fn out_of_date_bytes_dim_the_button_and_ignore_the_pointer() {
-        fn dimmed(app: fn() -> Element) -> Vec<bool> {
-            let set = attributes(app);
-            let Some(AttributeValue::Text(class)) = set.get("class") else {
-                panic!("no class: {set:?}");
-            };
-            // Whole classes: the base ones hold `disabled:pointer-events-none`.
-            ["pointer-events-none", "opacity-50"]
-                .map(|dimmed| class.split_whitespace().any(|one| one == dimmed))
-                .to_vec()
-        }
-        fn late() -> Element {
-            download(vec![1], true)
-        }
-        fn current() -> Element {
+    fn the_button_dims_and_ignores_the_pointer_by_its_aria_disabled() {
+        fn app() -> Element {
             download(vec![1], false)
         }
-        assert_eq!(dimmed(late), [true, true]);
-        assert_eq!(dimmed(current), [false, false]);
+        let set = attributes(app);
+        let Some(AttributeValue::Text(class)) = set.get("class") else {
+            panic!("no class: {set:?}");
+        };
+        // Whole classes, in both states: they apply only under
+        // `aria-disabled="true"`, which the other tests set and clear.
+        for variant in [
+            "aria-disabled:pointer-events-none",
+            "aria-disabled:opacity-50",
+        ] {
+            assert!(
+                class.split_whitespace().any(|one| one == variant),
+                "{class}"
+            );
+        }
     }
 
     #[test]
