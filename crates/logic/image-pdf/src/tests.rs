@@ -1,6 +1,15 @@
 //! The PDF as a reader finds it: its pages, their turns and the images each
 //! one paints. The two cases of `main`'s journey, and its rules.
 
+pub(crate) mod fixtures;
+mod jpeg_files;
+mod marks;
+mod orientation;
+mod png_files;
+mod profiles;
+mod render;
+mod shim;
+
 use super::*;
 use lopdf::{Document, Object};
 
@@ -20,7 +29,7 @@ fn png(width: u32, height: u32, shade: u8) -> Vec<u8> {
 fn make(layout: Layout, images: &[(u32, u32, Rotation)]) -> Vec<u8> {
     let mut pdf = Pdf::new(layout);
     for (shade, &(width, height, rotation)) in (0..).zip(images) {
-        pdf.add(Kind::Png, png(width, height, shade), rotation)
+        pdf.add(Kind::Png, &png(width, height, shade), rotation)
             .unwrap();
     }
     pdf.finish().unwrap()
@@ -94,16 +103,16 @@ fn no_images_make_no_pdf() {
 }
 
 #[test]
-fn a_file_that_cannot_be_read_is_the_error_and_is_not_added() {
+fn a_file_that_cannot_be_used_is_skipped_and_is_not_added() {
     let mut pdf = Pdf::new(Layout::OnePerPage);
-    let broken = b"not really a png".to_vec();
+    let broken = b"not really a png";
     assert_eq!(
-        pdf.add(Kind::Png, broken.clone(), Rotation::None),
-        Err(Error::Failed)
+        pdf.add(Kind::Png, broken, Rotation::None),
+        Ok(Added::Skipped)
     );
     assert_eq!(
         pdf.add(Kind::Jpeg, broken, Rotation::None),
-        Err(Error::Jpeg("SOI not found in JPEG"))
+        Ok(Added::Skipped)
     );
     assert_eq!(pdf.finish(), Ok(Vec::new()));
 }
@@ -135,8 +144,6 @@ fn a_turn_is_a_quarter_more_each_time() {
 fn what_the_person_is_told() {
     let said = |error: Error| error.to_string();
     assert_eq!(said(Error::Failed), "Failed to generate PDF");
-    assert_eq!(said(Error::Animated), "Animated PNGs are not supported");
-    assert_eq!(said(Error::Jpeg("Invalid JPEG")), "Invalid JPEG");
     assert_eq!(
         said(Error::TooLarge {
             width: 20_000,
@@ -168,10 +175,10 @@ fn the_images_of_one_pdf_share_one_allowance() {
         ..Pdf::new(Layout::Grid)
     };
     for _ in 0..2 {
-        pdf.add(Kind::Png, png(4, 4, 0), Rotation::None).unwrap();
+        pdf.add(Kind::Png, &png(4, 4, 0), Rotation::None).unwrap();
     }
     assert_eq!(
-        pdf.add(Kind::Png, png(1, 1, 0), Rotation::None),
+        pdf.add(Kind::Png, &png(1, 1, 0), Rotation::None),
         Err(Error::TooLargeTogether)
     );
     assert_eq!(

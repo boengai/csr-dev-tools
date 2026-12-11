@@ -3,5 +3,6 @@
 
 mod body_cases;
 mod card_cases;
+mod classes;
 mod entry_cases;
 mod make_cases;

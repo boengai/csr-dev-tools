@@ -52,10 +52,10 @@ pub(crate) fn ImageCard(
                 span { "Page {page}" }
                 span { {file_size(size)} }
             }
-            // A raw button: a 24 px circle shown on hover only, beside the part
+            // A raw button: a 24 px circle shown on hover or when the keyboard is in the card, beside the part
             // of the card that is taken hold of.
             button {
-                class: "hover:bg-blue-600 absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full bg-gray-800 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 hover:text-white",
+                class: "hover:bg-blue-600 absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full bg-gray-800 text-gray-300 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-white focus-visible:opacity-100",
                 r#type: "button",
                 title: "Rotation: {rotation}°",
                 "aria-label": "Rotate {name}",
