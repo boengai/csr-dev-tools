@@ -1,78 +1,88 @@
 # CSR Developer Tools - Documentation Index
 
-**Updated:** 2026-03-20
+**Updated:** 2026-12-11
 
 ## Project Overview
 
-- **Type:** Monolith (single-part)
-- **Primary Language:** TypeScript 5.9.3
-- **Framework:** React 19.2.4 + Vite 7.3.1
-- **Architecture:** Component-based SPA with dynamic tool routing
+- **Type:** Monolith: one Cargo workspace of layered crates (`crates/`), plus a retained React app (`src/`)
+- **Primary Language:** Rust (toolchain 1.100.0, edition 2024); TypeScript for the Engine bridges and the build scripts
+- **Framework:** Dioxus 0.7.10 (pinned exactly), built with `dx` 0.7.10 to WebAssembly
+- **Architecture:** One crate per Tool, a generated registry, one lazy WASM module per Tool
 - **Constraint:** 100% client-side -- zero server dependencies
-- **Scale:** 80 developer tools across 12 categories
+- **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `src/constants/tool-routes.ts`)
+- **Live site:** the Dioxus build. `main` serves it from the cutover; production is deployed by hand (`deploy-production.yml`). The React app stays in the tree, not live, until the retire PRs ([#972](https://github.com/boengai/csr-dev-tools/issues/972)).
 
 ## Quick Reference
 
-- **Tech Stack:** React 19 + TypeScript 5.9 + Vite 7.3 + Tailwind CSS 4.2
-- **Entry Point:** `src/main.tsx`
-- **Architecture Pattern:** Component-based SPA with centralized tool registry
-- **State:** Zustand (client) + React Query (configured, unused)
-- **Styling:** Tailwind CSS v4 (OKLCH) + tailwind-variants + Radix UI
-- **Code Editors:** CodeMirror + Monaco Editor
-- **Diagrams:** Mermaid + React Flow (@xyflow)
-- **AI/ML:** @huggingface/transformers (in-browser background removal)
-- **Linting/Formatting:** oxlint 1.51.0 + oxfmt 0.36.0
-- **Unit Testing:** Vitest 4 (88 spec files, ~1,554 tests)
-- **E2E Testing:** Playwright 1.58.2 (37 tool + 2 platform specs)
+- **Entry Point:** `crates/app/src/main.rs`; the Tool list is `crates/app/src/ported_tools.rs`
+- **Tool list source:** `src/constants/tool-routes.ts`, turned into `crates/registry/src/generated.rs` by `scripts/dioxus/generate-registry.ts`
+- **Crate layers:** app, bundle, tool, ui, platform, bridges, persist, registry, logic, worker ([ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md))
+- **Styling:** Tailwind CSS 4 (OKLCH theme in `src/index.css`), built to `crates/ui/assets/stylesheet.css` by `crates/gates/scripts/stylesheet.sh`
+- **JavaScript engines:** CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib and pdf.js, bundled by `crates/bridges/js`
+- **Workers:** four Rust workers (`bcrypt`, `bg-removal`, `json-schema`, `typst`) and a regex worker in JavaScript
+- **Quality gates:** the `dioxus`, `pr-body` and `ci` checks ([gates](./quality/gates.md))
+- **Browser tests:** Playwright (`playwright.dioxus.config.ts` for the Dioxus build)
 
 ## Generated Documentation
 
-- [Project Overview](./project-overview.md) -- Executive summary, features, tech stack
-- [Architecture](./architecture.md) -- Architecture patterns, component hierarchy, state management
+- [Project Overview](./project-overview.md) -- Executive summary, categories, tech stack
+- [Architecture](./architecture.md) -- Architecture patterns, layers, state management
 - [Source Tree Analysis](./source-tree-analysis.md) -- Annotated directory structure, critical folders
-- [Component Inventory](./component-inventory.md) -- All 144 UI components categorized
-- [Development Guide](./development-guide.md) -- Setup, scripts, code style, testing, adding tools
+- [Component Inventory](./component-inventory.md) -- UI components categorized
+- [Development Guide](./development-guide.md) -- Setup, commands, which are heavy, testing, adding tools
+- [Requirements](./requirements.md) -- Requirements for the epic of five tools, with their acceptance criteria
+
+If a generated page disagrees with the code, the code is the reference.
+
+## Decisions, Quality and Experience
+
+- [Architecture Decision Records](./adr/) -- one file per decision, kept as history. Start with [ADR-0031](./adr/0031-migrate-to-dioxus.md) (the migration), [ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md) (crate layers), [ADR-0036](./adr/0036-mechanical-gates-keep-slop-out-of-develop.md) (gates) and [ADR-0040](./adr/0040-shipping-worker-packages.md) (workers)
+- [Anti-slop gates](./quality/gates.md) -- the required checks, PR kinds, byte ceilings, CSP, deploys
+- [PR body templates](./quality/pr/docs.md) -- one per kind (`docs`, `foundation`, `gates`, `port`, `shell`, `split`)
+- [UX layout contract](./ux/README.md) -- one page per layout, and [UX parity](./ux/parity.md), whose rule holds until the soak ends
+- [Performance](./perf/README.md) -- how a build is measured, and the [budgets](./perf/budgets.md)
+- [Research](./research/monaco-under-post-migration-csp.md) -- Monaco under the post-migration CSP
 
 ## Existing Documentation
 
 - [README.md](../README.md) -- Project overview, features, setup instructions
+- [CONTRIBUTING.md](../CONTRIBUTING.md) -- Branches, how to contribute
+- [CONTEXT.md](../CONTEXT.md) -- The shared vocabulary of the codebase
+- [CLAUDE.md](../CLAUDE.md) -- Instructions for coding agents
 - [LICENSE](../LICENSE) -- MIT License
 
 ## Getting Started
 
 ```bash
-# Prerequisites: Node.js >= 24.5.0, pnpm 10.11.0
+# Prerequisites: Rust 1.100.0 (rust-toolchain.toml), Node.js >= 24.5.0, pnpm 10.11.0,
+# dx 0.7.10, the wasm-bindgen CLI at the Cargo.lock version, binaryen version_129, jq
 
 # Install
+rustup toolchain install
 pnpm install
 
-# Develop
-pnpm dev          # http://localhost:5173
+# Develop (builds the bridges and workers, then runs dx serve)
+pnpm dioxus:serve
 
-# Quality
-pnpm lint         # oxlint
-pnpm format       # oxfmt
-pnpm test         # Vitest (unit)
-pnpm test:e2e     # Playwright (E2E)
-
-# Build
-pnpm build        # TypeScript + Vite production build
-pnpm preview      # Preview build locally
+# Build the deployable site into dist-dioxus/ (heavy: 60-70 minutes with no Rust cache in CI)
+pnpm dioxus:build
 ```
 
-## Tools (80 across 12 categories)
+The checks to run before a push, which commands are heavy, and the retained React commands (`pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm test:e2e`) are in the [Development Guide](./development-guide.md).
 
-| Category | Count | Key Components |
-|----------|-------|----------------|
-| Data | 15 | DbDiagram, JsonDiffChecker, JsonFormatter, CsvConverter, YamlFormatter, OgPreview |
-| Code | 14 | JsonToTypeScript, MermaidRenderer, ProtobufCodec, TypescriptPlayground, SqlFormatter |
-| Image | 12 | BackgroundRemover, FaviconGenerator, SplashScreenGenerator, SvgViewer |
-| Security | 8 | AesEncryptDecrypt, BcryptHasher, HashGenerator, RsaKeyGenerator |
-| Text | 8 | RegexTester, TextDiffChecker, WordCounter, LoremIpsumGenerator |
-| CSS | 6 | FlexboxPlayground, GridPlayground, CssAnimationBuilder, GradientGenerator |
-| Encoding | 5 | Base64, JwtDecoder, UrlEncoder, UrlParser, NumberBaseConverter |
-| Time | 4 | CronExpressionParser, CrontabGenerator, TimezoneConverter |
-| Generator | 3 | PasswordGenerator, QrCodeGenerator, UuidGenerator |
-| Color | 2 | ColorConvertor, ColorPaletteGenerator |
-| Unit | 2 | UnitPxToRem, AspectRatioCalculator |
-| Network | 1 | IpSubnetCalculator |
+## Tools (84 across 12 categories)
+
+| Category | Count | Examples |
+|----------|-------|----------|
+| Code | 16 | CSS Formatter, JSON to TypeScript, Mermaid Renderer, Protobuf Codec, SQL Formatter, TypeScript Playground |
+| Data | 16 | JSON Formatter, JSON Diff, JSON/CSV/YAML/TOML/XML converters, DB Diagram, Combine PDF, OG Preview |
+| Image | 13 | Background Remover, Favicon Generator, Splash Screen Generator, Image Converter, SVG Viewer |
+| Security | 8 | AES Encrypt/Decrypt, Bcrypt Hasher, Hash Generator, HMAC Generator, RSA Key Generator |
+| Text | 8 | Regex Tester, Text Diff, Word Counter, Lorem Ipsum Generator, Text Case Converter |
+| CSS | 6 | Flexbox Playground, Grid Playground, Animation Builder, Gradient Generator, Box Shadow Generator |
+| Encoding | 5 | Base64 Codec, JWT Decoder, URL Encoder/Decoder, URL Parser, Number Base Converter |
+| Time | 4 | Unix Timestamp, Cron Parser, Crontab Generator, Timezone Converter |
+| Generator | 3 | Password Generator, QR Code Generator, UUID Generator |
+| Color | 2 | Color Converter, Color Palette Generator |
+| Unit | 2 | PX to REM, Aspect Ratio Calculator |
+| Network | 1 | IP Subnet Calculator |
