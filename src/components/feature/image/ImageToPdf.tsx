@@ -40,11 +40,13 @@ const ImageCard = ({ item, pageNumber, onRemove, onRotate }: ImageToPdfCardProps
         <span>Page {pageNumber}</span>
         <span>{formatFileSize(item.file.size)}</span>
       </div>
-      {/* raw button: absolute-positioned 24×24 hover-only circle; sibling of
-          <SortableCard.Handle> per CONTEXT.md → SortableCard. */}
+      {/* raw button: absolute-positioned 24×24 hover/focus-only circle; sibling of
+          <SortableCard.Handle> per CONTEXT.md → SortableCard. Shown on keyboard
+          focus like the remove badge: focus-visible on itself, group-focus-within
+          when the handle or the remove badge has focus. */}
       <button
         aria-label={`Rotate ${item.file.name}`}
-        className="hover:bg-blue-600 absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full bg-gray-800 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 hover:text-white"
+        className="hover:bg-blue-600 absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full bg-gray-800 text-gray-300 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-white focus-visible:opacity-100"
         onClick={onRotate}
         title={`Rotation: ${item.rotation}°`}
         type="button"
