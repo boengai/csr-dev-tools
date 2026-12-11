@@ -16,17 +16,17 @@ use dioxus::prelude::*;
 /// Every worker's folder, in worker-name order.
 #[cfg(test)]
 pub(crate) const NAMES: [&str; 5] = [
-    "worker-bcrypt-dxh0c2a7837758af9f1",
+    "worker-bcrypt-dxh7c47503b6be2df1a",
     "worker-bg-removal-dxhcea2bf3d7fd7a27b",
     "worker-json-schema-dxh2233da0022754af4",
     "worker-regex-dxhe34910c08f8ad664",
-    "worker-typst-dxhcfaf26f6ba8ba35b",
+    "worker-typst-dxh60b3b8c8a45dbcbf",
 ];
 
 /// The `bcrypt` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static BCRYPT: Asset = asset!(
-    "/assets/workers/worker-bcrypt-dxh0c2a7837758af9f1",
+    "/assets/workers/worker-bcrypt-dxh7c47503b6be2df1a",
     AssetOptions::folder()
 );
 
@@ -54,6 +54,6 @@ pub(crate) static REGEX: Asset = asset!(
 /// The `typst` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static TYPST: Asset = asset!(
-    "/assets/workers/worker-typst-dxhcfaf26f6ba8ba35b",
+    "/assets/workers/worker-typst-dxh60b3b8c8a45dbcbf",
     AssetOptions::folder()
 );
