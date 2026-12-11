@@ -79,30 +79,18 @@ pub(crate) fn bcrypt_base64_decode(encoded: &str) -> Vec<u8> {
     out
 }
 
-/// The key bcrypt uses: the password cut to 72 bytes, then a null terminator.
-fn password_key(password: &[u8]) -> Vec<u8> {
+/// Hash a password using bcrypt with the given cost and salt.
+/// Returns a bcrypt hash string in $2b$ format (60 chars total).
+pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> String {
+    // Truncate password to 72 bytes, append null terminator
     let pw_len = password.len().min(72);
     let mut key = Vec::with_capacity(pw_len + 1);
     key.extend_from_slice(&password[..pw_len]);
     key.push(0u8);
-    key
-}
-
-/// Hash a password using bcrypt with the given cost and salt.
-/// Returns a bcrypt hash string in $2b$ format (60 chars total).
-pub(crate) fn hash_password(password: &[u8], cost: u32, salt: &[u8; 16]) -> String {
-    hash_with(password, cost, salt, false)
-}
-
-/// `hash_password`, optionally with Openwall's `$2a$` safety measure (see
-/// `Blowfish::eks_setup`). Pass `true` only for a password the measure applies to
-/// (`Blowfish::safety_tweak_applies`): Openwall leaves every other password untouched.
-fn hash_with(password: &[u8], cost: u32, salt: &[u8; 16], safety_tweak: bool) -> String {
-    let key = password_key(password);
 
     // Create and set up Blowfish with Eksblowfish schedule
     let mut bf = Blowfish::new();
-    bf.eks_setup(cost, salt, &key, safety_tweak);
+    bf.eks_setup(cost, salt, &key);
 
     // Encrypt CTEXT 64 times (3 pairs of u32)
     let mut ctext = CTEXT;
@@ -131,12 +119,11 @@ fn hash_with(password: &[u8], cost: u32, salt: &[u8; 16], safety_tweak: bool) ->
 /// Verify a password against a bcrypt hash string.
 /// Supports $2a$, $2b$, $2y$ versions.
 ///
-/// `$2b$` and `$2y$` use the plain computation. `$2a$` matches when the plain
-/// computation matches (hashes from OpenBSD-style libraries) or when Openwall's
-/// safety-tweaked computation does (hashes from Openwall's crypt_blowfish), the
-/// second one only for a password the tweak changes. The sign-extended result of
-/// the pre-2011 buggy code (`$2x$` in Openwall) is never accepted: distinct passwords
-/// collide under it, and Openwall refuses it on purpose.
+/// Openwall's crypt_blowfish changes the key setup of a `$2a$` hash for some passwords (its
+/// "safety measure"). That needs a password byte of 0xff, which valid UTF-8 never holds, and the
+/// only caller passes a `&str`, so it is not reproduced. The result of the pre-2011
+/// sign-extension bug (`$2x$` in Openwall) is refused on purpose: distinct passwords collide
+/// under it.
 pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
     // Parse hash string
     // Format: $2b$XX$<53 chars of salt+hash>
@@ -181,14 +168,7 @@ pub(crate) fn verify(password: &[u8], hash_str: &str) -> bool {
     // $2b$ / $2y$ inputs uniformly — the algorithm is identical across all
     // three; the version tag is metadata about the producing implementation.
     let candidate = hash_password(password, cost, &salt);
-    if constant_time_eq(&hash_str.as_bytes()[7..], &candidate.as_bytes()[7..]) {
-        return true;
-    }
-    if bytes[2] == b'a' && Blowfish::safety_tweak_applies(&password_key(password)) {
-        let tweaked = hash_with(password, cost, &salt, true);
-        return constant_time_eq(&hash_str.as_bytes()[7..], &tweaked.as_bytes()[7..]);
-    }
-    false
+    constant_time_eq(&hash_str.as_bytes()[7..], &candidate.as_bytes()[7..])
 }
 
 /// Constant-time byte slice comparison
@@ -311,10 +291,6 @@ mod tests {
                 b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789chars after 72 are ignored",
             ),
             ("$2a$05$CCCCCCCCCCCCCCCCCCCCC.7uG0VCzI2bS7j6ymqJi9CdcdxiRTWNy", b""),
-            // 0xff 0xff 0xa3 is one of the passwords the `$2a$` safety measure changes.
-            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.nqd1wy.pTMdcvrRWxyiGL2eMz.2a85.", PW_FF_FF_A3),
-            ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.ZC1JEJ8Z4gPfpe1JOr/oyPXTWl9EFd.", PW_LONG_FF),
-            // The same passwords under the correct expansion, which `$2y$`/`$2b$` use.
             ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e", PW_FF_FF_A3),
             ("$2b$05$/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e", PW_FF_FF_A3),
             ("$2y$05$/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi", PW_LONG_FF),
@@ -335,70 +311,17 @@ mod tests {
     }
 
     /// Rows that must NOT verify: results of the sign-extension bug (`$2x$`
-    /// in Openwall's table) are refused for every version, and the safety
-    /// tweak is used for `$2a$` only.
+    /// in Openwall's table) are refused for every version.
     #[test]
     fn openwall_rows_that_must_not_verify() {
         let x_of_a3 = "/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e";
         let x_of_short = "/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi";
-        let tweaked = "/OK.fbVrR/bpIqNJ5ianF.nqd1wy.pTMdcvrRWxyiGL2eMz.2a85.";
-        // The buggy result for 0xa3, 1 0xa3 3 4 5 and 0xff 0xa3 3 4 5 must not match a `$2a$` hash:
-        // distinct passwords collide under it, which Openwall refuses on purpose.
         assert!(!verify(PW_A3, &format!("$2a$05${x_of_a3}")), "$2a$ must not accept the buggy hash of 0xa3");
         assert!(!verify(b"1\xa3345", &format!("$2a$05${x_of_short}")));
         assert!(!verify(PW_FF_A3_345, &format!("$2a$05${x_of_short}")));
         // `$2x$` (the buggy expansion itself) is not a supported version.
         assert!(!verify(PW_A3, &format!("$2x$05${x_of_a3}")));
         assert!(!verify(PW_FF_FF_A3, &format!("$2x$05${x_of_a3}")));
-        // The tweaked hash belongs to `$2a$` only: `$2y$`/`$2b$` never use the tweak.
-        assert!(!verify(PW_FF_FF_A3, &format!("$2y$05${tweaked}")));
-        assert!(!verify(PW_FF_FF_A3, &format!("$2b$05${tweaked}")));
-        // And to its own password only.
-        assert!(!verify(PW_A3, &format!("$2a$05${tweaked}")));
-        assert!(!verify(b"", &format!("$2a$05${tweaked}")));
-    }
-
-    /// Which passwords the safety tweak changes: a byte of 0x80 or more after the first
-    /// of a 4-byte key word, with every byte before it in the word being 0xff.
-    #[test]
-    fn safety_tweak_applies_only_to_the_collision_passwords() {
-        let applies = |pw: &[u8]| Blowfish::safety_tweak_applies(&password_key(pw));
-        assert!(applies(PW_FF_FF_A3));
-        assert!(applies(PW_LONG_FF));
-        assert!(applies(&[0xff; 72]));
-        assert!(!applies(b""));
-        assert!(!applies(b"password"));
-        assert!(!applies(PW_A3), "0xa3 alone: the buggy and correct words differ");
-        assert!(!applies(PW_FF_A3_345), "a later byte overwrites a non-0xff byte");
-        assert!(!applies(b"\xa3ab"));
-        assert!(!applies("héllo wörld ✓ 日本語 😀".as_bytes()));
-    }
-
-    /// Valid UTF-8 never holds 0xff, so no password the wasm entry can receive
-    /// (a `&str`) gets the tweak: sweep every scalar value (stepping through the
-    /// range) at each alignment in a key word, alone and repeated.
-    #[test]
-    fn safety_tweak_never_applies_to_valid_utf8() {
-        let applies = |pw: &str| Blowfish::safety_tweak_applies(&password_key(pw.as_bytes()));
-        for cp in (0x80u32..=0x10_ffff).step_by(7) {
-            let Some(c) = char::from_u32(cp) else { continue };
-            for prefix in ["", "a", "ab", "abc"] {
-                assert!(!applies(&format!("{prefix}{c}")), "U+{cp:04X} after {prefix:?}");
-                assert!(!applies(&format!("{prefix}{c}{c}{c}")), "U+{cp:04X}x3 after {prefix:?}");
-            }
-        }
-    }
-
-    /// The plain check stays for `$2a$`: a `$2a$` hash from an OpenBSD-style
-    /// library has no tweak, and its hash for these passwords equals the
-    /// `$2y$` row. Openwall's own crypt would refuse these two (it tweaks
-    /// every `$2a$` hash), so they are the price of keeping those hashes working.
-    #[test]
-    fn plain_2a_check_stays_for_tweak_passwords() {
-        let x_of_a3 = "/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e";
-        let x_of_short = "/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi";
-        assert!(verify(PW_FF_FF_A3, &format!("$2a$05${x_of_a3}")));
-        assert!(verify(PW_LONG_FF, &format!("$2a$05${x_of_short}")));
     }
 
     /// Test against known bcrypt test vectors.
