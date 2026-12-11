@@ -854,8 +854,8 @@ whose registry layout is `transformer` has a [[Tool crate]] built this way.
 - **Source and saving** are picked by the constructor: `transformer` (one-line
   text), `transformer_textarea`, `transformer_code` (CodeMirror). The `_saved`
   forms take a `StorageKey` from the [[Storage key table]]; the source is read
-  on mount, written 300 ms after typing stops and flushed on close
-  (`saved.rs`, ADR-0032). A Tool that saves more than its source names its
+  on mount, written 300 ms after typing stops and flushed on unmount
+  or `pagehide` (`saved.rs`, ADR-0032). A Tool that saves more than its source names its
   fields as a `Stored` type.
 - **Controls and extras** are a named props type and constructor each, not a
   render-prop: `Choice`, `Options`, `Selects`, `Pickers`, `Presets`, `Zones`,
@@ -865,8 +865,9 @@ whose registry layout is `transformer` has a [[Tool crate]] built this way.
   `errorAction`). The full list is the `pub use` block of `transformer.rs`.
 - **Markup** is sanitised by the shell through the `DOMPurify` bridge
   ([[Sanitised markup]]); `compute` returns it as it is.
-- **Reset**, run by the frame on close, clears the source and the second input
-  and keeps the controls.
+- **Reset**, run by the frame on close, clears the source and the second input,
+  saves the cleared source at once (for a Tool that saves) and keeps the
+  controls.
 
 The rest of this section describes the React reference (`src/`, retired with
 it). The Dioxus shell follows it, and `docs/ux/transformer.md` is the spec for
@@ -1190,8 +1191,9 @@ it is typed and compiled 300 ms after it stops changing, in the Typst worker
 limit); a blank source has no PDF and starts no worker, and one over 256 KiB is
 refused without a call. Each page's SVG goes through the `DOMPurify` bridge into
 a shadow root of its own. The Download and the preview are two views of one
-compile, and an error hides both and shows its message in the status slot, the
-same three invariants as below.
+compile. An error of the compile hides both and shows its message in the status
+slot; a page that cannot be sanitised hides the preview alone. These are the
+invariants below, plus that one.
 
 The rest of this section describes the React reference (`src/`, retired with
 it).
@@ -1402,8 +1404,8 @@ names what comes out — `file` (default: one `Blob`), `assets` or `text` (see
 (`crates/ui/src/shells/file_processor.rs`, module `ui::shells::file_processor`).
 Each mode is a constructor on it with its own props type: `file_processor_file`
 and `file_processor_file_limited` (single mode, `file` output: `FileProps<C>`,
-whose `ProcessFile<C>` takes the decoded `Source` and the `Controls` and returns
-a `FileOutput`), `file_processor_assets` (`AssetsProps<C>`, the `assets`
+whose `ProcessFile<C>` takes the `Source` (its image is there when the browser
+could decode the file) and the `Controls`, and returns a `FileOutput`), `file_processor_assets` (`AssetsProps<C>`, the `assets`
 output), `file_processor_text` (`FileProcessorProps`, the `text` output) and
 `file_processor_batch` (`BatchProps<C>`, `multiple`). The upload area, the
 picker and the toast for a rejected file are the shell's; `Picker` and
