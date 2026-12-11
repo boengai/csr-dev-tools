@@ -577,6 +577,36 @@ mod yaml_escape_cases {
     }
 
     #[test]
+    fn the_line_separators_have_their_own_escapes() {
+        assert_eq!(emitted(&json!("a\u{2028}")), "\"a\\L\"\n");
+        assert_eq!(emitted(&json!("a\u{2029}")), "\"a\\P\"\n");
+        assert_eq!(emitted(&json!("\u{feff}")), "\"\\uFEFF\"\n");
+        assert_eq!(emitted(&json!("\u{1}")), "\"\\x01\"\n");
+    }
+
+    #[test]
+    fn only_a_date_of_digits_is_quoted_as_one() {
+        for text in ["2024-01-15", "2024-1-5", "0000-12-31"] {
+            assert_eq!(emitted(&json!(text)), format!("\"{text}\"\n"), "{text}");
+        }
+        for text in [
+            "2024-aa-15",
+            "2024-01-xx",
+            "abcd-01-15",
+            "2024-01",
+            "2024-01-15-01",
+            "24-01-15",
+            "20245-01-15",
+            "2024-123-15",
+            "2024-01-123",
+            "2024--15",
+            "2024-01-",
+        ] {
+            assert_eq!(emitted(&json!(text)), format!("{text}\n"), "{text}");
+        }
+    }
+
+    #[test]
     fn a_radix_prefix_with_only_underscores_is_quoted() {
         // PyYAML resolves these as integers, then fails on them.
         for text in ["0x_", "0b_", "-0x__"] {

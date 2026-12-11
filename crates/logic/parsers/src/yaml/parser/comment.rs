@@ -87,8 +87,9 @@ fn value_comment_start(content: &str, start: usize) -> Option<usize> {
 /// before it, so no text of an entry is ever cut, however it is quoted. The
 /// cost is that a comment with a bracket in it is kept.
 fn flow_comment_start(value: &str) -> Option<usize> {
-    let end = value.rfind([']', '}'])? + 1;
-    plain_comment_start(value.get(end..)?).map(|i| end + i)
+    let (_, after) = value.rsplit_once([']', '}'])?;
+    let start = value.len() - after.len();
+    plain_comment_start(after).map(|at| start + at)
 }
 
 /// The `#` of the first ` #` or tab-hash in the plain scalar `value`.
@@ -164,6 +165,17 @@ mod tests {
         assert_eq!(strip_trailing("a: {b: 1} # c"), "a: {b: 1} # c");
         assert_eq!(strip_trailing("[1] # c"), "[1] # c");
         assert_eq!(strip_trailing("- {a: 1} # c"), "- {a: 1} # c");
+    }
+
+    #[test]
+    fn a_hash_with_no_blank_before_it_is_text_after_a_quote_or_a_colon() {
+        assert_eq!(strip_trailing("\"x\"#y"), "\"x\"#y");
+        assert_eq!(strip_trailing("- 'x'#y"), "- 'x'#y");
+        assert_eq!(strip_trailing("\"x\" #y"), "\"x\"");
+        assert_eq!(strip_trailing("a:\"# y\""), "a:\"# y\"");
+        assert_eq!(strip_trailing("a:# y"), "a:# y");
+        assert_eq!(strip_trailing("a:b #c"), "a:b");
+        assert_eq!(strip_trailing("a:b: c #d"), "a:b: c");
     }
 
     #[test]
