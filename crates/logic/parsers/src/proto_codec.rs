@@ -79,6 +79,8 @@ fn schema(source: &str) -> Result<ProtobufSchemaInfo, String> {
 
 /// The types a message's fields can name.
 struct Types<'a> {
+    /// The top-level messages: the ones the page offers to pick from.
+    top: &'a [ProtobufMessageInfo],
     messages: Vec<&'a ProtobufMessageInfo>,
     enums: Vec<&'a ProtobufEnumInfo>,
 }
@@ -86,17 +88,22 @@ struct Types<'a> {
 impl<'a> Types<'a> {
     fn of(schema: &'a ProtobufSchemaInfo) -> Self {
         Self {
+            top: &schema.messages,
             messages: proto_schema::flat_messages(&schema.messages),
             enums: proto_schema::flat_enums(&schema.messages, &schema.enums),
         }
     }
 
-    /// The message named `name`, without its package or parents.
+    /// The message named `name`, without its package or parents. The page
+    /// offers only top-level messages, so one of them wins over a nested
+    /// message of the same name; a nested name that no top-level message has is
+    /// the first one in declaration order.
     fn by_name(&self, name: &str) -> Result<&'a ProtobufMessageInfo, String> {
-        self.messages
+        let named = |message: &&ProtobufMessageInfo| message.name == name;
+        self.top
             .iter()
-            .copied()
-            .find(|message| message.name == name)
+            .find(named)
+            .or_else(|| self.messages.iter().copied().find(named))
             .ok_or_else(|| format!("no such type: {name}"))
     }
 
