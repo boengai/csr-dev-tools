@@ -157,7 +157,7 @@
   "wasm:PaletteEntry": 35840,
   "wasm:PasswordGeneratorEntry": 86016,
   "wasm:PlaceholderImageGeneratorEntry": 108544,
-  "wasm:ProtobufCodecEntry": 128000,
+  "wasm:ProtobufCodecEntry": 132096,
   "wasm:ProtobufToJsonEntry": 96256,
   "wasm:PxToRemEntry": 60416,
   "wasm:QrCodeGeneratorEntry": 117760,
