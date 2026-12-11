@@ -40,6 +40,13 @@ fn settled() -> Page {
 #[test]
 fn editors_that_cannot_be_made_are_the_status_slots_error() {
     let page = settled();
-    assert!(page.says("no browser to load a bridge in"));
-    assert!(page.attrs("role").contains(&"alert"));
+    assert!(page.texts.iter().any(|text| {
+        text.starts_with("The code editor could not be loaded.")
+            && text.ends_with("(no browser to load a bridge in)")
+    }));
+    let alerts = page
+        .attrs("role")
+        .into_iter()
+        .filter(|role| *role == "alert");
+    assert_eq!(alerts.count(), 1);
 }

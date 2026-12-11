@@ -26,3 +26,20 @@ pub(crate) fn emitted(answer: Result<String, BridgeError>) -> Emitted {
         },
     }
 }
+
+/// What Copy takes: the output, once it is the output of the document that is
+/// in the editor now. `edits` counts the changes of the document, and
+/// `shown_for` is the count the output was asked for at. From the keystroke
+/// until the new output lands the pane keeps the last one, which is no longer
+/// the document's, so Copy has nothing.
+pub(crate) fn copyable(output: &str, edits: u32, shown_for: u32) -> &str {
+    if edits == shown_for { output } else { "" }
+}
+
+/// What the status slot says when the editors could not be made, as `main`
+/// does since #1023, with the reason the bridge gives.
+pub(crate) fn not_loaded(error: &BridgeError) -> String {
+    format!(
+        "The code editor could not be loaded. Check your connection and reload the page. ({error})"
+    )
+}

@@ -13,7 +13,7 @@ use platform::timers::Timeout;
 use ui::primitives::toast;
 
 use crate::diagnostics::{Diagnostic, kept};
-use crate::emit::{Emitted, emitted};
+use crate::emit::{Emitted, copyable, emitted, not_loaded};
 use crate::sample::SAMPLE_CODE;
 use crate::view::{JS_PARENT_ID, Screen, TS_PARENT_ID};
 
@@ -43,6 +43,7 @@ async fn open(
     editors: Editors,
     pause: Rc<RefCell<Option<Timeout>>>,
     tick: Signal<u32>,
+    mut edits: Signal<u32>,
     mut diagnostics: Signal<Vec<Diagnostic>>,
     mut ready: Signal<bool>,
     mut fault: Signal<Option<String>>,
@@ -67,7 +68,12 @@ async fn open(
         &MONACO.to_string(),
         &urls,
         &options,
-        move || rest(&pause, tick),
+        move || {
+            if let Ok(mut edits) = edits.try_write() {
+                *edits += 1;
+            }
+            rest(&pause, tick);
+        },
         move |markers| {
             if let Ok(mut shown) = diagnostics.try_write() {
                 *shown = kept(markers);
@@ -80,7 +86,7 @@ async fn open(
             *editors.borrow_mut() = Some(Rc::new(playground));
             ready.set(true);
         }
-        Err(error) => fault.set(Some(error.to_string())),
+        Err(error) => fault.set(Some(not_loaded(&error))),
     }
 }
 
@@ -90,6 +96,10 @@ pub(crate) fn Playground() -> Element {
     let editors: Editors = use_hook(Rc::default);
     let pause = use_hook(|| Rc::new(RefCell::new(None::<Timeout>)));
     let tick = use_signal(|| 0_u32);
+    // The changes of the document, and the count the output on screen was
+    // asked for at: Copy takes the output only when they are equal.
+    let edits = use_signal(|| 0_u32);
+    let mut shown_for = use_signal(|| 0_u32);
     let diagnostics = use_signal(Vec::<Diagnostic>::new);
     let mut output = use_signal(String::new);
     let ready = use_signal(|| false);
@@ -99,12 +109,12 @@ pub(crate) fn Playground() -> Element {
     let opening = Rc::clone(&editors);
     use_effect(move || {
         let (editors, pause) = (Rc::clone(&opening), Rc::clone(&pause));
-        spawn(open(editors, pause, tick, diagnostics, ready, fault));
+        spawn(open(editors, pause, tick, edits, diagnostics, ready, fault));
     });
 
     // The JavaScript is asked for when the editors open and after each rest.
-    // A new ask takes the one before it back, so the last wins; it blanks the
-    // output first, as `main`'s `useAsyncAction` does.
+    // A new ask takes the one before it back, so the last wins. The pane keeps
+    // the last output while it runs, and a failed ask clears it (#863).
     let asking = Rc::clone(&editors);
     use_resource(move || {
         let _ = tick();
@@ -113,7 +123,7 @@ pub(crate) fn Playground() -> Element {
             let Some(playground) = playground else {
                 return;
             };
-            output.set(String::new());
+            let asked_at = *edits.peek();
             let answer = playground.emit().await;
             if answer.is_err() {
                 toast::error("Failed to transpile TypeScript");
@@ -123,6 +133,7 @@ pub(crate) fn Playground() -> Element {
                 fault: said,
             } = emitted(answer);
             output.set(js);
+            shown_for.set(asked_at);
             if *fault.peek() != said {
                 fault.set(said);
             }
@@ -145,7 +156,7 @@ pub(crate) fn Playground() -> Element {
     rsx! {
         Screen {
             diagnostics: diagnostics(),
-            output: output(),
+            copy: copyable(&output.read(), edits(), shown_for()).to_owned(),
             loading: !ready() && fault().is_none(),
             fault: fault(),
         }
