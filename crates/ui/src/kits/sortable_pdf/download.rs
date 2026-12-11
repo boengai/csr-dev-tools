@@ -115,13 +115,7 @@ mod tests {
             let Count(count) = use_context::<Count>();
             let out_of_date = use_context::<Rc<Cell<bool>>>().get();
             rsx! {
-                {
-                    press(
-                        false,
-                        out_of_date,
-                        move || count.set(count.get() + 1),
-                    )
-                }
+                {press(false, out_of_date, move || count.set(count.get() + 1))}
             }
         })
         .with_root_context(count.clone())
