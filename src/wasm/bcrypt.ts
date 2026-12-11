@@ -12,6 +12,19 @@ const bridge = createWorkerBridge<BcryptWorkerRequest>(
 // bundles drop the direct-wasm branches below.
 const isTest = import.meta.env.MODE === 'test'
 
+/**
+ * Spawn the worker and instantiate the wasm module without hashing anything,
+ * so a caller can start its timer after the one-off load. Resolves at once on a
+ * warm worker; after `cancelBcrypt()` the next call starts a fresh worker.
+ */
+export async function warmUpBcrypt(): Promise<void> {
+  if (isTest) {
+    await loadWasm<BcryptWasm>('bcrypt')
+    return
+  }
+  await bridge.call<null>({ type: 'warm-up' })
+}
+
 export async function hashPassword(password: string, rounds: number): Promise<string> {
   if (isTest) {
     const wasm = await loadWasm<BcryptWasm>('bcrypt')

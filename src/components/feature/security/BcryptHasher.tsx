@@ -111,6 +111,16 @@ const HashTab = ({ onProcessingChange }: BcryptTabProps) => {
     [reset],
   )
 
+  // The shown hash was made at the old cost: drop it, as for a new password. Same cost: nothing to drop.
+  const handleRoundsChange = useCallback(
+    (val: string) => {
+      if (val === rounds) return
+      setRounds(val)
+      reset()
+    },
+    [reset, rounds],
+  )
+
   return (
     <div className="flex w-full flex-col gap-4">
       <TextInput
@@ -129,7 +139,7 @@ const HashTab = ({ onProcessingChange }: BcryptTabProps) => {
         disabled={hashing}
         aria-label="Cost factor"
         name="cost-factor"
-        onChange={setRounds}
+        onChange={handleRoundsChange}
         options={COST_OPTIONS}
         placeholder="Cost factor"
         value={rounds}
