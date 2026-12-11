@@ -33,7 +33,7 @@ pub fn DownloadPdfButton(
             press(
                 disabled,
                 out_of_date,
-                EventHandler::new(move |()| {
+                move || {
                     let name = file_name(
                         &filename_slug,
                         platform::date::now().unwrap_or_default(),
@@ -46,7 +46,7 @@ pub fn DownloadPdfButton(
                         warn!("{name} could not be saved: {error}");
                         toast::error(format!("Failed to download {name}"));
                     }
-                }),
+                },
             )
         }
     }
@@ -57,8 +57,11 @@ pub fn DownloadPdfButton(
 /// `aria-disabled` on `Button` would grow the main module and every Tool's
 /// module that holds a button, and these Tools alone need it (as the menu's
 /// trigger wears them for its own attributes). `on_press` is not called while
-/// `out_of_date`, a key press included.
-fn press(disabled: bool, out_of_date: bool, on_press: EventHandler<()>) -> Element {
+/// `out_of_date`, a key press included. It is a plain closure, held by the DOM
+/// listener and dropped with it when the next render replaces it: an
+/// `EventHandler::new` in a component body is kept by the scope until it
+/// unmounts, and would keep every superseded PDF buffer.
+fn press(disabled: bool, out_of_date: bool, on_press: impl Fn() + 'static) -> Element {
     rsx! {
         button {
             class: "{classes(ButtonVariant::Primary, ButtonSize::Default)} aria-disabled:pointer-events-none aria-disabled:opacity-50",
@@ -69,7 +72,7 @@ fn press(disabled: bool, out_of_date: bool, on_press: EventHandler<()>) -> Eleme
             "aria-disabled": out_of_date.then_some("true"),
             onclick: move |_| {
                 if !out_of_date {
-                    on_press.call(());
+                    on_press();
                 }
             },
             span { class: "flex items-center justify-center gap-x-2 [&>svg]:shrink-0",
@@ -116,7 +119,7 @@ mod tests {
                     press(
                         false,
                         out_of_date,
-                        EventHandler::new(move |()| count.set(count.get() + 1)),
+                        move || count.set(count.get() + 1),
                     )
                 }
             }
