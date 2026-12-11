@@ -494,7 +494,11 @@ enum EmbeddedFiles {
 /// answer both agree on, and is refused. Only `/EFF /Identity` (or a `/None`
 /// filter) is put right, by taking the clear bytes from the file: another
 /// method would have to be applied here.
-/// Refused too when the dictionary can't be read, so `/EFF` is unknown.
+/// Refused too when the dictionary can't be read, so `/EFF` is unknown; when
+/// `/EF` reaches something that is not a stream here (lopdf drops one whose
+/// data holds `endobj`), so an attachment is lost; and when a stream's `/Filter`
+/// is or holds a reference, which may name `/Crypt` and which lopdf doesn't
+/// follow.
 fn embedded_files(
     doc: &Document,
     dictionary: Option<&Dictionary>,
@@ -507,50 +511,69 @@ fn embedded_files(
     if state.version() < 4 {
         return EmbeddedFiles::AsAsked;
     }
+    // `None` when the dictionary, or the method `/EFF` names, is not known.
+    let own = match dictionary.map(|dictionary| dictionary.get(b"EFF")) {
+        // Without it, embedded files take the `/StmF` default, as in lopdf.
+        Some(Err(_) | Ok(Object::Null)) => return EmbeddedFiles::AsAsked,
+        Some(Ok(Object::Name(name))) => method_of(state, none_filters, name),
+        Some(Ok(_)) | None => None,
+    };
+    if own.is_some() && own == default_stream_method(state) {
+        return EmbeddedFiles::AsAsked;
+    }
     let takes_default = |stream: &Stream| {
         !stream
             .filters()
             .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]))
     };
-    let streams = |ids: &mut dyn Iterator<Item = &ObjectId>| -> Vec<(ObjectId, &Stream)> {
-        ids.filter_map(|id| Some((*id, doc.objects.get(id)?.as_stream().ok()?)))
-            .collect()
-    };
-    let typed: BTreeSet<ObjectId> = streams(&mut doc.objects.keys())
-        .into_iter()
+    let typed: BTreeSet<ObjectId> = doc
+        .objects
+        .iter()
+        .filter_map(|(id, object)| Some((*id, object.as_stream().ok()?)))
         .filter(|(_, stream)| is_embedded_file(doc, &stream.dict) && takes_default(stream))
         .map(|(id, _)| id)
         .collect();
-    // What `/EF` (and `/RF`) reach, that `/Type` does not name.
-    let untyped = streams(&mut reached_as_embedded_files(doc).iter())
-        .into_iter()
-        .any(|(_, stream)| !is_embedded_file(doc, &stream.dict) && takes_default(stream));
-    if typed.is_empty() && !untyped {
+    // What `/EF` (and `/RF`) reach, that `/Type` does not name or lopdf lost.
+    let uncertain = reached_as_embedded_files(doc)
+        .iter()
+        .any(|id| match doc.objects.get(id) {
+            Some(Object::Null) => false,
+            Some(Object::Stream(stream)) => {
+                !is_embedded_file(doc, &stream.dict) && takes_default(stream)
+            }
+            _ => true,
+        });
+    if typed.is_empty() && !uncertain {
         return EmbeddedFiles::AsAsked;
     }
-    let Some(dictionary) = dictionary else {
-        return EmbeddedFiles::Refused;
+    let names_its_filters = |id: &ObjectId| {
+        doc.objects
+            .get(id)
+            .and_then(|object| object.as_stream().ok())
+            .is_some_and(|stream| match stream.dict.get(b"Filter") {
+                Err(_) | Ok(Object::Null) => true,
+                Ok(_) => stream.filters().is_ok(),
+            })
     };
-    let own = match dictionary.get(b"EFF") {
-        // Without it, embedded files take the `/StmF` default, as in lopdf.
-        Err(_) | Ok(Object::Null) => return EmbeddedFiles::AsAsked,
-        Ok(Object::Name(name)) => method_of(state, none_filters, name),
-        Ok(_) => None,
-    };
-    if own.is_some() && own == default_stream_method(state) {
-        EmbeddedFiles::AsAsked
-    } else if own == Some(IDENTITY) && !untyped {
+    if own == Some(IDENTITY) && !uncertain && typed.iter().all(names_its_filters) {
         EmbeddedFiles::Clear(typed)
     } else {
         EmbeddedFiles::Refused
     }
 }
 
+/// The keys of a file specification's `/EF` and `/RF` dictionaries. Any other
+/// key says the dictionary is something else that is named `EF` (a page's
+/// marked-content resource, say).
+const FILE_KEYS: [&[u8]; 5] = [b"F", b"UF", b"DOS", b"Mac", b"Unix"];
+
 /// The objects the `/EF` entries (the embedded file streams of a file
 /// specification) and the `/RF` entries (its related files) of any dictionary
 /// refer to.
 fn reached_as_embedded_files(doc: &Document) -> BTreeSet<ObjectId> {
     let mut reached = BTreeSet::new();
+    // File specifications can share one of these. Each is read once.
+    let mut read = HashSet::new();
     let mut pending: Vec<&Object> = doc.objects.values().collect();
     while let Some(object) = pending.pop() {
         let dict = match object {
@@ -569,13 +592,21 @@ fn reached_as_embedded_files(doc: &Document) -> BTreeSet<ObjectId> {
                 b"RF" => true,
                 _ => continue,
             };
-            let Ok((_, Object::Dictionary(entries))) = doc.dereference(value) else {
+            let Ok((id, Object::Dictionary(entries))) = doc.dereference(value) else {
                 continue;
             };
-            for (_, entry) in entries.iter() {
+            if id.is_some_and(|id| !read.insert((id, related))) {
+                continue;
+            }
+            for entry in FILE_KEYS.iter().filter_map(|key| entries.get(key).ok()) {
                 if !related {
                     reached.extend(entry.as_reference().ok());
-                } else if let Ok((_, Object::Array(items))) = doc.dereference(entry) {
+                    continue;
+                }
+                let Ok((id, Object::Array(items))) = doc.dereference(entry) else {
+                    continue;
+                };
+                if id.is_none_or(|id| read.insert((id, related))) {
                     reached.extend(items.iter().filter_map(|item| item.as_reference().ok()));
                 }
             }
@@ -614,7 +645,7 @@ fn take_back_clear_embedded_files(
     let refused = DecryptError::DecryptionFailed;
     let (first, read) = failures::watch(|| load_hiding_encrypt_with(bytes, HIDDEN));
     let (second, read_again) = failures::watch(|| load_hiding_encrypt_with(bytes, b'~'));
-    let (Some(first), Some(second)) = (first, second) else {
+    let (Some(mut first), Some(second)) = (first, second) else {
         return Err(refused);
     };
     if read.recovered_length() || read_again.recovered_length() {
@@ -624,29 +655,23 @@ fn take_back_clear_embedded_files(
         .encryption_state
         .as_ref()
         .ok_or(DecryptError::DecryptionFailed)?;
-    let first_pass = |copy: &Document, id: &ObjectId| {
-        copy.objects
-            .get(id)
-            .and_then(|object| object.as_stream().ok())
-            .filter(|stream| stream.start_position.is_none())
-            .map(|stream| stream.content.clone())
-    };
     let without_length = |dict: &Dictionary| {
         let mut dict = dict.clone();
         dict.remove(b"Length");
         dict
     };
-    let mut clear = Vec::new();
+    let mut dictionaries = Vec::new();
     for id in ids {
-        let (Some(content), Some(again)) = (first_pass(&first, id), first_pass(&second, id)) else {
+        let (Some(copy), Some(again)) = (
+            read_in_first_pass(&first, id),
+            read_in_first_pass(&second, id),
+        ) else {
             return Err(refused);
         };
-        let (Some(Object::Stream(loaded)), Some(Object::Stream(copy))) =
-            (doc.objects.get(id), first.objects.get(id))
-        else {
+        let Some(Object::Stream(loaded)) = doc.objects.get(id) else {
             return Err(refused);
         };
-        if content != again || loaded.content.len() > content.len() {
+        if copy.content != again.content || loaded.content.len() > copy.content.len() {
             return Err(refused);
         }
         let mut dict = Object::Dictionary(copy.dict.clone());
@@ -658,15 +683,29 @@ fn take_back_clear_embedded_files(
         if without_length(&dict) != without_length(&loaded.dict) {
             return Err(refused);
         }
-        let mut stream = loaded.clone();
-        stream.dict = dict;
-        stream.set_content(content);
-        clear.push((*id, stream));
+        dictionaries.push((*id, dict));
     }
-    for (id, stream) in clear {
-        doc.objects.insert(id, Object::Stream(stream));
+    // Attachments can be large: their bytes are moved, not copied.
+    drop(second);
+    for (id, dict) in dictionaries {
+        let (Some(Object::Stream(copy)), Some(Object::Stream(stream))) =
+            (first.objects.remove(&id), doc.objects.get_mut(&id))
+        else {
+            return Err(refused);
+        };
+        stream.dict = dict;
+        stream.set_content(copy.content);
     }
     Ok(())
+}
+
+/// The stream, if the parser's first pass read it.
+fn read_in_first_pass<'a>(copy: &'a Document, id: &ObjectId) -> Option<&'a Stream> {
+    copy.objects
+        .get(id)?
+        .as_stream()
+        .ok()
+        .filter(|stream| stream.start_position.is_none())
 }
 
 /// Whether the stream is `/Type /EmbeddedFile`, with `/Type` direct or a
@@ -1691,6 +1730,101 @@ mod tests {
         }
     }
 
+    /// Adds a second clear attachment holding `data` to the file specification
+    /// that has the first.
+    fn add_second_attachment(doc: &mut Document, data: &[u8]) -> ObjectId {
+        let second = doc.add_object(Stream::new(
+            lopdf::dictionary! { "Type" => "EmbeddedFile" },
+            data.to_vec(),
+        ));
+        for object in doc.objects.values_mut() {
+            let Ok(files) = object
+                .as_dict_mut()
+                .and_then(|dict| dict.get_mut(b"FS"))
+                .and_then(Object::as_dict_mut)
+                .and_then(|specification| specification.get_mut(b"EF"))
+                .and_then(Object::as_dict_mut)
+            else {
+                continue;
+            };
+            files.set("UF", Object::Reference(second));
+        }
+        second
+    }
+
+    #[test]
+    fn decrypts_two_clear_attachments() {
+        let bytes = with_clear_attachment(
+            &Build::clear(Method::Rc4),
+            |_, _| attachment_bytes(20),
+            |doc, _| {
+                add_second_attachment(doc, b"the second one");
+            },
+        );
+        let mut kept = attachments(&decrypt(&bytes).unwrap());
+        kept.sort();
+        let mut expected = vec![attachment_bytes(20), b"the second one".to_vec()];
+        expected.sort();
+        assert_eq!(kept, expected);
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_lopdf_dropped() {
+        // lopdf ends an object it decrypts at the first `endobj`, so it drops
+        // an attachment that holds one. The other attachment is whole, and the
+        // output would link to a file it doesn't have.
+        for method in [Method::Rc4, Method::Aes128, Method::Aes256] {
+            let bytes = with_clear_attachment(
+                &Build::clear(method),
+                |_, _| attachment_bytes(20),
+                |doc, _| {
+                    add_second_attachment(doc, b"text\nendobj\nmore text");
+                },
+            );
+            let (loaded, _) = failures::watch(|| Document::load_mem(&bytes).unwrap());
+            let embedded = loaded
+                .objects
+                .values()
+                .filter(|object| {
+                    object
+                        .as_stream()
+                        .is_ok_and(|stream| stream.dict.has_type(b"EmbeddedFile"))
+                })
+                .count();
+            assert_eq!(embedded, 1, "{method:?}: lopdf drops the second");
+            assert!(decrypt(&bytes).is_err(), "{method:?}");
+        }
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_whose_filter_is_a_reference() {
+        // It may name `/Crypt`, with a filter of its own that is not `/EFF`:
+        // lopdf doesn't look, so the bytes may not be clear.
+        for in_array in [false, true] {
+            let indirect = |doc: &mut Document, id: ObjectId| {
+                let filter = Object::Reference(doc.add_object(Object::Name(b"Crypt".to_vec())));
+                let stream = doc.get_object_mut(id).unwrap().as_stream_mut().unwrap();
+                let filter = if in_array {
+                    Object::Array(vec![filter])
+                } else {
+                    filter
+                };
+                stream.dict.set("Filter", filter);
+                stream.dict.set("DecodeParms", named("StdCF"));
+            };
+            let bytes = with_clear_attachment(
+                &Build::clear(Method::Rc4),
+                |_, _| attachment_bytes(20),
+                indirect,
+            );
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::UnsupportedCryptFilter),
+                "in an array: {in_array}"
+            );
+        }
+    }
+
     #[test]
     fn leaves_an_attachment_encrypted_as_the_default_alone() {
         // No `/EFF`, or one that runs the default's method: lopdf is right, and
@@ -1859,6 +1993,8 @@ mod tests {
         });
         // A key that merely has a reference is not one.
         doc.add_object(lopdf::dictionary! { "Other" => lopdf::dictionary! { "F" => d } });
+        // Nor is a resource that happens to be named `EF`.
+        doc.add_object(lopdf::dictionary! { "EF" => lopdf::dictionary! { "OCGs" => d } });
         assert_eq!(reached_as_embedded_files(&doc), BTreeSet::from([a, b, c]));
     }
 

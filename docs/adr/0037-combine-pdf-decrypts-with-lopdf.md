@@ -106,8 +106,11 @@ whole merge. The thumbnails looked right throughout, because pdf.js decrypts.
   object, and only an embedded file that is put right is excused. The file is
   still refused when `/EFF` names a filter that differs from `/StmF` and is
   not Identity (applying it is not done), when a stream is reached only by
-  `/EF` or `/RF` and not typed (pdf.js and the specification disagree), and
-  when the dictionary can't be read again (as when written in the trailer).
+  `/EF` or `/RF` and not typed (pdf.js and the specification disagree),
+  when `/EF` or `/RF` reaches a stream lopdf dropped (one whose data holds
+  `endobj`), when an embedded file's `/Filter` is or holds a reference (it may
+  name `/Crypt`), and when the dictionary can't be read again (as when
+  written in the trailer).
 - **A failed decryption fails the file** (issue 262). When an object can't
   be decrypted (an AES stream or string that is no whole number of blocks,
   or whose padding is wrong), lopdf keeps it as it was, loads the rest, and
