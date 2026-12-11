@@ -179,7 +179,8 @@ in conversation on 2026-11-27.
     > (`crates/workers/bg-removal/src/web/model.rs`), so the engine's
     > replacement did decide. The worker also tidies its own cache
     > (`bg-removal-model`): it deletes the entries under an older model hash
-    > when it stores a new copy, and a cached copy that does not parse. Nothing else is deleted beyond what the ported migrations and the
+    > when it stores a new copy, and a cached copy that does not parse.
+    > Nothing else is deleted beyond what the ported migrations and the
     > handoff delete.
 
 ## Considered options
