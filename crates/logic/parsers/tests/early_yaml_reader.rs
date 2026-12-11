@@ -1,3 +1,4 @@
+// Named `early_` on purpose: cargo runs test files in name order, and `javascript.rs` (35 s) cannot judge YAML, so a mutant stops here before it gets there.
 //! The YAML that the subset reader cannot read is refused, not cut short
 //! (#709), and the YAML it reads whole is read as a YAML library reads it.
 //!
@@ -638,9 +639,10 @@ mod yaml_cases {
             as_json("- a: |  # c\n    t\n").unwrap(),
             serde_json::json!([{"a": "t\n"}])
         );
+        // `x |` is not a block scalar header, and ` # y` is a comment (#761).
         assert_eq!(
             as_json("a: x | # y").unwrap(),
-            serde_json::json!({"a": "x | # y"})
+            serde_json::json!({"a": "x |"})
         );
     }
 

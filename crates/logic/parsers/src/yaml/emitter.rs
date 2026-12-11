@@ -1,12 +1,22 @@
 //! Writes a JSON value as block YAML.
 
+mod quote;
+
 use serde_json::{Map, Value};
 
 use crate::limits;
+use quote::{double_quoted, escape_key, needs_quoting};
 
 pub(super) struct EmitOptions {
     pub(super) indent: usize,
     pub(super) sort_keys: bool,
+    /// Quote a string (and a key) that a YAML 1.1 or 1.2 reader would read as
+    /// something else: `yes`, `on`, `0x1F`, `1_000`, `2024-01-15`, `.inf`, `<<`,
+    /// or one that starts with `*`, `!` or `&`. On for JSON to YAML, where every
+    /// string is a string. Off for the YAML Formatter: its reader cannot tell a
+    /// plain `on:` or `yes` from a quoted one, and a plain scalar must be written
+    /// back plain, or a 1.1 reader would read `on:` as `true`.
+    pub(super) quote_reserved: bool,
 }
 
 /// `value` as block YAML. A leaf is indented by its depth, so a small document
@@ -80,7 +90,8 @@ impl Emitter<'_> {
     }
 
     fn entry(&mut self, key: &str, value: &Value, depth: usize) {
-        self.out.push_str(&escape_key(key));
+        self.out
+            .push_str(&escape_key(key, self.options.quote_reserved));
         self.out.push(':');
         self.nested(value, depth);
     }
@@ -140,77 +151,13 @@ impl Emitter<'_> {
 
     fn scalar_line(&mut self, value: &Value) {
         match value {
-            Value::String(text) if needs_quoting(text) => {
+            Value::String(text) if needs_quoting(text, self.options.quote_reserved) => {
                 self.out.push_str(&double_quoted(text));
             }
             Value::String(text) => self.out.push_str(text),
             _ => self.out.push_str(&value.to_string()),
         }
         self.out.push('\n');
-    }
-}
-
-/// `text` in double quotes, escaped so that it reads back as itself.
-fn double_quoted(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match escape(c) {
-            Some(escaped) => out.push_str(escaped),
-            None => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-/// How a double-quoted scalar writes `c`, when it cannot be written as it is.
-fn escape(c: char) -> Option<&'static str> {
-    Some(match c {
-        '\\' => "\\\\",
-        '"' => "\\\"",
-        '\n' => "\\n",
-        '\r' => "\\r",
-        '\t' => "\\t",
-        '\0' => "\\0",
-        _ => return None,
-    })
-}
-
-/// Whether a bare string would not read back as that string.
-fn needs_quoting(text: &str) -> bool {
-    if text.is_empty() || text.contains(['\n', '\r', '\t', '\0', ':', '#']) {
-        return true;
-    }
-    // A plain scalar cannot start with an indicator, or with or end in a space:
-    // it would read back as a collection, a block scalar or shorter. `&`, `*`
-    // and `!` are left plain: the reader keeps a scalar's anchor, alias or tag
-    // as its text, and the formatter writes it back as one.
-    if text.starts_with([
-        '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
-    ]) || text == "-"
-        || text.starts_with("- ")
-        || text.starts_with(char::is_whitespace)
-        || text.ends_with(char::is_whitespace)
-    {
-        return true;
-    }
-    // Quote what reads back as a boolean, null or number.
-    matches!(
-        text,
-        "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
-    ) || text.parse::<f64>().is_ok()
-}
-
-fn escape_key(key: &str) -> String {
-    const SPECIAL: [char; 19] = [
-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@', '"',
-        '\'',
-    ];
-    if key.contains(SPECIAL) || needs_quoting(key) {
-        double_quoted(key)
-    } else {
-        key.to_string()
     }
 }
 
@@ -225,6 +172,7 @@ mod tests {
             &EmitOptions {
                 indent: 2,
                 sort_keys,
+                quote_reserved: true,
             },
         )
         .unwrap()
@@ -275,6 +223,7 @@ mod tests {
         let options = EmitOptions {
             indent: 16,
             sort_keys: false,
+            quote_reserved: true,
         };
         let value = deep_list(120, 40_000);
         assert_eq!(value_to_yaml(&value, &options), Err(limits::too_large()));
@@ -288,6 +237,7 @@ mod tests {
         let options = EmitOptions {
             indent: 16,
             sort_keys: false,
+            quote_reserved: true,
         };
         for value in [
             deep_list(120, 40_000),
@@ -315,6 +265,7 @@ mod tests {
         let options = EmitOptions {
             indent: 2,
             sort_keys: false,
+            quote_reserved: true,
         };
         let mut emitter = emitter(&options);
         emitter.out = "x".repeat(limits::MAX_OUTPUT_BYTES);
