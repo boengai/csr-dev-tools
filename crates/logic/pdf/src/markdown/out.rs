@@ -1,10 +1,18 @@
 //! The Typst source being written, and the lists open at its end.
 
-/// Block quotes, and lists, open at once past which the translator stops
-/// nesting them. Typst refuses a document nested past about 28 lists or 60
-/// quotes, and the wasm build overflows its stack well before 500, so a deeper
-/// document would otherwise fail, or take the page down. Real documents stay
-/// under a handful.
+/// Block quotes and lists, together, open at once past which the translator
+/// stops nesting them: a deeper one adds no level, and its content stays in
+/// the one around it.
+///
+/// Typst refuses a document nested too deep ("maximum show rule depth
+/// exceeded"), and the wasm build overflows its stack well before 500 levels.
+/// Measured on Typst 0.14.2, a plain document compiles up to 63 nested quotes
+/// or 31 nested lists, and with both, up to 30 pairs of a quote and a list, or
+/// 31 quotes with 31 lists inside. 16 levels of either kind, or of both
+/// together, is about a quarter of the most that compiled, which leaves room
+/// for what a level holds (marks, links, a table: see
+/// `the_deepest_nesting_allowed_compiles_with_marked_up_content`). Real
+/// documents stay under a handful.
 pub(super) const MAX_NESTING: usize = 16;
 
 pub(super) enum ListKind {
@@ -51,6 +59,12 @@ pub(super) struct Out {
     /// Where the output ended when the last list closed. A list that opens
     /// at that same offset follows it directly.
     list_end: Option<usize>,
+    /// Block quotes and lists open that added a level, which is what
+    /// [`MAX_NESTING`] limits.
+    depth: usize,
+    /// How many of those are lists, which is how far an item's lines are
+    /// indented.
+    list_depth: usize,
 }
 
 impl Out {
@@ -62,8 +76,7 @@ impl Out {
     /// line.
     pub(super) fn put(&mut self, s: &str) {
         if !self.lists.is_empty() && self.buf.ends_with('\n') {
-            self.buf
-                .push_str(&"  ".repeat(self.lists.len().min(MAX_NESTING)));
+            self.buf.push_str(&"  ".repeat(self.list_depth));
         }
         self.buf.push_str(s);
     }
@@ -92,7 +105,7 @@ impl Out {
         if !self.lists.is_empty() && !self.buf.ends_with('\n') {
             self.buf.push('\n');
         }
-        let flat = self.lists.len() >= MAX_NESTING;
+        let flat = self.depth >= MAX_NESTING;
         // Typst joins list items across blank lines into one list, and makes
         // all of it wide if any two items are apart. Two Markdown lists in a
         // row (`1.` then `1)`, `-` then `*`) would merge, so an element that
@@ -100,6 +113,10 @@ impl Out {
         if !flat && self.list_end == Some(self.buf.len()) {
             self.put("#v(0pt)");
             self.end_line("\n\n");
+        }
+        if !flat {
+            self.depth += 1;
+            self.list_depth += 1;
         }
         self.lists.push(List {
             kind,
@@ -110,8 +127,25 @@ impl Out {
         });
     }
 
+    /// A block quote opens. Returns whether it adds a level: past
+    /// [`MAX_NESTING`] its content stays in the quote or list around it.
+    pub(super) fn open_quote(&mut self) -> bool {
+        let nested = self.depth < MAX_NESTING;
+        if nested {
+            self.depth += 1;
+        }
+        nested
+    }
+
+    pub(super) fn close_quote(&mut self) {
+        self.depth -= 1;
+    }
+
     pub(super) fn close_list(&mut self) {
-        self.lists.pop();
+        if self.lists.pop().is_some_and(|list| !list.flat) {
+            self.depth -= 1;
+            self.list_depth -= 1;
+        }
         // The enclosing item ends the line itself.
         if self.lists.is_empty() {
             self.buf.push('\n');
@@ -138,7 +172,7 @@ impl Out {
             _ => "- ".to_string(),
         };
         self.buf
-            .push_str(&"  ".repeat(self.lists.len().saturating_sub(1)));
+            .push_str(&"  ".repeat(self.list_depth.saturating_sub(1)));
         self.buf.push_str(&marker);
         self.marker_end = Some(self.buf.len());
     }
@@ -177,18 +211,33 @@ impl Out {
         // Each end is where a line starts, so rebuild everything after the
         // first one line by line, in one pass, rather than insert at each end
         // and shift the rest of the output every time.
+        let old_len = self.buf.len();
         let tail = self.buf.split_off(first);
-        let mut ends = ends.iter().copied().peekable();
+        let mut pending = ends.iter().copied().peekable();
         let mut at = first;
         for line in tail.split_inclusive('\n') {
-            if ends.next_if_eq(&at).is_some() {
+            if pending.next_if_eq(&at).is_some() {
                 self.buf.push('\n');
             }
             self.buf.push_str(line);
             at += line.len();
         }
-        // `marker_end` now lies behind by the blank lines put in, but it is
-        // not read again before the next marker: this runs as a paragraph
-        // starts, and the paragraph writes its text at once.
+        // The last item closed right here: nothing was written after it yet,
+        // as when the next item's start is what shows the list is loose.
+        if pending.next_if_eq(&at).is_some() {
+            self.buf.push('\n');
+        }
+        // The blank lines put in moved what lies after them. The marker of an
+        // item still open, which a block may share the line of, is one of
+        // those: a block that starts a list or a quote is where this runs.
+        let shift = ends.len();
+        if let Some(marker_end) = self.marker_end.as_mut() {
+            *marker_end += shift;
+        }
+        // A sublist that closed in the item still open ended where the output
+        // did, and still does. One that closed earlier is left behind.
+        if self.list_end == Some(old_len) {
+            self.list_end = Some(self.buf.len());
+        }
     }
 }
