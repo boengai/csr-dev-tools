@@ -115,7 +115,7 @@
   "wasm:CssGridPlaygroundEntry": 87040,
   "wasm:DashboardEntry": 63488,
   "wasm:DataUriGeneratorEntry": 63488,
-  "wasm:DbDiagramEntry": 239616,
+  "wasm:DbDiagramEntry": 245760,
   "wasm:EnvFileConverterEntry": 112640,
   "wasm:EscapedJsonStringifierEntry": 95232,
   "wasm:FaviconGeneratorEntry": 124928,
