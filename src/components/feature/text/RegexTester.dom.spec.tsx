@@ -62,13 +62,21 @@ describe('RegexTester — only the empty string is empty', () => {
     expect(await status('2 matches found')).toBeTruthy()
   })
 
-  it('still treats an empty pattern or empty text as nothing to run', async () => {
+  // `a*` matches the empty string, so each field would give a result if its guard were gone.
+  it.each([
+    ['pattern', () => setPattern('')],
+    ['text', () => setText('')],
+  ])('still treats an empty %s as nothing to run', async (_field, clear) => {
     render(<RegexTester autoOpen />)
     await screen.findByText('Presets:')
+    setPattern('a*')
     setText('abc')
+    await screen.findByText(/matches found/, undefined, { timeout: 3000 })
+
+    clear()
+    await waitFor(() => expect(screen.queryByText(/match(es)? found/)).toBeNull())
     await new Promise((r) => setTimeout(r, 450))
-    expect(screen.queryByText(/matches? found/)).toBeNull()
-    expect(screen.getByText('Output')).toBeTruthy()
+    expect(screen.queryByText(/match(es)? found/)).toBeNull()
   })
 })
 
