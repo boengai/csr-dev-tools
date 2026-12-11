@@ -163,8 +163,10 @@ pub fn md_to_typst(md: &str) -> String {
 
             Event::Start(Tag::BlockQuote(_)) => {
                 let nested = out.open_quote();
+                // Also when it adds no level: its text must not run on from
+                // the text of a tight item.
+                out.open_block(false);
                 if nested {
-                    out.open_block(false);
                     out.put("#quote[");
                     out.end_line("\n");
                 }
@@ -284,7 +286,9 @@ impl BlankLines {
         match event {
             Event::Start(Tag::Item) => {
                 if let Some(Open::List(Some(prev))) = self.open.last() {
-                    loose = prev.blank_after;
+                    // An item with no block ends with its marker's line, so the
+                    // blank line after it is between the two items.
+                    loose = prev.blank_after || blank_line_in(md, prev.end, range.start);
                 }
                 self.open.push(Open::Item(None));
             }
@@ -563,6 +567,10 @@ impl Out {
         let shift = ends.len();
         if let Some(m) = self.marker_end.as_mut() {
             *m += shift;
+        }
+        // A sublist that closed in the item still open is after them all.
+        if let Some(end) = self.list_end.as_mut().filter(|end| ends.last().is_some_and(|last| **end > *last)) {
+            *end += shift;
         }
     }
 }
@@ -1697,6 +1705,21 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_past_the_cap_does_not_join_the_text_before_it() {
+        // A tight item's text has no paragraph end, and the quote that opens
+        // no level wrote its text right after it: `parentchild`.
+        let quotes = "> ".repeat(MAX_NESTING - 1);
+        let md = format!("{quotes}- parent\n{quotes}  > child\n");
+        let out = md_to_typst(&md);
+        assert!(out.contains("parent\n"), "got {out:?}");
+        assert!(out.contains("child") && !out.contains("parentchild"), "got {out:?}");
+        compiles(&md).unwrap();
+        // Right after the marker it still shares the marker's line.
+        let out = md_to_typst(&format!("{quotes}- > child\n"));
+        assert!(out.contains("- child"), "got {out:?}");
+    }
+
+    #[test]
     fn markers_sharing_a_line_do_not_expand_quadratically() {
         // Each marker opens a list one level down, and every level used to
         // indent two spaces more: 100 KB became over 2.5 GB.
@@ -1777,6 +1800,23 @@ mod tests {
     }
 
     #[test]
+    fn a_blank_line_after_an_empty_item_makes_the_list_loose() {
+        for md in ["-\n\n- > beta", "- > alpha\n-\n\n- > beta", "1.\n\n2. > beta"] {
+            assert!(is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+            compiles(md).unwrap();
+        }
+        assert!(!is_wide("-\n- > beta"));
+    }
+
+    #[test]
+    fn a_gap_between_sublists_that_makes_the_list_loose_keeps_them_apart() {
+        // The blank line the first item gets moves the output on, and the
+        // place where the first sublist ended has to move with it.
+        let out = md_to_typst("- > first\n- - > x\n\n  * > y");
+        assert_eq!(out.matches("#v(0pt)").count(), 1, "got {out:?}");
+    }
+
+    #[test]
     fn list_of_quotes_or_code_with_no_blank_line_stays_tight() {
         for md in [
             "- > alpha\n- > beta",
@@ -1810,6 +1850,10 @@ mod tests {
             for item in 0..2 + rnd(2) {
                 if item > 0 && rnd(3) == 0 {
                     lines.push(String::new());
+                }
+                if rnd(6) == 0 {
+                    lines.push("-".into());
+                    continue;
                 }
                 for block in 0..1 + rnd(2) {
                     if block > 0 && rnd(3) == 0 {

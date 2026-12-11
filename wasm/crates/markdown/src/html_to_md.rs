@@ -286,9 +286,10 @@ fn render_item(children: &[HtmlNode], out: &mut String, ctx: &Context) {
         _ => "- ".to_string(),
     };
     out.push_str(&marker);
-    // The content starts right after the marker, and a leading blank would
-    // push it past the column the later lines are indented to.
-    let inner = inner.trim_start_matches(' ').trim_end();
+    // The content starts right after the marker: a leading blank would push it
+    // past the column the later lines are indented to, and a blank line (from
+    // the blanks before a first paragraph) would leave the item empty.
+    let inner = inner.trim_start_matches([' ', '\n']).trim_end();
     let indent = " ".repeat(marker.len());
     for (i, line) in inner.split('\n').enumerate() {
         if i > 0 {
@@ -582,6 +583,10 @@ mod tests {
         );
         assert_eq!(convert("<ul><li>a<blockquote>q</blockquote></li></ul>"), "- a\n\n  > q\n");
         assert_eq!(convert("<ul><li>a<br>b</li></ul>"), "- a\n  b\n");
+        // Pretty-printed: the blanks before the first block are not a line.
+        assert_eq!(convert("<ul>\n<li>\n  <p>a</p>\n  <p>b</p>\n</li>\n</ul>"), "- a\n\n  b\n");
+        assert_eq!(convert("<ol>\n<li>\n  <pre><code>x</code></pre>\n</li>\n</ol>"), "1. ```\n   x\n   ```\n");
+        assert_eq!(convert("<ul><li>\n<ul>\n<li>\n<p>a</p>\n</li>\n</ul>\n</li></ul>"), "- - a\n");
         assert_eq!(convert("<ul><li><input type=\"checkbox\" checked> done</li></ul>"), "- [x]  done\n");
     }
 
