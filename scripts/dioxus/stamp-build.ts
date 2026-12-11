@@ -3,7 +3,7 @@
 // tags the same way. The home page gets the eight values of React's
 // index.html, which that function cannot write: it gives three tags one title.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { TOOL_ROUTES } from '../../src/constants/tool-routes.ts'
 import { renderRouteHtml } from '../../vite-plugins/prerender.ts'
@@ -11,6 +11,7 @@ import { nameByContent } from './content-name.ts'
 import { checkPage, earlyModules, homeEarly, withEarlyFetch } from './early-fetch.ts'
 import { renderHeaders } from './headers.ts'
 import { type HomeHead, readHomeHead } from './home-head.ts'
+import { NOT_FOUND_PAGE, renderNotFoundPage } from './not-found-page.ts'
 import { patchSplitLoader, reportFailedLoads } from './split-loader.ts'
 
 type HeadTag = {
@@ -97,7 +98,8 @@ export const portedKeys = (checkout: string): Array<string> =>
 
 /**
  * Writes into the build at `dist`: `tools/<key>/index.html` for each key, the
- * home page's head over `index.html`, and `_headers`. Every root stays empty.
+ * home page's head over `index.html`, `_headers` and the page a missing file under
+ * `assets/` answers with. Every root stays empty.
  * It also makes the split loader report a module that fails to download, and
  * renames that script by a hash of its patched bytes, since `_headers` serves
  * `/assets/*` as immutable and the patch can change without dx's input moving.
@@ -131,4 +133,6 @@ export const stampBuild = (
   }
   writeFileSync(join(dist, 'index.html'), renamed(home))
   writeFileSync(join(dist, '_headers'), renderHeaders())
+  mkdirSync(dirname(join(dist, NOT_FOUND_PAGE)), { recursive: true })
+  writeFileSync(join(dist, NOT_FOUND_PAGE), renderNotFoundPage())
 }
