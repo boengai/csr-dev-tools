@@ -19,6 +19,7 @@ pub mod font_features;
 pub mod font_notices;
 pub mod home_pr;
 pub mod layers;
+pub mod logic_pr;
 pub mod manifests;
 pub mod npm_exceptions;
 pub mod npm_licences;
