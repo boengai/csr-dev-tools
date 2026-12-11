@@ -13,7 +13,13 @@ import { SortablePdfShell } from './SortablePdfShell'
 // between an edit and the pipeline noticing it is the real one. See CONTEXT.md
 // → "Sortable PDF shell" invariant 4.
 
+// The preview draws with pdf.js; the stub shows which bytes it was given.
+vi.mock('./PdfBytesPreview', () => ({
+  PdfBytesPreview: ({ bytes }: { bytes: Uint8Array }) => <div data-testid="preview">{bytes.join(',')}</div>,
+}))
+
 type Item = { id: string; rev: number }
+type Extras = { onePerPage: boolean }
 
 type Deferred = { resolve: (value: BytesPdfResult) => void; reject: (err: unknown) => void; rev: string }
 
@@ -64,7 +70,7 @@ afterEach(() => {
 
 const renderShell = () =>
   render(
-    <SortablePdfShell<Item>
+    <SortablePdfShell<Item, Extras>
       accept="image/*"
       autoOpen
       compute={(items) =>
@@ -74,6 +80,7 @@ const renderShell = () =>
       }
       extensionRe={/\.png$/i}
       filenameSlug="test"
+      initialExtras={{ onePerPage: true }}
       onAcceptedFiles={(files, { addItems }) => addItems(files.map((_, idx) => ({ id: `i${idx}`, rev: 1 })))}
       renderCard={(item, { update }) => (
         <div data-rev={item.rev} data-testid={`card-${item.id}`}>
@@ -81,6 +88,11 @@ const renderShell = () =>
             Rotate
           </button>
         </div>
+      )}
+      renderControls={({ extras, setExtras }) => (
+        <button onClick={() => setExtras({ onePerPage: !extras.onePerPage })} type="button">
+          Layout
+        </button>
       )}
       renderExtraCards={() => <FrameProbe />}
       title="Sortable PDF Test"
@@ -150,6 +162,21 @@ describe('SortablePdfShell — Download never hands out the output from before a
 
     expect(downloadButton()).toBeInTheDocument()
     expect(downloadButton()).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId('preview')).toHaveTextContent('1')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    expect(screen.getByTestId('preview')).toHaveTextContent('1')
+  })
+
+  it('holds Download back when only an option changes', async () => {
+    await loadFirstResult()
+    fireEvent.click(screen.getByRole('button', { name: 'Layout' }))
+
+    expect(isDownloadable()).toBe(false)
+    await settle(pdfOf(2))
+    expect(isDownloadable()).toBe(true)
+    expect(screen.getByTestId('preview')).toHaveTextContent('2')
   })
 
   it('does not download the old bytes when the button is activated mid-compile', async () => {
