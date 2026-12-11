@@ -684,7 +684,9 @@ fires within the same tick.
 
 To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`
 (React reference); in the Dioxus build add a variant, its `key` arm and its
-entry in `HandoffChannel::ALL`. The type-checker will flag any producer or
+entry in `HandoffChannel::ALL`, and a `handoff` row for its key in
+`e2e/stored-values/keys.json` (`crates/persist/tests/handoff.rs` holds the two
+together). The type-checker will flag any producer or
 consumer that uses a name not in the union.
 
 ## Codec shell
