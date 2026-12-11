@@ -1765,12 +1765,20 @@ fn a_comment_after_an_anchored_flow_collection_is_a_comment() {
     for (source, value) in [
         ("- &x [1, \"b # c\"] # note", "&x [1, \"b # c\"]"),
         ("- &x [a#b]", "&x [a#b]"),
+        // A quote inside a plain entry is text, and opens nothing.
+        ("- &x [say \", \"a # b\", tail] # note", "&x [say \", \"a # b\", tail]"),
+        ("- &x [ !!str 'a # b', &y \"c # d\"] # n", "&x [ !!str 'a # b', &y \"c # d\"]"),
+        ("- &x [x:\"a, 'b # c'] # n", "&x [x:\"a, 'b # c']"),
     ] {
         assert_reads(source, serde_json::json!([value]));
     }
     assert_reads(
         "k: !!map {a: 'it''s # y', b: it's} # note",
         serde_json::json!({"k": "!!map {a: 'it''s # y', b: it's}"}),
+    );
+    assert_reads(
+        "k: &x {\"a # b\":'c # d', e: \"f # g\"} # note",
+        serde_json::json!({"k": "&x {\"a # b\":'c # d', e: \"f # g\"}"}),
     );
 }
 

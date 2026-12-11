@@ -511,20 +511,35 @@ fn value_comment_start(content: &str, start: usize) -> Option<usize> {
 }
 
 /// The `#` of the first comment in `value`, which starts with a flow
-/// collection: one in a quoted entry is text. A quote opens an entry only
-/// after a blank or an indicator, so `[it's]` opens none.
+/// collection: one in a quoted entry is text. A quote counts only where an
+/// entry, a key or a value starts: in `[it's, say "]` it is text.
 fn flow_comment_start(value: &str) -> Option<usize> {
     let bytes = value.as_bytes();
-    let mut i = 1;
+    let blank = |at: usize| matches!(bytes.get(at), Some(b' ' | b'\t'));
+    let mut at_start = true;
+    // Just past the last quoted entry: a colon there needs no blank after it.
+    let mut closed = 0;
+    let mut i = 0;
     while i < bytes.len() {
-        let before = bytes[i - 1];
         match bytes[i] {
-            b'#' if matches!(before, b' ' | b'\t') => return Some(i),
-            b'"' | b'\'' if matches!(before, b' ' | b'\t' | b'[' | b'{' | b',' | b':') => {
+            b'#' if i > 0 && blank(i - 1) => return Some(i),
+            b'"' | b'\'' if at_start => {
                 i += quoted_end(&value[i..])?;
+                closed = i;
+                at_start = false;
+                continue;
             }
-            _ => i += 1,
+            // A tag or an anchor: the entry starts after it.
+            b'!' | b'&' if at_start => {
+                i += value[i..].find([' ', '\t', ',', ']', '}']).unwrap_or(1);
+                continue;
+            }
+            b' ' | b'\t' => {}
+            b'[' | b'{' | b',' => at_start = true,
+            b':' => at_start = i == closed || blank(i + 1),
+            _ => at_start = false,
         }
+        i += 1;
     }
     None
 }
