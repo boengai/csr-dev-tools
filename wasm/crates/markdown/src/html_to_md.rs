@@ -30,6 +30,8 @@ struct Context {
     /// Inside an <li>, whose content is written apart and indented, so a list
     /// in it starts on the next line, not after a blank one.
     in_item: bool,
+    /// Inside an <a>, whose text is the label of a Markdown link.
+    in_link: bool,
     /// How many lists the node is in.
     list_depth: usize,
 }
@@ -50,9 +52,11 @@ fn convert_node(node: &HtmlNode, out: &mut String, ctx: &Context) {
                 let collapsed = collapse_whitespace(text);
                 let text = collapsed.trim_start_matches(' ');
                 // At the start of a block `[a]: b` is a link definition, which
-                // shows nothing.
+                // shows nothing. The label may end in a later element. A link's
+                // label is no block, and its brackets have to stay in pairs.
                 let starts_line = matches!(out.trim_end_matches(' ').chars().next_back(), None | Some('\n'));
-                if starts_line && text.starts_with('[') && text.contains("]:") {
+                let opens_label = text.starts_with('[') && (text.contains("]:") || !text.contains(']'));
+                if starts_line && !ctx.in_link && opens_label {
                     out.push_str(&collapsed[..collapsed.len() - text.len()]);
                     out.push('\\');
                     out.push_str(text);
@@ -104,7 +108,7 @@ fn convert_element(
         "a" => {
             let href = node.attr("href").unwrap_or("");
             out.push('[');
-            render_children(children, out, ctx);
+            render_children(children, out, &Context { in_link: true, ..ctx.clone() });
             out.push_str("](");
             out.push_str(href);
             out.push(')');
@@ -323,6 +327,12 @@ fn render_item(children: &[HtmlNode], out: &mut String, ctx: &Context) {
         _ => inner.to_string(),
     };
     let indent = " ".repeat(marker.len());
+    // `- - -` is a divider too: the content starts on the next line instead.
+    let first = inner.lines().next().unwrap_or("");
+    if marker == "- " && first.matches('-').count() > 1 && first.chars().all(|c| matches!(c, '-' | ' ')) {
+        out.push('\n');
+        out.push_str(&indent);
+    }
     for (i, line) in inner.split('\n').enumerate() {
         if i > 0 {
             out.push('\n');
@@ -647,6 +657,10 @@ mod tests {
             "- a\n  - b\n\n   \\[Status]: pending\n"
         );
         assert_eq!(convert("<p>[1]: x</p>"), "\\[1]: x\n");
+        // The label may end in a later element.
+        assert_eq!(convert("<p>[<b>Status</b>]: x</p>"), "\\[**Status**]: x\n");
+        // In a link's label the escape would leave `]` to end the label.
+        assert_eq!(convert("<a href=\"u\">Status<br>[UTC]: noon</a>"), "[Status\n[UTC]: noon](u)\n");
         // Not at the start of a block, or not a definition.
         assert_eq!(convert("<p>see [1]: x</p><p>[note] x</p>"), "see [1]: x\n\n[note] x\n");
         assert_eq!(convert("<p><a href=\"u\">t</a>: x</p>"), "[t](u): x\n");
@@ -660,6 +674,20 @@ mod tests {
         assert_eq!(convert("<ul><li>a<ul><li></li><li>b</li></ul></li></ul>"), "- a\n\n  -\n  - b\n");
         assert_eq!(convert("<ul><li>a<ol><li> </li><li>b</li></ol></li></ul>"), "- a\n\n  1.\n  2. b\n");
         assert_eq!(convert("<ul><li><ul><li></li></ul></li></ul>"), "- -\n");
+    }
+
+    #[test]
+    fn three_markers_on_one_line_are_not_a_divider() {
+        // `- - -` is a divider, so the outer item's content starts below it.
+        assert_eq!(
+            convert("<ul><li><ul><li><ul><li></li><li>x</li></ul></li></ul></li></ul>"),
+            "-\n  - -\n    - x\n"
+        );
+        assert_eq!(
+            convert("<ul><li><ul><li><ul><li><ul><li></li></ul></li></ul></li></ul></li></ul>"),
+            "- -\n    - -\n"
+        );
+        assert_eq!(convert("<ul><li><ul><li><ul><li>x</li></ul></li></ul></li></ul>"), "- - - x\n");
     }
 
     #[test]

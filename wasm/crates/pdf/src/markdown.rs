@@ -1769,6 +1769,18 @@ mod tests {
     }
 
     #[test]
+    fn what_html_to_markdown_writes_for_empty_items_and_labels_keeps_its_shape() {
+        // Three lists, the innermost with an empty item first: no divider, and
+        // `x` is an item, not code.
+        let out = md_to_typst("-\n  - -\n    - x\n");
+        assert!(out.contains("    - x") && !out.contains("#line") && !out.contains("#raw"), "got {out:?}");
+        let out = md_to_typst("- a\n\n  -\n  - b\n");
+        assert!(out.contains("- a") && out.contains("  - b") && !out.contains("=="), "got {out:?}");
+        let out = md_to_typst("\\[Status]: pending\n\n[Due\n[UTC]: noon](https://example.com)\n");
+        assert!(out.contains("pending") && out.contains("noon") && out.contains("#link("), "got {out:?}");
+    }
+
+    #[test]
     fn blank_lines_are_found_with_any_line_ending() {
         for end in ["\n", "\r\n", "\r"] {
             for (md, wide) in [

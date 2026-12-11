@@ -125,8 +125,11 @@ test.describe('Markdown to PDF', () => {
     expect(startOf(runs, 'seven')).toBeCloseTo(startOf(runs, 'six'), 1)
 
     // Far past what Typst can nest: the preview is still there, with the text.
+    // The last PDF stays up until the new one is compiled, so wait for the change.
+    const preview = dialog.getByLabel('Page 1').locator('svg')
+    const before = await preview.innerHTML()
     await fillSource(page, `${'> '.repeat(100)}deepest\n\n${'- '.repeat(100)}bottom`)
-    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 30000 })
+    await expect.poll(() => preview.innerHTML(), { timeout: 30000 }).not.toBe(before)
     await expect(alert).toHaveCount(0)
     ;[download] = await Promise.all([
       page.waitForEvent('download'),
