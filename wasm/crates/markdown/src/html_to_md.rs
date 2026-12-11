@@ -165,6 +165,7 @@ fn convert_element(
                 out.push_str(line);
                 out.push('\n');
             }
+            end_block_in_item(out, ctx);
         }
 
         "br" => {
@@ -249,6 +250,15 @@ fn render_list(kind: ListType, children: &[HtmlNode], out: &mut String, ctx: &Co
             }
         }
     }
+    end_block_in_item(out, ctx);
+}
+
+/// A list or a quote in an item ends with a blank line: text right after it
+/// would run on from its last line. One that nothing follows is trimmed.
+fn end_block_in_item(out: &mut String, ctx: &Context) {
+    if ctx.in_item {
+        ensure_blank_line(out);
+    }
 }
 
 /// An item: its marker, then its content, written apart so that every line
@@ -290,6 +300,11 @@ fn render_item(children: &[HtmlNode], out: &mut String, ctx: &Context) {
     // past the column the later lines are indented to, and a blank line (from
     // the blanks before a first paragraph) would leave the item empty.
     let inner = inner.trim_start_matches([' ', '\n']).trim_end();
+    // `- ---` would be one divider, not an item that holds one.
+    let inner = match inner.strip_prefix("---") {
+        Some(rest) if rest.is_empty() || rest.starts_with('\n') => format!("***{rest}"),
+        _ => inner.to_string(),
+    };
     let indent = " ".repeat(marker.len());
     for (i, line) in inner.split('\n').enumerate() {
         if i > 0 {
@@ -588,6 +603,26 @@ mod tests {
         assert_eq!(convert("<ol>\n<li>\n  <pre><code>x</code></pre>\n</li>\n</ol>"), "1. ```\n   x\n   ```\n");
         assert_eq!(convert("<ul><li>\n<ul>\n<li>\n<p>a</p>\n</li>\n</ul>\n</li></ul>"), "- - a\n");
         assert_eq!(convert("<ul><li><input type=\"checkbox\" checked> done</li></ul>"), "- [x]  done\n");
+    }
+
+    #[test]
+    fn text_after_a_sublist_or_a_quote_is_not_part_of_it() {
+        // Without the blank line the text runs on from the last line of the
+        // sublist or the quote.
+        assert_eq!(
+            convert("<ul><li>a<ul><li>b</li></ul>tail</li><li>c</li></ul>"),
+            "- a\n  - b\n\n  tail\n- c\n"
+        );
+        assert_eq!(convert("<ul><li><blockquote>q</blockquote>tail</li></ul>"), "- > q\n\n  tail\n");
+        // Nothing follows: no blank line.
+        assert_eq!(convert("<ul><li>a<ul><li>b</li></ul> </li><li>c</li></ul>"), "- a\n  - b\n- c\n");
+    }
+
+    #[test]
+    fn a_rule_that_starts_an_item_stays_in_it() {
+        // `- ---` is one divider across the page, not an item.
+        assert_eq!(convert("<ul><li>\n<hr>a</li></ul>"), "- ***\n  a\n");
+        assert_eq!(convert("<ol><li><hr></li></ol>"), "1. ***\n");
     }
 
     #[test]
