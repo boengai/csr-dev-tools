@@ -9,16 +9,25 @@ import { readFileSync } from 'node:fs'
 
 const FIRST = '    steps:'
 const UPLOAD = '      - name: Deploy to Cloudflare Pages'
+// The production deploy's own step, the last before the upload: the build is judged before it is published.
+const BEFORE = '      - name: Check the build before the upload'
 
 /** The steps from checkout up to the upload, without comments and blank lines, and with the cache key's name taken out. */
 export const buildSteps = (text) => {
   const lines = text.split('\n')
   const from = lines.findIndex((line) => line.startsWith(FIRST))
-  const to = lines.findIndex((line) => line.startsWith(UPLOAD))
+  const upload = lines.findIndex((line) => line.startsWith(UPLOAD))
+  const before = lines.findIndex((line) => line.startsWith(BEFORE))
+  // Nothing may sit between that step and the upload: it would be a build step the preview does not have.
+  if (before !== -1 && lines.slice(before + 1, upload).some((line) => line.startsWith('      - '))) {
+    throw new Error(`a step sits between "${BEFORE.trim()}" and "${UPLOAD.trim()}"`)
+  }
+  const to = before === -1 ? upload : before
   if (from === -1 || to === -1 || to < from) throw new Error(`no steps between "${FIRST.trim()}" and "${UPLOAD.trim()}"`)
   return lines
     .slice(from, to)
     .filter((line) => line.trim() && !line.trim().startsWith('#'))
+    .map((line, at) => (at === 0 ? line.replace(/\s+#.*$/, '') : line))
     .map((line) => line.replace(/dioxus-(?:preview|production)-/g, 'dioxus-<workflow>-'))
 }
 
@@ -30,6 +39,15 @@ export const firstDifference = (preview, production) => {
     if (left[i] !== right[i]) return `preview: ${left[i] ?? '(ends)'}\n  production: ${right[i] ?? '(ends)'}`
   }
   return null
+}
+
+const throws = (run) => {
+  try {
+    run()
+    return false
+  } catch {
+    return true
+  }
 }
 
 const read = (name) => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')
@@ -47,6 +65,8 @@ if (process.argv.includes('--fixture')) {
   expect('passes a checkout pin moved in both', firstDifference(preview.replace('actions/checkout@v4', 'actions/checkout@v5'), production.replace('actions/checkout@v4', 'actions/checkout@v5')) === null)
   expect('fails a checkout pin moved in one', firstDifference(preview, production.replace('actions/checkout@v4', 'actions/checkout@v5')) !== null)
   expect('fails a step added before checkout', firstDifference(preview, production.replace('    steps:\n', '    steps:\n      - run: echo early\n')) !== null)
+  expect('fails a step between the pre-upload check and the upload', throws(() => buildSteps(production.replace('      - name: Deploy to Cloudflare Pages', '      - run: echo hidden\n\n      - name: Deploy to Cloudflare Pages'))))
+  expect('passes a comment on the steps header', firstDifference(preview.replace('    steps:\n', '    steps: # the build\n'), production) === null)
   expect('fails a changed tool version', firstDifference(preview, production.replace('dioxus-cli@0.7.10', 'dioxus-cli@0.7.11')) !== null)
   expect('fails a dropped step', firstDifference(preview, production.replace('      - name: Setup pnpm\n        uses: pnpm/action-setup@v4\n', '')) !== null)
   expect('fails a changed build command', firstDifference(preview, production.replace('build-dioxus.sh . dist-dioxus', 'build-dioxus.sh . dist')) !== null)

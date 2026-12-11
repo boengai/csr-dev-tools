@@ -104,6 +104,12 @@ jobs:
             target
           key: dioxus-production-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
+      # Judged before the upload: a build whose canonical is off the production
+      # origin is never published. It must stay the last step before the upload,
+      # which `check-deploy-workflows.mjs` requires.
+      - name: Check the build before the upload
+        run: node crates/gates/scripts/check-deployment.mjs --build-only dist-dioxus "$PRODUCTION_URL"
+
       # Named for the branch, not left to wrangler to read from git: only a
       # deployment of the Pages project's production branch becomes production.
       - name: Deploy to Cloudflare Pages

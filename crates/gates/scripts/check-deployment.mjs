@@ -9,6 +9,7 @@
 // so the whole check repeats until it passes or the attempts run out.
 //
 // Usage: node crates/gates/scripts/check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]
+//        node crates/gates/scripts/check-deployment.mjs --build-only <dist-dioxus> <production-url>   (before the upload: needs no network)
 // Exit 0 when every check passes, 1 with every failed check listed, 2 on usage.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -143,6 +144,21 @@ const checkHtml = (name, page, title, assets, want) => {
   return problems
 }
 
+/** The build's canonical must be on the production origin, where saved inputs live (ADR-0032 §9). Needs no network. */
+const canonicalProblems = (want, production) => {
+  if (!want.canonical) return ["the build's home page has no canonical link"]
+  if (new URL(want.canonical).origin !== new URL(production).origin) {
+    return [`the home page's canonical ${want.canonical} is not on the production origin ${new URL(production).origin}`]
+  }
+  return []
+}
+
+/** What can be judged before the upload, so a build that would be wrong is never published. */
+export const checkBuild = (dist, production) => {
+  if (!existsSync(join(dist, '_headers'))) throw new Error(`${dist} has no _headers`)
+  return canonicalProblems(readExpectations(dist), production)
+}
+
 /** One pass over the site. `fetcher` is `fetch`, or a stand-in. */
 export const checkOnce = async (want, production, deployment, { deadline = Infinity, fetcher = fetch, requestMs = REQUEST_MS } = {}) => {
   const problems = []
@@ -152,10 +168,7 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
   if (home.status === 200 && want.canonical && home.bytes.toString('utf8').match(/<link rel="canonical" href="([^"]+)"/)?.[1] !== want.canonical) {
     problems.push(`the production home page's canonical is not the build's ${want.canonical}`)
   }
-  if (!want.canonical) problems.push("the build's home page has no canonical link")
-  else if (new URL(want.canonical).origin !== new URL(production).origin) {
-    problems.push(`the home page's canonical ${want.canonical} is not on the production origin ${new URL(production).origin}`)
-  }
+  problems.push(...canonicalProblems(want, production))
   const deployed = await send(deployment, '/')
   problems.push(...checkPage('deployment home page', deployed, want, false))
   if (home.status === 200 && deployed.status === 200 && !home.bytes.equals(deployed.bytes)) {
@@ -207,6 +220,18 @@ export const checkDeployment = async (
 
 const main = async () => {
   const args = process.argv.slice(2)
+  if (args[0] === '--build-only') {
+    const [, dist, production] = args
+    if (!dist || !/^https?:\/\//.test(production ?? '')) {
+      process.stderr.write('usage: check-deployment.mjs --build-only <dist-dioxus> <production-url>\n')
+      process.exit(2)
+    }
+    const problems = checkBuild(dist, production)
+    for (const problem of problems) process.stderr.write(`::error::${problem}\n`)
+    if (problems.length > 0) process.exit(1)
+    process.stdout.write(`${dist} names a canonical URL on ${production}\n`)
+    return
+  }
   const option = (name, fallback) => {
     const at = args.indexOf(name)
     if (at === -1) return fallback

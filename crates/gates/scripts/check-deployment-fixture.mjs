@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { checkDeployment, readRules } from './check-deployment.mjs'
+import { checkBuild, checkDeployment, readRules } from './check-deployment.mjs'
 
 const CSP = "default-src 'self'; script-src 'self' 'sha256-abc'; worker-src 'self'"
 const CACHE = 'public, max-age=31536000, immutable'
@@ -126,6 +126,11 @@ try {
   await run('old-tool-assets', { fault: { oldAssets: '/tools/hash-generator/' }, want: 'loads other /assets files' })
   await run('robots-none', { fault: { robots: 'none' }, want: 'would not be indexed' })
   await run('other-canonical', { deploymentFault: { canonical: 'https://elsewhere.test/' }, fault: { canonical: 'https://elsewhere.test/' }, want: "canonical is not the build's" })
+  // Before the upload: a build whose canonical is off the production origin is refused without any network.
+  const offBuild = makeDist(root, 'off-build')
+  writeFileSync(join(offBuild, 'index.html'), page('Home', 'https://other.test/'))
+  expect('a canonical off the origin is refused before the upload', checkBuild(offBuild, 'https://example.test').some((p) => p.includes('is not on the production origin')))
+  expect('a canonical on the origin passes before the upload', checkBuild(makeDist(root, 'on-build'), 'https://example.test').length === 0)
   // A build without robots.txt cannot be called served.
   const bare = makeDist(root, 'no-robots')
   rmSync(join(bare, 'robots.txt'))
