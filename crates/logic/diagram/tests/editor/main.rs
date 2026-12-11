@@ -11,6 +11,12 @@ mod diagrams;
 #[cfg(test)]
 mod editing;
 #[cfg(test)]
+mod entries;
+#[cfg(test)]
 mod failures;
 #[cfg(test)]
+mod pending;
+#[cfg(test)]
 mod rig;
+#[cfg(test)]
+mod unsaved;

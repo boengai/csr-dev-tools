@@ -106,7 +106,8 @@ fn renders_nothing_while_storage_is_healthy_and_an_alert_once_a_save_fails() {
     );
 }
 
-/// No React case: `main` drops the edit.
+/// `e2e/db-diagram.spec.ts`: an edit made just before switching diagrams is
+/// there when switching back (#826).
 #[test]
 fn a_switch_of_diagrams_saves_what_is_not_saved_yet() {
     let storage = saved();
@@ -117,4 +118,112 @@ fn a_switch_of_diagrams_saves_what_is_not_saved_yet() {
     });
     let index = logic_diagram::DiagramStorage::load_index(&storage);
     assert_eq!(index[0].table_count, 2);
+}
+
+fn table_counts(storage: &Rc<MemoryStorage>) -> Vec<u32> {
+    logic_diagram::DiagramStorage::load_index(storage)
+        .iter()
+        .map(|entry| entry.table_count)
+        .collect()
+}
+
+/// The page hides: the listener calls `Session::flush`, which this is.
+#[test]
+fn leaving_the_page_saves_what_is_not_saved_yet() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        assert_eq!(table_counts(&storage), [1]);
+        session.flush();
+    });
+    assert_eq!(table_counts(&storage), [2]);
+}
+
+#[test]
+fn a_file_that_replaces_the_diagram_saves_the_edit_and_the_list_shows_it() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    let mut other = editor(&Rc::new(MemoryStorage::default()));
+    add_users(&mut other);
+    let file = logic_diagram::export_json(other.document());
+    let parsed = logic_diagram::parse_text(&file).unwrap_or_default();
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        // Not a diagram: nothing is saved early, and nothing is lost.
+        let not_a_diagram = logic_diagram::parse_text("{}").unwrap_or_default();
+        assert!(!session.edit(|e| e.load_from_exported_json(&not_a_diagram, "No")));
+        assert_eq!(table_counts(&storage), [1]);
+        assert!(session.edit(|e| e.load_from_exported_json(&parsed, "Imported")));
+        assert_eq!(table_counts(&storage), [2]);
+        assert_eq!(session.index.peek()[0].table_count, 2);
+        assert_eq!(session.document.peek().diagram_name, "Imported");
+    });
+}
+
+#[test]
+fn deleting_the_open_diagram_drops_its_edit_and_the_timer_brings_nothing_back() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    let id = logic_diagram::DiagramStorage::load_index(&storage)[0]
+        .id
+        .clone();
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        session.navigate(|editor| editor.delete_diagram(&id));
+        // What the 3 s timer calls.
+        session.flush();
+    });
+    assert_eq!(logic_diagram::DiagramStorage::load_index(&storage), []);
+}
+
+#[test]
+fn renaming_the_open_diagram_keeps_the_edit_for_the_timer() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    let id = logic_diagram::DiagramStorage::load_index(&storage)[0]
+        .id
+        .clone();
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        session.navigate(|editor| editor.rename_diagram(&id, "Renamed"));
+        assert_eq!(table_counts(&storage), [1]);
+        session.flush();
+    });
+    assert_eq!(table_counts(&storage), [2]);
+    assert!(drawn.page.says("Renamed"));
+}
+
+#[test]
+fn a_failed_save_is_tried_again_when_another_diagram_is_opened() {
+    let storage = saved();
+    let mut drawn = Drawn::new(list);
+    change(&mut drawn, |session| {
+        storage.fail_writes(Some(StorageFailure::Full));
+        session.edit(add_users);
+        session.flush();
+        assert_eq!(*session.status.peek(), logic_diagram::StorageStatus::Full);
+        storage.fail_writes(None);
+        session.navigate(DiagramEditor::new_diagram);
+    });
+    assert_eq!(table_counts(&storage), [2]);
+    assert!(!drawn.page.has("role", "alert"));
+}
+
+#[test]
+fn the_alert_stays_after_a_write_that_works_while_a_save_has_failed() {
+    let storage = saved();
+    let mut drawn = Drawn::new(status);
+    let id = logic_diagram::DiagramStorage::load_index(&storage)[0]
+        .id
+        .clone();
+    change(&mut drawn, |session| {
+        storage.fail_writes(Some(StorageFailure::Full));
+        session.edit(add_users);
+        session.flush();
+        storage.fail_writes(None);
+        // The write of the name works, the retry of the save of the table too.
+        session.navigate(|editor| editor.rename_diagram(&id, "Renamed"));
+    });
+    assert!(!drawn.page.has("role", "alert"));
 }

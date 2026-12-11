@@ -3,7 +3,11 @@
 //!
 //! It has no timer and no clock of its own. After a change [`autosave_pending`]
 //! says a save is due; the caller restarts a [`AUTOSAVE_MS`] timer on each change
-//! and calls [`flush`] when it fires, and on leaving the page.
+//! and calls [`flush`] when it fires, and on leaving the page or hiding the tab.
+//!
+//! A save that failed stays due: the document is still unsaved, and the next
+//! change, [`flush`], call that replaces the document or write that works
+//! tries it again. Nothing retries on a timer.
 //!
 //! [`autosave_pending`]: DiagramEditor::autosave_pending
 //! [`flush`]: DiagramEditor::flush
@@ -41,7 +45,13 @@ pub struct DiagramEditor {
     document: DiagramDocument,
     parts: EditorParts,
     status: StorageStatus,
-    autosave_pending: bool,
+    /// The document holds a change that is not saved: a save is due, or the
+    /// last save of it failed. A call that replaces the document saves it
+    /// first; only that, a save that works and deleting the diagram clear it.
+    unsaved: bool,
+    /// Why the last save of the document failed, `Ok` if it did not. It lasts
+    /// through writes of other things that work, so the status keeps saying it.
+    failed_save: StorageStatus,
     next_subscription: u32,
     listeners: Vec<(Subscription, DocumentListener)>,
     index_listeners: Vec<(Subscription, IndexListener)>,
@@ -58,7 +68,8 @@ impl DiagramEditor {
             document,
             parts,
             status: StorageStatus::Ok,
-            autosave_pending: false,
+            unsaved: false,
+            failed_save: StorageStatus::Ok,
             next_subscription: 0,
             listeners: Vec::new(),
             index_listeners: Vec::new(),
@@ -69,8 +80,10 @@ impl DiagramEditor {
         &self.document
     }
 
-    /// `Ok` until a storage write fails, and again after the next one works.
-    /// A change is announced to the index listeners.
+    /// `Ok` until a storage write fails, and again after the next one works,
+    /// except while the document has a save that failed: that stays said until
+    /// the document is saved or dropped. A change is announced to the index
+    /// listeners.
     pub const fn storage_status(&self) -> StorageStatus {
         self.status
     }
@@ -80,9 +93,10 @@ impl DiagramEditor {
         self.parts.storage.load_index()
     }
 
-    /// Whether a change has not been saved yet, and a save is due.
+    /// Whether a change has not been saved yet, and a save is due. It stays
+    /// so after a save that failed.
     pub const fn autosave_pending(&self) -> bool {
-        self.autosave_pending
+        self.unsaved
     }
 
     fn new_subscription(&mut self) -> Subscription {
@@ -117,7 +131,7 @@ impl DiagramEditor {
 
     /// Ends the editor: no save is due, and nothing is called again.
     pub fn dispose(&mut self) {
-        self.autosave_pending = false;
+        self.unsaved = false;
         self.listeners.clear();
         self.index_listeners.clear();
     }
@@ -138,12 +152,15 @@ impl DiagramEditor {
     /// A user's change: the next document, and a save due.
     fn commit(&mut self, next: DiagramDocument) {
         self.document = next;
+        self.unsaved = true;
         self.notify();
-        self.autosave_pending = true;
     }
 
     /// A move between diagrams: the document is replaced and announced, with no
-    /// save due and no DBML regenerated, so it does not count as an edit.
+    /// DBML regenerated, so it does not count as an edit. It leaves what is
+    /// unsaved alone: a call that replaces the document runs
+    /// [`save_before_replace`](Self::save_before_replace) first, and a rename
+    /// keeps its document and so its edit.
     fn apply_lifecycle(&mut self, next: DiagramDocument) {
         self.document = next;
         self.notify();
@@ -163,14 +180,15 @@ impl DiagramEditor {
     }
 
     /// Runs a storage write and records how it went. A failure is a status
-    /// the page can show, never a panic, and the document stays in memory.
+    /// the page can show, never a panic, and the document stays in memory. A
+    /// write that works does not clear the status of a save that failed.
     fn try_write<T>(
         &mut self,
         write: impl FnOnce(&dyn DiagramStorage) -> Result<T, StorageFailure>,
     ) -> Option<T> {
         match write(&*self.parts.storage) {
             Ok(done) => {
-                self.status = StorageStatus::Ok;
+                self.status = self.failed_save;
                 Some(done)
             }
             Err(failure) => {

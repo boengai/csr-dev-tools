@@ -5,7 +5,8 @@ use std::rc::Rc;
 
 use logic_diagram::{
     ColumnConstraint, ColumnType, DiagramCodecs, DiagramEditor, DiagramIndexEntry, DiagramSchema,
-    DiagramStorage, EditorParts, Extra, Position, SchemaTable, SequentialMinters, TableColumn,
+    DiagramStorage, EditorParts, Extra, Position, SchemaTable, SequentialMinters, StorageFailure,
+    TableColumn,
 };
 
 pub(crate) struct Rig {
@@ -85,4 +86,79 @@ pub(crate) fn saved(storage: &logic_diagram::MemoryStorage, diagrams: &[(&str, &
         index.push(entry(id, name, updated_at));
     }
     storage.save_index(&index).unwrap();
+}
+
+/// Storage whose saves of a diagram can fail, and are counted, while a
+/// rename or a delete still works, as when a diagram is too big for what is left.
+pub(crate) struct Flaky {
+    inner: Rc<logic_diagram::MemoryStorage>,
+    failing: Cell<Option<StorageFailure>>,
+    attempts: Cell<usize>,
+}
+
+impl Flaky {
+    pub(crate) fn fail_saves(&self, failure: Option<StorageFailure>) {
+        self.failing.set(failure);
+    }
+
+    /// Saves asked for, whether they worked or not.
+    pub(crate) fn attempts(&self) -> usize {
+        self.attempts.get()
+    }
+}
+
+impl DiagramStorage for Flaky {
+    fn load_index(&self) -> Vec<DiagramIndexEntry> {
+        self.inner.load_index()
+    }
+    fn save_index(&self, index: &[DiagramIndexEntry]) -> Result<(), StorageFailure> {
+        self.inner.save_index(index)
+    }
+    fn load_diagram(&self, id: &str) -> Option<DiagramSchema> {
+        self.inner.load_diagram(id)
+    }
+    fn save_diagram(&self, id: &str, schema: &DiagramSchema) -> Result<(), StorageFailure> {
+        self.inner.save_diagram(id, schema)
+    }
+    fn save_diagram_with_index(
+        &self,
+        id: &str,
+        schema: &DiagramSchema,
+        entry: &dyn Fn(Option<&DiagramIndexEntry>) -> DiagramIndexEntry,
+    ) -> Result<Vec<DiagramIndexEntry>, StorageFailure> {
+        self.attempts.set(self.attempts.get() + 1);
+        self.failing.get().map_or(Ok(()), Err)?;
+        self.inner.save_diagram_with_index(id, schema, entry)
+    }
+    fn delete_diagram(&self, id: &str) -> Result<(), StorageFailure> {
+        self.inner.delete_diagram(id)
+    }
+    fn generate_id(&self) -> String {
+        self.inner.generate_id()
+    }
+}
+
+/// A rig over a [`Flaky`] storage, with `d1` "One" and `d2` "Two" saved.
+pub(crate) fn flaky_rig() -> (Rig, Rc<Flaky>, Rc<logic_diagram::MemoryStorage>) {
+    let (mut rig, memory) = rig();
+    saved(
+        &memory,
+        &[
+            ("d1", "One", "2026-05-02T00:00:00Z"),
+            ("d2", "Two", "2026-05-02T00:00:00Z"),
+        ],
+    );
+    let flaky = Rc::new(Flaky {
+        inner: Rc::clone(&memory),
+        failing: Cell::new(None),
+        attempts: Cell::new(0),
+    });
+    let now = Rc::clone(&rig.now);
+    rig.editor = DiagramEditor::new(EditorParts {
+        storage: Box::new(Rc::clone(&flaky)),
+        codecs: Box::new(DiagramCodecs),
+        minters: Box::new(SequentialMinters::default()),
+        clock: Box::new(move || now.borrow().clone()),
+    });
+    (rig, flaky, memory)
 }

@@ -16,8 +16,6 @@
 //!   pans one step for each move, not on while the pointer rests there.
 //! - **A double click's zoom glides in CSS**: the tables and edges glide for
 //!   250 ms, and the dots and the `MiniMap` are drawn at the end at once.
-//! - **A switch of diagrams saves first.** `main` drops the edits of the last
-//!   three seconds when another diagram is opened, made or imported.
 //! - **"Sync from Diagram" drops the typed DBML for good.** `main` still reads
 //!   it into the diagram half a second later, which lays the tables out anew.
 //! - **A second finger takes no drag over.**

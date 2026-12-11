@@ -102,12 +102,14 @@ impl DiagramEditor {
         self.commit(set_dbml_text(&self.document, &dbml));
     }
 
-    /// Opens an exported diagram as a new, unsaved one named `name`. `false`,
-    /// and no change, if `parsed` is not a diagram.
+    /// Opens an exported diagram as a new, unsaved one named `name`, after
+    /// saving what is not saved of the open one. `false`, and no change and
+    /// no save, if `parsed` is not a diagram.
     pub fn load_from_exported_json(&mut self, parsed: &Value, name: &str) -> bool {
         let Some(schema) = validate_diagram_schema(parsed) else {
             return false;
         };
+        self.save_before_replace();
         let base = DiagramDocument {
             diagram_name: name.to_owned(),
             ..DiagramDocument::default()
