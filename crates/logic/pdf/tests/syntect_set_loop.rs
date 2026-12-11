@@ -227,7 +227,7 @@ fn a_set_taken_again_with_other_captures_is_not_a_loop() {
     // `main` captured, and its pop pattern `(?=\1a)` reads it, so a lap that
     // arrives with other captures is not a repeat. On "baa" the guard used to
     // read it as one, skipped the `a` at byte 1, and left it unscoped.
-    let syntax = r#"
+    let syntax = r"
 name: test
 scope: source.test
 contexts:
@@ -247,7 +247,7 @@ contexts:
       pop: true
     - match: (?=(a))
       set: x
-"#;
+";
 
     let syntax = SyntaxDefinition::load_from_str(syntax, true, None).unwrap();
     let ops = parse_in_time("baa\n", syntax).unwrap();

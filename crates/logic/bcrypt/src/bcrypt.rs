@@ -114,7 +114,7 @@ fn parse(hash_str: &str) -> Option<(u32, [u8; 16])> {
 /// Verify a password against a bcrypt hash string.
 /// Supports $2a$, $2b$, $2y$ versions.
 ///
-/// Openwall's crypt_blowfish changes the key setup of a `$2a$` hash for some passwords (its
+/// Openwall's `crypt_blowfish` changes the key setup of a `$2a$` hash for some passwords (its
 /// "safety measure"). That needs a password byte of 0xff, which valid UTF-8 never holds, and the
 /// only caller passes a `&str`, so it is not reproduced. The result of the pre-2011
 /// sign-extension bug (`$2x$` in Openwall) is refused on purpose: distinct passwords collide
@@ -304,7 +304,10 @@ mod tests {
             ("$2a$05$/OK.fbVrR/bpIqNJ5ianF.9tQZzcJfm3uj2NvJ/n5xkhpqLrMpWCe", &pw_55aaff),
         ];
         for (hash, password) in rows {
-            assert!(verify(password, hash), "{hash} should verify for {password:02x?}");
+            assert!(
+                verify(password, hash),
+                "{hash} should verify for {password:02x?}"
+            );
         }
     }
 
@@ -314,7 +317,10 @@ mod tests {
     fn openwall_rows_that_must_not_verify() {
         let x_of_a3 = "/OK.fbVrR/bpIqNJ5ianF.CE5elHaaO4EbggVDjb8P19RukzXSM3e";
         let x_of_short = "/OK.fbVrR/bpIqNJ5ianF.o./n25XVfn6oAPaUvHe.Csk4zRfsYPi";
-        assert!(!verify(PW_A3, &format!("$2a$05${x_of_a3}")), "$2a$ must not accept the buggy hash of 0xa3");
+        assert!(
+            !verify(PW_A3, &format!("$2a$05${x_of_a3}")),
+            "$2a$ must not accept the buggy hash of 0xa3"
+        );
         assert!(!verify(b"1\xa3345", &format!("$2a$05${x_of_short}")));
         assert!(!verify(PW_FF_A3_345, &format!("$2a$05${x_of_short}")));
         // `$2x$` (the buggy expansion itself) is not a supported version.
