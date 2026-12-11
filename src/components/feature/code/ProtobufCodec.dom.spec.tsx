@@ -549,6 +549,30 @@ describe('ProtobufCodec — Copy and Download while the result may be out of dat
     expect(encodeDownload()).toBeEnabled()
   })
 
+  it('keeps both disabled when a format edit computes before the edited schema is parsed', async () => {
+    await settled()
+
+    // The new schema no longer has `A`, but the selection still says so until the parse lands.
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Proto schema input'), {
+        target: { value: 'message Z { string z = 1; }' },
+      })
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Hex' }))
+      await vi.advanceTimersByTimeAsync(100)
+      await vi.dynamicImportSettled()
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    expect(parsers.encodeProtobuf).toHaveBeenLastCalledWith('message Z { string z = 1; }', 'A', '{"y":"hi"}', 'hex')
+    expect(copyButton()).toBeDisabled()
+    expect(encodeDownload()).toBeDisabled()
+
+    await flushSchemaEdit()
+    expect(screen.getAllByText('encoded:Z').length).toBeGreaterThan(0)
+    expect(encodeDownload()).toBeEnabled()
+  })
+
   it('disables both from a format edit and a message type edit until the result lands', async () => {
     await settled()
 

@@ -59,3 +59,28 @@ fn the_sample_json_is_made_from_the_top_level_message_too() {
     assert!(sample.get("m").is_some(), "{sample}");
     assert!(sample.get("n").is_none(), "{sample}");
 }
+
+#[test]
+fn the_sample_json_of_a_qualified_name_is_that_message_whichever_comes_first() {
+    for (schema, package) in [
+        ("message Outer { message Item { int32 n = 1; } } message Item { int32 m = 2; }", ""),
+        ("message Item { int32 m = 2; } message Outer { message Item { int32 n = 1; } }", ""),
+        (
+            "package p; message Outer { message Item { int32 n = 1; } } message Item { int32 m = 2; }",
+            ".p",
+        ),
+    ] {
+        let parsed: serde_json::Value =
+            serde_json::from_str(&parse_protobuf_schema(schema).ok().unwrap()).unwrap();
+        for (name, field) in [("Outer.Item", "n"), ("Item", "m")] {
+            let full_name = format!("{package}.{name}");
+            let sample =
+                generate_sample_json_from_schema(&parsed["schema"].to_string(), &full_name)
+                    .ok()
+                    .unwrap();
+            let sample: serde_json::Value = serde_json::from_str(&sample).unwrap();
+            assert!(sample.get(field).is_some(), "{full_name}: {sample}");
+            assert_eq!(sample.as_object().unwrap().len(), 1, "{full_name}: {sample}");
+        }
+    }
+}

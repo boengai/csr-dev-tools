@@ -211,6 +211,15 @@ describe('ProtobufCodec direction-profile isolation', () => {
       expect([...read.source].map((c) => c.charCodeAt(0))).toEqual([...bytes])
     })
 
+    it('decode upload: a .pb file that starts with a UTF-8 BOM is text, so it is detected', async () => {
+      vi.mocked(parsers.detectProtobufFormat).mockResolvedValueOnce('hex')
+      const file = new File([new Uint8Array([0xef, 0xbb, 0xbf]), '0801'], 'payload.pb')
+
+      const read = await DIRECTION_PROFILES.decode.upload.read(file)
+
+      expect(read).toEqual({ format: 'hex', notice: 'Auto-detected format: hex', source: '0801' })
+    })
+
     it('a name that only contains pb or bin is not a binary file', async () => {
       vi.mocked(parsers.detectProtobufFormat).mockResolvedValue('hex')
       for (const name of ['payload.pb.txt', 'bin', 'pb', 'payload.pbx']) {

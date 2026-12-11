@@ -50,6 +50,10 @@ import { detectProtobufFormat } from '@/wasm/parsers'
 
 const BINARY_FILE = /\.(?:pb|bin)$/i
 
+// No protobuf message starts with a UTF-8 BOM (0xEF would be a tag of wire type
+// 7, which does not exist), so a file that does is text whatever its name is.
+const startsWithBom = (bytes: Uint8Array) => bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
+
 const readDecodeUpload = async (file: File): Promise<UploadRead> => {
   const bytes = new Uint8Array(await file.arrayBuffer())
   // latin1 string (preserves all byte values, unlike UTF-8)
@@ -57,7 +61,7 @@ const readDecodeUpload = async (file: File): Promise<UploadRead> => {
   for (const byte of bytes) {
     raw += String.fromCharCode(byte)
   }
-  if (BINARY_FILE.test(file.name)) {
+  if (BINARY_FILE.test(file.name) && !startsWithBom(bytes)) {
     return {
       format: 'binary',
       notice: 'Read as binary. Pick Hex or Base64 if the file holds that text.',
@@ -217,6 +221,7 @@ const ProtobufContent = ({
   onSourceChange,
   schema,
   schemaError,
+  schemaPending,
   selectedMessageType,
   source,
 }: ProtobufContentProps) => {
@@ -273,9 +278,13 @@ const ProtobufContent = ({
   // Copy and Download act only on a result that matches the inputs now. That
   // covers every window between an edit and its result landing, including the
   // schema's own parse pause, and clears by itself when the matching result
-  // lands, or when the inputs return to what the result was computed for.
+  // lands, or when the inputs return to what the result was computed for. A
+  // format edit or an upload during the parse pause computes with the previous
+  // schema's message type, so nothing is current until the parse lands.
   const resultIsCurrent =
-    shown !== null && isSameInput(shown.input, { schema, msgType: selectedMessageType, source, format })
+    !schemaPending &&
+    shown !== null &&
+    isSameInput(shown.input, { schema, msgType: selectedMessageType, source, format })
 
   const handleSourceChange = useCallback(
     (value: string) => {
@@ -488,6 +497,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
 
   const {
     error: schemaComputeError,
+    isPending: schemaPending,
     result: schemaResult,
     setInput: setSchemaInput,
     setInputImmediate: setSchemaInputImmediate,
@@ -543,6 +553,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
     onSourceChange: (v) => update({ encodeSource: v }),
     schema: persisted.schema,
     schemaError,
+    schemaPending,
     selectedMessageType,
     source: persisted.encodeSource,
   }
@@ -556,6 +567,7 @@ export const ProtobufCodec = (_props: ToolComponentProps) => {
     onSourceChange: (v) => update({ decodeSource: v }),
     schema: persisted.schema,
     schemaError,
+    schemaPending,
     selectedMessageType,
     source: persisted.decodeSource,
   }

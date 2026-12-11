@@ -164,7 +164,11 @@ pub fn generate_sample_json_from_schema(
     let schema: proto_schema::types::ProtobufSchemaInfo =
         serde_json::from_str(schema_json).map_err(|e| JsError::new(&e.to_string()))?;
 
-    let msg = find_message_by_name(&schema.messages, message_name)
+    // Protobuf to JSON lists nested messages too, so it passes the qualified name.
+    let msg = collect_all_flat_messages(&schema.messages)
+        .into_iter()
+        .find(|m| m.full_name == message_name)
+        .or_else(|| find_message_by_name(&schema.messages, message_name))
         .ok_or_else(|| JsError::new(&format!("Message '{}' not found", message_name)))?;
 
     let sample =

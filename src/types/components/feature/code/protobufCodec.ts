@@ -20,6 +20,8 @@ export type ContentProps = {
   schema: string
   /** The schema's parse error, shown in the dialog's [[Tool status slot]] ahead of codec errors. */
   schemaError: string | null
+  /** True while the schema on screen is not parsed yet: `messageTypes` is still the previous schema's. */
+  schemaPending: boolean
   selectedMessageType: string
   source: string
 }
