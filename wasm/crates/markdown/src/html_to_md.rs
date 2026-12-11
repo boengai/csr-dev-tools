@@ -52,11 +52,11 @@ fn convert_node(node: &HtmlNode, out: &mut String, ctx: &Context) {
                 let collapsed = collapse_whitespace(text);
                 let text = collapsed.trim_start_matches(' ');
                 // At the start of a block `[a]: b` is a link definition, which
-                // shows nothing. The label may end in a later element. A link's
-                // label is no block, and its brackets have to stay in pairs.
-                let starts_line = matches!(out.trim_end_matches(' ').chars().next_back(), None | Some('\n'));
-                let opens_label = text.starts_with('[') && (text.contains("]:") || !text.contains(']'));
-                if starts_line && !ctx.in_link && opens_label {
+                // shows nothing. The label, or the colon, may be in a later
+                // element.
+                let opens_label = text.starts_with('[')
+                    && text.split_once(']').is_none_or(|(_, rest)| rest.is_empty() || rest.starts_with(':'));
+                if opens_label && starts_block(out, ctx) {
                     out.push_str(&collapsed[..collapsed.len() - text.len()]);
                     out.push('\\');
                     out.push_str(text);
@@ -69,6 +69,14 @@ fn convert_node(node: &HtmlNode, out: &mut String, ctx: &Context) {
             convert_element(tag, node, children, out, ctx);
         }
     }
+}
+
+/// Does what is written next start a block? After a single line break it may:
+/// a heading or a divider ends there. In a link's label it does not, and the
+/// brackets of the label have to stay in pairs.
+fn starts_block(out: &str, ctx: &Context) -> bool {
+    let before = out.trim_end_matches(' ');
+    before.is_empty() || before.ends_with("\n\n") || (before.ends_with('\n') && !ctx.in_link)
 }
 
 fn convert_element(
@@ -307,8 +315,13 @@ fn render_item(children: &[HtmlNode], out: &mut String, ctx: &Context) {
     if !nests {
         // Too deep to nest: the content stays, in the item around it.
         ensure_newline(out);
-        out.push_str(inner.trim_matches(|c: char| c == ' ' || c == '\n'));
+        let inner = inner.trim_matches([' ', '\n']);
+        out.push_str(inner);
         ensure_newline(out);
+        if inner.lines().next_back().is_some_and(|line| line.starts_with('>')) {
+            // The next item would run on from the quote.
+            out.push('\n');
+        }
         return;
     }
 
@@ -659,12 +672,34 @@ mod tests {
         assert_eq!(convert("<p>[1]: x</p>"), "\\[1]: x\n");
         // The label may end in a later element.
         assert_eq!(convert("<p>[<b>Status</b>]: x</p>"), "\\[**Status**]: x\n");
+        assert_eq!(convert("<p><span>[Status]</span>: x</p>"), "\\[Status]: x\n");
+        // A paragraph in a link is a block of its own.
+        assert!(convert("<a href=\"u\"><p>[Status]: x</p><p>y</p></a>").contains("\n\\[Status]: x\n"));
         // In a link's label the escape would leave `]` to end the label.
         assert_eq!(convert("<a href=\"u\">Status<br>[UTC]: noon</a>"), "[Status\n[UTC]: noon](u)\n");
         // Not at the start of a block, or not a definition.
         assert_eq!(convert("<p>see [1]: x</p><p>[note] x</p>"), "see [1]: x\n\n[note] x\n");
         assert_eq!(convert("<p><a href=\"u\">t</a>: x</p>"), "[t](u): x\n");
         assert_eq!(convert("<pre>[1]: x</pre>"), "```\n[1]: x\n```\n");
+    }
+
+    #[test]
+    fn many_blank_spans_are_read_in_linear_time() {
+        let started = std::time::Instant::now();
+        convert(&format!("<p>{}</p>", "<span> </span>".repeat(200_000)));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+    }
+
+    #[test]
+    fn an_item_after_a_quote_past_the_cap_is_not_part_of_the_quote() {
+        let html = format!(
+            "{}<blockquote>q</blockquote></li><li>next{}",
+            "<ul><li>".repeat(MAX_LIST_DEPTH + 1),
+            "</li></ul>".repeat(MAX_LIST_DEPTH + 1)
+        );
+        let md = convert(&html);
+        let lines: Vec<&str> = md.lines().map(str::trim).collect();
+        assert!(lines[0].ends_with("> q") && lines[1].is_empty() && lines[2] == "next", "got {md:?}");
     }
 
     #[test]
