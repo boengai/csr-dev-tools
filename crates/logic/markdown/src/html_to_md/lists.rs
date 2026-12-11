@@ -29,7 +29,7 @@ pub(super) fn render_list(
     }
     // An empty item cannot follow a paragraph line: `a` with `-` under it is a
     // heading, and with `1.` under it one paragraph.
-    let after_blank = out.is_empty() || out.ends_with("\n\n");
+    let follows_line = out.lines().next_back().is_some_and(|line| !line.is_empty());
     let start = out.len();
     let mut number = 0;
     for child in children {
@@ -49,7 +49,7 @@ pub(super) fn render_list(
         render_node(child, out, inside);
     }
     let first = out.get(start..).and_then(|written| written.lines().next());
-    if !after_blank && matches!(first.map(str::trim_end), Some("-" | "1.")) {
+    if follows_line && matches!(first.map(str::trim_end), Some("-" | "1.")) {
         out.insert(start, '\n');
     }
     end_block_in_item(out, context);
