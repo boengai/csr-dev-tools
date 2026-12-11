@@ -45,28 +45,37 @@ impl DecryptError {
 /// document default, which scrambles a stream meant for another filter (a
 /// clear `/Identity` one, say). Such a file is reported, not written out.
 /// So is one with an embedded file lopdf would decrypt against its `/EFF`
-/// filter, and one with a stream or string lopdf could not decrypt, which it
-/// keeps as it was. And one cut to an AES initialization vector with no data,
-/// which lopdf decrypts to empty content without a warning. And one whose page
-/// points at content lopdf dropped, which a cut stream can cause too.
+/// filter, unless `/EFF` leaves embedded files clear: those are taken from the
+/// file as it is. And one with a stream or string lopdf could not decrypt,
+/// which it keeps as it was. And one cut to an AES initialization vector with
+/// no data, which lopdf decrypts to empty content without a warning. And one
+/// whose page points at content lopdf dropped, which a cut stream can cause too.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
-    let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
-    let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
+    let (loaded, report) = failures::watch(|| Document::load_mem(bytes));
+    let mut doc = loaded.map_err(|_| DecryptError::Unreadable)?;
     if doc.is_encrypted() {
         return Err(DecryptError::PasswordRequired);
     }
-    if doc.encryption_state.is_some() && !all_decrypted {
-        return Err(DecryptError::DecryptionFailed);
-    }
     let dictionary = encryption_dictionary(bytes, &doc);
     let none_filters = none_filters(dictionary.as_ref());
+    let embedded = embedded_files(&doc, dictionary.as_ref(), &none_filters);
+    // A clear embedded file may be one lopdf could not decrypt: it is taken
+    // from the file below, whatever lopdf made of it.
+    let clear = match &embedded {
+        EmbeddedFiles::Clear(ids) => ids.clone(),
+        _ => BTreeSet::new(),
+    };
+    if doc.encryption_state.is_some() && !report.failed_only_in(&clear) {
+        return Err(DecryptError::DecryptionFailed);
+    }
     if ran_a_default_filter_as_rc4(&doc)
         || has_object_stream_lopdf_cannot_unpack(&doc)
         || has_stream_decrypted_with_wrong_filter(&doc, &none_filters)
-        || has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary.as_ref(), &none_filters)
+        || embedded == EmbeddedFiles::Refused
     {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
+    take_back_clear_embedded_files(bytes, &mut doc, &clear)?;
     if has_unproven_empty_stream(bytes, &doc)
         || (doc.encryption_state.is_some() && has_page_content_missing(&doc))
     {
@@ -399,23 +408,32 @@ fn page_content_missing(doc: &Document, inspected: &mut usize) -> bool {
 /// Each `/Encrypt` name, in the trailer or in a cross-reference stream's
 /// dictionary, is changed (see [`hide_encrypt_names`]), so lopdf finds no
 /// encryption to apply. A copy changed anywhere else (inside a stream, a
-/// string) is no matter: only the lengths of the streams are read from it, and
-/// they don't change.
+/// string) changes no length, and the streams' bytes are taken from the copy
+/// only after a check that they are the file's (see
+/// [`take_back_clear_embedded_files`]).
 ///
 /// This runs outside [`failures::watch`], which is for the load that decrypts.
 /// `None` when the copy still loads as an encrypted file, or doesn't load.
 fn load_as_ciphertext(bytes: &[u8]) -> Option<Document> {
+    load_hiding_encrypt_with(bytes, HIDDEN)
+}
+
+/// [`load_as_ciphertext`], with `mark` written over each `/Encrypt` name.
+fn load_hiding_encrypt_with(bytes: &[u8], mark: u8) -> Option<Document> {
     let mut copy = bytes.to_vec();
-    hide_encrypt_names(&mut copy);
+    hide_encrypt_names(&mut copy, mark);
     let doc = Document::load_mem(&copy).ok()?;
     (doc.encryption_state.is_none() && !doc.trailer.has(b"Encrypt")).then_some(doc)
 }
 
+/// What [`hide_encrypt_names`] writes over a name's first character.
+const HIDDEN: u8 = b'_';
+
 /// Overwrites the first character of every name that reads `Encrypt`, in
 /// whatever spelling: lopdf reads `#xx` as the byte with that hex value, so
 /// `/Encryp#74` is the same key. The new name is as long as the old one and is
-/// not `Encrypt`, so the offsets in the file stay right.
-fn hide_encrypt_names(bytes: &mut [u8]) {
+/// not `Encrypt` (it starts with `mark`), so the offsets in the file stay right.
+fn hide_encrypt_names(bytes: &mut [u8], mark: u8) {
     const ENCRYPT: &[u8] = b"Encrypt";
     let is_delimiter = |byte: u8| byte.is_ascii_whitespace() || b"\0()<>[]{}/%".contains(&byte);
     let mut at = 0;
@@ -430,7 +448,7 @@ fn hide_encrypt_names(bytes: &mut [u8]) {
             .position(|byte| is_delimiter(*byte))
             .map_or(bytes.len(), |length| start + length);
         if decoded_name(&bytes[start..end]) == ENCRYPT {
-            bytes[start] = b'_';
+            bytes[start] = mark;
         }
         at = end.max(start);
     }
@@ -456,44 +474,199 @@ fn decoded_name(raw: &[u8]) -> Vec<u8> {
     name
 }
 
-/// Whether lopdf decrypted an embedded file with another method than `/EFF`
-/// asks for. lopdf never reads `/EFF`: it runs the `/StmF` default on an
-/// embedded file with no `/Crypt` filter of its own, which scrambles or empties
-/// a clear one. pdf.js applies `/EFF` to a `/Type /EmbeddedFile` stream.
-/// Reported too when the dictionary can't be read, so `/EFF` is unknown.
-fn has_embedded_file_decrypted_with_wrong_filter(
+/// What lopdf did to the embedded files of a file.
+#[derive(Debug, PartialEq, Eq)]
+enum EmbeddedFiles {
+    /// It decrypted each as `/EFF` asks, or there is none to decrypt.
+    AsAsked,
+    /// It may have decrypted one with another method than `/EFF` asks, and
+    /// this can't put that right.
+    Refused,
+    /// `/EFF` leaves these clear, and lopdf ran the `/StmF` default over them.
+    Clear(BTreeSet<ObjectId>),
+}
+
+/// How lopdf treated the embedded files. lopdf never reads `/EFF`: it runs the
+/// `/StmF` default on an embedded file with no `/Crypt` filter of its own,
+/// which scrambles or empties a clear one. pdf.js applies `/EFF` to a
+/// `/Type /EmbeddedFile` stream, the specification to the streams a file
+/// specification's `/EF` reaches. A stream only the second reaches has no
+/// answer both agree on, and is refused. Only `/EFF /Identity` (or a `/None`
+/// filter) is put right, by taking the clear bytes from the file: another
+/// method would have to be applied here.
+/// Refused too when the dictionary can't be read, so `/EFF` is unknown.
+fn embedded_files(
     doc: &Document,
     dictionary: Option<&Dictionary>,
     none_filters: &BTreeSet<Vec<u8>>,
-) -> bool {
+) -> EmbeddedFiles {
     let Some(state) = doc.encryption_state.as_ref() else {
-        return false;
+        return EmbeddedFiles::AsAsked;
     };
     // Crypt filters came with V4.
-    let takes_eff = state.version() >= 4
-        && doc
-            .objects
-            .values()
-            .filter_map(|object| object.as_stream().ok())
-            .any(|stream| {
-                is_embedded_file(doc, &stream.dict)
-                    && !stream
-                        .filters()
-                        .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]))
-            });
-    if !takes_eff {
-        return false;
+    if state.version() < 4 {
+        return EmbeddedFiles::AsAsked;
+    }
+    let takes_default = |stream: &Stream| {
+        !stream
+            .filters()
+            .is_ok_and(|filters| filters.contains(&&b"Crypt"[..]))
+    };
+    let streams = |ids: &mut dyn Iterator<Item = &ObjectId>| -> Vec<(ObjectId, &Stream)> {
+        ids.filter_map(|id| Some((*id, doc.objects.get(id)?.as_stream().ok()?)))
+            .collect()
+    };
+    let typed: BTreeSet<ObjectId> = streams(&mut doc.objects.keys())
+        .into_iter()
+        .filter(|(_, stream)| is_embedded_file(doc, &stream.dict) && takes_default(stream))
+        .map(|(id, _)| id)
+        .collect();
+    // What `/EF` (and `/RF`) reach, that `/Type` does not name.
+    let untyped = streams(&mut reached_as_embedded_files(doc).iter())
+        .into_iter()
+        .any(|(_, stream)| !is_embedded_file(doc, &stream.dict) && takes_default(stream));
+    if typed.is_empty() && !untyped {
+        return EmbeddedFiles::AsAsked;
     }
     let Some(dictionary) = dictionary else {
-        return true;
+        return EmbeddedFiles::Refused;
     };
     let own = match dictionary.get(b"EFF") {
         // Without it, embedded files take the `/StmF` default, as in lopdf.
-        Err(_) | Ok(Object::Null) => return false,
+        Err(_) | Ok(Object::Null) => return EmbeddedFiles::AsAsked,
         Ok(Object::Name(name)) => method_of(state, none_filters, name),
         Ok(_) => None,
     };
-    own.is_none() || own != default_stream_method(state)
+    if own.is_some() && own == default_stream_method(state) {
+        EmbeddedFiles::AsAsked
+    } else if own == Some(IDENTITY) && !untyped {
+        EmbeddedFiles::Clear(typed)
+    } else {
+        EmbeddedFiles::Refused
+    }
+}
+
+/// The objects the `/EF` entries (the embedded file streams of a file
+/// specification) and the `/RF` entries (its related files) of any dictionary
+/// refer to.
+fn reached_as_embedded_files(doc: &Document) -> BTreeSet<ObjectId> {
+    let mut reached = BTreeSet::new();
+    let mut pending: Vec<&Object> = doc.objects.values().collect();
+    while let Some(object) = pending.pop() {
+        let dict = match object {
+            Object::Dictionary(dict) => dict,
+            Object::Stream(stream) => &stream.dict,
+            Object::Array(items) => {
+                pending.extend(items);
+                continue;
+            }
+            _ => continue,
+        };
+        for (key, value) in dict.iter() {
+            pending.push(value);
+            let related = match key.as_slice() {
+                b"EF" => false,
+                b"RF" => true,
+                _ => continue,
+            };
+            let Ok((_, Object::Dictionary(entries))) = doc.dereference(value) else {
+                continue;
+            };
+            for (_, entry) in entries.iter() {
+                if !related {
+                    reached.extend(entry.as_reference().ok());
+                } else if let Ok((_, Object::Array(items))) = doc.dereference(entry) {
+                    reached.extend(items.iter().filter_map(|item| item.as_reference().ok()));
+                }
+            }
+        }
+    }
+    reached
+}
+
+/// Puts back the bytes of the embedded files `/EFF` leaves clear. lopdf ran the
+/// `/StmF` default over them, scrambling, emptying or (for AES) failing to
+/// decrypt them, and says nothing sure about which. The file itself holds the
+/// right bytes: the copy of it that [`load_as_ciphertext`] reads, whose streams
+/// are as they are in the file. Nothing is put back unless all of this holds,
+/// for each stream, and the file is refused otherwise:
+///
+/// - Two copies, with different marks over their `/Encrypt` names, read the
+///   same bytes. A name inside the data (an embedded PDF) would change them.
+/// - The first pass of the parser read it (see [`has_unproven_empty_stream`]),
+///   by its `/Length`: no recovery from a wrong one, as the parser logs.
+/// - It is the same object: the same number and generation, as a stream, with
+///   the dictionary the decrypting load holds, once the strings in the copy's
+///   dictionary are decrypted. A dictionary string that can't be decrypted
+///   refuses the file, as it did before.
+/// - The decrypting load did not read more bytes than the copy.
+///
+/// A stream lopdf could not decrypt is one of these, and its failure is no
+/// longer one for the file (see [`failures::Report::failed_only_in`]).
+fn take_back_clear_embedded_files(
+    bytes: &[u8],
+    doc: &mut Document,
+    ids: &BTreeSet<ObjectId>,
+) -> Result<(), DecryptError> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let refused = DecryptError::DecryptionFailed;
+    let (first, read) = failures::watch(|| load_hiding_encrypt_with(bytes, HIDDEN));
+    let (second, read_again) = failures::watch(|| load_hiding_encrypt_with(bytes, b'~'));
+    let (Some(first), Some(second)) = (first, second) else {
+        return Err(refused);
+    };
+    if read.recovered_length() || read_again.recovered_length() {
+        return Err(refused);
+    }
+    let state = doc
+        .encryption_state
+        .as_ref()
+        .ok_or(DecryptError::DecryptionFailed)?;
+    let first_pass = |copy: &Document, id: &ObjectId| {
+        copy.objects
+            .get(id)
+            .and_then(|object| object.as_stream().ok())
+            .filter(|stream| stream.start_position.is_none())
+            .map(|stream| stream.content.clone())
+    };
+    let without_length = |dict: &Dictionary| {
+        let mut dict = dict.clone();
+        dict.remove(b"Length");
+        dict
+    };
+    let mut clear = Vec::new();
+    for id in ids {
+        let (Some(content), Some(again)) = (first_pass(&first, id), first_pass(&second, id)) else {
+            return Err(refused);
+        };
+        let (Some(Object::Stream(loaded)), Some(Object::Stream(copy))) =
+            (doc.objects.get(id), first.objects.get(id))
+        else {
+            return Err(refused);
+        };
+        if content != again || loaded.content.len() > content.len() {
+            return Err(refused);
+        }
+        let mut dict = Object::Dictionary(copy.dict.clone());
+        lopdf::encryption::decrypt_object(state, *id, &mut dict)
+            .map_err(|_| DecryptError::DecryptionFailed)?;
+        let Object::Dictionary(dict) = dict else {
+            return Err(refused);
+        };
+        if without_length(&dict) != without_length(&loaded.dict) {
+            return Err(refused);
+        }
+        let mut stream = loaded.clone();
+        stream.dict = dict;
+        stream.set_content(content);
+        clear.push((*id, stream));
+    }
+    for (id, stream) in clear {
+        doc.objects.insert(id, Object::Stream(stream));
+    }
+    Ok(())
 }
 
 /// Whether the stream is `/Type /EmbeddedFile`, with `/Type` direct or a
@@ -1206,23 +1379,574 @@ mod tests {
     const AES_128_CLEAR_ATTACHMENT: &[u8] =
         include_bytes!("../../../../src/test/fixtures/pdf/aes-128-clear-attachment.pdf");
 
+    /// The content of each `/Type /EmbeddedFile` stream of an unencrypted file.
+    fn attachments(pdf: &[u8]) -> Vec<Vec<u8>> {
+        let doc = Document::load_mem(pdf).unwrap();
+        assert!(doc.encryption_state.is_none() && !has_encrypt(pdf));
+        doc.objects
+            .values()
+            .filter_map(|object| object.as_stream().ok())
+            .filter(|stream| stream.dict.has_type(b"EmbeddedFile"))
+            .map(|stream| {
+                assert!(stream.filters().is_err(), "the attachment has no filter");
+                stream.content.clone()
+            })
+            .collect()
+    }
+
     #[test]
-    fn reports_a_clear_attachment_lopdf_would_damage() {
+    fn decrypts_a_clear_attachment_whole() {
+        let expected = page_one_content(PLAIN);
         for (name, bytes) in [
             ("rc4", RC4_CLEAR_ATTACHMENT),
             ("aes-128", AES_128_CLEAR_ATTACHMENT),
         ] {
+            let out = decrypt(bytes).unwrap_or_else(|e| panic!("{name}: {e:?}"));
             assert_eq!(
-                decrypt(bytes),
-                Err(DecryptError::UnsupportedCryptFilter),
+                attachments(&out),
+                vec![b"clear attachment".to_vec()],
                 "{name}"
             );
+            assert_eq!(page_one_content(&out), expected, "{name}");
+        }
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    enum Method {
+        Rc4,
+        Aes128,
+        Aes256,
+    }
+
+    /// The `/CF` filter named `StdCF`, and the state: `/StmF` and `/StrF` use it.
+    fn state_for(method: Method, extra: Vec<(&str, Arc<dyn CryptFilter>)>) -> EncryptionState {
+        use lopdf::encryption::crypt_filters::{Aes128CryptFilter, Aes256CryptFilter};
+        let mut filters: Vec<(&str, Arc<dyn CryptFilter>)> = vec![(
+            "StdCF",
+            match method {
+                Method::Rc4 => rc4(),
+                Method::Aes128 => Arc::new(Aes128CryptFilter),
+                Method::Aes256 => Arc::new(Aes256CryptFilter),
+            },
+        )];
+        filters.extend(extra);
+        if let Method::Aes256 = method {
+            return EncryptionState::try_from(EncryptionVersion::V5 {
+                encrypt_metadata: true,
+                crypt_filters: filters
+                    .into_iter()
+                    .map(|(name, filter)| (name.as_bytes().to_vec(), filter))
+                    .collect(),
+                file_encryption_key: &[0x42; 32],
+                stream_filter: b"StdCF".to_vec(),
+                string_filter: b"StdCF".to_vec(),
+                owner_password: "owner",
+                user_password: "",
+                permissions: Permissions::default(),
+            })
+            .unwrap();
+        }
+        v4(filters, "StdCF")
+    }
+
+    const MOD_DATE: &str = "D:20240101000000Z";
+
+    /// The `/ModDate` of the attachment's `/Params`, in an unencrypted file.
+    fn mod_date(pdf: &[u8]) -> Vec<u8> {
+        let doc = Document::load_mem(pdf).unwrap();
+        let params = doc
+            .objects
+            .values()
+            .filter_map(|object| object.as_stream().ok())
+            .find(|stream| stream.dict.has_type(b"EmbeddedFile"))
+            .unwrap()
+            .dict
+            .get(b"Params")
+            .and_then(Object::as_dict)
+            .unwrap();
+        params.get(b"ModDate").unwrap().as_str().unwrap().to_vec()
+    }
+
+    /// What a test changes in a file it builds.
+    struct Build {
+        method: Method,
+        /// Further `/CF` filters.
+        extra: Vec<(&'static str, Arc<dyn CryptFilter>)>,
+        /// The `/EFF` entry, if any.
+        eff: Option<&'static str>,
+        /// Whether the attachment says `/Type /EmbeddedFile`.
+        typed: bool,
+    }
+
+    impl Build {
+        fn clear(method: Method) -> Build {
+            Build {
+                method,
+                extra: Vec::new(),
+                eff: Some("Identity"),
+                typed: true,
+            }
+        }
+    }
+
+    /// `plain.pdf`, encrypted, with a file attachment annotation on page 1 for a
+    /// stream written after the rest was encrypted, so it stays clear. `data`
+    /// makes its bytes from the state and its object id. `tweak` changes the
+    /// encrypted document before it is written.
+    fn with_clear_attachment(
+        build: &Build,
+        data: impl FnOnce(&EncryptionState, ObjectId) -> Vec<u8>,
+        tweak: impl FnOnce(&mut Document, ObjectId),
+    ) -> Vec<u8> {
+        let mut doc = Document::load_mem(PLAIN).unwrap();
+        let id = Document::load_mem(AES_128)
+            .unwrap()
+            .trailer
+            .get(b"ID")
+            .unwrap()
+            .clone();
+        doc.trailer.set("ID", id);
+        let state = state_for(build.method, build.extra.clone());
+        let attachment = doc.new_object_id();
+        let annotation = doc.add_object(lopdf::dictionary! {
+            "Type" => "Annot",
+            "Subtype" => "FileAttachment",
+            "Rect" => vec![10.into(), 10.into(), 30.into(), 30.into()],
+            "FS" => lopdf::dictionary! {
+                "Type" => "Filespec",
+                "EF" => lopdf::dictionary! { "F" => attachment }
+            }
+        });
+        let page = *doc.get_pages().get(&1).unwrap();
+        doc.get_object_mut(page)
+            .unwrap()
+            .as_dict_mut()
+            .unwrap()
+            .set("Annots", vec![Object::Reference(annotation)]);
+        // Its dictionary holds strings, which `/StrF` encrypts as it does the
+        // others: only the data stays clear, as `/EFF` has it.
+        let mut dict = Dictionary::new();
+        if build.typed {
+            dict.set("Type", Object::Name(b"EmbeddedFile".to_vec()));
+        }
+        dict.set(
+            "Params",
+            lopdf::dictionary! { "ModDate" => Object::string_literal(MOD_DATE) },
+        );
+        doc.objects.insert(
+            attachment,
+            Object::Stream(Stream::new(dict, b"placeholder".to_vec())),
+        );
+        doc.encrypt(&state).unwrap();
+        if let Some(eff) = build.eff {
+            let encrypt = doc.trailer.get(b"Encrypt").unwrap().as_reference().unwrap();
+            doc.get_object_mut(encrypt)
+                .unwrap()
+                .as_dict_mut()
+                .unwrap()
+                .set("EFF", Object::Name(eff.as_bytes().to_vec()));
+        }
+        let clear = data(&state, attachment);
+        doc.get_object_mut(attachment)
+            .unwrap()
+            .as_stream_mut()
+            .unwrap()
+            .set_content(clear);
+        tweak(&mut doc, attachment);
+        let mut out = Vec::new();
+        doc.save_to(&mut out).unwrap();
+        out
+    }
+
+    fn no_tweak(_: &mut Document, _: ObjectId) {}
+
+    /// Bytes of every kind, `length` of them.
+    fn attachment_bytes(length: usize) -> Vec<u8> {
+        (0..length).map(|i| (i * 7 + 3) as u8).collect()
+    }
+
+    const ATTACHMENT_LENGTHS: [usize; 13] = [0, 1, 10, 15, 16, 17, 31, 32, 33, 47, 48, 64, 1000];
+
+    #[test]
+    fn decrypts_a_clear_attachment_of_any_length() {
+        let expected = page_one_content(PLAIN);
+        for method in [Method::Rc4, Method::Aes128, Method::Aes256] {
+            for length in ATTACHMENT_LENGTHS {
+                let bytes = with_clear_attachment(
+                    &Build::clear(method),
+                    |_, _| attachment_bytes(length),
+                    no_tweak,
+                );
+                let out =
+                    decrypt(&bytes).unwrap_or_else(|e| panic!("{method:?}, {length} bytes: {e:?}"));
+                assert_eq!(
+                    attachments(&out),
+                    vec![attachment_bytes(length)],
+                    "{method:?}, {length} bytes"
+                );
+                assert_eq!(page_one_content(&out), expected, "{method:?}");
+                assert_eq!(mod_date(&out), MOD_DATE.as_bytes(), "{method:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn keeps_a_clear_attachment_lopdf_decrypts_without_a_warning() {
+        // Clear bytes that are also a valid ciphertext of "secret": lopdf runs
+        // the default over them, finds nothing wrong, and keeps the plain text.
+        for method in [Method::Aes128, Method::Aes256] {
+            let ciphertext = |state: &EncryptionState, id: ObjectId| {
+                let mut object = Object::Stream(Stream::new(Dictionary::new(), b"secret".to_vec()));
+                lopdf::encryption::encrypt_object(state, id, &mut object).unwrap();
+                object.as_stream().unwrap().content.clone()
+            };
+            let bytes = with_clear_attachment(&Build::clear(method), ciphertext, no_tweak);
+            let (loaded, report) = failures::watch(|| Document::load_mem(&bytes));
+            assert!(
+                report.decrypted_all(),
+                "{method:?}: the trap needs no warning"
+            );
+            let loaded = loaded.unwrap();
+            let seen = loaded
+                .objects
+                .values()
+                .filter_map(|object| object.as_stream().ok())
+                .find(|stream| stream.dict.has_type(b"EmbeddedFile"))
+                .unwrap();
+            assert_eq!(seen.content, b"secret", "{method:?}: lopdf decrypts it");
+            let out = decrypt(&bytes).unwrap();
+            let kept = attachments(&out);
+            assert_eq!(kept.len(), 1);
+            assert_ne!(kept[0], b"secret", "{method:?}");
+            assert_eq!(kept[0].len() % 16, 0, "{method:?}: the ciphertext, whole");
+        }
+    }
+
+    #[test]
+    fn still_reports_a_page_lopdf_could_not_decrypt_beside_a_clear_attachment() {
+        let cut_page = |doc: &mut Document, _: ObjectId| {
+            let page = *doc.get_pages().get(&1).unwrap();
+            let id = doc.get_page_contents(page)[0];
+            let stream = doc.get_object_mut(id).unwrap().as_stream_mut().unwrap();
+            let shorter = stream.content[..stream.content.len() - 1].to_vec();
+            stream.set_content(shorter);
+        };
+        let bytes = with_clear_attachment(
+            &Build::clear(Method::Aes128),
+            |_, _| attachment_bytes(10),
+            cut_page,
+        );
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_that_names_encrypt() {
+        // The copy that reads the attachment hides each `/Encrypt`, inside the
+        // data too, so the bytes it reads are not the file's.
+        for method in [Method::Rc4, Method::Aes128, Method::Aes256] {
+            let bytes = with_clear_attachment(
+                &Build::clear(method),
+                |_, _| b"%PDF-1.7 << /Encrypt 9 0 R >>".to_vec(),
+                no_tweak,
+            );
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::DecryptionFailed),
+                "{method:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_an_attachment_whose_dictionary_is_not_the_one_the_copy_reads() {
+        // The copy hides a key named `Encrypt` in the stream's dictionary too,
+        // so it is not the object lopdf loaded.
+        let name_encrypt = |doc: &mut Document, id: ObjectId| {
+            let stream = doc.get_object_mut(id).unwrap().as_stream_mut().unwrap();
+            stream.dict.set("Encrypt", Object::Null);
+        };
+        let bytes = with_clear_attachment(
+            &Build::clear(Method::Rc4),
+            |_, _| attachment_bytes(20),
+            name_encrypt,
+        );
+        assert_eq!(decrypt(&bytes), Err(DecryptError::DecryptionFailed));
+    }
+
+    #[test]
+    fn reports_an_attachment_an_eff_filter_other_than_identity_encrypts() {
+        // `/EFF` names a real filter that is not the default: not applied here.
+        let build = |eff| Build {
+            method: Method::Aes128,
+            extra: vec![("Rc4Only", rc4())],
+            eff: Some(eff),
+            typed: true,
+        };
+        for eff in ["Rc4Only", "Undeclared"] {
+            let bytes = with_clear_attachment(&build(eff), |_, _| attachment_bytes(20), no_tweak);
+            // A 20-byte one also fails AES, which is refused first.
+            assert!(decrypt(&bytes).is_err(), "{eff}");
+            let bytes = with_clear_attachment(&build(eff), |_, _| attachment_bytes(32), no_tweak);
+            assert!(decrypt(&bytes).is_err(), "{eff}");
+        }
+    }
+
+    #[test]
+    fn leaves_an_attachment_encrypted_as_the_default_alone() {
+        // No `/EFF`, or one that runs the default's method: lopdf is right, and
+        // the attachment is not taken from the file.
+        for eff in [None, Some("StdCF")] {
+            let build = Build {
+                eff,
+                ..Build::clear(Method::Aes128)
+            };
+            let secret = |state: &EncryptionState, id: ObjectId| {
+                let mut object = Object::Stream(Stream::new(Dictionary::new(), b"secret".to_vec()));
+                lopdf::encryption::encrypt_object(state, id, &mut object).unwrap();
+                object.as_stream().unwrap().content.clone()
+            };
+            let out = decrypt(&with_clear_attachment(&build, secret, no_tweak)).unwrap();
+            assert_eq!(attachments(&out), vec![b"secret".to_vec()], "{eff:?}");
+        }
+    }
+
+    #[test]
+    fn reports_a_stream_the_ef_entry_reaches_that_is_not_typed_embedded_file() {
+        // pdf.js applies `/EFF` by `/Type`, the specification by `/EF`: the two
+        // disagree, so which one the file means is not known.
+        let build = Build {
+            typed: false,
+            ..Build::clear(Method::Rc4)
+        };
+        let bytes = with_clear_attachment(&build, |_, _| attachment_bytes(20), no_tweak);
+        assert_eq!(decrypt(&bytes), Err(DecryptError::UnsupportedCryptFilter));
+    }
+
+    /// An AES-256 file written as qpdf and Acrobat write one: a cross-reference
+    /// stream, and the catalog, the page and the annotation with its file
+    /// specification in an encrypted object stream. Only the attachment (object
+    /// 5) is clear, `/EFF /Identity`.
+    fn object_stream_file(typed: bool, data: &[u8]) -> Vec<u8> {
+        let state = state_for(Method::Aes256, Vec::new());
+        // The encryption dictionary as lopdf writes it, with `/EFF`.
+        let mut scratch = Document::with_version("1.7");
+        scratch.encrypt(&state).unwrap();
+        let encrypt = scratch
+            .trailer
+            .get(b"Encrypt")
+            .unwrap()
+            .as_reference()
+            .unwrap();
+        scratch
+            .get_object_mut(encrypt)
+            .unwrap()
+            .as_dict_mut()
+            .unwrap()
+            .set("EFF", Object::Name(b"Identity".to_vec()));
+        let mut saved = Vec::new();
+        scratch.save_to(&mut saved).unwrap();
+        let start = find(&saved, b" obj").unwrap() + 4;
+        let encrypt = &saved[start..start + find(&saved[start..], b"endobj").unwrap()];
+
+        let bodies = [
+            (1, "<< /Type /Catalog /Pages 2 0 R >>"),
+            (2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+            (
+                3,
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Annots [7 0 R] >>",
+            ),
+            (
+                7,
+                "<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 30 30] \
+                 /FS << /Type /Filespec /EF << /F 5 0 R >> >> >>",
+            ),
+        ];
+        let (mut header, mut text) = (String::new(), String::new());
+        for (number, body) in bodies {
+            header.push_str(&format!("{number} {} ", text.len()));
+            text.push_str(body);
+            text.push('\n');
+        }
+        let first = header.len();
+        let mut container = Dictionary::new();
+        container.set("Type", Object::Name(b"ObjStm".to_vec()));
+        container.set("N", bodies.len() as i64);
+        container.set("First", first as i64);
+        let mut container = Object::Stream(Stream::new(
+            container,
+            format!("{header}{text}").into_bytes(),
+        ));
+        lopdf::encryption::encrypt_object(&state, (4, 0), &mut container).unwrap();
+        let container = container.as_stream().unwrap();
+
+        let kind = if typed { "/Type /EmbeddedFile " } else { "" };
+        let mut out = b"%PDF-1.7\n".to_vec();
+        let mut at = Vec::new();
+        for object in [
+            (
+                5,
+                format!("<< {kind}/Length {} >>\nstream\n", data.len()).into_bytes(),
+                data.to_vec(),
+            ),
+            (6, encrypt.to_vec(), Vec::new()),
+            (
+                4,
+                format!(
+                    "<< /Type /ObjStm /N {} /First {first} /Length {} >>\nstream\n",
+                    bodies.len(),
+                    container.content.len()
+                )
+                .into_bytes(),
+                container.content.clone(),
+            ),
+        ] {
+            at.push((object.0, out.len()));
+            out.extend_from_slice(format!("{} 0 obj\n", object.0).as_bytes());
+            out.extend_from_slice(&object.1);
+            if !object.2.is_empty() || object.0 != 6 {
+                out.extend_from_slice(&object.2);
+                out.extend_from_slice(b"\nendstream");
+            }
+            out.extend_from_slice(b"\nendobj\n");
+        }
+        let offset = |number: usize| at.iter().find(|(n, _)| *n == number).unwrap().1 as u32;
+        let xref = out.len();
+        // Type, then the offset (or the container) and the generation (or index).
+        let rows: [(u8, u32, u16); 9] = [
+            (0, 0, 65535),
+            (2, 4, 0),
+            (2, 4, 1),
+            (2, 4, 2),
+            (1, offset(4), 0),
+            (1, offset(5), 0),
+            (1, offset(6), 0),
+            (2, 4, 3),
+            (1, xref as u32, 0),
+        ];
+        let table: Vec<u8> = rows
+            .iter()
+            .flat_map(|(kind, middle, last)| {
+                [&[*kind][..], &middle.to_be_bytes(), &last.to_be_bytes()].concat()
+            })
+            .collect();
+        out.extend_from_slice(
+            format!(
+                "8 0 obj\n<< /Type /XRef /Size 9 /W [1 4 2] /Root 1 0 R /Encrypt 6 0 R /Length {} >>\nstream\n",
+                table.len()
+            )
+            .as_bytes(),
+        );
+        out.extend_from_slice(&table);
+        out.extend_from_slice(
+            format!("\nendstream\nendobj\nstartxref\n{xref}\n%%EOF\n").as_bytes(),
+        );
+        out
+    }
+
+    #[test]
+    fn finds_the_streams_ef_and_rf_entries_reach() {
+        let mut doc = Document::new();
+        let [a, b, c, d] = [(1, 0), (2, 0), (3, 0), (4, 0)];
+        // `/EF` direct, `/EF` as a reference, and `/RF` with its array a reference.
+        let ef_object = doc.add_object(lopdf::dictionary! { "F" => b });
+        let list = doc.add_object(vec![Object::string_literal("name"), Object::Reference(c)]);
+        doc.add_object(lopdf::dictionary! {
+            "EF" => lopdf::dictionary! { "F" => a },
+            "Nested" => vec![Object::Dictionary(lopdf::dictionary! {
+                "EF" => ef_object,
+                "RF" => lopdf::dictionary! { "F" => list }
+            })]
+        });
+        // A key that merely has a reference is not one.
+        doc.add_object(lopdf::dictionary! { "Other" => lopdf::dictionary! { "F" => d } });
+        assert_eq!(reached_as_embedded_files(&doc), BTreeSet::from([a, b, c]));
+    }
+
+    #[test]
+    fn decrypts_a_clear_attachment_in_an_object_stream_file() {
+        for length in [0, 1, 15, 16, 17, 32, 33] {
+            let bytes = object_stream_file(true, &attachment_bytes(length));
+            let doc = Document::load_mem(&bytes).unwrap();
+            assert!(doc.encryption_state.is_some() && doc.get_pages().len() == 1);
+            let out = decrypt(&bytes).unwrap_or_else(|e| panic!("{length} bytes: {e:?}"));
+            assert_eq!(
+                attachments(&out),
+                vec![attachment_bytes(length)],
+                "{length}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_an_untyped_attachment_whose_file_specification_is_in_an_object_stream() {
+        let bytes = object_stream_file(false, &attachment_bytes(20));
+        let doc = Document::load_mem(&bytes).unwrap();
+        let dictionary = encryption_dictionary(&bytes, &doc);
+        assert_eq!(
+            embedded_files(&doc, dictionary.as_ref(), &BTreeSet::new()),
+            EmbeddedFiles::Refused
+        );
+        assert!(decrypt(&bytes).is_err());
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_with_no_length() {
+        // The parser reads such a stream in a second pass, over a length it
+        // does not have. Whatever it keeps is a guess.
+        for method in [Method::Rc4, Method::Aes128] {
+            let mut bytes =
+                with_clear_attachment(&Build::clear(method), |_, _| attachment_bytes(20), no_tweak);
+            let at = find(&bytes, b"/Length 20>>stream").expect("the attachment");
+            bytes[at + b"/Lengt".len()] = b'x';
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::DecryptionFailed),
+                "{method:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_with_a_real_length() {
+        // An integral real is read in the second pass too, after lopdf
+        // decrypted the stream (to nothing): the copy finds all the bytes
+        // there, but not by the pass the decrypting load took.
+        let real_length = |doc: &mut Document, id: ObjectId| {
+            let stream = doc.get_object_mut(id).unwrap().as_stream_mut().unwrap();
+            stream.dict.set("Length", Object::Real(20.0));
+        };
+        for method in [Method::Rc4, Method::Aes128] {
+            let bytes = with_clear_attachment(
+                &Build::clear(method),
+                |_, _| attachment_bytes(20),
+                real_length,
+            );
+            assert!(find(&bytes, b"/Length 20.0").is_some());
+            assert_eq!(
+                decrypt(&bytes),
+                Err(DecryptError::DecryptionFailed),
+                "{method:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_a_clear_attachment_whose_length_is_wrong() {
+        // The data is not the `/Length` bytes the file says, so what the stream
+        // holds is a guess.
+        for method in [Method::Rc4, Method::Aes128] {
+            let mut bytes =
+                with_clear_attachment(&Build::clear(method), |_, _| attachment_bytes(20), no_tweak);
+            let at = find(&bytes, b"/Length 20>>stream").expect("the attachment");
+            let length = at + b"/Length ".len();
+            bytes.splice(length..length + 2, b"19".iter().copied());
+            assert!(decrypt(&bytes).is_err(), "{method:?}");
         }
     }
 
     /// Whether an embedded file is reported under this `/StmF` default and
     /// encryption dictionary.
-    fn flagged_embedded_file(stream_filter: &str, dictionary: Option<&Dictionary>) -> bool {
+    fn embedded_under(stream_filter: &str, dictionary: Option<&Dictionary>) -> EmbeddedFiles {
         let mut doc = Document::load_mem(PLAIN).unwrap();
         doc.encryption_state = Some(v4(vec![("StdCF", rc4())], stream_filter));
         let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
@@ -1230,7 +1954,11 @@ mod tests {
             .dict
             .set("Type", Object::Name(b"EmbeddedFile".to_vec()));
         doc.add_object(stream);
-        has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary, &BTreeSet::new())
+        embedded_files(&doc, dictionary, &BTreeSet::new())
+    }
+
+    fn flagged_embedded_file(stream_filter: &str, dictionary: Option<&Dictionary>) -> bool {
+        embedded_under(stream_filter, dictionary) == EmbeddedFiles::Refused
     }
 
     fn with_eff(filter: &str) -> Dictionary {
@@ -1246,7 +1974,35 @@ mod tests {
             ("StdCF", with_eff("StdCF")),
             ("Identity", with_eff("Identity")),
         ] {
-            assert!(!flagged_embedded_file(stream_filter, Some(&dictionary)));
+            assert_eq!(
+                embedded_under(stream_filter, Some(&dictionary)),
+                EmbeddedFiles::AsAsked
+            );
+        }
+    }
+
+    #[test]
+    fn takes_an_embedded_file_clear_under_eff_identity() {
+        for eff in ["Identity", "Clear"] {
+            let mut dictionary = with_eff(eff);
+            let mut none = Dictionary::new();
+            none.set("CFM", Object::Name(b"None".to_vec()));
+            let mut filters = Dictionary::new();
+            filters.set("Clear", Object::Dictionary(none));
+            dictionary.set("CF", Object::Dictionary(filters));
+            let mut doc = Document::load_mem(PLAIN).unwrap();
+            doc.encryption_state = Some(v4(vec![("StdCF", rc4())], "StdCF"));
+            let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
+            stream
+                .dict
+                .set("Type", Object::Name(b"EmbeddedFile".to_vec()));
+            let id = doc.add_object(stream);
+            let none_filters = none_filters(Some(&dictionary));
+            assert_eq!(
+                embedded_files(&doc, Some(&dictionary), &none_filters),
+                EmbeddedFiles::Clear(BTreeSet::from([id])),
+                "{eff}"
+            );
         }
     }
 
@@ -1258,11 +2014,10 @@ mod tests {
         let mut stream = Stream::new(Dictionary::new(), b"x".to_vec());
         stream.dict.set("Type", Object::Reference(kind));
         doc.add_object(stream);
-        assert!(has_embedded_file_decrypted_with_wrong_filter(
-            &doc,
-            Some(&with_eff("StdCF")),
-            &BTreeSet::new()
-        ));
+        assert_eq!(
+            embedded_files(&doc, Some(&with_eff("StdCF")), &BTreeSet::new()),
+            EmbeddedFiles::Refused
+        );
     }
 
     #[test]
@@ -1826,7 +2581,7 @@ mod tests {
     fn finds_every_spelling_of_the_encrypt_key() {
         let mut bytes =
             b"/Encrypt /Encryp#74 /#45ncrypt /Encrypted /Encry /#45#6e#63#72#79#70#74>>".to_vec();
-        hide_encrypt_names(&mut bytes);
+        hide_encrypt_names(&mut bytes, HIDDEN);
         assert_eq!(
             bytes,
             b"/_ncrypt /_ncryp#74 /_45ncrypt /Encrypted /Encry /_45#6e#63#72#79#70#74>>".to_vec()
