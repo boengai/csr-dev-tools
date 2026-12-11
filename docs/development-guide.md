@@ -99,9 +99,10 @@ These still work on the retained React tree. They are not part of the live site.
 
 ## Checks before you push a Rust change
 
-CI's `dioxus` job runs every gate over the **gated packages**, by name, never with `--workspace`: `crates/gates/scripts/gated-packages.sh` lists them (every member under `crates/` except the gates crate's fixtures, plus the `wasm/crates` wrappers that depend on a `logic-*` crate). The order and the full list are in [gates.md](quality/gates.md) "Required checks". The core of it, in bash, after `pnpm install` and `crates/gates/scripts/build-assets.sh .`:
+CI's `dioxus` job runs every gate over the **gated packages**, by name, never with `--workspace`: `crates/gates/scripts/gated-packages.sh` lists them (every member under `crates/` except the gates crate's fixtures, plus the `wasm/crates` wrappers that depend on a `logic-*` crate). The order and the full list are in [gates.md](quality/gates.md) "Required checks". The core of it, in bash, after `pnpm install` and `crates/gates/scripts/build-assets.sh .`. Save it as a script and run it with `bash -e`, so that a failed step stops the rest and the exit status is the failure's (pasted into a shell without `errexit`, a passing `cargo test` at the end would hide an earlier failure):
 
 ```bash
+set -euo pipefail
 # The gated packages. Check each lookup: with no -p flag cargo takes the whole workspace,
 # fixtures included.
 packages=$(crates/gates/scripts/gated-packages.sh)
