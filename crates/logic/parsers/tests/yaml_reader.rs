@@ -638,9 +638,10 @@ mod yaml_cases {
             as_json("- a: |  # c\n    t\n").unwrap(),
             serde_json::json!([{"a": "t\n"}])
         );
+        // `x |` is not a block scalar header, and ` # y` is a comment (#761).
         assert_eq!(
             as_json("a: x | # y").unwrap(),
-            serde_json::json!({"a": "x | # y"})
+            serde_json::json!({"a": "x |"})
         );
     }
 

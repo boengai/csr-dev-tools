@@ -32,7 +32,7 @@ pub(super) fn parse(
         // A key read as the map reads it, so `"a: b"` is a scalar.
         parse_map(lines, start, line.indent, depth)
     } else {
-        Ok((scalar::parse(content), start + 1))
+        Ok((scalar::parse(content)?, start + 1))
     }
 }
 
@@ -54,7 +54,7 @@ fn inline_value(
         "|" | "|+" | "|-" => scalar_block(lines, pos, key_indent, false, value),
         ">" | ">+" | ">-" => scalar_block(lines, pos, key_indent, true, value),
         _ if value.starts_with(['[', '{']) => (flow::parse_value(value, depth + 1)?, pos + 1),
-        _ => (scalar::parse(value), pos + 1),
+        _ => (scalar::parse(value)?, pos + 1),
     })
 }
 
@@ -128,7 +128,7 @@ fn read_pairs(
             break;
         };
         let (value, next) = entry_value(lines, pos, written, indent, depth)?;
-        map.insert(key_text(key), value);
+        map.insert(key_text(key)?, value);
         pos = next;
     }
     Ok(pos)
@@ -189,7 +189,7 @@ fn parse_item(
         let item_indent = indent + content.len() - after_dash.trim_start().len();
         return item_map(lines, pos, (key, value), item_indent, depth);
     }
-    Ok((scalar::parse(written), pos + 1))
+    Ok((scalar::parse(written)?, pos + 1))
 }
 
 /// A map that starts on its item's dash line, with `first` as its first pair.
@@ -205,7 +205,7 @@ fn item_map(
     let (key, written) = first;
     // A key at the item's map indent is a sibling, not this key's value.
     let (value, next) = entry_value(lines, start, written, indent, depth)?;
-    map.insert(key_text(key), value);
+    map.insert(key_text(key)?, value);
     let pos = read_pairs(lines, (start, next), indent, depth, &mut map)?;
     Ok((Value::Object(map), pos))
 }
