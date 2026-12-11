@@ -227,3 +227,30 @@ fn the_alert_stays_after_a_write_that_works_while_a_save_has_failed() {
     });
     assert!(!drawn.page.has("role", "alert"));
 }
+
+/// `editor.store-edges.spec.ts` › "bootstrap with an entry whose diagram is
+/// gone" (#835): the Tool opens the newest diagram that is there, and what is
+/// saved for the lost entry is left as it is.
+#[test]
+fn start_up_opens_the_newest_diagram_that_is_there_and_leaves_the_lost_entry_alone() {
+    use logic_diagram::DiagramStorage;
+    let storage = saved();
+    let mut index = storage.load_index();
+    let mut lost = index[0].clone();
+    lost.id = "lost".to_owned();
+    lost.name = "Lost".to_owned();
+    lost.updated_at = "9999-01-01T00:00:00Z".to_owned();
+    index.push(lost.clone());
+    storage.save_index(&index).unwrap();
+    let mut drawn = Drawn::new(list);
+    assert!(drawn.page.says("Lost"));
+    change(&mut drawn, |session| {
+        session.edit(add_users);
+        session.flush();
+    });
+    let after = storage.load_index();
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[0].table_count, 2);
+    assert_eq!(after[1], lost);
+    assert!(storage.load_diagram("lost").is_none());
+}

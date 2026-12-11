@@ -32,6 +32,7 @@ fn sample_schema() -> DiagramSchema {
             source_table_id: "t1".into(),
             target_column_id: "c3".into(),
             target_table_id: "t2".into(),
+            extra: Extra::new(),
         }],
         tables: vec![
             SchemaTable {
@@ -42,12 +43,14 @@ fn sample_schema() -> DiagramSchema {
                     column("c2", "email", ColumnType::Varchar, false, true),
                 ],
                 position: Position { x: 100.0, y: 200.0 },
+                extra: Extra::new(),
             },
             SchemaTable {
                 id: "t2".into(),
                 name: "posts".into(),
                 columns: vec![column("c4", "id", ColumnType::Serial, true, true), foreign],
                 position: Position { x: 400.0, y: 200.0 },
+                extra: Extra::new(),
             },
         ],
     }

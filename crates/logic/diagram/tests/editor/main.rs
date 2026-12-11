@@ -19,4 +19,8 @@ mod pending;
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
+mod startup;
+#[cfg(test)]
+mod unnamed;
+#[cfg(test)]
 mod unsaved;

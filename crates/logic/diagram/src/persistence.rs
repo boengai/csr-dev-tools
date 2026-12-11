@@ -5,9 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::fields::{column_of, text};
+use crate::fields::{column_of, extra_of, text};
 use crate::projections::{FlowEdge, FlowNode, FlowProjection, HandleKind, column_handle_id};
-use crate::schema::{DiagramSchema, Position, RelationKind, SchemaRelationship, SchemaTable};
+use crate::schema::{
+    DiagramSchema, Extra, Position, RelationKind, SchemaRelationship, SchemaTable,
+};
 
 /// `serializeDiagram`: the nodes and edges as a schema. An edge whose handle
 /// names none of its table's columns gets a blank column id.
@@ -19,6 +21,7 @@ pub fn serialize_diagram(nodes: &[FlowNode], edges: &[FlowEdge]) -> DiagramSchem
             name: node.table_name.clone(),
             columns: node.columns.clone(),
             position: node.position,
+            extra: Extra::new(),
         })
         .collect();
     let column_of_handle = |table: &str, handle: &str, kind: HandleKind| {
@@ -48,6 +51,7 @@ pub fn serialize_diagram(nodes: &[FlowNode], edges: &[FlowEdge]) -> DiagramSchem
             )
             .unwrap_or_default(),
             target_table_id: edge.target.clone(),
+            extra: Extra::new(),
         })
         .collect();
     DiagramSchema {
@@ -118,13 +122,14 @@ fn table_of(value: &Value) -> Option<SchemaTable> {
             .all(|key| column.get(*key).is_some_and(Value::is_string));
         let constraints = column.get("constraints")?;
         (named && (constraints.is_object() || constraints.is_array()))
-            .then(|| column_of(column, &text(column, "id", "")))
+            .then(|| column_of(column, text(column, "id", "")))
     });
     Some(SchemaTable {
         id,
         name,
         columns: columns.collect::<Option<Vec<_>>>()?,
         position,
+        extra: extra_of(object, &["columns", "id", "name", "position"]),
     })
 }
 
@@ -137,6 +142,17 @@ fn relationship_of(value: &Value) -> Option<SchemaRelationship> {
         source_table_id: string_of(object, "sourceTableId")?,
         target_column_id: string_of(object, "targetColumnId")?,
         target_table_id: string_of(object, "targetTableId")?,
+        extra: extra_of(
+            object,
+            &[
+                "id",
+                "relationType",
+                "sourceColumnId",
+                "sourceTableId",
+                "targetColumnId",
+                "targetTableId",
+            ],
+        ),
     })
 }
 

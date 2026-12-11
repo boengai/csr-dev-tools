@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use logic_diagram::{
     ColumnConstraint, ColumnType, DiagramCodecs, DiagramEditor, DiagramIndexEntry, DiagramSchema,
-    DiagramStorage, EditorParts, Extra, Position, SchemaTable, SequentialMinters, StorageFailure,
-    TableColumn,
+    DiagramStorage, EditorParts, Extra, MemoryTextStore, Position, STORAGE_KEY, SchemaTable,
+    SequentialMinters, StorageFailure, StoredDiagrams, TableColumn,
 };
 
 pub(crate) struct Rig {
@@ -72,6 +72,7 @@ pub(crate) fn users_schema() -> DiagramSchema {
             name: "users".into(),
             columns: vec![id],
             position: Position::default(),
+            extra: Extra::new(),
         }],
         relationships: vec![],
     }
@@ -161,4 +162,26 @@ pub(crate) fn flaky_rig() -> (Rig, Rc<Flaky>, Rc<logic_diagram::MemoryStorage>) 
         clock: Box::new(move || now.borrow().clone()),
     });
     (rig, flaky, memory)
+}
+
+/// An editor over the store `seed` is, as `localStorage` holds it, and the text
+/// store to look at what it wrote.
+pub(crate) fn stored_rig(seed: &serde_json::Value) -> (Rig, Rc<MemoryTextStore>) {
+    let text = Rc::new(MemoryTextStore::with(&[(STORAGE_KEY, &seed.to_string())]));
+    let (mut rig, _) = rig();
+    let now = Rc::clone(&rig.now);
+    rig.editor = DiagramEditor::new(EditorParts {
+        storage: Box::new(StoredDiagrams::new(Rc::clone(&text), || {
+            "minted".to_owned()
+        })),
+        codecs: Box::new(DiagramCodecs),
+        minters: Box::new(SequentialMinters::default()),
+        clock: Box::new(move || now.borrow().clone()),
+    });
+    (rig, text)
+}
+
+/// The store as the editor left it.
+pub(crate) fn stored_value(text: &MemoryTextStore) -> serde_json::Value {
+    serde_json::from_str(&text.text(STORAGE_KEY).unwrap_or_default()).unwrap_or_default()
 }

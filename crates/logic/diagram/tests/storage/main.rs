@@ -4,6 +4,8 @@
 #[cfg(test)]
 mod damaged;
 #[cfg(test)]
+mod duplicates;
+#[cfg(test)]
 mod golden;
 #[cfg(test)]
 mod kept;

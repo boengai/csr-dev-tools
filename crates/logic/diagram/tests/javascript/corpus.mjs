@@ -13,8 +13,7 @@
 //   handles   `columnHandleId` and `parseColumnHandleId` (projections.ts)
 //   grid      `gridLayoutPositions` (layout.ts)
 // Strings are made well-formed first, since the Rust build reads half an emoji as
-// U+FFFD (ADR-0032 decision 4). The schema a load gives is cut to the fields
-// `main`'s editor keeps of a table and a relationship, as the Rust type has them.
+// U+FFFD (ADR-0032 decision 4).
 
 import path from 'node:path'
 import { createServer } from 'vite'
@@ -75,18 +74,8 @@ const install = (entries) => {
   return state
 }
 
-const normalize = (schema) =>
-  schema && {
-    relationships: schema.relationships.map((r) => ({
-      id: r.id,
-      relationType: r.relationType,
-      sourceColumnId: r.sourceColumnId,
-      sourceTableId: r.sourceTableId,
-      targetColumnId: r.targetColumnId,
-      targetTableId: r.targetTableId,
-    })),
-    tables: schema.tables.map((t) => ({ columns: t.columns, id: t.id, name: t.name, position: t.position })),
-  }
+// A schema is recorded whole: the fields its tables and relationships have that the types do not name are kept (#835).
+const normalize = (schema) => schema
 
 // ---- The store, and each place of it damaged ----
 const flags = (key) => ({ isForeignKey: false, isNullable: false, isPrimaryKey: key, isUnique: key })
@@ -132,9 +121,13 @@ texts.push(
   '{"diagrams":{"d":{"tables":[{"id":"t","name":"n","position":{"x":-0,"y":1e21},"columns":[]},{"id":"u","name":"n","position":{"x":0.1,"y":"5"},"columns":[]}],"relationships":[{"id":"r","sourceTableId":"t","targetTableId":"u","relationType":"weird"}]}},"index":[]}',
   '{"diagrams":{"__proto__":{"tables":[{"id":"t"}]},"constructor":{}},"index":[{"id":"__proto__","name":"p"}]}',
   '{"diagrams":{"d":{"tables":[{"id":"t","id":"u"}]}},"index":[{"id":"d","id":"e"}]}',
+  // Fields the types do not name (#835), on a table and on a relationship, and the stored names `source`, `target` and `kind`.
+  JSON.stringify({ diagrams: { extras: { relationships: [{ ...relationship('r1', '1:N'), label: 'owns', note: { pinned: [1] }, kind: 'old', source: 1 }], tables: [{ color: 'red', columns: [column('c_1', 'UUID'), column('c_0', 'INT', false)], id: 't_1', meta: { tags: ['a'] }, name: 'users', position: { x: 1, y: 2 } }, { columns: [], id: 't_0', name: 'orders', position: { x: 0, y: 0 }, toString: 2 }] } }, index: [] }),
+  // Ids that repeat (#835): tables, columns of one table and relationships; a relationship goes to the table that has its column.
+  JSON.stringify({ diagrams: { dups: { relationships: [relationship('r', 'x', 'y'), relationship('r', 'x', 'y'), { ...relationship('q', 'x', 'y'), sourceTableId: 'u', sourceColumnId: 'c9', targetTableId: 'gone_t' }], tables: [{ columns: [column('c_1', 'INT'), column('c_1', 'INT', false)], id: 'x', name: 'first', position: { x: 0, y: 0 } }, { columns: [column('c_0', 'INT'), column('c9', 'INT')], id: 'x', name: 'second', position: { x: 0, y: 0 } }, { columns: [], id: 't_2', name: 'holds', position: { x: 0, y: 0 } }, { columns: [], id: 'u', name: 'u', position: { x: 0, y: 0 } }, { columns: [], id: 'u', name: 'u again', position: { x: 0, y: 0 } }, { columns: [], id: 5, name: 'numeric', position: { x: 0, y: 0 } }] } }, index: [] }),
 )
 // The diagrams tried on every store, as well as the ones its index lists. One that does not open is left out.
-const PROBES = ['not-listed', 'toString', '__proto__', 'a', 'b', 'c', 'd', 'blog', 'shop', '0', '10']
+const PROBES = ['extras', 'dups', 'not-listed', 'toString', '__proto__', 'a', 'b', 'c', 'd', 'blog', 'shop', '0', '10']
 const restoreRow = (text) => {
   const state = install(text === null ? [] : [[KEY, text]])
   const index = storage.loadDiagramIndex()
@@ -218,6 +211,7 @@ const mutate = (value, p, replacement) => {
 }
 for (const p of pathsIn(valid)) for (const junk of [undefined, null, 1, 'x', [], {}, 'nonexistent']) inputs.push(mutate(valid, p, junk))
 inputs.push({ ...valid, tables: [...valid.tables, { ...valid.tables[1], columns: [] }] })
+inputs.push({ relationships: [{ ...valid.relationships[0], label: 'owns', note: { a: [1] }, kind: 'old' }], tables: [{ ...valid.tables[0], color: 'red', meta: { tags: [1] } }, valid.tables[1]] })
 inputs.push({ ...valid, tables: [{ ...valid.tables[0], columns: [{ ...valid.tables[0].columns[0], constraints: [], type: 'CHAR', extra: 1 }] }, valid.tables[1]] })
 const validate = inputs.map((input) => {
   const ok = persistence.validateDiagramSchema(input)

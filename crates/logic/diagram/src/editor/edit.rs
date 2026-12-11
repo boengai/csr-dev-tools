@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::DiagramEditor;
 use crate::document::{DiagramDocument, ImportResult};
 use crate::operations::columns::{self, ColumnPatch};
-use crate::operations::dbml::{apply_dbml, set_dbml_text};
+use crate::operations::dbml::{apply_dbml, set_dbml_text, sync_dbml_from_document};
 use crate::operations::export;
 use crate::operations::import::{self, Imported};
 use crate::operations::lifecycle::{schema_to_document, set_diagram_name};
@@ -99,7 +99,7 @@ impl DiagramEditor {
     /// The DBML text, replaced by the diagram's own, whatever the draft was.
     pub fn sync_dbml_from_diagram(&mut self) {
         let dbml = self.to_dbml();
-        self.commit(set_dbml_text(&self.document, &dbml));
+        self.commit(sync_dbml_from_document(&self.document, &dbml));
     }
 
     /// Opens an exported diagram as a new, unsaved one named `name`, after

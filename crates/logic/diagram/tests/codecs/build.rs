@@ -11,6 +11,7 @@ pub(crate) fn table(name: &str, id: &str, columns: Vec<TableColumn>) -> SchemaTa
         id: id.to_owned(),
         name: name.to_owned(),
         position: Position::default(),
+        extra: Extra::new(),
     }
 }
 
@@ -60,6 +61,7 @@ pub(crate) fn relation(
         source_table_id: source.0.to_owned(),
         target_column_id: target.1.to_owned(),
         target_table_id: target.0.to_owned(),
+        extra: Extra::new(),
     }
 }
 

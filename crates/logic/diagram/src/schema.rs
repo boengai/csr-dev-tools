@@ -213,6 +213,9 @@ pub struct SchemaTable {
     pub name: String,
     pub columns: Vec<TableColumn>,
     pub position: Position,
+    /// Fields the types do not name, kept as stored (ADR-0032 decision 1).
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -224,6 +227,9 @@ pub struct SchemaRelationship {
     pub source_table_id: TableId,
     pub target_column_id: ColumnId,
     pub target_table_id: TableId,
+    /// Fields the types do not name, kept as stored (ADR-0032 decision 1).
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// A diagram as it is saved, and as the codecs read and write it.

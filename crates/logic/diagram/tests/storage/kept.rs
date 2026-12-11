@@ -2,7 +2,7 @@
 //! reading keeps of items that are damaged, and what it never invents.
 
 use logic_diagram::{
-    DiagramIndexEntry, DiagramStorage, Position, RelationKind, SchemaRelationship,
+    DiagramIndexEntry, DiagramStorage, Extra, Position, RelationKind, SchemaRelationship,
 };
 use serde_json::{Value, json};
 
@@ -85,6 +85,7 @@ fn a_relationship_to_a_table_and_a_column_with_a_blank_id_is_kept() {
             source_table_id: String::new(),
             target_column_id: "c2".into(),
             target_table_id: "t2".into(),
+            extra: Extra::new(),
         }]
     );
 }

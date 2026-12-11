@@ -71,12 +71,14 @@ fn the_readable_tables_and_columns_are_kept_and_the_rest_filled_in() {
                 id: "t_0".into(),
                 name: "users".into(),
                 position: Position::default(),
+                extra: Extra::new(),
             },
             SchemaTable {
                 columns: vec![],
                 id: "t2".into(),
                 name: "table".into(),
                 position: Position::default(),
+                extra: Extra::new(),
             },
         ],
     };

@@ -9,7 +9,7 @@ use crate::codecs::text::trim;
 use crate::document::DbmlError;
 use crate::layout::grid_positions;
 use crate::minters::IdMinters;
-use crate::schema::{RelationKind, SchemaRelationship, SchemaTable, TableColumn};
+use crate::schema::{Extra, RelationKind, SchemaRelationship, SchemaTable, TableColumn};
 
 struct ParsedTable {
     columns: Vec<ParsedColumn>,
@@ -164,6 +164,7 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
             name: table.name.clone(),
             columns: table.columns.iter().map(|c| c.column.clone()).collect(),
             position,
+            extra: Extra::new(),
         })
         .collect();
     // By name in any case; of tables with one name the last.
@@ -201,6 +202,7 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
             source_table_id: source.table.id.clone(),
             target_column_id: target_column.id.clone(),
             target_table_id: target.table.id.clone(),
+            extra: Extra::new(),
         });
     }
 
@@ -222,6 +224,7 @@ pub fn parse_dbml(text: &str, minters: &mut dyn IdMinters) -> ParseResult {
                 source_table_id: referenced.table.id.clone(),
                 target_column_id: parsed_column.column.id.clone(),
                 target_table_id: table.id.clone(),
+                extra: Extra::new(),
             });
         }
     }
