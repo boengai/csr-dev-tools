@@ -69,7 +69,6 @@ describe('readPng', () => {
     ['a colour type PNG does not define', makePng(4, 4, { colorType: 1 })],
     ['a depth the colour type does not allow', makePng(4, 4, { colorType: 2, depth: 4 })],
     ['an unknown interlace method', makePng(4, 4, { interlace: 2 })],
-    ['an animated PNG', makePng(4, 4, { after: [chunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0])] })],
     ['a palette image without a palette', makePng(4, 4, { colorType: 3 })],
     ['a chunk longer than the file', cat(PNG_SIGNATURE, ihdr(4, 4), u32(1_000_000), ascii('IDAT'), [1, 2, 3])],
     ['a chunk length of 2^32 − 1', cat(PNG_SIGNATURE, ihdr(4, 4), u32(0xffffffff), ascii('IDAT'), [1, 2, 3])],

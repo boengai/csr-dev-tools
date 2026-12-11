@@ -161,8 +161,8 @@ const pngRawLength = (width: number, height: number, bitsPerPixel: number, inter
 /**
  * Read a PNG in one linear pass, without decoding anything: the signature,
  * every chunk length inside the file, IHDR first and sound, a palette where one
- * is needed, at least one IDAT, and an IEND. Returns `null` for anything else
- * (including animated PNGs, which pdf-lib cannot embed).
+ * is needed, at least one IDAT, and an IEND. Returns `null` for anything else.
+ * An animated PNG reads as its still image: the frames are not in IDAT.
  *
  * pdf-lib's decoder (UPNG) loops for ever, or allocates without bound, on a
  * truncated or lying file, so nothing reaches it that this function refuses.
@@ -212,7 +212,7 @@ export const readPng = (bytes: Uint8Array): PngInfo | null => {
       ) {
         return null
       }
-    } else if (type === 'IHDR' || type === 'acTL') {
+    } else if (type === 'IHDR') {
       return null
     } else if (type === 'IDAT') {
       idat.push(bytes.subarray(start, end))

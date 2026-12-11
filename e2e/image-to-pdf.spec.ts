@@ -127,7 +127,9 @@ type Crop = { x0: number; x1: number; y0: number; y1: number }
  * the page's top-left, reads one grid cell on its own.
  */
 const readMarks = (locator: Locator, crop?: Crop) =>
-  locator.evaluate((img: HTMLImageElement, area: Crop | undefined) => {
+  locator.evaluate(async (img: HTMLImageElement, area: Crop | undefined) => {
+    // Visible is not loaded yet, and a new preview swaps the source: decode again then.
+    await img.decode().catch(() => img.decode())
     const scale = img.naturalWidth / 595
     const canvas = document.createElement('canvas')
     canvas.width = img.naturalWidth

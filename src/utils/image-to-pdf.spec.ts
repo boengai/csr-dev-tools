@@ -17,6 +17,7 @@ import {
   sof,
   SOI,
   SOS,
+  u32,
 } from '@/test/fixtures/image-bytes'
 import type { ImageToPdfInput, PdfMatrix } from '@/types'
 
@@ -149,6 +150,16 @@ describe('imagesToPdf', () => {
       expect(result.skipped).toEqual(['empty.jpg'])
       expect(result.pageCount).toBe(1)
       expect(close).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([1, 2])('converts an animated PNG of %i frame(s) by its still image', async (frames) => {
+      const control = (sequence: number) =>
+        chunk('fcTL', cat(u32(sequence), u32(4), u32(4), u32(0), u32(0), [0, 1, 0, 10, 0, 0]))
+      const pixels = new Uint8Array(deflateSync(scanlines(4, 4)))
+      const still = makePng(4, 4, { after: [chunk('acTL', cat(u32(frames), u32(0))), control(0)], withIend: false })
+      const second = frames === 2 ? cat(control(1), chunk('fdAT', cat(u32(2), pixels))) : []
+      const result = await imagesToPdf([{ file: fileOf('moving.png', cat(still, second, chunk('IEND'))) }])
+      expect(result).toMatchObject({ pageCount: 1, skipped: [] })
     })
 
     // UPNG looks for the NUL that ends each string of an iTXt chunk with no bound:
