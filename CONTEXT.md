@@ -835,6 +835,44 @@ controls → see the deterministic result as you type." Implemented by
 `<TransformerShell>` (`src/components/common/transformer/TransformerShell.tsx`),
 with the result side in `TransformerOutputPane.tsx`.
 
+**Dioxus build.** The shell is `ToolView<Transformer>`
+(`crates/ui/src/shells/transformer.rs`, module `ui::shells::transformer`).
+A Tool's [[Tool entry]] returns its [[Tool view]] by calling one of that
+type's constructors with a `TransformerProps<K>`; the shell draws it inside
+`ToolFrame` ([[Tool dialog frame]]), with the source and the output in a
+`SplitPanel` under a `ToolStatus` ([[Tool status slot]]). Each of the 27 Tools
+whose registry layout is `transformer` has a [[Tool crate]] built this way.
+
+- **Output kind** is the marker type `K: Kind` (`Text`, `Fields`, `Image`,
+  `ImageWithText<F>`, `Markup`, `LightMarkup`, `Svg`), sealed, so the kind is a
+  compile-time choice and `compute` is a plain
+  `fn(&str) -> Result<_, String>` of the matching shape. An `Err` shows in the
+  status slot and clears the output; it never toasts. The shell keeps every kind
+  as rows of [[Field list]] `Field`s and reaches the drawing only through a
+  function pointer, so a Tool's module holds only the source and output kinds it
+  uses (each Tool's module has a byte ceiling).
+- **Source and saving** are picked by the constructor: `transformer` (one-line
+  text), `transformer_textarea`, `transformer_code` (CodeMirror). The `_saved`
+  forms take a `StorageKey` from the [[Storage key table]]; the source is read
+  on mount, written 300 ms after typing stops and flushed on unmount
+  or `pagehide` (`saved.rs`, ADR-0032). A Tool that saves more than its source names its
+  fields as a `Stored` type.
+- **Controls and extras** are a named props type and constructor each, not a
+  render-prop: `Choice`, `Options`, `Selects`, `Pickers`, `Presets`, `Zones`,
+  `KeyField` (HMAC's key), `SecondSource` (`secondSource`), `SourceButton`,
+  `Notices` (`notices`), `Query` (JSONPath's expression and Copy all) and
+  `Diagram` with `Repair` (Mermaid's file downloads and its one-click fix, the
+  `errorAction`). The full list is the `pub use` block of `transformer.rs`.
+- **Markup** is sanitised by the shell through the `DOMPurify` bridge
+  ([[Sanitised markup]]); `compute` returns it as it is.
+- **Reset**, run by the frame on close, clears the source, HMAC's `KeyField`
+  and the second input, saves the cleared source at once (for a Tool that
+  saves) and keeps the other controls' choices.
+
+The rest of this section describes the React reference (`src/`, retired with
+it). The Dioxus shell follows it, and `docs/ux/transformer.md` is the spec for
+both.
+
 **Output kind** (`outputKind`, default `'text'`) picks how the result
 renders. It is a closed set — there is no free-form output slot — and
 `compute` returns the matching shape (`TransformerOutputByKind`):
@@ -1018,6 +1056,33 @@ no source text. Implemented by `<GeneratorShell>`
 (`src/components/common/generator/GeneratorShell.tsx`); the drawing and
 journey are in `docs/ux/generator.md`.
 
+**Dioxus build.** The shell is `ToolView<Generator>`
+(`crates/ui/src/shells/generator.rs`, module `ui::shells::generator`). A Tool's
+[[Tool entry]] picks the run and the output kind by constructor, each taking
+the matching props type:
+
+- `random`: `generator_random_list` (`GeneratorProps`) and
+  `generator_random_files` (`FilesProps`, the `slow` run: `generate` returns a
+  future, Generate is disabled and shows the elapsed seconds while it runs, and
+  the previous output is hidden).
+- `live`: `generator_live_text` and `generator_live_fields`, and, for a Tool
+  with an option that is typed, `generator_live_typed_text`,
+  `generator_live_typed_swatches` and `generator_live_typed_image`.
+
+The options bag is the Tool's own type, bound by the `Options` trait (`Clone`,
+`Default`, `PartialEq`, `Serialize`, `DeserializeOwned`); its `Default` is
+`initial`. The shell saves it under the props' `storage_key` as it changes.
+`DrawOptions` is `renderOptions`: it gets the options and a setter that takes
+an `Edit` of them, which saves and generates at once (`setOptions`). The typed
+form gets a second setter that waits for a 300 ms pause (`setOptionsDebounced`).
+⌘/Ctrl+Enter is heard on the document while the dialog body is mounted
+(`use_mod_enter`). In the `slow` run a result that a newer run, or closing the
+dialog, overtook is dropped (`Runs`, `crates/ui/src/shells/runs.rs`). All eight
+Tools whose registry layout is `generator` have a [[Tool crate]] on this shell.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/generator.md` is the spec for both.
+
 Two run modes, picked with the named `run` prop:
 
 - **`random`** — `{ mode: 'random', generateLabel, slow? }`. The output is
@@ -1114,6 +1179,25 @@ A Tool whose interaction is "paste source markup → see compiled PDF
 preview + download" via the Typst WASM pipeline. Implemented by
 `<MarkupToPdfShell>` (`src/components/common/pdf/MarkupToPdfShell.tsx`).
 
+**Dioxus build.** It is a kit, not a shell component: `ui::kits::markup_to_pdf`
+(`crates/ui/src/kits/markup_to_pdf.rs`). The kit is the whole Tool: a Tool
+crate passes a `MarkupToPdfProps` (its `ToolKey`, `storage_key`, labels,
+`filename_slug` and `to_markdown`, how its source becomes Markdown) to
+`ToolView::markup_to_pdf` and returns the result from its [[Tool entry]]. Its
+view is a `ToolView<Custom>`, so `html-to-pdf` and `markdown-to-pdf` are
+`custom` in the registry with ADR-0027 as the opt-out. The source is saved as
+it is typed and compiled 300 ms after it stops changing, in the Typst worker
+(`crates/workers/typst`, called through `platform::worker::WorkerBridge`, 60 s
+limit); a blank source has no PDF and starts no worker, and one over 256 KiB is
+refused without a call. Each page's SVG goes through the `DOMPurify` bridge into
+a shadow root of its own. The Download and the preview are two views of one
+compile. An error of the compile hides both and shows its message in the status
+slot; a page that cannot be sanitised hides the preview alone. These are the
+invariants below, plus that one.
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
+
 Today's consumers: `HtmlToPdf`, `MarkdownToPdf`. Both route their
 compute through `src/wasm/pdf.ts` (`compileHtmlToPdf` /
 `compileMarkdownToPdf`); both produce `CompileResultDto`
@@ -1121,9 +1205,9 @@ compute through `src/wasm/pdf.ts` (`compileHtmlToPdf` /
 
 The shell wraps `useToolInput` with `storageKey` ([[Persisted tool input]])
 internally — restore-on-mount + autorun-on-non-empty come for free. Persistence is required
-(every consumer gets its own `storageKey`), matching the [[Formatter
-shell]] doctrine that retired the prior persist-some-tools-not-others
-divergence.
+(every consumer gets its own `storageKey`), matching the [[Transformer
+shell]] (formerly the Formatter shell) doctrine that retired the prior
+persist-some-tools-not-others divergence.
 
 Carries three invariants beyond the pipeline's four:
 
@@ -1165,6 +1249,27 @@ data-table-to-PDF Tool would shape a different shell).
 The bytes-PDF sibling of [[Markup to PDF shell]] — a Tool whose interaction
 is "upload N files → re-order them → see compiled PDF preview + download."
 Implemented by `<SortablePdfShell>` (`src/components/common/pdf/SortablePdfShell.tsx`).
+
+**Dioxus build.** There is no `SortablePdfShell` component. `ui::kits::sortable_pdf`
+(`crates/ui/src/kits/sortable_pdf.rs`) holds its parts, and a Tool builds its
+own `custom` view from them inside `ToolView::frame` (`combine-pdf` and
+`image-to-pdf`, ADR-0027):
+
+- `SortablePdfLayout`: the status slot over two panes, the upload button and the
+  Tool's cards on the left, the Tool's controls, `DownloadPdfButton` and
+  `PdfBytesPreview` on the right. The last two are views of the one `PdfBytes`
+  the Tool compiled, and the compile's `error` hides both, so invariants 2 and 3
+  below hold in the layout. The skipped file names and the ones the compile left
+  out are one notice, which an error replaces.
+- `use_pdf_compile`: the debounced (150 ms), stale-safe compile; it makes a
+  `Compiled { bytes, skipped }`, the `BytesPdfResult`. No cards makes the empty
+  `Compiled`, invariant 1.
+- `SortableBag` / `use_sortable_bag` ([[Sortable item bag]]), `SortablePdfGrid`
+  with `ThumbCard`, `LoadingFile` and `LoadingCard`, and, for Combine PDF,
+  `use_pdf_pages` with `PageGrid` (each page a pdf.js thumbnail).
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
 
 Today's consumers: `ImageToPdf`, `CombinePdf`. Both route compute through
 `src/utils/...` (`imagesToPdf` / `combinePdfPages`); both produce
@@ -1244,6 +1349,23 @@ text-shaped inputs (`original`, `modified`) and renders the result as a
 side-by-side row grid plus a copyable unified diff. Implemented by
 `<ComparatorShell>` (`src/components/common/comparator/ComparatorShell.tsx`).
 
+**Dioxus build.** The shell is `ToolView<Comparator>`
+(`crates/ui/src/shells/comparator.rs`, module `ui::shells::comparator`). A
+Tool's [[Tool entry]] calls `comparator_saved` with a `ComparatorShellProps`
+(titles, placeholders and `compute: fn(&str, &str) -> Result<Diff, String>`) and
+a `StorageKey`; the two texts are saved under it as
+`{"original": ..., "modified": ...}`. The shell draws two `CodeField`s side by
+side, the diff as rows (`DiffRow`, `DiffCell`, `DiffSpan`) and a `CopyButton`
+for the unified diff, inside `ToolFrame` with a `ToolStatus` ([[Tool status
+slot]]). An `Err` from `compute` is the status-slot message and clears the diff.
+`Diff` is one type (`rows`, `unified`, `notices`), not generic over a result as
+React's `R extends DiffOutput` is. Both Tools whose registry layout is
+`comparator` (`text-diff-checker`, `json-diff-checker`) have a [[Tool crate]]
+on it.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/comparator.md` is the spec for both.
+
 Today's consumers: `TextDiffChecker` (plain text), `JsonDiffChecker`
 (validates + normalizes JSON before diffing).
 
@@ -1277,6 +1399,26 @@ it, download the result. Implemented by `<FileProcessorShell>`
 prop `multiple` picks batch mode; otherwise one file goes in and `output`
 names what comes out — `file` (default: one `Blob`), `assets` or `text` (see
 "Derived outputs" below). All share the entry, the layout and the reset.
+
+**Dioxus build.** The shell is `ToolView<FileProcessor>`
+(`crates/ui/src/shells/file_processor.rs`, module `ui::shells::file_processor`).
+Each mode is a constructor on it with its own props type: `file_processor_file`
+and `file_processor_file_limited` (single mode, `file` output: `FileProps<C>`,
+whose `ProcessFile<C>` takes the `Source` (its image is there when the browser
+could decode the file) and the `Controls`, and returns a `FileOutput`), `file_processor_assets` (`AssetsProps<C>`, the `assets`
+output), `file_processor_text` (`FileProcessorProps`, the `text` output) and
+`file_processor_batch` (`BatchProps<C>`, `multiple`). The upload area, the
+picker and the toast for a rejected file are the shell's; `Picker` and
+`UploadArea` are public, and the `custom` Tools `data-uri-generator`,
+`image-color-picker` and `protobuf-codec` use `Picker` (the first also
+`UploadArea`) in a layout of their own. The shell saves nothing, and closing
+the dialog drops the file or queue. `Source` holds the added file, its bytes and, where the mode decodes, the
+`platform::image::Image`; its preview URL is a `platform::object_url::ObjectUrl`,
+revoked when it is dropped (the [[useBlobUrl]] lifecycle). All eight Tools whose
+registry layout is `file-processor` have a [[Tool crate]] on this shell.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/file-processor.md` is the spec for both.
 
 Today's adopters: `BackgroundRemover`, `ImageCompressor`, `ImageCropper`
 (single, `file` output); `FaviconGenerator`, `SplashScreenGenerator`
@@ -1359,7 +1501,7 @@ Invariants:
    return to the queue.
 2. **Nothing auto-downloads** — the user picks a file or the ZIP.
 3. **Stale-safe** — a reset or unmount mid-run stops the run after its next
-   `await` (via [[useStaleSafeAsync]]).
+   `await` (via `useStaleSafeAsync`).
 
 In the queue step the comparison is a **live preview** of one file (the
 clicked row, else the first): `process` re-runs on it through the
@@ -1421,6 +1563,20 @@ Today's consumer: the shell's `DerivedFileProcessor`, and through it
 owns the source and run wiring; the shell owns the layout (asset cards,
 tabs, text blocks, Download ZIP).
 
+**Dioxus build.** There is no separate hook. The `assets` output's run is
+`use_assets_run` (`crates/ui/src/shells/file_processor/assets/run.rs`), which
+that module names as `useBatchAssetPipeline`. The image is read and decoded
+once when it is added (`Decoding::Held` in `intake.rs`, through
+`platform::image::decode`) and the Tool's `ProcessAssets` gets it as
+`Source::image`; a run is dropped when a newer one, or closing the dialog,
+overtook it (`Runs`, `crates/ui/src/shells/runs.rs`); `Progress::report` is
+`report(current, total)`, and a stale run reports into nothing. Downloads and
+the ZIP are `assets/save.rs` (`save_one`, `save_zip`), and a result over 128
+files, 16 texts or 256 MiB is refused whole (`assets/limits.rs`).
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
+
 The hook owns:
 
 - File upload + optional `mimePrefix` validation + reject toast (rejected
@@ -1474,6 +1630,22 @@ The hook seam that owns a re-orderable array of items for "N files in,
 single result out" Tools — the inverse-shape sibling of [[Batch asset
 pipeline]] (which is "1 file in, N results out"). Implemented by
 `useSortableItems` (`src/hooks/useSortableItems.ts`).
+
+**Dioxus build.** The bag is `SortableBag<T: Entry>` with `use_sortable_bag`
+(`crates/ui/src/kits/sortable_pdf/bag.rs`, re-exported from
+`ui::kits::sortable_pdf`), not a hook in a shared hooks module. `Entry` gives an
+item its `id` and a `label` that a screen reader says. The bag holds `items` and
+`skipped` signals, with `add`, `remove`, `update` (`updateItem`), `reject`,
+`accept` (filters picked files by extension and records the names it rejected),
+`apply` (does a `Move`) and `reset`. `skipped_notice` words the skipped names
+for the [[Tool status slot]]. The dnd-kit envelope is the sortable grid
+[[UI primitive]] (`crates/ui/src/primitives/sortable_grid.rs`): `sortable()`
+gives it its `SortableItem`s, and its `on_move` hands back a `Move`, whose
+`apply` is `arrayMove`. The per-card chrome is `SortableCard` ([[SortableCard]]).
+Both `combine-pdf` and `image-to-pdf` use it.
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
 
 Adapter shape:
 
