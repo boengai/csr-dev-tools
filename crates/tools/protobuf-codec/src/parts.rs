@@ -66,19 +66,27 @@ pub(crate) fn Format(
     }
 }
 
-/// "Result", Copy for it and Download for it.
+/// "Result", Copy for it and Download for it. Both act only on a result that
+/// was made for the inputs on screen (`current`); Copy has nothing to take from
+/// one of zero bytes.
 #[component]
 pub(crate) fn ResultRow(
     padded: bool,
     action: Action,
-    result: String,
+    result: Option<String>,
+    current: bool,
     on_download: EventHandler<()>,
 ) -> Element {
-    let disabled = result.is_empty();
+    let disabled = !(current && result.is_some());
+    let value = if current {
+        result.unwrap_or_default()
+    } else {
+        String::new()
+    };
     rsx! {
         div { class: if padded { "flex items-center gap-1 pl-2" } else { "flex items-center gap-1" },
             span { "Result" }
-            CopyButton { label: "result", value: result }
+            CopyButton { label: "result", value }
             button {
                 class: "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md p-1.5 text-body-sm transition-colors hover:bg-gray-800 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
                 r#type: "button",
@@ -112,18 +120,23 @@ fn DownloadGlyph() -> Element {
     }
 }
 
-/// The result, or what to do to get one.
+/// The result, or what to do to get one. A result of zero bytes says so.
 #[component]
-pub(crate) fn Output(action: Action, result: String) -> Element {
+pub(crate) fn Output(action: Action, result: Option<String>) -> Element {
+    let (placeholder, text) = match result {
+        None => (Some(action.result_placeholder()), String::new()),
+        Some(text) if text.is_empty() => (Some("Empty message: 0 bytes"), text),
+        Some(text) => (None, text),
+    };
     rsx! {
         fieldset { class: "flex min-h-0 w-full grow flex-col gap-1",
             pre {
                 class: "max-h-[90dvh] min-h-0 grow overflow-auto rounded-sm border border-gray-800 bg-gray-950 p-4 font-mono text-body-sm break-all whitespace-pre-wrap text-gray-200",
-                "data-has-value": (!result.is_empty()).then_some(""),
-                if result.is_empty() {
-                    span { class: "text-gray-600", "{action.result_placeholder()}" }
+                "data-has-value": placeholder.is_none().then_some(""),
+                if let Some(placeholder) = placeholder {
+                    span { class: "text-gray-600", "{placeholder}" }
                 } else {
-                    "{result}"
+                    "{text}"
                 }
             }
         }

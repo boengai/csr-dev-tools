@@ -22,7 +22,8 @@ pub(crate) fn Screen(
     names: Vec<String>,
     message_type: String,
     error: Option<String>,
-    result: String,
+    result: Option<String>,
+    current: bool,
     on_schema: EventHandler<String>,
     on_source: EventHandler<String>,
     on_format: EventHandler<String>,
@@ -37,6 +38,7 @@ pub(crate) fn Screen(
             padded: encode,
             action,
             result: result.clone(),
+            current,
             on_download,
         }
     };

@@ -92,3 +92,25 @@ pub(crate) fn chosen() -> String {
 pub(crate) fn choose(message_type: String) {
     *CHOSEN.write() = message_type;
 }
+
+thread_local! {
+    /// The file read that is wanted, if any: the number of the last one started
+    /// or ended. It is not the body's, which is gone when a read ends after the
+    /// dialog closes.
+    static READ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Makes every file read under way stale, and returns the number of the one
+/// that is wanted from now on: a later upload, typing in the source, and the
+/// dialog closing or opening to the other direction all do.
+pub(crate) fn supersede_reads() -> u64 {
+    READ.with(|read| {
+        read.set(read.get().wrapping_add(1));
+        read.get()
+    })
+}
+
+/// Whether read number `ticket` is still the one wanted.
+pub(crate) fn is_wanted(ticket: u64) -> bool {
+    READ.with(|read| read.get() == ticket)
+}

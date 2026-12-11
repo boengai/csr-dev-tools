@@ -131,11 +131,17 @@ pub(crate) struct Input<'a> {
 
 impl Input<'_> {
     /// `main`'s `isEmpty`: with no schema, message type or source there is
-    /// nothing to run, and no error.
-    pub(crate) fn is_empty(&self) -> bool {
-        trim_js(self.schema).is_empty()
-            || self.message_type.is_empty()
-            || trim_js(self.source).is_empty()
+    /// nothing to run, and no error. Binary bytes to decode may all be
+    /// whitespace (`0x20`), so there only `""` is empty. When encoding, the
+    /// format is the output's and the source is JSON, whatever it is.
+    pub(crate) fn is_empty(&self, action: Action) -> bool {
+        let source_is_bytes = action == Action::Decode && self.format == "binary";
+        let no_source = if source_is_bytes {
+            self.source.is_empty()
+        } else {
+            trim_js(self.source).is_empty()
+        };
+        trim_js(self.schema).is_empty() || self.message_type.is_empty() || no_source
     }
 }
 
@@ -161,7 +167,7 @@ struct Answer {
 /// Runs the direction. A failure with no message says what the direction
 /// could not do, as `main`'s `ToolStatus` does.
 pub(crate) fn run(action: Action, input: Input<'_>) -> Outcome {
-    if input.is_empty() {
+    if input.is_empty(action) {
         return Outcome::Empty;
     }
     let Input {
@@ -236,11 +242,4 @@ pub(crate) fn download(
             name: format!("decoded_{safe}_{stamp}.json"),
         },
     }
-}
-
-/// What `TextDecoder` makes of bytes: UTF-8, a byte-order mark dropped, and
-/// U+FFFD for what is not UTF-8.
-pub(crate) fn utf8_text(bytes: &[u8]) -> String {
-    let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    String::from_utf8_lossy(bytes).into_owned()
 }

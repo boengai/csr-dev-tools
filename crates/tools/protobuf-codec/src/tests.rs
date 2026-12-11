@@ -4,7 +4,9 @@ use super::*;
 
 mod codec_cases;
 mod page;
+mod read_cases;
 mod state_cases;
+mod upload_cases;
 mod view_cases;
 
 #[test]
