@@ -46,11 +46,11 @@ pub(crate) fn constraint_of(stored: Option<&Value>) -> ColumnConstraint {
     }
 }
 
-/// A column from a stored object, `fallback` standing in for an id it lacks.
-pub(crate) fn column_of(object: &Map<String, Value>, fallback: &str) -> TableColumn {
+/// A column from a stored object, under the `id` the caller gives it.
+pub(crate) fn column_of(object: &Map<String, Value>, id: String) -> TableColumn {
     TableColumn {
         constraints: constraint_of(object.get("constraints")),
-        id: text(object, "id", fallback),
+        id,
         name: text(object, "name", "column"),
         column_type: ColumnType::from_text(&text(object, "type", "VARCHAR")),
         extra: extra_of(object, &["constraints", "id", "name", "type"]),

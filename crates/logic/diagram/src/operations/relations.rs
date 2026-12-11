@@ -1,6 +1,6 @@
 use crate::document::{ColumnRef, DiagramDocument, EditorRelation};
 use crate::minters::IdMinters;
-use crate::schema::{RelationId, RelationKind};
+use crate::schema::{Extra, RelationId, RelationKind};
 
 fn column_exists(doc: &DiagramDocument, reference: &ColumnRef) -> bool {
     doc.tables
@@ -54,6 +54,7 @@ pub fn add_relation(
         source: input.from,
         target: input.to,
         kind: input.kind,
+        extra: Extra::new(),
     };
     let mut next = doc.clone();
     next.relations.insert(id.clone(), relation);

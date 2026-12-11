@@ -10,7 +10,9 @@ use crate::codecs::text::{prefix_units, trim};
 use crate::document::DbmlError;
 use crate::layout::grid_positions;
 use crate::minters::IdMinters;
-use crate::schema::{RelationKind, SchemaRelationship, SchemaTable, SqlDialect, TableColumn};
+use crate::schema::{
+    Extra, RelationKind, SchemaRelationship, SchemaTable, SqlDialect, TableColumn,
+};
 
 /// A table as it is read, before it has an id: its columns, the keys written in
 /// it and the name.
@@ -178,6 +180,7 @@ fn build_relationships(
                 source_table_id,
                 target_column_id,
                 target_table_id,
+                extra: Extra::new(),
             });
         }
     }
@@ -235,6 +238,7 @@ pub fn parse_sql_ddl(sql: &str, dialect: SqlDialect, minters: &mut dyn IdMinters
             name: table.name.clone(),
             columns: table.columns.clone(),
             position,
+            extra: Extra::new(),
         })
         .collect();
     let relationships = build_relationships(&parsed, &mut tables, minters);

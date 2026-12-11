@@ -3,7 +3,7 @@
 use super::DiagramEditor;
 use crate::document::{DEFAULT_DIAGRAM_NAME, DiagramDocument};
 use crate::operations::lifecycle::schema_to_document;
-use crate::schema::{DiagramIndexEntry, Extra, StorageStatus};
+use crate::schema::{DiagramIndexEntry, DiagramSchema, Extra, StorageStatus};
 
 /// `String#trim`: Unicode white space and the byte order mark, but not U+0085.
 fn trim(text: &str) -> &str {
@@ -17,9 +17,13 @@ impl DiagramEditor {
     /// is not saved: that would show its older copy, so it stays, and the save
     /// is tried again.
     pub fn load_diagram(&mut self, id: &str) {
-        let Some(schema) = self.parts.storage.load_diagram(id) else {
-            return;
-        };
+        if let Some(schema) = self.parts.storage.load_diagram(id) {
+            self.open_loaded(id, &schema);
+        }
+    }
+
+    /// Opens `schema`, which was read from the diagram saved under `id`.
+    fn open_loaded(&mut self, id: &str, schema: &DiagramSchema) {
         if self.unsaved && self.document.diagram_id.as_deref() == Some(id) {
             self.flush();
             return;
@@ -31,7 +35,7 @@ impl DiagramEditor {
             .load_index()
             .into_iter()
             .find(|entry| entry.id == id);
-        let opened = schema_to_document(&schema, &DiagramDocument::default());
+        let opened = schema_to_document(schema, &DiagramDocument::default());
         let diagram_name = named.map_or(opened.diagram_name.clone(), |entry| entry.name);
         self.apply_lifecycle(DiagramDocument {
             diagram_id: Some(id.to_owned()),
@@ -97,18 +101,18 @@ impl DiagramEditor {
         self.notify_index(None);
     }
 
-    /// Opens the diagram saved last, if there is one.
+    /// Opens the diagram saved last whose diagram can be read, if there is
+    /// one. An entry with no diagram behind it is passed over, and left as it
+    /// is: nothing is deleted, rewritten, dated again or saved for it.
     pub fn bootstrap(&mut self) {
-        let index = self.parts.storage.load_index();
-        let latest = index.iter().reduce(|latest, entry| {
-            if entry.updated_at > latest.updated_at {
-                entry
-            } else {
-                latest
+        let mut index = self.parts.storage.load_index();
+        // Stable, so of entries saved at the same time the first listed is tried first.
+        index.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+        for entry in index {
+            if let Some(schema) = self.parts.storage.load_diagram(&entry.id) {
+                self.open_loaded(&entry.id, &schema);
+                return;
             }
-        });
-        if let Some(latest) = latest {
-            self.load_diagram(&latest.id);
         }
     }
 

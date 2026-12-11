@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::schema::{
-    ColumnId, DiagramSchema, Position, RelationId, RelationKind, TableColumn, TableId,
+    ColumnId, DiagramSchema, Extra, Position, RelationId, RelationKind, TableColumn, TableId,
 };
 
 /// A column of a table, as a relation names it.
@@ -19,6 +19,8 @@ pub struct EditorTable {
     pub name: String,
     pub columns: Vec<TableColumn>,
     pub position: Position,
+    /// Fields the stored table has that the types do not name.
+    pub extra: Extra,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +29,9 @@ pub struct EditorRelation {
     pub source: ColumnRef,
     pub target: ColumnRef,
     pub kind: RelationKind,
+    /// Fields the stored relationship has that the types do not name. Not a
+    /// stored `source`, `target` or `kind`: those are this type's own names.
+    pub extra: Extra,
 }
 
 /// A line of DBML or SQL that could not be read, and why.
@@ -104,6 +109,7 @@ impl DiagramDocument {
                     name: table.name.clone(),
                     columns: table.columns.clone(),
                     position: table.position,
+                    extra: table.extra.clone(),
                 })
                 .collect(),
             relationships: relations
@@ -114,6 +120,7 @@ impl DiagramDocument {
                     source_table_id: relation.source.table_id.clone(),
                     target_column_id: relation.target.column_id.clone(),
                     target_table_id: relation.target.table_id.clone(),
+                    extra: relation.extra.clone(),
                 })
                 .collect(),
         }

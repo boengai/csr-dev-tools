@@ -2,7 +2,7 @@ use crate::defaults::default_column;
 use crate::document::{DiagramDocument, EditorTable};
 use crate::minters::IdMinters;
 use crate::operations::relations::without_relations_where;
-use crate::schema::{Position, TableId};
+use crate::schema::{Extra, Position, TableId};
 
 /// A table to add. Without a position it goes on the next place of the grid.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +39,7 @@ pub fn add_table(
         position: input
             .position
             .unwrap_or_else(|| default_position(doc.table_order.len())),
+        extra: Extra::new(),
     };
     let mut next = doc.clone();
     next.tables.insert(id.clone(), table);

@@ -2,7 +2,7 @@
 //! 4; `src/diagram/codecs/restore.ts`). Nothing here fails: what is damaged
 //! takes its default, and the rest is kept.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::{Map, Value};
 
@@ -85,30 +85,53 @@ pub fn restore_index(
 }
 
 /// The items of a stored list that are objects, each with the id it was stored
-/// with, or one made from its place that no other item has: `t_0`, `t_1`, ...
+/// with, or an unused one: an item with none, or with one an earlier item has,
+/// is kept under `t_0`, `t_1`, ... made from its place. The first of several
+/// with one id keeps it, whatever names it keeps pointing at it. The id made
+/// is none that any item of the list holds, nor one of `named`, the ids
+/// something else in the diagram points at: a relationship to a table or
+/// column that is gone would otherwise point at the one made.
 fn restore_list<T>(
     stored: Option<&Value>,
     prefix: &str,
-    mut read: impl FnMut(&Map<String, Value>, &str) -> T,
+    named: &HashSet<&str>,
+    mut read: impl FnMut(&Map<String, Value>, String) -> T,
 ) -> Vec<T> {
-    let items: Vec<&Map<String, Value>> = stored
+    let items = objects_of(stored);
+    let mut taken: HashSet<String> = items
+        .iter()
+        .filter_map(|item| item.get("id")?.as_str().map(str::to_owned))
+        .collect();
+    let mut used: HashSet<String> = HashSet::new();
+    let mut restored = Vec::with_capacity(items.len());
+    for (place, item) in items.iter().enumerate() {
+        let stored_id = item
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| !used.contains(*id));
+        let id = stored_id.map_or_else(
+            || {
+                let mut made = format!("{prefix}_{place}");
+                while taken.contains(&made) || named.contains(made.as_str()) {
+                    made.push('_');
+                }
+                taken.insert(made.clone());
+                made
+            },
+            str::to_owned,
+        );
+        used.insert(id.clone());
+        restored.push(read(item, id));
+    }
+    restored
+}
+
+fn objects_of(stored: Option<&Value>) -> Vec<&Map<String, Value>> {
+    stored
         .and_then(Value::as_array)
         .map_or_else(Vec::new, |list| {
             list.iter().filter_map(Value::as_object).collect()
-        });
-    let taken: BTreeSet<&str> = items
-        .iter()
-        .filter_map(|item| item.get("id")?.as_str())
-        .collect();
-    let mut restored = Vec::with_capacity(items.len());
-    for (place, item) in items.iter().enumerate() {
-        let mut fallback = format!("{prefix}_{place}");
-        while taken.contains(fallback.as_str()) {
-            fallback.push('_');
-        }
-        restored.push(read(item, &fallback));
-    }
-    restored
+        })
 }
 
 /// A coordinate that is a number, or 0.
@@ -119,43 +142,91 @@ fn coordinate(position: Option<&Map<String, Value>>, key: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
-fn table_of(object: &Map<String, Value>, fallback: &str) -> SchemaTable {
+fn table_of(object: &Map<String, Value>, id: String, named_columns: &HashSet<&str>) -> SchemaTable {
     let position = object.get("position").and_then(Value::as_object);
     SchemaTable {
-        id: text(object, "id", fallback),
+        id,
         name: text(object, "name", "table"),
-        columns: restore_list(object.get("columns"), "c", column_of),
+        columns: restore_list(object.get("columns"), "c", named_columns, column_of),
         position: Position {
             x: coordinate(position, "x"),
             y: coordinate(position, "y"),
         },
+        extra: extra_of(object, &["columns", "id", "name", "position"]),
     }
 }
 
-fn relationship_of(object: &Map<String, Value>, fallback: &str) -> SchemaRelationship {
+fn relationship_of(object: &Map<String, Value>, id: String) -> SchemaRelationship {
     SchemaRelationship {
-        id: text(object, "id", fallback),
+        id,
         relation_type: RelationKind::from_text(&text(object, "relationType", "1:N")),
         source_column_id: text(object, "sourceColumnId", ""),
         source_table_id: text(object, "sourceTableId", ""),
         target_column_id: text(object, "targetColumnId", ""),
         target_table_id: text(object, "targetTableId", ""),
+        extra: extra_of(object, &RELATIONSHIP_KEYS),
     }
 }
 
+const RELATIONSHIP_KEYS: [&str; 6] = [
+    "id",
+    "relationType",
+    "sourceColumnId",
+    "sourceTableId",
+    "targetColumnId",
+    "targetTableId",
+];
+
 /// `restoreSchema`: the tables, their columns and the relationships of a stored
 /// diagram that are objects. A relationship to a table that is gone is dropped,
-/// and one to a column that is gone is kept.
+/// and one to a column that is gone is kept. Of several tables stored with one
+/// id, a relationship's end is the first that has its column.
 pub fn restore_schema(stored: &Map<String, Value>) -> DiagramSchema {
-    let tables = restore_list(stored.get("tables"), "t", table_of);
+    let links = objects_of(stored.get("relationships"));
+    let named = |keys: [&str; 2]| -> HashSet<&str> {
+        links
+            .iter()
+            .flat_map(|link| keys.iter().filter_map(|key| link.get(*key)?.as_str()))
+            .collect()
+    };
+    let named_tables = named(["sourceTableId", "targetTableId"]);
+    let named_columns = named(["sourceColumnId", "targetColumnId"]);
+    let tables = restore_list(stored.get("tables"), "t", &named_tables, |object, id| {
+        table_of(object, id, &named_columns)
+    });
+    let mut owner_of: HashMap<(String, String), String> = HashMap::new();
+    for (stored_table, table) in objects_of(stored.get("tables")).iter().zip(&tables) {
+        let Some(stored_id) = stored_table.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        for column in &table.columns {
+            owner_of
+                .entry((stored_id.to_owned(), column.id.clone()))
+                .or_insert_with(|| table.id.clone());
+        }
+    }
     let table_ids: BTreeSet<&str> = tables.iter().map(|table| table.id.as_str()).collect();
-    let relationships = restore_list(stored.get("relationships"), "r", relationship_of)
-        .into_iter()
-        .filter(|r| {
-            table_ids.contains(r.source_table_id.as_str())
-                && table_ids.contains(r.target_table_id.as_str())
-        })
-        .collect();
+    let end = |table: String, column: &str| -> String {
+        let key = (table, column.to_owned());
+        owner_of.get(&key).cloned().unwrap_or(key.0)
+    };
+    let relationships = restore_list(
+        stored.get("relationships"),
+        "r",
+        &HashSet::new(),
+        relationship_of,
+    )
+    .into_iter()
+    .map(|link| SchemaRelationship {
+        source_table_id: end(link.source_table_id, &link.source_column_id),
+        target_table_id: end(link.target_table_id, &link.target_column_id),
+        ..link
+    })
+    .filter(|r| {
+        table_ids.contains(r.source_table_id.as_str())
+            && table_ids.contains(r.target_table_id.as_str())
+    })
+    .collect();
     DiagramSchema {
         tables,
         relationships,

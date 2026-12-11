@@ -184,6 +184,7 @@ fn references(
                 source_table_id: target.table.id.clone(),
                 target_column_id: source_column.id.clone(),
                 target_table_id: source.table.id.clone(),
+                extra: Extra::new(),
             });
         }
     }
@@ -212,6 +213,7 @@ pub(super) fn parse(
             id: minters.table(),
             name: name.clone(),
             position: crate::schema::Position::default(),
+            extra: Extra::new(),
         });
     }
     let positions = grid_positions(tables.len());

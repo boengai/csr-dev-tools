@@ -52,6 +52,7 @@ pub(crate) fn sample_schema() -> DiagramSchema {
                 extra: Extra::new(),
             }],
             position: Position::default(),
+            extra: Extra::new(),
         }],
     }
 }

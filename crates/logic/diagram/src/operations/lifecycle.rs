@@ -17,8 +17,13 @@ fn table_of(table: &SchemaTable) -> EditorTable {
         name: table.name.clone(),
         columns: table.columns.clone(),
         position: table.position,
+        extra: table.extra.clone(),
     }
 }
+
+/// The names a stored relationship's fields have on [`EditorRelation`]: a
+/// stored field of one of these is not kept (`toEditorRelation`).
+const RENAMED: [&str; 3] = ["kind", "source", "target"];
 
 fn relation_of(relation: &SchemaRelationship) -> EditorRelation {
     EditorRelation {
@@ -32,6 +37,12 @@ fn relation_of(relation: &SchemaRelationship) -> EditorRelation {
             column_id: relation.target_column_id.clone(),
         },
         kind: relation.relation_type.clone(),
+        extra: relation
+            .extra
+            .iter()
+            .filter(|(key, _)| !RENAMED.contains(&key.as_str()))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
     }
 }
 

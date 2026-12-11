@@ -12,6 +12,15 @@ pub fn set_dbml_text(doc: &DiagramDocument, text: &str) -> DiagramDocument {
     }
 }
 
+/// `syncDbmlFromDocument`: the diagram's own DBML as the draft, whatever the
+/// draft was, and the errors of the draft gone with it.
+pub fn sync_dbml_from_document(doc: &DiagramDocument, dbml: &str) -> DiagramDocument {
+    DiagramDocument {
+        dbml_errors: Vec::new(),
+        ..set_dbml_text(doc, dbml)
+    }
+}
+
 /// `regenerateDbmlFromDocument`: the DBML of the diagram, or none for a diagram
 /// with no tables, which is the diagram's own again.
 pub fn regenerate_dbml(doc: &DiagramDocument, codecs: &dyn Codecs) -> DiagramDocument {

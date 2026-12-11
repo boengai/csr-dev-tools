@@ -44,6 +44,7 @@ fn table(value: &Value) -> SchemaTable {
             x: value["position"]["x"].as_f64().unwrap(),
             y: value["position"]["y"].as_f64().unwrap(),
         },
+        extra: Extra::new(),
     }
 }
 
@@ -55,6 +56,7 @@ fn relationship(value: &Value) -> SchemaRelationship {
         source_table_id: text(value, "sourceTableId"),
         target_column_id: text(value, "targetColumnId"),
         target_table_id: text(value, "targetTableId"),
+        extra: Extra::new(),
     }
 }
 
