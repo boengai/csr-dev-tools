@@ -59,13 +59,23 @@ export const makePng = (width: number, height: number, options: PngOptions = {})
   )
 }
 
-export const makeIccProfile = (space = 'RGB ', deviceClass = 'mntr', size = 160): Uint8Array => {
+const ICC_RGB_TAGS = ['rXYZ', 'gXYZ', 'bXYZ', 'rTRC', 'gTRC', 'bTRC']
+
+/** An ICC header and tag table. Every tag points at the last 20 bytes. */
+export const makeIccProfile = (
+  space = 'RGB ',
+  deviceClass = 'mntr',
+  size = 224,
+  tags = space === 'GRAY' ? ['kTRC'] : ICC_RGB_TAGS,
+): Uint8Array => {
   const p = new Uint8Array(size)
   p.set(u32(size), 0)
   p[8] = 4
   p.set(ascii(deviceClass), 12)
   p.set(ascii(space), 16)
   p.set(ascii('acsp'), 36)
+  p.set(u32(tags.length), 128)
+  for (const [i, tag] of tags.entries()) p.set(cat(ascii(tag), u32(size - 20), u32(20)), 132 + i * 12)
   return p
 }
 

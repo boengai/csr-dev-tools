@@ -213,6 +213,10 @@ describe('isUsableIccProfile', () => {
     expect(isUsableIccProfile(makeIccProfile('GRAY'), 1)).toBe(true)
   })
 
+  it('accepts a profile that converts through a lookup table', () => {
+    expect(isUsableIccProfile(makeIccProfile('RGB ', 'mntr', 224, ['A2B0']), 3)).toBe(true)
+  })
+
   it.each([
     ['a colour space that does not match the components', makeIccProfile('RGB '), 1],
     ['CMYK, which is not carried', makeIccProfile('CMYK'), 4],
@@ -221,6 +225,19 @@ describe('isUsableIccProfile', () => {
     ['a header without the acsp signature', Uint8Array.from(makeIccProfile(), (b, i) => (i === 36 ? 0 : b)), 3],
     ['fewer than 128 bytes', new Uint8Array(100), 3],
     ['a profile version above 4', Uint8Array.from(makeIccProfile(), (b, i) => (i === 8 ? 9 : b)), 3],
+    ['a header alone', makeIccProfile('RGB ', 'mntr', 132, []).subarray(0, 132), 3],
+    [
+      'a header with no room for the tag count',
+      Uint8Array.from({ length: 128 }, (_, i) => (i === 3 ? 128 : (makeIccProfile()[i] as number))),
+      3,
+    ],
+    [
+      'an RGB profile without a tone curve',
+      makeIccProfile('RGB ', 'mntr', 224, ['rXYZ', 'gXYZ', 'bXYZ', 'rTRC', 'gTRC']),
+      3,
+    ],
+    ['a tag count larger than the profile', Uint8Array.from(makeIccProfile(), (b, i) => (i === 128 ? 0xff : b)), 3],
+    ['a tag outside the profile', Uint8Array.from(makeIccProfile(), (b, i) => (i === 132 + 4 ? 0xff : b)), 3],
   ])('rejects %s', (_label, profile, components) => {
     expect(isUsableIccProfile(profile, components)).toBe(false)
   })

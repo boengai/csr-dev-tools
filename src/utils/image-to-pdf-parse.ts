@@ -33,18 +33,41 @@ const ICC_HEADER_SIZE = 128
 // named-colour profiles cannot back a PDF ICCBased colour space.
 const ICC_USABLE_CLASSES = ['mntr', 'scnr', 'prtr', 'spac']
 const ICC_SPACE_FOR_COMPONENTS: Record<number, string> = { 1: 'GRAY', 3: 'RGB ' }
+// What a viewer converts with: a lookup table, or these tags together.
+const ICC_TAGS_FOR_COMPONENTS: Record<number, ReadonlyArray<string>> = {
+  1: ['kTRC'],
+  3: ['rXYZ', 'gXYZ', 'bXYZ', 'rTRC', 'gTRC', 'bTRC'],
+}
+const ICC_MAX_TAGS = 1024
 // A profile is a few KB to a few MB; a "profile" larger than this is a bomb.
 const ICC_MAX_BYTES = 16 * 1024 * 1024
 
+/** The names in the profile's tag table, or `null` when it or a tag reaches past the end. */
+const iccTags = (profile: Uint8Array): Set<string> | null => {
+  const table = ICC_HEADER_SIZE + 4
+  if (profile.length < table) return null
+  const count = u32be(profile, ICC_HEADER_SIZE)
+  if (count > ICC_MAX_TAGS || table + count * 12 > profile.length) return null
+  const tags = new Set<string>()
+  for (let at = table; at < table + count * 12; at += 12) {
+    if (u32be(profile, at + 4) + u32be(profile, at + 8) > profile.length) return null
+    tags.add(String.fromCharCode(...profile.subarray(at, at + 4)))
+  }
+  return tags
+}
+
 /**
- * Whether `profile` is a header-sound ICC profile that describes `components`
+ * Whether `profile` is an ICC profile, sound in its header and tag table, that describes `components`
  * device channels (3 = RGB, 1 = grey) and may sit behind a PDF `ICCBased`
  * colour space. CMYK is not carried: the JPEG route inverts it separately.
  */
 export const isUsableIccProfile = (profile: Uint8Array, components: number): boolean => {
   const space = ICC_SPACE_FOR_COMPONENTS[components]
   if (!space || profile.length < ICC_HEADER_SIZE || profile.length > ICC_MAX_BYTES) return false
+  const tags = iccTags(profile)
+  if (!tags) return false
   return (
+    (tags.has('A2B0') || (ICC_TAGS_FOR_COMPONENTS[components] ?? []).every((tag) => tags.has(tag))) &&
     u32be(profile, 0) === profile.length &&
     (profile[8] as number) <= 4 &&
     matches(profile, 36, 'acsp') &&
