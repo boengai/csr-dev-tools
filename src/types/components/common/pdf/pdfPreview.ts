@@ -6,6 +6,12 @@ export type DownloadPdfButtonProps = {
    * in the click handler, not during render.
    */
   filenameSlug: string
+  /**
+   * `bytes` no longer matches what the user sees (an edit is still compiling).
+   * The button stays on screen and focusable, is marked `aria-disabled`, and
+   * hands out nothing. `disabled` would drop keyboard focus, so it is not used.
+   */
+  outOfDate?: boolean
 }
 
 export type PdfBytesPreviewProps = { bytes: Uint8Array }
