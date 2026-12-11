@@ -324,6 +324,34 @@ impl Blowfish {
         w
     }
 
+    /// Whether Openwall's `$2a$` safety measure changes the initial state for this key.
+    ///
+    /// Port of the `diff`/`sign` bookkeeping in `BF_set_key` (crypt_blowfish 1.3). Each of
+    /// the 18 key words is built twice: correctly (bytes unsigned) and as the buggy
+    /// pre-2011 code did (each byte sign-extended, so a byte of 0x80 or more overwrote the
+    /// bytes before it in the word). The measure applies when the two agree on every word
+    /// (so a password the buggy code also hashes this way would collide with this one) and
+    /// at least one byte after the first in a word had its top bit set. That needs every
+    /// byte before such a byte in its word to be 0xff, which valid UTF-8 never contains.
+    pub(crate) fn safety_tweak_applies(key: &[u8]) -> bool {
+        let mut diff = 0u32;
+        let mut sign = false;
+        for word in 0..18 {
+            let mut correct = 0u32;
+            let mut buggy = 0u32;
+            for j in 0..4 {
+                let b = key[(word * 4 + j) % key.len()];
+                correct = (correct << 8) | u32::from(b);
+                buggy = (buggy << 8) | (b as i8 as i32 as u32);
+                if j > 0 && b & 0x80 != 0 {
+                    sign = true;
+                }
+            }
+            diff |= correct ^ buggy;
+        }
+        sign && diff == 0
+    }
+
     /// expand_key: XOR P with cycled key bytes, then encrypt pairs through P and all S-boxes
     /// The initial l, r carry state in from caller (used in eksblowfish)
     fn expand_key_with_state(&mut self, key: &[u8], mut l: u32, mut r: u32) -> (u32, u32) {
@@ -355,10 +383,17 @@ impl Blowfish {
 
     /// Eksblowfish key schedule (used by bcrypt)
     /// Algorithm from the bcrypt paper by Provos and Mazieres
-    pub(crate) fn eks_setup(&mut self, cost: u32, salt: &[u8; 16], key: &[u8]) {
+    ///
+    /// `safety_tweak` is Openwall's `$2a$` safety measure: bit 16 of the first P word is
+    /// flipped after the key is XORed in, and only there (not in the key the rounds
+    /// below re-apply), so the start state is one no password can produce directly.
+    pub(crate) fn eks_setup(&mut self, cost: u32, salt: &[u8; 16], key: &[u8], safety_tweak: bool) {
         // Step 1: XOR P with key (no salt, no encrypt yet)
         for i in 0..18 {
             self.p[i] ^= Self::key_word(key, i * 4);
+        }
+        if safety_tweak {
+            self.p[0] ^= 0x1_0000;
         }
 
         // Step 2: expand_state with salt

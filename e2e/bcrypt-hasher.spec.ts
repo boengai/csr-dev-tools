@@ -96,6 +96,47 @@ test.describe('Bcrypt Hasher', () => {
     )
   })
 
+  test('a junk hash at cost 16 is refused at once with the invalid-hash message, before any hashing', async ({
+    page,
+  }) => {
+    await page.getByRole('tab', { name: 'verify' }).click()
+    await page.getByPlaceholder('Enter password...').fill('test')
+    // 53 "a" is inside bcrypt's alphabet, but no encoder writes it: the last salt character has spare bits set.
+    await codeInput.fill(page, 'verify-hash', `$2b$16$${'a'.repeat(53)}`)
+    await page.getByRole('button', { name: 'Verify Password' }).click()
+
+    await expect(page.locator('[data-slot="tool-status"]').getByRole('alert')).toHaveText(
+      'Invalid bcrypt hash. Expected format: $2a$/$2b$/$2y$ followed by cost and 53 characters (e.g., $2b$10$...)',
+      { timeout: 1000 },
+    )
+    await expect(page.getByRole('button', { name: 'Verify Password' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
+  })
+
+  test('changing the cost clears the shown hash; choosing the same cost keeps it', async ({ page }) => {
+    await page.getByPlaceholder('Enter password to hash...').fill('costchange')
+    await page.getByRole('combobox').click()
+    await page.getByRole('option', { name: '4 (fast)' }).click()
+    await page.getByRole('button', { name: 'Hash Password' }).click()
+
+    const hashOutput = page.locator('[aria-live="polite"]').first().locator('.font-mono').first()
+    await expect(hashOutput).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/Generated in/)).toBeVisible()
+
+    // Same cost again (keyboard: the checked option ignores the pointer): nothing is cleared.
+    await page.getByRole('combobox').press('ArrowDown')
+    await page.getByRole('option', { name: '4 (fast)' }).press('Enter')
+    await expect(page.getByRole('combobox')).toHaveText('4 (fast)')
+    await expect(hashOutput).toBeVisible()
+
+    await page.getByRole('combobox').click()
+    await page.getByRole('option', { name: '5', exact: true }).click()
+    await expect(page.getByRole('combobox')).toHaveText('5')
+    await expect(hashOutput).toHaveCount(0)
+    await expect(page.getByText(/Generated in/)).toHaveCount(0)
+    await expect(page.getByText('Version:')).toHaveCount(0)
+  })
+
   test('click CopyButton for hash → clipboard contains hash value', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.getByPlaceholder('Enter password to hash...').fill('copytest')
