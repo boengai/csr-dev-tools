@@ -294,3 +294,38 @@ fn the_deepest_tree_the_parser_keeps_converts_in_a_small_stack() {
     assert!(converted.contains('x'));
     assert_eq!(converted.matches("- ").count(), MAX_LIST_DEPTH / 2);
 }
+
+#[test]
+fn the_cap_is_on_the_seventeenth_list_and_no_earlier() {
+    // The lists up to the cap each add a marker; the one past it adds none,
+    // and its text stays.
+    for (depth, markers) in [
+        (MAX_LIST_DEPTH - 1, MAX_LIST_DEPTH - 1),
+        (MAX_LIST_DEPTH, MAX_LIST_DEPTH),
+        (MAX_LIST_DEPTH + 1, MAX_LIST_DEPTH),
+        (MAX_LIST_DEPTH + 2, MAX_LIST_DEPTH),
+    ] {
+        let html = format!(
+            "{}x{}",
+            "<ul><li>a".repeat(depth),
+            "</li></ul>".repeat(depth)
+        );
+        let md = html_to_markdown(&html);
+        assert_eq!(md.matches("- ").count(), markers, "{depth}: {md:?}");
+        assert_eq!(md.matches('a').count(), depth, "{depth}: {md:?}");
+    }
+}
+
+#[test]
+fn only_a_rule_alone_on_a_line_is_written_as_one_that_stays_in_the_item() {
+    let cases = [
+        ("<ul><li>---a</li></ul>", "- ---a\n"),
+        ("<ul><li>--- b</li></ul>", "- --- b\n"),
+        ("<ul><li>---</li></ul>", "- ***\n"),
+        ("<ul><li>---<p>b</p></li></ul>", "- ***\n\n  b\n"),
+        ("<ol><li>---a</li></ol>", "1. ---a\n"),
+    ];
+    for (html, markdown) in cases {
+        assert_eq!(html_to_markdown(html), markdown, "input: {html:?}");
+    }
+}
