@@ -1,3 +1,4 @@
+// Named `early_` on purpose: cargo runs test files in name order, and `javascript.rs` (35 s) cannot judge YAML, so a mutant stops here before it gets there.
 //! The YAML that the subset reader cannot read is refused, not cut short
 //! (#709), and the YAML it reads whole is read as a YAML library reads it.
 //!

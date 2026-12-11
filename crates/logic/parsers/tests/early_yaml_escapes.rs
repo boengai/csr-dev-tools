@@ -1,3 +1,4 @@
+// Named `early_` on purpose: cargo runs test files in name order, and `javascript.rs` (35 s) cannot judge YAML, so a mutant stops here before it gets there.
 //! YAML escapes, trailing comments, `a : 1` and strings a reader would retype
 //! (#761).
 //!
