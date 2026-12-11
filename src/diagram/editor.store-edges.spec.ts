@@ -231,11 +231,12 @@ describe('DiagramEditor.bootstrap with an entry whose diagram is gone', () => {
 
   it('tries the entries from newest to oldest', () => {
     const storage = createInMemoryDiagramStorage()
+    storage.saveDiagram('a', storedWithExtras())
     storage.saveDiagram('b', storedWithExtras())
     storage.saveIndex([
-      entryOf('b', '2026-05-02T00:00:00Z'),
-      entryOf('gone2', '2026-05-09T00:00:00Z'),
       entryOf('a', '2026-05-01T00:00:00Z'),
+      entryOf('gone2', '2026-05-09T00:00:00Z'),
+      entryOf('b', '2026-05-02T00:00:00Z'),
       entryOf('gone1', '2026-05-10T00:00:00Z'),
     ])
     const editor = new DiagramEditor({ storage })

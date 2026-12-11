@@ -94,6 +94,34 @@ describe('restoreSchema with duplicate ids', () => {
     expect(nth(relationships, 0)).toMatchObject({ sourceColumnId: 'c1' })
   })
 
+  it('does not give a duplicate the id of a missing table a relationship names', () => {
+    // The relationship names `t_1`, which is gone: it is dropped, not moved to the duplicate.
+    const { relationships, tables } = restoreSchema({
+      relationships: [rel('r1', 't_1', 'p')],
+      tables: [table('u', 'users'), table('u', 'users again'), table('p', 'posts')],
+    })
+    expect(tables.map(({ id }) => id)).not.toContain('t_1')
+    expect(relationships).toEqual([])
+  })
+
+  it('does not give a duplicate column the id of a missing column a relationship names', () => {
+    const { relationships, tables } = restoreSchema({
+      relationships: [rel('r1', 'u', 'p', 'c_1')],
+      tables: [table('u', 'users', [col('c1', 'id'), col('c1', 'again')]), table('p', 'posts')],
+    })
+    expect(nth(tables, 0).columns.map(({ id }) => id)).not.toContain('c_1')
+    expect(nth(relationships, 0)).toMatchObject({ sourceColumnId: 'c_1', sourceTableId: 'u' })
+  })
+
+  it('moves a relationship to the later table when only that one has the column', () => {
+    const { relationships, tables } = restoreSchema({
+      relationships: [rel('r1', 'p', 'u', 'c1', 'c2'), rel('r2', 'p', 'u', 'c1', 'gone')],
+      tables: [table('u', 'first'), table('u', 'second', [col('c2', 'key')]), table('p', 'posts')],
+    })
+    expect(nth(relationships, 0)).toMatchObject({ sourceTableId: 'p', targetTableId: nth(tables, 1).id })
+    expect(nth(relationships, 1)).toMatchObject({ targetColumnId: 'gone', targetTableId: 'u' })
+  })
+
   it('leaves a list without duplicates as it was', () => {
     const stored = { relationships: [rel('r1', 't1', 't2')], tables: [table('t1', 'a'), table('t2', 'b')] }
     expect(restoreSchema(stored).tables.map(({ id }) => id)).toEqual(['t1', 't2'])
