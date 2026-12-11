@@ -175,7 +175,8 @@ test.describe('Bcrypt Hasher', () => {
 
   test('the elapsed time leaves out a slow wasm load, on the first call and after Cancel', async ({ page }) => {
     let loads = 0
-    await page.route(/bcrypt_bg\.wasm/, async (route) => {
+    // The built site puts a hash in the name: bcrypt_bg-XXXX.wasm.
+    await page.route(/bcrypt_bg[^/]*\.wasm/, async (route) => {
       loads += 1
       await new Promise((resolve) => setTimeout(resolve, 2500))
       await route.continue()
