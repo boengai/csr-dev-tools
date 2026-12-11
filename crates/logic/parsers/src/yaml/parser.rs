@@ -5,7 +5,9 @@
 
 mod block;
 mod block_scalar;
+mod comment;
 mod document;
+mod escape;
 mod flow;
 mod lines;
 mod misread;

@@ -3916,7 +3916,7 @@
     "input": "---\n'a b':  .nan\n1: 1.5\nDATABASE_URL: .nan\né: >\n  folded\n  text\n'a b': \"\\x41\"\n",
     "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
     "ok": true,
-    "text": "1=1.5\na b=\"\\\\x41\"\nDATABASE_URL=.nan\né=\"folded text\\n\"",
+    "text": "1=1.5\na b=A\nDATABASE_URL=.nan\né=\"folded text\\n\"",
     "notice": null
   },
   {
@@ -3940,7 +3940,7 @@
     "input": "\"a b\": ''\n'a b': %percent\nFOO: a #b\na-b: \"a\\nb\"\n\n",
     "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
     "ok": true,
-    "text": "a b=%percent\nFOO=\"a #b\"\na-b=\"a\\nb\"",
+    "text": "a b=%percent\nFOO=a\na-b=\"a\\nb\"",
     "notice": null
   },
   {

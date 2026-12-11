@@ -70,11 +70,9 @@ fn value(cursor: &mut Cursor<'_>, depth: usize) -> Result<Value, String> {
     } else if cursor.eat("{") {
         map(cursor, depth + 1)
     } else if opens_a_quote(cursor) {
-        Ok(scalar::parse(quoted(cursor)?))
+        scalar::parse(quoted(cursor)?)
     } else {
-        Ok(scalar::parse(
-            cursor.take_until(|c| matches!(c, ',' | ']' | '}')).trim(),
-        ))
+        scalar::parse(cursor.take_until(|c| matches!(c, ',' | ']' | '}')).trim())
     }
 }
 
@@ -150,7 +148,7 @@ fn map(cursor: &mut Cursor<'_>, depth: usize) -> Result<Value, String> {
 fn key(cursor: &mut Cursor<'_>) -> Result<String, String> {
     cursor.skip_whitespace();
     if opens_a_quote(cursor) {
-        return Ok(unquote(quoted(cursor)?));
+        return unquote(quoted(cursor)?);
     }
     let key = cursor
         .take_until(|c| matches!(c, ':' | ',' | '}' | ']'))

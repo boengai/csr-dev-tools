@@ -5,7 +5,9 @@
 //! collection, TOML escapes and quoted keys, and strict base64) hold the output
 //! of `main`'s crate, and so do the YAML cases that `main`'s fix for #709 changed
 //! (`b7246b85`: a leading `---`, later documents, anchored blocks, block
-//! scalars). Inputs that trapped are in `traps.rs`.
+//! scalars) and for #761 (`1dd41908`: a comment after a value, blanks or a tab
+//! around a colon, `yes` quoted by JSON to YAML). Inputs that trapped are in
+//! `traps.rs`.
 
 use logic_parsers as parsers;
 use serde_json::{Value, json};

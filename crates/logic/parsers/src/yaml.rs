@@ -17,6 +17,7 @@ pub fn json_to_yaml(input: &str) -> Result<String, String> {
     let options = EmitOptions {
         indent: 2,
         sort_keys: false,
+        quote_reserved: true,
     };
     emitter::value_to_yaml(&json::parse_document(input)?, &options)
 }
@@ -26,6 +27,8 @@ pub fn format_yaml(input: &str, indent: u32, sort_keys: bool) -> Result<String, 
     let options = EmitOptions {
         indent: indent as usize,
         sort_keys,
+        // The reader keeps no record of what was quoted: see `EmitOptions`.
+        quote_reserved: false,
     };
     emitter::value_to_yaml(&parser::yaml_to_value(input)?, &options)
 }

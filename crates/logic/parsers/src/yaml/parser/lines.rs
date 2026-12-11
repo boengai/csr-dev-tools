@@ -1,6 +1,7 @@
 //! The lines of a document: its indentation, and what a block scalar makes of
 //! the lines under its header.
 
+use super::comment::strip_trailing;
 use super::scalar::split_key_value;
 
 pub(super) struct Line<'a> {
@@ -16,10 +17,10 @@ pub(super) struct Line<'a> {
 /// the scalar takes it, and never the indent a scalar's text is cut at.
 pub(super) const BLANK: usize = usize::MAX;
 
-/// The lines that hold something. A comment after other text is part of that
-/// text; the lines of a block scalar are its text as written (a `#` line, a
-/// blank line and trailing spaces are kept), and are the lines under its header
-/// that are deeper than the header's column.
+/// The lines that hold something. A comment after a value ends it (see
+/// `comment.rs`); the lines of a block scalar are its text as written (a `#`
+/// line, a blank line and trailing spaces are kept), and are the lines under its
+/// header that are deeper than the header's column.
 pub(super) fn read(input: &str) -> Vec<Line<'_>> {
     let mut out = Vec::new();
     // Inside a block scalar: the column its text must be deeper than, and the
@@ -59,7 +60,7 @@ pub(super) fn read(input: &str) -> Vec<Line<'_>> {
         if content.trim().is_empty() || content.trim_start().starts_with('#') {
             continue;
         }
-        let content = strip_header_comment(content);
+        let content = strip_trailing(strip_header_comment(content));
         block = block_scalar_column(content, indent).map(|column| (column, None));
         out.push(Line {
             indent,
@@ -162,11 +163,7 @@ mod tests {
     fn keeps_only_lines_with_content_and_counts_their_indent_in_bytes() {
         assert_eq!(
             summary("a \n\n  # c\n\u{3000}b #d\n\t- e"),
-            [
-                (0, "a", true),
-                (0, "\u{3000}b #d", true),
-                (1, "\t- e", false)
-            ]
+            [(0, "a", true), (0, "\u{3000}b", true), (1, "\t- e", false)]
         );
     }
 
@@ -181,6 +178,20 @@ mod tests {
                 (BLANK, "", true),
                 (2, "  z  ", true),
                 (0, "b: 1", false),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_comment_ends_a_value_but_not_a_block_scalars_text() {
+        assert_eq!(
+            summary("a: 1 # n\nb: x |  # y\nc: |  # z\n  t # kept\n- d # e"),
+            [
+                (0, "a: 1", true),
+                (0, "b: x |", true),
+                (0, "c: |", true),
+                (2, "  t # kept", true),
+                (0, "- d", false),
             ]
         );
     }
@@ -202,6 +213,7 @@ mod tests {
         assert_eq!(strip_header_comment("a: > #c"), "a: >");
         assert_eq!(strip_header_comment("- a: |"), "- a: |");
         assert_eq!(strip_header_comment("a: |x # c"), "a: |x # c");
+        // Not a header: `strip_trailing` takes its comment.
         assert_eq!(strip_header_comment("a: x | # y"), "a: x | # y");
         assert_eq!(strip_header_comment("a: \"x: | # y\""), "a: \"x: | # y\"");
     }
