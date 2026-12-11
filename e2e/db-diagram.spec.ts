@@ -538,6 +538,13 @@ test.describe('DB Diagram stored data', () => {
     await page.waitForTimeout(900)
     await expect(dbmlErrors).toHaveCount(0)
     await expect(tableNode(page, 'users')).toBeVisible()
+
+    // An edit after Sync is a new draft: it reaches the diagram.
+    await page.getByTestId('dbml-panel').locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.insertText('Table orders {\n  id integer [pk]\n}')
+    await expect(canvasOf(page).getByText('orders')).toBeVisible()
+    await expect(tableNode(page, 'users')).toHaveCount(0)
     expect(errors).toEqual([])
   })
 })
