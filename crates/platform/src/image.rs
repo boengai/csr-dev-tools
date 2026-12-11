@@ -9,13 +9,16 @@
 //! The flow is bytes in, bytes out, so no file or blob type crosses the API:
 //! [`decode`] takes the bytes of an image and gives an [`Image`], a [`Canvas`]
 //! draws it, and [`Canvas::encode`] gives the bytes of a file. Turning bytes
-//! into a data URI or an object URL is not this module's job.
+//! into a data URI or an object URL is not this module's job. [`decodes`] asks
+//! the browser whether an image's data decodes at all.
 
 mod canvas;
+mod decodable;
 mod decode;
 mod encode;
 
 pub use canvas::{Canvas, TextAlign, TextBaseline};
+pub use decodable::decodes;
 pub use decode::{Image, decode};
 pub use encode::{Encoded, Format, writable_formats};
 

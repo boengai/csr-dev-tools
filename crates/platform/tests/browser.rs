@@ -99,6 +99,26 @@ async fn a_tile_of_an_image_is_read_at_its_own_size() {
     assert_eq!(halves_of_an_image().await, Ok((red, blue)));
 }
 
+/// A JPEG made in the page: whether the browser decodes it, and whether it
+/// decodes bytes that are no image.
+async fn jpeg_and_junk() -> Result<(Result<(), platform::Error>, bool), platform::Error> {
+    use platform::image::{Format, decodes};
+
+    let file = filled(8, "#336699")?
+        .encode(Format::Jpeg, Some(0.9))
+        .await?;
+    let junk = decodes(b"not an image at all", "image/jpeg").await;
+    Ok((
+        decodes(&file.bytes, "image/jpeg").await,
+        matches!(junk, Err(platform::Error::Browser { .. })),
+    ))
+}
+
+#[wasm_bindgen_test]
+async fn a_jpeg_made_in_the_page_decodes_and_bytes_that_are_no_image_do_not() {
+    assert_eq!(jpeg_and_junk().await, Ok((Ok(()), true)));
+}
+
 /// What a half-transparent red pixel drawn at the top left of a blue canvas
 /// leaves in the canvas's four pixels.
 fn red_over_blue() -> Result<Vec<u8>, platform::Error> {
