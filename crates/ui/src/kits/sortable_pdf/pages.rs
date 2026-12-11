@@ -60,7 +60,8 @@ pub struct PageItem {
 }
 
 /// A page is the one its `id` names: the card is made once, and nothing about
-/// it changes. A [`FileRef`] cannot be compared, which is why the rest is left
+/// it changes. A field that can change after the card is made must join this
+/// comparison, or its edit would not hold Download back. A [`FileRef`] cannot be compared, which is why the rest is left
 /// out; it is what lets a Tool tell the cards it compiled from the cards it has
 /// now.
 impl PartialEq for PageItem {

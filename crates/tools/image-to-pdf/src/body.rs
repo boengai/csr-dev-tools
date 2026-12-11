@@ -60,7 +60,8 @@ impl Item {
 }
 
 /// An image is the one its `id` names, turned as far as it is: its file, name
-/// and picture do not change. A [`FileRef`] cannot be compared, and the compile
+/// and picture do not change. A field that can change after the card is made
+/// must join this comparison, or its edit would not hold Download back. A [`FileRef`] cannot be compared, and the compile
 /// tells the cards it made its PDF of from the ones on screen by this.
 impl PartialEq for Item {
     fn eq(&self, other: &Self) -> bool {

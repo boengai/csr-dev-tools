@@ -1,6 +1,10 @@
 use dioxus::core::AttributeValue;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use super::*;
+use crate::test_support::click::{click, click_listeners, with_clicks};
 use crate::test_support::{attributes, text};
 
 #[test]
@@ -80,4 +84,39 @@ fn an_available_button_does_not_say_it_is_unavailable() {
         set.get("aria-disabled"),
         None | Some(AttributeValue::None)
     ));
+}
+
+/// Presses the one button of a `Button` that is `unavailable` or not, and
+/// counts what its handler did.
+fn presses(unavailable: bool) -> u32 {
+    #[derive(Clone)]
+    struct Presses(Rc<Cell<u32>>);
+
+    let presses = Presses(Rc::default());
+    let mut dom = VirtualDom::new(move || {
+        let Presses(count) = use_context::<Presses>();
+        let unavailable = use_context::<Rc<Cell<bool>>>().get();
+        rsx! {
+            Button {
+                unavailable,
+                on_click: move |()| count.set(count.get() + 1),
+                "Download"
+            }
+        }
+    })
+    .with_root_context(presses.clone())
+    .with_root_context(Rc::new(Cell::new(unavailable)));
+    with_clicks(|| {
+        let [button] = click_listeners(&mut dom)[..] else {
+            panic!("one button");
+        };
+        click(&mut dom, button);
+    });
+    presses.0.get()
+}
+
+#[test]
+fn a_press_reaches_the_handler_unless_the_button_is_unavailable() {
+    assert_eq!(presses(false), 1);
+    assert_eq!(presses(true), 0, "an unavailable button does nothing");
 }

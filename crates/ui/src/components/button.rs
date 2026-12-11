@@ -119,8 +119,8 @@ pub fn Button(
     block: bool,
     #[props(default)] disabled: bool,
     /// Not available now, though it stays on screen and in the Tab order: it
-    /// says so (`aria-disabled`), dims, and ignores the pointer. Unlike
-    /// `disabled`, it keeps keyboard focus, so the caller's handler must not act.
+    /// says so (`aria-disabled`), dims, ignores the pointer, and a press of the
+    /// keyboard does nothing either. Unlike `disabled`, it keeps keyboard focus.
     #[props(default)]
     unavailable: bool,
     icon: Option<Element>,
@@ -144,7 +144,11 @@ pub fn Button(
             "aria-disabled": unavailable.then_some("true"),
             "aria-label": aria_label,
             "data-testid": test_id,
-            onclick: move |_| on_click.call(()),
+            onclick: move |_| {
+                if !unavailable {
+                    on_click.call(());
+                }
+            },
             span { class: "flex items-center justify-center gap-x-2 [&>svg]:shrink-0",
                 {icon}
                 {children}

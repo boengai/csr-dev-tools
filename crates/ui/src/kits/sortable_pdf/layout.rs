@@ -25,9 +25,9 @@ use crate::shells::file_processor::Picker;
 /// `compile_skipped` those the compile left out of `bytes` (a file that needs a
 /// password); both are one notice, which an error replaces. `bytes` that are
 /// out of date, from the render of an edit until the compile of it lands, keep
-/// the button and the preview on screen, and the button does nothing. A Tool with no file
-/// to add yet passes `bytes` of nothing, which `main` pairs with an empty
-/// items list.
+/// the button and the preview on screen, and the button does nothing. A Tool
+/// with no file to add yet passes `bytes` of nothing, which `main` pairs with
+/// an empty items list.
 ///
 /// ```no_run
 /// # use dioxus::prelude::*;
