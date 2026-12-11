@@ -122,6 +122,14 @@ describe('restoreSchema with duplicate ids', () => {
     expect(nth(relationships, 1)).toMatchObject({ targetColumnId: 'gone', targetTableId: 'u' })
   })
 
+  it('keeps a table whose stored id is not a string, however deep it nests', () => {
+    let id: unknown = 'x'
+    for (let i = 0; i < 100_000; i++) id = [id]
+    const { tables } = restoreSchema({ relationships: [], tables: [{ ...table('t', 'odd'), id }, table('t1', 'a')] })
+    expect(tables.map(({ name }) => name)).toEqual(['odd', 'a'])
+    expect(unique(tables.map(({ id: restored }) => restored))).toBe(true)
+  })
+
   it('leaves a list without duplicates as it was', () => {
     const stored = { relationships: [rel('r1', 't1', 't2')], tables: [table('t1', 'a'), table('t2', 'b')] }
     expect(restoreSchema(stored).tables.map(({ id }) => id)).toEqual(['t1', 't2'])

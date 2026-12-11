@@ -85,12 +85,13 @@ export const restoreSchema = (stored: Record<string, unknown>): DiagramSchema =>
   }))
   // Of several tables stored with one id, a relationship's end is the first that has its column.
   const ownerOf = new Map<string, string>()
-  const endKey = (tableId: unknown, columnId: string) => JSON.stringify([tableId, columnId])
+  const endKey = (tableId: string, columnId: string) => JSON.stringify([tableId, columnId])
   recordsOf(stored.tables).forEach(({ id: storedId }, i) => {
     const table = tables[i]
-    for (const column of table?.columns ?? []) {
+    if (!table || typeof storedId !== 'string') return
+    for (const column of table.columns) {
       const key = endKey(storedId, column.id)
-      if (table && !ownerOf.has(key)) ownerOf.set(key, table.id)
+      if (!ownerOf.has(key)) ownerOf.set(key, table.id)
     }
   })
   const tableIds = new Set(tables.map(({ id }) => id))
