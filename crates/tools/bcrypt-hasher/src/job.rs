@@ -39,6 +39,17 @@ impl<T: 'static> Job<T> {
         self.result.set(None);
     }
 
+    /// Takes `value` for `field`, which the last result was made with, and
+    /// hides the result if that is a different value: it was made at the old
+    /// one, as for a new password. The same value changes nothing (#858).
+    pub(crate) fn change(self, mut field: Signal<String>, value: String) {
+        if *field.peek() == value {
+            return;
+        }
+        field.set(value);
+        self.reset();
+    }
+
     /// Starts `work`, which hides the last result and is pending until it has
     /// an answer. A cancelled run has no answer to show and nothing to say; a
     /// run that failed is told to `on_failure`.

@@ -3,6 +3,8 @@
 //! verify request is `[2, hash length (2 bytes, little-endian), hash…,
 //! password…]`; the answer is the hash, or `"true"` or `"false"`.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use platform::clock;
@@ -74,12 +76,8 @@ pub(crate) fn answer(reply: Result<Payload, WorkerError>) -> Result<String, Fail
     }
 }
 
-async fn call(request: Vec<u8>) -> Result<String, Failure> {
-    answer(
-        bridge()
-            .call(Payload::bytes(request), CallOptions::new())
-            .await,
-    )
+async fn call(request: Vec<u8>, options: CallOptions) -> Result<String, Failure> {
+    answer(bridge().call(Payload::bytes(request), options).await)
 }
 
 /// What a finished hash run has: the hash, and how long the call took.
@@ -102,35 +100,83 @@ fn now() -> Duration {
     clock::now().unwrap_or_default()
 }
 
-/// Hashes `password` at `cost`, with a salt of the browser's own. The time
-/// runs from here, so it takes in starting the worker, as `main`'s does.
+/// The time a run took, which starts when the worker has loaded its module and
+/// is about to hash, not when the call was made: the first call of a page also
+/// spawns the worker and fetches its wasm, and so does the first after Cancel,
+/// which ended the worker (#858). `main` warms the worker up before its timer
+/// starts; this worker says so itself, with the one `progress` it sends once it
+/// has accepted a request and before the hashing.
+#[derive(Clone)]
+pub(crate) struct Stopwatch {
+    begun: Duration,
+    ready: Rc<Cell<Option<Duration>>>,
+}
+
+impl Stopwatch {
+    fn start() -> Self {
+        Self::begun_at(now())
+    }
+
+    pub(crate) fn begun_at(begun: Duration) -> Self {
+        Self {
+            begun,
+            ready: Rc::default(),
+        }
+    }
+
+    /// The first word that the worker is ready counts.
+    pub(crate) fn mark(&self, at: Duration) {
+        if self.ready.get().is_none() {
+            self.ready.set(Some(at));
+        }
+    }
+
+    /// The options of the call: the worker's progress marks the start.
+    fn options(&self) -> CallOptions {
+        let watch = self.clone();
+        CallOptions::new().on_progress(move |_| watch.mark(now()))
+    }
+
+    /// Until `end`, from when the worker was ready. A worker that never said so
+    /// (a refusal comes with no answer to time) counts from the call.
+    pub(crate) fn elapsed_at(&self, end: Duration) -> Duration {
+        end.saturating_sub(self.ready.get().unwrap_or(self.begun))
+    }
+
+    fn elapsed(&self) -> Duration {
+        self.elapsed_at(now())
+    }
+}
+
+/// Hashes `password` at `cost`, with a salt of the browser's own. The time runs
+/// from when the worker is ready, so it leaves out starting the worker.
 pub(crate) async fn hash(password: String, cost: u32) -> Result<Hashed, Failure> {
-    let start = now();
+    let watch = Stopwatch::start();
     let mut salt = [0_u8; SALT_LENGTH];
     random::fill(&mut salt).map_err(|_| Failure::Failed)?;
-    let hash = call(hash_request(&password, cost, salt)).await?;
+    let hash = call(hash_request(&password, cost, salt), watch.options()).await?;
     Ok(Hashed {
         hash,
-        elapsed: now().saturating_sub(start),
+        elapsed: watch.elapsed(),
     })
 }
 
-/// Checks `password` against `hash`, which the Tool has found to be one. A
-/// hash with a character outside ASCII is 60 UTF-16 units and more than 60
-/// bytes: `main`'s worker answers `false` for it, and so it is, with no worker
-/// asked, since the worker refuses it as a hash.
+/// Checks `password` against `hash`, which the Tool has found to be one. The
+/// Tool refuses a character outside ASCII before this (#858), so none gets here;
+/// one that did would be answered `false` with no worker asked, which is what
+/// the worker would say of a string that is not a hash.
 pub(crate) async fn verify(password: String, hash: String) -> Result<Verified, Failure> {
-    let start = now();
+    let watch = Stopwatch::start();
     if !hash.is_ascii() {
         return Ok(Verified {
             matched: false,
-            elapsed: now().saturating_sub(start),
+            elapsed: watch.elapsed(),
         });
     }
     let request = verify_request(&password, &hash).ok_or(Failure::Failed)?;
-    let matched = call(request).await? == "true";
+    let matched = call(request, watch.options()).await? == "true";
     Ok(Verified {
         matched,
-        elapsed: now().saturating_sub(start),
+        elapsed: watch.elapsed(),
     })
 }

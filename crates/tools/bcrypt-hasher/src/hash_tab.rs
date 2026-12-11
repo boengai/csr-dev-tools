@@ -17,7 +17,7 @@ use crate::worker::{Hashed, hash};
 #[component]
 pub(crate) fn HashTab(processing: Signal<bool>) -> Element {
     let mut password = use_signal(String::new);
-    let mut cost = use_signal(|| DEFAULT_COST.to_string());
+    let cost = use_signal(|| DEFAULT_COST.to_string());
     let job = use_job::<Hashed>();
     let elapsed = use_elapsed(job.pending);
     use_effect(move || processing.set((job.pending)()));
@@ -53,7 +53,7 @@ pub(crate) fn HashTab(processing: Signal<bool>) -> Element {
                 options: cost_options(),
                 value: Some(cost()),
                 disabled: running,
-                on_change: move |value| cost.set(value),
+                on_change: move |value| job.change(cost, value),
             }
             RunRow {
                 label: "Hash Password",

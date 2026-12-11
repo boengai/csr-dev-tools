@@ -12,5 +12,8 @@ platform = { path = "../../platform" }
 registry = { path = "../../registry" }
 ui = { path = "../../ui" }
 
+[dev-dependencies]
+logic-bcrypt = { path = "../../logic/bcrypt" }
+
 [lints]
 workspace = true
