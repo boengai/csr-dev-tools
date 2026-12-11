@@ -355,4 +355,65 @@ test.describe('DB Diagram', () => {
     await expect(page.locator('[data-testid^="table-node-"]').first()).toBeVisible({ timeout: 5000 })
     await expect(page.locator('[data-testid^="table-node-"]').first().getByText('export_test')).toBeVisible()
   })
+
+  // An edit made less than the 3 s autosave delay before leaving the diagram is saved by the leaving.
+  test('an edit made just before switching diagrams is there when switching back', async ({ page }) => {
+    const nodes = page.locator('[data-testid^="table-node-"]')
+    const renameFirstTable = async (name: string) => {
+      const node = nodes.first()
+      await node.getByText('new_table').click()
+      await node.locator('input[name="table-name"]').fill(name)
+      await page.getByTestId('fit-view-btn').click({ force: true })
+      await expect(node.getByText(name)).toBeVisible()
+    }
+    // The whole name: the list is sorted by last save, and one name starts with the other.
+    const listed = (name: string) =>
+      page
+        .locator('[data-testid^="diagram-item-"]')
+        .filter({ has: page.getByText(name, { exact: true }) })
+        .getByText(name, { exact: true })
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await page.getByTestId('add-table-btn').click()
+    await renameFirstTable('first_diagram')
+    // Straight to a new diagram, no wait for the autosave.
+    await createNewDiagram(page)
+    await expect(nodes).toHaveCount(0)
+
+    await page.getByTestId('add-table-btn').click()
+    await renameFirstTable('second_diagram')
+    // Straight to the first diagram: the second one must not lose its edit.
+    await listed('Untitled Diagram').click()
+    await expect(nodes.first().getByText('first_diagram')).toBeVisible()
+
+    await listed('Untitled Diagram 2').click()
+    await expect(nodes.first().getByText('second_diagram')).toBeVisible()
+    await expect(page.getByTestId('diagram-storage-status')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  for (const eventName of ['pagehide', 'visibilitychange'] as const) {
+    test(`an edit made just before ${eventName} is saved`, async ({ page }) => {
+      // One synchronous script, so the autosave timer cannot run between the edit and the event.
+      const tables = await page.evaluate((name) => {
+        const savedTables = () => {
+          const store = localStorage.getItem('csr-dev-tools-db-diagrams')
+          if (store === null) return 0
+          const { index } = JSON.parse(store) as { index: Array<{ tableCount: number }> }
+          return index.reduce((sum, entry) => sum + entry.tableCount, 0)
+        }
+        document.querySelector<HTMLButtonElement>('[data-testid="add-table-btn"]')?.click()
+        const afterEdit = savedTables()
+        if (name === 'pagehide') {
+          window.dispatchEvent(new Event(name))
+        } else {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+          document.dispatchEvent(new Event(name))
+        }
+        return { afterEdit, afterEvent: savedTables() }
+      }, eventName)
+      expect(tables).toEqual({ afterEdit: 0, afterEvent: 1 })
+    })
+  }
 })

@@ -98,7 +98,17 @@ const DiagramWorkspace = () => {
 
   useEffect(() => {
     editor.bootstrap()
+    // Unmount covers leaving the tool; closing or hiding the tab never unmounts,
+    // and an edit made less than the autosave delay before it would be lost.
+    const flush = () => editor.flush()
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') editor.flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', flushWhenHidden)
     return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', flushWhenHidden)
       editor.flush()
       editor.dispose()
     }
