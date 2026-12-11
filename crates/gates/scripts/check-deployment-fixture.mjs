@@ -1,0 +1,127 @@
+// Proves check-deployment.mjs (docs/quality/gates.md → "Production deploy"). Over a
+// stand-in build served as Cloudflare Pages serves one (the rules of its
+// `_headers`, the home page for a path with no file), the check must pass for a
+// faithful site, and fail, naming the problem, for each way the site can go
+// wrong: still noindex, another CSP, an alias that has not moved, a missing or
+// short file, no immutable rule, a canonical off the production origin.
+// Usage: node crates/gates/scripts/check-deployment-fixture.mjs
+import { createServer } from 'node:http'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { checkDeployment, readRules } from './check-deployment.mjs'
+
+const CSP = "default-src 'self'; script-src 'self' 'sha256-abc'; worker-src 'self'"
+const CACHE = 'public, max-age=31536000, immutable'
+const page = (title, canonical) =>
+  `<!DOCTYPE html><html><head><title>${title}</title><meta name="robots" content="index, follow" /><link rel="canonical" href="${canonical}"></head><body><div id="root"></div></body></html>`
+
+const makeDist = (root, name) => {
+  const dist = join(root, name)
+  for (const dir of ['assets/worker-bcrypt-dxh1', 'tools/hash-generator']) mkdirSync(join(dist, dir), { recursive: true })
+  const files = {
+    '_headers': `# stand-in\n/assets/*\n  Cache-Control: ${CACHE}\n/*\n  Content-Security-Policy: ${CSP}\n`,
+    'assets/app-dxh1.js': 'export const app = 1\n',
+    'assets/app_bg-dxh2.wasm': '\0asm-stand-in',
+    'assets/modnet-dxh3.onnx': 'x'.repeat(5000),
+    'assets/worker-bcrypt-dxh1/entry.js': 'export const worker = 1\n',
+    'index.html': page('Home', 'https://example.test/'),
+    'robots.txt': 'User-agent: *\nAllow: /\n',
+    'sitemap.xml': '<urlset></urlset>\n',
+    'tools/hash-generator/index.html': page('Hash Generator', 'https://example.test/'),
+  }
+  for (const [path, text] of Object.entries(files)) writeFileSync(join(dist, path), text)
+  return dist
+}
+
+const TYPES = { '.js': 'text/javascript', '.onnx': 'application/octet-stream', '.txt': 'text/plain', '.wasm': 'application/wasm', '.xml': 'application/xml' }
+
+/** The static host: `_headers` applied, `index.html` for what has no file, and the faults a case asks for. */
+const serve = (dist, fault = {}) => {
+  const rules = readRules(dist)
+  return new Promise((resolve) => {
+    const server = createServer((request, response) => {
+      const { pathname } = new URL(request.url, 'http://x')
+      const headers = {}
+      for (const rule of rules) {
+        const prefix = rule.pattern.replace(/\*$/, '')
+        if (pathname.startsWith(prefix)) for (const [name, value] of rule.headers) headers[name] = value
+      }
+      if (fault.noindex) headers['x-robots-tag'] = 'noindex'
+      if (fault.csp) headers['content-security-policy'] = fault.csp
+      if (fault.noCache && pathname.startsWith('/assets/')) delete headers['cache-control']
+      let file = pathname.endsWith('/') ? `${pathname}index.html` : pathname
+      if (fault.missing === pathname) file = '/no-such-file'
+      let body
+      try {
+        body = readFileSync(join(dist, file))
+        if (fault.short === pathname) body = body.subarray(0, 10)
+        if (fault.stale && file === '/index.html') body = Buffer.from(page('Old home', 'https://example.test/'))
+      } catch {
+        body = readFileSync(join(dist, 'index.html'))
+        file = '/index.html'
+      }
+      headers['content-type'] = file.endsWith('.html') ? 'text/html; charset=utf-8' : (TYPES[file.slice(file.lastIndexOf('.'))] ?? 'text/plain')
+      response.writeHead(200, headers)
+      response.end(body)
+    })
+    server.listen(0, '127.0.0.1', () => resolve({ close: () => server.close(), url: `http://127.0.0.1:${server.address().port}` }))
+  })
+}
+
+const root = mkdtempSync(join(tmpdir(), 'check-deployment-'))
+let failed = false
+const expect = (what, ok, detail = '') => {
+  if (ok) return
+  failed = true
+  process.stderr.write(`::error::check-deployment.mjs ${what}${detail ? `: ${detail}` : ''}\n`)
+}
+
+// `production` and `deployment` are the two sites; a fault applies to the production one.
+// The pages name `canonical` as their canonical URL, the production site's own by default.
+const run = async (name, { canonical, deploymentFault = {}, fault = {}, want }) => {
+  const dist = makeDist(root, name)
+  const production = await serve(dist, fault)
+  const deployment = await serve(dist, deploymentFault)
+  for (const path of ['index.html', 'tools/hash-generator/index.html']) {
+    const title = path === 'index.html' ? 'Home' : 'Hash Generator'
+    writeFileSync(join(dist, path), page(title, canonical ?? `${production.url}/`))
+  }
+  try {
+    const problems = await checkDeployment(dist, production.url, deployment.url, { attempts: 2, delayMs: 5 })
+    if (want === undefined) expect(`${name}: passes a faithful site`, problems.length === 0, problems.join('; '))
+    else expect(`${name}: fails with "${want}"`, problems.some((problem) => problem.includes(want)), problems.join('; ') || 'it passed')
+  } finally {
+    production.close()
+    deployment.close()
+  }
+}
+
+try {
+  await run('faithful', {})
+  await run('deployment-noindex', { deploymentFault: { noindex: true } })
+  await run('noindex', { fault: { noindex: true }, want: 'would not be indexed' })
+  await run('other-csp', { fault: { csp: "default-src 'none'" }, want: 'the CSP is not the one in _headers' })
+  await run('stale-alias', { fault: { stale: true }, want: 'does not serve this deployment yet' })
+  await run('missing-model', { fault: { missing: '/assets/modnet-dxh3.onnx' }, want: 'answered with an HTML page' })
+  await run('short-wasm', { fault: { short: '/assets/app_bg-dxh2.wasm' }, want: 'bytes, the build\'s file has' })
+  await run('no-immutable', { fault: { noCache: true }, want: 'cache-control is' })
+  await run('canonical-off-origin', { canonical: 'https://other.test/', want: 'is not on the production origin' })
+
+  // A `_headers` the check cannot judge is an error, not a pass.
+  const dist = makeDist(root, 'two-csp')
+  writeFileSync(join(dist, '_headers'), `/*\n  Content-Security-Policy: a\n/*\n  Content-Security-Policy: b\n/assets/*\n  Cache-Control: ${CACHE}\n`)
+  const site = await serve(makeDist(root, 'two-csp-site'))
+  try {
+    await checkDeployment(dist, site.url, site.url, { attempts: 1, delayMs: 1 })
+    expect('two CSP rules in _headers are refused', false, 'it passed')
+  } catch (error) {
+    expect('two CSP rules in _headers are refused', /exactly one/.test(String(error)), String(error))
+  } finally {
+    site.close()
+  }
+} finally {
+  rmSync(root, { force: true, recursive: true })
+}
+process.exit(failed ? 1 : 0)
