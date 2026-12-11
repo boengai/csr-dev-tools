@@ -355,4 +355,48 @@ test.describe('DB Diagram', () => {
     await expect(page.locator('[data-testid^="table-node-"]').first()).toBeVisible({ timeout: 5000 })
     await expect(page.locator('[data-testid^="table-node-"]').first().getByText('export_test')).toBeVisible()
   })
+
+  // An edit made less than the 3 s autosave delay before leaving the diagram is saved by the leaving.
+  test('an edit made just before switching diagrams is there when switching back', async ({ page }) => {
+    const nodes = page.locator('[data-testid^="table-node-"]')
+    const renameFirstTable = async (name: string) => {
+      const node = nodes.first()
+      await node.getByText('new_table').click()
+      await node.locator('input[name="table-name"]').fill(name)
+      await page.getByTestId('fit-view-btn').click({ force: true })
+      await expect(node.getByText(name)).toBeVisible()
+    }
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await page.getByTestId('add-table-btn').click()
+    await renameFirstTable('first_diagram')
+    // Straight to a new diagram, no wait for the autosave.
+    await createNewDiagram(page)
+    await expect(nodes).toHaveCount(0)
+
+    await page.getByTestId('add-table-btn').click()
+    await renameFirstTable('second_diagram')
+    // Straight to the first diagram: the second one must not lose its edit.
+    await page.locator('[data-testid^="diagram-item-"]').filter({ hasText: 'Untitled Diagram' }).first().click()
+    await expect(nodes.first().getByText('first_diagram')).toBeVisible()
+
+    await page.locator('[data-testid^="diagram-item-"]').filter({ hasText: 'Untitled Diagram 2' }).click()
+    await expect(nodes.first().getByText('second_diagram')).toBeVisible()
+    await expect(page.getByTestId('diagram-storage-status')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('an edit made just before the page is hidden is saved', async ({ page }) => {
+    await page.getByTestId('add-table-btn').click()
+    const node = page.locator('[data-testid^="table-node-"]').first()
+    await node.getByText('new_table').click()
+    await node.locator('input[name="table-name"]').fill('closing_table')
+    await page.getByTestId('fit-view-btn').click({ force: true })
+    await expect(node.getByText('closing_table')).toBeVisible()
+
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    const stored = await page.evaluate(() => localStorage.getItem('csr-dev-tools-db-diagrams') ?? '')
+    expect(stored).toContain('closing_table')
+  })
 })
