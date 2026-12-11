@@ -25,8 +25,11 @@ jobs:
   dioxus:
     name: dioxus
     runs-on: ubuntu-latest
-    # A run with no Rust cache takes 60 to 70 minutes (#916).
-    timeout-minutes: 90
+    # A run with no Rust cache takes 60 to 70 minutes (#916), and a PR that
+    # changes much logic code takes longer: `cargo-mutants --in-diff` runs the
+    # crate's tests once per changed line it can mutate, 54 to 61 minutes for
+    # 197 mutants in #1064, and the byte check comes after the build.
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
