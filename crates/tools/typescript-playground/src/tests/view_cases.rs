@@ -27,7 +27,8 @@ fn the_two_panes_are_labelled_and_hold_the_editor_elements() {
         ids,
         ["typescript-playground-js", "typescript-playground-ts"]
     );
-    assert!(page.names("Copy Copy JS to clipboard"));
+    assert!(page.names("Copy JS to clipboard"));
+    assert!(!page.names("Copy Copy JS to clipboard"));
 }
 
 /// While the editors load, each pane shows `main`'s skeleton.
@@ -138,8 +139,47 @@ fn a_fault_leaves_the_diagnostics_already_reported() {
 #[test]
 fn the_page_does_not_draw_the_output() {
     let page = render(Args {
-        output: "const x = 1;".to_owned(),
+        copy: "const x = 1;".to_owned(),
         ..Args::ready()
     });
     assert!(!page.says("const x = 1;"));
+}
+
+/// #863 item 3, as `main` fixed it in #1023: until the TypeScript editor is
+/// made nothing has been checked, so the region does not say `No errors`.
+#[test]
+fn no_errors_is_not_said_while_the_editors_load() {
+    let loading = render(Args {
+        loading: true,
+        ..Args::ready()
+    });
+    assert!(!loading.says("No errors"));
+    assert_eq!(loading.attrs("role"), ["status"]);
+    assert!(render(Args::ready()).says("No errors"));
+}
+
+/// While the editors load, a diagnostic already reported is not hidden.
+#[test]
+fn a_diagnostic_is_listed_even_while_the_editors_load() {
+    let page = render(Args {
+        diagnostics: vec![row(Level::Error, 1, 1, "wrong")],
+        loading: true,
+        ..Args::ready()
+    });
+    assert!(page.says("1 error"));
+}
+
+/// #863 item 2: the copy button takes what it is given and is off with nothing
+/// to copy, which is how the page turns it off between an edit and its output.
+#[test]
+fn the_copy_button_is_off_with_nothing_to_copy() {
+    let off = |copy: &str| {
+        let page = render(Args {
+            copy: copy.to_owned(),
+            ..Args::ready()
+        });
+        page.attrs("disabled") == ["true"]
+    };
+    assert!(off(""));
+    assert!(!off("const x = 1;"));
 }

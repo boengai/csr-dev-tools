@@ -13,10 +13,10 @@
 //!
 //! DIFFERENCES from `main` (each is in the port's PR too):
 //!
-//! - **Monaco that cannot load is said.** `main` leaves both `Loading editor...`
-//!   skeletons up for ever, with `No errors` under them and a console error; here
-//!   the skeletons go, the status slot shows the bridge's error, and the status
-//!   region says nothing, since nothing was checked (`main` issue #863).
+//! - **Monaco that cannot load is said, as `main` does since #1023 (#863).** Both
+//!   skeletons go and the status slot shows one alert; `main`'s names
+//!   cdn.jsdelivr.net, here it is the bridge's error. The status region says
+//!   nothing until the editors are made, `main`'s `No errors` included.
 //! - **Monaco is self-hosted.** `main` loads 0.55.1 from jsdelivr; the bridge
 //!   ships the same version from the page's own origin, workers included, so the
 //!   Tool works under the post-migration CSP and offline once cached.
