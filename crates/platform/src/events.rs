@@ -114,6 +114,30 @@ pub fn on_window_context_menu(handler: impl FnMut() + 'static) -> Result<Listene
     on_window("contextmenu", handler)
 }
 
+/// Calls `handler` when the tab becomes hidden: the user switched to another
+/// tab or minimised the window. That is a `visibilitychange` that leaves the
+/// page's `visibilityState` `hidden`; the one back to `visible` calls nothing.
+/// Switching tabs fires no `pagehide`, and a hidden tab may be discarded
+/// without one, so this is the other moment to save what a timer has not yet
+/// written.
+pub fn on_page_hidden(mut handler: impl FnMut() + 'static) -> Result<Listener, Error> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let document = crate::globals::document()?;
+        Listener::add_to(document.clone().into(), "visibilitychange", move |_| {
+            let state = js_sys::Reflect::get(&document, &"visibilityState".into());
+            if state.is_ok_and(|state| state.as_string().as_deref() == Some("hidden")) {
+                handler();
+            }
+        })
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = &mut handler;
+        Err(Error::Unsupported)
+    }
+}
+
 /// Calls `handler` when the page is being left: closed, reloaded or navigated
 /// away from, or sent to the back-forward cache. It is the last moment to save
 /// what a timer has not yet written, since a tab closed in that window never
@@ -153,5 +177,6 @@ mod tests {
         assert!(on_window_blur(|| {}).is_err_and(|e| e == Error::Unsupported));
         assert!(on_window_focus(|| {}).is_err_and(|e| e == Error::Unsupported));
         assert!(on_page_hide(|| {}).is_err_and(|e| e == Error::Unsupported));
+        assert!(on_page_hidden(|| {}).is_err_and(|e| e == Error::Unsupported));
     }
 }
