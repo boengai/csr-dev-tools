@@ -201,4 +201,38 @@ describe('yaml utilities', () => {
       expect(JSON.parse(roundTripped)).toEqual(JSON.parse(original))
     })
   })
+
+  describe('escapes, trailing comments and retyped strings (#761)', () => {
+    it('decodes the YAML escape set in double quotes, with an entry after it', async () => {
+      const json = await yamlToJson('a: "\\x41\\u00e9\\U0001F600\\N"\nb: "\\ud83d\\ude00"\nz: 1')
+      expect(JSON.parse(json)).toEqual({ a: 'Aé😀\u0085', b: '😀', z: 1 })
+    })
+
+    it('refuses an escape YAML does not have, and a lone surrogate', async () => {
+      await expect(yamlToJson('a: "C:\\Users"')).rejects.toThrow(/\\U/)
+      await expect(yamlToJson('a: "\\q"')).rejects.toThrow('unknown escape')
+      await expect(yamlToJson('a: "\\ud83d"')).rejects.toThrow('surrogate')
+    })
+
+    it('drops a trailing comment and reads a key with a space before its colon', async () => {
+      const json = await yamlToJson('a : 1 # note\nb: "x # y" # note\nc: # note\n  d: q#r\ne:\n  - p # note')
+      expect(JSON.parse(json)).toEqual({ a: 1, b: 'x # y', c: { d: 'q#r' }, e: ['p'] })
+      await expect(getYamlParseError('a: 1 # note')).resolves.toBeNull()
+    })
+
+    it('writes a string a YAML reader would retype in quotes, and a number bare', async () => {
+      const yaml = await jsonToYaml(
+        '{"a":"yes","b":"on","c":"2024-01-15","d":"0x1F","e":"1_000","f":".inf","g":"<<","h":"*x","i":"!t","j":"&a","k":3,"l":true,"m":"ok"}',
+      )
+      expect(yaml).toBe(
+        'a: "yes"\nb: "on"\nc: "2024-01-15"\nd: "0x1F"\ne: "1_000"\nf: ".inf"\ng: "<<"\nh: "*x"\ni: "!t"\nj: "&a"\nk: 3\nl: true\nm: ok\n',
+      )
+      expect(JSON.parse(await yamlToJson(yaml))).toMatchObject({ a: 'yes', c: '2024-01-15', h: '*x', k: 3, l: true })
+    })
+
+    it('keeps a plain scalar plain in the formatter (a workflow `on:` must not change type)', async () => {
+      const source = 'on:\n  push:\n    branches:\n      - main\nyes: yes\nwhen: 2024-01-15\nref: *alias\n'
+      await expect(formatYaml(source)).resolves.toBe(source)
+    })
+  })
 })

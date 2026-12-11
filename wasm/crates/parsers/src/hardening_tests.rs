@@ -1359,7 +1359,8 @@ fn a_comment_after_a_block_scalar_header_is_read() {
     );
     assert_eq!(as_json("- |+ # c\n  t\n").unwrap(), serde_json::json!(["t\n"]));
     assert_eq!(as_json("- a: |  # c\n    t\n").unwrap(), serde_json::json!([{"a": "t\n"}]));
-    assert_eq!(as_json("a: x | # y").unwrap(), serde_json::json!({"a": "x | # y"}));
+    // `x |` is not a block scalar header, and ` # y` is a comment (#761).
+    assert_eq!(as_json("a: x | # y").unwrap(), serde_json::json!({"a": "x |"}));
 }
 
 #[test]
@@ -1468,4 +1469,257 @@ fn a_list_items_map_is_written_with_its_keys_in_one_column_at_any_indent() {
         format_yaml_inner("- a: 1\n  b: 2", 4, false).unwrap(),
         "-   a: 1\n    b: 2\n"
     );
+}
+
+// -- #761: escapes, trailing comments, `a : 1`, and strings a reader would retype --
+
+/// `source` read as JSON, for a cut-short map to fail on: each case is read
+/// with an entry after it.
+fn assert_reads(source: &str, expected: serde_json::Value) {
+    assert_eq!(as_json(source).unwrap_or_else(|e| panic!("{source:?}: {e}")), expected, "{source:?}");
+}
+
+#[test]
+fn a_double_quoted_scalar_decodes_the_whole_escape_set() {
+    let cases = [
+        (r#""\0\a\b\t\n\v\f\r\e""#, "\0\u{7}\u{8}\t\n\u{b}\u{c}\r\u{1b}"),
+        (r#""\"\/\\\ ""#, "\"/\\ "),
+        (r#""\N\_\L\P""#, "\u{85}\u{a0}\u{2028}\u{2029}"),
+        (r#""\x41\u00e9\u00E9\U0001F600""#, "Aéé😀"),
+        (r#""\ud83d\ude00 \uD83D\uDE00""#, "😀 😀"),
+        (r#""C:\\new\\table""#, "C:\\new\\table"),
+        ("\"\\\t\"", "\t"),
+        (r#""é😀 \x41 日本""#, "é😀 A 日本"),
+    ];
+    for (quoted, text) in cases {
+        let text = serde_json::Value::String(text.to_string());
+        // A value, a block key, a flow value, a flow key and a list item; each
+        // with an entry after it, so a map cut short fails.
+        assert_reads(&format!("a: {quoted}\nz: 1"), serde_json::json!({"a": text, "z": 1}));
+        assert_reads(&format!("{quoted}: 1\nz: 2"), serde_json::json!({text.as_str().unwrap(): 1, "z": 2}));
+        assert_reads(&format!("a: [{quoted}, 2]\nz: 1"), serde_json::json!({"a": [text, 2], "z": 1}));
+        assert_reads(&format!("a: {{{quoted}: 1, y: 2}}\nz: 1"), serde_json::json!({"a": {text.as_str().unwrap(): 1, "y": 2}, "z": 1}));
+        assert_reads(&format!("- {quoted}\n- z"), serde_json::json!([text, "z"]));
+        assert_reads(&format!("- {quoted}: 1\n  y: 2\n- z"), serde_json::json!([{text.as_str().unwrap(): 1, "y": 2}, "z"]));
+    }
+}
+
+#[test]
+fn single_quotes_and_plain_text_keep_their_backslashes() {
+    assert_reads(r#"a: 'C:\new \x41 \u00e9'"#, serde_json::json!({"a": "C:\\new \\x41 \\u00e9"}));
+    assert_reads(r#"a: C:\new \x41"#, serde_json::json!({"a": "C:\\new \\x41"}));
+}
+
+#[test]
+fn a_bad_escape_is_an_error_not_text_passed_through() {
+    let bad = [
+        (r#""\q""#, "unknown escape"),
+        (r#""\d+""#, "unknown escape"),
+        (r#""\ud83d""#, "surrogate"),
+        (r#""\ude00""#, "surrogate"),
+        (r#""\ud83dx""#, "surrogate"),
+        (r#""\ud83d\u0041""#, "surrogate"),
+        (r#""\ud83d\ud83d""#, "surrogate"),
+        (r#""\u12""#, "4 hex digits"),
+        (r#""\u12G4""#, "4 hex digits"),
+        (r#""\u12é4""#, "4 hex digits"),
+        (r#""\x4""#, "2 hex digits"),
+        (r#""\xZZ""#, "2 hex digits"),
+        (r#""\U0001F60""#, "8 hex digits"),
+        (r#""\U00110000""#, "not a character"),
+        (r#""\U0000D800""#, "not a character"),
+        (r#""\x""#, "2 hex digits"),
+    ];
+    for (quoted, mentions) in bad {
+        assert_refused(&format!("a: {quoted}"), mentions);
+        assert_refused(&format!("{quoted}: 1"), mentions);
+        assert_refused(&format!("a: [{quoted}]"), mentions);
+        assert_refused(&format!("a: {{{quoted}: 1}}"), mentions);
+        assert_refused(&format!("- {quoted}"), mentions);
+        assert_refused(&format!("[{quoted}]"), mentions);
+    }
+    assert_refused("a: 1\nb: \"x\\q\"\nc: 3", "unknown escape");
+}
+
+#[test]
+fn a_trailing_comment_after_a_value_is_a_comment() {
+    let cases = [
+        ("a: 1 # note\nz: 2", r#"{"a": 1, "z": 2}"#),
+        ("a: x y # note\nz: 2", r#"{"a": "x y", "z": 2}"#),
+        ("a: x\t# note\nz: 2", r#"{"a": "x", "z": 2}"#),
+        ("a: \"x # y\" # note\nz: 2", r#"{"a": "x # y", "z": 2}"#),
+        ("a: 'it''s # y' # note\nz: 2", r#"{"a": "it's # y", "z": 2}"#),
+        ("a: \"x\"   # note\nz: 2", r#"{"a": "x", "z": 2}"#),
+        ("a: [1, \"b # c\"] # note\nz: 2", r#"{"a": [1, "b # c"], "z": 2}"#),
+        ("a: {b: 1} # note\nz: 2", r#"{"a": {"b": 1}, "z": 2}"#),
+        ("a: # note\nz: 2", r#"{"a": null, "z": 2}"#),
+        ("a:   # note\n  b: 1\nz: 2", r#"{"a": {"b": 1}, "z": 2}"#),
+        ("\"k\": # note\n  b: 1\nz: 2", r#"{"k": {"b": 1}, "z": 2}"#),
+        ("- x # note\n- y", r#"["x", "y"]"#),
+        ("- \"x # y\" # note\n- 'z' # n", r#"["x # y", "z"]"#),
+        ("- # note\n- 1", r#"[null, 1]"#),
+        ("- a: 1 # n\n  b: 2 # m\n- c", r#"[{"a": 1, "b": 2}, "c"]"#),
+        ("-\n  - x # n\n  - y # m", r#"[["x", "y"]]"#),
+        ("a: | # note\n  t # kept\n  # also kept\nz: 2", r#"{"a": "t # kept\n# also kept\n", "z": 2}"#),
+        ("a: >- # note\n  t\nz: 2", r#"{"a": "t", "z": 2}"#),
+        ("a: x | # y", r#"{"a": "x |"}"#),
+        ("x y # note", r#""x y""#),
+        ("\"x\" # note", r#""x""#),
+        ("a #b: 1", r#""a""#),
+        // Not comments: no space before the hash, or inside quotes.
+        ("a#b: c#d\nz: 1", r##"{"a#b": "c#d", "z": 1}"##),
+        ("a: \"# not\"", r##"{"a": "# not"}"##),
+        ("a: '# not'", r##"{"a": "# not"}"##),
+        ("a: \"x\"#y", r##"{"a": "\"x\"#y"}"##),
+        ("- 'it''s' # c", r#"["it's"]"#),
+        ("a: it's # c", r#"{"a": "it's"}"#),
+        ("a: it's here # c", r#"{"a": "it's here"}"#),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_reads(source, expected.clone());
+        assert_eq!(get_yaml_parse_error(source), None, "{source:?}");
+        assert_eq!(as_json(&formatted(source).unwrap()).unwrap(), expected, "{source:?}");
+    }
+    assert_eq!(formatted("a: 1 # note").unwrap(), "a: 1\n");
+}
+
+#[test]
+fn a_comment_inside_a_block_scalar_stays() {
+    assert_reads(
+        "- run: |\n    echo a # b\n    # c\n  name: x # n\n",
+        serde_json::json!([{"run": "echo a # b\n# c\n", "name": "x"}]),
+    );
+}
+
+#[test]
+fn whitespace_before_the_colon_is_not_part_of_the_key() {
+    let cases = [
+        ("a : 1\nz : 2", r#"{"a": 1, "z": 2}"#),
+        ("a  : 1", r#"{"a": 1}"#),
+        ("a\t: 1", r#"{"a": 1}"#),
+        ("a :\n  b : 1\nz: 2", r#"{"a": {"b": 1}, "z": 2}"#),
+        ("a : # note\nz: 2", r#"{"a": null, "z": 2}"#),
+        ("\"a\" : 1\nz: 2", r#"{"a": 1, "z": 2}"#),
+        ("'a' : 1\nz: 2", r#"{"a": 1, "z": 2}"#),
+        ("\"a\"  :\n  b: 1", r#"{"a": {"b": 1}}"#),
+        ("- a : 1\n  b : 2\n- c", r#"[{"a": 1, "b": 2}, "c"]"#),
+        ("x: {a : 1, \"b\" : 2}\nz: 3", r#"{"x": {"a": 1, "b": 2}, "z": 3}"#),
+        ("{a : 1, 'b' : [2]}", r#"{"a": 1, "b": [2]}"#),
+        ("a : |\n  t\nz: 1", r#"{"a": "t\n", "z": 1}"#),
+        // Not entries: no space after the colon.
+        ("a :b", r#""a :b""#),
+        ("a :b: 1", r#"{"a :b": 1}"#),
+    ];
+    for (source, expected) in cases {
+        let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+        assert_reads(source, expected.clone());
+        assert_eq!(as_json(&formatted(source).unwrap()).unwrap(), expected, "{source:?}");
+    }
+}
+
+#[test]
+fn comments_and_escapes_stay_linear_and_never_split_a_character() {
+    let started = std::time::Instant::now();
+    let big = "x".repeat(1_000_000);
+    assert_reads(&format!("a: {big} # note\nz: 1"), serde_json::json!({"a": big, "z": 1}));
+    assert_reads(&format!("a: \"{big}\" # note\nz: 1"), serde_json::json!({"a": big, "z": 1}));
+    assert_reads(&format!("a: \"{}\"\nz: 1", "\\x41".repeat(200_000)), serde_json::json!({"a": "A".repeat(200_000), "z": 1}));
+    assert_reads(&format!("a: [\"{big}\"] # note\nz: 1"), serde_json::json!({"a": [big], "z": 1}));
+    let comments = "# one\n".repeat(100_000);
+    assert_reads(&format!("{comments}a: 1 # n\n{comments}b: 2 # n"), serde_json::json!({"a": 1, "b": 2}));
+    let items = "- x # n\n".repeat(100_000);
+    assert_eq!(as_json(&items).unwrap().as_array().unwrap().len(), 100_000);
+    let hashes = " #".repeat(200_000);
+    assert_reads(&format!("a: x{hashes}"), serde_json::json!({"a": "x"}));
+    assert_reads(&format!("a: \"x\"{hashes}"), serde_json::json!({"a": "x"}));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+
+    // Multibyte text next to every delimiter: no panic, same text back.
+    assert_reads("é: \"日本\\x41😀\" # ¢ 😀\n😀 : 'ü' # ö", serde_json::json!({"é": "日本A😀", "😀": "ü"}));
+    assert_refused("a: \"\\é\"", "unknown escape");
+    assert_refused("é: \"\\xé1\"", "2 hex digits");
+}
+
+/// Strings that a YAML 1.1 reader (PyYAML) or a 1.2 reader reads as something
+/// other than a string, or that start with an alias, anchor or tag.
+const RETYPED: &[&str] = &[
+    "yes", "Yes", "YES", "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF", "y", "Y", "n", "N",
+    "true", "True", "TRUE", "false", "False", "FALSE", "null", "Null", "NULL", "~",
+    "0x1F", "0xff", "0o17", "0b1", "0b1010", "017", "1_000", "1_000.5", "-1_0", "12:30:45", "190:20:30",
+    "1", "-1", "+1", "1.5", ".5", "-.5", "1.", "1e3", "1E-3", "1.5e+3", ".inf", "-.inf", "+.inf", ".Inf", ".INF",
+    ".nan", ".NaN", ".NAN", "inf", "nan",
+    "2024-01-15", "2001-12-14", "2024-1-5", "2001-12-14t21:59:43.10-05:00", "2001-12-14 21:59:43.10 -5",
+    "<<", "=",
+    "*alias", "*", "!tag", "!!str", "!", "&anchor", "&", "&a b", "*a b", "!t v",
+    "@x", "`x", "%x", "? x", "?x", "|", ">", "| x", "> x", "- x", "-", "[x]", "{x}", ",x", "#x", "x #y", "a: b",
+    "", " ", " lead", "trail ", "- ", "'q", "\"q",
+];
+
+#[test]
+fn a_string_a_yaml_reader_would_retype_is_quoted() {
+    for text in RETYPED {
+        let out = emitted(serde_json::json!(text));
+        assert!(out.starts_with('"'), "{text:?} -> {out:?}");
+        assert_eq!(as_json(&out).unwrap(), serde_json::json!(text), "{text:?} -> {out:?}");
+        let out = emitted(serde_json::json!({ *text: [text, {"k": text}] }));
+        assert_eq!(as_json(&out).unwrap(), serde_json::json!({ *text: [text, {"k": text}] }), "{text:?} -> {out:?}");
+        assert!(out.starts_with('"'), "key {text:?} -> {out:?}");
+        assert!(out.contains(&format!("- {}\n", double_quoted_for_test(text))), "{text:?} -> {out:?}");
+    }
+}
+
+/// `text` as a JSON string, which is a valid YAML double-quoted scalar when it
+/// has no character that needs a YAML-only escape.
+fn double_quoted_for_test(text: &str) -> String {
+    serde_json::to_string(text).unwrap()
+}
+
+#[test]
+fn a_number_a_bool_and_plain_words_stay_bare() {
+    assert_eq!(
+        emitted(serde_json::json!({"a": 1, "b": true, "c": 1.5, "d": null, "e": -2, "f": 2.5, "g": false})),
+        "a: 1\nb: true\nc: 1.5\nd: null\ne: -2\nf: 2.5\ng: false\n"
+    );
+    assert_eq!(
+        emitted(serde_json::json!({"name": "web", "image": "nginx:1.25"})),
+        "name: web\nimage: \"nginx:1.25\"\n"
+    );
+    for text in ["web", "ok", "yesterday", "online", "offline", "none", "nope", "0xyz", "1_a", "a_1", "2024-01-15x", "x*y", "a!b", "a&b", "v1.2.3", "1.2.3", "a=b", "<<<", "=="] {
+        assert_eq!(emitted(serde_json::json!(text)), format!("{text}\n"), "{text:?}");
+    }
+}
+
+#[test]
+fn the_formatter_writes_a_source_plain_scalar_back_plain() {
+    // The reader cannot tell `yes` from `"yes"`, and a plain `on:` of a
+    // workflow must not change type for a YAML 1.1 reader, so the formatter
+    // quotes none of these.
+    let source = "name: CI\non:\n  push:\n    branches:\n      - main\nyes: yes\nno: off\nwhen: 2024-01-15\nhex: 0x1F\nref: *alias\nstamp: !!str 5\nanchor: &a x\nmerge: <<\n";
+    assert_eq!(formatted(source).unwrap(), source);
+    assert_eq!(formatted("on: [a]").unwrap(), "on:\n  - a\n");
+}
+
+#[test]
+fn json_to_yaml_round_trips_the_tricky_strings() {
+    for text in RETYPED {
+        let json = serde_json::json!({ "k": text, *text: 1, "list": [text] });
+        let yaml = emitted(json.clone());
+        assert_eq!(as_json(&yaml).unwrap(), json, "{text:?}:\n{yaml}");
+    }
+}
+
+#[test]
+fn a_control_or_line_separator_character_is_escaped() {
+    // A YAML reader refuses raw C0/C1 controls, and reads U+0085, U+2028 and
+    // U+2029 as line breaks, so they are written as escapes the reader decodes.
+    for text in ["a\u{1}b", "\u{7f}", "x\u{85}y", "\u{2028}", "p\u{2029}q", "\u{8}\u{b}\u{c}\u{1b}", "\u{feff}x"] {
+        let out = emitted(serde_json::json!(text));
+        assert!(out.starts_with('"') && out.is_ascii(), "{text:?} -> {out:?}");
+        assert_eq!(as_json(&out).unwrap(), serde_json::json!(text), "{text:?} -> {out:?}");
+        let json = serde_json::json!({ text: [text] });
+        assert_eq!(as_json(&emitted(json.clone())).unwrap(), json, "{text:?}");
+    }
+    assert_eq!(emitted(serde_json::json!("a\u{85}")), "\"a\\N\"\n");
+    assert_eq!(emitted(serde_json::json!("é\u{a0}日本😀")), "é\u{a0}日本😀\n");
 }

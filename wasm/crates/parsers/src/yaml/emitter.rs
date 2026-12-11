@@ -3,6 +3,13 @@ use serde_json::Value;
 pub struct EmitOptions {
     pub indent: usize,
     pub sort_keys: bool,
+    /// Quote a string (and a key) that a YAML 1.1 or 1.2 reader would read as
+    /// something else: `yes`, `on`, `0x1F`, `1_000`, `2024-01-15`, `.inf`,
+    /// `<<`, or one that starts with `*`, `!` or `&`. On for JSON -> YAML,
+    /// where every string is a string. Off for the YAML Formatter: its reader
+    /// cannot tell a plain `on:` or `yes` from a quoted one, and a plain scalar
+    /// must be written back plain, or a 1.1 reader would read `on:` as `true`.
+    pub quote_reserved: bool,
 }
 
 impl Default for EmitOptions {
@@ -10,6 +17,7 @@ impl Default for EmitOptions {
         Self {
             indent: 2,
             sort_keys: false,
+            quote_reserved: true,
         }
     }
 }
@@ -38,7 +46,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
             for key in keys {
                 let val = &map[key];
                 out.push_str(&indent_str);
-                out.push_str(&yaml_escape_key(key));
+                out.push_str(&yaml_escape_key(key, opts.quote_reserved));
                 out.push(':');
                 match val {
                     Value::Object(_) | Value::Array(_) if is_block(val) => {
@@ -46,7 +54,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                     }
                     _ => {
                         out.push(' ');
-                        emit_scalar(val, out);
+                        emit_scalar(val, out, opts.quote_reserved);
                         out.push('\n');
                     }
                 }
@@ -74,7 +82,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                     }
                     _ => {
                         out.push_str("- ");
-                        emit_scalar(item, out);
+                        emit_scalar(item, out, opts.quote_reserved);
                         out.push('\n');
                     }
                 }
@@ -87,7 +95,7 @@ fn emit_value(value: &Value, out: &mut String, depth: usize, opts: &EmitOptions,
                     Value::String(text) if text.starts_with("---") || text.starts_with("...") => {
                         out.push_str(&double_quoted(text));
                     }
-                    _ => emit_scalar(value, out),
+                    _ => emit_scalar(value, out, opts.quote_reserved),
                 }
                 out.push('\n');
             }
@@ -121,7 +129,7 @@ fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOpt
             if i > 0 {
                 out.push_str(&indent_str);
             }
-            out.push_str(&yaml_escape_key(key));
+            out.push_str(&yaml_escape_key(key, opts.quote_reserved));
             out.push(':');
             let val = &map[*key];
             match val {
@@ -130,7 +138,7 @@ fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOpt
                 }
                 _ => {
                     out.push(' ');
-                    emit_scalar(val, out);
+                    emit_scalar(val, out, opts.quote_reserved);
                     out.push('\n');
                 }
             }
@@ -138,13 +146,13 @@ fn emit_inline_map(value: &Value, out: &mut String, depth: usize, opts: &EmitOpt
     }
 }
 
-fn emit_scalar(value: &Value, out: &mut String) {
+fn emit_scalar(value: &Value, out: &mut String, reserved: bool) {
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
         Value::Number(n) => out.push_str(&n.to_string()),
         Value::String(s) => {
-            if needs_quoting(s) {
+            if needs_quoting(s, reserved) {
                 out.push_str(&double_quoted(s));
             } else {
                 out.push_str(s);
@@ -166,6 +174,13 @@ fn double_quoted(s: &str) -> String {
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
             '\0' => out.push_str("\\0"),
+            '\u{85}' => out.push_str("\\N"),
+            '\u{2028}' => out.push_str("\\L"),
+            '\u{2029}' => out.push_str("\\P"),
+            _ if is_special(c) && (c as u32) <= 0xFF => {
+                out.push_str(&format!("\\x{:02X}", c as u32));
+            }
+            _ if is_special(c) => out.push_str(&format!("\\u{:04X}", c as u32)),
             _ => out.push(c),
         }
     }
@@ -173,35 +188,104 @@ fn double_quoted(s: &str) -> String {
     out
 }
 
-fn needs_quoting(s: &str) -> bool {
+/// A character a YAML reader refuses, or reads as a line break, when it is
+/// written as it is: a control character (this takes in U+0085), U+2028, U+2029
+/// and the byte order mark. It is quoted and written as an escape.
+fn is_special(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}' | '\u{feff}')
+}
+
+fn needs_quoting(s: &str, reserved: bool) -> bool {
     if s.is_empty() {
         return true;
     }
-    if s.contains(['\n', '\r', '\t', '\0', ':', '#']) {
+    if s.contains(['\n', '\r', '\t', '\0', ':', '#']) || s.contains(is_special) {
         return true;
     }
     // A plain scalar cannot start with an indicator, or with or end in a
     // space: it would read back as a collection, a block scalar or shorter.
-    // `&`, `*` and `!` are left plain: the reader keeps a scalar's anchor,
-    // alias or tag as its text, and the formatter writes it back as one.
+    // `&`, `*` and `!` start an anchor, an alias and a tag: the formatter's
+    // reader keeps them as text, and it writes them back as they were, so they
+    // are quoted only when `reserved`.
     if s.starts_with([
         '[', ']', '{', '}', ',', '|', '>', '\'', '"', '%', '@', '`', '?',
     ]) || s == "-"
         || s.starts_with("- ")
-
         || s.starts_with(char::is_whitespace)
         || s.ends_with(char::is_whitespace)
     {
         return true;
     }
     // Quote if it looks like a boolean, null, or number
-    matches!(
+    if matches!(
         s,
         "true" | "false" | "True" | "False" | "TRUE" | "FALSE" | "null" | "Null" | "NULL" | "~"
     ) || s.parse::<f64>().is_ok()
+    {
+        return true;
+    }
+    reserved && is_reserved(s)
 }
 
-fn yaml_escape_key(key: &str) -> String {
+/// Would a YAML reader read `s` as another type, or as an alias, an anchor or a
+/// tag? This is what a 1.1 reader (PyYAML) or a 1.2 reader makes of a plain
+/// scalar beyond `true`, `null` and a decimal number.
+fn is_reserved(s: &str) -> bool {
+    if s.starts_with(['*', '!', '&']) {
+        return true;
+    }
+    if matches!(
+        s,
+        "y" | "Y" | "yes" | "Yes" | "YES" | "n" | "N" | "no" | "No" | "NO" | "on" | "On" | "ON"
+            | "off" | "Off" | "OFF" | "<<" | "="
+    ) {
+        return true;
+    }
+    let digits = s.strip_prefix(['-', '+']).unwrap_or(s);
+    matches!(
+        digits,
+        ".inf" | ".Inf" | ".INF" | ".nan" | ".NaN" | ".NAN"
+    ) || is_radix_number(digits)
+        || is_underscored_number(digits)
+        || is_date(s)
+}
+
+/// `0x1F`, `0o17`, `0b101`: a prefix and at least one digit of its base.
+fn is_radix_number(s: &str) -> bool {
+    let Some((prefix, digits)) = s.split_at_checked(2) else {
+        return false;
+    };
+    let radix = match prefix {
+        "0x" | "0X" => 16,
+        "0o" | "0O" => 8,
+        "0b" | "0B" => 2,
+        _ => return false,
+    };
+    digits.chars().any(|c| c.is_digit(radix)) && digits.chars().all(|c| c == '_' || c.is_digit(radix))
+}
+
+/// `1_000`, `1_000.5`: digits with underscores, which YAML 1.1 reads as a number.
+fn is_underscored_number(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_digit())
+        && s.contains('_')
+        && s.replace('_', "").parse::<f64>().is_ok()
+}
+
+/// `2024-01-15`: a date. A timestamp has a `:`, and is quoted for it.
+fn is_date(s: &str) -> bool {
+    let mut parts = s.split('-');
+    let (Some(year), Some(month), Some(day), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
+        lengths.contains(&part.len()) && part.bytes().all(|b| b.is_ascii_digit())
+    };
+    digits(year, 4..=4) && digits(month, 1..=2) && digits(day, 1..=2)
+}
+
+fn yaml_escape_key(key: &str, reserved: bool) -> String {
     if key.contains(':')
         || key.contains('#')
         || key.contains('{')
@@ -221,7 +305,7 @@ fn yaml_escape_key(key: &str) -> String {
         || key.contains('@')
         || key.contains('"')
         || key.contains('\'')
-        || needs_quoting(key)
+        || needs_quoting(key, reserved)
     {
         double_quoted(key)
     } else {
@@ -245,7 +329,7 @@ mod tests {
     #[test]
     fn sorted_keys() {
         let val = json!({"z": 1, "a": 2, "m": 3});
-        let result = value_to_yaml(&val, &EmitOptions { indent: 2, sort_keys: true });
+        let result = value_to_yaml(&val, &EmitOptions { indent: 2, sort_keys: true, quote_reserved: true });
         let lines: Vec<&str> = result.trim().split('\n').collect();
         assert_eq!(lines[0], "a: 2");
         assert_eq!(lines[1], "m: 3");

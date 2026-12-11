@@ -103,6 +103,8 @@ fn format_yaml_inner(input: &str, indent: u32, sort_keys: bool) -> Result<String
         &yaml::emitter::EmitOptions {
             indent: indent as usize,
             sort_keys,
+            // The reader keeps no record of what was quoted: see `EmitOptions`.
+            quote_reserved: false,
         },
     ))
 }
