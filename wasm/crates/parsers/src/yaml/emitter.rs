@@ -250,7 +250,8 @@ fn is_reserved(s: &str) -> bool {
         || is_date(s)
 }
 
-/// `0x1F`, `0o17`, `0b101`: a prefix and at least one digit of its base.
+/// `0x1F`, `0o17`, `0b101`: a prefix, then digits of its base and underscores.
+/// Only underscores count too: PyYAML reads `0x_` as a number, then fails on it.
 fn is_radix_number(s: &str) -> bool {
     let Some((prefix, digits)) = s.split_at_checked(2) else {
         return false;
@@ -261,7 +262,7 @@ fn is_radix_number(s: &str) -> bool {
         "0b" | "0B" => 2,
         _ => return false,
     };
-    digits.chars().any(|c| c.is_digit(radix)) && digits.chars().all(|c| c == '_' || c.is_digit(radix))
+    !digits.is_empty() && digits.chars().all(|c| c == '_' || c.is_digit(radix))
 }
 
 /// `1_000`, `1_000.5`, `.1_2`: digits with underscores, which YAML 1.1 reads as a number.

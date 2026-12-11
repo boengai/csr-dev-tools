@@ -421,9 +421,9 @@ fn is_block_indicator(value: &str) -> bool {
 
 /// `content` without the comment that ends it: ` #` (a space or tab, then the
 /// hash) outside quotes, after a plain, quoted or empty value, a key with no
-/// value or a list item. `a#b` and `"# not"` are text. A flow collection and a
-/// block scalar header are read as they are (`parse_inline_value`,
-/// `strip_header_comment`).
+/// value or a list item. `a#b` and `"# not"` are text. A flow collection with
+/// no tag or anchor and a block scalar header are read as they are
+/// (`parse_inline_value`, `strip_header_comment`).
 fn strip_trailing_comment(content: &str) -> &str {
     match comment_start(content) {
         Some(at) => content[..at].trim_end(),
@@ -439,6 +439,7 @@ fn comment_start(content: &str) -> Option<usize> {
         at = content.len() - after.trim_start().len();
     }
     let rest = skip_properties(&content[at..]);
+    let has_properties = rest.len() < content.len() - at;
     let at = content.len() - rest.len();
     if rest.starts_with('#') {
         return Some(at);
@@ -452,12 +453,12 @@ fn comment_start(content: &str) -> Option<usize> {
         return if spaced.starts_with('#') && spaced.len() < after.len() {
             Some(end)
         } else {
-            let value = spaced.strip_prefix(": ")?;
+            let value = spaced.strip_prefix(':')?.strip_prefix([' ', '\t'])?;
             value_comment_start(content, content.len() - value.len())
         };
     }
     if rest.starts_with(['[', '{']) {
-        return None;
+        return has_properties.then(|| flow_comment_start(rest)).flatten().map(|i| at + i);
     }
     // A plain key or scalar: the comment, or the colon that ends a key, comes
     // first.
@@ -465,7 +466,7 @@ fn comment_start(content: &str) -> Option<usize> {
     for (i, byte) in bytes.iter().enumerate() {
         match byte {
             b'#' if i > 0 && matches!(bytes[i - 1], b' ' | b'\t') => return Some(at + i),
-            b':' if bytes.get(i + 1) == Some(&b' ') => {
+            b':' if matches!(bytes.get(i + 1), Some(b' ' | b'\t')) => {
                 return value_comment_start(content, at + i + 2);
             }
             _ => {}
@@ -489,7 +490,8 @@ fn skip_properties(text: &str) -> &str {
 
 /// Where the comment starts in the value that begins at `start`, if it has one.
 fn value_comment_start(content: &str, start: usize) -> Option<usize> {
-    let value = skip_properties(content[start..].trim_start_matches([' ', '\t']));
+    let written = content[start..].trim_start_matches([' ', '\t']);
+    let value = skip_properties(written);
     let at = content.len() - value.len();
     match value.chars().next()? {
         // Whitespace came before it, as the colon is followed by a space.
@@ -500,9 +502,31 @@ fn value_comment_start(content: &str, start: usize) -> Option<usize> {
             (spaced.starts_with('#') && spaced.len() < after.len())
                 .then(|| content.len() - after.len())
         }
-        '[' | '{' => None,
+        // `parse_inline_value` reads the comment, unless a tag or an anchor
+        // makes the whole value text.
+        '[' | '{' if value.len() == written.len() => None,
+        '[' | '{' => flow_comment_start(value).map(|i| at + i),
         _ => plain_comment_start(value).map(|i| at + i),
     }
+}
+
+/// The `#` of the first comment in `value`, which starts with a flow
+/// collection: one in a quoted entry is text. A quote opens an entry only
+/// after a blank or an indicator, so `[it's]` opens none.
+fn flow_comment_start(value: &str) -> Option<usize> {
+    let bytes = value.as_bytes();
+    let mut i = 1;
+    while i < bytes.len() {
+        let before = bytes[i - 1];
+        match bytes[i] {
+            b'#' if matches!(before, b' ' | b'\t') => return Some(i),
+            b'"' | b'\'' if matches!(before, b' ' | b'\t' | b'[' | b'{' | b',' | b':') => {
+                i += quoted_end(&value[i..])?;
+            }
+            _ => i += 1,
+        }
+    }
+    None
 }
 
 /// The `#` of the first ` #` or tab-hash in the plain scalar `value`.
@@ -848,24 +872,25 @@ fn collect_block_scalar(
 }
 
 fn split_key_value(content: &str) -> Option<(&str, &str)> {
-    // Handle quoted keys: the key is returned with its quotes, for `key_text`.
-    if content.starts_with('"') || content.starts_with('\'') {
-        let end = quoted_end(content)?;
+    // Handle quoted keys: the key is returned with its quotes, for `key_text`,
+    // and with any tag or anchor before them.
+    let scalar = skip_properties(content);
+    if scalar.starts_with(['"', '\'']) {
+        let end = content.len() - scalar.len() + quoted_end(scalar)?;
         let key = &content[..end];
         // Spaces may stand between a key and its colon: `"a" : 1`.
         let rest = content[end..].trim_start_matches([' ', '\t']);
-        return if let Some(value) = rest.strip_prefix(": ") {
-            Some((key, value))
-        } else if rest == ":" {
-            Some((key, ""))
-        } else {
-            None
-        };
+        let value = rest.strip_prefix(':')?;
+        return (value.is_empty() || value.starts_with([' ', '\t'])).then_some((key, value));
     }
 
     // Unquote key. Spaces may stand between it and its colon (`a : 1`); `a :b`
     // has no colon that ends a key.
-    let (key, value) = if let Some(colon_pos) = content.find(": ") {
+    let colon = content
+        .as_bytes()
+        .windows(2)
+        .position(|pair| matches!(pair, b": " | b":\t"));
+    let (key, value) = if let Some(colon_pos) = colon {
         (&content[..colon_pos], &content[colon_pos + 2..])
     } else if content.ends_with(':') && content.len() > 1 {
         (&content[..content.len() - 1], "")
@@ -952,6 +977,17 @@ fn unquote(s: &str) -> Result<String, String> {
             continue;
         }
         let escape = chars.next().ok_or("a double-quoted scalar ends in a lone backslash")?;
+        if escape == '\n' {
+            // An escaped line break joins the lines, without the next line's
+            // indent. A blank line after it is a line break of the text.
+            loop {
+                chars = chars.as_str().trim_start_matches([' ', '\t']).chars();
+                let Some(rest) = chars.as_str().strip_prefix('\n') else { break };
+                out.push('\n');
+                chars = rest.chars();
+            }
+            continue;
+        }
         out.push(match escape {
             '0' => '\0',
             'a' => '\u{7}',

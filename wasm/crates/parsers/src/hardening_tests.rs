@@ -1755,3 +1755,61 @@ fn strings_a_reader_would_retype_or_refuse_are_quoted_at_the_edges_too() {
         assert_eq!(yaml::parser::yaml_to_value(&out).unwrap(), value);
     }
 }
+
+#[test]
+fn a_comment_after_an_anchored_flow_collection_is_a_comment() {
+    // Kept, the hash would have the formatter quote the value, and the anchor
+    // with it: `*items` would then name nothing.
+    let source = "a: &items [one, two] # note\nb: *items\n";
+    assert_eq!(formatted(source).unwrap(), "a: &items [one, two]\nb: *items\n");
+    for (source, value) in [
+        ("- &x [1, \"b # c\"] # note", "&x [1, \"b # c\"]"),
+        ("- &x [a#b]", "&x [a#b]"),
+    ] {
+        assert_reads(source, serde_json::json!([value]));
+    }
+    assert_reads(
+        "k: !!map {a: 'it''s # y', b: it's} # note",
+        serde_json::json!({"k": "!!map {a: 'it''s # y', b: it's}"}),
+    );
+}
+
+#[test]
+fn a_colon_in_a_quoted_scalar_after_a_tag_or_an_anchor_is_text() {
+    assert_reads("- !!str \"Issue #123: fix login\"", serde_json::json!(["!!str \"Issue #123: fix login\""]));
+    assert_reads("&x 'a: b' # note", serde_json::json!("&x 'a: b'"));
+    assert_reads("- &x \"a: b\": 1", serde_json::json!([{"&x \"a: b\"": 1}]));
+    assert_reads("!!str a: b", serde_json::json!({"!!str a": "b"}));
+}
+
+#[test]
+fn a_tab_may_follow_the_colon_of_a_key() {
+    for (source, expected) in [
+        ("a:\t\"x # y\"", r#"{"a": "x # y"}"#),
+        ("a:\t\"x # y\" # note\nz:\t2", r#"{"a": "x # y", "z": 2}"#),
+        ("\"a\":\t1 # note", r#"{"a": 1}"#),
+        ("- a:\t1\n  b:\t'p # q'", r#"[{"a": 1, "b": "p # q"}]"#),
+        ("a:\tb: c", r#"{"a": "b: c"}"#),
+    ] {
+        assert_reads(source, serde_json::from_str(expected).unwrap());
+    }
+}
+
+#[test]
+fn an_escaped_line_break_joins_the_lines() {
+    assert_reads("[\"one \\\n   two\"]", serde_json::json!(["one two"]));
+    assert_reads("[\"one\\\r\n\ttwo\"]", serde_json::json!(["onetwo"]));
+    assert_reads("{\"k\\\n  ey\": 1}", serde_json::json!({"key": 1}));
+    // A blank line after it is a line break of the text.
+    assert_reads("[\"one\\\n\n  two\"]", serde_json::json!(["one\ntwo"]));
+    assert_reads("[\"one\\\n  \\ two\"]", serde_json::json!(["one two"]));
+}
+
+#[test]
+fn a_radix_prefix_with_only_underscores_is_quoted() {
+    // PyYAML resolves these as integers, then fails on them.
+    for text in ["0x_", "0b_", "-0x__"] {
+        assert_eq!(emitted(serde_json::json!(text)), format!("\"{text}\"\n"));
+    }
+    assert_eq!(emitted(serde_json::json!("0x")), "0x\n");
+}
