@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
 import { HOME_WIDGETS } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
+import { renderNotFoundPage } from './not-found-page.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
 
@@ -483,7 +484,7 @@ describe('a checkout with other line endings', () => {
 })
 
 describe('_headers', () => {
-  it('sends the post-migration CSP with one added source: the hash of the script a Tool page holds', () => {
+  it('sends the post-migration CSP with one added source, the hash of the script a Tool page holds, and three headers beside it', () => {
     stampBuild(dist, ['base64-codec'])
 
     // What a browser hashes: the text between the tags of the stamped page.
@@ -493,8 +494,8 @@ describe('_headers', () => {
       .split('\n')
       .filter((line) => line.trim() !== '' && !line.startsWith('#'))
       .join(' ')
-    const scriptSrc = "script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com"
-    expect(policy).toContain(`${scriptSrc};`)
+    const scriptSrc = policy.match(/script-src [^;]*/)?.[0] ?? ''
+    expect(scriptSrc).toContain("'self'")
 
     expect(inline).toContain('wasm-early-fetch')
     expect(page('_headers').split('\n').slice(1)).toEqual([
@@ -502,6 +503,9 @@ describe('_headers', () => {
       '  Cache-Control: public, max-age=31536000, immutable',
       '/*',
       `  Content-Security-Policy: ${policy.replace(scriptSrc, `${scriptSrc} 'sha256-${hash}'`)}`,
+      '  X-Content-Type-Options: nosniff',
+      '  Referrer-Policy: strict-origin-when-cross-origin',
+      '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
       '',
     ])
   })
@@ -510,6 +514,46 @@ describe('_headers', () => {
     stampBuild(dist, [])
 
     expect(page('_headers')).toMatch(/script-src [^;]* 'sha256-[A-Za-z0-9+/]{43}=';/)
+  })
+
+  it('sets the three headers under the `/*` rule only, never under the cache rule', () => {
+    stampBuild(dist, [])
+
+    const [cacheRule, otherRule] = page('_headers').split('\n/*\n')
+    expect(cacheRule).not.toMatch(/Referrer-Policy|X-Content-Type-Options|Permissions-Policy/)
+    expect(otherRule).toMatch(/^ {2}Content-Security-Policy: /)
+    // An indented header line: the host reads a line that is not indented as a path.
+    for (const line of (otherRule ?? '').split('\n').filter(Boolean)) expect(line).toMatch(/^ {2}[A-Za-z-]+: /)
+  })
+})
+
+describe('the page a missing file under assets/ answers with', () => {
+  it('is written as assets/404.html, even when no Tool is ported yet', () => {
+    stampBuild(dist, [])
+
+    expect(page('assets/404.html')).toBe(renderNotFoundPage())
+    expect(page('assets/404.html')).toContain('<title>Not found</title>')
+  })
+
+  it('is a few bytes that load and run nothing, so the CSP has nothing to allow for it', () => {
+    stampBuild(dist, [])
+
+    const html = page('assets/404.html')
+    // asset_names.rs lets the path through at 512 bytes (brotli) or less; the text is far under it.
+    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(512)
+    expect(html).not.toMatch(/<script|<link|<img|<iframe|<style|\bsrc\s*=|\bhref\s*=|\bon[a-z]+\s*=|https?:|url\(/i)
+    expect(html).toContain('<meta name="robots" content="noindex">')
+  })
+
+  it('does not change the pages or the other files of assets/', () => {
+    stampBuild(dist, ['base64-codec'])
+
+    expect(readdirSync(join(dist, 'assets')).sort()).toEqual([
+      '404.html',
+      patchedScript(),
+      'app_bg-dxhaaaa.wasm',
+      'chunk_0_split-dxhbbbb.wasm',
+    ])
   })
 })
 

@@ -1,8 +1,8 @@
 // The Dioxus build's `_headers` (docs/quality/gates.md → "CSP", "Cache rule for
-// /assets/*"). It holds the post-migration CSP, with the early-fetch script's
-// hash added to script-src, and React's one cache rule, `/assets/*` immutable.
-// Which other headers the static host sends is not decided (#971).
-// serve-dioxus.mjs serves this CSP only when it is exactly that.
+// /assets/*", "Other headers"). It holds React's one cache rule, `/assets/*`
+// immutable, the post-migration CSP with the early-fetch script's hash added to
+// script-src, and three headers beside the CSP (ADR-0033, amendment of
+// 2026-12-11; #971). serve-dioxus.mjs serves the CSP only when it is exactly that.
 import { readFileSync } from 'node:fs'
 
 import { EARLY_FETCH_SOURCE } from './early-fetch.ts'
@@ -10,6 +10,19 @@ import { EARLY_FETCH_SOURCE } from './early-fetch.ts'
 /** React's rule (`public/_headers`): a hashed name never changes in place. */
 const CACHE_RULE = `/assets/*
   Cache-Control: public, max-age=31536000, immutable`
+
+/**
+ * Sent on every path, with the CSP. The static host sends the first two itself,
+ * so they are written out to keep the site from depending on that default. The
+ * third lists the five features no Tool uses; the list is short because
+ * Chromium logs a console warning for each name it does not know. A Tool that
+ * needs one of them (a QR scanner and the camera) edits that line.
+ */
+const SECURITY_HEADERS = [
+  'X-Content-Type-Options: nosniff',
+  'Referrer-Policy: strict-origin-when-cross-origin',
+  'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+]
 
 const policy = (): string =>
   readFileSync(new URL('../../docs/quality/post-migration-csp.txt', import.meta.url), 'utf8')
@@ -30,5 +43,6 @@ export const renderHeaders = (): string => {
 ${CACHE_RULE}
 /*
   Content-Security-Policy: ${stamped}
+${SECURITY_HEADERS.map((header) => `  ${header}`).join('\n')}
 `
 }
