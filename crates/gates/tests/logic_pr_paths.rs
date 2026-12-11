@@ -10,6 +10,7 @@ use gates::workspace::Workspace;
 const FOLDERS: &str = "crates/platform/src/workers/folders.rs";
 
 const GOLDEN_T: &str = "crates/tools/t/tests/javascript/corpus.json";
+const DIFFERENCES_T: &str = "crates/tools/t/tests/javascript/differences.json";
 const GOLDEN_OTHER: &str = "crates/tools/other/tests/javascript/corpus.json";
 
 /// The context of `fixtures/workspaces/logic-pr-files`: `worker-w` and
@@ -133,6 +134,16 @@ fn a_logic_crate_may_change_the_golden_of_a_tool_that_uses_it() {
 }
 
 #[test]
+fn nor_the_differences_file_of_a_tool_that_uses_it() {
+    assert_eq!(
+        rules!("logic(direct): x", &[DIFFERENCES_T, GOLDEN_T]),
+        Vec::<&str>::new()
+    );
+    assert_eq!(rules!("logic(unused): x", &[DIFFERENCES_T]), ["pr-paths"]);
+    assert_eq!(rules!("split(direct): x", &[DIFFERENCES_T]), ["pr-paths"]);
+}
+
+#[test]
 fn not_the_golden_of_a_tool_that_does_not() {
     assert_eq!(rules!("logic(direct): x", &[GOLDEN_OTHER]), ["pr-paths"]);
     assert_eq!(rules!("logic(unused): x", &[GOLDEN_T]), ["pr-paths"]);
@@ -146,13 +157,15 @@ fn nothing_else_of_the_tool_opens_up() {
             &[
                 "crates/tools/t/tests/javascript/corpus.mjs",
                 "crates/tools/t/tests/javascript/other.json",
+                "crates/tools/t/tests/javascript/differences.json.bak",
+                "crates/tools/t/tests/javascript/sub/differences.json",
                 "crates/tools/t/tests/javascript/sub/corpus.json",
                 "crates/tools/t/tests/corpus.json",
                 "crates/tools/t/src/lib.rs",
                 "crates/tools/t/src/tests.rs",
             ]
         ),
-        ["pr-paths"; 6]
+        ["pr-paths"; 8]
     );
 }
 

@@ -166,11 +166,18 @@ pub fn follows_code(path: &str) -> bool {
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("txt")))
 }
 
-/// The key of the Tool whose differential golden this is: the answers of
-/// `main`, which a `logic(<name>)` PR regenerates with the logic they mirror.
+/// The two files of a Tool that hold what `main` answered, which a
+/// `logic(<name>)` PR changes with the logic they mirror: the golden, and the
+/// differences the Tool is allowed from it.
+pub const GOLDEN_FILES: [&str; 2] = [
+    "tests/javascript/corpus.json",
+    "tests/javascript/differences.json",
+];
+
+/// The key of the Tool whose golden or differences file this is.
 pub fn golden_key(path: &str) -> Option<&str> {
     let (key, tail) = path.strip_prefix("crates/tools/")?.split_once('/')?;
-    (tail == "tests/javascript/corpus.json").then_some(key)
+    GOLDEN_FILES.contains(&tail).then_some(key)
 }
 
 /// The key of the Tool crate a path is in, if any.
