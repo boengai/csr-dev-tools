@@ -118,11 +118,6 @@ pub fn Button(
     #[props(default)]
     block: bool,
     #[props(default)] disabled: bool,
-    /// Not available now, though it stays on screen and in the Tab order: it
-    /// says so (`aria-disabled`), dims, ignores the pointer, and a press of the
-    /// keyboard does nothing either. Unlike `disabled`, it keeps keyboard focus.
-    #[props(default)]
-    unavailable: bool,
     icon: Option<Element>,
     aria_label: Option<String>,
     /// The `data-testid`.
@@ -134,21 +129,15 @@ pub fn Button(
         button {
             class: "{classes(variant, size)}",
             class: if block { "w-full" },
-            class: if unavailable { "pointer-events-none opacity-50" },
             r#type: "button",
             // As on `main`, where `motion` adds it. Without it WebKit leaves a
             // button out of the Tab order and does not focus it on a click, so a
             // dialog could not hand focus back to it.
             tabindex: "0",
             disabled,
-            "aria-disabled": unavailable.then_some("true"),
             "aria-label": aria_label,
             "data-testid": test_id,
-            onclick: move |_| {
-                if !unavailable {
-                    on_click.call(());
-                }
-            },
+            onclick: move |_| on_click.call(()),
             span { class: "flex items-center justify-center gap-x-2 [&>svg]:shrink-0",
                 {icon}
                 {children}

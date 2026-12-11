@@ -4,7 +4,7 @@ use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 
 use super::bytes::PdfBytes;
-use crate::components::button::{Button, ButtonVariant};
+use crate::components::button::{ButtonSize, ButtonVariant, classes};
 use crate::components::icons::DownloadIcon;
 use crate::primitives::toast;
 
@@ -18,9 +18,9 @@ fn file_name(slug: &str, time: i64) -> String {
 /// disabled while `bytes` hold nothing.
 ///
 /// `out_of_date` says `bytes` are not of what the Tool shows now. The button
-/// stays, and is [`unavailable`](Button): it says so (`aria-disabled`) and
-/// saves nothing, but it is not `disabled`, which would take keyboard focus off
-/// it.
+/// stays, and is unavailable: it says so (`aria-disabled`), dims, ignores the
+/// pointer and saves nothing, but it is not `disabled`, which would take
+/// keyboard focus off it.
 #[component]
 pub fn DownloadPdfButton(
     bytes: PdfBytes,
@@ -29,14 +29,10 @@ pub fn DownloadPdfButton(
 ) -> Element {
     let disabled = bytes.is_empty();
     rsx! {
-        Button {
-            variant: ButtonVariant::Primary,
+        Press {
             disabled,
-            unavailable: out_of_date,
-            icon: rsx! {
-                DownloadIcon {}
-            },
-            on_click: move |()| {
+            out_of_date,
+            on_press: move |()| {
                 let name = file_name(&filename_slug, platform::date::now().unwrap_or_default());
                 if let Err(error) = platform::download::save_bytes(
                     bytes.as_slice(),
@@ -47,16 +43,49 @@ pub fn DownloadPdfButton(
                     toast::error(format!("Failed to download {name}"));
                 }
             },
-            "Download"
+        }
+    }
+}
+
+/// The button, which wears [`Button`](crate::components::button::Button)'s
+/// classes (`components::button::classes`) rather than being one: a prop for
+/// `aria-disabled` on `Button` would grow the main module and every Tool's
+/// module that holds a button, and these Tools alone need it (as the menu's
+/// trigger wears them for its own attributes). `on_press` is not called while
+/// `out_of_date`, a key press included.
+#[component]
+fn Press(disabled: bool, out_of_date: bool, on_press: EventHandler<()>) -> Element {
+    rsx! {
+        button {
+            class: "{classes(ButtonVariant::Primary, ButtonSize::Default)}",
+            class: if out_of_date { "pointer-events-none opacity-50" },
+            r#type: "button",
+            // As `Button`'s: WebKit leaves a button out of the Tab order without it.
+            tabindex: "0",
+            disabled,
+            "aria-disabled": out_of_date.then_some("true"),
+            onclick: move |_| {
+                if !out_of_date {
+                    on_press.call(());
+                }
+            },
+            span { class: "flex items-center justify-center gap-x-2 [&>svg]:shrink-0",
+                DownloadIcon {}
+                "Download"
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
     use dioxus::core::AttributeValue;
 
     use super::*;
+    use crate::test_support::click::{click, click_listeners, with_clicks};
     use crate::test_support::{attributes, text};
 
     fn download(bytes: Vec<u8>, out_of_date: bool) -> Element {
@@ -69,6 +98,41 @@ mod tests {
         }
     }
 
+    /// Presses the one button of a [`Press`], `out_of_date` or not, and counts
+    /// what its handler did.
+    fn presses(out_of_date: bool) -> u32 {
+        #[derive(Clone)]
+        struct Count(Rc<Cell<u32>>);
+
+        let count = Count(Rc::default());
+        let mut dom = VirtualDom::new(move || {
+            let Count(count) = use_context::<Count>();
+            let out_of_date = use_context::<Rc<Cell<bool>>>().get();
+            rsx! {
+                Press {
+                    disabled: false,
+                    out_of_date,
+                    on_press: move |()| count.set(count.get() + 1),
+                }
+            }
+        })
+        .with_root_context(count.clone())
+        .with_root_context(Rc::new(Cell::new(out_of_date)));
+        with_clicks(|| {
+            let [button] = click_listeners(&mut dom)[..] else {
+                panic!("one button");
+            };
+            click(&mut dom, button);
+        });
+        count.0.get()
+    }
+
+    #[test]
+    fn a_press_reaches_the_handler_unless_the_bytes_are_out_of_date() {
+        assert_eq!(presses(false), 1);
+        assert_eq!(presses(true), 0, "an out of date button saves nothing");
+    }
+
     #[test]
     fn out_of_date_bytes_leave_the_button_on_screen_unavailable_and_focusable() {
         fn app() -> Element {
@@ -77,6 +141,28 @@ mod tests {
         let set = attributes(app);
         assert_eq!(set.get("aria-disabled"), Some(&text("true")));
         assert_eq!(set.get("disabled"), Some(&AttributeValue::Bool(false)));
+    }
+
+    #[test]
+    fn out_of_date_bytes_dim_the_button_and_ignore_the_pointer() {
+        fn dimmed(app: fn() -> Element) -> Vec<bool> {
+            let set = attributes(app);
+            let Some(AttributeValue::Text(class)) = set.get("class") else {
+                panic!("no class: {set:?}");
+            };
+            // Whole classes: the base ones hold `disabled:pointer-events-none`.
+            ["pointer-events-none", "opacity-50"]
+                .map(|dimmed| class.split_whitespace().any(|one| one == dimmed))
+                .to_vec()
+        }
+        fn late() -> Element {
+            download(vec![1], true)
+        }
+        fn current() -> Element {
+            download(vec![1], false)
+        }
+        assert_eq!(dimmed(late), [true, true]);
+        assert_eq!(dimmed(current), [false, false]);
     }
 
     #[test]
