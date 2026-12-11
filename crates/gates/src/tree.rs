@@ -59,6 +59,7 @@ pub fn path_context(root: &Path) -> Result<PathContext, String> {
         Workspace::load(root).map_err(|error| format!("cannot read the workspace: {error}"))?;
     Ok(PathContext {
         logic_users: logic_users(&workspace),
+        worker_logic: worker_logic(&workspace),
         ..PathContext::default()
     })
 }
@@ -66,6 +67,31 @@ pub fn path_context(root: &Path) -> Result<PathContext, String> {
 /// Each logic crate (by `<name>`) and the Tools that use it, directly or
 /// through other logic crates.
 pub fn logic_users(workspace: &Workspace) -> BTreeMap<String, BTreeSet<String>> {
+    let mut users: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for member in &workspace.members {
+        if let Layer::Tool { key } = &member.layer {
+            for name in logic_reach(workspace, member) {
+                users.entry(name).or_default().insert(key.clone());
+            }
+        }
+    }
+    users
+}
+
+/// The logic crates (by `<name>`) that some worker uses, directly or through
+/// other logic crates.
+pub fn worker_logic(workspace: &Workspace) -> BTreeSet<String> {
+    workspace
+        .members
+        .iter()
+        .filter(|member| matches!(member.layer, Layer::Worker { .. }))
+        .flat_map(|member| logic_reach(workspace, member))
+        .collect()
+}
+
+/// The logic crates a member depends on, directly or through other logic
+/// crates.
+fn logic_reach(workspace: &Workspace, member: &Member) -> BTreeSet<String> {
     let logic_deps = |member: &Member| -> Vec<String> {
         member
             .package
@@ -75,21 +101,16 @@ pub fn logic_users(workspace: &Workspace) -> BTreeMap<String, BTreeSet<String>> 
             .map(str::to_owned)
             .collect()
     };
-    let mut users: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for member in &workspace.members {
-        let Layer::Tool { key } = &member.layer else {
-            continue;
-        };
-        let mut pending = logic_deps(member);
-        while let Some(name) = pending.pop() {
-            if users.entry(name.clone()).or_default().insert(key.clone())
-                && let Some(logic) = workspace.member(&format!("logic-{name}"))
-            {
-                pending.extend(logic_deps(logic));
-            }
+    let mut reached = BTreeSet::new();
+    let mut pending = logic_deps(member);
+    while let Some(name) = pending.pop() {
+        if reached.insert(name.clone())
+            && let Some(logic) = workspace.member(&format!("logic-{name}"))
+        {
+            pending.extend(logic_deps(logic));
         }
     }
-    users
+    reached
 }
 
 fn read_routes(root: &Path) -> Result<Vec<Route>, String> {

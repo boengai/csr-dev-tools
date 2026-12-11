@@ -1,0 +1,6 @@
+# worker-w is built from logic-direct, which is built from logic-indirect;
+# tool-t uses them the same way. logic-unused goes into no worker, and only
+# tool-other uses it.
+[workspace]
+resolver = "3"
+members = ["crates/workers/*", "crates/logic/*", "crates/tools/*"]

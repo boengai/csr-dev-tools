@@ -166,6 +166,13 @@ pub fn follows_code(path: &str) -> bool {
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("txt")))
 }
 
+/// The key of the Tool whose differential golden this is: the answers of
+/// `main`, which a `logic(<name>)` PR regenerates with the logic they mirror.
+pub fn golden_key(path: &str) -> Option<&str> {
+    let (key, tail) = path.strip_prefix("crates/tools/")?.split_once('/')?;
+    (tail == "tests/javascript/corpus.json").then_some(key)
+}
+
 /// The key of the Tool crate a path is in, if any.
 pub fn tool_key(path: &str) -> Option<&str> {
     path.strip_prefix("crates/tools/")?

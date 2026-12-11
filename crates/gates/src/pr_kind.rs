@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Finding;
 use crate::home_pr;
+use crate::logic_pr;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
     LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
@@ -79,6 +80,9 @@ impl ChangedFile {
 pub struct PathContext {
     /// For each logic crate (by `<name>`), the keys of the Tools that use it.
     pub logic_users: BTreeMap<String, BTreeSet<String>>,
+    /// The logic crates (by `<name>`) that a worker is built from, directly or
+    /// through other logic crates.
+    pub worker_logic: BTreeSet<String>,
     /// The one member the PR adds to the root manifest, when that is the
     /// manifest's only change (`pr_source::added_member`).
     pub added_member: Option<String>,
@@ -202,6 +206,7 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                 || (layer == "app" && path == CEILING_FILE)
                 || follows_code(path)
                 || adds_own_member
+                || (layer == "logic" && logic_pr::file(part, path, ctx))
                 || (kind.is_home() && home_pr::file(path, ctx))
                 // A gate file inside a layer's directory stays a gate file.
                 || (path != EARLY_FETCH_SCRIPT && roots.iter().any(|root| path.starts_with(root)))
