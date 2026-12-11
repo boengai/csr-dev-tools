@@ -607,7 +607,16 @@ fn reached_as_embedded_files(doc: &Document) -> BTreeSet<ObjectId> {
                     continue;
                 };
                 if id.is_none_or(|id| read.insert((id, related))) {
-                    reached.extend(items.iter().filter_map(|item| item.as_reference().ok()));
+                    // The array holds the files' names too.
+                    let is_name = |item: &Object| {
+                        matches!(doc.dereference(item), Ok((_, Object::String(..))))
+                    };
+                    reached.extend(
+                        items
+                            .iter()
+                            .filter(|item| !is_name(item))
+                            .filter_map(|item| item.as_reference().ok()),
+                    );
                 }
             }
         }
@@ -643,14 +652,13 @@ fn take_back_clear_embedded_files(
         return Ok(());
     }
     let refused = DecryptError::DecryptionFailed;
-    let (first, read) = failures::watch(|| load_hiding_encrypt_with(bytes, HIDDEN));
-    let (second, read_again) = failures::watch(|| load_hiding_encrypt_with(bytes, b'~'));
-    let (Some(mut first), Some(second)) = (first, second) else {
+    // One copy of the file at a time: each is dropped once its streams are out.
+    let (Some(first), Some(second)) = (
+        streams_as_in_the_file(bytes, HIDDEN, ids),
+        streams_as_in_the_file(bytes, b'~', ids),
+    ) else {
         return Err(refused);
     };
-    if read.recovered_length() || read_again.recovered_length() {
-        return Err(refused);
-    }
     let state = doc
         .encryption_state
         .as_ref()
@@ -660,21 +668,15 @@ fn take_back_clear_embedded_files(
         dict.remove(b"Length");
         dict
     };
-    let mut dictionaries = Vec::new();
-    for id in ids {
-        let (Some(copy), Some(again)) = (
-            read_in_first_pass(&first, id),
-            read_in_first_pass(&second, id),
-        ) else {
-            return Err(refused);
-        };
+    let mut clear = Vec::new();
+    for ((id, copy), again) in ids.iter().zip(first).zip(second) {
         let Some(Object::Stream(loaded)) = doc.objects.get(id) else {
             return Err(refused);
         };
         if copy.content != again.content || loaded.content.len() > copy.content.len() {
             return Err(refused);
         }
-        let mut dict = Object::Dictionary(copy.dict.clone());
+        let mut dict = Object::Dictionary(copy.dict);
         lopdf::encryption::decrypt_object(state, *id, &mut dict)
             .map_err(|_| DecryptError::DecryptionFailed)?;
         let Object::Dictionary(dict) = dict else {
@@ -683,29 +685,33 @@ fn take_back_clear_embedded_files(
         if without_length(&dict) != without_length(&loaded.dict) {
             return Err(refused);
         }
-        dictionaries.push((*id, dict));
+        clear.push((*id, dict, copy.content));
     }
-    // Attachments can be large: their bytes are moved, not copied.
-    drop(second);
-    for (id, dict) in dictionaries {
-        let (Some(Object::Stream(copy)), Some(Object::Stream(stream))) =
-            (first.objects.remove(&id), doc.objects.get_mut(&id))
-        else {
+    for (id, dict, content) in clear {
+        let Some(Object::Stream(stream)) = doc.objects.get_mut(&id) else {
             return Err(refused);
         };
         stream.dict = dict;
-        stream.set_content(copy.content);
+        stream.set_content(content);
     }
     Ok(())
 }
 
-/// The stream, if the parser's first pass read it.
-fn read_in_first_pass<'a>(copy: &'a Document, id: &ObjectId) -> Option<&'a Stream> {
-    copy.objects
-        .get(id)?
-        .as_stream()
-        .ok()
-        .filter(|stream| stream.start_position.is_none())
+/// These streams as the file holds them, in the order of `ids`, from a copy
+/// with `mark` over its `/Encrypt` names. `None` when the parser did not read
+/// one in its first pass, or recovered any stream's data from a wrong length.
+fn streams_as_in_the_file(bytes: &[u8], mark: u8, ids: &BTreeSet<ObjectId>) -> Option<Vec<Stream>> {
+    let (copy, read) = failures::watch(|| load_hiding_encrypt_with(bytes, mark));
+    let mut copy = copy?;
+    if read.recovered_length() {
+        return None;
+    }
+    ids.iter()
+        .map(|id| match copy.objects.remove(id)? {
+            Object::Stream(stream) if stream.start_position.is_none() => Some(stream),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Whether the stream is `/Type /EmbeddedFile`, with `/Type` direct or a
@@ -1980,10 +1986,18 @@ mod tests {
     #[test]
     fn finds_the_streams_ef_and_rf_entries_reach() {
         let mut doc = Document::new();
-        let [a, b, c, d] = [(1, 0), (2, 0), (3, 0), (4, 0)];
+        // Ids the document does not give out itself.
+        let [a, b, c, d] = [(101, 0), (102, 0), (103, 0), (104, 0)];
         // `/EF` direct, `/EF` as a reference, and `/RF` with its array a reference.
         let ef_object = doc.add_object(lopdf::dictionary! { "F" => b });
-        let list = doc.add_object(vec![Object::string_literal("name"), Object::Reference(c)]);
+        // A name in the array may be a reference too: it is no stream.
+        let name = doc.add_object(Object::string_literal("name"));
+        let list = doc.add_object(vec![
+            Object::string_literal("name"),
+            Object::Reference(c),
+            Object::Reference(name),
+            Object::Reference(c),
+        ]);
         doc.add_object(lopdf::dictionary! {
             "EF" => lopdf::dictionary! { "F" => a },
             "Nested" => vec![Object::Dictionary(lopdf::dictionary! {
