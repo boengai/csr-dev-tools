@@ -127,7 +127,10 @@ test.describe('TypeScript Playground: Monaco cannot load', () => {
   test('says so in one alert instead of loading for ever (#863)', async ({ page }) => {
     const pageErrors: Array<string> = []
     page.on('pageerror', (err) => pageErrors.push(err.message))
+    // React loads Monaco from the CDN; the Dioxus build self-hosts it as a
+    // bridge-monaco-<hash>.js file. Block both, so one journey holds for each.
     await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
+    await page.route(/bridge-monaco[^/]*\.js/, (route) => route.abort())
 
     await page.goto('/tools/typescript-playground')
 
