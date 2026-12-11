@@ -438,7 +438,8 @@ fn comment_start(content: &str) -> Option<usize> {
     while let Some(after) = content[at..].strip_prefix("- ") {
         at = content.len() - after.trim_start().len();
     }
-    let rest = &content[at..];
+    let rest = skip_properties(&content[at..]);
+    let at = content.len() - rest.len();
     if rest.starts_with('#') {
         return Some(at);
     }
@@ -473,9 +474,22 @@ fn comment_start(content: &str) -> Option<usize> {
     None
 }
 
+/// `text` past the tags and anchors it starts with, and the blanks after them:
+/// a quoted scalar may follow (`!!str "x # y"`).
+fn skip_properties(text: &str) -> &str {
+    let mut rest = text;
+    while rest.starts_with(['!', '&']) {
+        let Some(end) = rest.find([' ', '\t']) else {
+            return rest;
+        };
+        rest = rest[end..].trim_start_matches([' ', '\t']);
+    }
+    rest
+}
+
 /// Where the comment starts in the value that begins at `start`, if it has one.
 fn value_comment_start(content: &str, start: usize) -> Option<usize> {
-    let value = content[start..].trim_start_matches([' ', '\t']);
+    let value = skip_properties(content[start..].trim_start_matches([' ', '\t']));
     let at = content.len() - value.len();
     match value.chars().next()? {
         // Whitespace came before it, as the colon is followed by a space.

@@ -190,9 +190,9 @@ fn double_quoted(s: &str) -> String {
 
 /// A character a YAML reader refuses, or reads as a line break, when it is
 /// written as it is: a control character (this takes in U+0085), U+2028, U+2029
-/// and the byte order mark. It is quoted and written as an escape.
+/// the byte order mark and the two noncharacters after it. It is quoted and written as an escape.
 fn is_special(c: char) -> bool {
-    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}' | '\u{feff}')
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}' | '\u{feff}' | '\u{fffe}' | '\u{ffff}')
 }
 
 fn needs_quoting(s: &str, reserved: bool) -> bool {
@@ -264,9 +264,9 @@ fn is_radix_number(s: &str) -> bool {
     digits.chars().any(|c| c.is_digit(radix)) && digits.chars().all(|c| c == '_' || c.is_digit(radix))
 }
 
-/// `1_000`, `1_000.5`: digits with underscores, which YAML 1.1 reads as a number.
+/// `1_000`, `1_000.5`, `.1_2`: digits with underscores, which YAML 1.1 reads as a number.
 fn is_underscored_number(s: &str) -> bool {
-    s.starts_with(|c: char| c.is_ascii_digit())
+    s.starts_with(|c: char| c == '.' || c.is_ascii_digit())
         && s.contains('_')
         && s.replace('_', "").parse::<f64>().is_ok()
 }

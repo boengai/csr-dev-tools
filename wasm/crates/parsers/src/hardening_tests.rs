@@ -1723,3 +1723,35 @@ fn a_control_or_line_separator_character_is_escaped() {
     assert_eq!(emitted(serde_json::json!("a\u{85}")), "\"a\\N\"\n");
     assert_eq!(emitted(serde_json::json!("é\u{a0}日本😀")), "é\u{a0}日本😀\n");
 }
+
+#[test]
+fn a_hash_in_a_quoted_value_after_a_tag_or_an_anchor_is_text() {
+    // The reader keeps a tag or an anchor as text, and the quotes after it.
+    for (source, value) in [
+        ("a: !!str \"x # y\"\nz: 1", "!!str \"x # y\""),
+        ("a: &b 'x # y'\nz: 1", "&b 'x # y'"),
+        ("a: &b !!str \"x # y\" # note\nz: 1", "&b !!str \"x # y\""),
+        ("a: !!str x # note\nz: 1", "!!str x"),
+        ("a: &b # note\nz: 1", "&b"),
+    ] {
+        let read = yaml::parser::yaml_to_value(source).unwrap();
+        assert_eq!(read, serde_json::json!({"a": value, "z": 1}), "{source}");
+    }
+    let read = yaml::parser::yaml_to_value("- !!str \"x # y\" # note\n- 2").unwrap();
+    assert_eq!(read, serde_json::json!(["!!str \"x # y\"", 2]));
+}
+
+#[test]
+fn strings_a_reader_would_retype_or_refuse_are_quoted_at_the_edges_too() {
+    for (text, written) in [
+        (".1_2", "\".1_2\""),
+        ("-.1_2", "\"-.1_2\""),
+        ("x\u{fffe}", "\"x\\uFFFE\""),
+        ("x\u{ffff}", "\"x\\uFFFF\""),
+    ] {
+        let value = serde_json::json!({ "a": text });
+        let out = yaml::emitter::value_to_yaml(&value, &yaml::emitter::EmitOptions::default());
+        assert_eq!(out.trim_end(), format!("a: {written}"));
+        assert_eq!(yaml::parser::yaml_to_value(&out).unwrap(), value);
+    }
+}
