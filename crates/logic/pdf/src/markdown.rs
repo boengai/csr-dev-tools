@@ -918,6 +918,21 @@ mod tests {
     }
 
     #[test]
+    fn a_block_after_a_blank_line_still_shares_the_marker_line_of_a_loose_list() {
+        // The raw HTML block writes nothing, so the quote is the first thing
+        // in its item; the blank line before it shows the list is loose and
+        // is put in after the first item, which moves the marker.
+        for (md, opener) in [
+            ("- # h\n- <div>\n\n  > q", "- #quote["),
+            ("- # h\n- <div>\n\n  ```\n  c\n  ```", "- #raw("),
+        ] {
+            let out = md_to_typst(md);
+            assert!(out.contains(opener), "{md:?} gave: {out:?}");
+            compiles(md).unwrap();
+        }
+    }
+
+    #[test]
     fn loose_list_found_late_spaces_its_earlier_items() {
         // The first item holds only a code block, so nothing shows the list
         // is loose until the second item's paragraph; the blank line after

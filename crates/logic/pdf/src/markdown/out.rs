@@ -211,6 +211,7 @@ impl Out {
         // Each end is where a line starts, so rebuild everything after the
         // first one line by line, in one pass, rather than insert at each end
         // and shift the rest of the output every time.
+        let old_len = self.buf.len();
         let tail = self.buf.split_off(first);
         let mut pending = ends.iter().copied().peekable();
         let mut at = first;
@@ -233,13 +234,10 @@ impl Out {
         if let Some(marker_end) = self.marker_end.as_mut() {
             *marker_end += shift;
         }
-        // A sublist that closed in the item still open is after them all.
-        if let Some(list_end) = self
-            .list_end
-            .as_mut()
-            .filter(|end| ends.last().is_some_and(|last| **end > *last))
-        {
-            *list_end += shift;
+        // A sublist that closed in the item still open ended where the output
+        // did, and still does. One that closed earlier is left behind.
+        if self.list_end == Some(old_len) {
+            self.list_end = Some(self.buf.len());
         }
     }
 }
