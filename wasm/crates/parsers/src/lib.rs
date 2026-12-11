@@ -1,6 +1,8 @@
 use wasm_bindgen::prelude::*;
 
 #[cfg(test)]
+mod codec_lookup_tests;
+#[cfg(test)]
 mod hardening_tests;
 mod limits;
 mod proto_codec;
@@ -162,10 +164,7 @@ pub fn generate_sample_json_from_schema(
     let schema: proto_schema::types::ProtobufSchemaInfo =
         serde_json::from_str(schema_json).map_err(|e| JsError::new(&e.to_string()))?;
 
-    let all_messages = collect_all_flat_messages(&schema.messages);
-    let msg = all_messages
-        .iter()
-        .find(|m| m.name == message_name)
+    let msg = find_message_by_name(&schema.messages, message_name)
         .ok_or_else(|| JsError::new(&format!("Message '{}' not found", message_name)))?;
 
     let sample =
@@ -195,6 +194,21 @@ fn collect_all_flat_messages(
         result.extend(collect_all_flat_messages(&msg.nested_messages));
     }
     result
+}
+
+/// The message the user picked by its short name. The message-type list only
+/// offers top-level messages, so a top-level message wins over a nested one of
+/// the same name; a nested name that no top-level message uses is still found
+/// (first in declaration order).
+fn find_message_by_name<'a>(
+    messages: &'a [proto_schema::types::ProtobufMessageInfo],
+    name: &str,
+) -> Option<&'a proto_schema::types::ProtobufMessageInfo> {
+    messages.iter().find(|m| m.name == name).or_else(|| {
+        collect_all_flat_messages(messages)
+            .into_iter()
+            .find(|m| m.name == name)
+    })
 }
 
 // ── Protobuf Codec ──
@@ -274,8 +288,7 @@ fn encode_protobuf_inner(
     };
 
     // Find message type
-    let all_msgs = collect_all_flat_messages_owned(&schema.messages);
-    let msg = match all_msgs.iter().find(|m| m.name == message_type_name) {
+    let msg = match find_message_by_name(&schema.messages, message_type_name) {
         Some(m) => m,
         None => {
             return CodecResultInternal::err(format!("no such type: {}", message_type_name))
@@ -322,8 +335,7 @@ fn decode_protobuf_inner(
     };
 
     // Find message type
-    let all_msgs = collect_all_flat_messages_owned(&schema.messages);
-    let msg = match all_msgs.iter().find(|m| m.name == message_type_name) {
+    let msg = match find_message_by_name(&schema.messages, message_type_name) {
         Some(m) => m,
         None => {
             return CodecResultInternal::err(format!("no such type: {}", message_type_name))
@@ -452,17 +464,6 @@ fn hex_decode(input: &str) -> Result<Vec<u8>, String> {
                 .map_err(|e| format!("Invalid hex: {}", e))
         })
         .collect()
-}
-
-fn collect_all_flat_messages_owned(
-    messages: &[proto_schema::types::ProtobufMessageInfo],
-) -> Vec<proto_schema::types::ProtobufMessageInfo> {
-    let mut result = Vec::new();
-    for msg in messages {
-        result.push(msg.clone());
-        result.extend(collect_all_flat_messages_owned(&msg.nested_messages));
-    }
-    result
 }
 
 fn collect_all_flat_enums(
