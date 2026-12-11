@@ -1357,8 +1357,12 @@ fixed keyed bag (no re-ordering, no add/remove).
 ## SortableCard
 
 The compound component the [[Sortable item bag]] consumer Tools render
-to wrap each item in the re-orderable grid. Implemented by
-`<SortableCard>` (`src/components/common/list/SortableCard.tsx`).
+to wrap each item in the re-orderable grid. The Dioxus build (the product from
+the cutover) implements it as `SortableCard` and `SortableHandle`
+(`crates/ui/src/primitives/sortable_grid/card.rs`), described at the end of
+this entry. The React reference (`src/`, retired after the soak) implements it
+as `<SortableCard>` (`src/components/common/list/SortableCard.tsx`); the text
+down to "Today's adopters" is about that component.
 
 Composition:
 
@@ -1396,12 +1400,25 @@ absolute-positioned sibling of `<SortableCard.Handle>` inside the card
 body, not a `<SortableCard>` knob; if a second adopter needs a similar
 secondary badge, raise a named `secondaryBadge` slot then.
 
-Today's adopters: `ImageToPdf`'s `ImageCard`, `CombinePdf`'s `PageCard`.
+Today's adopters in React: `ImageToPdf`'s `ImageCard`, `CombinePdf`'s
+`PageCard`.
+
+**Dioxus build.** `SortableCard { id, on_remove, remove_label }` and
+`SortableHandle` sit inside a `SortableGrid`
+(`crates/ui/src/primitives/sortable_grid.rs`), which is controlled: the owner
+holds the order and the grid reports each move as `Move { from, to }`. The
+handle is what a person takes hold of, the remove badge is the hover-and-focus
+circle, and a card takes no class (ADR-0034 §5). Its behaviour list is
+`crates/ui/src/primitives/sortable_grid.md`. The adopters are `image-to-pdf` and
+`combine-pdf`, through the sortable PDF kit (`crates/ui/src/kits/sortable_pdf.rs`:
+`ThumbCard`, `PageCard`, `PageGrid`, `use_sortable_bag`).
 
 ## useBlobUrl
 
-The single seam that owns a `Blob`'s object-URL lifecycle. Implemented by
-`useBlobUrl` (`src/hooks/useBlobUrl.ts`).
+The single seam that owns a `Blob`'s object-URL lifecycle. In the React
+reference (`src/`, retired after the soak) it is `useBlobUrl`
+(`src/hooks/useBlobUrl.ts`); in the Dioxus build it is `ObjectUrl`, described at
+the end of this entry.
 
 Given a `Blob | null`, returns a `string | null` that is the current
 object URL. The previous URL is revoked when the blob changes or on
@@ -1421,10 +1438,30 @@ Today's adopters:
 now decodes directly via `loadImageFromBlob` (which owns its own URL
 lifecycle internally), so it no longer needs a separate preview URL.
 
+Carries one timing note callers must understand: the URL is set inside a
+`useEffect`, so the first render after a new non-null blob still sees
+`null`; the second render sees the URL. Consumers that need an `<img
+src>` should already be gating on the URL being non-null (a brief absent
+tile is preferable to a flashed broken image). When a consumer needs the
+URL synchronously in the same commit as the blob (e.g. to return it from
+an event handler), it must call `URL.createObjectURL` itself and accept
+the manual revoke responsibility.
+
+**Dioxus build.** `ObjectUrl` (`crates/platform/src/object_url.rs`) holds the
+same invariant by ownership instead of an effect: `ObjectUrl::new(bytes,
+mime_type)` and `ObjectUrl::of_file(&file)` make a `blob:` URL, and dropping the
+value revokes it, so keep it for as long as the page shows the URL. Its users
+include the [[File processor shell]]'s single, batch and `assets` outputs
+(`crates/ui/src/shells/file_processor/`), the sortable PDF kit's page
+thumbnails (`crates/ui/src/kits/sortable_pdf/pages.rs`) and the `image-to-pdf`
+and `image-color-picker` Tools.
+
 ## useMediaQuery
 
 The single seam that subscribes a React component to a CSS media query.
-Implemented by `useMediaQuery` (`src/hooks/useMediaQuery.ts`).
+Implemented by `useMediaQuery` (`src/hooks/useMediaQuery.ts`) in the React
+reference (`src/`, retired after the soak). The Dioxus build has no hook of this
+kind (see the end of this entry).
 
 ```ts
 useMediaQuery(query: string, ssrDefault?: boolean): boolean
@@ -1464,6 +1501,12 @@ each call site today; if a third adopter lands, a `breakpoints.tablet`
 constant exported from a Tailwind-config-driven module would consolidate
 the boundary value.
 
+**Dioxus build.** No Rust code calls `matchMedia`. The one Tool that gates its
+layout by the tablet width, DB Diagram, measures it with a probe element that
+is `w-0 tablet:w-px` and reads its width from `onresize`, so the Tailwind
+breakpoint stays the one definition of "tablet" (`crates/tools/db-diagram/src/gate.rs`).
+It draws nothing until the probe is measured, then the workspace or a blocker.
+
 Distinct from `useKeyboardShortcut`, `useTimeoutRef`, and other small
 named hooks on the same shelf — each owns one cross-cutting concern.
 
@@ -1471,14 +1514,16 @@ named hooks on the same shelf — each owns one cross-cutting concern.
 
 The single seam that adapts a dynamic-import loader of a module with a
 named export to the `{ default: T }` shape `React.lazy` requires.
-Implemented by `loadNamed` (`src/utils/load-named.ts`).
+Implemented by `loadNamed` (`src/utils/load-named.ts`) in the React reference
+(`src/`, retired after the soak). The Dioxus build has no counterpart: a Tool is
+loaded through its [[Tool entry]] and `ui::LazyTool` instead.
 
 ```ts
 loadNamed(() => import('@/x/Y'), 'Y'): () => Promise<{ default: typeof Y }>
 ```
 
 Absorbs the `import(...).then(({ Name }: { Name: ComponentType }) =>
-({ default: Name }))` ceremony that was inlined at 85 sites — 80 entries
+({ default: Name }))` ceremony that was inlined at 89 sites — 84 entries
 in `src/constants/tool-registry.ts` (every Tool's lazy loader) and 5 in
 `src/App.tsx` (CommandPalette, Sidebar, SettingsDialog, ToastProvider,
 TwinkleStarsAnimate). The type `K extends keyof M` makes the export-name
@@ -1493,9 +1538,12 @@ reshaping, collapsing 3 lines per registry entry to 1.
 
 ## Worker bridge
 
-The single seam that owns the message-correlated `Promise` bridge to a
-Web Worker. Implemented by `createWorkerBridge`
-(`src/wasm/worker-bridge.ts`).
+The single seam that owns the message-correlated bridge to a Web Worker. The
+Dioxus build (the product from the cutover) has `WorkerBridge`
+(`crates/platform/src/worker.rs`), described at the end of this entry. The React
+reference (`src/`, retired after the soak) has `createWorkerBridge`
+(`src/wasm/worker-bridge.ts`), which the text below describes. The invariants
+are the same in both.
 
 ```ts
 createWorkerBridge<TReq extends object>(
@@ -1571,27 +1619,46 @@ by every facade in `src/wasm/` (worker-isolated or not). The bridge
 layers on top of (or beside) `loadWasm` for the subset of facades whose
 compute is heavy enough to warrant worker isolation.
 
+**Dioxus build.** `WorkerBridge` (ADR-0033 §4, ADR-0040) serves every worker
+whatever it is written in. `WorkerBridge::new(package)` makes one and
+`WorkerBridge::shared(package)` gives the page's one, so two components calling
+the same worker share it. `.call(payload, options)` takes a `Payload` (text or
+bytes) and `CallOptions::new().timeout(..).on_progress(..)`; `.cancel()` and
+`.has_pending()` are as in React. A call that does not return a `Payload` ends
+with a `WorkerError` (`Cancelled`, `TimedOut`, `Handler`, `Failed`, `Browser`,
+`Unsupported`). Each worker is a `WorkerPackage` variant
+(`crates/platform/src/workers.rs`): `Bcrypt`, `BgRemoval`, `JsonSchema` and
+`Typst` are Rust crates under `crates/workers/`, and `Regex` is JavaScript
+(`crates/bridges/js/src/worker-regex.ts`). The bridge spawns the `entry.js` in
+the package's folder, whose name carries a hash written by the build into
+`crates/platform/src/workers/folders.rs` (ADR-0040).
+
 ## Engine
 
 A library or browser built-in that does a Tool's real work: an editor, a
 renderer, a parser, a model runtime, a codec. UI-framework glue (React,
-Radix, the router, stores, motion) is not an Engine. In the Dioxus build
-each Engine is replaced by Rust, kept behind an [[Engine bridge]], or
-reached as a [[Platform API]] (ADR-0033).
+Radix, the router, stores, motion) is not an Engine. In the Dioxus build (the
+product from the cutover) each Engine is replaced by Rust, kept behind an
+[[Engine bridge]], or reached as a [[Platform API]] (ADR-0033). The React
+reference (`src/`, retired after the soak) still calls the libraries directly.
 _Avoid_: library, dependency (when the split matters)
 
 ## Engine bridge
 
 The only form a kept JavaScript [[Engine]] may take in the Dioxus build: one
-module per library, which no Tool code calls except through its
-[[Bridge facade]]. Which Engines have one is recorded in ADR-0033.
+module per library (`crates/bridges/js/src/<name>.ts`), which no Tool code
+calls except through its [[Bridge facade]]. Which Engines have one is recorded
+in ADR-0033; the bridges built are CodeMirror, DOMPurify, JSONPath, Mermaid,
+Monaco, pdf-lib and pdf.js, and the regex worker is built the same way.
 _Avoid_: JS island, interop module, wrapper
 
 ## Bridge facade
 
 The typed Rust API over one [[Engine bridge]], shaped around the Tool's
 outputs rather than the library's objects, so that replacing the Engine
-leaves Tool code unchanged.
+leaves Tool code unchanged. They are the modules of the `bridges` crate
+(`crates/bridges/src/`: `codemirror`, `dompurify`, `jsonpath`, `mermaid`,
+`monaco`, `pdf_lib`, `pdfjs`).
 
 ## Platform API
 
@@ -1620,15 +1687,21 @@ _Avoid_: spike (the spike was issue 18), experiment
 ## Sanitised markup
 
 HTML or SVG that has passed through a sanitising [[Bridge facade]] once, and
-the only markup a Tool may render as raw HTML.
+the only markup a Tool may render as raw HTML. In Rust it is the
+`SanitizedMarkup` type (`crates/bridges/src/sanitized.rs`), which only the
+`bridges` crate can make.
 _Avoid_: safe HTML, clean HTML
 
 ## Crate layer
 
-One of the nine kinds of crate in the Dioxus workspace: app, [[Tool crate]],
+One of the ten kinds of crate in the Dioxus workspace: app, [[Tool crate]],
 ui, platform ([[Platform layer]]), bridges ([[Bridge facade]]s), persist,
-registry, [[Logic crate]] and worker. Each layer may depend only on the
-layers ADR-0035 lists for it, and a test over `cargo metadata` checks it.
+registry, [[Logic crate]], worker and bundle. ADR-0035 §2 named nine; its
+amendment of 2026-12-10 added the bundle (`crates/bundles/<name>`, package
+`bundle-<name>`), which holds one split point over several Tools' entries and
+today is `bundle-home-widgets`. Each layer may depend only on the layers
+ADR-0035 lists for it, and a test over `cargo metadata` checks it
+(`crates/gates/src/layers.rs`).
 _Avoid_: module, package (when the layer is meant)
 
 ## Tool crate
@@ -1654,10 +1727,11 @@ compile-time rule (ADR-0035).
 
 ## Ported Tool list
 
-The list in the `app` crate of the Tools that have a [[Tool crate]]. It
-generates the routes and the exhaustive match from Tool key to
-[[Tool entry]]. Only these Tools get head-stamped pages in the Dioxus build
-(ADR-0035).
+The list in the `app` crate of the Tools that have a [[Tool crate]]: the
+`ported_tools![…]` call in `crates/app/src/ported_tools.rs`. It emits the match
+from a Tool key to its [[Tool entry]]'s view, and a listed key needs an arm in
+the `entry_view` macro beside it. Only these Tools get head-stamped pages in the
+Dioxus build (ADR-0035). All 84 Tools are on it.
 
 ## Logic crate
 
@@ -1665,46 +1739,66 @@ A pure-Rust crate, `crates/logic/<name>` (package `logic-<name>`), that
 holds a domain's Tool logic with a typed Rust API and native tests. It
 depends on no Dioxus and no browser crate. An existing `wasm/crates/<name>`
 that a Dioxus Tool or worker needs becomes a thin `wasm-bindgen` wrapper
-over its Logic crate before its first Dioxus port (ADR-0035).
+over its Logic crate before its first Dioxus port (ADR-0035). Those wrappers
+(`wasm/crates/`) serve the React reference and are retired with it.
 _Avoid_: core crate, engine crate
 
 ## Storage key table
 
-The hand-written list in the registry crate of every `localStorage` and
-`sessionStorage` key and key pattern the Dioxus build may write, spelled as
-today. A shell's `storage_key` takes a value from it, so an unlisted key
-does not compile (ADR-0035, ADR-0032).
+The hand-written list in the registry crate (`crates/registry/src/storage.rs`,
+`StorageKey` and `STORAGE_KEYS`) of every `localStorage` and `sessionStorage`
+key and key pattern the Dioxus build may write, spelled as the React build
+spelled them, so that saved inputs survive the switch. A shell's `storage_key`
+takes a value from it, so an unlisted key does not compile (ADR-0035,
+ADR-0032).
 
 ## Gate
 
-A mechanical check that a pull request into `develop` must pass before it
-can merge, to keep out slop: code that passes the compiler but nobody chose
-deliberately (ADR-0036).
+A mechanical check that a pull request must pass before it can merge, to keep
+out slop: code that passes the compiler but nobody chose deliberately
+(ADR-0036). The checks are `ci` (the React build's workflow, which still runs),
+`dioxus` (`.github/workflows/dioxus.yml`) and `pr-body`
+(`.github/workflows/pr-body.yml`), and `crates/gates` holds their code and
+must-fail fixtures. `dioxus` and `pr-body` run only on pull requests into
+`develop`. After the cutover merge `main` serves the Dioxus build, but
+day-to-day pull requests still target `develop` until the plan in #972 moves the
+checks and the target to `main`. The lists are in `docs/quality/gates.md`.
 _Avoid_: guard (except for the layout guard), lint (when the whole check is
 meant)
 
 ## Gate file
 
 A file that decides what a [[Gate]] accepts, such as lint levels, a byte
-ceiling, an allowlist, a baseline or a workflow (ADR-0036).
+ceiling, an allowlist, a baseline or a workflow (ADR-0036). The list is "Gate
+files" in `docs/quality/gates.md`.
 
 ## PR kind
 
-What a pull request into `develop` is, told by its title prefix: `port`,
-`split`, `shell`, `foundation`, `gates`, `docs` or `sync`. Each kind has
-its own set of files it may change (ADR-0036).
+What a pull request is, told by its title prefix: `port`, `split`, `shell`,
+`foundation`, `gates`, `docs` or `sync`. A `foundation` PR is titled by its
+layer, such as `ui(…)`, `platform(…)`, `bridge(…)` or `registry(…)`. Each kind
+has its own set of files it may change (ADR-0036), which `pr-body` checks
+against the title (`crates/gates/src/pr_kind.rs`; the table is "PR kinds" in
+`docs/quality/gates.md`). A `docs` PR may change `docs/**` except
+`docs/quality/**`, plus `README.md`, `CONTEXT.md`, `CONTRIBUTING.md`,
+`CLAUDE.md` and `.claude/**`.
 
 ## Port PR
 
 The pull request that ports exactly one Tool to the Dioxus build: its
 [[Tool crate]], the logic it adds, and that Tool's own rows, but nothing
-another ported Tool already uses (ADR-0036).
+another ported Tool already uses (ADR-0036). All 84 Tools are ported. The
+`port(<key>)` kind stays in use for a later change to one ported Tool's own
+crate, such as `port(regex-tester): …` (#1036).
 _Avoid_: migration PR
 
 ## Definition of done
 
 The written list of what must hold on `develop` before a Tool counts as
-ported, kept in `docs/quality/gates.md` (ADR-0036).
+ported, kept in `docs/quality/gates.md` as "Definition of done for a ported
+Tool" (ADR-0036). Its browser item runs the React journeys on Dioxus, so it
+reads the React reference, which stays until the soak ends
+(`docs/ux/parity.md`).
 
 ## Wave
 
@@ -1714,13 +1808,15 @@ the migration map. A layout with a shell opens its wave with the shell PR
 and that shell's [[Proof Tool]]; the `custom` and `app` waves have no
 shell. Its checklist holds the soft order; blocked-by links hold only hard
 dependencies. Each [[Port PR]] in it is done by the
-[[Definition of done]] (ADR-0038).
+[[Definition of done]] (ADR-0038). The seven wave issues (#226 to #232) are
+closed.
 _Avoid_: batch, phase
 
 ## Proof Tool
 
 The one Tool a `shell` PR ports alongside its shell, to show the shell
-works on a real Tool, such as `url-parser` for the [[Transformer shell]].
+works on a real Tool, such as `url-parser` for the [[Transformer shell]]
+(ADR-0038 lists one per layout).
 The shell builds only the kinds its Proof Tool needs, and the shell's
 issue is also that Tool's issue (ADR-0036, ADR-0038).
 _Avoid_: pilot tool, sample tool
@@ -1729,10 +1825,11 @@ _Avoid_: pilot tool, sample tool
 
 The ephemeral notification channel for events that happen *to* a user
 action — not events that are part of the result the user is reading.
-Implemented by `useToast` (`src/hooks/state/useToast.ts`) as a Zustand
-store with exactly two methods: `showError(label)` and
-`showSuccess(label)`. 44 adopters across `feature/` and `common/`, ~122
-call sites.
+The React reference (`src/`, retired after the soak) implements it with
+`useToast` (`src/hooks/state/useToast.ts`) as a Zustand store with exactly two
+methods: `showError(label)` and `showSuccess(label)`, with 44 adopters across
+`feature/` and `common/`, ~122 call sites. The Dioxus build's `toast` module is
+described at the end of this entry.
 
 Carries two invariants:
 
@@ -1802,20 +1899,24 @@ The surface is intentionally minimal — two methods, two colors. No
 `withAction` options. Anything that needs richer semantics belongs in an
 inline banner or a result-panel state, not stretched onto this channel.
 
-Carries one timing note callers must understand: the URL is set inside a
-`useEffect`, so the first render after a new non-null blob still sees
-`null`; the second render sees the URL. Consumers that need an `<img
-src>` should already be gating on the URL being non-null (a brief absent
-tile is preferable to a flashed broken image). When a consumer needs the
-URL synchronously in the same commit as the blob (e.g. to return it from
-an event handler), it must call `URL.createObjectURL` itself and accept
-the manual revoke responsibility.
+**Dioxus build.** `toast::success(message)` and `toast::error(message)`
+(`crates/ui/src/primitives/toast.rs`) are the two methods, and the app renders
+`Toaster` once (`crates/app/src/main.rs`). The invariants hold: a toast
+dismisses itself (a success toast stays 1.5 s, an error toast 3 s), and it does
+not replace the result. Bad input never toasts: it shows in the Tool status slot
+(`ToolStatus`, `crates/ui/src/components/tool_status.rs`), and the shells give
+their computation no way to toast. A shell fires the `Downloaded <name>` toast
+itself after `platform::download::save_bytes` (for example
+`crates/ui/src/shells/generator/downloads.rs`). The behaviour list is
+`crates/ui/src/primitives/toast.md`.
 
 ## SplitPanel
 
 The responsive two-pane layout primitive used wherever a Tool puts a
-source and a result side-by-side. Implemented by `<SplitPanel>` and its
-`<Pane>` child (`src/components/common/layout/`).
+source and a result side-by-side. The React reference (`src/`, retired after the
+soak) implements it with `<SplitPanel>` and its `<Pane>` child
+(`src/components/common/layout/`), which the text below describes. The Dioxus
+build's `SplitPanel` is described at the end of this entry.
 
 Owns: the outer responsive flex (column on mobile, row at `tablet:`),
 the dashed divider that flips border direction at the same breakpoint,
@@ -1864,11 +1965,21 @@ pane that needs the overflow envelope without a paired source pane
 Per the common-component rule, future variances must be a new named
 prop on `Pane`, not a `className` override.
 
+**Dioxus build.** `SplitPanel { input, output }`
+(`crates/ui/src/components/split_panel.rs`, used inside `ui`) has the same
+envelope: a column below the `tablet:` breakpoint and a row from it, a dashed
+divider, `min-h-0 min-w-0` on both panes, and `aria-live="polite"` on the
+output pane. Its panes are its two props; the `Pane` knobs above exist only in
+React.
+
 ## Disclosure panel
 
 The single seam for the recurring "▶ Label → animated reveal of an
-inline reference/help panel" shape. Implemented by `<DisclosurePanel>`
-(`src/components/common/disclosure/DisclosurePanel.tsx`).
+inline reference/help panel" shape. The React reference (`src/`, retired after
+the soak) implements it with `<DisclosurePanel>`
+(`src/components/common/disclosure/DisclosurePanel.tsx`), which the text below
+describes. The Dioxus build's `DisclosurePanel` is described at the end of this
+entry.
 
 Owns: the open/close `useState`, the trigger button (with the
 gray-400-to-200 hover, the focus-visible ring, and the
@@ -1907,6 +2018,13 @@ Per the common-component rule, future variances (different padding
 scales, an `aria-label` override for the button, etc.) must be named
 props on `<DisclosurePanel>`, not className overrides.
 
+**Dioxus build.** `DisclosurePanel { label, children }`
+(`crates/ui/src/components/disclosure_panel.rs`) is the `padding="none"` form
+only: a labelled button that opens and closes by `grid-template-rows` and
+removes its contents once they have closed. The adopter found is the
+[[Transformer shell]]'s query controls, for the JSONPath cheatsheet
+(`crates/ui/src/shells/transformer/query/controls.rs`).
+
 ## Inline labeled row
 
 _Removed (2026-11-10). `<InlineLabeledRow>` was the horizontal
@@ -1915,7 +2033,8 @@ onto the [[Transformer shell]]'s `fields` output kind (ADR-0027)._
 
 ## Field list
 
-`<FieldList>` (`src/components/common/output/FieldList.tsx`): the
+`<FieldList>` (`src/components/common/output/FieldList.tsx`, the React
+reference; the Dioxus `FieldList` is described at the end of this entry): the
 label/value rows behind the `fields` output kind of both the
 [[Transformer shell]] and the [[Generator shell]]. Each row is an
 `OutputField` (`{ label, value, copy?, copyValue? }`; `TransformerField`
@@ -1936,13 +2055,23 @@ way as `<OutputImage>` (`{ alt, src }`); their Download buttons are not
 (Transformer: one primary Download or an icon button in the label;
 Generator: one button per encoded file, built on click).
 
+**Dioxus build.** `FieldList` and `Field { label, value, copy, copy_value }`
+(`crates/ui/src/components/field_list.rs`) are the same rows: `Field::new`
+makes a row with a Copy button, `.copying(value)` sets what Copy takes,
+`.without_copy()` drops the button. Both shells use it (the Transformer shell
+in `crates/ui/src/shells/transformer/output.rs`, the Generator shell in
+`crates/ui/src/shells/generator/fields.rs`).
+
 ## DiagramEditor
 
-The single seam the DB Diagram Tool owns: a pure-TS module (`src/diagram/`)
-that holds the document state, runs structural ops, manages the DBML
-round-trip, and absorbs autosave + named-diagram persistence behind a
-`DiagramStorage` adapter. Implemented by `DiagramEditor`
-(`src/diagram/editor.ts`).
+The single seam the DB Diagram Tool owns: a pure module that holds the
+document state, runs structural ops, manages the DBML round-trip, and absorbs
+autosave + named-diagram persistence behind a `DiagramStorage` adapter. The
+Dioxus build (the product from the cutover) has `DiagramEditor` in the
+`logic-diagram` crate (`crates/logic/diagram/src/editor.rs`), described at the
+end of this entry. The React reference (`src/`, retired after the soak) has the
+TypeScript module `src/diagram/`, with `DiagramEditor` in
+`src/diagram/editor.ts`, which the text below describes.
 
 Callers see a single object — no `loadDiagramIndex`/`saveDiagram`/`generateId`
 calls in React, no debounce wiring, no `setDbmlText(toDbml())` chains. The
@@ -2001,12 +2130,26 @@ Reads from localStorage salvage item by item and never write
 (`src/diagram/codecs/restore.ts`, built on the restore rule of [[Persisted
 tool input]]); saving one diagram leaves the others as found.
 
+**Dioxus build.** The Rust `DiagramEditor` keeps the invariants, with the
+channels named `commit_structural`, `commit` and `apply_lifecycle`
+(`crates/logic/diagram/src/editor.rs`; the operations are in
+`editor/edit.rs` and `editor/lifecycle.rs`). It has no timer of its own:
+`autosave_pending()` says a save is due, the Tool restarts an `AUTOSAVE_MS` (3000)
+timer on each change and calls `flush()` when it fires and on leaving, and
+`dispose()` ends the editor. `DiagramStorage` is a trait
+(`crates/logic/diagram/src/storage.rs`): `StoredDiagrams` over a `TextStore` is
+the production adapter (`crates/tools/db-diagram/src/adapters.rs`) and
+`MemoryStorage` is the test double. Reads salvage item by item
+(`crates/logic/diagram/src/restore.rs`).
+
 ## Diagram export panel
 
 The single internal shell for the DB Diagram Tool's "derive text from the
-live diagram and display it with copy + optional action" shape. Implemented
-by `<ExportSidePanel>`
-(`src/components/feature/data/db-diagram/ExportSidePanel.tsx`).
+live diagram and display it with copy + optional action" shape. The React
+reference (`src/`, retired after the soak) implements it with
+`<ExportSidePanel>`
+(`src/components/feature/data/db-diagram/ExportSidePanel.tsx`), which the text
+below describes. The Dioxus `ExportPanel` is described at the end of this entry.
 
 Today's consumers: `ExportSqlPanel`, `ExportTypescriptPanel`,
 `ExportMermaidPanel`. Sibling of [[Diagram import panel]].
@@ -2041,12 +2184,21 @@ One caller responsibility: `extraDeps` must list every local variable the
 missing dep silently gives `derive` a stale closure until the next `document`
 change triggers a re-run. When in doubt, add the dep.
 
+**Dioxus build.** `ExportPanel`
+(`crates/tools/db-diagram/src/panels/export.rs`) takes the derived `value`, a
+`title`, a `format` that names the Copy button, an `empty` placeholder, and
+optional `controls` and `action`. The caller derives the value with
+`generated(session, generate)`, which reads the session's document signal, so
+the panel redraws when the diagram changes. The consumers are `SqlExport`,
+`MermaidExport` and `TypescriptExport`.
+
 ## Diagram import panel
 
 The single internal shell for the DB Diagram Tool's "paste source text,
-optionally merge, press Import, see errors" shape. Implemented by
-`<ImportSidePanel>`
-(`src/components/feature/data/db-diagram/ImportSidePanel.tsx`).
+optionally merge, press Import, see errors" shape. The React reference (`src/`,
+retired after the soak) implements it with `<ImportSidePanel>`
+(`src/components/feature/data/db-diagram/ImportSidePanel.tsx`), which the text
+below describes. The Dioxus `ImportPanel` is described at the end of this entry.
 
 Today's consumers: `ImportSqlPanel`, `ImportJsonSchemaPanel`.
 
@@ -2071,12 +2223,21 @@ Sibling of [[Diagram export panel]]. Both panels follow the same
 `DiagramSidePanel` framing: optional `controls` header, body, footer
 with the primary action.
 
+**Dioxus build.** `ImportPanel`
+(`crates/tools/db-diagram/src/panels/import.rs`) owns the text, the merge
+checkbox and the errors, and its `import` callback takes `(text, merge)` and
+returns the `DbmlError`s. A blank text does nothing (`submitted`). The consumers
+are `SqlImport` and `JsonSchemaImport`.
+
 ## Entity ID minters
 
 The single injectable seam through which document-internal entity ids
-(tables, columns, relations) are minted in the diagram domain.
-Implemented by `createDefaultIdMinters` / `createSequentialIdMinters`
-(`src/diagram/id-minters.ts`).
+(tables, columns, relations) are minted in the diagram domain. In the Dioxus
+build it is the `IdMinters` trait (`crates/logic/diagram/src/minters.rs`), with
+`TimestampMinters` for the Tool and `SequentialMinters` (`t_1`, `c_1`, `r_1`,
+...) for tests. The React reference (`src/`, retired after the soak) implements
+it with `createDefaultIdMinters` / `createSequentialIdMinters`
+(`src/diagram/id-minters.ts`), which the text below describes.
 
 Adapter shape:
 
@@ -2118,8 +2279,11 @@ different concerns; the seams are separate.
 ## Grid layout positions
 
 The single seam that owns the initial-position grid used wherever a batch of
-diagram tables is laid out without a user-chosen position. Implemented by
-`gridLayoutPositions` (`src/diagram/layout.ts`).
+diagram tables is laid out without a user-chosen position. In the Dioxus build
+it is `grid_positions(count)` (`crates/logic/diagram/src/layout.rs`), with the
+same three columns, 600 apart across and 550 down. The React reference (`src/`,
+retired after the soak) implements it with `gridLayoutPositions`
+(`src/diagram/layout.ts`), which the text below describes.
 
 Adapter shape:
 
@@ -2157,7 +2321,9 @@ use this module; until then, the two stay distinct.
 ## Async action
 
 Button-fired (or one-shot) async work with stale-safety + unmount-safety.
-Implemented by `useAsyncAction` (`src/hooks/useAsyncAction.ts`).
+Implemented by `useAsyncAction` (`src/hooks/useAsyncAction.ts`) in the React
+reference (`src/`, retired after the soak). The Dioxus build has no hook of this
+name (see the end of this entry).
 
 Wraps an async function so the latest invocation always wins (older
 resolutions are dropped) and `setState`-after-`await` on an unmounted
@@ -2192,11 +2358,19 @@ pipeline]]). The action closure is captured fresh on
 every render via a ref, so callers don't need to memoize their input
 state or wrap the action in `useCallback`.
 
+**Dioxus build.** The stale-safety half lives in the shells as `Runs`
+(`crates/ui/src/shells/runs.rs`, private to `ui`): a counter of runs, so that a
+result for an earlier run is dropped, and the task being awaited, which is
+dropped as soon as its run is stale. The Codec shell's conversions and the
+Generator shell's slow run use it. It is the Dioxus form of `useStaleSafeAsync`.
+
 ## Keyboard list navigation
 
 The shared keyboard navigation behavior for any "searchable list of items
 the user navigates before picking one." Implemented by `useKeyboardListNav`
-(`src/hooks/useKeyboardListNav.ts`).
+(`src/hooks/useKeyboardListNav.ts`) in the React reference (`src/`, retired
+after the soak). The Dioxus build has no shared hook; each component handles
+the keys itself (see the end of this entry).
 
 Owns four concerns:
 
@@ -2224,6 +2398,14 @@ Per-call-site concerns stay at the call site: the query state and filtering,
 Escape key behavior, click-outside dismissal, modal vs inline shell, and item
 rendering. Adopters typically chain Escape locally before forwarding the rest
 of the keydown event to the hook's `handleKeyDown`.
+
+**Dioxus build.** The two adopters are separate components. The command palette
+is the combobox primitive (`CommandPalette`,
+`crates/ui/src/primitives/combobox.rs`), whose arrow keys wrap at both ends
+(`crates/ui/src/primitives/combobox.md`). The timezone picker is `SearchPicker`
+(`crates/ui/src/components/search_picker.rs`): its field is the combobox, the
+arrow keys stop at the ends, and the active item scrolls into view. The select
+and the menu share a key list of their own (`crates/ui/src/primitives/list_keys.rs`).
 
 ## N-mirror broadcast
 
@@ -2264,6 +2446,16 @@ lose depth. The pipeline already carries the load-bearing invariants
 discipline about how to compose them for this specific shape, nothing
 more. Recorded as a declined extraction in ADR-0019, which names the
 two adopter-shape triggers that would revisit the decision.
+
+In the Dioxus build the three adopters are Tool crates whose solver is a logic
+crate with native tests: `crates/tools/color-converter` (`logic-color-converter`),
+`crates/tools/px-to-rem` (`logic-px-to-rem`) and
+`crates/tools/aspect-ratio-calculator` (`logic-aspect-ratio`). The Tool holds the
+typed fields in its own state, and the colour converter and PX to REM wait 300 ms
+after the last keystroke, as the React pipeline does
+(`crates/tools/color-converter/src/converter.rs`,
+`crates/tools/px-to-rem/src/pause.rs`). The description above is of the React
+reference (`src/`, retired after the soak).
 
 Pick this when adding a Tool with ≥2 representations of one value that
 must sync. Don't pick it when the Tool has independent fields that
