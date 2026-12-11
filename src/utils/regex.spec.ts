@@ -139,6 +139,15 @@ describe('regex utilities', () => {
       expect(output).toContain('Group 2: world')
     })
 
+    it('should write a named group that took no part as undefined, like a numbered one', () => {
+      const { matches } = executeRegex('(?<a>x)|(?<b>y)|(z)', 'g', 'x')
+      const output = formatMatchesForCopy(matches)
+      expect(output).toContain('  a: x')
+      expect(output).toContain('  b: undefined')
+      expect(output).toContain('  Group 3: undefined')
+      expect(nth(matches, 0).namedGroups).toHaveProperty('b', undefined)
+    })
+
     it('should return empty string for no matches', () => {
       expect(formatMatchesForCopy([])).toBe('')
     })

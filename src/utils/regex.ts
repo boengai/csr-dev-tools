@@ -24,7 +24,7 @@ export const executeRegex = (pattern: string, flags: string, text: string): Rege
         fullMatch: match[0],
         groups: match.slice(1) as Array<string | undefined>,
         index: match.index,
-        namedGroups: match.groups as Record<string, string> | undefined,
+        namedGroups: match.groups as Record<string, string | undefined> | undefined,
       })
     }
   } else {
@@ -34,7 +34,7 @@ export const executeRegex = (pattern: string, flags: string, text: string): Rege
         fullMatch: match[0],
         groups: match.slice(1) as Array<string | undefined>,
         index: match.index,
-        namedGroups: match.groups as Record<string, string> | undefined,
+        namedGroups: match.groups as Record<string, string | undefined> | undefined,
       })
     }
   }
@@ -82,7 +82,7 @@ export const formatMatchesForCopy = (matches: Array<RegexMatch>): string => {
 
       if (match.namedGroups != null) {
         for (const [name, value] of Object.entries(match.namedGroups)) {
-          lines.push(`  ${name}: ${value}`)
+          lines.push(`  ${name}: ${value === undefined ? 'undefined' : value}`)
         }
       }
 
