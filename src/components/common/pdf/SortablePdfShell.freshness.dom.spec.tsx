@@ -82,10 +82,13 @@ const renderShell = () =>
       filenameSlug="test"
       initialExtras={{ onePerPage: true }}
       onAcceptedFiles={(files, { addItems }) => addItems(files.map((_, idx) => ({ id: `i${idx}`, rev: 1 })))}
-      renderCard={(item, { update }) => (
+      renderCard={(item, { onRemove, update }) => (
         <div data-rev={item.rev} data-testid={`card-${item.id}`}>
           <button onClick={() => update({ rev: item.rev + 1 })} type="button">
             Rotate
+          </button>
+          <button onClick={onRemove} type="button">
+            Remove
           </button>
         </div>
       )}
@@ -177,6 +180,20 @@ describe('SortablePdfShell — Download never hands out the output from before a
     await settle(pdfOf(2))
     expect(isDownloadable()).toBe(true)
     expect(screen.getByTestId('preview')).toHaveTextContent('2')
+  })
+
+  it('is not downloadable in any committed frame after the last item is removed', async () => {
+    await loadFirstResult()
+    frames = []
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+
+    // The first frame still carries the old bytes: the pipeline drops them in
+    // the effect that follows it.
+    expect(frames.length).toBeGreaterThan(1)
+    expect(frames.every((f) => f.revs === '' && !f.downloadable)).toBe(true)
+    expect(screen.queryByRole('button', { name: /^Download$/i })).toBeNull()
+    expect(screen.queryByTestId('preview')).toBeNull()
   })
 
   it('does not download the old bytes when the button is activated mid-compile', async () => {
