@@ -172,4 +172,37 @@ test.describe('Bcrypt Hasher', () => {
 
     await expect(page.getByText(/Generated in \d+\.\d+s/)).toBeVisible({ timeout: 15000 })
   })
+
+  test('the elapsed time leaves out a slow wasm load, on the first call and after Cancel', async ({ page }) => {
+    let loads = 0
+    await page.route(/bcrypt_bg\.wasm/, async (route) => {
+      loads += 1
+      await new Promise((resolve) => setTimeout(resolve, 2500))
+      await route.continue()
+    })
+    const pickCost = async (name: string) => {
+      await page.getByRole('combobox').click()
+      await page.getByRole('option', { name }).click()
+    }
+    const generatedIn = page.getByText(/Generated in \d+\.\d+s/)
+    const hashAtCost4 = async () => {
+      await page.getByRole('button', { name: 'Hash Password' }).click()
+      await expect(generatedIn).toBeVisible({ timeout: 15000 })
+      return Number((await generatedIn.textContent())?.match(/\d+\.\d+/)?.[0])
+    }
+
+    await page.getByPlaceholder('Enter password to hash...').fill('slowload')
+    await pickCost('4 (fast)')
+    expect(await hashAtCost4()).toBeLessThan(1.5)
+    expect(loads).toBe(1)
+
+    // Cancel ends the worker, so the next call loads the module again.
+    await pickCost('16 (~4s)')
+    await page.getByRole('button', { name: 'Hash Password' }).click()
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('button', { name: 'Hash Password' })).toBeEnabled()
+    await pickCost('4 (fast)')
+    expect(await hashAtCost4()).toBeLessThan(1.5)
+    expect(loads).toBe(2)
+  })
 })
