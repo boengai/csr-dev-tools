@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { evaluate } from './jsonpath.ts'
 
@@ -43,33 +43,94 @@ describe('the jsonpath-plus bridge', () => {
     expect(() => evaluate('{', '  ')).toThrow(SyntaxError)
   })
 
-  // React's parity: jsonpath-plus returns undefined for a falsy root, and React maps over it.
-  it.each(['0', 'false', '""', 'null'])('fails on the falsy root %s as React does', (root) => {
-    expect(() => evaluate(root, '$')).toThrow(new TypeError("Cannot read properties of undefined (reading 'map')"))
+  // #913: jsonpath-plus returns undefined, not an array, for a falsy root, which React answered with
+  // an internal error. These are valid documents, and answer as a truthy primitive does.
+  describe.each<[string, string, string]>([
+    ['0', '0', 'number'],
+    ['false', 'false', 'boolean'],
+    ['""', '""', 'string'],
+    ['null', 'null', 'null'],
+  ])('the falsy root %s', (text, json, type) => {
+    it.each(['$', '$..'])('is the one match of %s, with its own value', (path) => {
+      expect(evaluate(text, path)).toEqual([{ path: '$', valueJson: json }])
+    })
+
+    it.each(['$.a', '$..*', '$.*', '$[?(@)]'])('has no match for %s, and no error', (path) => {
+      expect(evaluate(text, path)).toEqual([])
+    })
+
+    // The root has its real type, so a type selector sees it: not a stand-in for it.
+    it.each(['number', 'boolean', 'string', 'null'])('answers $@%s() by its real type', (selector) => {
+      expect(evaluate(text, `$@${selector}()`).map((match) => match.path)).toEqual(selector === type ? ['$'] : [])
+    })
+
+    // A script reads the real root as @root; it is no stand-in and not undefined.
+    it('lets a script read the real root', () => {
+      expect(evaluate(text, `$[(@root === ${json} ? "k" : @root.x.y)]`)).toEqual([])
+    })
+
+    it('still reports a script that throws', () => {
+      expect(() => evaluate(text, '$[(@.length-1)]')).toThrow()
+    })
+
+    it('finds nothing for a blank path', () => {
+      expect(evaluate(text, '  ')).toEqual([])
+    })
   })
 
-  // React parses a document once, and again only when it changes, so what a filter writes into it stays.
-  it('keeps the parsed document until the text changes', () => {
+  it('answers a truthy primitive root as it did', () => {
+    expect(evaluate('5', '$')).toEqual([{ path: '$', valueJson: '5' }])
+    expect(evaluate('5', '$.a')).toEqual([])
+  })
+
+  // #913: a filter or script can write into what it reads. It runs on a copy of the document, so a
+  // write is gone with the evaluation and a later expression answers from the document as pasted.
+  it("keeps a filter's write out of the parsed document", () => {
     const text = '{"a":[1]}'
-    evaluate(text, '$.a[?(@root.a.push(2))]')
-    expect(evaluate(text, '$.a[*]').map((match) => match.valueJson)).toEqual(['1', '2'])
+    // The write is made, and the matches are those of the evaluation as it ran.
+    expect(evaluate(text, '$.a[?(@root.a.push(2))]')).toEqual([{ path: "$['a'][0]", valueJson: '1' }])
+    expect(evaluate(text, '$.a[*]').map((match) => match.valueJson)).toEqual(['1'])
     expect(evaluate(`${text} `, '$.a[*]').map((match) => match.valueJson)).toEqual(['1'])
   })
 
-  it('forgets the document when other text fails to parse, as React does', () => {
-    const text = '{"b":[1]}'
-    evaluate(text, '$.b[?(@root.b.push(2))]')
-    expect(() => evaluate('{', '$')).toThrow(SyntaxError)
-    expect(evaluate(text, '$.b[*]').map((match) => match.valueJson)).toEqual(['1'])
+  it('gives no JSON for a value a filter left undefined in its own copy', () => {
+    const text = '{"a":[true]}'
+    expect(evaluate(text, '$..[?(@root.a.push(@root.nope))]').map((match) => match.valueJson)).toContain(undefined)
+    // The next expression has the document as pasted: the one value, and no hole.
+    expect(evaluate(text, '$.a[*]')).toEqual([{ path: "$['a'][0]", valueJson: 'true' }])
   })
 
-  it('gives no JSON for a value that has none', () => {
-    const text = '{"a":[true]}'
-    evaluate(text, '$.a[?(@root.a.push(@root.nope))]')
-    expect(evaluate(text, '$.a[*]')).toEqual([
-      { path: "$['a'][0]", valueJson: 'true' },
-      { path: "$['a'][1]", valueJson: undefined },
+  it('copies the document only for an expression that can run code', () => {
+    const clone = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      evaluate('{"a":[1]}', '$.a[0]')
+      expect(clone).not.toHaveBeenCalled()
+      evaluate('{"a":[1]}', '$.a[?(@ > 0)]')
+      expect(clone).toHaveBeenCalledTimes(1)
+    } finally {
+      clone.mockRestore()
+    }
+  })
+
+  // A quoted key with a parenthesis costs a copy, and answers right.
+  it('answers a quoted key that holds a parenthesis', () => {
+    expect(evaluate('{"build(version)":"1.2"}', '$["build(version)"]')).toEqual([
+      { path: "$['build(version)']", valueJson: '"1.2"' },
     ])
+  })
+
+  // structuredClone stops at a lower depth than the parse does; the copy then goes by JSON text.
+  it('copies by JSON text when structuredClone cannot', () => {
+    const clone = vi.spyOn(globalThis, 'structuredClone').mockImplementation(() => {
+      throw new RangeError('Maximum call stack size exceeded')
+    })
+    try {
+      const text = '{"a":[1]}'
+      expect(evaluate(text, '$.a[?(@root.a.push(2))]')).toEqual([{ path: "$['a'][0]", valueJson: '1' }])
+      expect(evaluate(text, '$.a[*]').map((match) => match.valueJson)).toEqual(['1'])
+    } finally {
+      clone.mockRestore()
+    }
   })
 
   // React formats the whole document as it parses it, so one too deep to format fails for any path.
