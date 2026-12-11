@@ -199,7 +199,7 @@ The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and 
 pnpm dioxus:build
 ```
 
-`pnpm dioxus:build` runs `crates/gates/scripts/build-dioxus.sh . dist-dioxus`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split`, then the stamper that writes each tool's page head and the `_headers` file. Serve `dist-dioxus` with any static host.
+`pnpm dioxus:build` runs `crates/gates/scripts/build-dioxus.sh . dist-dioxus`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split`, then the stamper that writes each tool's page head and the `_headers` file. Serve `dist-dioxus` from a static host that applies its `_headers` file (Cloudflare Pages does): the Content Security Policy and the cache rule for `/assets/*` live there, not in the pages.
 
 Production is deployed by hand: the `Deploy to Cloudflare Pages Production` workflow (`.github/workflows/deploy-production.yml`) is started with `workflow_dispatch` on `main` and uploads `dist-dioxus`. A push to `develop` deploys a preview the same way. The checks behind both are in [docs/quality/gates.md](docs/quality/gates.md).
 
@@ -287,11 +287,13 @@ csr-dev-tools/
 | `cargo clippy -p <package> --all-targets -- -D warnings` | Lint one crate; CI also lints with `--target wasm32-unknown-unknown` |
 | `cargo fmt -p <package>` | Format one crate |
 | `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts` |
-| `pnpm exec playwright test -c playwright.dioxus.config.ts` | Browser journeys against `dist-dioxus` (build it first) |
+| `pnpm exec playwright install chromium webkit`, then `pnpm exec playwright test -c playwright.dioxus.config.ts` | Browser journeys against `dist-dioxus` (build it first) |
 
 Pass `-p` to every `cargo` command: the workspace has no `default-members`, and it also holds the React build's `wasm/crates`.
 
 ### React build (kept during the soak)
+
+These also need `wasm-pack` (`cargo install wasm-pack --locked`), which `wasm/scripts/build.sh` calls.
 
 | Command | Description |
 |---------|-------------|
@@ -333,7 +335,7 @@ Pass `-p` to every `cargo` command: the workspace has no `default-members`, and 
 
 ### Runs in Your Browser
 
-- **Client-side processing** — Your input is processed in your browser, not sent to a server
+- **Client-side processing** — Tools compute in your browser; your input is not uploaded to a server. A Tool that shows something you point it at fetches it from there, as Markdown Preview does for an image URL in the Markdown
 - **On-device AI** — Background removal runs locally in a WebAssembly worker, with the model served from this site's own origin
 
 ### Modern Development
@@ -350,7 +352,7 @@ Pass `-p` to every `cargo` command: the workspace has no `default-members`, and 
 ## Privacy & Security
 
 - **No accounts** — There is nothing to sign in to
-- **Client-side processing** — Tools compute in your browser; the site's Content Security Policy (`docs/quality/post-migration-csp.txt`) names no third-party API host for a tool to call
+- **Client-side processing** — Tools compute in your browser, and the site's Content Security Policy (`docs/quality/post-migration-csp.txt`) has no `connect-src` entry for a third-party host that a tool sends data to; images may load from any HTTPS address, which is how Markdown Preview shows an image URL
 - **Saved inputs stay on your device** — They are kept in your browser's local storage under the site's origin
 
 ## Contributing
