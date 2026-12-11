@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use platform::file::FileRef;
 
 use super::bag::skipped_notice;
-use super::bytes::PdfBytes;
+use super::bytes::CompiledPdf;
 use super::download::DownloadPdfButton;
 use super::preview::PdfBytesPreview;
 use crate::components::split_panel::SplitPanel;
@@ -23,7 +23,9 @@ use crate::shells::file_processor::Picker;
 /// controls, so that no one downloads what the cards no longer make. `skipped`
 /// are the names of the files the Tool did not take (the bag's), and
 /// `compile_skipped` those the compile left out of `bytes` (a file that needs a
-/// password); both are one notice, which an error replaces. A Tool with no file
+/// password); both are one notice, which an error replaces. `bytes` that are
+/// out of date, from the render of an edit until the compile of it lands, keep
+/// the button and the preview on screen, and the button does nothing. A Tool with no file
 /// to add yet passes `bytes` of nothing, which `main` pairs with an empty
 /// items list.
 ///
@@ -59,8 +61,11 @@ pub fn SortablePdfLayout(
     error: Option<String>,
     /// What the picker offers: `application/pdf`.
     accept: &'static str,
-    /// What the Tool compiled for the cards as they are now.
-    bytes: PdfBytes,
+    /// What the Tool compiled for the cards, and whether they have changed
+    /// since: a PDF that is out of date stays on screen, and its download is
+    /// unavailable. A [`PdfBytes`](super::PdfBytes) is one that is not.
+    #[props(into)]
+    bytes: CompiledPdf,
     /// Goes in the download's name: `csr-dev-tools_<slug>_<time>.pdf`.
     filename_slug: String,
     /// The files picked or dropped, which the Tool holds to its kinds.
@@ -105,11 +110,15 @@ pub fn SortablePdfLayout(
                         div { class: "flex items-center justify-between gap-2",
                             div { class: "flex-1", {controls} }
                             if !bytes.is_empty() {
-                                DownloadPdfButton { bytes: bytes.clone(), filename_slug }
+                                DownloadPdfButton {
+                                    bytes: bytes.pdf().clone(),
+                                    filename_slug,
+                                    out_of_date: bytes.out_of_date(),
+                                }
                             }
                         }
                         if !bytes.is_empty() {
-                            PdfBytesPreview { bytes }
+                            PdfBytesPreview { bytes: bytes.pdf().clone() }
                         }
                     }
                 },
