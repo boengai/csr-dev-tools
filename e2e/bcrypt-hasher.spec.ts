@@ -206,4 +206,36 @@ test.describe('Bcrypt Hasher', () => {
     expect(await hashAtCost4()).toBeLessThan(1.5)
     expect(loads).toBe(2)
   })
+
+  test('Cancel while the wasm module still loads ends the call with no hash and no error', async ({ page }) => {
+    let loads = 0
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(/bcrypt_bg[^/]*\.wasm/, async (route) => {
+      loads += 1
+      if (loads === 1) await held
+      // The worker that asked may be gone by now.
+      await route.continue().catch(() => {})
+    })
+    const hashButton = page.getByRole('button', { name: 'Hash Password' })
+    const generatedIn = page.getByText(/Generated in \d+\.\d+s/)
+
+    await page.getByPlaceholder('Enter password to hash...').fill('coldcancel')
+    await page.getByRole('combobox').click()
+    await page.getByRole('option', { name: '4 (fast)' }).click()
+    await hashButton.click()
+    await expect.poll(() => loads).toBe(1)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+
+    await expect(hashButton).toBeEnabled()
+    release()
+    await expect(page.getByText('Hashing failed')).toHaveCount(0)
+    await expect(generatedIn).toHaveCount(0)
+
+    await hashButton.click()
+    await expect(generatedIn).toBeVisible({ timeout: 15000 })
+    expect(loads).toBe(2)
+  })
 })
