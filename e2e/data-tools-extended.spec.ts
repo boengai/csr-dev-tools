@@ -39,6 +39,26 @@ test.describe('JSON to YAML Converter', () => {
   })
 })
 
+test.describe('JSON to YAML Converter, strings a YAML reader would retype (#761)', () => {
+  test('writes a quoted yes and a quoted date, and leaves numbers and booleans bare', async ({ page }) => {
+    const pageErrors: Array<string> = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+    await page.goto('/tools/json-to-yaml-converter')
+    const dialog = toolSurface(page)
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+
+    await codeInputIn.fill(page, dialog, '{"answer":"yes","when":"2024-01-15","hex":"0x1F","count":3,"ok":true}')
+
+    const output = dialog.locator('pre[data-has-value]')
+    await expect(output).toContainText('answer: "yes"', { timeout: 3000 })
+    await expect(output).toContainText('when: "2024-01-15"')
+    await expect(output).toContainText('hex: "0x1F"')
+    await expect(output).toContainText('count: 3')
+    await expect(output).toContainText('ok: true')
+    expect(pageErrors).toEqual([])
+  })
+})
+
 test.describe('JSON to XML Converter', () => {
   test('converts XML to JSON', async ({ page }) => {
     await page.goto('/tools/json-to-xml-converter')
