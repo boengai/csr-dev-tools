@@ -9,6 +9,7 @@
 //! nothing, and ciphertext would be written as a success. The build refuses
 //! that (`failures.rs`).
 
+mod clear_files;
 mod default_filters;
 mod dictionary;
 mod embedded_files;
@@ -21,13 +22,15 @@ mod stream_filters;
 mod testing;
 mod write;
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use lopdf::Document;
 
+use crate::clear_files::take_back_clear_embedded_files;
 use crate::default_filters::ran_a_default_filter_as_rc4;
 use crate::dictionary::{encryption_dictionary, none_filters};
-use crate::embedded_files::has_embedded_file_decrypted_with_wrong_filter;
+use crate::embedded_files::{EmbeddedFiles, embedded_files};
 use crate::empty_streams::has_unproven_empty_stream;
 use crate::page_contents::has_page_content_missing;
 use crate::stream_filters::{
@@ -73,28 +76,37 @@ impl fmt::Display for DecryptError {
 /// document default, which scrambles a stream meant for another filter (a
 /// clear `/Identity` one, say). Such a file is reported, not written out.
 /// So is one with an embedded file lopdf would decrypt against its `/EFF`
-/// filter, and one with a stream or string lopdf could not decrypt, which it
-/// keeps as it was. And one cut to an AES initialization vector with no data,
-/// which lopdf decrypts to empty content without a warning. And one whose page
-/// points at content lopdf dropped, which a cut stream can cause too.
+/// filter, unless `/EFF` leaves embedded files clear: those are taken from the
+/// file as it is. And one with a stream or string lopdf could not decrypt,
+/// which it keeps as it was. And one cut to an AES initialization vector with
+/// no data, which lopdf decrypts to empty content without a warning. And one
+/// whose page points at content lopdf dropped, which a cut stream can cause too.
 pub fn decrypt(bytes: &[u8]) -> Result<Vec<u8>, DecryptError> {
-    let (loaded, all_decrypted) = failures::watch(|| Document::load_mem(bytes));
-    let doc = loaded.map_err(|_| DecryptError::Unreadable)?;
+    let (loaded, report) = failures::watch(|| Document::load_mem(bytes));
+    let mut doc = loaded.map_err(|_| DecryptError::Unreadable)?;
     if doc.is_encrypted() {
         return Err(DecryptError::PasswordRequired);
     }
-    if doc.encryption_state.is_some() && !all_decrypted {
-        return Err(DecryptError::DecryptionFailed);
-    }
     let dictionary = encryption_dictionary(bytes, &doc);
     let none_filters = none_filters(dictionary.as_ref());
+    let embedded = embedded_files(&doc, dictionary.as_ref(), &none_filters);
+    // A clear embedded file may be one lopdf could not decrypt: it is taken
+    // from the file below, whatever lopdf made of it.
+    let clear = match &embedded {
+        EmbeddedFiles::Clear(ids) => ids.clone(),
+        _ => BTreeSet::new(),
+    };
+    if doc.encryption_state.is_some() && !report.failed_only_in(&clear) {
+        return Err(DecryptError::DecryptionFailed);
+    }
     if ran_a_default_filter_as_rc4(&doc)
         || has_object_stream_lopdf_cannot_unpack(&doc)
         || has_stream_decrypted_with_wrong_filter(&doc, &none_filters)
-        || has_embedded_file_decrypted_with_wrong_filter(&doc, dictionary.as_ref(), &none_filters)
+        || embedded == EmbeddedFiles::Refused
     {
         return Err(DecryptError::UnsupportedCryptFilter);
     }
+    take_back_clear_embedded_files(bytes, &mut doc, &clear)?;
     if has_unproven_empty_stream(bytes, &doc)
         || (doc.encryption_state.is_some() && has_page_content_missing(&doc))
     {
@@ -261,30 +273,6 @@ mod tests {
         let mut doc = Document::load_mem(&bytes).unwrap();
         doc.xref_recovery = Some(XrefRecovery::Reconstructed);
         assert!(ran_a_default_filter_as_rc4(&doc));
-    }
-
-    /// `/EFF /Identity` leaves embedded files clear, and page 1 holds one of 16
-    /// bytes. pdf.js reads it intact. lopdf ignores `/EFF`: RC4 scrambles it.
-    const RC4_CLEAR_ATTACHMENT: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/rc4-clear-attachment.pdf");
-
-    /// The same under AES-128, where lopdf reads 16 bytes as an IV and nothing
-    /// else, and empties it.
-    const AES_128_CLEAR_ATTACHMENT: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/aes-128-clear-attachment.pdf");
-
-    #[test]
-    fn reports_a_clear_attachment_lopdf_would_damage() {
-        for (name, bytes) in [
-            ("rc4", RC4_CLEAR_ATTACHMENT),
-            ("aes-128", AES_128_CLEAR_ATTACHMENT),
-        ] {
-            assert_eq!(
-                decrypt(bytes),
-                Err(DecryptError::UnsupportedCryptFilter),
-                "{name}"
-            );
-        }
     }
 
     /// `aes-128.pdf` with the last byte of page 1's ciphertext cut off.

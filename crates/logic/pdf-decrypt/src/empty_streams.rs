@@ -102,17 +102,29 @@ fn decrypts_to_nothing(id: ObjectId, stream: &Stream, state: &EncryptionState) -
 /// Each `/Encrypt` name, in the trailer or in a cross-reference stream's
 /// dictionary, is changed (see [`hide_encrypt_names`]), so lopdf finds no
 /// encryption to apply. A copy changed anywhere else (inside a stream, a
-/// string) is no matter: only the lengths of the streams are read from it, and
-/// they don't change.
+/// string) changes no length, and the streams' bytes are taken from the copy
+/// only after a check that they are the file's (see
+/// [`take_back_clear_embedded_files`]).
 ///
 /// This runs outside [`failures::watch`], which is for the load that decrypts.
 /// `None` when the copy still loads as an encrypted file, or doesn't load.
+///
+/// [`failures::watch`]: crate::failures::watch
+/// [`take_back_clear_embedded_files`]: crate::clear_files::take_back_clear_embedded_files
 fn load_as_ciphertext(bytes: &[u8]) -> Option<Document> {
+    load_hiding_encrypt_with(bytes, HIDDEN)
+}
+
+/// [`load_as_ciphertext`], with `mark` written over each `/Encrypt` name.
+pub(crate) fn load_hiding_encrypt_with(bytes: &[u8], mark: u8) -> Option<Document> {
     let mut copy = bytes.to_vec();
-    hide_encrypt_names(&mut copy);
+    hide_encrypt_names(&mut copy, mark);
     let doc = Document::load_mem(&copy).ok()?;
     reads_as_ciphertext(&doc).then_some(doc)
 }
+
+/// What [`hide_encrypt_names`] writes over a name's first character.
+pub(crate) const HIDDEN: u8 = b'_';
 
 /// Whether a loaded document applied no decryption: no encryption state, and no
 /// `/Encrypt` left in the trailer for it to read.
@@ -123,8 +135,8 @@ fn reads_as_ciphertext(doc: &Document) -> bool {
 /// Overwrites the first character of every name that reads `Encrypt`, in
 /// whatever spelling: lopdf reads `#xx` as the byte with that hex value, so
 /// `/Encryp#74` is the same key. The new name is as long as the old one and is
-/// not `Encrypt`, so the offsets in the file stay right.
-fn hide_encrypt_names(bytes: &mut [u8]) {
+/// not `Encrypt` (it starts with `mark`), so the offsets in the file stay right.
+fn hide_encrypt_names(bytes: &mut [u8], mark: u8) {
     const ENCRYPT: &[u8] = b"Encrypt";
     let is_delimiter = |byte: u8| byte.is_ascii_whitespace() || b"\0()<>[]{}/%".contains(&byte);
     let mut at = 0;
@@ -139,7 +151,7 @@ fn hide_encrypt_names(bytes: &mut [u8]) {
             .position(|byte| is_delimiter(*byte))
             .map_or(bytes.len(), |length| start + length);
         if decoded_name(&bytes[start..end]) == ENCRYPT {
-            bytes[start] = b'_';
+            bytes[start] = mark;
         }
         at = end.max(start);
     }

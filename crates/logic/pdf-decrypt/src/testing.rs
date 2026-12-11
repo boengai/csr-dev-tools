@@ -105,3 +105,18 @@ pub(crate) fn has_encrypt(pdf: &[u8]) -> bool {
 pub(crate) fn end_of(haystack: &[u8], from: usize, needle: &[u8]) -> usize {
     from + find(&haystack[from..], needle).unwrap() + needle.len()
 }
+
+/// The content of each `/Type /EmbeddedFile` stream of an unencrypted file.
+pub(crate) fn attachments(pdf: &[u8]) -> Vec<Vec<u8>> {
+    let doc = Document::load_mem(pdf).unwrap();
+    assert!(doc.encryption_state.is_none() && !has_encrypt(pdf));
+    doc.objects
+        .values()
+        .filter_map(|object| object.as_stream().ok())
+        .filter(|stream| stream.dict.has_type(b"EmbeddedFile"))
+        .map(|stream| {
+            assert!(stream.filters().is_err(), "the attachment has no filter");
+            stream.content.clone()
+        })
+        .collect()
+}

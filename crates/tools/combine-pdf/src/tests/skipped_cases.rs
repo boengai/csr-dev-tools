@@ -45,8 +45,6 @@ mod skipped_files {
             "rc4-identity-array.pdf",
             "rc4-none-default.pdf",
             "aes-128-bad-length.pdf",
-            "rc4-clear-attachment.pdf",
-            "aes-128-clear-attachment.pdf",
         ] {
             let bytes = std::fs::read(format!(
                 "{}/../../../src/test/fixtures/pdf/{name}",
@@ -58,6 +56,37 @@ mod skipped_files {
             let made = run(combine(&stand, &Kept::default(), &pages)).unwrap();
             assert_eq!(made.skipped, [name], "{name}");
             assert_eq!(text(&made), "B0;", "{name}");
+        }
+    }
+
+    /// #285: `/EFF /Identity` leaves the attachment clear while the pages are
+    /// encrypted, which lopdf, reading no `/EFF`, would scramble (RC4) or empty
+    /// (AES).
+    #[test]
+    fn a_file_with_a_clear_attachment_is_merged_with_it_intact() {
+        for name in ["rc4-clear-attachment.pdf", "aes-128-clear-attachment.pdf"] {
+            let bytes = std::fs::read(format!(
+                "{}/../../../src/test/fixtures/pdf/{name}",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+            .unwrap();
+            let stand = Stand::with(vec![(1, Some(bytes)), (2, Some(b"B".to_vec()))]);
+            let kept = Kept::default();
+            let pages = [page(1, name, 0), page(2, "b.pdf", 0)];
+            let made = run(combine(&stand, &kept, &pages)).unwrap();
+            assert_eq!(made.skipped, Vec::<String>::new(), "{name}");
+            assert_eq!(text(&made), "pdf0;B0;", "{name}");
+            // What the merge was handed is the decrypt step's output, with the
+            // attachment as the file holds it.
+            let kept = kept.borrow();
+            let decrypted = kept.get(&1).and_then(Option::as_ref).unwrap();
+            assert!(!decrypted.windows(8).any(|window| window == b"/Encrypt"));
+            assert!(
+                decrypted
+                    .windows(b"clear attachment".len())
+                    .any(|window| window == b"clear attachment"),
+                "{name}"
+            );
         }
     }
 

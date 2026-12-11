@@ -27,10 +27,12 @@ macro_rules! refused {
 #[test]
 fn writes_each_decryptable_fixture_byte_for_byte() {
     for (name, input, expected) in written![
+        "aes-128-clear-attachment.pdf",
         "aes-128.pdf",
         "aes-256-objstm.pdf",
         "plain.pdf",
         "rc4-128.pdf",
+        "rc4-clear-attachment.pdf",
         "rc4-none-default-unused.pdf",
         "rc4-none-filter.pdf"
     ] {
@@ -48,9 +50,7 @@ fn writes_each_decryptable_fixture_byte_for_byte() {
 fn refuses_each_other_fixture_with_its_error() {
     for (name, input, error) in refused![
         "aes-128-bad-length.pdf": DecryptionFailed,
-        "aes-128-clear-attachment.pdf": UnsupportedCryptFilter,
         "locked.pdf": PasswordRequired,
-        "rc4-clear-attachment.pdf": UnsupportedCryptFilter,
         "rc4-identity-array.pdf": UnsupportedCryptFilter,
         "rc4-none-default.pdf": UnsupportedCryptFilter
     ] {
