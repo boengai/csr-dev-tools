@@ -165,10 +165,25 @@ in conversation on 2026-11-27.
       `sessionStorage`. They last one session, and the router goes. The
       cost is one lost scroll position on the first reload after cutover.
     - The background-removal model in Cache Storage
-      (`transformers-cache`, about 53 MB). Whoever replaces that engine
+      (`transformers-cache`, about 26 MB). Whoever replaces that engine
       decides whether to delete it.
     - No cleanup pass. The Dioxus build deletes nothing beyond what the
       ported migrations and the handoff delete.
+
+    > Corrected at cutover, 2026-12-11. This list first said "about 53 MB"
+    > and "No cleanup pass". The model is 25,888,640 bytes, about 26 MB
+    > ([ADR-0033](0033-engine-split-and-interop-boundary.md), "Caching").
+    > And the Dioxus build does delete the Cache Storage entry
+    > `transformers-cache`: the background-removal worker tries to remove it
+    > when it has downloaded the model and stored its own copy
+    > (`crates/workers/bg-removal/src/web/model.rs`), so the engine's
+    > replacement did decide. The deletion is best effort: its result is not
+    > checked, and a later run that finds the stored copy does not retry it.
+    > The worker also tidies its own cache (`bg-removal-model`): it deletes
+    > the entries under an older model hash when it stores a new copy, and a
+    > cached copy that does not parse.
+    > Nothing else is deleted beyond what the ported migrations and the
+    > handoff delete.
 
 ## Considered options
 
