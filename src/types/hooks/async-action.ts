@@ -11,6 +11,10 @@ export type UseAsyncActionOptions = {
    * Wins over `errorLabel` / `errorFallback` — the hook does not toast on
    * its behalf when this is set. */
   onError?: (err: unknown) => void
+  /** Keeps the previous `result` while a new run is pending instead of
+   * clearing it at the start; the new value replaces it when the run lands.
+   * A failed run still clears it. Off by default. */
+  keepPreviousResult?: boolean
 }
 
 export type UseAsyncActionResult<T> = {
