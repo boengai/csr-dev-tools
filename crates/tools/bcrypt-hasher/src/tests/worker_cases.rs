@@ -103,3 +103,33 @@ fn with_no_browser_a_hash_and_a_verify_fail() {
         Err(Failure::Failed)
     );
 }
+
+fn secs(seconds: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(seconds)
+}
+
+/// The time shown starts when the worker says it is ready, not at the call
+/// (#858): a worker that has to be spawned and its wasm fetched does that first.
+#[test]
+fn the_time_starts_when_the_worker_is_ready_not_at_the_call() {
+    let watch = Stopwatch::begun_at(secs(10));
+    watch.mark(secs(13));
+    assert_eq!(watch.elapsed_at(secs(14)), secs(1));
+}
+
+#[test]
+fn the_first_word_that_the_worker_is_ready_counts() {
+    let watch = Stopwatch::begun_at(secs(10));
+    watch.mark(secs(13));
+    watch.mark(secs(20));
+    assert_eq!(watch.elapsed_at(secs(21)), secs(8));
+}
+
+/// A call that has not heard from the worker counts from the call, and a clock
+/// that went back is no negative time.
+#[test]
+fn a_worker_that_says_nothing_is_timed_from_the_call() {
+    let watch = Stopwatch::begun_at(secs(10));
+    assert_eq!(watch.elapsed_at(secs(14)), secs(4));
+    assert_eq!(watch.elapsed_at(secs(3)), secs(0));
+}

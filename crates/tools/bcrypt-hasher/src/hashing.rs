@@ -14,8 +14,19 @@ pub(crate) const DEFAULT_COST: u32 = 10;
 
 /// The longest password bcrypt reads, in bytes.
 const LONGEST_PASSWORD: usize = 72;
-/// What a hash is, in UTF-16 units, as `main`'s regex and length check count.
-const HASH_UNITS: usize = 60;
+/// How long a hash is: the characters of a hash are ASCII, so bytes and
+/// UTF-16 units are the same count.
+const HASH_LENGTH: usize = 60;
+/// The characters after the cost: 22 of salt, then 31 of hash.
+const TAIL_LENGTH: usize = 53;
+/// Where the last salt character is in the tail, and the last hash character.
+const SALT_LAST: usize = 21;
+const HASH_LAST: usize = 52;
+/// The last salt character holds 4 spare bits, and the last hash character 2.
+/// Every encoder writes them as zero, and the worker re-encodes and compares
+/// whole strings, so no other last character can verify (#858).
+const SALT_LAST_CHARACTERS: &[u8] = b".Oeu";
+const HASH_LAST_CHARACTERS: &[u8] = b".CGKOSWaeimquy26";
 
 pub(crate) const INVALID_HASH: &str = "Invalid bcrypt hash. Expected format: $2a$/$2b$/$2y$ followed by cost and 53 characters (e.g., $2b$10$...)";
 pub(crate) const HASH_FAILED: &str = "Hashing failed. Please try again.";
@@ -63,18 +74,32 @@ pub(crate) fn notices(password: &str, cost: u32) -> Vec<String> {
     notices
 }
 
-/// Whether `input` is what `main`'s `isValidBcryptHash` takes: `$2a$`, `$2b$`
-/// or `$2y$`, a cost of 04 to 31, `$`, and 53 more characters, 60 UTF-16 units
-/// in all. A character is any but a line terminator, as `.` is without the
-/// `s` flag.
+/// Whether `input` is what `main`'s `isValidBcryptHash` takes since #858:
+/// `$2a$`, `$2b$` or `$2y$`, a cost of 04 to 31, `$`, and 53 characters of
+/// bcrypt's alphabet `./A-Za-z0-9`, the last of the salt one of `.Oeu` and the
+/// last of the hash one of `.CGKOSWaeimquy26`: 60 in all. Nothing else is run:
+/// a tail of 53 `a` would cost a full hashing and can only come to `false`.
 pub(crate) fn is_valid_hash(input: &str) -> bool {
-    if input.encode_utf16().count() != HASH_UNITS {
+    if input.len() != HASH_LENGTH {
         return false;
     }
-    let (Some(cost), Some(tail)) = (cost_of(input), input.get(7..)) else {
+    let (Some(cost), Some(tail)) = (cost_of(input), input.as_bytes().get(7..)) else {
         return false;
     };
-    (4..=31).contains(&cost) && !tail.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+    tail.len() == TAIL_LENGTH
+        && (4..=31).contains(&cost)
+        && tail.iter().all(|&byte| is_alphabet(byte))
+        && tail
+            .get(SALT_LAST)
+            .is_some_and(|last| SALT_LAST_CHARACTERS.contains(last))
+        && tail
+            .get(HASH_LAST)
+            .is_some_and(|last| HASH_LAST_CHARACTERS.contains(last))
+}
+
+/// A character of bcrypt's base-64: `.`, `/`, a letter or a digit.
+fn is_alphabet(byte: u8) -> bool {
+    byte == b'.' || byte == b'/' || byte.is_ascii_alphanumeric()
 }
 
 /// The two digits of the cost, of a hash that begins `$2a$`, `$2b$` or `$2y$`.

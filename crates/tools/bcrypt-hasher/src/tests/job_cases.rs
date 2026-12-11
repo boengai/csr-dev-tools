@@ -15,11 +15,14 @@ use crate::worker::Failure;
 thread_local! {
     static JOB: Cell<Option<Job<u32>>> = const { Cell::new(None) };
     static FAILURES: Cell<u32> = const { Cell::new(0) };
+    static COST: Cell<Option<Signal<String>>> = const { Cell::new(None) };
 }
 
 fn app() -> Element {
     let job = use_job::<u32>();
+    let cost = use_signal(|| "10".to_owned());
     JOB.with(|slot| slot.set(Some(job)));
+    COST.with(|slot| slot.set(Some(cost)));
     VNode::empty()
 }
 
@@ -169,6 +172,45 @@ fn a_reset_hides_the_result_and_leaves_a_run_alone() {
     gate.open(Ok(5));
     world.settle();
     world.dom.in_scope(ScopeId::APP, || world.job.reset());
+    assert_eq!(world.result(), None);
+    assert!(!world.pending());
+}
+
+/// `main`'s `handleRoundsChange` (#858): a different cost drops the hash that
+/// was made at the old one, as a new password does, and the same cost keeps it.
+#[test]
+fn a_different_cost_hides_the_result_and_the_same_cost_keeps_it() {
+    let mut world = world();
+    let cost = COST.with(Cell::take).unwrap();
+    let gate = Gate::default();
+    world.start(&gate);
+    gate.open(Ok(5));
+    world.settle();
+    assert_eq!(world.result(), Some(5));
+
+    world
+        .dom
+        .in_scope(ScopeId::APP, || world.job.change(cost, "10".to_owned()));
+    assert_eq!(world.result(), Some(5), "the same cost keeps the hash");
+    assert_eq!(*cost.peek(), "10");
+
+    world
+        .dom
+        .in_scope(ScopeId::APP, || world.job.change(cost, "12".to_owned()));
+    assert_eq!(world.result(), None, "another cost drops it");
+    assert_eq!(*cost.peek(), "12");
+}
+
+/// A cost picked while nothing is shown leaves a run alone: the select is
+/// disabled while one goes, so this is the tab at rest.
+#[test]
+fn a_cost_picked_after_a_reset_sets_the_field_and_shows_nothing() {
+    let world = world();
+    let cost = COST.with(Cell::take).unwrap();
+    world
+        .dom
+        .in_scope(ScopeId::APP, || world.job.change(cost, "16".to_owned()));
+    assert_eq!(*cost.peek(), "16");
     assert_eq!(world.result(), None);
     assert!(!world.pending());
 }
