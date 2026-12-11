@@ -81,4 +81,37 @@ test.describe('Combine PDF', () => {
     await expect(dialog.getByText('Skipped 1 unsupported file: locked.pdf')).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0)
   })
+
+  // #882: after an edit the preview stays, and Download is unavailable (but
+  // still on screen and focusable) until the compile of that edit ends.
+  test('holds Download back from the edit until its compile ends', async ({ page }) => {
+    await page.goto('/tools/combine-pdf')
+    const dialog = toolSurface(page)
+    const input = dialog.locator('input[type="file"]')
+    await input.setInputFiles(fixturePath('plain.pdf'))
+    const download = dialog.getByRole('button', { name: 'Download' })
+    await expect(download).toBeEnabled()
+
+    // Log every state the button takes, from inside the page, so a frame
+    // between the edit and the compile is not missed by polling.
+    await download.evaluate((button) => {
+      const states: Array<string> = [button.getAttribute('aria-disabled') ?? 'false']
+      Object.assign(window, { __downloadStates: states })
+      new MutationObserver(() => {
+        states.push(button.getAttribute('aria-disabled') ?? 'false')
+      }).observe(button, { attributeFilter: ['aria-disabled'], attributes: true })
+    })
+    await download.focus()
+
+    await input.setInputFiles(fixturePath('plain.pdf'))
+    await expect(dialog.getByRole('img', { name: 'plain.pdf page 1' })).toHaveCount(2)
+    await expect(download).toBeEnabled()
+    await expect(download).toBeFocused()
+
+    const states = await page.evaluate(
+      () => (window as unknown as { __downloadStates: Array<string> }).__downloadStates,
+    )
+    expect(states).toContain('true')
+    expect(states.at(-1)).toBe('false')
+  })
 })

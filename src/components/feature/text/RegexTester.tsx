@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Button, CopyButton, FieldForm, Pane, ToggleButton, ToolStatus } from '@/components/common'
 import { ToolDialogFrame } from '@/components/common/dialog/ToolDialogFrame'
@@ -85,7 +85,12 @@ const MatchDetails = ({ matches }: RegexMatchDetailsProps) => {
             <div className="mt-1 flex flex-col gap-0.5 pl-4 text-gray-400">
               {Object.entries(match.namedGroups).map(([name, value]) => (
                 <p key={name}>
-                  {name}: <span className="font-mono">{value}</span>
+                  {name}:{' '}
+                  {value === undefined ? (
+                    <span className="text-gray-600 italic">undefined</span>
+                  ) : (
+                    <span className="font-mono">{value}</span>
+                  )}
                 </p>
               ))}
             </div>
@@ -121,7 +126,8 @@ export const RegexTester = ({ autoOpen, onAfterClose }: ToolComponentProps) => {
     debounceMs: 300,
     initial: INITIAL_INPUT,
     initialResult: INITIAL_COMPUTED,
-    isEmpty: ({ pattern: pat, testString: text }) => pat.trim() === '' || text.trim() === '',
+    // Only the empty string is empty: " " is a pattern and "\n\n" is a text.
+    isEmpty: ({ pattern: pat, testString: text }) => pat === '' || text === '',
   })
 
   const { flags, pattern, testString } = inputs
@@ -130,7 +136,8 @@ export const RegexTester = ({ autoOpen, onAfterClose }: ToolComponentProps) => {
   const computed = error != null ? INITIAL_COMPUTED : lastComputed
   const matches = computed.regex?.matches ?? []
   const matchCount = matches.length
-  const copyText = computed.regex ? formatMatchesForCopy(matches) : ''
+  // Built once per result, not on every render (typing re-renders on each keystroke).
+  const copyText = useMemo(() => (computed.regex ? formatMatchesForCopy(computed.regex.matches) : ''), [computed.regex])
 
   return (
     <ToolDialogFrame
@@ -214,7 +221,7 @@ export const RegexTester = ({ autoOpen, onAfterClose }: ToolComponentProps) => {
             {copyText && <CopyButton label="matches" value={copyText} />}
           </div>
 
-          <div className="text-sm wrap-break-words overflow-auto rounded-lg border border-gray-800 bg-gray-950 p-3 font-mono whitespace-pre-wrap">
+          <div className="text-sm overflow-auto rounded-lg border border-gray-800 bg-gray-950 p-3 font-mono wrap-break-word whitespace-pre-wrap">
             {computed.segments.length > 0 ? (
               (() => {
                 let offset = 0

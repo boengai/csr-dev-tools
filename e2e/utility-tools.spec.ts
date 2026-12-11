@@ -52,6 +52,36 @@ test.describe('Regex Tester', () => {
     await expect(dialog.locator('input').first()).toBeVisible()
     await expect(dialog.locator('.cm-editor').first()).toBeVisible()
   })
+
+  test('runs a whitespace-only pattern and text, and wraps a long unbroken line', async ({ page }) => {
+    const errors: Array<string> = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await page.goto('/tools/regex-tester')
+    const dialog = toolSurface(page)
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+
+    // A single space is a pattern; a text of spaces and newlines is a text.
+    await dialog.locator('input[name="pattern"]').fill(' ')
+    await codeInputIn.fill(page, dialog, '  \n\n  ')
+    await expect(dialog.getByText('4 matches found')).toBeVisible({ timeout: 3000 })
+
+    // A 500-character token wraps inside the box; newlines and runs of spaces still show.
+    await dialog.locator('input[name="pattern"]').fill('a+')
+    await codeInputIn.fill(page, dialog, `${'a'.repeat(500)}\n  b`)
+    await expect(dialog.getByText('1 match found')).toBeVisible({ timeout: 3000 })
+    const box = dialog.locator('.font-mono.whitespace-pre-wrap').first()
+    const { clientWidth, scrollWidth, whiteSpace, wrap } = await box.evaluate((el) => ({
+      clientWidth: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+      whiteSpace: getComputedStyle(el).whiteSpace,
+      wrap: getComputedStyle(el).overflowWrap,
+    }))
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+    expect(whiteSpace).toBe('pre-wrap')
+    expect(wrap).toBe('break-word')
+    expect(await box.innerText()).toBe(`${'a'.repeat(500)}\n  b`)
+    expect(errors).toEqual([])
+  })
 })
 
 test.describe('PX to REM', () => {

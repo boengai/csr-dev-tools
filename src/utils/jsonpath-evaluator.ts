@@ -35,6 +35,32 @@ export function createCachedJsonParser(): (input: string) => JsonParseResult {
   }
 }
 
+// `evaluate` returns `undefined` for a falsy root before it reads the expression, although the
+// tracing under it handles `0`, `false`, `""` and `null`. So a placeholder passes that check and
+// the trace gets the real root, which keeps type selectors and scripts exact.
+const evaluateFalsyRoot = (root: unknown, path: string): unknown => {
+  const placeholder = {}
+  const evaluator = JSONPath({ autostart: false, path, resultType: 'all' })
+  // What a script sees as `@root`.
+  evaluator.json = root as typeof evaluator.json
+  const trace = evaluator._trace.bind(evaluator)
+  evaluator._trace = (expr, value, ...rest) => trace(expr, value === placeholder ? root : value, ...rest)
+  return evaluator.evaluate({ json: placeholder, path, resultType: 'all' })
+}
+
+// Filters and scripts need parentheses; a plain path cannot run code or write to the document.
+const canRunCode = (expression: string): boolean => expression.includes('(')
+
+// `structuredClone` runs out of stack on nesting that `parseJsonInput` still accepts; the JSON
+// round trip goes at least as deep as that. It comes second because it turns Infinity into null.
+const cloneDocument = (data: unknown): unknown => {
+  try {
+    return structuredClone(data)
+  } catch {
+    return JSON.parse(JSON.stringify(data))
+  }
+}
+
 export function evaluateJsonPath(data: unknown, expression: string): JsonPathEvaluation {
   const trimmed = expression.trim()
   if (!trimmed) {
@@ -42,11 +68,16 @@ export function evaluateJsonPath(data: unknown, expression: string): JsonPathEva
   }
 
   try {
-    const results = JSONPath({
-      json: data as object,
-      path: trimmed,
-      resultType: 'all',
-    }) as unknown as Array<JsonPathResult>
+    const results = (
+      data
+        ? JSONPath({
+            // A filter or script may write to what it reads; keep the parsed document out of its reach.
+            json: (canRunCode(trimmed) ? cloneDocument(data) : data) as object,
+            path: trimmed,
+            resultType: 'all',
+          })
+        : evaluateFalsyRoot(data, trimmed)
+    ) as Array<JsonPathResult>
 
     return {
       results: results.map((r) => ({ path: r.path, value: r.value })),
