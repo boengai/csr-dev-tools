@@ -865,9 +865,9 @@ whose registry layout is `transformer` has a [[Tool crate]] built this way.
   `errorAction`). The full list is the `pub use` block of `transformer.rs`.
 - **Markup** is sanitised by the shell through the `DOMPurify` bridge
   ([[Sanitised markup]]); `compute` returns it as it is.
-- **Reset**, run by the frame on close, clears the source and the second input,
-  saves the cleared source at once (for a Tool that saves) and keeps the
-  controls.
+- **Reset**, run by the frame on close, clears the source, HMAC's `KeyField`
+  and the second input, saves the cleared source at once (for a Tool that
+  saves) and keeps the other controls' choices.
 
 The rest of this section describes the React reference (`src/`, retired with
 it). The Dioxus shell follows it, and `docs/ux/transformer.md` is the spec for
