@@ -27,40 +27,49 @@ pub fn decodes(bytes: &[u8], mime_type: &str) -> impl Future<Output = Result<(),
 
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use wasm_bindgen::JsCast;
-    use web_sys::{ImageBitmap, ImageBitmapOptions, ResizeQuality};
+    use js_sys::{Array, Object, Promise};
+    use wasm_bindgen::{JsCast, JsValue};
 
-    use crate::Error;
+    use crate::{Error, reflect};
 
     /// The sides the image is decoded at: the data is read in full, whatever
     /// the size, and what is made of it is small.
     const SIDE: u32 = 16;
+    const CALL: &str = "Window.createImageBitmap";
 
+    /// `createImageBitmap` and `close` are called through `reflect`, not the
+    /// typed `ImageBitmap` bindings, whose imports every page's main module
+    /// would carry (about +160 B in main and +340 B in each page, measured) for a
+    /// check only Image to PDF makes.
     pub(super) fn ask(
         bytes: &[u8],
         mime_type: &str,
     ) -> Result<impl Future<Output = Result<(), Error>> + use<>, Error> {
-        let window = crate::globals::window()?;
-        // A page without the call (an old browser) has no answer to give.
-        if !js_sys::Reflect::has(&window, &"createImageBitmap".into()).unwrap_or(false) {
-            return Err(Error::Unsupported);
-        }
+        let window: JsValue = crate::globals::window()?.into();
         let blob = crate::blob::from_bytes(bytes, mime_type)?;
-        let options = ImageBitmapOptions::new();
-        options.set_resize_width(SIDE);
-        options.set_resize_height(SIDE);
-        options.set_resize_quality(ResizeQuality::Low);
-        let promise = window
-            .create_image_bitmap_with_blob_and_image_bitmap_options(&blob, &options)
-            .map_err(Error::thrown("Window.createImageBitmap"))?;
+        let options = Object::new();
+        for key in ["resizeWidth", "resizeHeight"] {
+            reflect::set(&options, key, &SIDE.into())?;
+        }
+        reflect::set(&options, "resizeQuality", &"low".into())?;
+        // A page without the call (an old browser) has no answer to give.
+        let promise = reflect::call_with(
+            &window,
+            "createImageBitmap",
+            &Array::of2(&blob, &options),
+            CALL,
+        )?
+        .unchecked_into::<Promise>();
         let settling = crate::promise::settle(&promise);
         Ok(async move {
-            let value = settling
-                .await
-                .map_err(Error::thrown("Window.createImageBitmap"))?;
-            if let Ok(bitmap) = value.dyn_into::<ImageBitmap>() {
-                bitmap.close();
-            }
+            let bitmap = settling.await.map_err(Error::thrown(CALL))?;
+            // Letting go of the pixels at once; a failure to is no answer.
+            drop(reflect::call_with(
+                &bitmap,
+                "close",
+                &Array::new(),
+                "ImageBitmap.close",
+            ));
             Ok(())
         })
     }
