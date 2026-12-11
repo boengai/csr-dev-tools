@@ -12,12 +12,12 @@ The mechanical checks that keep slop out of `develop`, decided in [What are the 
 
 ## Required checks
 
-Production serves the Dioxus build and is deployed by hand from `main` ("Production deploy"). Which checks gate which branch, as the cutover plan on [#972](https://github.com/boengai/csr-dev-tools/issues/972) read the rulesets on 2026-12-11 (the repository does not show them, and they are the maintainer's):
+At the cutover (the merge of `develop` into `main`, then a production deploy started by hand), production starts serving the Dioxus build ("Production deploy"). Which checks gate which branch, as the cutover plan on [#972](https://github.com/boengai/csr-dev-tools/issues/972) read the rulesets on 2026-12-11 (the repository does not show them, and they are the maintainer's):
 
 | Branch | Required checks | Notes |
 |---|---|---|
 | `main` | `ci`, `tool-freeze` | `ci` is the React check (`ci.yml`: the React build, lint, unit tests, e2e and the UX parity suite). `tool-freeze` fails a pull request that changes the set of tool keys (`.github/scripts/check-tool-freeze.sh`). The `dioxus` and `pr-body` workflows trigger only on pull requests into `develop`, so neither runs for a pull request into `main`, and the checks below do not judge one. |
-| `develop` | `ci`, `dioxus`, and `pr-body` | Neither new workflow has path filters. This page has always required `pr-body`, but the plan found it missing from the ruleset (only `ci` and `dioxus` were in it) and has the maintainer add it. |
+| `develop` | `ci`, `dioxus` | Neither new workflow has path filters. `pr-body` is this page's rule too, but it is not in the ruleset, so GitHub does not block a merge on it: the plan found that and has the maintainer add it. |
 
 Pull requests still target `develop`, and `sync`, `gh pr create --base develop` and the rest of this page are as written, until the plan's step A2. After the cutover and the deploy, the plan changes the checks in this order: (1) a pull request adds `main` to the `dioxus` and `pr-body` triggers, so that the every-Tool-is-ported test ([#955](https://github.com/boengai/csr-dev-tools/issues/955), "Manifests") runs against `main`; (2) the maintainer adds `dioxus` and `pr-body` to `main`'s ruleset and removes `tool-freeze`; (3) a pull request deletes `tool-freeze.yml` and its script; later `ci` leaves the ruleset and `ci.yml` is deleted. `develop` is then frozen, and deleted after the soak. Each step is a `gates` PR or the maintainer's, and this page changes with it.
 
