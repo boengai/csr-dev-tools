@@ -8,6 +8,7 @@ import type {
   DiagramEditorOptions,
   DiagramIndexEntry,
   DiagramIndexListener,
+  DiagramSchema,
   DiagramStorage,
   DiagramStorageFailure,
   DiagramStorageStatus,
@@ -93,6 +94,10 @@ export class DiagramEditor {
     const schema = this.storage.loadDiagram(id)
     // Nothing to open: leave the pending edit to its timer.
     if (!schema) return
+    this.openLoaded(id, schema)
+  }
+
+  private openLoaded(id: string, schema: DiagramSchema): void {
     if (id === this.document.diagramId && this.unsaved) {
       // The open diagram is newer than its stored copy. Reloading would show the
       // older copy and drop the edit, so keep the document and retry the save.
@@ -142,10 +147,17 @@ export class DiagramEditor {
     this.notifyIndex()
   }
 
+  // Opens the newest diagram that loads. An entry whose diagram is gone (a
+  // rollback or another tab may still have it) is skipped, not deleted or
+  // rewritten. Opening is not an edit: nothing is saved.
   bootstrap(): void {
-    const [latest] = [...this.storage.loadIndex()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    if (!latest) return
-    this.loadDiagram(latest.id)
+    const newestFirst = [...this.storage.loadIndex()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    for (const { id } of newestFirst) {
+      const schema = this.storage.loadDiagram(id)
+      if (!schema) continue
+      this.openLoaded(id, schema)
+      return
+    }
   }
 
   getDocument(): DiagramDocument {
@@ -414,8 +426,7 @@ export class DiagramEditor {
   }
 
   syncDbmlFromDiagram(): void {
-    const dbml = exportOps.toDbml(this.document)
-    this.commit(dbmlOps.setDbmlText(this.document, dbml))
+    this.commit(dbmlOps.syncDbmlFromDocument(this.document))
   }
 
   loadFromExportedJson(parsed: unknown, name: string): boolean {

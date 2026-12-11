@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
 
-import { canvasOf } from './helpers/diagram'
+import {
+  canvasOf,
+  DIAGRAM_STORAGE_KEY,
+  type FixtureDiagram,
+  fixtureTable,
+  openDiagram,
+  storedDiagram,
+  tableNode,
+} from './helpers/diagram'
 
 /**
  * Helper: fill a CodeMirror editor identified by its wrapper data-testid.
@@ -416,4 +424,127 @@ test.describe('DB Diagram', () => {
       expect(tables).toEqual({ afterEdit: 0, afterEvent: 1 })
     })
   }
+})
+
+test.describe('DB Diagram stored data', () => {
+  test('opens the newest diagram that loads when the newest entry has no diagram', async ({ page }) => {
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const old: FixtureDiagram = { relationships: [], tables: [fixtureTable('older_table', ['id'], 200, 200)] }
+    const entry = (id: string, name: string, updatedAt: string) => ({
+      createdAt: '2026-01-01T00:00:00.000Z',
+      id,
+      name,
+      tableCount: 1,
+      updatedAt,
+    })
+    const store = JSON.stringify({
+      diagrams: { old },
+      index: [
+        entry('old', 'Older diagram', '2026-05-01T00:00:00.000Z'),
+        entry('gone', 'Lost diagram', '2026-05-10T00:00:00.000Z'),
+      ],
+    })
+    // Before the first load only, so a reload shows what the Tool itself stored.
+    await page.addInitScript(
+      ({ key, value }) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+      },
+      { key: DIAGRAM_STORAGE_KEY, value: store },
+    )
+    await page.goto('/tools/db-diagram')
+    await expect(canvasOf(page)).toBeVisible({ timeout: 15000 })
+
+    await expect(tableNode(page, 'older_table')).toBeVisible()
+    await page.getByTestId('diagrams-btn').click()
+    await expect(page.getByTestId('diagram-item-old')).toBeVisible()
+    await expect(page.getByTestId('diagram-item-gone')).toBeVisible()
+    // Opening it was not an edit: the store is as it was seeded.
+    expect(await page.evaluate((key) => localStorage.getItem(key), DIAGRAM_STORAGE_KEY)).toBe(store)
+    expect(errors).toEqual([])
+  })
+
+  test('keeps fields the types do not name on a table and a relationship through an edit and a reload', async ({
+    page,
+  }) => {
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const users = fixtureTable('users', ['id'], 200, 200)
+    const posts = fixtureTable('posts', ['user_id'], 600, 200)
+    const diagram = {
+      relationships: [
+        {
+          id: 'owns',
+          label: 'author',
+          note: { pinned: true },
+          relationType: '1:N',
+          sourceColumnId: 'users_id',
+          sourceTableId: 'users',
+          targetColumnId: 'posts_user_id',
+          targetTableId: 'posts',
+        },
+      ],
+      tables: [{ ...users, color: 'red', meta: { tags: ['a'] } }, posts],
+    } as unknown as FixtureDiagram
+    await openDiagram(page, diagram)
+
+    const rename = async (from: string, to: string) => {
+      const node = tableNode(page, 'users')
+      await node.getByText(from).click()
+      await node.locator('input[name="table-name"]').fill(to)
+      // Blur the input to commit the name by clicking an innocuous toolbar button
+      await page.getByTestId('fit-view-btn').click({ force: true })
+      await expect(node.getByText(to)).toBeVisible()
+    }
+    const expectStored = async (name: string) => {
+      await expect.poll(async () => (await storedDiagram(page)).tables[0]?.name, { timeout: 8000 }).toBe(name)
+      const stored = await storedDiagram(page)
+      expect(stored.tables[0]).toMatchObject({ color: 'red', meta: { tags: ['a'] }, name })
+      expect(stored.relationships[0]).toMatchObject({ label: 'author', note: { pinned: true }, relationType: '1:N' })
+    }
+
+    await rename('users', 'people')
+    await expectStored('people')
+
+    await page.reload()
+    await expect(canvasOf(page)).toBeVisible({ timeout: 15000 })
+    await rename('people', 'members')
+    await expectStored('members')
+    expect(errors).toEqual([])
+  })
+
+  test('"Sync from Diagram" clears the errors of the draft, also when it is pressed right after typing', async ({
+    page,
+  }) => {
+    const errors: Array<string> = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await openDiagram(page, { relationships: [], tables: [fixtureTable('users', ['id'], 200, 200)] })
+    await page.getByTestId('dbml-btn').click()
+    await expect(page.getByTestId('dbml-panel')).toBeVisible()
+    const dbmlErrors = page.getByTestId('dbml-errors')
+
+    // A draft that fails to parse shows its errors once the 500 ms debounce has run.
+    await fillCodeInput(page, 'dbml-panel', 'not dbml')
+    await expect(dbmlErrors).toBeVisible()
+    await page.getByTestId('dbml-sync-btn').click()
+    await expect(dbmlErrors).toHaveCount(0)
+    await expect(page.getByTestId('dbml-panel').locator('.cm-content')).toContainText('Table users')
+
+    // Typing, then Sync before the debounce has fired: the parse of that draft is still pending.
+    await fillCodeInput(page, 'dbml-panel', '// a note')
+    // dispatchEvent, not click(): click() waits for actionability, which can take longer than the 500 ms debounce.
+    await page.getByTestId('dbml-sync-btn').dispatchEvent('click')
+    // Let the debounce run out: it must neither bring errors back nor rebuild the tables.
+    await page.waitForTimeout(900)
+    await expect(dbmlErrors).toHaveCount(0)
+    await expect(tableNode(page, 'users')).toBeVisible()
+
+    // An edit after Sync is a new draft: it reaches the diagram.
+    await page.getByTestId('dbml-panel').locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.insertText('Table orders {\n  id integer [pk]\n}')
+    await expect(canvasOf(page).getByText('orders')).toBeVisible()
+    await expect(tableNode(page, 'users')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
 })
