@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use gates::asset_names::check_asset_names;
+use gates::asset_names::{NOT_FOUND_PAGE_MAX_BYTES, check_asset_names};
 use gates::bytes::Build;
 
 fn build(paths: &[&str]) -> Build {
@@ -124,5 +124,76 @@ fn a_file_outside_assets_is_not_judged() {
     assert_eq!(
         unhashed(&["assetsx/app.js", "licenses/a.LICENSES.txt", "robots.txt"]),
         Vec::<String>::new()
+    );
+}
+
+fn build_of(files: &[(&str, u64)]) -> Build {
+    Build {
+        files: files
+            .iter()
+            .map(|(path, bytes)| ((*path).to_owned(), *bytes))
+            .collect(),
+        pages: BTreeMap::new(),
+    }
+}
+
+/// The page a missing file under `assets/` answers with keeps its name: the
+/// static host takes the `404.html` of that folder, so it cannot carry a hash.
+#[test]
+fn the_not_found_page_passes_by_its_one_name() {
+    assert_eq!(unhashed(&["assets/404.html"]), Vec::<String>::new());
+}
+
+/// The exception is that one path and no other: a near miss, another folder, a
+/// differing case or another file in the folder is a file with no hash.
+#[test]
+fn only_the_exact_not_found_page_is_exempt() {
+    assert_eq!(
+        unhashed(&[
+            "assets/404.htm",
+            "assets/404.html.map",
+            "assets/404.HTML",
+            "assets/not-found.html",
+            "assets/tools/404.html",
+            "assets/worker-regex/404.html",
+            "assets/404/index.html",
+        ]),
+        vec![
+            "assets/404.HTML",
+            "assets/404.htm",
+            "assets/404.html.map",
+            "assets/404/index.html",
+            "assets/not-found.html",
+            "assets/tools/404.html",
+            "assets/worker-regex/404.html",
+        ]
+    );
+}
+
+/// The exemption is for a few words: a file that grows under that name fails.
+#[test]
+fn a_not_found_page_over_the_byte_limit_fails() {
+    let at_limit = build_of(&[("assets/404.html", NOT_FOUND_PAGE_MAX_BYTES)]);
+    assert_eq!(check_asset_names(&at_limit).len(), 0);
+
+    let over = build_of(&[("assets/404.html", NOT_FOUND_PAGE_MAX_BYTES + 1)]);
+    let findings = check_asset_names(&over);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].rule, "asset-hash");
+    assert_eq!(findings[0].at, "assets/404.html");
+    assert!(findings[0].message.contains("a few words"));
+}
+
+/// The page is exempt on its own: a hashed file or an unhashed one beside it is
+/// judged as before.
+#[test]
+fn the_exemption_does_not_reach_its_neighbours() {
+    assert_eq!(
+        unhashed(&[
+            "assets/404.html",
+            "assets/app.js",
+            "assets/app-dxh0123456789abcdef.js"
+        ]),
+        vec!["assets/app.js"]
     );
 }
