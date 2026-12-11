@@ -102,16 +102,23 @@ These still work on the retained React tree. They are not part of the live site.
 CI's `dioxus` job runs every gate over the **gated packages**, by name, never with `--workspace`: `crates/gates/scripts/gated-packages.sh` lists them (every member under `crates/` except the gates crate's fixtures, plus the `wasm/crates` wrappers that depend on a `logic-*` crate). The order and the full list are in [gates.md](quality/gates.md) "Required checks". The core of it, in bash, after `pnpm install` and `crates/gates/scripts/build-assets.sh .`:
 
 ```bash
-# Formatting: dx fmt on each file that has rsx!, then cargo fmt, then no diff
-dx fmt --file <file-with-rsx>
-cargo fmt $(crates/gates/scripts/gated-packages.sh | sed 's/^/-p /')
+# The gated packages. Check each lookup: with no -p flag cargo takes the whole workspace,
+# fixtures included.
+packages=$(crates/gates/scripts/gated-packages.sh)
+specs=$(crates/gates/scripts/gated-packages.sh --specs)   # name@version, which clippy and test need
+: "${packages:?gated-packages.sh printed nothing}" "${specs:?gated-packages.sh --specs printed nothing}"
+gated=$(sed 's/^/-p /' <<<"$packages" | tr '\n' ' ')
+gated_specs=$(sed 's/^/-p /' <<<"$specs" | tr '\n' ' ')
+
+# Formatting: dx fmt on each file that has rsx! (shown for one Tool crate), then cargo fmt, then no diff
+for file in $(grep -rls --include='*.rs' 'rsx!' crates/tools/hash-generator); do dx fmt --file "$file"; done
+cargo fmt $gated
 git diff --exit-code
 
-# Clippy (host and wasm32) and tests; --specs gives name@version, which clippy and test need
-specs=$(crates/gates/scripts/gated-packages.sh --specs | sed 's/^/-p /' | tr '\n' ' ')
-cargo clippy $specs --all-targets -- -D warnings
-cargo clippy $specs --all-targets --target wasm32-unknown-unknown -- -D warnings
-cargo test $specs
+# Clippy (host and wasm32) and tests
+cargo clippy $gated_specs --all-targets -- -D warnings
+cargo clippy $gated_specs --all-targets --target wasm32-unknown-unknown -- -D warnings
+cargo test $gated_specs
 ```
 
 Clippy over every gated package and `cargo test` over all of them are **heavy**. While you work, run the one crate you changed (`cargo test -p logic-hash`, `cargo clippy -p tool-hash-generator --all-targets -- -D warnings`) and leave the full set to CI. A logic crate (`crates/logic/*`) holds pure Rust with native tests and compiles without the browser asset files.
@@ -151,7 +158,7 @@ The workspace is one `Cargo.toml` at the root (ADR-0035). Dependencies run one w
 |------|-------|-------------|
 | Logic | `crates/logic/*` | Native `cargo test -p logic-<name>`. Every case of a Tool's React spec has a Rust test with the same input and expected output. |
 | Saved inputs | `crates/persist/tests/golden_values/` and `e2e/persistence.spec.ts` | Native golden suite in `cargo test`; the Playwright spec seeds React-written values on the Dioxus build |
-| Browser, Rust | `crates/platform/tests/browser.rs` | `cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, in headless Chrome ([gates.md](quality/gates.md) "Browser tests") |
+| Browser, Rust | `crates/platform/tests/browser.rs` | `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner CHROMEDRIVER=<path to chromedriver> cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, in headless Chrome (the `Browser tests` step of `dioxus.yml`; [gates.md](quality/gates.md) "Browser tests") |
 | Gates | `crates/gates/tests/` | `cargo test -p gates`; they run each check's must-fail fixture and the real tree |
 | Bridges and build scripts | `crates/bridges/js/src/*.spec.ts`, `scripts/dioxus/*.spec.ts` | Vitest, through the root `vitest.config.ts` (`pnpm test`), which matches every `*.spec.ts` outside `e2e/`; React's `ci` job runs them |
 | Journeys | `e2e/*.spec.ts` | Playwright. The Dioxus run takes the Tools named in `e2e/parity/dioxus-filter.ts` |
