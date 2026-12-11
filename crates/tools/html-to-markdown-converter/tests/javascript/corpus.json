@@ -7912,7 +7912,7 @@
   "mode": "html-to-markdown",
   "input": "<ul>\n<li>a</li>\n<li>b</li>\n</ul>",
   "ok": true,
-  "text": "- a\n - b\n"
+  "text": "- a\n- b\n"
  },
  {
   "mode": "html-to-markdown",
@@ -7924,7 +7924,7 @@
   "mode": "html-to-markdown",
   "input": "<ol>\n<li>a</li>\n<li>b</li>\n</ol>",
   "ok": true,
-  "text": "2. a\n 4. b\n"
+  "text": "1. a\n2. b\n"
  },
  {
   "mode": "html-to-markdown",
@@ -7942,43 +7942,43 @@
   "mode": "html-to-markdown",
   "input": "<ul><li>a<ul><li>b</li></ul></li></ul>",
   "ok": true,
-  "text": "- a\n\n- b\n"
+  "text": "- a\n  - b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li></ul>",
   "ok": true,
-  "text": "- a\n\n- b\n\n- c\n"
+  "text": "- a\n  - b\n    - c\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ol><li>a<ol><li>b</li></ol></li></ol>",
   "ok": true,
-  "text": "1. a\n\n1. b\n"
+  "text": "1. a\n   1. b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li>a<ol><li>b</li></ol></li></ul>",
   "ok": true,
-  "text": "- a\n\n1. b\n"
+  "text": "- a\n  1. b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ol><li>a<ul><li>b</li></ul></li></ol>",
   "ok": true,
-  "text": "1. a\n\n- b\n"
+  "text": "1. a\n   - b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li><p>a</p></li><li><p>b</p></li></ul>",
   "ok": true,
-  "text": "-\n\na\n\n-\n\nb\n"
+  "text": "- a\n- b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li>a<p>b</p></li></ul>",
   "ok": true,
-  "text": "- a\n\nb\n"
+  "text": "- a\n\n  b\n"
  },
  {
   "mode": "html-to-markdown",
@@ -8056,19 +8056,19 @@
   "mode": "html-to-markdown",
   "input": "<ol>text<li>a</li></ol>",
   "ok": true,
-  "text": "text2. a\n"
+  "text": "text1. a\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ol><li>a</li> <li>b</li></ol>",
   "ok": true,
-  "text": "1. a\n 3. b\n"
+  "text": "1. a\n2. b\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ol> <li>a</li> <li>b</li> </ol>",
   "ok": true,
-  "text": "2. a\n 4. b\n"
+  "text": "1. a\n2. b\n"
  },
  {
   "mode": "html-to-markdown",
@@ -8092,7 +8092,7 @@
   "mode": "html-to-markdown",
   "input": "<ul><li><input type=\"text\"> x</li></ul>",
   "ok": true,
-  "text": "-  x\n"
+  "text": "- x\n"
  },
  {
   "mode": "html-to-markdown",
@@ -8116,7 +8116,7 @@
   "mode": "html-to-markdown",
   "input": "<ul><li>a<br>b</li></ul>",
   "ok": true,
-  "text": "- a\nb\n"
+  "text": "- a\n  b\n"
  },
  {
   "mode": "html-to-markdown",
@@ -8128,19 +8128,19 @@
   "mode": "html-to-markdown",
   "input": "<ul><li><pre>code</pre></li></ul>",
   "ok": true,
-  "text": "-\n\n```\ncode\n```\n"
+  "text": "- ```\n  code\n  ```\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li><blockquote>q</blockquote></li></ul>",
   "ok": true,
-  "text": "-\n\n> q\n"
+  "text": "- > q\n"
  },
  {
   "mode": "html-to-markdown",
   "input": "<ul><li><h2>h</h2></li></ul>",
   "ok": true,
-  "text": "-\n\n## h\n"
+  "text": "- ## h\n"
  },
  {
   "mode": "html-to-markdown",
@@ -9626,7 +9626,7 @@
   "mode": "html-to-markdown",
   "input": "<ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li><ul><li>deep</li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul>",
   "ok": true,
-  "text": "-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n-\n\n- deep\n"
+  "text": "- - - - - - - - - - - - - - - - deep\n"
  },
  {
   "mode": "html-to-markdown",
@@ -10046,7 +10046,7 @@
   "mode": "html-to-markdown",
   "input": "<td><li><div><pre>&</ul>text</p>\t&lt;",
   "ok": true,
-  "text": "-\n\n```\n&\n```\ntext <\n"
+  "text": "- ```\n  &\n  ```\ntext <\n"
  },
  {
   "mode": "html-to-markdown",
@@ -10082,7 +10082,7 @@
   "mode": "html-to-markdown",
   "input": "\t</blockquote></thead></script></tbody><a href=\"u\"><script></script><ol>\t",
   "ok": true,
-  "text": "[\n\n ](u)\n"
+  "text": "[\n\n](u)\n"
  },
  {
   "mode": "html-to-markdown",
@@ -10148,7 +10148,7 @@
   "mode": "html-to-markdown",
   "input": "<div></thead><h1></b><li><input type=\"checkbox\"><hr>'=",
   "ok": true,
-  "text": "#\n\n- [ ]\n\n---\n'=\n"
+  "text": "#\n\n- [ ]\n\n  ---\n  '=\n"
  },
  {
   "mode": "html-to-markdown",
@@ -10214,7 +10214,7 @@
   "mode": "html-to-markdown",
   "input": "<ul>=<i> id=a<li> class=\"c\"</ol>",
   "ok": true,
-  "text": "=_ id=a-  class=\"c\"\n_\n"
+  "text": "=_ id=a- class=\"c\"\n_\n"
  },
  {
   "mode": "html-to-markdown",
@@ -10982,7 +10982,7 @@
   "mode": "html-to-markdown",
   "input": "日本🎉<p></th><table></td>text<tbody><hr></script><li>\t onclick=\"x\"<blockquote>",
   "ok": true,
-  "text": "日本🎉\n\ntext\n\n---\n-  onclick=\"x\"\n"
+  "text": "日本🎉\n\ntext\n\n---\n- onclick=\"x\"\n"
  },
  {
   "mode": "html-to-markdown",
@@ -11228,7 +11228,7 @@
   "mode": "html-to-markdown",
   "input": "<ol>🎉<input type=\"checkbox\"><li> id=a&\"é</pre>=",
   "ok": true,
-  "text": "🎉[ ]3.  id=a&\"é\n=\n"
+  "text": "🎉[ ]1. id=a&\"é\n=\n"
  },
  {
   "mode": "html-to-markdown",
@@ -11330,7 +11330,7 @@
   "mode": "html-to-markdown",
   "input": "🎉</span></a><li>\"<thead><input type=\"checkbox\">&nbsp;<h2>\n<tr>",
   "ok": true,
-  "text": "🎉- \"[ ]\n\n##\n"
+  "text": "🎉- \"[ ]\n\n  ##\n"
  },
  {
   "mode": "html-to-markdown",
@@ -11768,7 +11768,7 @@
   "mode": "html-to-markdown",
   "input": "</td><hr><svg onload=x>&nbsp;</th><p></span> id=a= id=a<li><hr><pre>",
   "ok": true,
-  "text": "---\n\n id=a= id=a-\n\n---\n\n```\n```\n"
+  "text": "---\n\n id=a= id=a- ***\n\n  ```\n  ```\n"
  },
  {
   "mode": "html-to-markdown",
@@ -11798,7 +11798,7 @@
   "mode": "html-to-markdown",
   "input": "<span></a></blockquote><h2><ul></td> --><ol> onclick=\"x\"<li><input type=\"checkbox\" checked>",
   "ok": true,
-  "text": "##\n\n -->\n\n onclick=\"x\"2. [x]\n"
+  "text": "##\n\n -->\n\n onclick=\"x\"1. [x]\n"
  },
  {
   "mode": "html-to-markdown",
@@ -12062,7 +12062,7 @@
   "mode": "html-to-markdown",
   "input": "</p></span><li><li><h2></span></td><tr>",
   "ok": true,
-  "text": "- -\n\n##\n"
+  "text": "- - ##\n"
  },
  {
   "mode": "html-to-markdown",
@@ -12512,7 +12512,7 @@
   "mode": "html-to-markdown",
   "input": "'<li><input type=\"checkbox\"><h2></i><i> class=\"c\" class=\"c\"</td><h1></thead></tr>é<span>",
   "ok": true,
-  "text": "'- [ ]\n\n##\n\n_ class=\"c\" class=\"c\"_\n\n#\n\né\n"
+  "text": "'- [ ]\n\n  ##\n_ class=\"c\" class=\"c\"_\n\n#\n\né\n"
  },
  {
   "mode": "html-to-markdown",
@@ -13262,7 +13262,7 @@
   "mode": "html-to-markdown",
   "input": " id=a<li>&<h2><blockquote>&amp;<pre></th></ul></a></table></a>\n",
   "ok": true,
-  "text": "id=a- &\n\n##\n\n> &\n>\n> ```\n> ```\n"
+  "text": "id=a- &\n\n  ##\n\n  > &\n  >\n  > ```\n  > ```\n"
  },
  {
   "mode": "html-to-markdown",
@@ -13556,7 +13556,7 @@
   "mode": "html-to-markdown",
   "input": "<li><thead> onclick=\"x\"</table></ul><div>&lt;'</td><thead> ",
   "ok": true,
-  "text": "-  onclick=\"x\"\n<'\n"
+  "text": "- onclick=\"x\"\n<'\n"
  },
  {
   "mode": "html-to-markdown",
@@ -15140,7 +15140,7 @@
   "mode": "html-to-markdown",
   "input": "[text]",
   "ok": true,
-  "text": "[text]\n"
+  "text": "\\[text]\n"
  },
  {
   "mode": "html-to-markdown",
@@ -15158,7 +15158,7 @@
   "mode": "html-to-markdown",
   "input": "[text(u)",
   "ok": true,
-  "text": "[text(u)\n"
+  "text": "\\[text(u)\n"
  },
  {
   "mode": "html-to-markdown",
