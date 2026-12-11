@@ -240,6 +240,25 @@ describe('jsonpath-evaluator', () => {
       expect(evaluateJsonPath(root, '$[(@.length-1)]').success).toBe(false)
     })
 
+    it.each([
+      { root: 0, types: ['number', 'integer', 'scalar'] },
+      { root: false, types: ['boolean', 'scalar'] },
+      { root: '', types: ['string', 'scalar'] },
+      { root: null, types: ['null', 'scalar'] },
+    ])('type selectors read the real type of root $root', ({ root, types }) => {
+      const matching = ['number', 'integer', 'boolean', 'string', 'null', 'object', 'array', 'scalar'].filter(
+        (type) => {
+          const result = evaluateJsonPath(root, `$@${type}()`)
+          return result.success && result.results.length > 0
+        },
+      )
+      expect(matching.sort()).toEqual(types.sort())
+      expect(evaluateJsonPath(root, `$@${nth(types, 0)}()`)).toEqual({
+        results: [{ path: '$', value: root }],
+        success: true,
+      })
+    })
+
     it('keeps `$~` (the name selector) the same on a falsy root as on a truthy one', () => {
       expect(evaluateJsonPath(0, '$~')).toEqual(evaluateJsonPath(5, '$~'))
     })

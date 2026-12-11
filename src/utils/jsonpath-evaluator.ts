@@ -35,9 +35,16 @@ export function createCachedJsonParser(): (input: string) => JsonParseResult {
   }
 }
 
-// jsonpath-plus returns `undefined` for a falsy root, so such a root is evaluated as this
-// stand-in. A primitive has no children: the only thing an expression can match is the root.
-const FALSY_ROOT_STAND_IN = true
+// `evaluate` returns `undefined` for a falsy root before it reads the expression, although the
+// tracing under it handles `0`, `false`, `""` and `null`. So a placeholder passes that check and
+// the trace gets the real root, which keeps type selectors and scripts exact.
+const evaluateFalsyRoot = (root: unknown, path: string): unknown => {
+  const placeholder = {}
+  const evaluator = JSONPath({ autostart: false, path, resultType: 'all' })
+  const trace = evaluator._trace.bind(evaluator)
+  evaluator._trace = (expr, value, ...rest) => trace(expr, value === placeholder ? root : value, ...rest)
+  return evaluator.evaluate({ json: placeholder, path, resultType: 'all' })
+}
 
 // Filters and scripts need parentheses; a plain path cannot run code or write to the document.
 const canRunCode = (expression: string): boolean => expression.includes('(')
@@ -49,26 +56,16 @@ export function evaluateJsonPath(data: unknown, expression: string): JsonPathEva
   }
 
   try {
-    if (!data) {
-      const found = JSONPath({
-        json: FALSY_ROOT_STAND_IN,
-        path: trimmed,
-        resultType: 'all',
-      }) as unknown as Array<JsonPathResult>
-      return {
-        results: found
-          .filter((r) => r.path === '$')
-          .map((r) => ({ path: r.path, value: r.value === FALSY_ROOT_STAND_IN ? data : r.value })),
-        success: true,
-      }
-    }
-
-    // A filter or script may write to what it reads; keep the parsed document out of its reach.
-    const results = JSONPath({
-      json: (canRunCode(trimmed) ? structuredClone(data) : data) as object,
-      path: trimmed,
-      resultType: 'all',
-    }) as unknown as Array<JsonPathResult>
+    const results = (
+      data
+        ? JSONPath({
+            // A filter or script may write to what it reads; keep the parsed document out of its reach.
+            json: (canRunCode(trimmed) ? structuredClone(data) : data) as object,
+            path: trimmed,
+            resultType: 'all',
+          })
+        : evaluateFalsyRoot(data, trimmed)
+    ) as Array<JsonPathResult>
 
     return {
       results: results.map((r) => ({ path: r.path, value: r.value })),
