@@ -4,8 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Finding;
-use crate::home_pr;
-use crate::logic_pr;
 use crate::paths::{
     APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
     LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
@@ -13,6 +11,7 @@ use crate::paths::{
     logic_name, tool_key,
 };
 use crate::worker_files::is_js_worker;
+use crate::{home_pr, logic_pr};
 
 /// Above this many changed lines a PR gets a warning, never a failure.
 pub const SIZE_WARNING_LINES: usize = 1000;
@@ -80,8 +79,7 @@ impl ChangedFile {
 pub struct PathContext {
     /// For each logic crate (by `<name>`), the keys of the Tools that use it.
     pub logic_users: BTreeMap<String, BTreeSet<String>>,
-    /// The logic crates (by `<name>`) that a worker is built from, directly or
-    /// through other logic crates.
+    /// The logic crates (by `<name>`) a worker is built from, even indirectly.
     pub worker_logic: BTreeSet<String>,
     /// The one member the PR adds to the root manifest, when that is the
     /// manifest's only change (`pr_source::added_member`).
