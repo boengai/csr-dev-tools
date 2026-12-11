@@ -174,12 +174,14 @@ in conversation on 2026-11-27.
     > and "No cleanup pass". The model is 25,888,640 bytes, about 26 MB
     > ([ADR-0033](0033-engine-split-and-interop-boundary.md), "Caching").
     > And the Dioxus build does delete the Cache Storage entry
-    > `transformers-cache`: the background-removal worker removes it once
-    > its own copy of the model is stored
+    > `transformers-cache`: the background-removal worker tries to remove it
+    > when it has downloaded the model and stored its own copy
     > (`crates/workers/bg-removal/src/web/model.rs`), so the engine's
-    > replacement did decide. The worker also tidies its own cache
-    > (`bg-removal-model`): it deletes the entries under an older model hash
-    > when it stores a new copy, and a cached copy that does not parse.
+    > replacement did decide. The deletion is best effort: its result is not
+    > checked, and a later run that finds the stored copy does not retry it.
+    > The worker also tidies its own cache (`bg-removal-model`): it deletes
+    > the entries under an older model hash when it stores a new copy, and a
+    > cached copy that does not parse.
     > Nothing else is deleted beyond what the ported migrations and the
     > handoff delete.
 
