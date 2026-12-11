@@ -95,6 +95,23 @@ describe('readPng', () => {
     expect(readPng(cat(makePng(4, 4), [1, 2, 3]))).not.toBeNull()
   })
 
+  it('hands on only the chunks that decide the pixels', () => {
+    const z = new Uint8Array(deflateSync(scanlines(2, 2)))
+    const pixels = [PNG_SIGNATURE, ihdr(2, 2), chunk('tRNS', [0, 1, 0, 2, 0, 3]), chunk('IDAT', z), chunk('IEND')]
+    const png = cat(
+      ...pixels.slice(0, 2),
+      chunk('tEXt', ascii('no end')),
+      iccpChunk(makeIccProfile()),
+      ...pixels.slice(2, 4),
+      chunk('iTXt', ascii('no end')),
+      chunk('IEND'),
+      [1, 2, 3],
+    )
+    expect(readPng(png)?.bytes).toEqual(cat(...pixels))
+    const plain = makePng(2, 2)
+    expect(readPng(plain)?.bytes).toBe(plain)
+  })
+
   it('takes a long chunk walk in linear time', () => {
     // 20 000 empty ancillary chunks: a quadratic walk would be visibly slow.
     const filler = Array.from({ length: 20_000 }, () => chunk('tEXt', [65, 0, 66]))

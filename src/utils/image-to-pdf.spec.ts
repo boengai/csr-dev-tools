@@ -4,7 +4,9 @@ import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber,
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  ascii,
   cat,
+  chunk,
   exifOrientation,
   iccpChunk,
   iccSegment,
@@ -12,8 +14,8 @@ import {
   makeJpeg,
   makePng,
   scanlines,
-  SOI,
   sof,
+  SOI,
   SOS,
 } from '@/test/fixtures/image-bytes'
 import type { ImageToPdfInput, PdfMatrix } from '@/types'
@@ -147,6 +149,16 @@ describe('imagesToPdf', () => {
       expect(result.skipped).toEqual(['empty.jpg'])
       expect(result.pageCount).toBe(1)
       expect(close).toHaveBeenCalledTimes(1)
+    })
+
+    // UPNG looks for the NUL that ends each string of an iTXt chunk with no bound:
+    // without one before the end of the file it never returns.
+    it('converts a PNG whose last text chunk has no end', async () => {
+      const bytes = makePng(4, 4, { withIend: false })
+      const result = await imagesToPdf([
+        { file: fileOf('text.png', cat(bytes, chunk('iTXt', ascii('no end')), chunk('IEND'))) },
+      ])
+      expect(result).toMatchObject({ pageCount: 1, skipped: [] })
     })
 
     it('does not decode PNGs through the browser, only JPEGs', async () => {

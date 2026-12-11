@@ -13,6 +13,19 @@ const matches = (b: Uint8Array, at: number, text: string): boolean => {
   return true
 }
 
+/** `parts` of `whole` in one array, or `whole` itself when nothing of it was left out. */
+const join = (parts: Array<Uint8Array>, whole: Uint8Array): Uint8Array => {
+  const length = parts.reduce((sum, part) => sum + part.length, 0)
+  if (length === whole.length) return whole
+  const joined = new Uint8Array(length)
+  let at = 0
+  for (const part of parts) {
+    joined.set(part, at)
+    at += part.length
+  }
+  return joined
+}
+
 // ─── ICC profiles ─────────────────────────────────────────────────────────────
 
 const ICC_HEADER_SIZE = 128
@@ -46,7 +59,8 @@ export const isUsableIccProfile = (profile: Uint8Array, components: number): boo
  * Inflate a zlib stream with the platform decoder, handing each output chunk
  * to `onChunk`. Resolves to the output length, or `null` when the stream is
  * truncated, corrupt, followed by stray bytes, longer than `limit`, or when the
- * platform has no decoder. It never produces more than `limit` + one chunk.
+ * platform has no decoder. It hands on at most `limit`, but the platform may
+ * inflate a whole input chunk (64 KB, so at most 66 MB) before the count sees it.
  */
 const inflate = async (
   parts: Array<Uint8Array>,
@@ -84,6 +98,9 @@ const PNG_DEPTHS: Record<number, ReadonlyArray<number>> = {
   6: [8, 16],
 }
 const PNG_MAX_CHUNK = 0x7fffffff
+// The chunks that decide the pixels. UPNG also reads text, profile and other
+// chunks, some with a search for a closing NUL that has no bound.
+const PNG_PIXEL_CHUNKS = ['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND']
 // Adam7: [first column, first row, column step, row step] of each pass.
 const ADAM7: ReadonlyArray<readonly [number, number, number, number]> = [
   [0, 0, 8, 8],
@@ -126,7 +143,8 @@ const pngRawLength = (width: number, height: number, bitsPerPixel: number, inter
  *
  * pdf-lib's decoder (UPNG) loops for ever, or allocates without bound, on a
  * truncated or lying file, so nothing reaches it that this function refuses.
- * The IDAT payload is checked separately by `pngDataInflates`.
+ * The IDAT payload is checked separately by `pngDataInflates`, and `bytes` is
+ * the file without the chunks that do not decide its pixels.
  */
 export const readPng = (bytes: Uint8Array): PngInfo | null => {
   if (bytes.length < 8 + 25 + 12) return null
@@ -134,6 +152,7 @@ export const readPng = (bytes: Uint8Array): PngInfo | null => {
 
   const idat: Array<Uint8Array> = []
   let idatBytes = 0
+  const kept: Array<Uint8Array> = [bytes.subarray(0, 8)]
   let iccProfile: Uint8Array | null = null
   let hasPalette = false
   let ended = false
@@ -146,6 +165,7 @@ export const readPng = (bytes: Uint8Array): PngInfo | null => {
     const start = pos + 8
     const end = start + length
     const type = String.fromCharCode(...bytes.subarray(pos + 4, pos + 8))
+    if (PNG_PIXEL_CHUNKS.includes(type)) kept.push(bytes.subarray(pos, end + 4))
 
     if (header === null) {
       if (type !== 'IHDR' || length !== 13) return null
@@ -198,6 +218,7 @@ export const readPng = (bytes: Uint8Array): PngInfo | null => {
   if (rawLength > idatBytes * DEFLATE_MAX_RATIO) return null
 
   return {
+    bytes: join(kept, bytes),
     colorType: header.colorType,
     height: header.height,
     iccProfile,

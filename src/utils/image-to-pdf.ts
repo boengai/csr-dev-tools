@@ -103,7 +103,7 @@ async function embedPng(
   const info = readPng(bytes)
   if (info === null || !(await pngDataInflates(info))) return null
   try {
-    const image = await pdf.embedPng(bytes)
+    const image = await pdf.embedPng(info.bytes)
     const profile = await readPngProfile(info)
     if (profile) await tagColorSpace(pdf, image, profile, 3, profiles)
     return { image, orientation: 1 }

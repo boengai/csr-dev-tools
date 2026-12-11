@@ -25,6 +25,8 @@ export type ExifOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
  * count the IDAT stream must inflate to (filter bytes included).
  */
 export type PngInfo = {
+  /** The file with only the chunks that decide its pixels: what is safe to hand to pdf-lib. */
+  bytes: Uint8Array
   colorType: number
   height: number
   /** The IDAT payloads, in file order (views into the file's bytes). */
