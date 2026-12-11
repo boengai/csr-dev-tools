@@ -130,6 +130,10 @@ describe('RegexTester — Copy text', () => {
     setPattern('\\d+')
     setPattern('\\d+?')
     setPattern('\\d')
+    expect(vi.mocked(formatMatchesForCopy).mock.calls.length).toBe(after)
+
     await waitFor(() => expect(vi.mocked(formatMatchesForCopy).mock.calls.length).toBe(after + 1))
+    await new Promise((r) => setTimeout(r, 450))
+    expect(vi.mocked(formatMatchesForCopy).mock.calls.length).toBe(after + 1)
   })
 })
