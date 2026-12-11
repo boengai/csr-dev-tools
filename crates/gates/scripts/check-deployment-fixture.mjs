@@ -14,8 +14,8 @@ import { checkDeployment, readRules } from './check-deployment.mjs'
 
 const CSP = "default-src 'self'; script-src 'self' 'sha256-abc'; worker-src 'self'"
 const CACHE = 'public, max-age=31536000, immutable'
-const page = (title, canonical) =>
-  `<!DOCTYPE html><html><head><title>${title}</title><meta name="robots" content="index, follow" /><link rel="canonical" href="${canonical}"></head><body><div id="root"></div></body></html>`
+const page = (title, canonical, app = 'app-dxh1') =>
+  `<!DOCTYPE html><html><head><title>${title}</title><meta name="robots" content="index, follow" /><link rel="canonical" href="${canonical}"><script src="/assets/${app}.js"></script></head><body><div id="root"></div></body></html>`
 
 const makeDist = (root, name) => {
   const dist = join(root, name)
@@ -56,6 +56,7 @@ const serve = (dist, fault = {}) => {
         return response.end()
       }
       if (fault.noindex) headers['x-robots-tag'] = 'noindex'
+      if (fault.robots) headers['x-robots-tag'] = fault.robots
       if (fault.csp) headers['content-security-policy'] = fault.csp
       if (fault.noCache && pathname.startsWith('/assets/')) delete headers['cache-control']
       let file = pathname.endsWith('/') ? `${pathname}index.html` : pathname
@@ -64,6 +65,8 @@ const serve = (dist, fault = {}) => {
       try {
         body = readFileSync(join(dist, file))
         if (fault.short === pathname) body = body.subarray(0, 10)
+        if (fault.oldAssets === pathname) body = Buffer.from(page('Hash Generator', 'https://example.test/', 'app-dxh0'))
+        if (fault.canonical && file === '/index.html') body = Buffer.from(page('Home', fault.canonical))
         if (fault.staleFile === pathname) body = Buffer.from('{"name":"previous release"}\n')
         if (fault.stale && file === '/index.html') body = Buffer.from(page('Old home', 'https://example.test/'))
       } catch {
@@ -119,6 +122,19 @@ try {
   // A release that changed only a small file must not pass for the one before it.
   await run('stale-manifest', { fault: { staleFile: '/manifest.json' }, want: '/manifest.json: differs from the build' })
   await run('stale-icon', { fault: { staleFile: '/favicon/favicon.svg' }, want: '/favicon/favicon.svg: differs from the build' })
+  // A page that keeps its title but loads the previous release's files, a `none` directive, and a rewritten canonical.
+  await run('old-tool-assets', { fault: { oldAssets: '/tools/hash-generator/' }, want: 'loads other /assets files' })
+  await run('robots-none', { fault: { robots: 'none' }, want: 'would not be indexed' })
+  await run('other-canonical', { deploymentFault: { canonical: 'https://elsewhere.test/' }, fault: { canonical: 'https://elsewhere.test/' }, want: "canonical is not the build's" })
+  // A build without robots.txt cannot be called served.
+  const bare = makeDist(root, 'no-robots')
+  rmSync(join(bare, 'robots.txt'))
+  try {
+    await checkDeployment(bare, 'http://127.0.0.1:9', 'http://127.0.0.1:9', { attempts: 1 })
+    expect('a build without robots.txt is refused', false, 'it passed')
+  } catch (error) {
+    expect('a build without robots.txt is refused', /has no robots\.txt/.test(String(error)), String(error))
+  }
   // A redirect is a failure, not a page judged at its destination.
   await run('redirect', { fault: { redirect: '/' }, want: 'status 301, not 200' })
   // A stalled site ends at the deadline, with its problems listed, instead of retrying for hours.

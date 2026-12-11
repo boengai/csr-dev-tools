@@ -53,6 +53,10 @@ const staticFiles = (dist) => {
     }
   }
   walk('')
+  // Crawlers read these two; a build without one is not one this check can call served.
+  for (const required of ['/robots.txt', '/sitemap.xml']) {
+    if (!found.some((file) => file.path === required)) throw new Error(`the build has no ${required.slice(1)}`)
+  }
   return found.sort((a, b) => a.path.localeCompare(b.path))
 }
 
@@ -61,6 +65,9 @@ const only = (names, pattern, what) => {
   if (found.length === 0) throw new Error(`the build has no ${what}`)
   return found[0]
 }
+
+/** The `/assets/…` URLs a page loads: a stale page keeps its title and names the previous release's files. */
+const assetUrls = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))].sort()
 
 /** What the folder says the site must serve. */
 export const readExpectations = (dist) => {
@@ -82,8 +89,10 @@ export const readExpectations = (dist) => {
       sized(`assets/${worker}/entry.js`),
       sized(`assets/${only(assets, /^modnet-dxh[0-9a-f]+\.onnx$/, 'background-removal model')}`),
     ],
+    homeAssets: assetUrls(home),
     homeTitle: home.match(/<title>([^<]*)<\/title>/)?.[1],
     statics: staticFiles(dist),
+    toolAssets: assetUrls(readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8')),
     toolPage: `/tools/${tool}/`,
     toolTitle: readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)?.[1],
   }
@@ -117,19 +126,20 @@ const checkPage = (name, page, want, indexable = true) => {
   const problems = []
   if (page.status !== 200) return [`${name}: status ${page.status}${page.error ? ` (${page.error})` : ''}, not 200`]
   const robots = page.headers.get('x-robots-tag') ?? ''
-  if (indexable && /noindex/i.test(robots)) problems.push(`${name}: x-robots-tag is "${robots}", so it would not be indexed`)
+  if (indexable && /\b(?:noindex|none)\b/i.test(robots)) problems.push(`${name}: x-robots-tag is "${robots}", so it would not be indexed`)
   const csp = page.headers.get('content-security-policy')
   if (csp !== want.csp) problems.push(`${name}: the CSP is not the one in _headers (${csp === null ? 'none sent' : 'different'})`)
   return problems
 }
 
-const checkHtml = (name, page, title, want) => {
+const checkHtml = (name, page, title, assets, want) => {
   const problems = checkPage(name, page, want)
   if (page.status !== 200) return problems
   const body = page.bytes.toString('utf8')
   if (!body.includes(`<title>${title}</title>`)) problems.push(`${name}: the title is not "${title}"`)
-  if (/<meta name="robots"[^>]*noindex/i.test(body)) problems.push(`${name}: the page asks not to be indexed`)
+  if (/<meta name="robots"[^>]*\b(?:noindex|none)\b/i.test(body)) problems.push(`${name}: the page asks not to be indexed`)
   if (/immutable/i.test(page.headers.get('cache-control') ?? '')) problems.push(`${name}: an HTML page is cached as immutable`)
+  if (assetUrls(body).join('\n') !== assets.join('\n')) problems.push(`${name}: it loads other /assets files than the build's page does (an earlier release)`)
   return problems
 }
 
@@ -138,7 +148,10 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
   const problems = []
   const send = (base, path) => get(base, path, { deadline, fetcher, requestMs })
   const home = await send(production, '/')
-  problems.push(...checkHtml('production home page', home, want.homeTitle, want))
+  problems.push(...checkHtml('production home page', home, want.homeTitle, want.homeAssets, want))
+  if (home.status === 200 && want.canonical && home.bytes.toString('utf8').match(/<link rel="canonical" href="([^"]+)"/)?.[1] !== want.canonical) {
+    problems.push(`the production home page's canonical is not the build's ${want.canonical}`)
+  }
   if (!want.canonical) problems.push("the build's home page has no canonical link")
   else if (new URL(want.canonical).origin !== new URL(production).origin) {
     problems.push(`the home page's canonical ${want.canonical} is not on the production origin ${new URL(production).origin}`)
@@ -148,12 +161,14 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
   if (home.status === 200 && deployed.status === 200 && !home.bytes.equals(deployed.bytes)) {
     problems.push('the production URL does not serve this deployment yet: its home page differs from the deployment URL\'s')
   }
-  problems.push(...checkHtml('Tool page', await send(production, want.toolPage), want.toolTitle, want))
+  problems.push(...checkHtml('Tool page', await send(production, want.toolPage), want.toolTitle, want.toolAssets, want))
   for (const text of want.statics) {
     const page = await send(production, text.path)
     problems.push(...checkPage(text.path, page, want))
     if (page.status === 200 && !page.bytes.equals(text.bytes)) problems.push(`${text.path}: differs from the build's file`)
   }
+  // The model is 25 MB and a pass repeats while the alias catches up: fetch the files once the pages agree.
+  if (problems.length > 0) return problems
   for (const file of want.files) {
     const page = await send(production, file.path)
     problems.push(...checkPage(file.path, page, want))

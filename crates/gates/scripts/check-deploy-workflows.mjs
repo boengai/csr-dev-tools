@@ -7,7 +7,7 @@
 //   --fixture: prove the comparison fails on a workflow whose step differs, and passes on a copy.
 import { readFileSync } from 'node:fs'
 
-const FIRST = '      - uses: actions/checkout@'
+const FIRST = '    steps:'
 const UPLOAD = '      - name: Deploy to Cloudflare Pages'
 
 /** The steps from checkout up to the upload, without comments and blank lines, and with the cache key's name taken out. */
@@ -46,6 +46,7 @@ if (process.argv.includes('--fixture')) {
   expect('passes a copy of the preview', firstDifference(preview, preview.replaceAll('dioxus-preview-', 'dioxus-production-')) === null)
   expect('passes a checkout pin moved in both', firstDifference(preview.replace('actions/checkout@v4', 'actions/checkout@v5'), production.replace('actions/checkout@v4', 'actions/checkout@v5')) === null)
   expect('fails a checkout pin moved in one', firstDifference(preview, production.replace('actions/checkout@v4', 'actions/checkout@v5')) !== null)
+  expect('fails a step added before checkout', firstDifference(preview, production.replace('    steps:\n', '    steps:\n      - run: echo early\n')) !== null)
   expect('fails a changed tool version', firstDifference(preview, production.replace('dioxus-cli@0.7.10', 'dioxus-cli@0.7.11')) !== null)
   expect('fails a dropped step', firstDifference(preview, production.replace('      - name: Setup pnpm\n        uses: pnpm/action-setup@v4\n', '')) !== null)
   expect('fails a changed build command', firstDifference(preview, production.replace('build-dioxus.sh . dist-dioxus', 'build-dioxus.sh . dist')) !== null)
