@@ -40,5 +40,26 @@ comment to the end of the line, such as `x = 1 /* c */`, and so does every
 grammar that embeds JavaScript (HTML, Markdown, Vue, PHP, QML, …). A Markdown
 to PDF compile with such a code block never returned (#350).
 
+### Beyond #706: the captures are in the loop guard's key
+
+#706 leaves a level's `captures` out of the hash the guard keys a `set` on
+(`Region` is not `Hash`), so a `set` that comes back at the same byte and with
+the same contexts, but with other captures, was skipped as a repeat. The
+captures are what a back-reference in the context's `pop` patterns (`\1`)
+reads, so such a lap can behave differently from the first, and skipping it
+left the text unscoped: with the grammar in
+`a_set_taken_again_with_other_captures_is_not_a_loop`, on `baa`. The hash
+now takes the text of each capture group (`\0` to `\9`) of every level that
+has captures; only levels whose context uses back-references have any.
+
+Found with a differential fuzz: 25,000 random grammars of four contexts, on
+short lines, run with the key with and without the captures. The guard fired
+in 2,178 of 100,000 parses, and in 3 of them the two keys scoped the text
+differently where the key with captures never fired (so there was no loop).
+I reduced the first to the grammar in the test and did not look at the
+other two. On 107,000 lines of this repository's own source
+(1,121 files, the `two-face` grammars), the guard never fired, with either key.
+Not in upstream: drop this paragraph with the rest when a release brings #706.
+
 Remove this directory and the `[patch.crates-io]` entry once a syntect
 release contains #706 and the lock file takes it.

@@ -33,6 +33,13 @@ describe('html-markdown conversion utilities', () => {
       expect(result).toContain('| John | 30 |')
     })
 
+    it('should keep a nested list nested, and number from the first item', async () => {
+      expect(await htmlToMarkdown('<ul><li>parent<ul><li>child</li></ul></li></ul>')).toBe('- parent\n  - child\n')
+      expect(await htmlToMarkdown('<ol>\n<li>a<ul><li>b</li></ul></li>\n<li>c</li>\n</ol>')).toBe(
+        '1. a\n   - b\n2. c\n',
+      )
+    })
+
     it('should throw on empty string', async () => {
       await expect(htmlToMarkdown('')).rejects.toThrow('Empty input')
     })

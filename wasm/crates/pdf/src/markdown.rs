@@ -1,10 +1,20 @@
+use std::ops::Range;
+
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
-/// Block quotes, and lists, open at once past which the translator stops
-/// nesting them. Typst refuses a document nested past about 28 lists or 60
-/// quotes, and the wasm build overflows its stack well before 500, so a deeper
-/// document would otherwise fail, or take the page down. Real documents stay
-/// under a handful.
+/// Block quotes and lists, together, open at once past which the translator
+/// stops nesting them: a deeper one adds no level, and its content stays in
+/// the one around it.
+///
+/// Typst refuses a document nested too deep ("maximum show rule depth
+/// exceeded"), and the wasm build overflows its stack well before 500 levels.
+/// Measured on Typst 0.14.2, a plain document compiles up to 63 nested quotes
+/// or 31 nested lists, and with both, up to 30 pairs of a quote and a list, or
+/// 31 quotes with 31 lists inside. 16 levels of either kind, or of both
+/// together, is about a quarter of the most that compiled, which leaves room
+/// for what a level holds (marks, links, a table: see
+/// `the_deepest_nesting_allowed_compiles_with_marked_up_content`). Real
+/// documents stay under a handful.
 const MAX_NESTING: usize = 16;
 
 /// Translate a Markdown string into Typst markup.
@@ -37,6 +47,7 @@ pub fn md_to_typst(md: &str) -> String {
     let parser = Parser::new_ext(md, opts);
 
     let mut out = Out::default();
+    let mut blanks = BlankLines::default();
     // Item and block-quote nesting, innermost last: a paragraph directly in
     // an item is what makes its list loose.
     let mut parents: Vec<Parent> = vec![];
@@ -48,7 +59,7 @@ pub fn md_to_typst(md: &str) -> String {
     // hold marks, code, line breaks and further images.
     let mut image_depth = 0usize;
 
-    for event in parser {
+    for (event, range) in parser.into_offset_iter() {
         if image_depth > 0 {
             match event {
                 Event::Start(Tag::Image { .. }) => image_depth += 1,
@@ -56,6 +67,9 @@ pub fn md_to_typst(md: &str) -> String {
                 _ => {}
             }
             continue;
+        }
+        if blanks.observe(md, &event, &range) {
+            out.mark_loose();
         }
         match event {
             Event::Start(Tag::Heading { level, .. }) => {
@@ -148,11 +162,11 @@ pub fn md_to_typst(md: &str) -> String {
             Event::End(TagEnd::Link) => out.put("]"),
 
             Event::Start(Tag::BlockQuote(_)) => {
-                // Past the cap a quote adds no level: its content stays in
-                // the quote around it.
-                let nested = quotes.len() < MAX_NESTING;
+                let nested = out.open_quote();
+                // Also when it adds no level: its text must not run on from
+                // the text of a tight item.
+                out.open_block(false);
                 if nested {
-                    out.open_block(false);
                     out.put("#quote[");
                     out.end_line("\n");
                 }
@@ -162,6 +176,7 @@ pub fn md_to_typst(md: &str) -> String {
             Event::End(TagEnd::BlockQuote(_)) => {
                 parents.pop();
                 if quotes.pop() == Some(true) {
+                    out.close_quote();
                     out.end_line("\n");
                     out.put("]");
                     out.end_line("\n\n");
@@ -236,6 +251,128 @@ pub fn md_to_typst(md: &str) -> String {
     out.buf
 }
 
+/// A block that closed in a list item, or an item that closed in a list.
+#[derive(Clone, Copy)]
+struct Closed {
+    /// Where its source ends.
+    end: usize,
+    /// It ends with a blank line, or with a nested list that does.
+    blank_after: bool,
+}
+
+enum Open {
+    List(Option<Closed>),
+    Item(Option<Closed>),
+    Quote,
+}
+
+/// Finds the blank lines that make a list loose.
+///
+/// Markdown makes a list loose when a blank line separates two of its items,
+/// or two blocks directly in one item. pulldown-cmark shows that only by
+/// wrapping the text of the items in paragraphs, so a list whose items hold no
+/// text (a quote, a code block) looks tight in the events. This reads the
+/// blank lines from the source offsets instead.
+#[derive(Default)]
+struct BlankLines {
+    open: Vec<Open>,
+}
+
+impl BlankLines {
+    /// Take the next event. Returns true when it shows that the innermost list
+    /// open is loose.
+    fn observe(&mut self, md: &str, event: &Event, range: &Range<usize>) -> bool {
+        let mut loose = false;
+        match event {
+            Event::Start(Tag::Item) => {
+                if let Some(Open::List(Some(prev))) = self.open.last() {
+                    // An item with no block ends with its marker's line, so the
+                    // blank line after it is between the two items.
+                    loose = prev.blank_after || blank_line_in(md, prev.end, range.start);
+                }
+                self.open.push(Open::Item(None));
+            }
+            Event::Start(Tag::List(_)) => {
+                loose = self.gap_before_block(md, range.start);
+                self.open.push(Open::List(None));
+            }
+            Event::Start(Tag::BlockQuote(_)) => {
+                loose = self.gap_before_block(md, range.start);
+                self.open.push(Open::Quote);
+            }
+            Event::Start(
+                Tag::Paragraph | Tag::Heading { .. } | Tag::CodeBlock(_) | Tag::Table(_) | Tag::HtmlBlock,
+            ) => loose = self.gap_before_block(md, range.start),
+            Event::Rule => {
+                loose = self.gap_before_block(md, range.start);
+                self.closed_block(range.end, false);
+            }
+            Event::End(TagEnd::Item) => {
+                let Some(Open::Item(last)) = self.open.pop() else { return false };
+                // The item's own last block ends where its last line does,
+                // and what is left up to the end of the item is blank lines.
+                let blank_after = last.is_some_and(|c| c.blank_after || blank_line_in(md, c.end, range.end));
+                if let Some(Open::List(prev)) = self.open.last_mut() {
+                    *prev = Some(Closed { end: range.end, blank_after });
+                }
+            }
+            Event::End(TagEnd::List(_)) => {
+                let Some(Open::List(last)) = self.open.pop() else { return false };
+                self.closed_block(range.end, last.is_some_and(|c| c.blank_after));
+            }
+            Event::End(TagEnd::BlockQuote(_)) => {
+                self.open.pop();
+                self.closed_block(range.end, false);
+            }
+            Event::End(
+                TagEnd::Paragraph | TagEnd::Heading(_) | TagEnd::CodeBlock | TagEnd::Table | TagEnd::HtmlBlock,
+            ) => self.closed_block(range.end, false),
+            _ => {}
+        }
+        loose
+    }
+
+    /// A block starts directly in an item: a blank line since the block
+    /// before it makes the list loose.
+    fn gap_before_block(&self, md: &str, start: usize) -> bool {
+        match self.open.last() {
+            Some(Open::Item(Some(prev))) => prev.blank_after || blank_line_in(md, prev.end, start),
+            _ => false,
+        }
+    }
+
+    fn closed_block(&mut self, end: usize, blank_after: bool) {
+        if let Some(Open::Item(last)) = self.open.last_mut() {
+            *last = Some(Closed { end, blank_after });
+        }
+    }
+}
+
+/// Whether `md[from..to]` holds a blank line. A line counts as blank when only
+/// spaces, tabs and the `>` of the quotes around the list are on it. The text
+/// before the first line break is the rest of the line `from` is on, unless
+/// `from` starts a line; the text after the last is the start of the line `to`
+/// is on, so neither is a line of its own. A line ends in `\n`, `\r\n` or `\r`.
+fn blank_line_in(md: &str, from: usize, to: usize) -> bool {
+    if from >= to {
+        return false;
+    }
+    let bytes = md.as_bytes();
+    let at_line_start =
+        from == 0 || bytes[from - 1] == b'\n' || (bytes[from - 1] == b'\r' && bytes[from] != b'\n');
+    let gap = md[from..to].replace("\r\n", "\n");
+    let mut lines = gap.split(['\n', '\r']).peekable();
+    let mut first = true;
+    while let Some(line) = lines.next() {
+        let whole = lines.peek().is_some() && (!first || at_line_start);
+        first = false;
+        if whole && line.chars().all(|c| matches!(c, ' ' | '\t' | '>')) {
+            return true;
+        }
+    }
+    false
+}
+
 enum ListKind {
     Bullet,
     Ordered,
@@ -288,6 +425,12 @@ struct Out {
     /// Where the output ended when the last list closed. A list that opens
     /// at that same offset follows it directly.
     list_end: Option<usize>,
+    /// Block quotes and lists open that added a level, which is what
+    /// [`MAX_NESTING`] limits.
+    depth: usize,
+    /// How many of those are lists, which is how far an item's lines are
+    /// indented.
+    list_depth: usize,
 }
 
 impl Out {
@@ -295,7 +438,7 @@ impl Out {
     /// line.
     fn put(&mut self, s: &str) {
         if !self.lists.is_empty() && self.buf.ends_with('\n') {
-            self.buf.push_str(&"  ".repeat(self.lists.len().min(MAX_NESTING)));
+            self.buf.push_str(&"  ".repeat(self.list_depth));
         }
         self.buf.push_str(s);
     }
@@ -324,7 +467,7 @@ impl Out {
         if !self.lists.is_empty() && !self.buf.ends_with('\n') {
             self.buf.push('\n');
         }
-        let flat = self.lists.len() >= MAX_NESTING;
+        let flat = self.depth >= MAX_NESTING;
         // Typst joins list items across blank lines into one list, and makes
         // all of it wide if any two items are apart. Two Markdown lists in a
         // row (`1.` then `1)`, `-` then `*`) would merge, so an element that
@@ -333,11 +476,32 @@ impl Out {
             self.put("#v(0pt)");
             self.end_line("\n\n");
         }
+        if !flat {
+            self.depth += 1;
+            self.list_depth += 1;
+        }
         self.lists.push(List { kind, first_number: start, flat, loose: false, item_ends: vec![] });
     }
 
+    /// A block quote opens. Returns whether it adds a level: past
+    /// [`MAX_NESTING`] its content stays in the quote or list around it.
+    fn open_quote(&mut self) -> bool {
+        let nested = self.depth < MAX_NESTING;
+        if nested {
+            self.depth += 1;
+        }
+        nested
+    }
+
+    fn close_quote(&mut self) {
+        self.depth -= 1;
+    }
+
     fn close_list(&mut self) {
-        self.lists.pop();
+        if self.lists.pop().is_some_and(|list| !list.flat) {
+            self.depth -= 1;
+            self.list_depth -= 1;
+        }
         // The enclosing item ends the line itself.
         if self.lists.is_empty() {
             self.buf.push('\n');
@@ -352,7 +516,7 @@ impl Out {
         if self.lists.last().is_some_and(|l| l.flat) {
             return;
         }
-        let depth = self.lists.len();
+        let depth = self.list_depth;
         let marker = match self.lists.last_mut() {
             Some(List { kind: ListKind::Ordered, first_number, .. }) => match first_number.take() {
                 Some(n) => format!("{n}. "),
@@ -406,6 +570,10 @@ impl Out {
         let shift = ends.len();
         if let Some(m) = self.marker_end.as_mut() {
             *m += shift;
+        }
+        // A sublist that closed in the item still open is after them all.
+        if let Some(end) = self.list_end.as_mut().filter(|end| ends.last().is_some_and(|last| **end > *last)) {
+            *end += shift;
         }
     }
 }
@@ -1473,6 +1641,88 @@ mod tests {
     }
 
     #[test]
+    fn lists_and_quotes_share_one_nesting_cap() {
+        // Typst's limit is on what is nested in what, not on each kind, so
+        // the levels of both count toward MAX_NESTING. Past it, the content
+        // stays and adds no level.
+        let (quotes, lists) = (MAX_NESTING / 2 + 2, MAX_NESTING / 2 + 2);
+        let md = format!("{}{}deep", "> ".repeat(quotes), "- ".repeat(lists));
+        let out = md_to_typst(&md);
+        assert_eq!(out.matches("#quote[").count(), quotes, "got {out:?}");
+        let markers = out.lines().filter(|l| l.trim_start().starts_with("- ")).count();
+        assert_eq!(markers, MAX_NESTING - quotes, "got {out:?}");
+        assert!(out.contains("deep"), "got {out:?}");
+        compiles(&md).unwrap();
+
+        // The other way round: lists first, then quotes.
+        let md = format!("{}{}deep", "- ".repeat(lists), "> ".repeat(quotes));
+        let out = md_to_typst(&md);
+        let markers = out.lines().filter(|l| l.trim_start().starts_with("- ")).count();
+        assert_eq!(markers, lists, "got {out:?}");
+        assert_eq!(out.matches("#quote[").count(), MAX_NESTING - lists, "got {out:?}");
+        assert!(out.contains("deep"), "got {out:?}");
+        compiles(&md).unwrap();
+    }
+
+    #[test]
+    fn the_deepest_nesting_allowed_compiles_with_marked_up_content() {
+        // The cap has to leave Typst room for what is inside the levels.
+        let marked = "***[`c`](https://example.com) word***";
+        let mut lists = String::new();
+        let mut quotes = String::new();
+        let mut mixed = String::new();
+        for i in 0..MAX_NESTING {
+            lists.push_str(&format!("{}- {marked}\n", "  ".repeat(i)));
+            quotes.push_str(&format!("{}{marked}\n>\n", "> ".repeat(i + 1)));
+            let lead = if i % 2 == 0 { "- " } else { "> " };
+            mixed.push_str(&format!("{}{lead}{marked}\n", "  ".repeat(i)));
+        }
+        let table = "| h |\n|---|\n| c |\n";
+        lists.push_str(&format!("{}{table}", " ".repeat(2 * MAX_NESTING)));
+        quotes.push_str(&table.lines().map(|l| format!("{}{l}\n", "> ".repeat(MAX_NESTING))).collect::<String>());
+        for md in [lists, quotes, mixed] {
+            compiles(&md).unwrap_or_else(|e| panic!("{md}\n{e}"));
+        }
+        // And with ordered lists, which carry a number.
+        compiles(&(0..MAX_NESTING).map(|i| format!("{}1. {marked}\n", "   ".repeat(i))).collect::<String>()).unwrap();
+    }
+
+    #[test]
+    fn nothing_past_the_cap_is_dropped() {
+        // Flattened, not cut off: every level's text is in the output.
+        let mut md = String::new();
+        for i in 0..40 {
+            md.push_str(&"  ".repeat(i));
+            md.push_str(&format!("- word{i}\n"));
+        }
+        let out = md_to_typst(&md);
+        for i in 0..40 {
+            assert!(out.contains(&format!("word{i}")), "word{i} missing from {out:?}");
+        }
+        let md: String = (0..40).map(|i| format!("{}word{i}\n", "> ".repeat(i + 1))).collect();
+        let out = md_to_typst(&md);
+        for i in 0..40 {
+            assert!(out.contains(&format!("word{i}")), "word{i} missing from {out:?}");
+        }
+        compiles(&md).unwrap();
+    }
+
+    #[test]
+    fn a_quote_past_the_cap_does_not_join_the_text_before_it() {
+        // A tight item's text has no paragraph end, and the quote that opens
+        // no level wrote its text right after it: `parentchild`.
+        let quotes = "> ".repeat(MAX_NESTING - 1);
+        let md = format!("{quotes}- parent\n{quotes}  > child\n");
+        let out = md_to_typst(&md);
+        assert!(out.contains("parent\n"), "got {out:?}");
+        assert!(out.contains("child") && !out.contains("parentchild"), "got {out:?}");
+        compiles(&md).unwrap();
+        // Right after the marker it still shares the marker's line.
+        let out = md_to_typst(&format!("{quotes}- > child\n"));
+        assert!(out.contains("- child"), "got {out:?}");
+    }
+
+    #[test]
     fn markers_sharing_a_line_do_not_expand_quadratically() {
         // Each marker opens a list one level down, and every level used to
         // indent two spaces more: 100 KB became over 2.5 GB.
@@ -1482,5 +1732,211 @@ mod tests {
         let md = format!("{}x", "> ".repeat(50_000));
         let out = md_to_typst(&md);
         assert!(out.len() < md.len(), "{} bytes in, {} bytes out", md.len(), out.len());
+    }
+
+    // ---- Loose lists with no paragraph (#350) ----
+    // Markdown shows a list is loose by wrapping the text of its items in
+    // paragraphs. An item that holds only a quote or a code block has no
+    // text, so the blank line has to be found in the source.
+
+    fn is_wide(md: &str) -> bool {
+        let out = md_to_typst(md);
+        out.contains("\n\n- ") || out.contains("\n\n+ ") || out.contains("\n\n1. ")
+    }
+
+    #[test]
+    fn list_of_quotes_with_blank_lines_between_items_is_loose() {
+        for md in [
+            "- > alpha\n\n- > beta",
+            "1. > alpha\n\n2. > beta",
+            // The blank line falls between two of three items.
+            "- > alpha\n- > beta\n\n- > gamma",
+            // The blank line is inside a quote around the list.
+            "> - > alpha\n>\n> - > beta",
+        ] {
+            assert!(is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+            compiles(md).unwrap();
+        }
+        // Laid out, the second quote sits one loose-list gap lower than in the
+        // tight list: the quote's own spacing is the same in both.
+        let (tight, loose) = advances();
+        let drop = |md: &str| {
+            let r = runs(md);
+            at(&r, "beta").1 - at(&r, "alpha").1
+        };
+        let extra = drop("- > alpha\n\n- > beta") - drop("- > alpha\n- > beta");
+        assert!((extra - (loose - tight)).abs() < X_TOLERANCE, "extra {extra}, want {}", loose - tight);
+    }
+
+    #[test]
+    fn what_html_to_markdown_writes_for_empty_items_and_labels_keeps_its_shape() {
+        // Three lists, the innermost with an empty item first: no divider, and
+        // `x` is an item, not code.
+        let out = md_to_typst("-\n  - -\n    - x\n");
+        assert!(out.contains("    - x") && !out.contains("#line") && !out.contains("#raw"), "got {out:?}");
+        let out = md_to_typst("- a\n\n  -\n  - b\n");
+        assert!(out.contains("- a") && out.contains("  - b") && !out.contains("=="), "got {out:?}");
+        let out = md_to_typst("\\[Status]: pending\n\n[Due\n[UTC]: noon](https://example.com)\n");
+        assert!(out.contains("pending") && out.contains("noon") && out.contains("#link("), "got {out:?}");
+    }
+
+    #[test]
+    fn blank_lines_are_found_with_any_line_ending() {
+        for end in ["\n", "\r\n", "\r"] {
+            for (md, wide) in [
+                ("- > alpha\n\n- > beta", true),
+                ("> - > alpha\n>\n> - > beta", true),
+                ("-\n\n- > beta", true),
+                ("- > alpha\n- > beta", false),
+                ("- ```\n  alpha\n  ```\n- > beta", false),
+                ("-\n- > beta", false),
+            ] {
+                let md = md.replace('\n', end);
+                assert_eq!(is_wide(&md), wide, "{md:?} gave {:?}", md_to_typst(&md));
+            }
+        }
+    }
+
+    #[test]
+    fn list_of_code_blocks_with_blank_lines_between_items_is_loose() {
+        for md in [
+            "- ```\n  alpha\n  ```\n\n- ```\n  beta\n  ```",
+            "- ```\n  alpha\n  ```\n\n- ```\n  beta\n  ```\n\n- ```\n  gamma\n  ```",
+            "- alpha\n\n      indented code\n\n- beta",
+            "1) ```\n   alpha\n   ```\n\n2) ```\n   beta\n   ```",
+        ] {
+            assert!(is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+            compiles(md).unwrap();
+        }
+    }
+
+    #[test]
+    fn list_whose_item_has_a_blank_line_between_two_blocks_is_loose() {
+        // CommonMark: a list is loose when an item directly holds two blocks
+        // with a blank line between them.
+        for md in [
+            "- ```\n  alpha\n  ```\n\n  ```\n  beta\n  ```\n- ```\n  gamma\n  ```",
+            "- > alpha\n\n  > beta\n- > gamma",
+            "- > alpha\n\n  - > beta\n- > gamma",
+        ] {
+            assert!(is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+            compiles(md).unwrap();
+        }
+    }
+
+    #[test]
+    fn blank_line_after_a_sublist_makes_the_outer_list_loose() {
+        let md = "- > alpha\n  - > beta\n\n- > gamma";
+        assert_eq!(md_to_typst(md).matches("\n\n- ").count(), 1, "{:?}", md_to_typst(md));
+        compiles(md).unwrap();
+    }
+
+    #[test]
+    fn a_blank_line_after_an_empty_item_makes_the_list_loose() {
+        for md in ["-\n\n- > beta", "- > alpha\n-\n\n- > beta", "1.\n\n2. > beta"] {
+            assert!(is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+            compiles(md).unwrap();
+        }
+        assert!(!is_wide("-\n- > beta"));
+    }
+
+    #[test]
+    fn a_gap_between_sublists_that_makes_the_list_loose_keeps_them_apart() {
+        // The blank line the first item gets moves the output on, and the
+        // place where the first sublist ended has to move with it.
+        let out = md_to_typst("- > first\n- - > x\n\n  * > y");
+        assert_eq!(out.matches("#v(0pt)").count(), 1, "got {out:?}");
+    }
+
+    #[test]
+    fn list_of_quotes_or_code_with_no_blank_line_stays_tight() {
+        for md in [
+            "- > alpha\n- > beta",
+            "- ```\n  alpha\n  ```\n- ```\n  beta\n  ```",
+            "- > alpha\n  - > beta\n- > gamma",
+            "- ```\n  alpha\n\n  beta\n  ```\n- ```\n  gamma\n  ```",
+            "1. > alpha\n2. > beta",
+        ] {
+            assert!(!is_wide(md), "{md:?} gave {:?}", md_to_typst(md));
+        }
+    }
+
+    #[test]
+    fn blank_line_detection_agrees_with_pulldown_cmark_on_lists_of_blocks() {
+        // pulldown-cmark wraps the text of a list's items in paragraphs when
+        // the list is loose. Lists of quotes and code blocks have no text, so
+        // add one last item with text: whether that gets a paragraph is the
+        // parser's own answer for the list, and ours has to be the same.
+        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut rnd = move |n: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % n
+        };
+        let mut seen = [0usize; 2];
+        for _ in 0..3000 {
+            // The list is sometimes inside a quote, which prefixes every line.
+            let quote = if rnd(3) == 0 { "> " } else { "" };
+            let mut lines: Vec<String> = vec![];
+            for item in 0..2 + rnd(2) {
+                if item > 0 && rnd(3) == 0 {
+                    lines.push(String::new());
+                }
+                if rnd(6) == 0 {
+                    lines.push("-".into());
+                    continue;
+                }
+                for block in 0..1 + rnd(2) {
+                    if block > 0 && rnd(3) == 0 {
+                        lines.push(String::new());
+                    }
+                    let lead = if block == 0 { "- " } else { "  " };
+                    match rnd(3) {
+                        0 => lines.push(format!("{lead}> q")),
+                        1 => {
+                            lines.push(format!("{lead}```"));
+                            if rnd(4) == 0 {
+                                lines.push(String::new());
+                            }
+                            lines.push("  ```".into());
+                        }
+                        _ => {
+                            lines.push(format!("{lead}- > n"));
+                            if rnd(2) == 0 {
+                                if rnd(2) == 0 {
+                                    lines.push(String::new());
+                                }
+                                lines.push("    - > m".into());
+                            }
+                        }
+                    }
+                }
+            }
+            let md: String = lines
+                .iter()
+                .map(|l| format!("{}\n", format!("{quote}{l}").trim_end()))
+                .collect();
+
+            let with_text = format!("{md}{quote}- p\n");
+            let events: Vec<Event> = Parser::new_ext(&with_text, Options::empty()).collect();
+            let loose_by_parser = events
+                .windows(2)
+                .any(|w| matches!((&w[0], &w[1]), (Event::Start(Tag::Paragraph), Event::Text(t)) if &**t == "p"));
+
+            let mut blanks = BlankLines::default();
+            let mut loose = false;
+            for (event, range) in Parser::new_ext(&md, Options::empty()).into_offset_iter() {
+                let lists_open = blanks.open.iter().filter(|o| matches!(o, Open::List(_))).count();
+                // What the event shows is about the innermost list open
+                // before it: the outer one when that is the only one.
+                if blanks.observe(&md, &event, &range) && lists_open == 1 {
+                    loose = true;
+                }
+            }
+            assert_eq!(loose, loose_by_parser, "markdown:\n{md}");
+            seen[loose as usize] += 1;
+        }
+        assert!(seen[0] > 300 && seen[1] > 300, "the cases should cover both: {seen:?}");
     }
 }
