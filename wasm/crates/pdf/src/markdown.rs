@@ -352,18 +352,21 @@ impl BlankLines {
 /// spaces, tabs and the `>` of the quotes around the list are on it. The text
 /// before the first line break is the rest of the line `from` is on, unless
 /// `from` starts a line; the text after the last is the start of the line `to`
-/// is on, so neither is a line of its own.
+/// is on, so neither is a line of its own. A line ends in `\n`, `\r\n` or `\r`.
 fn blank_line_in(md: &str, from: usize, to: usize) -> bool {
     if from >= to {
         return false;
     }
-    let at_line_start = from == 0 || md.as_bytes()[from - 1] == b'\n';
-    let mut lines = md[from..to].split('\n').peekable();
+    let bytes = md.as_bytes();
+    let at_line_start =
+        from == 0 || bytes[from - 1] == b'\n' || (bytes[from - 1] == b'\r' && bytes[from] != b'\n');
+    let gap = md[from..to].replace("\r\n", "\n");
+    let mut lines = gap.split(['\n', '\r']).peekable();
     let mut first = true;
     while let Some(line) = lines.next() {
         let whole = lines.peek().is_some() && (!first || at_line_start);
         first = false;
-        if whole && line.chars().all(|c| matches!(c, ' ' | '\t' | '\r' | '>')) {
+        if whole && line.chars().all(|c| matches!(c, ' ' | '\t' | '>')) {
             return true;
         }
     }
@@ -1763,6 +1766,23 @@ mod tests {
         };
         let extra = drop("- > alpha\n\n- > beta") - drop("- > alpha\n- > beta");
         assert!((extra - (loose - tight)).abs() < X_TOLERANCE, "extra {extra}, want {}", loose - tight);
+    }
+
+    #[test]
+    fn blank_lines_are_found_with_any_line_ending() {
+        for end in ["\n", "\r\n", "\r"] {
+            for (md, wide) in [
+                ("- > alpha\n\n- > beta", true),
+                ("> - > alpha\n>\n> - > beta", true),
+                ("-\n\n- > beta", true),
+                ("- > alpha\n- > beta", false),
+                ("- ```\n  alpha\n  ```\n- > beta", false),
+                ("-\n- > beta", false),
+            ] {
+                let md = md.replace('\n', end);
+                assert_eq!(is_wide(&md), wide, "{md:?} gave {:?}", md_to_typst(&md));
+            }
+        }
     }
 
     #[test]

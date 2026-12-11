@@ -48,7 +48,17 @@ fn convert_node(node: &HtmlNode, out: &mut String, ctx: &Context) {
             } else {
                 // Collapse whitespace for inline text
                 let collapsed = collapse_whitespace(text);
-                out.push_str(&collapsed);
+                let text = collapsed.trim_start_matches(' ');
+                // At the start of a block `[a]: b` is a link definition, which
+                // shows nothing.
+                let starts_line = matches!(out.trim_end_matches(' ').chars().next_back(), None | Some('\n'));
+                if starts_line && text.starts_with('[') && text.contains("]:") {
+                    out.push_str(&collapsed[..collapsed.len() - text.len()]);
+                    out.push('\\');
+                    out.push_str(text);
+                } else {
+                    out.push_str(&collapsed);
+                }
             }
         }
         HtmlNode::Element { tag, children, .. } => {
@@ -235,6 +245,7 @@ fn render_list(kind: ListType, children: &[HtmlNode], out: &mut String, ctx: &Co
     } else {
         ensure_blank_line(out);
     }
+    let start = out.len();
     let mut list_ctx = ctx.clone();
     list_ctx.list_type = Some(kind);
     list_ctx.list_counter = 0;
@@ -249,6 +260,12 @@ fn render_list(kind: ListType, children: &[HtmlNode], out: &mut String, ctx: &Co
                 convert_node(child, out, &list_ctx);
             }
         }
+    }
+    // An empty item cannot follow a paragraph line: `a` with `-` under it is a
+    // heading, and with `1.` under it one paragraph.
+    let first = out[start..].lines().next().unwrap_or("").trim_end();
+    if start > 0 && !out[..start].ends_with("\n\n") && matches!(first, "-" | "1.") {
+        out.insert(start, '\n');
     }
     end_block_in_item(out, ctx);
 }
@@ -616,6 +633,33 @@ mod tests {
         assert_eq!(convert("<ul><li><blockquote>q</blockquote>tail</li></ul>"), "- > q\n\n  tail\n");
         // Nothing follows: no blank line.
         assert_eq!(convert("<ul><li>a<ul><li>b</li></ul> </li><li>c</li></ul>"), "- a\n  - b\n- c\n");
+    }
+
+    #[test]
+    fn text_that_reads_as_a_link_definition_is_escaped() {
+        // A definition shows nothing, so the text would be lost.
+        assert_eq!(
+            convert("<ul><li><blockquote>q</blockquote>[Status]: pending</li></ul>"),
+            "- > q\n\n  \\[Status]: pending\n"
+        );
+        assert_eq!(
+            convert("<ul><li>a<ul><li>b</li></ul> [Status]: pending</li></ul>"),
+            "- a\n  - b\n\n   \\[Status]: pending\n"
+        );
+        assert_eq!(convert("<p>[1]: x</p>"), "\\[1]: x\n");
+        // Not at the start of a block, or not a definition.
+        assert_eq!(convert("<p>see [1]: x</p><p>[note] x</p>"), "see [1]: x\n\n[note] x\n");
+        assert_eq!(convert("<p><a href=\"u\">t</a>: x</p>"), "[t](u): x\n");
+        assert_eq!(convert("<pre>[1]: x</pre>"), "```\n[1]: x\n```\n");
+    }
+
+    #[test]
+    fn a_sublist_that_starts_with_an_empty_item_is_not_a_heading() {
+        // `a` with `-` under it is a heading, and an empty item cannot follow
+        // a paragraph without a blank line.
+        assert_eq!(convert("<ul><li>a<ul><li></li><li>b</li></ul></li></ul>"), "- a\n\n  -\n  - b\n");
+        assert_eq!(convert("<ul><li>a<ol><li> </li><li>b</li></ol></li></ul>"), "- a\n\n  1.\n  2. b\n");
+        assert_eq!(convert("<ul><li><ul><li></li></ul></li></ul>"), "- -\n");
     }
 
     #[test]
