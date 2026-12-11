@@ -144,6 +144,31 @@ fn only_the_last_characters_an_encoder_writes_are_accepted() {
     assert_eq!(accepted(7), ALPHABET);
 }
 
+/// Nothing that verifies today is refused: the hash is the worker's own, so a
+/// refused last character is one `verify` re-encodes to another and compares
+/// unequal. Every character of the alphabet, in both places, against the real
+/// hashing at the lowest cost.
+#[test]
+fn a_hash_that_is_refused_never_verifies() {
+    const ALPHABET: &str = "./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let cost = logic_bcrypt::Cost::new(4).unwrap();
+    let hash = logic_bcrypt::hash_password(b"pw", cost, &[3; 16]);
+    assert!(is_valid_hash(&hash) && logic_bcrypt::verify_password(b"pw", &hash));
+    for place in [28, 59] {
+        for character in ALPHABET.chars() {
+            let mut variant: Vec<char> = hash.chars().collect();
+            variant[place] = character;
+            let variant: String = variant.into_iter().collect();
+            if !is_valid_hash(&variant) {
+                assert!(
+                    !logic_bcrypt::verify_password(b"pw", &variant),
+                    "{character} at {place}"
+                );
+            }
+        }
+    }
+}
+
 /// The issue's example: 53 `a` after the cost is inside the alphabet and still
 /// no hash, so cost 16 is not run for it, and the Tool says what it says of any
 /// string that is not one.
