@@ -1769,12 +1769,21 @@ fn a_comment_after_an_anchored_flow_collection_is_a_comment() {
         ("- &x [say \", \"a # b\", tail] # note", "&x [say \", \"a # b\", tail]"),
         ("- &x [ !!str 'a # b', &y \"c # d\"] # n", "&x [ !!str 'a # b', &y \"c # d\"]"),
         ("- &x [x:\"a, 'b # c'] # n", "&x [x:\"a, 'b # c']"),
+        ("- &x [[a]:\"b # c\", 2] # note", "&x [[a]:\"b # c\", 2]"),
+        ("- &x [? \"a # b\"] # note", "&x [? \"a # b\"]"),
+        ("- &x [!<tag:yaml.org,2002:str> \"a] # b\"] # note", "&x [!<tag:yaml.org,2002:str> \"a] # b\"]"),
+        // A comment with a bracket in it is kept: cutting there could cut text.
+        ("- &x [1] # see [2]", "&x [1] # see [2]"),
     ] {
         assert_reads(source, serde_json::json!([value]));
     }
     assert_reads(
         "k: !!map {a: 'it''s # y', b: it's} # note",
         serde_json::json!({"k": "!!map {a: 'it''s # y', b: it's}"}),
+    );
+    assert_reads(
+        "k: &x {\"a\" :\"b # c\", d: 2} # note",
+        serde_json::json!({"k": "&x {\"a\" :\"b # c\", d: 2}"}),
     );
     assert_reads(
         "k: &x {\"a # b\":'c # d', e: \"f # g\"} # note",

@@ -510,38 +510,13 @@ fn value_comment_start(content: &str, start: usize) -> Option<usize> {
     }
 }
 
-/// The `#` of the first comment in `value`, which starts with a flow
-/// collection: one in a quoted entry is text. A quote counts only where an
-/// entry, a key or a value starts: in `[it's, say "]` it is text.
+/// The `#` of the comment after the flow collection `value` starts with. Only
+/// what follows the last bracket of the line counts: the collection ends at or
+/// before it, so no text of an entry is ever cut, however it is quoted. The
+/// cost is that a comment with a bracket in it is kept.
 fn flow_comment_start(value: &str) -> Option<usize> {
-    let bytes = value.as_bytes();
-    let blank = |at: usize| matches!(bytes.get(at), Some(b' ' | b'\t'));
-    let mut at_start = true;
-    // Just past the last quoted entry: a colon there needs no blank after it.
-    let mut closed = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'#' if i > 0 && blank(i - 1) => return Some(i),
-            b'"' | b'\'' if at_start => {
-                i += quoted_end(&value[i..])?;
-                closed = i;
-                at_start = false;
-                continue;
-            }
-            // A tag or an anchor: the entry starts after it.
-            b'!' | b'&' if at_start => {
-                i += value[i..].find([' ', '\t', ',', ']', '}']).unwrap_or(1);
-                continue;
-            }
-            b' ' | b'\t' => {}
-            b'[' | b'{' | b',' => at_start = true,
-            b':' => at_start = i == closed || blank(i + 1),
-            _ => at_start = false,
-        }
-        i += 1;
-    }
-    None
+    let end = value.rfind([']', '}'])? + 1;
+    plain_comment_start(&value[end..]).map(|i| end + i)
 }
 
 /// The `#` of the first ` #` or tab-hash in the plain scalar `value`.
