@@ -465,12 +465,12 @@ The Dioxus app:
 | `pnpm dioxus:build` | Release build with `--wasm-split` into `dist-dioxus`, then the stamper (`crates/gates/scripts/build-dioxus.sh . dist-dioxus`) |
 | `pnpm dioxus:assets` | Build the Engine bridges and the regex worker (`crates/bridges/js`) |
 | `pnpm dioxus:workers` | Build the Rust workers (`scripts/dioxus/build-workers.ts`) |
-| `cargo test -p tool-<key>`, `cargo test -p logic-<name>` | Native tests of one crate. Run `pnpm dioxus:assets` and `pnpm dioxus:workers` first |
+| `cargo test -p tool-<key>`, `cargo test -p logic-<name>` | Native tests of one crate. A Tool crate reaches `platform`, so run `pnpm dioxus:assets` and `pnpm dioxus:workers` first; a pure `logic-<name>` crate does not need them |
 | `cargo clippy --all-targets -p <package> -- -D warnings` | Clippy as `dioxus` runs it. It also runs for `--target wasm32-unknown-unknown` |
 | `crates/gates/scripts/gated-packages.sh` | The packages the gates run over, one per line (`--specs` adds the versions) |
 | `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts`. CI fails on a stale copy |
 | `crates/gates/scripts/stylesheet.sh crates/ui/input.css crates/ui/assets/stylesheet.css` | Rebuild the committed stylesheet |
-| `pnpm exec playwright test -c playwright.dioxus.config.ts` | The Dioxus Playwright run, over `dist-dioxus` |
+| `pnpm exec playwright test -c playwright.dioxus.config.ts` | The Dioxus Playwright run, over `dist-dioxus`. Install the browsers first: `pnpm exec playwright install --with-deps chromium webkit` |
 
 The React app and the shared tooling:
 
@@ -524,7 +524,7 @@ csr-dev-tools/
 
 ### Dioxus
 
-- **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A port gives every case of the Tool's React spec a Rust test with the same input and output.
+- **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A port gives every case of the Tool's React spec a Rust test with the same input and output; for a bridge-backed Tool, a case the engine itself evaluates is held by the bridge's JavaScript spec instead (`docs/quality/gates.md` → "Definition of done for a ported Tool").
 - **Mutation testing:** `dioxus` runs cargo-mutants `--in-diff` over each changed logic crate and `persist`. No mutant may survive on a changed line.
 - **Browser tests:** `platform`'s `wasm32` code runs in headless Chrome (`cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, with `wasm-bindgen-test-runner` as the runner; `docs/quality/gates.md` → "Browser tests").
 - **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the post-migration CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. A port adds no new spec; `docs/ux/parity.md` has the rules, including that they stay in force until the soak ends.
@@ -540,7 +540,7 @@ Copy this into your pull request description when it changes a Tool:
 
 ```markdown
 - [ ] Title has the kind (`port(<key>): …`) and the body follows `docs/quality/pr/<kind>.md`
-- [ ] Every case of the Tool's React spec has a Rust test, and the body maps each to it
+- [ ] Every case of the Tool's React spec has a Rust test (or, for a bridge-backed Tool, a bridge spec), and the body maps each to it
 - [ ] The Tool's list lines are in `crates/app/Cargo.toml`, `ported_tools.rs`, `byte-ceilings.json`, the spec filter and `layout-fixtures.ts`
 - [ ] Saved input: its keys are in `storage.rs` and its goldens pass
 - [ ] `dx fmt` and `cargo fmt` leave no diff, and Clippy passes for the host and `wasm32`
