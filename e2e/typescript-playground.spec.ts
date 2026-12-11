@@ -85,7 +85,7 @@ test.describe('TypeScript Playground', () => {
     // Wait for initial transpilation
     await page.waitForTimeout(2000)
 
-    await copyButton.byLabel(page, 'Copy JS').click()
+    await copyButton.byLabel(page, 'JS').click()
     await expect(toast.copied(page)).toBeVisible({ timeout: 5000 })
   })
 
@@ -120,5 +120,24 @@ test.describe('TypeScript Playground', () => {
     if (tsBounds && jsBounds) {
       expect(jsBounds.y).toBeGreaterThan(tsBounds.y)
     }
+  })
+})
+
+test.describe('TypeScript Playground: Monaco cannot load', () => {
+  test('says so in one alert instead of loading for ever (#863)', async ({ page }) => {
+    const pageErrors: Array<string> = []
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
+
+    await page.goto('/tools/typescript-playground')
+
+    const alert = page.getByRole('alert').filter({ hasText: 'could not be loaded' })
+    await expect(alert).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('Loading editor...')).toHaveCount(0)
+    await expect(page.getByText('No errors')).toHaveCount(0)
+    // @monaco-editor/loader leaves one unhandled rejection of the failed load
+    // (the script's error Event, not an Error) per `loader.init()` call: the
+    // two editors make theirs whatever this page does. Anything else is ours.
+    expect(pageErrors.filter((message) => message !== 'Event')).toEqual([])
   })
 })
