@@ -16,6 +16,16 @@ const pageOneText = async (path: string): Promise<string> => {
   return content.items.map((item) => ('str' in item ? item.str : '')).join('')
 }
 
+/** Data of the file attachment annotation on page 1, read back with pdf.js. */
+const pageOneAttachment = async (path: string): Promise<string | null> => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 }).promise
+  const annotations = await (await doc.getPage(1)).getAnnotations()
+  const annotation = annotations.find((candidate) => candidate.subtype === 'FileAttachment')
+  const content = annotation ? await doc.getAttachmentContent(annotation.fileId) : null
+  return content ? new TextDecoder().decode(content) : null
+}
+
 test.describe('Combine PDF', () => {
   // #61: a file with only an owner password opens without one, so its
   // thumbnails always looked right. Only the downloaded pages were blank.
@@ -34,6 +44,35 @@ test.describe('Combine PDF', () => {
       await expect(dialog.getByText(/Skipped/)).toHaveCount(0)
     })
   }
+
+  // #285: the pages are encrypted and the attachment stays clear (/EFF /Identity).
+  for (const name of ['rc4-clear-attachment.pdf', 'aes-128-clear-attachment.pdf']) {
+    test(`merges ${name} with its clear attachment intact`, async ({ page }) => {
+      const errors: Array<string> = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.goto('/tools/combine-pdf')
+      const dialog = toolSurface(page)
+      await dialog.locator('input[type="file"]').setInputFiles(fixturePath(name))
+      await expect(dialog.getByRole('img', { name: `${name} page 1` })).toBeVisible()
+
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        dialog.getByRole('button', { name: 'Download' }).click(),
+      ])
+      const merged = await download.path()
+      expect(await pageOneText(merged)).toBe('Encrypted fixture page one')
+      expect(await pageOneAttachment(merged)).toBe('clear attachment')
+      await expect(dialog.getByText(/Skipped/)).toHaveCount(0)
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('still skips a PDF with a page it cannot decrypt', async ({ page }) => {
+    await page.goto('/tools/combine-pdf')
+    const dialog = toolSurface(page)
+    await dialog.locator('input[type="file"]').setInputFiles(fixturePath('aes-128-bad-length.pdf'))
+    await expect(dialog.getByText('Skipped 1 unsupported file: aes-128-bad-length.pdf')).toBeVisible()
+  })
 
   test('rejects a PDF that needs a password', async ({ page }) => {
     await page.goto('/tools/combine-pdf')
