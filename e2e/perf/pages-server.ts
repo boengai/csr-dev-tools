@@ -10,7 +10,12 @@ import { brotliCompressSync, constants } from 'node:zlib'
 /**
  * Serves a built site the way Cloudflare Pages does, so a local run loads the
  * same bodies: HTTP/2, brotli, `_headers`, a 308 to the trailing slash for a
- * directory, and the home page for an unknown URL. Pages also sends larger
+ * directory, and the home page for an unknown URL, except under `/assets/`: a
+ * missing file there gets the build's `assets/404.html` with a 404, as Pages
+ * answers when a subdirectory holds a `404.html`. That answer is
+ * `Cache-Control: no-store`, and only the `/*` rule of `_headers` reaches it, not
+ * `/assets/*`: read from the `develop` preview on 2026-12-11 (docs/quality/gates.md
+ * → "Cache rule for `/assets/*`"). Pages also sends larger
  * response headers, HTTP/3 and early hints; those are not reproduced.
  */
 
@@ -113,7 +118,8 @@ export const startPagesServer = async (distDir: string) => {
 
   const server = createSecureServer({ cert, key }, (req, res) => {
     const url = new URL(req.url, 'https://localhost')
-    const requested = resolve(dist, `.${decodeURIComponent(url.pathname)}`)
+    const pathname = decodeURIComponent(url.pathname)
+    const requested = resolve(dist, `.${pathname}`)
     if (requested !== dist && !requested.startsWith(dist + sep)) {
       res.writeHead(400).end()
       return
@@ -123,11 +129,15 @@ export const startPagesServer = async (distDir: string) => {
       res.writeHead(308, { location: `${url.pathname}/${url.search}` }).end()
       return
     }
-    const path = [requested, indexPath, join(dist, 'index.html')].find(isFile)
-    if (!path) {
+    const notFoundPage = join(dist, 'assets', '404.html')
+    const found = [requested, indexPath].find(isFile)
+    const missingAsset = !found && /^\/assets(\/|$)/.test(pathname) && isFile(notFoundPage)
+    const path = found ?? (missingAsset ? notFoundPage : join(dist, 'index.html'))
+    if (!isFile(path)) {
       res.writeHead(404).end()
       return
     }
+    const status = missingAsset ? 404 : 200
 
     const asset = loadAsset(path)
     const acceptsBrotli = /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))
@@ -138,16 +148,18 @@ export const startPagesServer = async (distDir: string) => {
       etag: asset.etag,
       vary: 'accept-encoding',
     }
+    if (missingAsset) headers['cache-control'] = 'no-store'
     for (const rule of headerRules) {
+      if (missingAsset && rule.prefix !== '/') continue
       if (url.pathname.startsWith(rule.prefix)) for (const [name, value] of rule.headers) headers[name] = value
     }
-    if (req.headers['if-none-match'] === asset.etag) {
+    if (status === 200 && req.headers['if-none-match'] === asset.etag) {
       res.writeHead(304, headers).end()
       return
     }
     headers['content-length'] = body.length
     if (body === asset.brotli) headers['content-encoding'] = 'br'
-    res.writeHead(200, headers)
+    res.writeHead(status, headers)
     res.end(body)
   })
 

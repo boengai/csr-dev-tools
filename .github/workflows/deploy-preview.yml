@@ -4,8 +4,10 @@ name: Deploy to Cloudflare Pages Preview
 # it (crates/gates/scripts/build-dioxus.sh: dx release, wasm-split, the worker and
 # bridge builds, the head stamper) and not the React app (docs/quality/gates.md →
 # "Preview deploy"). The pages are the stamper's, and so is `_headers`, which holds
-# the post-migration CSP the Dioxus run is tested under. The preview is not indexed:
-# Pages marks every non-production deployment noindex, and the last step checks it.
+# the post-migration CSP the Dioxus run is tested under and the headers beside it.
+# The preview is not indexed: Pages marks every non-production deployment noindex,
+# and the next-to-last step checks it. The last one reads the headers, the missing-
+# file 404 and the mistyped-page fallback from the host (check-preview.sh).
 #
 # The `dioxus` check runs on pull requests, and a push to `develop` is another
 # commit, so its build cannot be reused here: this workflow builds the same
@@ -167,3 +169,14 @@ jobs:
             cat "$RUNNER_TEMP/$name.headers" 2>/dev/null || true
           done
           exit 1
+
+      # What Pages itself sends is the one thing the local servers only model
+      # (#971): the home page's CSP and the three headers beside it as the
+      # build's `_headers` holds them, a hashed file as immutable, a missing
+      # file under /assets/ as a 404 that is not cacheable (the stamper's
+      # assets/404.html), and a mistyped page as the home page. It reads the
+      # new deployment's own URL and prints what Pages sent.
+      - name: Check the preview's headers and its answer to a missing file
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: crates/gates/scripts/check-preview.sh dist-dioxus "$DEPLOYMENT_URL"

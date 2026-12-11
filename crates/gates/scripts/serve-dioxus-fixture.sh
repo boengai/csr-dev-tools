@@ -7,7 +7,9 @@
 # the CSP run judges, or ship the static host another one. It sends that CSP on
 # `/assets/*` too, worker folders included, since a worker takes its CSP from
 # its own response (ADR-0040 §7), and puts the violation listener in front of
-# each script a worker asks for, and of no other file.
+# each script a worker asks for, and of no other file. A missing file under
+# `/assets/` gets the stamper's `assets/404.html` as a 404, and a missing path
+# anywhere else still gets the app shell, as Cloudflare Pages does.
 # Usage: crates/gates/scripts/serve-dioxus-fixture.sh
 set -uo pipefail
 
@@ -87,6 +89,26 @@ check_assets() {
   listens -H 'Sec-Fetch-Dest: worker' "$url/assets/app_bg-dxh0.wasm" && fail "gave a wasm file a violation listener"
   listens -H 'Sec-Fetch-Dest: worker' "$url/__csp-fixture/violating-worker.js" || fail "gave the violating worker no violation listener"
   curl -s "$url/__csp-fixture/violating-worker.js" | grep -q 'eval' || fail "did not serve the violating worker"
+  check_missing "$url"
+}
+
+# Over a running server: a missing file under /assets/ is a 404 with the stamper's page, and still a
+# 404 with the CSP; a missing path elsewhere is the app shell, 200.
+check_missing() {
+  local url="$1" want status path
+  want=$(sed -n 's/^  Content-Security-Policy: //p' <<<"$good")
+  for path in /assets/missing-abc123.js /assets/missing-abc123.wasm /assets/worker-x-dxh0/missing.js /assets/; do
+    status=$(curl -s -o "$scratch/missing.body" -w '%{http_code}' "$url$path")
+    [[ "$status" == 404 ]] || fail "answered a missing $path with $status, not 404"
+    cmp -s "$scratch/missing.body" "$dist/assets/404.html" || fail "did not answer a missing $path with assets/404.html"
+    [[ "$(curl -sI "$url$path" | tr -d '\r' | sed -n 's/^Content-Security-Policy: //p')" == "$want" ]] ||
+      fail "sent no CSP with the 404 for $path"
+  done
+  for path in /no-such-page /tools/no-such-tool/ /assetsx/missing.js; do
+    status=$(curl -s -o "$scratch/missing.body" -w '%{http_code}' "$url$path")
+    [[ "$status" == 200 ]] || fail "answered a missing $path with $status, not the app shell"
+    cmp -s "$scratch/missing.body" "$dist/index.html" || fail "did not answer a missing $path with the app shell"
+  done
 }
 
 # refuses <what> [_headers]: without a second argument the build has no _headers.

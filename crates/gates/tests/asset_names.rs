@@ -197,3 +197,18 @@ fn the_exemption_does_not_reach_its_neighbours() {
         vec!["assets/app.js"]
     );
 }
+
+/// The cap is 512 bytes, written out here so a change of the constant is a change
+/// of this test too.
+#[test]
+fn the_not_found_page_limit_is_512_bytes_brotli() {
+    assert_eq!(NOT_FOUND_PAGE_MAX_BYTES, 512);
+    assert_eq!(
+        check_asset_names(&build_of(&[("assets/404.html", 512)])).len(),
+        0
+    );
+    assert_eq!(
+        check_asset_names(&build_of(&[("assets/404.html", 513)])).len(),
+        1
+    );
+}

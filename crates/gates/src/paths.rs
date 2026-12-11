@@ -18,6 +18,11 @@ pub const GOLDENS: &str = "e2e/stored-values/golden.json";
 /// The bad-input fixtures the layout contract and axe read: a `port` PR sets its
 /// Tool's entry (`docs/ux/README.md`, step 3).
 pub const LAYOUT_FIXTURES: &str = "e2e/parity/layout-fixtures.ts";
+/// The perf harness's model of the static host: HTTP/2, brotli, `_headers`, the
+/// app shell for an unknown URL and the 404 for a missing file under `assets/`.
+/// What the headers and the cache rule do in a local run is what it answers, so
+/// it changes with the rest of the gates (#971).
+pub const PAGES_SERVER: &str = "e2e/perf/pages-server.ts";
 /// The a11y baseline (#41).
 pub const A11Y_BASELINE: &str = "e2e/parity/a11y-baseline.json";
 /// The Dioxus spec filter, the one part of the Dioxus run a `port` PR changes.
@@ -106,7 +111,7 @@ pub fn home_widget_entry_file(path: &str) -> bool {
 /// The registry's source until cutover.
 pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
 
-const GATE_FILES: [&str; 19] = [
+const GATE_FILES: [&str; 20] = [
     "Cargo.toml",
     "clippy.toml",
     "rustfmt.toml",
@@ -123,6 +128,7 @@ const GATE_FILES: [&str; 19] = [
     DIOXUS_JOURNEYS,
     DOWNLOAD_CHECK,
     EARLY_FETCH_SCRIPT,
+    PAGES_SERVER,
     "crates/logic/README.md",
     "crates/tools/README.md",
     "crates/workers/README.md",
