@@ -80,3 +80,30 @@ fn a_file_the_browser_will_not_read_says_the_browsers_message() {
         "Failed to generate PDF"
     );
 }
+
+#[test]
+fn a_broken_file_is_skipped_by_name_and_the_others_still_convert() {
+    let made = run(vec![
+        image("a.png", Ok(PNG)),
+        image("broken.png", Ok(b"not really a png")),
+        image("broken.jpg", Ok(b"not really a jpg")),
+        image("cut.png", Ok(&PNG[..20])),
+        image("b.png", Ok(PNG)),
+    ])
+    .unwrap();
+    assert!(made.bytes.as_slice().starts_with(b"%PDF-"));
+    assert_eq!(made.skipped, ["broken.png", "broken.jpg", "cut.png"]);
+}
+
+#[test]
+fn when_every_file_is_broken_there_is_no_pdf_and_only_the_names_remain() {
+    let made = run(vec![image("broken.png", Ok(b"not really a png"))]).unwrap();
+    assert!(made.bytes.is_empty());
+    assert_eq!(made.skipped, ["broken.png"]);
+}
+
+#[test]
+fn a_file_that_cannot_be_read_still_fails_the_whole_pdf() {
+    let gone = run(vec![image("a.png", Ok(PNG)), image("gone.png", Err("gone"))]);
+    assert_eq!(gone.err().as_deref(), Some("gone"));
+}

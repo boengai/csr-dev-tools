@@ -1,6 +1,14 @@
 //! The PDF as a reader finds it: its pages, their turns and the images each
 //! one paints. The two cases of `main`'s journey, and its rules.
 
+mod fixtures;
+mod jpeg_files;
+mod orientation;
+mod png_files;
+mod profiles;
+mod render;
+mod shim;
+
 use super::*;
 use lopdf::{Document, Object};
 
