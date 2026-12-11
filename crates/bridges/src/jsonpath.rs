@@ -12,7 +12,7 @@ pub struct Match {
     /// Where the value is, as `$['store']['book'][0]`.
     pub path: String,
     /// The value as JSON, indented by two. None for a value with no JSON, which
-    /// only a filter that writes into the document leaves there.
+    /// only a filter that writes into its copy of the document leaves there.
     pub value_json: Option<String>,
 }
 
@@ -21,8 +21,9 @@ pub struct Match {
 /// nothing, once the document has parsed.
 ///
 /// The bridge keeps the document it parsed last, for as long as the page, and
-/// parses again when the text differs. A filter can write into that document,
-/// and a later call with the same text sees what it wrote.
+/// parses again when the text differs. A filter or script runs on a copy of it,
+/// so a write it makes is gone with the call and a later call with the same text
+/// sees the document as pasted (#913).
 ///
 /// A filter runs in `jsonpath-plus`'s safe evaluator, on the main thread.
 ///
@@ -31,8 +32,8 @@ pub struct Match {
 /// [`BridgeError::Load`] if the bridge did not load, and
 /// [`BridgeError::Engine`], with the message React shows, if the document is
 /// blank or not JSON, or if the evaluation threw. A document whose root is
-/// `0`, `false`, `""` or `null` throws for every path but a blank one, as in
-/// React.
+/// `0`, `false`, `""` or `null` is one like another: `$` and `$..` match the
+/// root, and a path under it matches nothing.
 #[cfg_attr(
     not(target_arch = "wasm32"),
     expect(
