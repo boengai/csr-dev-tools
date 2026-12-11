@@ -1,6 +1,6 @@
 # React baseline
 
-What the React site measured on 2026-11-25 and 26, for [Record today's performance baseline](https://github.com/boengai/csr-dev-tools/issues/14). The method and how to repeat it are in [README.md](README.md). These numbers are frozen: the React site is not production since the cutover ([#972](https://github.com/boengai/csr-dev-tools/issues/972)), and they stay as a reference for the timing budgets in [budgets.md](budgets.md).
+What the React site measured on 2026-11-25 and 26, for [Record today's performance baseline](https://github.com/boengai/csr-dev-tools/issues/14). The method and how to repeat it are in [README.md](README.md). These numbers are frozen: the React site is not production since the cutover ([#972](https://github.com/boengai/csr-dev-tools/issues/972)), and they stay as context and noise for the timing budgets in [budgets.md](budgets.md). The budget reference after the React build is retired is [cutover-run-2.md](cutover-run-2.md), which is measured as the budgets are, without the emoji images.
 
 ## What was measured
 
