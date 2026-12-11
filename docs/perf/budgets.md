@@ -1,10 +1,11 @@
 # Performance budgets
 
-What a Dioxus build must meet to count as "no measured regression" against the React site, decided in [What are the performance budgets?](https://github.com/boengai/csr-dev-tools/issues/17). They were set before the spike was measured, and one rule was amended at [Go or no-go?](https://github.com/boengai/csr-dev-tools/issues/19) (see "Noisy React runs"). The method is in [README.md](README.md) and the React numbers in [react-baseline.md](react-baseline.md).
+What a Dioxus build must meet to count as "no measured regression" against the React site, decided in [What are the performance budgets?](https://github.com/boengai/csr-dev-tools/issues/17). They were set before the spike was measured, and one rule was amended at [Go or no-go?](https://github.com/boengai/csr-dev-tools/issues/19) (see "Noisy React runs"). The method is in [README.md](README.md) and the React numbers in [react-baseline.md](react-baseline.md). The cutover has happened: the Dioxus build passed all 49 page-and-budget cells in [cutover-run-2.md](cutover-run-2.md), and production serves it ([#972](https://github.com/boengai/csr-dev-tools/issues/972)). "React" below is the reference build: the React app while it is still in the tree, and after that what "How a build is compared" says.
 
 ## How a build is compared
 
-- **Against React, in the same session.** Every timing budget is a tolerance over a React build measured on the same machine in the same session, never over a table from another day. The React build is `c3983f81`, or the tip of `main` if fixes have landed since; the result names the commit.
+- **Against React, in the same session.** While the React build is still in the tree (the soak after the cutover), every timing budget is a tolerance over a React build measured on the same machine in the same session, never over a table from another day. The React build is `c3983f81`, or the tip of `main` if fixes have landed since; the result names the commit.
+- **After the React build is retired** (the retire PRs delete it, #972), there is no React build to alternate with. Timing budgets then compare with the frozen React numbers of [cutover-run-2.md](cutover-run-2.md) or with the previous release. The reference numbers are cutover-run-2's, because they are measured as the budgets are, without the emoji images, in the pooled median of 15; [react-baseline.md](react-baseline.md) includes the emoji and was measured on another machine, so it is context and noise only, not a limit to meet. The numbers come from one machine on one day, which [cutover-run-2.md](cutover-run-2.md) names, so a measurement taken elsewhere is compared with the previous release, built and measured in the same session.
 - **Alternating, 15 samples, on AC power.** Measure the builds in turn (React, Dioxus, React, Dioxus): three runs of five rounds each, so each number is the median of 15. Follow the machine rules in [README.md](README.md): the machine stays awake and on AC power.
 - **Per page.** Every page passes or fails on its own. Pages are never averaged.
 - **Mobile profile.** Budgets apply to the mobile profile (slow 4G, 4x CPU slowdown, throttle applied in the browser). Desktop numbers are tracked only, because they vary by 14 to 27% between runs on the baseline machine.
@@ -13,7 +14,7 @@ What a Dioxus build must meet to count as "no measured regression" against the R
   - The Dioxus build drops the same images, for example with a build flag. Do not shorten a string inside a `.wasm` file, because that corrupts it.
   - Either way, check the result: the `requests` list in each build's bytes results has no request under `fonts.gstatic.com/s/e/notoemoji/`.
   - Each build is also measured as shipped, in the same session, tracked only.
-  - The Dioxus site keeps the emoji as `main` has them. Removing them is for budget runs only ([How is UX parity proven?](https://github.com/boengai/csr-dev-tools/issues/24), [parity.md](../ux/parity.md)).
+  - The Dioxus site keeps the emoji as the React site had them. Removing them is for budget runs only ([How is UX parity proven?](https://github.com/boengai/csr-dev-tools/issues/24), [parity.md](../ux/parity.md)).
 
 ## Pages
 
@@ -42,7 +43,7 @@ For scale, on the baseline numbers for all seven pages, which include the emoji:
 
 ### Tracked only
 
-These are recorded beside React with no pass or fail:
+These are recorded beside the reference with no pass or fail:
 
 - First result. It includes 50 to 400 ms of Playwright driving the page.
 - Own bytes and requests, and third-party bytes. On slow 4G their cost already shows up in the budgeted timings.
@@ -54,7 +55,7 @@ These are recorded beside React with no pass or fail:
 
 ## When a session counts
 
-Discard a session and measure again if any of these happens:
+Discard a session and measure again if any of these happens. Where a rule names React, read it as the reference build once React is retired.
 
 - **CPU index.** On any page, the two builds' pooled mobile CPU index medians, as printed by `report.ts`, differ by more than 5%. This is Lighthouse's `benchmarkIndex`.
 - **Power or sleep.** The machine was not on AC power throughout, or it slept. The harness does not record this. On macOS, keep `pmset -g batt` output from before and after each run, and check `pmset -g log` for sleep and wake events during the run.
@@ -80,7 +81,7 @@ Discard a session and measure again if any of these happens:
 
 **After go:**
 
-- **Before cutover**, the full budget check runs on all seven pages, alternating with React. A miss blocks cutover until it is fixed on `develop`.
+- **Before cutover**, the full budget check ran on all seven pages, alternating with React, and a miss blocked cutover until it was fixed on `develop`. It ended with [cutover-run-2.md](cutover-run-2.md): 49 of 49 cells.
 - **At the end of each port batch**, and on any pull request that changes the app shell or how tools load, a tracked re-measure runs. A miss opens an issue but does not stop porting.
 
 ## CI on `develop`

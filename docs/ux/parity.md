@@ -4,18 +4,18 @@ How a ported Tool is shown to behave as it does today, decided in [How is UX par
 
 ## The reference
 
-- **Until cutover, the React site on `main` is the reference.** "No regression" is measured against what users have today, not against a drawing.
-- The pages in this folder describe `main`. Where one disagrees with what `main` does, fix the page.
-- [README.md](README.md) says "the shell is the spec". Until cutover, that means the React shells on `main`. At cutover, the rule moves to the Dioxus shells.
-- **Every Noto emoji image stays** (each `NotoEmoji` in `src/`): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep the same images, the same source (`fonts.gstatic.com`) and the same places as on `main`. Performance budget runs still remove them from both builds ([budgets.md](../perf/budgets.md)). Dropping them, self-hosting them or replacing the loading indicator is an improvement.
+- **The React build is the reference through the soak.** Production serves the Dioxus build since the cutover (issue [#972](https://github.com/boengai/csr-dev-tools/issues/972)), but the React app stays in the tree (`src/`, built with `pnpm build`) as the reference and the rollback target. The rule is as it was before the cutover and stays in force until the soak ends and the retire PRs delete the React build (#972, "What to retire afterwards"). "No regression" is measured against what users had until the cutover, not against a drawing.
+- The pages in this folder describe the React site. Where one disagrees with what the React site does, fix the page.
+- [README.md](README.md) says "the shell is the spec". Through the soak, that means the React shells in `src/components/common/`. When the soak ends and the React build is retired, the rule moves to the Dioxus shells in `crates/ui/src/shells/`.
+- **Every Noto emoji image stays** (each `NotoEmoji` in `src/`): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep the same images, the same source (`fonts.gstatic.com`) and the same places as on the React site. Performance budget runs still remove them from every build they compare ([budgets.md](../perf/budgets.md)). Dropping them, self-hosting them or replacing the loading indicator is an improvement.
 
 ## The Playwright specs
 
-The 39 spec files in `e2e/` (journeys per Tool or per category, `layout-journeys.spec.ts`, and `platform/`) are the main proof.
+The spec files in `e2e/` (journeys per Tool or per category, `layout-journeys.spec.ts`, and `platform/`) are the main proof.
 
-- **They run against both builds.** A port PR does not edit a React spec. Until a Tool is ported, its specs are filtered out of the Dioxus run with `testMatch` and `grep`, as the spike did, not edited.
+- **They run against both builds.** A port PR does not edit a React spec. Until a Tool is ported, its specs are filtered out of the Dioxus run with `testMatch` and `grep`, as the spike did, not edited. All 84 Tools are ported, so the filter (`e2e/parity/dioxus-filter.ts`) has a line for each.
 - **Saved inputs are part of it.** The persistence journeys from [Capture the stored-value contract from React](https://github.com/boengai/csr-dev-tools/issues/38) (ADR-0032) follow these rules too, and keep to the same DOM contract.
-- **The parity runs have no retries, on either build.** A flaky journey is a finding, not noise. A spec that flakes against React is fixed on `main` before Dioxus is held to it. The React site's own CI run keeps its retries.
+- **The parity runs have no retries, on either build.** A flaky journey is a finding, not noise. A spec that flakes against React is fixed before Dioxus is held to it. The React site's own CI run keeps its retries.
 - **The port keeps the DOM contract the specs read.** That includes:
   - roles and accessible names, the labels and the `name` attributes (`dialog-source`, `cidr-input` and others), and the test ids,
   - the `data-slot` values (`tool-surface`, `tool-status`, `tool-output`, `output-placeholder`, `empty-state`),
@@ -28,15 +28,15 @@ The 39 spec files in `e2e/` (journeys per Tool or per category, `layout-journeys
   - `.font-mono` (a Tailwind class).
 
   When the port can't keep one of these, for example because [Which engines move to Rust and which stay behind the interop boundary?](https://github.com/boengai/csr-dev-tools/issues/21) replaces the library, the selector moves to a contract hook (a role, a label, a `data-slot` or a test id).
-  - That change lands on `main` first, and passes against React there.
-  - It then reaches `develop` by merge commit, following the branch rules in `CONTRIBUTING.md`.
+  - That change passes against React first: the `ci` job runs the React parity suite (`pnpm test:parity`).
+  - Which branch it goes through is in `CONTRIBUTING.md`, and changes with [#972](https://github.com/boengai/csr-dev-tools/issues/972).
   - No spec changes before it has passed against React.
 
 The spike's evidence covers only part of this. Four spec files, grepped to three Tools, ran unchanged against Dioxus and passed. That every spec carries over is a rule the port is held to, not a measured result.
 
 ## The parity harness
 
-These checks are added to the React suite. Each one passes against `main` before Dioxus is held to it (see "The React-first rule").
+These checks are added to the React suite. Each one passes against React before Dioxus is held to it (see "The React-first rule").
 
 ### Layout contract suite
 
@@ -88,7 +88,7 @@ CI uploads a desktop and a phone screenshot of each Tool a PR touches, from both
 
 ## The React-first rule
 
-- Every new check is written and run against `main` first.
+- Every new check is written and run against the React build first.
 - What React already fails goes into a committed baseline list: the a11y baseline.
 - Dioxus may not add a failure that isn't on the list.
 
@@ -97,15 +97,15 @@ Without this rule, a new check would raise the bar above parity. Fixing a baseli
 ## When the harness is built
 
 - One build ticket builds the harness: the contract suite, the phone and WebKit projects, the loading check, axe with its baseline, and the screenshots. The primitive journeys come from [What is the UI foundation?](https://github.com/boengai/csr-dev-tools/issues/22).
-- It lands on `main` first, because it has to pass against React, and then reaches `develop` by merge commit.
+- It landed on `main` first, because it has to pass against React, and then reached `develop` by merge commit.
 - It must be done before the first port PR merges, as [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35) had to be fixed first.
-- The jsdom contract suites stay on `main` untouched until cutover. On `develop` they are deleted with the React `src/`.
+- The jsdom contract suites stay untouched until the retire PRs delete the React `src/` (#972, "What to retire afterwards").
 
 ## The reviewer's hand check
 
 This is the UX part of a port PR. It covers only what automation can't judge.
 
-- **Side by side with React.** Open the PR's preview and `main` on the same Tool, in GPU Chrome: Playwright's bundled Chromium hides canvas and image aliasing. Check desktop width and phone width.
+- **Side by side with React.** Open the PR's preview and the React build (built from the tree, for example with `pnpm dev`) on the same Tool, in GPU Chrome: Playwright's bundled Chromium hides canvas and image aliasing. Check desktop width and phone width.
 - **Golden path and one error case,** driven by hand on the preview.
 - **Feel:** motion, focus rings, hover and pressed states, and the debounce.
 
@@ -113,11 +113,11 @@ What else a port PR must contain, the PR templates and the merge gates are decid
 
 ## Improvements
 
-A `ux-improvement` is any intended change away from `main`.
+A `ux-improvement` is any intended change away from the React site.
 
 - It is filed as an issue labelled `ux-improvement`, and it is never part of a port PR.
-- It waits until after cutover.
-- **One exception, for fixing an a11y baseline entry.** The fix may land on `develop` before cutover, as its own PR after that Tool's port. That PR:
+- It waits until the soak ends: the cutover has happened, but the reference rule above stays in force through the soak.
+- **One exception, for fixing an a11y baseline entry.** The fix may land before the soak ends, as its own PR after that Tool's port. That PR:
   - updates the page in this folder,
   - removes the baseline entry,
   - tags the check it adds as Dioxus-only, with a tag the harness defines.
