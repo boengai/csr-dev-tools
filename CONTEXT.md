@@ -8,11 +8,28 @@ or rename terms when the code stops carrying them.
 
 A discrete client-side dev utility — the unit the project ships. Each Tool
 takes user input, runs a (usually async) transformation, and renders a result.
-Tools are registered in `src/constants/tool-routes.ts` and routed at
-`/tools/<route>`. Examples: `HashGenerator`, `JsonDiffChecker`,
-`BackgroundRemover`.
+Tools are routed at `/tools/<key>`. Examples: Hash Generator
+(`hash-generator`), JSON Diff Checker (`json-diff-checker`), Background
+Remover (`background-remover`).
 
-A Tool typically composes:
+Which build a sentence is about is said where it matters. **The Dioxus build**
+(`crates/`) is the product from cutover. **The React reference** (`src/`, with
+`wasm/`, `vite.config.ts` and the React parts of `e2e/`) stays in the tree
+through the soak, as the rollback target and as the source the registry is
+generated from, and is retired with `src/`. A term marked *React reference*
+names code that exists only there.
+
+In the Dioxus build a Tool is a [[Tool crate]] (`crates/tools/<key>`) with one
+[[Tool entry]], drawn by a layout shell or by `ToolFrame` and its logic in a
+[[Logic crate]]. Its metadata is a row of `registry::TOOLS`
+(`crates/registry/src/generated.rs`; the type is `registry::Tool`, found
+from a `registry::ToolKey`). `scripts/dioxus/generate-registry.ts` writes that
+file from `src/constants/tool-routes.ts`, which stays the single source of
+Tool metadata for as long as `src/` is in the tree. A Tool that saves input
+takes a key from the [[Storage key table]].
+
+In the React reference a Tool is registered in `src/constants/tool-routes.ts`,
+and typically composes:
 
 - A **Tool computation pipeline** for its input→result transformation.
 - A `ToolDialogShell` for the modal interaction surface (most tools).
@@ -25,8 +42,13 @@ A Tool typically composes:
 The shape of a Tool's interaction, chosen from a closed set and declared as
 the required `layout` field on every `ToolRouteDefinition`
 (`src/constants/tool-routes.ts`). Each layout type maps 1:1 to a layout
-shell in `src/components/common/`; the shell is the UX spec, `docs/ux/`
-holds the drawing and journey for each (ADR-0027).
+shell; the shell is the UX spec, `docs/ux/` holds the drawing and journey for
+each (ADR-0027). The shells are in `crates/ui/src/shells/` in the Dioxus
+build (`codec`, `comparator`, `file_processor`, `generator`,
+`transformer`) and in `src/components/common/` in the React reference. In
+the registry the layout is `registry::Layout` (`Codec`, `Comparator`,
+`Custom`, `FileProcessor`, `Generator`, `Transformer`), and a `custom`
+Tool's `layout_opt_out_adr` is the ADR it cites.
 
 | Layout type | Shell | Interaction |
 |---|---|---|
@@ -60,12 +82,22 @@ Rules the shells enforce (so a Tool cannot choose differently):
   dialog closes, or by the tool page's close dot ([[Tool presentation]]);
   there is no Reset button — clears the input and keeps controls.
 
-A Tool tagged with a layout but not yet built from its shell is listed in
-`LAYOUT_MIGRATION_PENDING` (`src/test/layout-migration.ts`). That list only
-shrinks: `src/test/layout-guard.spec.ts` fails if a listed Tool already
-renders its shell, and fails if a migrated Tool builds its own dialog. Each
-shell has a contract suite (`<Shell>.contract.dom.spec.tsx`) that runs over
-every migrated Tool of its layout.
+How a Tool is held to its layout, in the Dioxus build: a Tool entry's
+[[Tool view]] carries the marker of the shell that drew it, and
+`ui::tool_entry!` fails to compile when that marker is not the layout the
+registry gives the Tool (`crates/ui/src/entry.rs`, `entry/markers.rs`). Only
+`ToolFrame`'s view is a `custom` Tool's. The status slot, the empty state and
+the bad-input path are checked in a browser by the layout contract suite
+(`e2e/parity/layout-contract.spec.ts`, fixtures in
+`e2e/parity/layout-fixtures.ts`), which reads the DOM contract only, so it runs
+against both builds (`docs/ux/parity.md`).
+
+*React reference:* a Tool tagged with a layout but not yet built from its shell
+is listed in `LAYOUT_MIGRATION_PENDING` (`src/test/layout-migration.ts`). That
+list only shrinks: `src/test/layout-guard.spec.ts` fails if a listed Tool
+already renders its shell, and fails if a migrated Tool builds its own dialog.
+Each shell has a contract suite (`<Shell>.contract.dom.spec.tsx`) that runs
+over every migrated Tool of its layout.
 
 Not to be confused with **category** (`Code`, `Data`, `Image`…), which is
 how the dashboard groups Tools, not how they behave.
@@ -74,9 +106,14 @@ how the dashboard groups Tools, not how they behave.
 
 The one fixed spot — owned by the layout shell, between the controls and
 the work area — that answers "why is there no output?" and "the output is
-valid, but…". Implemented by `<ToolStatus>`
-(`src/components/common/banner/ToolStatus.tsx`), marked
-`data-slot="tool-status"`.
+valid, but…". Implemented by `ToolStatus`
+(`crates/ui/src/components/tool_status.rs` in the Dioxus build,
+`src/components/common/banner/ToolStatus.tsx` in the React reference), marked
+`data-slot="tool-status"` in both. In the Dioxus build it takes `error`,
+`notices` and `children` (the error's action); a shell renders it, and a
+`custom` Tool places it itself. The rest of this entry is written in the
+React reference's terms (`errorLabel`, `notices: (result) => …`); the Dioxus
+shells show a failed run's `Err` text in the slot the same way.
 
 Two kinds of message:
 
@@ -105,7 +142,21 @@ Transformer only) to every shell.
 
 The debounced, stale-safe async transformation from a Tool's input to its
 result. Implemented by `useToolComputation`
-(`src/hooks/useToolComputation.ts`).
+(`src/hooks/useToolComputation.ts`) in the React reference.
+
+In the Dioxus build there is no shared hook: each layout shell owns its
+pipeline. A run starts 300 ms after the
+last keystroke (`DEBOUNCE` in `crates/ui/src/shells/codec/run.rs`,
+`transformer/run.rs` and `comparator/run.rs`), and a blank source is the empty
+state and runs nothing. Work that waits for the browser (AES's key derivation,
+a slow Generator run, a file's processing) takes a ticket from
+`crates/ui/src/shells/runs.rs` (`Runs`): asking for a run makes every earlier
+one stale, so a result that arrives for one is dropped, and the task being
+awaited is cancelled, which drops the work's future. A result that arrives
+after a mode switch, a reset or the Tool closing is dropped too. A failed run
+shows in the [[Tool status slot]] and never toasts.
+
+*React reference, for the rest of this entry:*
 
 Carries four invariants the call site must not have to reassemble:
 
@@ -181,7 +232,10 @@ shape that 25+ Tools repeated is replaced by `errorFallback: 'X'` or
 ## Tool field bag
 
 The variant of the [[Tool computation pipeline]] that owns its inputs.
-Implemented by `useToolFields` (`src/hooks/useToolFields.ts`).
+Implemented by `useToolFields` (`src/hooks/useToolFields.ts`). *React
+reference*: the Dioxus shells hold their fields themselves (a source, a mode, a
+control) and a `custom` Tool saves a struct of them with `use_saved_value`
+(see [[Persisted tool input]]), so there is no hook to name.
 
 `useToolComputation` takes a single `Input` value; multi-field Tools that use
 it are forced to keep one `useState` per field plus a per-handler bag rebuild
@@ -231,7 +285,9 @@ adopters: `ColorPaletteGenerator`.
 ## Tool input
 
 The single-Input variant of [[Tool field bag]]. Implemented by
-`useToolInput` (`src/hooks/useToolInput.ts`).
+`useToolInput` (`src/hooks/useToolInput.ts`). *React reference*: in the
+Dioxus build a `custom` Tool's saved text is `use_saved_text`
+(`crates/ui/src/saved_text.rs`), and a shell's source is the shell's own.
 
 `useToolComputation` is stateless w.r.t. input — Tools using it must keep
 one `useState` mirroring the pipeline input and write to both in every
@@ -280,7 +336,25 @@ The opt-in localStorage round-trip on [[Tool input]] (`useToolInput`)
 and [[Tool field bag]] (`useToolFields`), switched on by passing
 `storageKey`. One option, two hooks — there is no separate persisted
 hook (the former `useToolComputationPersisted` / `useToolFieldsPersisted`
-were folded in; see ADR-0024).
+were folded in; see ADR-0024). That is the React reference.
+
+In the Dioxus build the same round-trip is the `persist` crate's `Saved<T>`
+(`crates/persist/src/saved.rs`): `Saved::read` lays what `localStorage` holds
+over `T::default()` by the restore rule below (`crates/persist/src/restore.rs`),
+`write` rebases the new value over what storage held so that fields `T` does
+not name are kept, and `reset` saves the default alone. `T` is the Tool's
+fields struct, and the key is a `registry::StorageKey` from the
+[[Storage key table]]. Each shell that saves opens its own `Saved`: the Codec
+and Generator shells write at once as the value changes, and the Transformer
+and Comparator shells debounce. A `custom` Tool saves through `use_saved_text`
+and `use_saved_value` (`crates/ui/src/saved_text.rs`), which write 300 ms after
+typing stops. A debounced write still pending is flushed when the page is left
+(`platform::events::on_page_hide`); `use_saved_text` and `use_saved_value` flush
+on close too. A refused write leaves the value in
+memory in use (ADR-0032 decision 7). Only `persist::Store` (the shells'
+`LocalStore` over `platform::storage`) touches `localStorage`. The rest of this
+entry describes the React reference's hooks, whose rules the Rust build was
+written to read back.
 
 With `storageKey` set, the hook:
 
@@ -373,14 +447,20 @@ mode, so the key is derived rather than static.
 The Dioxus build reads and writes every key the site stores, in the shapes
 it has today, so a rollback to React loses nothing. It is stricter by type than the restore
 rule, and replaces half an emoji with U+FFFD (ADR-0032). Both builds are
-tested against the [[Stored-value contract]].
+tested against the [[Stored-value contract]]. The Dioxus restore rule is in
+`crates/persist/src/restore.rs` (`lay_over`); the dashboard's `feature_layout` is
+`persist::Layout` (`crates/persist/src/layout.rs`, version 2, which migrates
+an older layout), and the three Tool migrations are `migrate_mermaid_draft`,
+`migrate_json_schema_bag` and `migrate_jsonpath_bag`
+(`crates/persist/src/migrate.rs`).
 
 ## Stored-value contract
 
 The committed data that says what the site may store, and how a stored
 value reads back (ADR-0032). Both the React and the Dioxus build are tested
-against it for as long as a rollback to React is possible. It has two
-parts:
+against it for as long as a rollback to React is possible. It lives in
+`e2e/stored-values/` (`keys.json`, `golden.json`; its `README.md` says how
+each file is made). It has two parts:
 
 - **The key list:** every `localStorage` key and key pattern the site may
   write. A key that is not on it must not be written, which stops a Tool
@@ -394,9 +474,23 @@ Distinct from [[Persisted tool input]], one of the React mechanisms that
 write these values (the Zustand stores and the DB Diagram store are the
 others).
 
+Who checks it. In the Dioxus build, `crates/registry/tests/storage/` holds the
+[[Storage key table]] to the key list, and `crates/persist/tests/golden_values/`
+holds `persist`'s restore and write-back to the golden values; a Tool crate's
+own tests add its saved shapes. In the React reference,
+`src/test/stored-value-contract.spec.ts` checks the key list against the React
+source, and `e2e/persistence.spec.ts` drives the saved-input journeys against
+a build. ADR-0032 keeps the migrations indefinitely, so the contract
+outlives the React build; the parts that read React's source go when
+`src/` does.
+
 ## Tool presentation
 
-How a Tool is shown (ADR-0029). It is read from a React context
+How a Tool is shown (ADR-0029). In the Dioxus build it is the
+`ToolPresentation` enum (`crates/ui/src/frame/presentation.rs`), read through
+`use_tool_presentation` and provided by `app`'s `PageCard`
+(`crates/app/src/pages.rs`) on a Tool's own route; with no provider it is
+`Dialog`. In the React reference it is read from a React context
 (`useToolPresentation`, `src/components/common/dialog/ToolPresentation.tsx`):
 - `dialog` (the default): the dashboard tile opens the Tool in a dialog.
 - `page`: the Tool's own route (`/tools/<key>`) renders it inline in a
@@ -404,11 +498,11 @@ How a Tool is shown (ADR-0029). It is read from a React context
 
 Only the [[Tool dialog frame]] reads it, so every shell and frame-based Tool
 gets both presentations for free. On a page the frame registers its
-`onReset` with the page. The page card's close dot runs it and then goes
-home; leaving any other way keeps the saved input. A Tool's own children see
-`dialog` again, so a dialog a Tool opens itself stays a real one. Protobuf
-Codec and Data URI draw their own tiles around `<ToolDialogShell>` and keep
-real dialogs on every route.
+reset (`onReset`, `register_reset` in Rust) with the page. The page card's close
+dot runs it and then goes home; leaving any other way keeps the saved input. A
+Tool's own children see `dialog` again, so a dialog a Tool opens itself stays a
+real one. In the React reference, Protobuf Codec and Data URI draw their own
+tiles around `<ToolDialogShell>` and keep real dialogs on every route.
 
 ## Head-stamped page
 
@@ -416,24 +510,41 @@ A page whose static HTML carries that page's own title, description, Open
 Graph text and URL, Twitter text, and canonical link, with an empty root
 element. The client renders the whole body. The home page is one, and so is
 every Tool's `/tools/<key>` page; a Tool page's images, keywords and structured
-data are the home page's. Tool pages are stamped by `renderRouteHtml`
-(`vite-plugins/prerender.ts`). Distinct from a [[Body-prerendered page]];
+data are the home page's. Distinct from a [[Body-prerendered page]];
 "prerendered page" on its own does not say which of the two is meant.
+
+In the Dioxus build, the stamper (`scripts/dioxus/stamp.ts`, which calls
+`stampBuild` in `stamp-build.ts`; `crates/gates/scripts/build-dioxus.sh` runs it
+after dx, so `pnpm dioxus:build` does) writes
+`tools/<key>/index.html` into `dist-dioxus` for each directory under
+`crates/tools/` (the same set as the [[Ported Tool list]]) and the home page's
+head over `index.html`. A Tool page's tags are written by the React build's
+function `renderRouteHtml` (`vite-plugins/prerender.ts`), from
+`TOOL_ROUTES`, and the home page's eight values are read from the root
+`index.html`; both files stay while `src/` does. After the client navigates,
+`crates/app/src/head.rs` rewrites the title and the description and Open
+Graph tags in place. In the React reference, Tool pages are stamped by
+`renderRouteHtml` in the Vite build.
 
 ## Body-prerendered page
 
-A page whose static HTML also contains the rendered body markup. The site has
-none. Whether the client hydrates that markup or replaces it is a separate
+A page whose static HTML also contains the rendered body markup. Neither
+build has one: the stamper leaves every root empty. Whether the client
+hydrates that markup or replaces it is a separate
 choice. Distinct from a [[Head-stamped page]].
 
 ## UX parity
 
-A ported Tool behaves as the same Tool on `main` does. Until cutover, the
-React site on `main` is the reference, not the drawings in `docs/ux/`. The
-rules are in `docs/ux/parity.md`.
+A ported Tool behaves as the same Tool does in the React build. The React
+build (`src/`, as `main` served it before cutover) is the reference, not the
+drawings in `docs/ux/`, for as long as that rule is in force: `docs/ux/parity.md`
+holds it until the soak after cutover ends (#972). The rules are in
+`docs/ux/parity.md`.
 
-- **Parity harness:** the automated checks that prove it, added to the React
-  suite and run against `main` before Dioxus is held to them.
+- **Parity harness:** the automated checks that prove it (`e2e/parity/`),
+  added to the React suite and run against `main` before Dioxus is held to
+  them. `playwright.dioxus.config.ts` runs the Dioxus side, over the Tools in
+  `e2e/parity/dioxus-filter.ts`.
 - **A11y baseline:** the committed list of accessibility failures React
   already has. A Dioxus build may not add one.
 - **`ux-improvement`:** any intended change away from `main`, filed as its
@@ -449,7 +560,11 @@ and announcement behaviour we own (ADR-0034). There are eleven: dialog,
 select, dropdown menu, tabs, toast, checkbox, switch, radio group, slider,
 the command palette's combobox, and the sortable grid. Each is written from
 scratch and built on the browser's own element where one has the right role
-and keys.
+and keys. They are in `crates/ui/src/primitives/`: `dialog`, `select`, `menu`,
+`tabs`, `toast`, `checkbox`, `switch`, `radio`, `slider`, `combobox` and
+`sortable_grid`, each with its behaviour list as `<name>.md` beside it. `sheet`
+(the Sidebar's drawer) and `crop_box` (the Image Cropper's box) have behaviour
+lists there too, but they are not among ADR-0034's eleven.
 
 - **Behaviour list:** a primitive's written keys, focus moves and
   announcements, made before it is built. The bar is Radix as it behaves on
@@ -468,7 +583,9 @@ build (ADR-0034). It mounts a `<dialog role="dialog">`, calls
 `showModal()`, locks scroll and remembers focus. On close it plays the exit
 through a [[Delayed unmount]], then calls `close()`, unmounts the children,
 returns focus and fires `onAfterClose`. A closed modal frame is not in the
-DOM. Distinct from the [[Tool dialog frame]], which decides whether a Tool
+DOM. It is `crates/ui/src/primitives/modal_frame.rs`, with its state machine in
+`modal_frame/lifecycle.rs` and the browser work in `modal_frame/screen.rs`.
+Distinct from the [[Tool dialog frame]], which decides whether a Tool
 opens in a dialog at all; in the Dioxus build its dialog is a modal frame.
 
 - **Toast host:** the slot inside the topmost open modal frame where the
@@ -480,6 +597,10 @@ opens in a dialog at all; in the Dioxus build its dialog is a modal frame.
 How the Dioxus build plays an exit (ADR-0034): Rust sets an "exiting"
 attribute, waits for `transitionend` or a timeout, then removes the node.
 It is the only motion work Rust does; everything else that animates is CSS.
+The modal frame sets `data-exiting` and waits for the exit's `transitionend`
+or a 400 ms timeout (`EXIT_TIMEOUT`, `modal_frame/screen.rs`). The toast list
+removes a leaving toast on a 200 ms timer and does not wait for
+`transitionend` (`primitives/toast.md`, `Motion`).
 A style that follows the pointer while dragging is input, not motion.
 
 ## Tool dialog frame
@@ -487,9 +608,22 @@ A style that follows the pointer while dragging is input, not motion.
 The page-level frame for a Tool: on the dashboard, a tile whose triggers open
 the Tool in a dialog. On the Tool's own route ([[Tool presentation]] `page`),
 it renders the Tool inline (`data-slot="tool-surface"`) with no tile.
-Implemented by `<ToolDialogFrame>` (`src/components/common/dialog/ToolDialogFrame.tsx`).
+Implemented by `ToolFrame` (`crates/ui/src/frame/tool_frame.rs`) in the
+Dioxus build and by `<ToolDialogFrame>`
+(`src/components/common/dialog/ToolDialogFrame.tsx`) in the React reference.
 
-Replaces the four-concern boilerplate every dialog Tool used to repeat:
+In the Dioxus build `ToolFrame` takes `title`, `description`, a `size`,
+`triggers` (the labels of the tile's buttons, up to four), `on_trigger` (told
+which one was pressed, before the body renders), `on_reset` (run once the
+dialog has closed, or by the page) and the body. Its dialog is the `Dialog`
+primitive on a [[Modal frame]]. A Tool crate cannot build a dialog of its own:
+`ToolFrame` re-exports `DialogSize`, and the `gates` crate bans the path to
+the primitive in a Tool crate. The layout shells draw `ToolFrame` themselves,
+and only a `custom` Tool calls it through `ToolView::frame`
+(`crates/ui/src/entry.rs`).
+
+The rest of this entry describes the React reference. It replaces the
+four-concern boilerplate every dialog Tool used to repeat:
 `useState(dialogOpen)`, the centered tile layout (description + button column),
 the trigger button(s), and the controlled `<ToolDialogShell>` wiring
 (`open`/`onOpenChange`/`onAfterClose`). The Tool's role narrows to
@@ -521,7 +655,14 @@ area inside the dialog. Its last consumers (`FaviconGenerator`,
 
 A typed cross-tool channel: one Tool publishes a payload that another Tool
 consumes on its next mount. Implemented by `publishHandoff` / `consumeHandoff`
-(`src/utils/tool-handoff.ts`).
+(`src/utils/tool-handoff.ts`) in the React reference, and in the Dioxus build by
+`persist::publish` / `persist::consume` over `persist::HandoffChannel`
+(`crates/persist/src/handoff.rs`). A Tool crate publishes through
+`ui::handoff::publish` (`crates/ui/src/handoff.rs`), which `db-diagram`'s export
+panel does; the Mermaid Renderer's shell consumes it as it opens
+(`crates/ui/src/shells/transformer/markup/diagram/open.rs`). The key and the raw
+text payload are the same in both builds, so a payload left by either is taken
+by the other.
 
 Today's only channel: DB Diagram's "Open in Mermaid Renderer" button publishes
 the generated Mermaid syntax under the `'mermaid-renderer'` channel; the
@@ -530,8 +671,9 @@ seeds its editor.
 
 Carries two invariants:
 
-1. **Channel keys are typed** (`HandoffChannel` union). A typo at the producer
-   or consumer fails to compile rather than silently dropping the handoff.
+1. **Channel keys are typed** (`HandoffChannel`: a union in React, an enum in
+   Rust). A typo at the producer or consumer fails to compile rather than
+   silently dropping the handoff.
 2. **`consume` is read-once** — it returns the payload AND clears it. A second
    call returns null. Stops a stale prefill from leaking into a later mount of
    the same Tool.
@@ -540,9 +682,10 @@ Transport is `localStorage`. Producers typically `publishHandoff` then
 `window.open` the consumer route — the consumer mounts and `consumeHandoff`
 fires within the same tick.
 
-To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`. The
-type-checker will flag any producer or consumer that uses a name not in the
-union.
+To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`
+(React reference); in the Dioxus build add a variant, its `key` arm and its
+entry in `HandoffChannel::ALL`. The type-checker will flag any producer or
+consumer that uses a name not in the union.
 
 ## Codec shell
 
@@ -551,7 +694,23 @@ use that name._
 
 The shell for the **Codec** [[Layout type]]: a Tool that converts between
 formats with mode-swap support — JSON ↔ CSV, HTML ↔ Markdown, encode/decode,
-etc. Implemented by `<CodecShell>` (`src/components/common/codec/CodecShell.tsx`).
+etc. Implemented by `<CodecShell>` (`src/components/common/codec/CodecShell.tsx`)
+in the React reference, and in the Dioxus build by `ToolView::codec` and its
+variants (`crates/ui/src/shells/codec.rs`).
+
+In the Dioxus build a Codec Tool hands the shell `CodecProps`
+(`crates/ui/src/shells/codec/mode.rs`): a `description`, the `mode_key` its open
+mode is saved under, and its `modes`, a `&'static [Mode]`. Each `Mode` has its
+own labels, placeholders, `source_key` and `convert` function (`Convert`, a
+`fn(&str) -> Result<String, String>`), so no Tool matches on a mode. The React
+names in the rest of this entry map as follows. `sourceToolbarSlot` is the
+controls row of `codec_select`, `codec_checkbox` and `codec_password`
+(`ConvertWith`, which is handed the control's value; the password's conversion
+`ConvertAsync` waits for the browser and is never saved). `notices` is
+`codec_noted` (`ConvertNoted`, which returns a `Noted`). `persistSource={false}`
+is `source_key: None`. A mode's source is saved at once, not debounced, and
+`?mode=<key>` opens that mode for one opening without saving it. The Dioxus
+adopters are the Tool crates whose registry layout is `codec`.
 
 A mode toggle is offered only when every direction takes the same kind of
 input (text ↔ text). Image ↔ Base64 stays two Tools because one direction
@@ -610,7 +769,19 @@ resets (on close); a blank password yields empty output, not an error.
 The single seam that owns the "translate a WASM compute failure into a
 human-readable `Invalid <FORMAT>: <reason>` message" concern across the
 [[Codec shell]] family. Implemented by `narrateParseError`
-(`src/utils/parse-error-narrators.ts`).
+(`src/utils/parse-error-narrators.ts`) in the React reference.
+
+The Dioxus build has no shared seam for it. Each Tool crate that narrates keeps
+a private `narrate` function that gives
+`Invalid <format>: <reason>` when the source does not parse and the
+conversion's own message when it does (`json-to-csv-converter`,
+`json-to-yaml-converter`, `json-to-toml-converter`, `json-to-xml-converter` and
+`env-file-converter`). The reason comes from the parse-error function of the
+format's [[Logic crate]]: `get_json_parse_error` (`logic-json-tools`),
+`get_yaml_parse_error`, `get_toml_parse_error` and `get_xml_parse_error`
+(`logic-parsers`) and `validate_csv` (`logic-csv`). The null-gate below is the
+same: a source that parses leaves the Tool's own error as it was. The rest of
+this entry describes the React seam.
 
 Owns a static `Record<SourceFormat, { label, get }>` mapping each known
 source format to its parse-error helper from `src/wasm/`:
