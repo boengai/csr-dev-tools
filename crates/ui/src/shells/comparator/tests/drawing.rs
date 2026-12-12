@@ -171,7 +171,7 @@ fn a_line_that_looks_like_markup_is_text() {
     assert!(!drawn.set.iter().any(|(name, _)| name.starts_with("on")));
 }
 
-/// A blank line still takes a line's height.
+/// A blank line is drawn as a space, as `main`'s `content || ' '` draws it.
 #[test]
 fn a_blank_line_is_drawn_as_a_space() {
     let drawn = draw(Some(with_rows(vec![DiffRow {
@@ -181,16 +181,26 @@ fn a_blank_line_is_drawn_as_a_space() {
     assert!(drawn.texts.contains(&" ") || drawn.written.iter().any(|text| text == " "));
 }
 
-/// A line's spaces are shown as they are: a change of indentation is a change
-/// the rows show.
+/// A line's text is styled as `main`'s `DiffCell` styles it: under no
+/// `white-space` class, so the browser collapses its indentation. A token too
+/// long for its column still breaks.
 #[test]
-fn the_text_of_a_line_keeps_its_spaces_and_breaks_a_token_too_long_for_its_column() {
+fn the_text_of_a_line_is_drawn_under_no_white_space_class() {
     let drawn = draw(Some(with_rows(vec![DiffRow {
         left: cell(1, "    four", Mark::Removed),
         right: cell(1, "  two", Mark::Added),
     }])));
+    // The text itself is whole: only the drawing collapses its spaces.
     assert!(drawn.written.iter().any(|text| text == "    four"));
-    assert!(drawn.attributes.iter().any(|&(name, value)| name == "class"
-        && value.contains("whitespace-pre-wrap")
-        && value.contains("[overflow-wrap:anywhere]")));
+    let classes: Vec<&str> = drawn
+        .attributes
+        .iter()
+        .filter(|&&(name, _)| name == "class")
+        .flat_map(|&(_, value)| value.split_whitespace())
+        .collect();
+    assert!(
+        !classes.iter().any(|class| class.contains("whitespace-")),
+        "{classes:?}"
+    );
+    assert!(classes.contains(&"[overflow-wrap:anywhere]"), "{classes:?}");
 }
