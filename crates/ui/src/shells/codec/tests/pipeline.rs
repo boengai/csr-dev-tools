@@ -46,7 +46,7 @@ fn a_saved_mode_the_tool_does_not_have_opens_the_first_with_its_source() {
             damaged,
             "the stored mode is left alone"
         );
-        store.remove(MODE_KEY);
+        store.remove(MODE_KEY).unwrap();
     }
 }
 

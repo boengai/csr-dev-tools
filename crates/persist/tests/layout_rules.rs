@@ -177,7 +177,9 @@ impl Store for ReadOnly {
     fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
         Err(WriteFailed)
     }
-    fn remove(&self, _: &str) {}
+    fn remove(&self, _: &str) -> Result<(), WriteFailed> {
+        Err(WriteFailed)
+    }
 }
 
 #[test]

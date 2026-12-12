@@ -64,7 +64,7 @@ fn a_link_that_names_no_mode_opens_the_saved_one() {
         link(Some(name));
         let (vdom, codec) = mount(SAVING);
         vdom.in_runtime(|| assert_eq!(codec.mode(), 1, "{name:?}"));
-        store.remove(MODE_KEY);
+        store.remove(MODE_KEY).unwrap();
     }
 }
 

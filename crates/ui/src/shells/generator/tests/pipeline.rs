@@ -199,7 +199,9 @@ fn a_store_that_refuses_changes_nothing() {
         fn set(&self, _: &str, _: &str) -> Result<(), persist::WriteFailed> {
             Err(persist::WriteFailed)
         }
-        fn remove(&self, _: &str) {}
+        fn remove(&self, _: &str) -> Result<(), persist::WriteFailed> {
+            Err(persist::WriteFailed)
+        }
     }
     let (vdom, mut generator) = mount_in(|| Rc::new(Refuses));
     vdom.in_runtime(|| {

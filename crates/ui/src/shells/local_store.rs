@@ -15,9 +15,8 @@ impl Store for LocalStore {
         platform::storage::set(key, text).map_err(|_| WriteFailed)
     }
 
-    fn remove(&self, key: &str) {
-        // A key that cannot be removed stays, as a failed write does.
-        drop(platform::storage::remove(key));
+    fn remove(&self, key: &str) -> Result<(), WriteFailed> {
+        platform::storage::remove(key).map_err(|_| WriteFailed)
     }
 }
 
@@ -33,6 +32,6 @@ mod tests {
     fn the_local_store_is_unsupported_on_the_host() {
         assert_eq!(LocalStore.get(KEY), Err(ReadFailed));
         assert_eq!(LocalStore.set(KEY, "{}"), Err(WriteFailed));
-        LocalStore.remove(KEY);
+        assert_eq!(LocalStore.remove(KEY), Err(WriteFailed));
     }
 }

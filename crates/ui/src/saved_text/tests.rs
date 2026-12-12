@@ -102,7 +102,7 @@ fn a_flush_writes_the_held_text_once() {
     assert!(store.snapshot().is_empty(), "held, not written");
     saving.flush();
     assert_eq!(store.snapshot()[KEY], r#""second""#);
-    store.remove(KEY);
+    store.remove(KEY).unwrap();
     saving.flush();
     assert!(store.snapshot().is_empty(), "nothing held, nothing written");
 }

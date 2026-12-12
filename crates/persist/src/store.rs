@@ -7,11 +7,13 @@ pub trait Store {
     /// The stored text. `Ok(None)` only when the key is absent.
     fn get(&self, key: &str) -> Result<Option<String>, ReadFailed>;
     fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed>;
-    fn remove(&self, key: &str);
+    /// Delete `key`. An absent key is not an error; `Err` is storage refusing
+    /// the delete, so the key may still hold its text.
+    fn remove(&self, key: &str) -> Result<(), WriteFailed>;
 }
 
-/// Nothing was written: storage refused it, being full or unavailable, or the
-/// value has no JSON. The value in memory stays the one in use (ADR-0032
+/// Nothing was written or deleted: storage refused it, being full or
+/// unavailable, or the value has no JSON. The value in memory stays the one in use (ADR-0032
 /// decision 7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WriteFailed;
@@ -51,7 +53,8 @@ impl Store for MemoryStore {
         Ok(())
     }
 
-    fn remove(&self, key: &str) {
+    fn remove(&self, key: &str) -> Result<(), WriteFailed> {
         self.0.borrow_mut().remove(key);
+        Ok(())
     }
 }

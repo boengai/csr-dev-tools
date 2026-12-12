@@ -23,7 +23,9 @@ pub fn migrate_mermaid_draft(store: &dyn Store, legacy_key: &str, key: &str) {
     if draft.is_string() && json::write(store, key, &json!({ "source": draft })).is_err() {
         return;
     }
-    store.remove(legacy_key);
+    // A draft that cannot be deleted stays beside the new one, which the next
+    // open finds and leaves alone.
+    store.remove(legacy_key).ok();
 }
 
 /// JSON Schema Validator's `{jsonData, jsonSchema}` becomes
@@ -64,8 +66,10 @@ pub fn migrate_jsonpath_bag(
     if expression == default_expression && source.is_empty() {
         return;
     }
-    // Removed first: storage may not have room for both copies.
-    store.remove(legacy_key);
+    // Removed first: storage may not have room for both copies. One that
+    // cannot be deleted is written over by nothing, and the write below says
+    // whether there is room.
+    store.remove(legacy_key).ok();
     let migrated = json!({ "expression": expression, "source": source });
     if json::write(store, key, &migrated).is_err() {
         // Put back as it was. If that fails too there is nowhere to keep it.

@@ -176,7 +176,7 @@ mod tests {
         assert!(store.snapshot().is_empty(), "held, not written");
         saving.flush();
         assert_eq!(store.snapshot()[KEY], r#"{"source":"second"}"#);
-        store.remove(KEY);
+        store.remove(KEY).unwrap();
         saving.flush();
         assert!(store.snapshot().is_empty(), "nothing held, nothing written");
     }
@@ -192,7 +192,9 @@ mod tests {
             fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
                 Err(WriteFailed)
             }
-            fn remove(&self, _: &str) {}
+            fn remove(&self, _: &str) -> Result<(), WriteFailed> {
+                Err(WriteFailed)
+            }
         }
         let (saving, restored, _) = Saving::<Fields>::open(Rc::new(Full), KEY);
         assert_eq!(restored, "", "unreadable storage reads as the default");
@@ -221,8 +223,8 @@ mod tests {
                     self.inner.set(key, text)
                 }
             }
-            fn remove(&self, key: &str) {
-                self.inner.remove(key);
+            fn remove(&self, key: &str) -> Result<(), WriteFailed> {
+                self.inner.remove(key)
             }
         }
         let store = Rc::new(Flaky {

@@ -1,5 +1,5 @@
-//! Stores that fail as `localStorage` can: one that is full for a while, and one
-//! that cannot be read.
+//! Stores that fail as `localStorage` can: one that is full for a while, one that
+//! refuses a delete, and one that cannot be read.
 //!
 //! Under `tests/`, which the copied-code gate leaves out: a trait impl that has
 //! to name every method looks like a copy of any other.
@@ -37,8 +37,27 @@ impl Store for Flaky {
         }
     }
 
-    fn remove(&self, key: &str) {
-        self.inner.remove(key);
+    fn remove(&self, key: &str) -> Result<(), WriteFailed> {
+        self.inner.remove(key)
+    }
+}
+
+/// A store that reads and writes as `inner` does, and refuses every delete.
+pub(crate) struct Undeletable {
+    pub(crate) inner: MemoryStore,
+}
+
+impl Store for Undeletable {
+    fn get(&self, key: &str) -> Result<Option<String>, ReadFailed> {
+        self.inner.get(key)
+    }
+
+    fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed> {
+        self.inner.set(key, text)
+    }
+
+    fn remove(&self, _: &str) -> Result<(), WriteFailed> {
+        Err(WriteFailed)
     }
 }
 
@@ -54,5 +73,7 @@ impl Store for Closed {
         Err(WriteFailed)
     }
 
-    fn remove(&self, _: &str) {}
+    fn remove(&self, _: &str) -> Result<(), WriteFailed> {
+        Err(WriteFailed)
+    }
 }

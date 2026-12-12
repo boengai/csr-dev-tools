@@ -73,11 +73,17 @@ pub fn publish(
 /// empty payload, which is taken and cleared as well. When storage cannot be
 /// read, nothing is removed and [`ReadFailed`] is returned: a payload may
 /// still be waiting, and the next mount can take it.
+///
+/// [`ReadFailed`] is returned too when storage reads the payload but refuses
+/// to delete it (#724). The payload is not handed over then: it would stay
+/// in storage and seed every later visit to the Tool. React throws at that
+/// point, which ADR-0032 decision 7 says not to copy. The next mount tries
+/// again, and takes the payload once a delete goes through.
 pub fn consume(store: &dyn Store, channel: HandoffChannel) -> Result<Option<String>, ReadFailed> {
     let key = channel.key();
     let payload = store.get(&key)?;
     if payload.is_some() {
-        store.remove(&key);
+        store.remove(&key).map_err(|WriteFailed| ReadFailed)?;
     }
     Ok(payload)
 }

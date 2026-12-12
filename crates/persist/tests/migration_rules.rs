@@ -51,9 +51,9 @@ impl Store for Refusing {
         }
         self.store.set(key, text)
     }
-    fn remove(&self, key: &str) {
+    fn remove(&self, key: &str) -> Result<(), WriteFailed> {
         self.log.borrow_mut().push(format!("remove {key}"));
-        self.store.remove(key);
+        self.store.remove(key)
     }
 }
 
