@@ -21,7 +21,7 @@ use crate::shells::transformer::query::Run;
 use crate::shells::transformer::run::{Transform, use_transform};
 use crate::shells::transformer::status::use_status;
 use crate::test_support::click::{click, click_listeners, with_clicks};
-use crate::test_support::stores::{Closed, Flaky};
+use crate::test_support::stores::{Closed, Flaky, Undeletable};
 
 mod drawing;
 mod saving;
@@ -156,6 +156,22 @@ fn a_handoff_that_cannot_be_saved_is_still_opened() {
         store.inner.snapshot().into_iter().collect::<Vec<_>>(),
         stored("handed")
     );
+}
+
+/// A handoff that stays in storage would seed every later visit, so one that
+/// cannot be deleted is not taken: the Tool opens on its saved source (#724).
+#[test]
+fn a_handoff_that_cannot_be_deleted_is_not_opened() {
+    let store = Rc::new(Undeletable {
+        inner: MemoryStore::default(),
+    });
+    store.inner.set(KEY, r#"{"source":"mine"}"#).unwrap();
+    store.inner.set(HANDOFF, "handed").unwrap();
+    for _ in 0..2 {
+        let (_, source, _) = open_from(&(store.clone() as Rc<dyn Store>), OLDER, KEY);
+        assert_eq!(source, "mine");
+    }
+    assert_eq!(store.inner.snapshot()[KEY], r#"{"source":"mine"}"#);
 }
 
 #[test]

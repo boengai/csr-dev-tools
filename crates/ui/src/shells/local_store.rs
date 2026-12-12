@@ -17,7 +17,11 @@ impl Store for LocalStore {
 
     fn remove(&self, key: &str) {
         // A key that cannot be removed stays, as a failed write does.
-        drop(platform::storage::remove(key));
+        self.try_remove(key).ok();
+    }
+
+    fn try_remove(&self, key: &str) -> Result<(), WriteFailed> {
+        platform::storage::remove(key).map_err(|_| WriteFailed)
     }
 }
 
@@ -34,5 +38,12 @@ mod tests {
         assert_eq!(LocalStore.get(KEY), Err(ReadFailed));
         assert_eq!(LocalStore.set(KEY, "{}"), Err(WriteFailed));
         LocalStore.remove(KEY);
+    }
+
+    /// A delete that storage refuses is reported, so a handoff that cannot be
+    /// cleared is not handed over (#724). Off the browser every delete is one.
+    #[test]
+    fn a_delete_the_host_cannot_make_is_reported() {
+        assert_eq!(LocalStore.try_remove(KEY), Err(WriteFailed));
     }
 }
