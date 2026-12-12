@@ -42,6 +42,23 @@
 /* A logic crate renders nothing and returns no class names, but its identifiers
  * (`shrink`, a CSS keyword `ease-in`) are read as utilities and shipped. */
 @source not '../logic';
+/* These crates render no markup either: none sets a class or calls `rsx!`
+ * (`persist`, `workers`, `bridges` and `registry` do not even depend on
+ * `dioxus`; `platform` reaches the page through `web_sys` and sets no `class`).
+ * Their words would only ship unused utilities (#367). */
+@source not '../persist';
+@source not '../platform';
+@source not '../workers';
+@source not '../bridges';
+@source not '../registry';
+/* `visible` and `blur` are the bare words of a variable, a `"visibility"` value,
+ * an event name and prose in comments and tests, all over `ui`, `tools` and
+ * `platform`. No class attribute holds either word on its own (the markup uses
+ * `invisible`, `peer-checked:visible` and `backdrop:backdrop-blur-sm`, which
+ * are other candidates), so the two rules were never used. A Tool that needs
+ * the plain `visible` or `blur` utility deletes its line here in the same PR. */
+@source not inline('visible');
+@source not inline('blur');
 
 /* The reduced-motion reset in src/index.css, the only mechanism (ADR-0034 §8),
  * names no ::backdrop, and the modal frame fades one. */
