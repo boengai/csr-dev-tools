@@ -22,13 +22,15 @@
 //! - [`SortablePdfGrid`] holds the cards, one [`ThumbCard`] for each of the
 //!   bag's items, and the [`LoadingFile`]s that are not sortable yet.
 //! - [`use_pdf_pages`] and [`PageGrid`]: Combine PDF's pages. Each file is
-//!   opened in pdf.js, one page is drawn as a thumbnail at scale 0.3, and each
-//!   becomes a [`PageItem`] of the bag.
+//!   opened in pdf.js, two files at a time, each page is drawn as a thumbnail
+//!   at scale 0.3, and each becomes a [`PageItem`] of the bag, in the order the
+//!   files were picked.
 //!
 //! Every object URL a thumbnail or a preview page holds is revoked when it is
 //! dropped, and a pdf.js document is closed when the work that opened it ends,
 //! is cancelled or is dropped.
 
+mod ahead;
 mod bag;
 mod bytes;
 mod cards;

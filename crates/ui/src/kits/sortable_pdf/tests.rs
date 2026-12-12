@@ -1,6 +1,7 @@
 //! What the kit draws and keeps, without a browser. What needs one (pdf.js,
 //! object URLs, the drag) is the Chromium run of the PR.
 
+mod ahead;
 mod bag;
 mod cards;
 mod compile;
