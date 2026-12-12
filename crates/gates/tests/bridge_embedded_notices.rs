@@ -257,3 +257,28 @@ fn an_optional_package_s_own_header_asks_for_its_section() {
     facts["notices"]["probe"]["extra@4.0.0"] = json!({ "texts": [], "optional": "yes" });
     assert!(Facts::from_json(&facts.to_string()).is_err());
 }
+
+/// Every notice of a name is judged, not only the first: here the first is
+/// covered and the second, of another version, is not.
+#[test]
+fn a_second_notice_of_a_name_is_judged_too() {
+    let optional = ("extra@4.0.0", "0BSD", "Licence of extra");
+    let mut facts = embedding(&[LEFT, HELPER, optional]);
+    facts["notices"]["probe"]["extra@4.0.0"] =
+        json!({ "licence": "0BSD", "texts": ["Licence of extra"], "optional": true });
+    facts["outputs"][MODULE]["legalComments"] = json!([
+        BANNER,
+        HELPER_COMMENT,
+        "! @license Extra 4.0.0 | (c) its authors ",
+        "! @license Extra 5.0.0 | (c) its authors "
+    ]);
+    // No package of that version is installed.
+    assert_eq!(lacking(&facts).unwrap(), vec![format!("{MODULE} Extra")]);
+    // Installed, but with no section in the licences file.
+    facts["notices"]["probe"]["extra@5.0.0"] =
+        json!({ "licence": "0BSD", "texts": ["Licence of extra 5"], "optional": true });
+    assert_eq!(
+        lacking(&facts).unwrap(),
+        vec![format!("{FILE} extra@5.0.0")]
+    );
+}

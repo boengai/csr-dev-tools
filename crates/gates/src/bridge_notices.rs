@@ -132,7 +132,7 @@ fn check_embedded(
         let Some((lead, version)) = lead_of(comment) else {
             continue;
         };
-        if bundled.contains(&lead.to_lowercase()) || !judged.insert(lead) {
+        if bundled.contains(&lead.to_lowercase()) || !judged.insert((lead, version)) {
             continue;
         }
         // A header that gives a version names that one: the other versions of
