@@ -23,12 +23,21 @@ type HeadTag = {
   write: (value: string) => string
 }
 
+/**
+ * The attributes of a tag, up to the `>` that ends it: a quoted value may hold a `>`, which does not.
+ * Each alternative starts with a different character, so a match never backtracks into a quote.
+ */
+const ATTRIBUTES = `(?:[^>"']|"[^"]*"|'[^']*')*`
+
 const claimOf = (attribute: string, value: string): RegExp =>
-  new RegExp(`<(?:meta|link)\\b[^>]*\\s${attribute}\\s*=\\s*(?:"${value}"|'${value}'|${value})(?=[\\s/>])`, 'gi')
+  new RegExp(
+    `<(?:meta|link)\\b${ATTRIBUTES}\\s${attribute}\\s*=\\s*(?:"${value}"|'${value}'|${value})(?=[\\s/>])`,
+    'gi',
+  )
 
 const metaTag = (kind: 'name' | 'property', key: string): HeadTag => ({
   claim: claimOf(kind, key),
-  find: new RegExp(`<meta ${kind}="${key}"[^>]*>`),
+  find: new RegExp(`<meta ${kind}="${key}"${ATTRIBUTES}>`),
   label: key,
   write: (value) => `<meta ${kind}="${key}" content="${value}">`,
 })
@@ -36,7 +45,7 @@ const metaTag = (kind: 'name' | 'property', key: string): HeadTag => ({
 const HEAD_TAGS: Record<keyof HomeHead, HeadTag> = {
   canonical: {
     claim: claimOf('rel', 'canonical'),
-    find: /<link rel="canonical"[^>]*>/,
+    find: new RegExp(`<link rel="canonical"${ATTRIBUTES}>`),
     label: 'canonical',
     write: (value) => `<link rel="canonical" href="${value}">`,
   },
@@ -60,14 +69,17 @@ const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /**
- * The page with each of the eight tags in it, once. dx's page, from
- * crates/app/index.html, has only a <title> today, so a missing tag is added,
- * empty, for the stamping to fill.
+ * The page with each of the eight tags in it, once, and empty: the stamping fills them. crates/app/index.html
+ * holds all eight, so dx's page does, and each is rewritten empty here, which also takes any `>` of an old
+ * value out of the way of React's `renderRouteHtml`, that reads a tag up to its first `>`. A page that lacks
+ * one, such as a stand-in for a template with only a <title>, gets it added.
  */
 const withHeadTags = (html: string): string =>
   FIELDS.reduce((page, field) => {
     const tag = HEAD_TAGS[field]
-    const added = tag.find.test(page) ? page : page.replace('</head>', () => `${tag.write('')}</head>`)
+    const added = tag.find.test(page)
+      ? page.replace(tag.find, () => tag.write(''))
+      : page.replace('</head>', () => `${tag.write('')}</head>`)
     if ((added.match(tag.claim)?.length ?? 0) > 1) {
       throw new Error(`[stamp] index.html would get two ${tag.label} tags: write it as ${tag.write('…')}`)
     }
