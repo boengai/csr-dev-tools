@@ -2044,10 +2044,14 @@ _Avoid_: spike (the spike was issue 18), experiment
 
 ## Sanitised markup
 
-HTML or SVG that has passed through a sanitising [[Bridge facade]] once, and
-the only markup a Tool may render as raw HTML. In Rust it is the
-`SanitizedMarkup` type (`crates/bridges/src/sanitized.rs`), which only the
-`bridges` crate can make.
+HTML or SVG that has passed through a sanitising [[Bridge facade]], and the
+only markup a Tool may render as raw HTML. In Rust it is the `SanitizedMarkup`
+type (`crates/bridges/src/sanitized.rs`), which only the `bridges` crate can
+make. Markup passes once. SVG Viewer and Mermaid Renderer pass twice, as React's
+do: first as SVG (`sanitize_svg`, `sanitize_diagram`), which Download saves, then
+as markup (`sanitize_markup`) over that result, which the preview and Copy use.
+A single pass would show a leading `<style>` that React drops (ADR-0033,
+amendment of 2026-12-12).
 _Avoid_: safe HTML, clean HTML
 
 ## Crate layer

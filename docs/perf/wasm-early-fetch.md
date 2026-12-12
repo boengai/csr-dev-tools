@@ -1,6 +1,6 @@
 # Starting the WebAssembly download early
 
-The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The code is on the branch `fix/issue-35-wasm-preload`, cut from `spike/dioxus`, because `develop` has no Dioxus code yet. The port starts from zero, so this file carries what it needs.
+The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/dioxus/wasm-early-fetch.js`, which the stamper (`scripts/dioxus/stamp.ts`) inlines in every page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
 
 ## Answer
 
@@ -108,7 +108,7 @@ Xcode 27.2, 2026-11-27, the same two builds and the same server-side count. Each
 
 ## The test
 
-`dioxus/e2e/wasm-downloads.spec.ts`, in the `spike` (Chromium) and `spike-webkit` projects of `dioxus/playwright.config.ts`. On each of the three pages it holds every `.wasm` response and the loader's JavaScript for 400 ms, then asserts that:
+`dioxus/e2e/wasm-downloads.spec.ts`, in the `spike` (Chromium) and `spike-webkit` projects of `dioxus/playwright.config.ts`. It is `e2e/parity/wasm-downloads.spec.ts` now, in the `downloads` and `downloads-webkit` projects of `playwright.dioxus.config.ts`, and it runs over every ported Tool's page. On each of the three pages it holds every `.wasm` response and the loader's JavaScript for 400 ms, then asserts that:
 
 - every module was requested exactly once, and
 - the main module was requested before the loader arrived.
@@ -198,7 +198,7 @@ Measured with the cutover harness (slow 4G, 4× CPU, medians of 5 interleaved ro
 | | LCP | 5,403 | 8,340 (+54.4%) | 6,559 (+21.4%) |
 | | Ready | 5,270 | 8,095 (+53.6%) | 6,318 (+19.9%) |
 
-The home page's LCP and Ready stay over their budgets: the six widgets' modules are 237 kB of code each Tool module copies, and nothing in the early fetch removes bytes. [#994](https://github.com/boengai/csr-dev-tools/issues/994) holds the options.
+The home page's LCP and Ready stay over their budgets: the six widgets' modules are 237 kB of code each Tool module copies, and nothing in the early fetch removes bytes. [#994](https://github.com/boengai/csr-dev-tools/issues/994) holds the options. #994 then put the six widgets in one module (`HomeWidgetsEntry`), which the home page starts after the dashboard's and leaves out for a visitor with a saved layout; [cutover-run-2.md](cutover-run-2.md) has the home page within its budgets.
 
 ## What the port must keep
 

@@ -1075,3 +1075,30 @@ approved the proposal as written, with every recommended choice.**
 `Permissions-Policy` turns off; Cloudflare Web Analytics is switched on; the
 site moves to a custom domain (HSTS); the Google Fonts hosts leave the page;
 `img-src https:` is narrowed.
+
+## Amendment, 2026-12-12: two Tools sanitise twice (#336)
+
+Decision 2 says markup is sanitised once, with no second pass in the pane. That
+was written before one case was known: React's SVG Viewer sanitises twice, and
+a single pass is not the same
+([issue 336](https://github.com/boengai/csr-dev-tools/issues/336)). Its
+`computeSvg` runs DOMPurify with the SVG profile, and Download saves that. The
+preview and Copy use a second run of the markup profile over the result. The
+second pass changes nothing on almost every input. It does when the first
+result starts with a `<style>`, because the HTML parser then moves the style
+out of the body, and a single pass would show and copy a `<style>` that React
+drops. The port's job is parity, so the maintainer chose to sanitise twice.
+
+- **Decision 2:** the `markup` output sanitises once, as written, and so does a
+  PDF preview page (`sanitize_typst_page`). SVG Viewer and Mermaid Renderer
+  sanitise twice: `sanitize_svg` (or `sanitize_diagram`, for Mermaid's SVG)
+  first, and `sanitize_markup` over its result for the preview and Copy. Download
+  saves the first result. Each pass returns a `SanitizedMarkup`, and the second
+  reads the first's `as_str()`. The two passes are in the shell's output
+  (`crates/ui/src/shells/transformer/markup/svg.rs`, and `diagram/output.rs`
+  with `crates/tools/mermaid-renderer/src/draw.rs`), so a Tool still cannot
+  render unsanitised markup.
+- **Empty input is still not sent,** for either pass.
+- **"The two sanitising facades"** are four now: `sanitize_markup`,
+  `sanitize_svg`, `sanitize_diagram` and `sanitize_typst_page`, each with
+  React's config for its case (`crates/bridges/src/dompurify.rs`).
