@@ -175,10 +175,15 @@ const parsedOutput = (name, dir = outputDir, file = name) => {
   return { ...loadsOf(code, program), legalComments }
 }
 
-// The sources that may ship: not the build tooling, nor a spec, nor an installed package.
+// The sources that may ship: not the build tooling, nor a spec, nor a declaration file (all type,
+// erased, so a side-effect import in it, for module augmentation, loads nothing), nor an installed package.
 const packageFiles = walk(packageDir, (name) => name === 'node_modules')
 const sources = packageFiles.files.filter(
-  (name) => /\.[cm]?[jt]sx?$/.test(name) && name !== 'build.ts' && !/\.spec\.[cm]?[jt]sx?$/.test(name),
+  (name) =>
+    /\.[cm]?[jt]sx?$/.test(name) &&
+    name !== 'build.ts' &&
+    !/\.spec\.[cm]?[jt]sx?$/.test(name) &&
+    !/\.d\.[cm]?ts$/.test(name),
 )
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const manifest = readJson(join(packageDir, 'bridges.json'))

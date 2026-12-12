@@ -74,7 +74,7 @@ expect_failure "$fixture/shipped" "$fixture/js" "$fixture/out" \
   "[bridge-source] src/bad.ts: bundles files by \`import(u ? '../../either.js' : v)\`" \
   "[bridge-source] src/bad.ts: bundles files by \`import('../../joined/' + 'x.js')\`" \
   "[bridge-source] src/bad.ts: bundles files by \`require('../../required.js')\`"
-for unwanted in in-a-string other-base.js literal-base.js '`type-only`' '`declared/sub`' '`vite`' in-a-string/ 'src/clean.ts' '[bridge-output] bridge-clean'; do
+for unwanted in in-a-string other-base.js literal-base.js '`type-only`' '`declared/sub`' '`vite`' in-a-string/ 'src/clean.ts' 'src/augment.d.ts' '[bridge-output] bridge-clean'; do
   if grep -qF -- "$unwanted" <<<"$output"; then
     echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
     missing=1

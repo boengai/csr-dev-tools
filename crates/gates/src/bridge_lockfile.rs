@@ -1,7 +1,9 @@
 //! What a `bridge(<name>)` PR may change in `pnpm-lock.yaml`
 //! (`docs/quality/gates.md` → "PR kinds"). React's tree shares the file, and no
 //! gate judges that tree, so the PR may change only the bridges package's
-//! importer and the entries no other importer reaches.
+//! importer and the entries only it reaches. An entry that no importer reaches
+//! is held to the same rule: it is unreachable from any build, and still not the
+//! bridges' to change.
 //!
 //! It reads the layout pnpm writes for version 9, by indent: a section, its
 //! entries, and an entry's lines. Entries are compared as text. Only the base's
@@ -40,7 +42,7 @@ impl Lockfile {
     }
 }
 
-/// What the other importers reach: the keys of two sections.
+/// What a set of importers reach: the keys of two sections.
 struct Reached {
     packages: BTreeSet<String>,
     snapshots: BTreeSet<String>,
@@ -55,9 +57,11 @@ pub fn check_bridge_lockfile(base: &str, head: &str) -> Vec<Finding> {
         (Ok(base), Ok(head)) => (base, head),
         (Err(finding), _) | (_, Err(finding)) => return vec![finding],
     };
-    let reached = match reached(&base) {
-        Ok(reached) => reached,
-        Err(error) => return vec![unreadable(&format!("the base lockfile {error}"))],
+    let (others, bridges) = match (reached(&base, false), reached(&base, true)) {
+        (Ok(others), Ok(bridges)) => (others, bridges),
+        (Err(error), _) | (_, Err(error)) => {
+            return vec![unreadable(&format!("the base lockfile {error}"))];
+        }
     };
     let mut findings = Vec::new();
     for key in differing(&base.others, &head.others) {
@@ -68,15 +72,33 @@ pub fn check_bridge_lockfile(base: &str, head: &str) -> Vec<Finding> {
             findings.push(changed(key, "changes another package's importer"));
         }
     }
-    for (before, after, reached) in [
-        (&base.packages, &head.packages, &reached.packages),
-        (&base.snapshots, &head.snapshots, &reached.snapshots),
+    for (before, after, others, bridges) in [
+        (
+            &base.packages,
+            &head.packages,
+            &others.packages,
+            &bridges.packages,
+        ),
+        (
+            &base.snapshots,
+            &head.snapshots,
+            &others.snapshots,
+            &bridges.snapshots,
+        ),
     ] {
-        for key in reached {
-            if before.get(key) != after.get(key) {
+        for key in before
+            .keys()
+            .filter(|key| before.get(*key) != after.get(*key))
+        {
+            if others.contains(key) {
                 findings.push(changed(
                     key,
                     "changes or removes an entry another importer reaches",
+                ));
+            } else if !bridges.contains(key) {
+                findings.push(changed(
+                    key,
+                    "changes or removes an entry no importer reaches",
                 ));
             }
         }
@@ -172,10 +194,11 @@ fn entry_key(line: &str) -> Option<String> {
 /// A dependency line: the name it is installed as, and what it resolved to.
 type Edge = (String, String);
 
-fn reached(base: &Lockfile) -> Result<Reached, String> {
+/// What the bridges importer reaches (`from_bridges`), or what every other one does.
+fn reached(base: &Lockfile, from_bridges: bool) -> Result<Reached, String> {
     let mut queue = Vec::new();
     for (name, lines) in &base.importers {
-        if name != BRIDGES {
+        if (name == BRIDGES) == from_bridges {
             queue.extend(importer_edges(lines)?);
         }
     }

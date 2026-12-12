@@ -102,6 +102,38 @@ fn a_bridge_leaves_what_react_resolves_to() {
     }
 }
 
+/// An entry no importer reaches is unreachable from any build, so nothing ships
+/// from it, but a bridge PR may change or remove only what the bridges importer
+/// reaches: the check holds an orphan to the same rule.
+#[test]
+fn a_bridge_leaves_an_entry_no_importer_reaches() {
+    for (from, to, at) in [
+        ("sha512-lint-orphan}", "sha512-other}", "@orphan/lint@1.0.0"),
+        (
+            "  '@orphan/lint@1.0.0': {}\n\n",
+            "  '@orphan/lint@1.0.0':\n    optional: true\n\n",
+            "@orphan/lint@1.0.0",
+        ),
+    ] {
+        assert_eq!(found(&edited(BASE, &[(from, to)])), vec![at], "{from}");
+    }
+    // Removed from both lists, as pnpm does when it prunes.
+    let pruned = edited(
+        BASE,
+        &[
+            (
+                "  '@orphan/lint@1.0.0':\n    resolution: {integrity: sha512-lint-orphan}\n\n",
+                "",
+            ),
+            ("  '@orphan/lint@1.0.0': {}\n\n", ""),
+        ],
+    );
+    assert_eq!(
+        found(&pruned),
+        vec!["@orphan/lint@1.0.0", "@orphan/lint@1.0.0"]
+    );
+}
+
 #[test]
 fn a_bridge_leaves_the_rest_of_the_lockfile() {
     for (from, to, at) in [

@@ -269,6 +269,10 @@ jobs:
       - name: Clippy fixture fails
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/clippy-fixture.sh
+      # logic-pdf-decrypt must not build when `log` compiles `warn!` out (#857).
+      - name: logic-pdf-decrypt log level fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/pdf-decrypt-log-fixture.sh
 
       # 6. Dependencies and copied code.
       - name: cargo-deny
