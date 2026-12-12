@@ -194,3 +194,45 @@ fn the_key_is_the_one_in_keys_json() {
         assert_eq!(row["reader"], "handoff");
     }
 }
+
+/// A store that reads a payload but refuses to delete it (#724).
+struct Stuck;
+
+impl Store for Stuck {
+    fn get(&self, _: &str) -> Result<Option<String>, ReadFailed> {
+        Ok(Some("waiting".to_owned()))
+    }
+
+    fn set(&self, _: &str, _: &str) -> Result<(), WriteFailed> {
+        Ok(())
+    }
+
+    fn remove(&self, _: &str) {}
+
+    fn try_remove(&self, _: &str) -> Result<(), WriteFailed> {
+        Err(WriteFailed)
+    }
+}
+
+/// A payload that stays in storage after it is taken would seed every later
+/// visit, so one that cannot be deleted is not handed over at all.
+#[test]
+fn a_payload_that_cannot_be_deleted_is_never_handed_over() {
+    let handed: Vec<_> = (0..3)
+        .filter_map(|_| consume(&Stuck, MERMAID).ok().flatten())
+        .collect();
+    assert_eq!(handed, Vec::<String>::new(), "a stale payload was replayed");
+}
+
+/// A store that does not override `try_remove` is asked to `remove`, once, and
+/// is taken to have done it.
+#[test]
+fn the_default_try_remove_calls_remove_once() {
+    let store = Broken {
+        reads_fail: false,
+        writes_fail: false,
+        removes: Cell::new(0),
+    };
+    assert_eq!(store.try_remove("k"), Ok(()));
+    assert_eq!(store.removes.get(), 1);
+}

@@ -8,10 +8,22 @@ pub trait Store {
     fn get(&self, key: &str) -> Result<Option<String>, ReadFailed>;
     fn set(&self, key: &str, text: &str) -> Result<(), WriteFailed>;
     fn remove(&self, key: &str);
+
+    /// Delete `key` and say whether storage did it. `Err` is storage
+    /// refusing the delete, so the key may still hold its text. An absent key
+    /// is not an error.
+    ///
+    /// The default calls [`Store::remove`] and reports success, which is right
+    /// only for a store whose delete cannot fail. A store that can fail must
+    /// override it, or a refused delete is reported as done.
+    fn try_remove(&self, key: &str) -> Result<(), WriteFailed> {
+        self.remove(key);
+        Ok(())
+    }
 }
 
-/// Nothing was written: storage refused it, being full or unavailable, or the
-/// value has no JSON. The value in memory stays the one in use (ADR-0032
+/// Nothing was written or deleted: storage refused it, being full or
+/// unavailable, or the value has no JSON. The value in memory stays the one in use (ADR-0032
 /// decision 7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WriteFailed;
@@ -53,5 +65,10 @@ impl Store for MemoryStore {
 
     fn remove(&self, key: &str) {
         self.0.borrow_mut().remove(key);
+    }
+
+    fn try_remove(&self, key: &str) -> Result<(), WriteFailed> {
+        self.0.borrow_mut().remove(key);
+        Ok(())
     }
 }
