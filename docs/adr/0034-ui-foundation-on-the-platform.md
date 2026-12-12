@@ -5,6 +5,9 @@
 - **Amended:** 2026-11-29. The Typst preview was checked: its SVG carries
   no `<style>` and no `style` attribute, so it needs no `'unsafe-inline'`.
   See [the amendment](#amendment-2026-11-29-the-typst-preview).
+- **Amended:** 2026-12-13. Two toast differences join section 9, and some
+  limits of the dialog are kept. See
+  [the amendment](#amendment-2026-12-13-two-toast-differences-and-the-dialog-limits-kept).
 
 ## Context
 
@@ -330,7 +333,7 @@ The rules that follow from it:
 
 ### 9. Foundation differences
 
-These five changes from `main` come out of this foundation. They are
+These changes from `main` come out of this foundation. They are
 allowed in port PRs and are not `ux-improvement`s (`parity.md`). The list
 is closed: any other change still follows `parity.md`.
 
@@ -344,6 +347,12 @@ is closed: any other change still follows `parity.md`.
    stops.** Today `motion/react` ignores it.
 5. **The press effect plays on Space and pointer, not on Enter.** CSS
    `:active` doesn't fire on Enter.
+6. **The toast list is newest first in the DOM,** in a plain column. `main`
+   renders it oldest first in a reversed column. The newest toast is on top on
+   screen in both (added 2026-12-13).
+7. **A toast showing in a dialog takes part in the dialog's open and close
+   motion:** it fades, scales and shifts with it, or, in the navigation drawer,
+   only slides. `main`'s toast stays solid and still (added 2026-12-13).
 
 The primitive journeys check only what both builds share. Where React
 fails a check, as with item 2, the failure goes into the a11y baseline,
@@ -734,3 +743,61 @@ role or live node. Reduced motion needs nothing of it, since the exit is the
 toast's CSS exit, under the existing reset. A finger on a toast scrolls
 nothing (`touch-action: none`, as the toast has had), and the page scrolls
 where it is not on a toast.
+
+## Amendment, 2026-12-13: two toast differences and the dialog limits kept
+
+Before the cutover, the maintainer decided the open follow-ups of the toast and
+the dialog.
+
+### The toast's differences (#348, #353)
+
+Both are accepted, as differences 6 and 7 of section 9
+([issue 353](https://github.com/boengai/csr-dev-tools/issues/353),
+[issue 348](https://github.com/boengai/csr-dev-tools/issues/348)).
+
+- **The order** is the one in `crates/ui/src/primitives/toast.md`. Anything that
+  reads the list in DOM order meets the newest toast first.
+- **The motion** comes from the toast host: the list is inside the modal's
+  `<dialog>`, so the dialog's own opacity, scale and translate apply to it. As a
+  dialog closes, a showing toast fades with it, then is solid on the page again.
+  As a dialog opens, a showing toast moves into it and fades in with it. The
+  navigation drawer only slides, so a toast in it does not fade. This is read
+  from the CSS; no browser run has sampled the toast during either.
+
+### The dialog's limits (#306)
+
+These limits of the modal frame and of its Tab trap (`platform::focus`) are
+accepted for the cutover. The numbers are the ones in
+[issue 306](https://github.com/boengai/csr-dev-tools/issues/306), whose items 2,
+3 and 7 are fixed.
+
+- **1, nested modals.** When an owner closes an outer dialog while a modal
+  opened over it is still open, the outer one gives focus back too early, to an
+  opener that the upper modal still keeps inert
+  (`crates/ui/src/primitives/modal_frame/screen.rs`), and focus can end on
+  `<body>`. A Tab pressed while focus is on `<body>` is heard by each open
+  modal, which are not told apart (`wrap_fallen_tab`). A Tool builds no dialog
+  of its own, but Ctrl+K and ⌘K open the command palette over an open dialog, so
+  two modals can be open at once. No browser run has checked these cases there.
+- **4, differences from React's focus trap.** `wrap_tab` skips inert elements,
+  and has its own rule for a radio group with nothing checked. React's trap does
+  neither.
+- **5, popovers.** `wrap_tab` places a popover's controls where they are in
+  the document. Chromium visits an open popover's controls right after its
+  invoker, so controls in an invoked popover drawn after the dialog's last
+  button could let Tab leave the dialog. No primitive makes one: the select and
+  the menu use `popover="manual"` with no invoker, their items are not Tab
+  stops, and they keep Tab themselves.
+- **6, a disabled `<fieldset tabindex="0">`** is not counted as a Tab stop,
+  though Chromium can Tab to it.
+- **8, narrow cases.** The toggle of a `<details>` with no `<summary>` is not
+  counted. With `tabindex=""`, an anchor without `href` is counted and a plain
+  `contenteditable` is missed. From a focused `tabindex="-1"` element, Tab can
+  skip a nearer unchecked radio for one with a lower positive `tabindex`.
+  Finding the radio groups is quadratic in their number on each press. No
+  markup the app itself writes reaches this item's first three cases, or item 6.
+- **9, a nested modal in an inert wrapper.** If a modal is drawn inside another
+  modal's DOM, in a wrapper marked `inert`, the outer trap counts none of its
+  controls as stops and can block forward Tab. The app draws no modal that way.
+
+Fixing 1, 5 and 9 waits until after the cutover soak; #306 stays open for that.

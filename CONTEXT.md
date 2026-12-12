@@ -549,8 +549,8 @@ holds it until the soak after cutover ends (#972). The rules are in
   already has. A Dioxus build may not add one.
 - **`ux-improvement`:** any intended change away from `main`, filed as its
   own issue and never part of a port PR.
-- **Foundation difference:** one of the five changes from `main` listed in
-  ADR-0034 that come with the [[UI primitive]]s. It is allowed in port PRs
+- **Foundation difference:** one of the changes from `main` listed in
+  ADR-0034 §9 that come with the [[UI primitive]]s. It is allowed in port PRs
   and is not a `ux-improvement`. The list is closed.
 
 ## UI primitive
@@ -1194,6 +1194,16 @@ a shadow root of its own. The Download and the preview are two views of one
 compile. An error of the compile hides both and shows its message in the status
 slot; a page that cannot be sanitised hides the preview alone. These are the
 invariants below, plus that one.
+
+**Known limit (Dioxus), accepted on 2026-12-13
+([#929](https://github.com/boengai/csr-dev-tools/issues/929)).** A source
+replaced while the Typst worker is still loading waits for the old one. The kit
+stops a compile only once the worker has reported that it began, so the old
+source is compiled first (`crates/ui/src/kits/markup_to_pdf/pipeline.rs`); the
+React build ends the worker at once. This holds for the first worker and for one
+that replaces a stopped worker. For an ordinary document the wait is a moment,
+and the 60 s limit of the old call bounds it. Only the latest source's answer is
+shown.
 
 The rest of this section describes the React reference (`src/`, retired with
 it).

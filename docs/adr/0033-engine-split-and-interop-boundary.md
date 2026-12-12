@@ -28,6 +28,9 @@
 - **Amended:** 2026-12-11. The maintainer decided the headers the Dioxus
   site sends at the cutover, and what the CSP still allows (#971). See
   [its amendment](#amendment-2026-12-11-the-headers-the-dioxus-site-sends-971).
+- **Amended:** 2026-12-13. The caller picks the CodeMirror bundle, not the
+  facade from `language`. See
+  [its amendment](#amendment-2026-12-13-the-caller-picks-the-codemirror-bundle-332).
 
 ## Context
 
@@ -282,7 +285,8 @@ The facades decided now:
   CI.
 - **CodeMirror** ships as two full bundles: a plain one, and one with JSON
   and SQL that only db-diagram uses, for all of its editors. The facade
-  picks between them from `language`.
+  picks between them from `language`. (The caller picks, amended
+  2026-12-13.)
 - **Mermaid** ships as one file. This is a known cost (see Consequences).
   Leaving elk out would break `layout: elk`. If the page is ever
   measured and misses, the named fallback is a chunk folder owned by
@@ -1102,3 +1106,27 @@ drops. The port's job is parity, so the maintainer chose to sanitise twice.
 - **"The two sanitising facades"** are four now: `sanitize_markup`,
   `sanitize_svg`, `sanitize_diagram` and `sanitize_typst_page`, each with
   React's config for its case (`crates/bridges/src/dompurify.rs`).
+
+## Amendment, 2026-12-13: the caller picks the CodeMirror bundle (#332)
+
+Decision 3 says the facade picks between the two CodeMirror bundles from
+`language`. It cannot
+([issue 332](https://github.com/boengai/csr-dev-tools/issues/332)).
+db-diagram's DBML editor has no language and still takes the second bundle, so
+that its page loads one CodeMirror, and a plain code field has no language
+either. **The maintainer chose to keep the code as it is** and to amend the
+decision to match it.
+
+- **The caller picks the bundle,** by the URL it hands to the facade:
+  `platform::bridges::CODEMIRROR` or `CODEMIRROR_LANG`. The shared code field
+  (`crates/ui/src/components/code_field/editor.rs`) passes the first, and
+  db-diagram's editors (`crates/tools/db-diagram/src/panels/code.rs`) the
+  second.
+- **`Options::language` (`None | Json | Sql`) picks only the highlighting**
+  (`crates/bridges/src/codemirror.rs`).
+- **A language asked of the plain bundle is `BridgeError::Engine`,** not silent
+  plain text.
+- **The facade does not catch the opposite mistake.** A db-diagram editor given
+  `CODEMIRROR` with no language works, and the page then downloads both bundles.
+- **Rejected:** a facade that takes both URLs, with a way for the DBML editor to
+  ask for the second bundle with no language.
