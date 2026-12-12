@@ -68,8 +68,10 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - No `trigger` prop: nothing on `main` uses it (ADR-0034 §10).
 - Tab does not follow Radix's trap everywhere: `wrap_tab` skips inert
   elements and has a rule for radio groups (#306, item 4).
-- **A gap:** when the focused element is removed, the next Tab can leave the
-  dialog. Radix moves focus back to the dialog (#306, item 3).
+- When the focused element is removed, focus falls to `<body>`. Radix moves
+  focus back to the dialog at once; the frame does it at the next Tab
+  (`platform::focus::wrap_fallen_tab`), which then goes on from the dialog, or
+  with Shift+Tab to the last Tab stop (#306, item 3).
 - Escape with a toast showing closes the dialog, unless the toast has focus
   (ADR-0034 §9, difference 1). `main` closes the toast first.
 - A toast showing in the dialog is not one of its Tab stops, as on `main`
