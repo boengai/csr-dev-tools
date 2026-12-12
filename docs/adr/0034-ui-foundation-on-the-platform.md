@@ -618,6 +618,9 @@ section 5's stylesheet. Three choices go beyond section 5's wording.
   [#346](https://github.com/boengai/csr-dev-tools/issues/346), the logic
   crates: they render nothing and return no class names, and their
   identifiers (`shrink`, a CSS keyword `ease-in`) were shipping as utilities.
+  Since [#367](https://github.com/boengai/csr-dev-tools/issues/367) it also
+  leaves out `persist`, `platform`, `workers`, `bridges` and `registry`, which
+  render no markup, and blocks the unused candidates `visible` and `blur`.
 - **The generated stylesheet is committed.** `asset!()` does not compile
   without its file, so `crates/ui/assets/stylesheet.css` is in the repo.
   CI rebuilds it and fails on a diff. Every PR kind but `docs` may change
