@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use platform::file::FileRef;
 use platform::object_url::ObjectUrl;
 
+use super::ahead::in_order;
 use super::bag::{Entry, SortableBag, use_sortable_bag};
 use super::cards::LoadingFile;
 
@@ -135,11 +136,14 @@ impl PdfPages {
                 .iter()
                 .map(|(id, file)| LoadingFile::new(*id, file.name())),
         );
-        // One read at a time: the browser holds a file's bytes while it is
-        // read, and each open starts a worker of pdf.js's.
+        // Two reads at once: the next file's pdf.js worker starts while this
+        // one's pages are drawn. The pages are added in the order picked.
         let task = spawn(async move {
-            for (id, file) in waiting {
+            let reads = waiting.into_iter().map(|(id, file)| async move {
                 let pages = read_pages(&file).await;
+                (id, file, pages)
+            });
+            in_order(reads, |(id, file, pages)| {
                 self.loading.write().retain(|loading| loading.id != id);
                 match pages {
                     Some(thumbnails) => {
@@ -159,7 +163,8 @@ impl PdfPages {
                     }
                     None => self.bag.reject(&file.name()),
                 }
-            }
+            })
+            .await;
         });
         self.reading.write().push(task);
     }
