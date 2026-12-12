@@ -20,10 +20,12 @@ const titled = (file: string): string => literal(file).replaceAll('/', '[/\\\\]'
  * spec file's path from `testDir` and the test's titles, joined by spaces. So
  * the path holds the line's pattern to the line's own files. It is read where it
  * stands, straight after the project, whose name has no space: a title may name
- * a file too. `combineJourneys` anchors this to the start.
+ * a file too. `combineJourneys` anchors this to the start. The pattern is looked for
+ * through the whole text, with `[^]` where `.` would stop at a line break: a title may
+ * hold one, and the line's pattern may match only after it.
  */
 const ownTests = ({ grep, testMatch }: ToolJourneys): string =>
-  `(?=[^ ]+ (?:${testMatch.map(titled).join('|')}) )(?=.*(?:${grep.source}))`
+  `(?=[^ ]+ (?:${testMatch.map(titled).join('|')}) )(?=[^]*?(?:${grep.source}))`
 
 /**
  * Two unions would not do: a project has one `testMatch` and one `grep`, so a

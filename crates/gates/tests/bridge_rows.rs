@@ -46,8 +46,11 @@ fn a_bridge_s_files_share_its_row() {
         ats(&findings),
         vec![
             "assets/bridge--dxh0e.js",
+            // `-dxh` is dx's hash only when hex of at most 16 digits follows.
+            "assets/bridge-nothex-dxhzz.js",
             // Two builds of one file: a stale one is left in the output.
             "assets/bridge-pdfjs-dxhbbbb.js",
+            "assets/bridge-toolong-dxh01234567890123456.js",
             "assets/bridge-unhashed.js",
             "assets/stray-bridge-dxh0123456789abcdef.js",
             "bridge-outside-assets-dxh0f.js",

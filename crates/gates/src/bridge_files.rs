@@ -61,14 +61,21 @@ pub fn is_bridge_name(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+/// The most hex digits of dx's content hash: it is a `u64`, written without leading zeros.
+const HASH_DIGITS: usize = 16;
+
 /// The output file a file in a Dioxus build was shipped from, if it is a
-/// bridge's: dx puts `-dxh<hex>` before the extension, under `assets/`.
+/// bridge's: dx puts `-dxh<hex>` before the extension, under `assets/`. What
+/// follows `-dxh` is dx's hash only when it is one to sixteen hex digits, so a
+/// name such as `bridge-a-dxhzz.js` is not a bridge's shipped file.
 pub fn shipped_from(path: &str) -> Option<String> {
     let file = path.strip_prefix("assets/").filter(|f| !f.contains('/'))?;
     let (stem, extension) = file.rsplit_once('.')?;
     let (stem, hash) = stem.rsplit_once("-dxh")?;
     let output = format!("{stem}.{extension}");
-    (!hash.is_empty() && bridge_of(&output).is_some()).then_some(output)
+    let hashed =
+        (1..=HASH_DIGITS).contains(&hash.len()) && hash.bytes().all(|b| b.is_ascii_hexdigit());
+    (hashed && bridge_of(&output).is_some()).then_some(output)
 }
 
 const LICENCES_SUFFIX: &str = ".LICENSES.txt";

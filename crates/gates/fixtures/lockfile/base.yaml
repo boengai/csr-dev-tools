@@ -30,6 +30,9 @@ packages:
   '@editor/view@6.0.0':
     resolution: {integrity: sha512-view}
 
+  '@orphan/lint@1.0.0':
+    resolution: {integrity: sha512-lint-orphan}
+
   react-dom@19.3.0:
     resolution: {integrity: sha512-react-dom}
     peerDependencies:
@@ -55,6 +58,8 @@ snapshots:
   '@editor/view@6.0.0':
     dependencies:
       style-mod: 4.0.0
+
+  '@orphan/lint@1.0.0': {}
 
   react-dom@19.3.0(react@19.3.0):
     dependencies:

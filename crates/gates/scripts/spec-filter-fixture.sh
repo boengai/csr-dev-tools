@@ -128,8 +128,16 @@ const { grep } = combineJourneys([{ grep: /Home Page/, testMatch: ['platform/hom
 for (const file of ['platform/home.spec.ts', 'platform\\home.spec.ts']) {
   if (!grep.test(`journeys ${file} Home Page loads`)) throw new Error(`the combined grep drops ${file}`)
 }
+// Playwright joins the titles with spaces, and a title may hold a line break: the line's pattern
+// must still be found after it, or its test is silently dropped.
+if (!grep.test('journeys platform/home.spec.ts Setup\nthe Home Page loads')) {
+  throw new Error('the combined grep drops a test whose title has a line break')
+}
+if (grep.test('journeys platform/other.spec.ts Setup\nthe Home Page loads')) {
+  throw new Error('the combined grep picks a test of a file the line does not name')
+}
 EOF
-  echo "::error::the combined spec filter drops a nested spec file's tests with one of the path separators" >&2
+  echo "::error::the combined spec filter drops a nested spec file's tests with one of the path separators, or a title with a line break" >&2
   missing=1
 fi
 

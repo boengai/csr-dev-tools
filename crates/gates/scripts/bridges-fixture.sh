@@ -74,7 +74,7 @@ expect_failure "$fixture/shipped" "$fixture/js" "$fixture/out" \
   "[bridge-source] src/bad.ts: bundles files by \`import(u ? '../../either.js' : v)\`" \
   "[bridge-source] src/bad.ts: bundles files by \`import('../../joined/' + 'x.js')\`" \
   "[bridge-source] src/bad.ts: bundles files by \`require('../../required.js')\`"
-for unwanted in in-a-string other-base.js literal-base.js '`type-only`' '`declared/sub`' '`vite`' in-a-string/ 'src/clean.ts' '[bridge-output] bridge-clean'; do
+for unwanted in in-a-string other-base.js literal-base.js '`type-only`' '`declared/sub`' '`vite`' in-a-string/ 'src/clean.ts' 'src/augment.d.ts' '[bridge-output] bridge-clean'; do
   if grep -qF -- "$unwanted" <<<"$output"; then
     echo "::error::the bridge output check reported what it should pass: $unwanted" >&2
     missing=1
@@ -187,6 +187,13 @@ if build_and_pass "$licensed" "$scratch/notes"; then
     '/*! @license licensed-optional 4.0.0' '@license embedded-tagged -- (c) Tagged Authors'
   if grep -qF -- 'Copyright (inside a bundled package)' "$licences"; then
     echo "::error::the bridge build took a copyright line for the name of the code" >&2
+    missing=1
+  fi
+  # `licensed-dep`'s standalone `SPDX-License-Identifier` header is kept, as a legal
+  # comment, and names no code: it asks for no section, in the build or in the check.
+  expect_in "$notes" '/*! SPDX-License-Identifier: MIT */'
+  if grep -qF -- 'SPDX-License-Identifier (inside a bundled package)' "$licences"; then
+    echo "::error::the bridge build took an SPDX tag for the name of the code" >&2
     missing=1
   fi
   # The module names the file and holds none of its texts.

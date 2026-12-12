@@ -129,16 +129,20 @@ fn check_embedded(
         .collect();
     let mut judged = BTreeSet::new();
     for comment in &output.legal_comments {
-        let Some(lead) = lead_name(comment) else {
+        let Some((lead, version)) = lead_of(comment) else {
             continue;
         };
         if bundled.contains(&lead.to_lowercase()) || !judged.insert(lead) {
             continue;
         }
+        // A header that gives a version names that one: the other versions of
+        // the name that are installed were not bundled.
         let optional: Vec<_> = packages
             .iter()
             .filter(|(package, bundled)| {
-                bundled.optional && package_name(package).eq_ignore_ascii_case(lead)
+                bundled.optional
+                    && package_name(package).eq_ignore_ascii_case(lead)
+                    && version.is_none_or(|version| package_version(package) == Some(version))
             })
             .collect();
         if !optional.is_empty() {
@@ -193,16 +197,28 @@ fn package_name(package: &str) -> &str {
     }
 }
 
+/// A package's version, as the reader keys it: after the last `@`.
+fn package_version(package: &str) -> Option<&str> {
+    match package.rsplit_once('@') {
+        Some((name, version)) if !name.is_empty() => Some(version),
+        _ => None,
+    }
+}
+
 /// The name a legal comment that speaks of a licence or a copyright opens
 /// with, after any `!` and any `@license` or `@preserve` tag: `DOMPurify` in
 /// `! @license DOMPurify 3.4.16 | …`, `regenerator-runtime` in
 /// `! regenerator-runtime -- Copyright … -- license (MIT): …`. A legal comment
 /// is one a minifier keeps: it opens with `!`, or holds `@license` or
 /// `@preserve`. None for any other comment, one that opens with no name, such
-/// as `(c) …` or `Copyright …`, whose next word is a year or a holder, or a
-/// banner, this bridge's or not, which the banner rule judges. `build.ts` reads
-/// it the same way.
-fn lead_name(comment: &str) -> Option<&str> {
+/// as `(c) …` or `Copyright …`, whose next word is a year or a holder, a
+/// banner, this bridge's or not, which the banner rule judges, or a standalone
+/// SPDX tag (`SPDX-License-Identifier: MIT`), which names a licence and not the
+/// code under it. `build.ts` reads it the same way (`lead-name.ts`).
+///
+/// With the name, the version the comment gives straight after it, if it does:
+/// `3.4.16` in `@license DOMPurify 3.4.16 | …`, and in `DOMPurify v3.4.16, …`.
+fn lead_of(comment: &str) -> Option<(&str, Option<&str>)> {
     let legal =
         comment.starts_with('!') || comment.contains("@license") || comment.contains("@preserve");
     if !legal {
@@ -232,8 +248,26 @@ fn lead_name(comment: &str) -> Option<&str> {
         }
     }
     let end = rest.find(|c: char| !is_name_char(c)).unwrap_or(rest.len());
-    rest.get(..end)
-        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("copyright"))
+    let name = rest
+        .get(..end)
+        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("copyright"))?;
+    let tagged = name
+        .get(..5)
+        .is_some_and(|head| head.eq_ignore_ascii_case("spdx-"));
+    (!tagged).then(|| (name, version_after(rest.get(end..).unwrap_or_default())))
+}
+
+/// The version a comment gives after a name: its next word, when that opens with
+/// a digit, after any `v`, and without the punctuation that ends it.
+fn version_after(text: &str) -> Option<&str> {
+    let word = text.split_whitespace().next()?;
+    let word = word
+        .strip_prefix(['v', 'V'])
+        .filter(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+        .unwrap_or(word);
+    let word = word.trim_end_matches([',', ';', ':', '|']);
+    word.starts_with(|c: char| c.is_ascii_digit())
+        .then_some(word)
 }
 
 /// `text` from its first character that is no space and no `*`.

@@ -84,7 +84,7 @@ const serveFixture = async (
 
 /**
  * Loads `path` and says what it downloaded: each module's and bridge's request
- * count, when each was first requested, whether the main module was asked for
+ * count, the responses that were not OK, when each was first requested, whether the main module was asked for
  * before the loader arrived, and when it answered. Responses are held, so both
  * requests of a double download are in flight together and neither can be
  * answered from the other's cache entry; holding the loader tells a download
@@ -99,6 +99,7 @@ const download = async (
   const firstAt: Record<string, number> = {}
   let loaderArrived = false
   let mainBeforeLoader = false
+  const notOk: Array<string> = []
   let mainAnsweredAt = Number.POSITIVE_INFINITY
   let loaderArrivedAt = Number.POSITIVE_INFINITY
   page.on('request', (request) => {
@@ -109,7 +110,9 @@ const download = async (
     if (MAIN.test(pathname) && !loaderArrived) mainBeforeLoader = true
   })
   page.on('response', (response) => {
-    if (MAIN.test(new URL(response.url()).pathname)) mainAnsweredAt = Math.min(mainAnsweredAt, Date.now())
+    const { pathname } = new URL(response.url())
+    if (MAIN.test(pathname)) mainAnsweredAt = Math.min(mainAnsweredAt, Date.now())
+    if (HELD.test(pathname) && !response.ok()) notOk.push(`${response.status()} ${pathname}`)
   })
   await page.route(HELD, async (route) => {
     await hold()
@@ -140,10 +143,20 @@ const download = async (
     main,
     mainAnsweredAt: () => mainAnsweredAt,
     mainBeforeLoader,
+    notOk: () => notOk,
   }
 }
 
 const onceEach = (counts: Record<string, number>) => Object.fromEntries(Object.keys(counts).map((url) => [url, 1]))
+
+/**
+ * Each module and bridge was requested once, and that request was answered OK: a request that got a
+ * 503 is no download, though it is counted once, and a module the loader then never gets fails the page.
+ */
+const expectEachOnce = ({ counts, notOk }: Pick<Awaited<ReturnType<typeof download>>, 'counts' | 'notOk'>) => {
+  expect(counts()).toEqual(onceEach(counts()))
+  expect(notOk(), 'every request that was counted was answered with an OK status').toEqual([])
+}
 
 /**
  * Waits until the loader has asked for every module the page fetched early. A
@@ -162,12 +175,12 @@ const expectAllClaimed = (page: Page): Promise<void> =>
 test('the fixture Tool page downloads each module once, the main one before the loader arrives', async ({ page }) => {
   await serveFixture(page)
 
-  const { counts, main, mainBeforeLoader } = await download(page, FIXTURE_PATH)
+  const seen = await download(page, FIXTURE_PATH)
 
-  expect(main, 'the main module was requested').not.toBe('')
-  expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
+  expect(seen.main, 'the main module was requested').not.toBe('')
+  expect(seen.mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
   await expectAllClaimed(page)
-  expect(counts()).toEqual(onceEach(counts()))
+  expectEachOnce(seen)
 })
 
 /** The Tool's own module, which the fixture's page names for after the main one. */
@@ -257,11 +270,8 @@ test('a second download of a module is counted', async ({ page }) => {
 })
 
 /** What a ported Tool's page must do, on the page `download` loaded and what it saw. */
-const judgeToolPage = async (
-  page: Page,
-  key: string,
-  { counts, mainBeforeLoader }: Awaited<ReturnType<typeof download>>,
-) => {
+const judgeToolPage = async (page: Page, key: string, seen: Awaited<ReturnType<typeof download>>) => {
+  const { counts, mainBeforeLoader } = seen
   const entry = entryOf(key)
   const ownModule = new RegExp(`/module_\\d+_${entry}-dxh`)
   expect(
@@ -271,7 +281,7 @@ const judgeToolPage = async (
   expect(mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
   await expectAllClaimed(page)
   // That counts the CodeMirror bridge too: the page fetches it early and the app then imports it.
-  expect(counts()).toEqual(onceEach(counts()))
+  expectEachOnce(seen)
 }
 
 // The case a count cannot see: a Tool module fetched early and never used is requested once, too.
@@ -331,7 +341,7 @@ test('a page with a saved layout leaves the module it may skip alone, and fetche
   expect(seen.counts()[SKIPPED], 'the module it may skip was not requested').toBeUndefined()
   expect(seen.mainBeforeLoader, 'the main module was still requested before the loader arrived').toBe(true)
   await expectAllClaimed(page)
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
 
 // The probe: the same page for a first-time visitor fetches it early, once.
@@ -341,6 +351,23 @@ test('a page with no saved layout fetches the module it may skip, once', async (
   const seen = await download(page, FIXTURE_PATH, { andRoute: () => answerSkipped(page) })
 
   expect(seen.counts()[SKIPPED]).toBe(1)
+})
+
+// A request answered with an error is counted once, but it is no download: a Tool module that gets a
+// 503 the one time it is asked for must fail the check, not pass it as downloaded once.
+test('a module requested once and answered with a 503 fails the each-module-once check', async ({ page }) => {
+  await serveSkippable(page)
+
+  const seen = await download(page, FIXTURE_PATH, {
+    andRoute: () =>
+      page.route(
+        (url) => url.pathname === SKIPPED,
+        (route) => route.fulfill({ status: 503 }),
+      ),
+  })
+
+  expect(seen.counts()[SKIPPED], 'the page fetched it early, once').toBe(1)
+  expect(() => expectEachOnce(seen)).toThrow('every request that was counted was answered with an OK status')
 })
 
 // Only a module that comes after the main one can be skipped: naming the main module under
@@ -361,7 +388,7 @@ test('a page that names the main module under data-skip still starts it before t
 
   expect(seen.mainBeforeLoader, 'the main module was requested before the loader arrived').toBe(true)
   await expectAllClaimed(page)
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
 
 // Storage that cannot be read is no saved layout: the page must not lose its early fetch to it.
@@ -399,7 +426,7 @@ test('the home page starts the main module before the loader, and the dashboard 
   expect(dashboard?.[1], 'before the loader arrived').toBeLessThan(seen.loaderArrivedAt())
   expect(dashboard?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
   await expectAllClaimed(page)
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
 
 // The home page's one module over the six default widgets (crates/bundles/home-widgets): a first
@@ -443,7 +470,7 @@ test('the home page starts the default widgets module with the page, after the m
   expect(module, 'the default widgets module was requested').toBeDefined()
   expect(module?.[1], 'before the loader arrived').toBeLessThan(seen.loaderArrivedAt())
   expect(module?.[1], 'after the main module answered').toBeGreaterThanOrEqual(seen.mainAnsweredAt())
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
 
 test('the home page does not download the default widgets module for a layout of other Tools', async ({ page }) => {
@@ -457,7 +484,7 @@ test('the home page does not download the default widgets module for a layout of
     seen.loaderArrivedAt(),
   )
   expect(widgetsModule(seen), 'no widget of it is open').toBeUndefined()
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
 
 test('the home page downloads the default widgets module once for a layout of three of its Tools, when the dashboard asks', async ({
@@ -479,5 +506,5 @@ test('the home page downloads the default widgets module once for a layout of th
   expect(
     Object.keys(seen.counts()).filter((url) => /_(JsonFormatter|UuidGenerator|Base64Codec)Entry-/.test(url)),
   ).toEqual([])
-  expect(seen.counts()).toEqual(onceEach(seen.counts()))
+  expectEachOnce(seen)
 })
