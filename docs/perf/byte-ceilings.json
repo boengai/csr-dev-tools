@@ -172,7 +172,7 @@
   "wasm:SvgViewerEntry": 74752,
   "wasm:TextCaseConverterEntry": 73728,
   "wasm:TextDiffCheckerEntry": 75776,
-  "wasm:TextSortDedupeEntry": 112640,
+  "wasm:TextSortDedupeEntry": 111616,
   "wasm:TimezoneConverterEntry": 100352,
   "wasm:TypescriptPlaygroundEntry": 55296,
   "wasm:UnixTimestampEntry": 57344,
