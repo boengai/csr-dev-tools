@@ -699,3 +699,36 @@ symbols; the same code in `app` measured 484 B).
   six default widgets' Tools only the line that makes the entry `pub`
   (`docs/quality/gates.md` → "PR kinds"); the path check reads that diff, and
   any other Tool file fails (`tests/home_paths.rs`, `tests/home_pub_edit.rs`).
+
+## Amendment, 2026-12-12: `ui` implements `persist`'s `Store` (#294)
+
+Section 10 says `platform` implements `Store`. It cannot: `layers.rs` does not
+let `platform` depend on `persist`, and `persist` takes no browser crate
+([issue 294](https://github.com/boengai/csr-dev-tools/issues/294)). The
+maintainer chose that `ui` owns the adapter, with no change to the layer gate.
+
+- **Section 10:** `platform::storage` exposes raw `localStorage` `get`, `set`
+  and `remove` over strings, and returns `Err` when the browser throws, so
+  `Store::get` can report `ReadFailed`. `ui` implements `persist::Store` over
+  those three calls in a unit struct, `LocalStore`
+  (`crates/ui/src/shells/local_store.rs`). `platform` stays free of the
+  app-level crates. There is no `sessionStorage` call today.
+
+## Amendment, 2026-12-12: a facade takes the id of its parent element (#303)
+
+Section 8 says a component that mounts an Engine hands its Bridge facade an
+`ElementRef`. A facade cannot name one: `bridges` takes only `wasm-bindgen` and
+`js-sys` (section 2), and `ElementRef` is opaque and gives out no `web-sys`
+type ([issue 303](https://github.com/boengai/csr-dev-tools/issues/303)). The
+maintainer chose to keep the element id.
+
+- **Section 8:** a facade takes the id of the parent element, as a string, and
+  the bridge looks it up with `getElementById`. In the CodeMirror and Monaco
+  bridges a missing id is a `BridgeError::Engine`. `ElementRef` stays opaque
+  and `bridges` keeps its two crates.
+- **The id is unique on the page.** The code that renders the mount point picks
+  it. The code field uses `{id}-editor`
+  (`crates/ui/src/components/code_field.rs`), and the TypeScript Playground
+  uses two fixed ids. `bridges::codemirror::mount` and `bridges::monaco`
+  (`ts_parent_id`, `js_parent_id`) take ids this way. A later bridge that
+  mounts into the page does the same.
