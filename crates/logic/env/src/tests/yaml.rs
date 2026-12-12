@@ -15,7 +15,7 @@ fn a_plain_value_is_written_as_it_is() {
 fn the_warnings_come_with_the_yaml() {
     let converted = env_to_yaml("A=1\nnonsense").unwrap();
     assert_eq!(converted.warnings, ["Line 2: malformed (no = sign)"]);
-    assert_eq!(env_to_yaml("# only").unwrap().text, "");
+    assert_eq!(env_to_yaml("# only").unwrap().text, "{}\n");
     assert_eq!(env_to_yaml(" ").unwrap_err(), "Empty input");
 }
 
@@ -118,8 +118,16 @@ fn a_value_with_edge_space_or_a_control_character_is_quoted() {
 }
 
 #[test]
-fn a_value_with_a_tab_inside_is_plain() {
-    assert_eq!(yaml("A=a\tb"), "A: a\tb\n");
+fn a_value_or_a_key_with_a_tab_is_quoted_and_written_as_an_escape() {
+    assert_eq!(yaml("A=a\tb"), "A: \"a\\tb\"\n");
+    assert_eq!(yaml("\"A\tB\"=1"), "\"A\\tB\": \"1\"\n");
+}
+
+/// `main` writes `{}`, where no lines at all would read back as no document.
+#[test]
+fn a_source_with_no_entry_is_an_empty_mapping() {
+    assert_eq!(yaml("# only a comment"), "{}\n");
+    assert_eq!(yaml("not an entry"), "{}\n");
 }
 
 #[test]
@@ -220,21 +228,34 @@ fn only_a_date_is_a_date() {
     }
 }
 
+/// `main` quotes a key that holds a double or a single quote, and escapes it.
+/// A backslash alone is no markup, so it stays bare.
 #[test]
-fn a_key_with_a_quote_or_a_backslash_is_in_single_quotes_for_the_shared_reader() {
-    assert_eq!(yaml("\"a\\\"b\"=one"), "a\"b: one\n");
-    assert_eq!(yaml("\"a:\\\"b\"=one"), "'a:\"b': one\n");
-    assert_eq!(yaml("\"a:\\b\"=one"), "'a:\\b': one\n");
-    assert_eq!(yaml("\"\\\"x\"=1"), "'\"x': \"1\"\n");
-    // A single quote or a control character cannot sit in single quotes
-    // without an escape, so the key stays in double quotes.
+fn a_key_with_a_quote_is_in_double_quotes() {
+    assert_eq!(yaml("\"a\\\"b\"=one"), "\"a\\\"b\": one\n");
+    assert_eq!(yaml("\"a:\\\"b\"=one"), "\"a:\\\"b\": one\n");
+    assert_eq!(yaml("\"a:\\b\"=one"), "\"a:\\\\b\": one\n");
+    assert_eq!(yaml("\"a\\b\"=one"), "a\\b: one\n");
+    assert_eq!(yaml("\"\\\"x\"=1"), "\"\\\"x\": \"1\"\n");
     assert_eq!(yaml("\"it's:\\\"\"=1"), "\"it's:\\\"\": \"1\"\n");
     assert_eq!(yaml("\"a:\\\"\\n\"=1"), "\"a:\\\"\\n\": \"1\"\n");
+    assert_eq!(yaml("\"it's\"=1"), "\"it's\": \"1\"\n");
 }
 
 #[test]
 fn a_scalar_with_a_byte_order_mark_is_quoted_so_it_is_not_taken_for_the_mark() {
-    assert_eq!(yaml("\"\u{feff}TOKEN\"=one"), "\"\u{feff}TOKEN\": one\n");
-    assert_eq!(yaml("A=\"\u{feff}one\""), "A: \"\u{feff}one\"\n");
-    assert_eq!(yaml("A=\"on\u{feff}e\""), "A: on\u{feff}e\n");
+    assert_eq!(yaml("\"\u{feff}TOKEN\"=one"), "\"\\uFEFFTOKEN\": one\n");
+    assert_eq!(yaml("A=\"\u{feff}one\""), "A: \"\\uFEFFone\"\n");
+}
+
+/// A reader may drop a U+FEFF and refuse U+FFFE and U+FFFF, so none is written
+/// bare, in a value or in a key (#1074).
+#[test]
+fn the_byte_order_mark_and_the_two_noncharacters_are_escapes() {
+    assert_eq!(yaml("A=\"on\u{feff}e\""), "A: \"on\\uFEFFe\"\n");
+    assert_eq!(yaml("A=\"on\u{fffe}e\""), "A: \"on\\uFFFEe\"\n");
+    assert_eq!(yaml("A=\"on\u{ffff}e\""), "A: \"on\\uFFFFe\"\n");
+    assert_eq!(yaml("\"k\u{ffff}\"=1"), "\"k\\uFFFF\": \"1\"\n");
+    // A key with a quote and one of them cannot sit in single quotes.
+    assert_eq!(yaml("\"a\\\"\u{feff}\"=1"), "\"a\\\"\\uFEFF\": \"1\"\n");
 }
