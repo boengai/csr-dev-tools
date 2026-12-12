@@ -60,7 +60,8 @@ pub(super) fn Converter(tool: MarkupToPdfProps) -> Element {
 /// preview. `error`, the compile's, hides the download and the preview, which
 /// are of another source. `undrawn`, why a page could not be drawn, hides the
 /// preview alone: the PDF is the source's. `fault`, the editor's, only says its
-/// message.
+/// message. While `pending` the PDF is of the source before the edit, so the
+/// download stays on screen and focusable but unavailable (#1069).
 #[component]
 pub(super) fn Screen(
     label: &'static str,
@@ -107,7 +108,11 @@ pub(super) fn Screen(
                             }
                         }
                         if !failed {
-                            DownloadPdfButton { bytes: pdf, filename_slug }
+                            DownloadPdfButton {
+                                bytes: pdf,
+                                filename_slug,
+                                out_of_date: pending,
+                            }
                         }
                     }
                     if drawn {
