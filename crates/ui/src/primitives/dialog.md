@@ -55,7 +55,10 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - A close the user asked for (Escape, the close dot, the backdrop, or the
   browser closing the dialog itself) asks the owner to close, and reports
   "after close" once, after the exit.
-- A close the owner makes itself reports nothing.
+- A close the owner makes itself reports nothing, and so does one it makes
+  after declining a request: the owner answers in the same update, by `open`
+  or by keeping it, and a request it left open does not make a later close the
+  user's.
 - Reopened during its exit, it stays open and reports nothing.
 
 ## Differences from Radix

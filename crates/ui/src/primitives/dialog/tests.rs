@@ -4,6 +4,7 @@ use std::rc::Rc;
 use dioxus::core::NoOpMutations;
 
 use super::*;
+use crate::primitives::stand_in::StandInBrowser;
 
 #[derive(Clone, Default)]
 struct World {
@@ -57,4 +58,41 @@ fn a_closed_dialog_is_not_mounted_and_one_its_owner_closes_reports_nothing() {
     set_open(&mut dom, &world, false);
     assert!(!world.mounted.get(), "closed again, its body is gone");
     assert_eq!(*world.log.borrow(), Vec::<&str>::new());
+}
+
+/// #306: the owner's `on_close_request` only logs, so it declines: `open`
+/// stays `true`. The close it makes afterwards is its own, not the user's.
+#[test]
+fn a_dismissal_the_owner_declines_does_not_make_its_later_close_the_users() {
+    let browser = StandInBrowser::default();
+    let world = World::default();
+    world.open.set(true);
+    let mut dom = VirtualDom::new(owner)
+        .with_root_context(world.clone())
+        .with_root_context(browser.clone());
+    dom.rebuild_in_place();
+    for _ in 0..3 {
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    browser.dialog_mounted(&dom);
+    for _ in 0..3 {
+        dom.render_immediate(&mut NoOpMutations);
+    }
+
+    browser.user_dismisses(&dom);
+    for _ in 0..3 {
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    assert_eq!(*world.log.borrow(), ["asked to close"]);
+
+    set_open(&mut dom, &world, false);
+    browser.exit_ends(&dom);
+    for _ in 0..3 {
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    assert_eq!(
+        *world.log.borrow(),
+        ["asked to close"],
+        "no `after close`: the user's request was declined"
+    );
 }
