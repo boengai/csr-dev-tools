@@ -710,7 +710,7 @@ maintainer chose that `ui` owns the adapter, with no change to the layer gate.
 - **Section 10:** `platform::storage` exposes raw `localStorage` `get`, `set`
   and `remove` over strings, and returns `Err` when the browser throws, so
   `Store::get` can report `ReadFailed`. `ui` implements `persist::Store` over
-  those three calls in a newtype, `LocalStore`
+  those three calls in a unit struct, `LocalStore`
   (`crates/ui/src/shells/local_store.rs`). `platform` stays free of the
   app-level crates. There is no `sessionStorage` call today.
 
@@ -723,10 +723,12 @@ type ([issue 303](https://github.com/boengai/csr-dev-tools/issues/303)). The
 maintainer chose to keep the element id.
 
 - **Section 8:** a facade takes the id of the parent element, as a string, and
-  the bridge looks it up with `getElementById`. A missing id is a
-  `BridgeError::Engine`. `ElementRef` stays opaque and `bridges` keeps its two
-  crates. `ui` gives each mount point a unique id, since it renders the element:
-  the code field's editor box is `{id}-editor` (`crates/ui/src/components/code_field.rs`),
-  and `bridges::codemirror::mount` and `bridges::monaco` (`ts_parent_id`,
-  `js_parent_id`) take ids this way. A later bridge that mounts into the page
-  does the same.
+  the bridge looks it up with `getElementById`. In the CodeMirror and Monaco
+  bridges a missing id is a `BridgeError::Engine`. `ElementRef` stays opaque
+  and `bridges` keeps its two crates.
+- **The id is unique on the page.** The code that renders the mount point picks
+  it. The code field uses `{id}-editor`
+  (`crates/ui/src/components/code_field.rs`), and the TypeScript Playground
+  uses two fixed ids. `bridges::codemirror::mount` and `bridges::monaco`
+  (`ts_parent_id`, `js_parent_id`) take ids this way. A later bridge that
+  mounts into the page does the same.

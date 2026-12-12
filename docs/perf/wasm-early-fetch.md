@@ -1,6 +1,6 @@
 # Starting the WebAssembly download early
 
-The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/dioxus/wasm-early-fetch.js`, which the stamper (`scripts/dioxus/stamp.ts`) inlines in every page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
+The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/dioxus/wasm-early-fetch.js`, which the stamper (`scripts/dioxus/stamp-build.ts`, through `early-fetch.ts`) inlines in the home page and in every Tool page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
 
 ## Answer
 

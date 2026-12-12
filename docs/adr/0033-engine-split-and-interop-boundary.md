@@ -1084,9 +1084,9 @@ a single pass is not the same
 ([issue 336](https://github.com/boengai/csr-dev-tools/issues/336)). Its
 `computeSvg` runs DOMPurify with the SVG profile, and Download saves that. The
 preview and Copy use a second run of the markup profile over the result. The
-second pass changes nothing on almost every input. It does when the first
-result starts with a `<style>`, because the HTML parser then moves the style
-out of the body, and a single pass would show and copy a `<style>` that React
+second pass changed one of the 41 inputs React accepted, out of 82 tried. That
+one's first result started with a `<style>`, which the HTML parser then moves
+out of the body, so a single pass would show and copy a `<style>` that React
 drops. The port's job is parity, so the maintainer chose to sanitise twice.
 
 - **Decision 2:** the `markup` output sanitises once, as written, and so does a
