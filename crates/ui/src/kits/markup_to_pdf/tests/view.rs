@@ -44,7 +44,7 @@ fn screen(
             error: error.map(str::to_owned),
             undrawn: undrawn.map(str::to_owned),
             pages: std::rc::Rc::from([]),
-            pdf: PdfBytes::default(),
+            pdf: PdfBytes::new(vec![1]),
             pending,
             on_input: move |_| {},
             on_fault: move |_| {},
@@ -112,4 +112,35 @@ fn a_page_that_could_not_be_drawn_hides_the_preview_and_not_the_download() {
     assert!(has(&words, "the sanitiser did not load"), "{words:?}");
     assert!(has(&words, "Download"), "{words:?}");
     assert!(!has(&words, "Empty preview"), "{words:?}");
+}
+
+/// #1069: the PDF is of the source before the edit until its compile lands, so
+/// a press in that window would save the wrong file. The button stays, and
+/// stays focusable: `aria-disabled`, not `disabled`.
+#[test]
+fn a_source_awaiting_its_compile_keeps_the_download_unavailable_and_focusable() {
+    fn app() -> Element {
+        screen(None, None, None, true)
+    }
+    fn settled() -> Element {
+        screen(None, None, None, false)
+    }
+    let pending = templates(app);
+    assert!(pending.texts.contains(&"Download"), "{:?}", pending.texts);
+    assert!(
+        pending.set.contains(&("aria-disabled", "true".to_owned())),
+        "{:?}",
+        pending.set
+    );
+    assert!(
+        pending.set.contains(&("disabled", "false".to_owned())),
+        "not `disabled`, which would take focus off it: {:?}",
+        pending.set
+    );
+    let settled = templates(settled);
+    assert!(
+        !settled.set.contains(&("aria-disabled", "true".to_owned())),
+        "{:?}",
+        settled.set
+    );
 }
