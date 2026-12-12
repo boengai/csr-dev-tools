@@ -116,7 +116,10 @@ fn use_frame(
                 // `peek`: an effect that sends must not come to subscribe here.
                 let mut next = *lifecycle.peek();
                 let effects = next.step(event);
-                lifecycle.set(next);
+                // Only a change: the frame's effect runs again on each one.
+                if next != *lifecycle.peek() {
+                    lifecycle.set(next);
+                }
                 for effect in effects {
                     let screen = screen.read().clone();
                     match effect {
@@ -177,7 +180,13 @@ pub(crate) fn ModalFrame(
     children: Element,
 ) -> Element {
     let frame = use_frame(shape, on_close_request, on_after_close);
-    use_effect(use_reactive!(|open| frame.send.call(Event::Wanted(open))));
+    use_effect(use_reactive!(|open| {
+        // Read, so that this runs again after each change of the frame: by
+        // then the owner has answered a request to close, by `open` or by the
+        // lack of a change (`Event::Wanted`).
+        drop(frame.lifecycle.read());
+        frame.send.call(Event::Wanted(open));
+    }));
     let ask = use_callback(move |()| frame.send.call(Event::UserAsked));
     use_context_provider(|| ModalClose(ask));
     let mut backdrop_press = use_signal(BackdropPress::default);

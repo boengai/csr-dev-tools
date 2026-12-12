@@ -14,7 +14,8 @@ pub(super) enum Phase {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Event {
-    /// The owner's `open`.
+    /// The owner's `open`, heard each time the frame has changed. The same one
+    /// again, while the user's request to close waits, is the owner declining it.
     Wanted(bool),
     Mounted,
     /// Escape, the close dot or the backdrop.
@@ -38,7 +39,7 @@ pub(super) enum Effect {
     ReportAfterClose,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Lifecycle {
     phase: Phase,
     wanted: bool,
@@ -54,6 +55,8 @@ impl Lifecycle {
         if let Event::Wanted(wanted) = event
             && std::mem::replace(&mut self.wanted, wanted) == wanted
         {
+            // Still wanted open: if the user asked to close, the owner declined.
+            self.closed_by_user &= !wanted;
             return Vec::new();
         }
         match (self.phase, event) {
@@ -148,6 +151,35 @@ mod tests {
             frame.step(Event::ExitFinished),
             [],
             "the timeout after the transitionend, or the other way round"
+        );
+    }
+
+    /// #306: the owner answers a request by `Wanted`. One that keeps `open`
+    /// says so again, and the request is over: a close it makes later is its own.
+    #[test]
+    fn a_declined_dismissal_does_not_make_a_later_close_the_users() {
+        let mut frame = open();
+        assert_eq!(frame.step(Event::UserAsked), [Effect::AskToClose]);
+        assert_eq!(frame.step(Event::Wanted(true)), [], "the owner declines");
+        assert_eq!(frame.phase(), Phase::Open);
+
+        assert_eq!(frame.step(Event::Wanted(false)), [Effect::StartExit]);
+        assert_eq!(
+            frame.step(Event::ExitFinished),
+            [Effect::Finish],
+            "the owner closed it, not the dismissal it declined"
+        );
+    }
+
+    #[test]
+    fn a_dismissal_after_a_declined_one_is_the_users_again() {
+        let mut frame = open();
+        run(&mut frame, &[Event::UserAsked, Event::Wanted(true)]);
+        assert_eq!(frame.step(Event::UserAsked), [Effect::AskToClose]);
+        assert_eq!(frame.step(Event::Wanted(false)), [Effect::StartExit]);
+        assert_eq!(
+            frame.step(Event::ExitFinished),
+            [Effect::Finish, Effect::ReportAfterClose]
         );
     }
 
