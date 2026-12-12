@@ -14,6 +14,18 @@ fn file_name(slug: &str, time: i64) -> String {
     format!("csr-dev-tools_{slug}_{time}.pdf")
 }
 
+/// What a press says: `main`'s `useDownload` toast once the browser has the
+/// file, or that it could not be saved.
+fn report(name: &str, saved: Result<(), platform::Error>) {
+    match saved {
+        Ok(()) => toast::success(format!("Downloaded {name}")),
+        Err(error) => {
+            warn!("{name} could not be saved: {error}");
+            toast::error(format!("Failed to download {name}"));
+        }
+    }
+}
+
 /// Saves `bytes` as a PDF file, named for the Tool by `filename_slug`. It is
 /// disabled while `bytes` hold nothing.
 ///
@@ -38,14 +50,12 @@ pub fn DownloadPdfButton(
                         &filename_slug,
                         platform::date::now().unwrap_or_default(),
                     );
-                    if let Err(error) = platform::download::save_bytes(
+                    let saved = platform::download::save_bytes(
                         bytes.as_slice(),
                         "application/pdf",
                         &name,
-                    ) {
-                        warn!("{name} could not be saved: {error}");
-                        toast::error(format!("Failed to download {name}"));
-                    }
+                    );
+                    report(&name, saved);
                 },
             )
         }
@@ -91,7 +101,9 @@ mod tests {
     use dioxus::core::AttributeValue;
 
     use super::*;
+    use crate::primitives::toast::Toaster;
     use crate::test_support::click::{click, click_listeners, with_clicks};
+    use crate::test_support::templates::Templates;
     use crate::test_support::{attributes, text};
 
     fn download(bytes: Vec<u8>, out_of_date: bool) -> Element {
@@ -188,6 +200,33 @@ mod tests {
         assert_eq!(
             attributes(app).get("disabled"),
             Some(&AttributeValue::Bool(true))
+        );
+    }
+
+    /// The toasts on the page after a press that saved `name` as `saved` says.
+    fn toasts_after(name: &str, saved: Result<(), platform::Error>) -> Vec<String> {
+        fn app() -> Element {
+            rsx! {
+                Toaster {}
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        let mut page = Templates::default();
+        dom.rebuild(&mut page);
+        dom.in_scope(ScopeId::APP, || report(name, saved));
+        dom.render_immediate(&mut page);
+        page.written
+            .into_iter()
+            .filter(|text| text.contains(name))
+            .collect()
+    }
+
+    #[test]
+    fn a_saved_file_is_said_once_as_main_says_it() {
+        assert_eq!(toasts_after("a.pdf", Ok(())), ["Downloaded a.pdf"]);
+        assert_eq!(
+            toasts_after("a.pdf", Err(platform::Error::Unsupported)),
+            ["Failed to download a.pdf"]
         );
     }
 
