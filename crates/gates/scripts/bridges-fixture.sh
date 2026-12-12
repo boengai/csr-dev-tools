@@ -189,6 +189,13 @@ if build_and_pass "$licensed" "$scratch/notes"; then
     echo "::error::the bridge build took a copyright line for the name of the code" >&2
     missing=1
   fi
+  # `licensed-dep`'s standalone `SPDX-License-Identifier` header is kept, as a legal
+  # comment, and names no code: it asks for no section, in the build or in the check.
+  expect_in "$notes" '/*! SPDX-License-Identifier: MIT */'
+  if grep -qF -- 'SPDX-License-Identifier (inside a bundled package)' "$licences"; then
+    echo "::error::the bridge build took an SPDX tag for the name of the code" >&2
+    missing=1
+  fi
   # The module names the file and holds none of its texts.
   if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
     echo "::error::bridge-notes.js does not start with its banner" >&2
