@@ -5,6 +5,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use logic_diagram::operations::tables::NewTable;
 use logic_diagram::{DiagramEditor, MemoryStorage};
+use ui::primitives::toast::Toaster;
 
 use super::dom::{Drawn, editor};
 use crate::panels::export::{ExportPanel, generated};
@@ -112,4 +113,25 @@ fn fires_on_close_when_the_close_button_is_clicked() {
         }
     }
     assert!(drawn.page.says("closed"));
+}
+
+/// `main`'s `useDownload`: an export the browser takes is one success toast
+/// that names the file.
+#[test]
+fn a_saved_export_is_toasted_once_and_a_refused_one_is_not() {
+    fn app() -> Element {
+        rsx! {
+            Toaster {}
+        }
+    }
+    let mut drawn = Drawn::new(app);
+    drawn.vdom.in_scope(ScopeId::APP, || {
+        crate::files::report("shop-postgresql.sql", Ok(()));
+        crate::files::report("shop.json", Err(platform::Error::Unsupported));
+    });
+    drawn.settle();
+    let said: Vec<_> = (drawn.page.texts.iter())
+        .filter(|text| text.contains("shop"))
+        .collect();
+    assert_eq!(said, ["Downloaded shop-postgresql.sql"]);
 }

@@ -8,9 +8,17 @@ use crate::session::Session;
 
 const INVALID: &str = "Invalid diagram file. Expected a CSR Dev Tools diagram JSON.";
 
+/// Downloads `text` as `name`: both exports, JSON and SQL.
 pub(crate) fn save(text: &str, mime_type: &str, name: &str) {
-    if let Err(error) = platform::download::save_bytes(text.as_bytes(), mime_type, name) {
-        dioxus::logger::tracing::warn!("{error}");
+    let saved = platform::download::save_bytes(text.as_bytes(), mime_type, name);
+    report(name, saved);
+}
+
+/// What a download says once the browser has, or has not, taken the file.
+pub(crate) fn report(name: &str, saved: Result<(), platform::Error>) {
+    match saved {
+        Ok(()) => ui::primitives::toast::success(format!("Downloaded {name}")),
+        Err(error) => dioxus::logger::tracing::warn!("{name} could not be saved: {error}"),
     }
 }
 
