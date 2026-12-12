@@ -139,7 +139,7 @@
   "wasm:JavascriptMinifierEntry": 101376,
   "wasm:JsonDiffCheckerEntry": 81920,
   "wasm:JsonFormatterEntry": 74752,
-  "wasm:JsonSchemaValidatorEntry": 626688,
+  "wasm:JsonSchemaValidatorEntry": 87040,
   "wasm:JsonToCsvConverterEntry": 81920,
   "wasm:JsonToTomlConverterEntry": 95232,
   "wasm:JsonToTypescriptEntry": 84992,
