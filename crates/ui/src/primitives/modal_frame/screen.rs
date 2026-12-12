@@ -7,7 +7,7 @@ use dioxus::events::MountedEvent;
 use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::events::{Listener, on_transition_end};
-use platform::focus::{FocusReturn, focus, wrap_tab};
+use platform::focus::{FocusReturn, focus, wrap_fallen_tab, wrap_tab};
 use platform::scroll_lock::ScrollLock;
 use platform::timers::Timeout;
 use platform::{ElementRef, Error, dialog};
@@ -108,6 +108,8 @@ impl Shown {
             dialog::on_close(&element, move || send.call(Event::ClosedByBrowser))?,
             on_transition_end(&element, move || send.call(Event::ExitFinished))?,
             wrap_tab(&element)?,
+            // Focus falls to `<body>` when the focused element is removed.
+            wrap_fallen_tab(&element)?,
         ];
         dialog::show_modal(&element)?;
         let scroll_lock = report(ScrollLock::acquire());
