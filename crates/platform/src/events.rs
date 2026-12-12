@@ -33,7 +33,7 @@ impl Listener {
         Self::add_to(element.element().clone().into(), kind, handler)
     }
 
-    fn add_to(
+    pub(crate) fn add_to(
         target: web_sys::EventTarget,
         kind: &'static str,
         handler: impl FnMut(web_sys::Event) + 'static,

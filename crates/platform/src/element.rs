@@ -37,6 +37,12 @@ impl ElementRef {
         &self.element
     }
 
+    /// An element the browser test made.
+    #[cfg(all(test, target_arch = "wasm32"))]
+    pub(crate) fn of(element: web_sys::Element) -> Self {
+        Self { element }
+    }
+
     /// Only the host tests can make one, to prove each call taking an
     /// element returns `Unsupported`.
     #[cfg(all(test, not(target_arch = "wasm32")))]

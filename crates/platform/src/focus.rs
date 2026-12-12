@@ -8,7 +8,7 @@ use crate::{ElementRef, Error};
 mod tab_order;
 mod tab_wrap;
 
-pub use tab_wrap::wrap_tab;
+pub use tab_wrap::{wrap_fallen_tab, wrap_tab};
 
 /// Focuses the element without scrolling it into view.
 pub fn focus(element: &ElementRef) -> Result<(), Error> {
