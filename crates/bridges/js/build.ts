@@ -46,6 +46,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 
 import { build, parseSync, type Plugin } from 'vite'
 
+import { leadName } from './lead-name.ts'
+
 type Bridges = Record<string, { copies?: Record<string, string>; entry: string; workers?: Record<string, string> }>
 type Embedded = Record<string, { file: string; licence: string }>
 type Manifest = {
@@ -167,27 +169,6 @@ const sectionOf = (dir: string) => {
     throw new Error(`bridge notices: ${label} holds no licence or notice file with text in it`)
   }
   return { label, text: `${DIVIDER}\n${label}\nLicence: ${license}\n${DIVIDER}\n\n${texts.join('\n\n')}\n` }
-}
-
-/**
- * The name a legal comment that speaks of a licence or a copyright opens with,
- * after any `!` and any `@license` or `@preserve` tag: `DOMPurify` in
- * `! @license DOMPurify 3.4.16 | …`, `regenerator-runtime` in
- * `! regenerator-runtime -- Copyright … -- license (MIT): …`. A legal comment is
- * one the minifier keeps: it opens with `!`, or holds `@license` or
- * `@preserve`. Undefined for any other comment, one that opens with no name,
- * such as `(c) …` or `Copyright …`, whose next word is a year or a holder, or a
- * banner. The gates read it the same way (bridge_notices.rs).
- */
-const leadName = (comment: string) => {
-  const legal = comment.startsWith('!') || comment.includes('@license') || comment.includes('@preserve')
-  if (!legal || !/licen[cs]e|copyright|\(c\)/i.test(comment)) return undefined
-  const body = comment.replace(/^!?[\s*]*/, '')
-  if (body.startsWith('Licences:')) return undefined
-  // One tag, as a word of its own, then the name, if one follows it.
-  const rest = body.replace(/^@(?:license|preserve)(?![\w@./-])[\s*]*/i, '')
-  const name = /^[\w@./-]+/.exec(rest)?.[0]
-  return name?.toLowerCase() === 'copyright' ? undefined : name
 }
 
 /**
