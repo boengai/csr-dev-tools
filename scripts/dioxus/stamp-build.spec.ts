@@ -14,7 +14,9 @@ import { renderNotFoundPage } from './not-found-page.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
 
-// The page dx 0.7.10 writes for crates/app today, byte for byte but for the file hashes.
+// A stand-in for the page dx 0.7.10 writes, with the shape of its head but not its tags: only a <title>,
+// where crates/app/index.html now holds all eight head tags (#323) and much else. So each test that needs
+// a tag the stamper must replace writes it in, and the tags the stamper adds are what most tests read.
 const DX_PAGE = `<!DOCTYPE html>
 <html>
     <head>
@@ -185,8 +187,26 @@ describe('the home page', () => {
     }
   })
 
+  // A quoted value may hold a `>`, which does not end the tag: the old tag must go whole.
+  it.each([
+    ['description', '<meta name="description" content="a > b">'],
+    ['og:title', '<meta property="og:title" content=\'a > b\'>'],
+    ['canonical', '<link rel="canonical" href="a > b">'],
+  ])('replaces the whole of a %s tag whose value holds a >', (_, spelled) => {
+    writeFileSync(join(dist, 'index.html'), DX_PAGE.replace('</head>', `${spelled}</head>`))
+
+    stampBuild(dist, ['base64-codec'])
+
+    for (const path of ['index.html', 'tools/base64-codec/index.html']) {
+      expect(page(path)).not.toMatch(/a ?>/)
+      expect(page(path)).not.toMatch(/ b["']>/)
+    }
+  })
+
   it.each([
     ['with its attributes reordered', '<meta content="old" name="description">'],
+    // The claim reads the name after a `>` that a quoted value holds.
+    ['with its attributes reordered, a value holding >', '<meta content="a > b" name="description">'],
     ['single-quoted', "<meta name='description' content='old'>"],
     ['unquoted', '<meta name=description content=old>'],
   ])('refuses a tag spelled so that a second one would be added beside it: %s', (_, spelled) => {
