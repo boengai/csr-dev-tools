@@ -40,7 +40,7 @@ fn listed() -> &'static [Difference] {
     LIST.get_or_init(|| {
         let list: Vec<Difference> =
             serde_json::from_str(include_str!("../../tests/javascript/differences.json")).unwrap();
-        assert!(list.len() > 300, "the list of differences lost its cases");
+        assert!(list.len() > 100, "the list of differences lost its cases");
         list
     })
 }
@@ -110,13 +110,9 @@ fn every_difference_comes_out_as_stated() {
 #[test]
 fn the_list_holds_every_kind_of_difference() {
     let listed = listed();
-    for reason in [
-        MULTI_LINE,
-        ESCAPES,
-        YAML_QUOTING,
-        WRITER_KEY,
-        WRITER_ESCAPES,
-    ] {
+    // `.env` -> YAML writes what `main` writes (#1074), so `YAML_QUOTING` has no
+    // case left: it stays for `reason`, which a new difference would need.
+    for reason in [MULTI_LINE, ESCAPES, WRITER_KEY, WRITER_ESCAPES] {
         assert!(
             listed.iter().any(|difference| difference.reason == reason),
             "{reason}"

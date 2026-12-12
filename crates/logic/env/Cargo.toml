@@ -9,5 +9,8 @@ description = ".env files as JSON objects and back, and the warnings of a .env s
 [dependencies]
 serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
 
+[dev-dependencies]
+logic-parsers = { path = "../parsers" }
+
 [lints]
 workspace = true

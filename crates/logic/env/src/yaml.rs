@@ -1,8 +1,9 @@
 //! A `.env` source as block YAML that reads back as the same strings.
 //!
-//! `main` writes it with the `parsers` emitter, which leaves `[1,2]`, `{a: 1}`,
-//! `yes` and `0x1F` bare, and YAML reads each as another type. Every value here
-//! is text, so each is quoted unless it is plainly a string.
+//! `main` writes it with the `parsers` emitter, which since #761 quotes `[1,2]`,
+//! `{a: 1}`, `yes` and `0x1F`, a tab, a quote in a key and the byte order mark,
+//! and writes `{}` for no entry. Every value here is text, so each is quoted
+//! unless it is plainly a string, and this writer follows `main` (#1074).
 
 use serde_json::Value;
 
@@ -20,6 +21,11 @@ pub(crate) fn write(entries: &[(&String, &Value)]) -> Result<String, String> {
 
 /// As [`write`], but it stops once the text passes `limit` bytes.
 pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Result<String, String> {
+    if entries.is_empty() {
+        // An empty mapping, as `main` writes it: no lines would read back as no
+        // document.
+        return Ok("{}\n".to_owned());
+    }
     let mut out = String::new();
     for (key, value) in entries {
         let text = value.as_str().unwrap_or_default();
@@ -36,21 +42,17 @@ pub(crate) fn write_within(entries: &[(&String, &Value)], limit: usize) -> Resul
     Ok(out)
 }
 
-/// A key as `main` wrote it (quoted for an empty key or a character that is
-/// markup), and quoted too when it reads as a number, a boolean or `null`.
+/// A key as `main` writes it: quoted for an empty key, a character that is
+/// markup or a quote, and whatever a value is quoted for.
 fn key_text(key: &str) -> String {
-    const SPECIAL: [char; 17] = [
-        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@',
+    const SPECIAL: [char; 19] = [
+        ':', '#', '{', '}', '[', ']', ',', '&', '*', '?', '|', '-', '<', '>', '!', '%', '@', '"',
+        '\'',
     ];
-    if !(key.contains(SPECIAL) || needs_quotes(key)) {
-        key.to_owned()
-    } else if key.contains(['"', '\\']) && !key.contains('\'') && !key.chars().any(is_control) {
-        // The shared YAML reader ends a double-quoted key at an escaped quote
-        // and decodes no key, so such a key is written as it is, in single
-        // quotes, which YAML reads without escapes.
-        format!("'{key}'")
-    } else {
+    if key.contains(SPECIAL) || needs_quotes(key) {
         quoted(key)
+    } else {
+        key.to_owned()
     }
 }
 
@@ -72,16 +74,19 @@ fn quoted(text: &str) -> String {
             '"' => out.push_str("\\\""),
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
             '\u{85}' => out.push_str("\\N"),
             '\u{2028}' => out.push_str("\\L"),
             '\u{2029}' => out.push_str("\\P"),
             c if is_control(c) => {
                 // A control character is below U+00A0: two hex digits.
                 out.push_str("\\x");
-                for shift in [4, 0] {
-                    let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);
-                    out.extend(digit.map(|digit| digit.to_ascii_uppercase()));
-                }
+                push_hex(&mut out, c, &[4, 0]);
+            }
+            c if is_unreadable(c) => {
+                // These three are past U+00FF: four hex digits.
+                out.push_str("\\u");
+                push_hex(&mut out, c, &[12, 8, 4, 0]);
             }
             c => out.push(c),
         }
@@ -90,27 +95,45 @@ fn quoted(text: &str) -> String {
     out
 }
 
+/// The hex digits of `c`, upper case, each read at a shift in `shifts`.
+fn push_hex(out: &mut String, c: char, shifts: &[u32]) {
+    for shift in shifts {
+        let digit = char::from_digit((u32::from(c) >> shift) & 15, 16);
+        out.extend(digit.map(|digit| digit.to_ascii_uppercase()));
+    }
+}
+
 /// A control character other than the tab, which a plain scalar may hold.
 fn is_control(c: char) -> bool {
     (c.is_control() && c != '\t') || matches!(c, '\u{2028}' | '\u{2029}')
 }
 
+/// The byte order mark and the two noncharacters after it: a YAML reader may
+/// drop the first or refuse the others, so each is written as an escape.
+fn is_unreadable(c: char) -> bool {
+    matches!(c, '\u{feff}' | '\u{fffe}' | '\u{ffff}')
+}
+
+/// A character that cannot sit bare in a scalar: it is quoted, and written as
+/// an escape.
+fn is_special(c: char) -> bool {
+    is_control(c) || is_unreadable(c)
+}
+
 /// Whether a bare scalar would not read back as this text: it is empty, has
-/// space at either end, holds a line break or a control character, a `:` or a
-/// `#`, starts with a character that is markup in YAML, or reads as another
-/// type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,
+/// space at either end, holds a line break, a tab, a control character, a byte order
+/// mark, U+FFFE or U+FFFF, a `:` or a `#`, starts with a character that is
+/// markup in YAML, or reads as another type (YAML 1.2's null, booleans and numbers, and 1.1's `yes`, `no`, `on`,
 /// `off`, `y`, `n`, `0x`/`0o`/`0b` numbers, `1_000`, `.inf`, dates, `=`, `<<`).
 fn needs_quotes(text: &str) -> bool {
     let (Some(first), Some(last)) = (text.chars().next(), text.chars().next_back()) else {
         return true;
     };
-    // A leading U+FEFF is taken for the document's byte-order mark.
     first.is_whitespace()
-        || first == '\u{feff}'
         || last.is_whitespace()
         || text
             .chars()
-            .any(|c| is_control(c) || matches!(c, ':' | '#'))
+            .any(|c| is_special(c) || matches!(c, ':' | '#' | '\t'))
         || "-?[]{},&*!|>'\"%@`".contains(first)
         || reads_as_another_type(text)
 }

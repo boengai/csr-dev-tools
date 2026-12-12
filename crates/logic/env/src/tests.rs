@@ -8,6 +8,7 @@ mod numbers;
 mod parsing;
 mod writing;
 mod yaml;
+mod yaml_round_trip;
 
 fn pairs(entries: &[(&str, &str)]) -> Vec<(String, String)> {
     entries

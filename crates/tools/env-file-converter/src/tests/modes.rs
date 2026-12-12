@@ -213,7 +213,7 @@ fn a_env_source_goes_through_yaml_and_back_as_it_was() {
 fn a_key_with_a_quote_goes_through_yaml_and_back_with_the_entry_after_it() {
     let source = "\"a:\\\"b\"=one\nNEXT=two";
     let yaml = convert("env-to-yaml", source).unwrap().text;
-    assert_eq!(yaml, "'a:\"b': one\nNEXT: two\n");
+    assert_eq!(yaml, "\"a:\\\"b\": one\nNEXT: two\n");
     let env = convert("yaml-to-env", &yaml).unwrap().text;
     assert_eq!(
         convert("env-to-json", &env).unwrap().text,
