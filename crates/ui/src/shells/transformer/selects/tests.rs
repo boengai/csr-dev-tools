@@ -156,3 +156,13 @@ fn a_row_with_no_note_draws_none() {
         "{texts:?}"
     );
 }
+
+/// #703: the output is of the source before the keystroke until its run.
+#[test]
+fn the_note_waits_for_the_run_of_the_source_it_describes() {
+    let (_, texts) = choice::tests::row_edits_mid_run(&ROW, "beautify\u{1f}2", "a\nb", "a\nb\nc");
+    assert!(
+        !texts.iter().any(|drawn| drawn.contains(" of ")),
+        "{texts:?}"
+    );
+}

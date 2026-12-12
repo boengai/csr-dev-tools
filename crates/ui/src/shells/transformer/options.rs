@@ -105,7 +105,7 @@ impl Controls for OptionsRow {
             .map(|choice| SelectOption::new(choice.value, choice.label))
             .collect::<Vec<_>>();
         let count = toggles.len();
-        let note = transform.output().ok().and_then(|rows| {
+        let note = transform.settled_output().and_then(|rows| {
             let output = &rows.first()?.value;
             (!output.is_empty()).then(|| note(&transform.source(), output))
         });

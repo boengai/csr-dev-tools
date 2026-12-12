@@ -67,6 +67,35 @@ pub(in crate::shells::transformer) fn row_edits(
     )
 }
 
+/// What drawing `row` sets while `typed` waits for its run: the Tool ran
+/// `ran`, and the output on screen is still its.
+pub(in crate::shells::transformer) fn row_edits_mid_run(
+    row: &'static dyn Controls,
+    chosen: &'static str,
+    ran: &'static str,
+    typed: &'static str,
+) -> Drawn {
+    drawn(
+        VirtualDom::new_with_props(
+            |(row, chosen, ran, typed): (
+                &'static dyn Controls,
+                &'static str,
+                &'static str,
+                &'static str,
+            )| {
+                let compute = Compute::Chosen(|source, _| Ok(source.to_uppercase()));
+                let mut transform = use_transform(compute, chosen, None);
+                transform.input(ran.to_owned());
+                transform.hold(typed.to_owned());
+                row.draw(transform)
+            },
+            (row, chosen, ran, typed),
+        )
+        .rebuild_to_vec()
+        .edits,
+    )
+}
+
 /// Runs `body` with a `Transform` in a mounted component, and says what the
 /// source was after it.
 pub(in crate::shells::transformer) fn after(body: fn(Transform)) -> String {

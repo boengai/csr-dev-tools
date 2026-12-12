@@ -97,7 +97,7 @@ impl Controls for SelectsRow {
         let chosen = transform.choice();
         let picks = Picks::of(&chosen);
         let note = note.and_then(|note| {
-            let rows = transform.output().ok()?;
+            let rows = transform.settled_output()?;
             let output = &rows.first()?.value;
             (!output.is_empty()).then(|| note(&transform.source(), output))
         });

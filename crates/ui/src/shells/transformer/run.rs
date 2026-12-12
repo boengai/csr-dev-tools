@@ -42,14 +42,24 @@ pub(super) type Open = fn(&'static str) -> Opened;
 /// does on every keystroke, copies none of them.
 pub(super) type Output = Result<Rc<[Field]>, String>;
 
+/// What a keystroke waits for, in one signal: `Transform` is at Clippy's size
+/// limit for a value passed by value.
+#[derive(Default)]
+struct Waiting {
+    /// The pending run. Replacing or clearing it cancels it.
+    timer: Option<Timeout>,
+    /// The source has changed since the output was made from it.
+    stale: bool,
+}
+
 /// The source the user typed and what it ran to. `Ok` and no rows is the
 /// empty state.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Transform {
     source: Signal<String>,
     output: Signal<Output>,
-    /// The pending run. Replacing or clearing it cancels it.
-    pending: Signal<Option<Timeout>>,
+    /// The run a keystroke waits for.
+    waiting: Signal<Waiting>,
     /// The option chosen, `""` for a Tool with no choice. Closing the Tool
     /// keeps it, as `main` keeps a control.
     choice: Signal<String>,
@@ -103,16 +113,17 @@ pub(super) fn use_transform(
     });
     let mut output = use_signal(|| compute.run(&opened.1.borrow(), &opened.2, ""));
     let source = use_signal(|| opened.1.take());
-    let pending = use_signal(|| None);
+    let mut waiting = use_signal(Waiting::default);
     let choice = use_signal(|| opened.2.clone());
     let key = use_signal(String::new);
     let run = use_callback(move |()| {
+        waiting.write().stale = false;
         output.set(compute.run(&source.peek(), &choice.peek(), &key.peek()));
     });
     Transform {
         source,
         output,
-        pending,
+        waiting,
         choice,
         key,
         run,
@@ -128,6 +139,13 @@ impl Transform {
 
     pub(super) fn output(&self) -> Output {
         self.output.cloned()
+    }
+
+    /// The rows the source on screen ran to: `None` for an error, and while
+    /// the source is changed and its run is still to come, when they are of the
+    /// one before.
+    pub(super) fn settled_output(&self) -> Option<Rc<[Field]>> {
+        self.output().ok().filter(|_| !self.waiting.read().stale)
     }
 
     pub(super) fn choice(&self) -> String {
@@ -149,7 +167,7 @@ impl Transform {
         if trim_js(&self.source.peek()).is_empty() {
             return;
         }
-        self.pending.set(None);
+        self.cancel();
         self.run.call(());
     }
 
@@ -160,7 +178,7 @@ impl Transform {
         self.choice.set(choice);
         self.save_later();
         if !trim_js(&self.source.peek()).is_empty() {
-            self.pending.set(None);
+            self.cancel();
             self.run_later();
         }
     }
@@ -179,7 +197,7 @@ impl Transform {
     pub(super) fn key_input(&mut self, key: String) {
         let blank = key.is_empty();
         self.key.set(key);
-        self.pending.set(None);
+        self.cancel();
         if blank {
             self.run.call(());
         } else {
@@ -187,12 +205,17 @@ impl Transform {
         }
     }
 
+    /// Cancels the run a keystroke waits for.
+    fn cancel(&mut self) {
+        self.waiting.write().timer = None;
+    }
+
     /// Runs once the user pauses, and only the last of a burst of keystrokes
     /// runs.
     fn run_later(&mut self) {
         let run = self.run;
         match Timeout::start(DEBOUNCE, move || run.call(())) {
-            Ok(timeout) => self.pending.set(Some(timeout)),
+            Ok(timeout) => self.waiting.write().timer = Some(timeout),
             // The host has no timers, so it runs at once.
             Err(_) => run.call(()),
         }
@@ -201,17 +224,20 @@ impl Transform {
     /// The source cannot be edited, which is no input error but is why there
     /// is no output: the status slot says so, whatever the source holds.
     pub(super) fn fail(&mut self, message: String) {
-        self.pending.set(None);
+        self.cancel();
         self.output.set(Err(message));
     }
 
     /// Takes a new source, cancels the run a keystroke waits for and has the
-    /// source saved after the pause. A blank one is the empty state. Says
-    /// whether it was blank.
-    fn hold(&mut self, source: String) -> bool {
+    /// source saved after the pause. A blank one is the empty state; any other
+    /// leaves the output stale until it runs. Says whether it was blank.
+    pub(super) fn hold(&mut self, source: String) -> bool {
         let blank = trim_js(&source).is_empty();
         self.source.set(source);
-        self.pending.set(None);
+        *self.waiting.write() = Waiting {
+            timer: None,
+            stale: !blank,
+        };
         self.save_later();
         if blank {
             self.output.set(Ok(Rc::from([])));
@@ -380,6 +406,34 @@ mod tests {
                 [Field::new("Source", "https://example.com")]
             );
             assert!(Rc::ptr_eq(&first.unwrap(), &second.unwrap()));
+        });
+    }
+
+    /// #703: between a keystroke and its run, the output is of the source
+    /// before it, so the note beside the selects must not read it.
+    #[test]
+    fn the_output_is_settled_only_for_the_source_it_ran_from() {
+        let (vdom, mut transform) = echo();
+        vdom.in_runtime(|| {
+            assert!(transform.settled_output().is_some(), "nothing typed");
+            transform.input("a".to_owned());
+            assert!(transform.settled_output().is_some(), "run at once here");
+            // The host has no timers, so a keystroke's run is held back by hand.
+            transform.hold("ab".to_owned());
+            assert!(transform.settled_output().is_none(), "the output is of `a`");
+            transform.run.call(());
+            let rows = transform.settled_output().unwrap();
+            assert_eq!(rows.as_ref(), [Field::new("Source", "ab")]);
+        });
+    }
+
+    #[test]
+    fn a_blank_source_is_settled_on_its_empty_output() {
+        let (vdom, mut transform) = echo();
+        vdom.in_runtime(|| {
+            transform.input("a".to_owned());
+            transform.hold(String::new());
+            assert!(transform.settled_output().unwrap().is_empty());
         });
     }
 

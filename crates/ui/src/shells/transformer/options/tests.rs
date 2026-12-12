@@ -143,3 +143,13 @@ fn there_is_no_note_while_the_output_is_empty() {
         "{texts:?}"
     );
 }
+
+/// #703: the output is of the source before the keystroke until its run.
+#[test]
+fn the_note_waits_for_the_run_of_the_source_it_describes() {
+    let (_, texts) = choice::tests::row_edits_mid_run(&ROW, "az\u{1f}000", "a\nb", "a\nb\nc");
+    assert!(
+        !texts.iter().any(|drawn| drawn.contains(" of ")),
+        "{texts:?}"
+    );
+}
