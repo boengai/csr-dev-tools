@@ -11,6 +11,7 @@ import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
 import { HOME_WIDGETS } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
 import { renderNotFoundPage } from './not-found-page.ts'
+import { gluedScript, moduleBytes } from './short-imports.fixture.ts'
 import { reportFailedLoads } from './split-loader.ts'
 import { portedKeys, stampBuild } from './stamp-build.ts'
 
@@ -592,11 +593,18 @@ describe('node scripts/dioxus/stamp.ts', () => {
   const cli = fileURLToPath(new URL('./stamp.ts', import.meta.url))
 
   it("stamps a build under plain Node, which cannot import React's prerender unaided", () => {
+    writeFileSync(join(dist, 'assets', 'app_bg-dxhaaaa.wasm'), moduleBytes())
+    writeFileSync(join(dist, 'assets', 'app-dxh2.js'), `${gluedScript('app_bg-dxhaaaa.wasm')};${DX_MAKE_LOAD}`)
+
     // From another directory: it reads its own checkout, wherever it is run.
     execFileSync(process.execPath, [cli, dist], { cwd: dist, stdio: 'pipe' })
 
     expect(page('index.html')).toContain('<link rel="canonical" href="https://csr-dev-tools.pages.dev/">')
     expect(page('_headers')).toContain("'sha256-")
+    // The names are shortened first, and each page's early fetch names the module that leaves.
+    const [main] = readdirSync(join(dist, 'assets')).filter((file) => file.startsWith('app_bg-'))
+    expect(main).not.toBe('app_bg-dxhaaaa.wasm')
+    expect(page('index.html')).toContain(`content="/assets/${main}"`)
   })
 
   it('exits non-zero without a build to stamp', () => {

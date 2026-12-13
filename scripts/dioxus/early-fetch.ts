@@ -45,7 +45,7 @@ export type EarlyFetch = {
 
 const BRIDGE = /bridge-codemirror(?:-lang)?-dxh[0-9a-f]+\.js/g
 
-const mainModule = (files: ReadonlyArray<string>): string => {
+export const mainModule = (files: ReadonlyArray<string>): string => {
   const [main, ...otherMains] = files.filter((file) => /^app_bg-dxh[0-9a-f]+\.wasm$/.test(file))
   if (!main || otherMains.length > 0) {
     throw new Error(`[stamp] the build has ${main ? otherMains.length + 1 : 0} main modules, not one`)

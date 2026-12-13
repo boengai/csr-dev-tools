@@ -29,7 +29,10 @@ if (!dist) {
   process.exit(2)
 }
 
+const { shortenImports } = await import('./short-imports.ts')
 const { portedKeys, stampBuild } = await import('./stamp-build.ts')
 const keys = portedKeys(fileURLToPath(new URL('../..', import.meta.url)))
+// Before the stamping, which reads the main module's size and name for each page's early fetch.
+shortenImports(resolve(dist))
 stampBuild(resolve(dist), keys)
 process.stdout.write(`stamped ${dist}: the home page and ${keys.length} Tool pages\n`)
