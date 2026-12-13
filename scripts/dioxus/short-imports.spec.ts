@@ -93,10 +93,20 @@ describe('shortening the main module’s import names', () => {
     expect(() => shortenImports(dist)).toThrow('is not a function')
   })
 
+  it('leaves a build with no split module and no glue as it is', () => {
+    writeFileSync(join(dist, 'index.html'), '<body></body>')
+
+    shortenImports(dist)
+
+    expect(readdirSync(join(dist, 'assets')).sort()).toEqual(['app-dxh2.js', 'app_bg-dxh1.wasm'])
+    expect(read('app_bg-dxh1.wasm')).toEqual(moduleBytes())
+  })
+
   it.each([
-    ['no script the page runs holds the glue', '<body></body>'],
-    ['two do', `${PAGE}<script src="/assets/more-dxh3.js"></script>`],
+    ['a build with split modules runs no script holding the glue', '<body></body>'],
+    ['the page runs two scripts holding it', `${PAGE}<script src="/assets/more-dxh3.js"></script>`],
   ])('fails when %s', (_, page) => {
+    asset('module_0_ToolEntry-dxh4.wasm', '')
     asset('more-dxh3.js', SCRIPT)
     writeFileSync(join(dist, 'index.html'), page)
 

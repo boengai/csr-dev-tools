@@ -102,15 +102,21 @@ const renameKeys = (script: string, names: ReadonlyMap<string, string>): string 
   return `${parts.join('')}${script.slice(copied)}`
 }
 
+/** A module wasm-split made for one loader. A build of the app always has them. */
+const SPLIT_MODULE = /^module_\d+_.+\.wasm$/
+
 /**
  * Rewrites the main module of the build at `dist` and the script that holds its glue to use
  * short import names, renames both by their new bytes (`_headers` serves `/assets/*` as
  * immutable) and points dx's page at the script. Everything is checked before anything is written.
+ * A build with no split module and no glue, as a gate's stand-in for one is, has nothing to shorten.
  */
 export const shortenImports = (dist: string): void => {
   const assets = join(dist, 'assets')
-  const main = mainModule(readdirSync(assets))
+  const files = readdirSync(assets)
   const scripts = scriptsRun(dist).filter((file) => readFileSync(join(assets, file), 'utf8').includes(GLUE))
+  if (scripts.length === 0 && !files.some((file) => SPLIT_MODULE.test(file))) return
+  const main = mainModule(files)
   const [script, ...others] = scripts
   if (!script || others.length > 0) {
     throw new Error(`[stamp] the page runs ${scripts.length} scripts holding the glue, not one`)
