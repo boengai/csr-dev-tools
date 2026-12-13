@@ -73,17 +73,10 @@ export const reportFailedLoads = (script: string): string => {
 }
 
 /**
- * Patches the script in `dist/assets` that holds the split loader. Only the
- * scripts `dist/index.html` runs count, named by a `<script src>` (not a
- * preload, which only fetches), so a stale bundle an older build left behind
- * can neither take the patch nor fail the build. A build that emits a Tool's
- * module must run exactly one such script. Returns the names of the scripts it patched.
+ * The scripts of `dist/assets` that `dist/index.html` runs, named by a `<script src>` (not a
+ * preload, which only fetches), so a stale bundle an older build left behind is never one.
  */
-export const patchSplitLoader = (
-  dist: string,
-  patch: (script: string) => string = reportFailedLoads,
-): Array<string> => {
-  const assets = join(dist, 'assets')
+export const scriptsRun = (dist: string): Array<string> => {
   const page = readFileSync(join(dist, 'index.html'), 'utf8')
   // Each `<script src>` value, absolute or relative, names its file after `assets/`.
   const run = new Set(
@@ -91,11 +84,21 @@ export const patchSplitLoader = (
       ([, src]) => /(?:^|\/)assets\/([^/?#]+\.js)(?:[?#]|$)/.exec(src ?? '')?.[1],
     ),
   )
-  const files = readdirSync(assets)
-  const scripts = files
-    .filter((file) => run.has(file))
-    .filter((file) => readFileSync(join(assets, file), 'utf8').includes(MESSAGE))
-  const modules = files.filter((file) => /^module_\d+_.+\.wasm$/.test(file))
+  return readdirSync(join(dist, 'assets')).filter((file) => run.has(file))
+}
+
+/**
+ * Patches the script in `dist/assets` that holds the split loader, among those the page
+ * runs, so a stale bundle can neither take the patch nor fail the build. A build that emits
+ * a Tool's module must run exactly one such script. Returns the names of the scripts it patched.
+ */
+export const patchSplitLoader = (
+  dist: string,
+  patch: (script: string) => string = reportFailedLoads,
+): Array<string> => {
+  const assets = join(dist, 'assets')
+  const scripts = scriptsRun(dist).filter((file) => readFileSync(join(assets, file), 'utf8').includes(MESSAGE))
+  const modules = readdirSync(assets).filter((file) => /^module_\d+_.+\.wasm$/.test(file))
   if (scripts.length > 1 || (modules.length > 0 && scripts.length === 0)) {
     throw new Error(
       `[stamp] the build has ${modules.length} split modules and ${scripts.length} split loaders, not one`,

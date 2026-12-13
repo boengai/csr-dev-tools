@@ -11,9 +11,10 @@ const DX_HASH = /-dxh[0-9a-f]+(?=\.[^.]+$)/
 /**
  * Renames `assets/<file>` to carry a hash of its current bytes in place of dx's, and returns the
  * new name (the same name when the bytes are what the name already says). A script or stylesheet
- * beside it that names the old file fails the build: only pages are rewritten.
+ * beside it that names the old file fails the build: only pages are rewritten, and the scripts
+ * of `rewritten`, which the caller rewrites.
  */
-export const nameByContent = (dist: string, file: string): string => {
+export const nameByContent = (dist: string, file: string, rewritten: ReadonlyArray<string> = []): string => {
   const assets = join(dist, 'assets')
   if (!DX_HASH.test(file)) throw new Error(`[stamp] assets/${file} has no dx hash in its name to replace`)
   const bytes = readFileSync(join(assets, file))
@@ -21,7 +22,10 @@ export const nameByContent = (dist: string, file: string): string => {
   if (renamed === file) return file
   const holders = readdirSync(assets).filter(
     (other) =>
-      other !== file && /\.(?:css|js|mjs)$/.test(other) && readFileSync(join(assets, other), 'utf8').includes(file),
+      other !== file &&
+      !rewritten.includes(other) &&
+      /\.(?:css|js|mjs)$/.test(other) &&
+      readFileSync(join(assets, other), 'utf8').includes(file),
   )
   if (holders.length > 0) {
     throw new Error(
