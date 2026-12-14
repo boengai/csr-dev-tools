@@ -1,0 +1,6230 @@
+{
+  "bytes": {
+    "home": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 5095,
+            "requests": 1,
+            "transferred": 1409
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1135218,
+            "requests": 82,
+            "transferred": 391941
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1225239,
+          "requests": 85,
+          "transferred": 410745
+        },
+        "thirdParty": {
+          "decoded": 362160,
+          "requests": 3,
+          "transferred": 358152
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 5095,
+            "requests": 1,
+            "transferred": 1409
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1135218,
+            "requests": 82,
+            "transferred": 391941
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1225239,
+          "requests": 85,
+          "transferred": 410745
+        },
+        "thirdParty": {
+          "decoded": 362160,
+          "requests": 3,
+          "transferred": 358152
+        }
+      },
+      "requests": [
+        {
+          "decoded": 5095,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1409,
+          "url": "/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 5233,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2381,
+          "url": "/assets/home-DsBAR65I.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 586,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 334,
+          "url": "/assets/parse-error-narrators-B2WCxjJX.js"
+        },
+        {
+          "decoded": 822,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 469,
+          "url": "/assets/JsonFormatter-Ddz_Ezw6.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 1786,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 592,
+          "url": "/assets/parsers-DOJsOqtM.js"
+        },
+        {
+          "decoded": 519,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 247,
+          "url": "/assets/json-tools-CEERtOye.js"
+        },
+        {
+          "decoded": 33666,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13478,
+          "url": "/assets/TransformerShell-DNckPkfl.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 428,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 275,
+          "url": "/assets/DownloadIcon-C68wLb_3.js"
+        },
+        {
+          "decoded": 373,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 211,
+          "url": "/assets/useDownload-PmHr-V8Y.js"
+        },
+        {
+          "decoded": 395,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 225,
+          "url": "/assets/download-CcBPUl2L.js"
+        },
+        {
+          "decoded": 326,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 212,
+          "url": "/assets/useMountOnce-D4M3pe11.js"
+        },
+        {
+          "decoded": 1248,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 601,
+          "url": "/assets/useToolFields-Hn40ZR0A.js"
+        },
+        {
+          "decoded": 232,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 164,
+          "url": "/assets/jsonStorage-VH7bWNI8.js"
+        },
+        {
+          "decoded": 810,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 403,
+          "url": "/assets/useDebouncedJsonWrite-Cs6RMt-g.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 561,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 326,
+          "url": "/assets/Pane-sM2TE1Ua.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 478,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 299,
+          "url": "/assets/SplitPanel-BSatapGr.js"
+        },
+        {
+          "decoded": 578,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 360,
+          "url": "/assets/CodeOutput-DaGmPuK4.js"
+        },
+        {
+          "decoded": 944,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 475,
+          "url": "/assets/OutputImage-CnjXqb-W.js"
+        },
+        {
+          "decoded": 1063,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 607,
+          "url": "/assets/UuidGenerator-ClUsVnCN.js"
+        },
+        {
+          "decoded": 1556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 800,
+          "url": "/assets/worker-bridge-Rdu9rdb3.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 6990,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2808,
+          "url": "/assets/RegexTester-CtKREzYQ.js"
+        },
+        {
+          "decoded": 313,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 224,
+          "url": "/assets/useInputLocalStorage-chjY99dw.js"
+        },
+        {
+          "decoded": 463,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 308,
+          "url": "/assets/ModEnterAction-DGkpkp_P.js"
+        },
+        {
+          "decoded": 892,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 440,
+          "url": "/assets/ToggleButton-vgNtYjAa.js"
+        },
+        {
+          "decoded": 7950,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2751,
+          "url": "/assets/GeneratorShell-C30amPZl.js"
+        },
+        {
+          "decoded": 213,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 141,
+          "url": "/assets/validation-DeAQQjps.js"
+        },
+        {
+          "decoded": 2104,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1069,
+          "url": "/assets/TimeUnixTimestamp-DtqaGdgL.js"
+        },
+        {
+          "decoded": 2906,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1449,
+          "url": "/assets/CodecShell-CfOfsIhH.js"
+        },
+        {
+          "decoded": 355,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 230,
+          "url": "/assets/useElapsedTimer-BQxCj7_-.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 1516,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 784,
+          "url": "/assets/EncodingBase64-BRV_Zmhm.js"
+        },
+        {
+          "decoded": 3032,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1603,
+          "url": "/assets/JwtDecoder-BFzZ0dyL.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 340568,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 340568,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        }
+      ],
+      "workers": []
+    },
+    "hash-generator": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4777,
+            "requests": 1,
+            "transferred": 1459
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1104664,
+            "requests": 69,
+            "transferred": 378527
+          },
+          "wasm": {
+            "decoded": 18591,
+            "requests": 1,
+            "transferred": 8783
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1212958,
+          "requests": 73,
+          "transferred": 406164
+        },
+        "thirdParty": {
+          "decoded": 660222,
+          "requests": 4,
+          "transferred": 656214
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4777,
+            "requests": 1,
+            "transferred": 1459
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1099595,
+            "requests": 66,
+            "transferred": 376353
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1189298,
+          "requests": 69,
+          "transferred": 395207
+        },
+        "thirdParty": {
+          "decoded": 660222,
+          "requests": 4,
+          "transferred": 656214
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4777,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1459,
+          "url": "/tools/hash-generator/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 1817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1018,
+          "url": "/assets/HashGenerator-BvmG2bmG.js"
+        },
+        {
+          "decoded": 892,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 440,
+          "url": "/assets/ToggleButton-vgNtYjAa.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 428,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 275,
+          "url": "/assets/DownloadIcon-C68wLb_3.js"
+        },
+        {
+          "decoded": 373,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 211,
+          "url": "/assets/useDownload-PmHr-V8Y.js"
+        },
+        {
+          "decoded": 33666,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13478,
+          "url": "/assets/TransformerShell-DNckPkfl.js"
+        },
+        {
+          "decoded": 395,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 225,
+          "url": "/assets/download-CcBPUl2L.js"
+        },
+        {
+          "decoded": 326,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 212,
+          "url": "/assets/useMountOnce-D4M3pe11.js"
+        },
+        {
+          "decoded": 1248,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 601,
+          "url": "/assets/useToolFields-Hn40ZR0A.js"
+        },
+        {
+          "decoded": 232,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 164,
+          "url": "/assets/jsonStorage-VH7bWNI8.js"
+        },
+        {
+          "decoded": 810,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 403,
+          "url": "/assets/useDebouncedJsonWrite-Cs6RMt-g.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 561,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 326,
+          "url": "/assets/Pane-sM2TE1Ua.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 478,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 299,
+          "url": "/assets/SplitPanel-BSatapGr.js"
+        },
+        {
+          "decoded": 578,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 360,
+          "url": "/assets/CodeOutput-DaGmPuK4.js"
+        },
+        {
+          "decoded": 944,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 475,
+          "url": "/assets/OutputImage-CnjXqb-W.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 16724,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16724,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dMIFZifjKcF5UAWdDRaPpZUFWaHg.woff2"
+        },
+        {
+          "decoded": 107,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 88,
+          "url": "/assets/hash-D6I2R7lf.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 2943,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1288,
+          "url": "/assets/hash-nQGw1pHv.js"
+        },
+        {
+          "decoded": 18591,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 8783,
+          "url": "/assets/hash_bg-NyQV4lU2.wasm"
+        }
+      ],
+      "workers": []
+    },
+    "escaped-json-stringifier": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4686,
+            "requests": 1,
+            "transferred": 1429
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1076614,
+            "requests": 68,
+            "transferred": 367237
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1166226,
+          "requests": 71,
+          "transferred": 386061
+        },
+        "thirdParty": {
+          "decoded": 660222,
+          "requests": 4,
+          "transferred": 656214
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4686,
+            "requests": 1,
+            "transferred": 1429
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1076614,
+            "requests": 68,
+            "transferred": 367237
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1166226,
+          "requests": 71,
+          "transferred": 386061
+        },
+        "thirdParty": {
+          "decoded": 660222,
+          "requests": 4,
+          "transferred": 656214
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4686,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1429,
+          "url": "/tools/escaped-json-stringifier/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 1832,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 910,
+          "url": "/assets/EscapedJsonStringifier-Bacfcbxu.js"
+        },
+        {
+          "decoded": 4681,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2012,
+          "url": "/assets/CheckboxInput-ujF-7skh.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 2906,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1449,
+          "url": "/assets/CodecShell-CfOfsIhH.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 586,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 334,
+          "url": "/assets/parse-error-narrators-B2WCxjJX.js"
+        },
+        {
+          "decoded": 1786,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 592,
+          "url": "/assets/parsers-DOJsOqtM.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 232,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 164,
+          "url": "/assets/jsonStorage-VH7bWNI8.js"
+        },
+        {
+          "decoded": 313,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 224,
+          "url": "/assets/useInputLocalStorage-chjY99dw.js"
+        },
+        {
+          "decoded": 519,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 247,
+          "url": "/assets/json-tools-CEERtOye.js"
+        },
+        {
+          "decoded": 1248,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 601,
+          "url": "/assets/useToolFields-Hn40ZR0A.js"
+        },
+        {
+          "decoded": 810,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 403,
+          "url": "/assets/useDebouncedJsonWrite-Cs6RMt-g.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 326,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 212,
+          "url": "/assets/useMountOnce-D4M3pe11.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 892,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 440,
+          "url": "/assets/ToggleButton-vgNtYjAa.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 561,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 326,
+          "url": "/assets/Pane-sM2TE1Ua.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 478,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 299,
+          "url": "/assets/SplitPanel-BSatapGr.js"
+        },
+        {
+          "decoded": 578,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 360,
+          "url": "/assets/CodeOutput-DaGmPuK4.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 16724,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16724,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dMIFZifjKcF5UAWdDRaPpZUFWaHg.woff2"
+        }
+      ],
+      "workers": []
+    },
+    "image-converter": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4782,
+            "requests": 1,
+            "transferred": 1440
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 676617,
+            "requests": 61,
+            "transferred": 236088
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 766325,
+          "requests": 64,
+          "transferred": 254923
+        },
+        "thirdParty": {
+          "decoded": 984066,
+          "requests": 4,
+          "transferred": 980058
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4782,
+            "requests": 1,
+            "transferred": 1440
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 676617,
+            "requests": 61,
+            "transferred": 236088
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 766325,
+          "requests": 64,
+          "transferred": 254923
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4782,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1440,
+          "url": "/tools/image-converter/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 1447,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 799,
+          "url": "/assets/ImageConvertor-BSAVcbcD.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 428,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 275,
+          "url": "/assets/DownloadIcon-C68wLb_3.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 21663,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 7097,
+          "url": "/assets/FileProcessorShell-Cm65HUWu.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 4145,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1646,
+          "url": "/assets/image-ZRpizl_n.js"
+        },
+        {
+          "decoded": 229,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 163,
+          "url": "/assets/file-read-CIMsQrCh.js"
+        },
+        {
+          "decoded": 395,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 225,
+          "url": "/assets/download-CcBPUl2L.js"
+        },
+        {
+          "decoded": 6584,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3002,
+          "url": "/assets/canvas-CWatGXYR.js"
+        },
+        {
+          "decoded": 835,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 496,
+          "url": "/assets/file-BK2fG_na.js"
+        },
+        {
+          "decoded": 273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 194,
+          "url": "/assets/useStaleSafeAsync-DAwP8dYs.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 204,
+          "url": "/assets/useBlobUrl-VM2r6zFD.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 463,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 308,
+          "url": "/assets/ModEnterAction-DGkpkp_P.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 578,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 360,
+          "url": "/assets/CodeOutput-DaGmPuK4.js"
+        },
+        {
+          "decoded": 4859,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1993,
+          "url": "/assets/Tabs-nEcaxgI9.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 1421,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 773,
+          "url": "/assets/ImageQualitySelectInput-BExpmBwr.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 340568,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 340568,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp"
+        }
+      ],
+      "workers": []
+    },
+    "uuid-generator": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4708,
+            "requests": 1,
+            "transferred": 1453
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1078319,
+            "requests": 69,
+            "transferred": 367460
+          },
+          "wasm": {
+            "decoded": 29947,
+            "requests": 1,
+            "transferred": 14118
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1197900,
+          "requests": 73,
+          "transferred": 400426
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4708,
+            "requests": 1,
+            "transferred": 1453
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1078319,
+            "requests": 69,
+            "transferred": 367460
+          },
+          "wasm": {
+            "decoded": 29947,
+            "requests": 1,
+            "transferred": 14118
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1197900,
+          "requests": 73,
+          "transferred": 400426
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4708,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1453,
+          "url": "/tools/uuid-generator/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 1063,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 607,
+          "url": "/assets/UuidGenerator-ClUsVnCN.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 7950,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2751,
+          "url": "/assets/GeneratorShell-C30amPZl.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 428,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 275,
+          "url": "/assets/DownloadIcon-C68wLb_3.js"
+        },
+        {
+          "decoded": 373,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 211,
+          "url": "/assets/useDownload-PmHr-V8Y.js"
+        },
+        {
+          "decoded": 395,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 225,
+          "url": "/assets/download-CcBPUl2L.js"
+        },
+        {
+          "decoded": 355,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 230,
+          "url": "/assets/useElapsedTimer-BQxCj7_-.js"
+        },
+        {
+          "decoded": 326,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 212,
+          "url": "/assets/useMountOnce-D4M3pe11.js"
+        },
+        {
+          "decoded": 1248,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 601,
+          "url": "/assets/useToolFields-Hn40ZR0A.js"
+        },
+        {
+          "decoded": 232,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 164,
+          "url": "/assets/jsonStorage-VH7bWNI8.js"
+        },
+        {
+          "decoded": 810,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 403,
+          "url": "/assets/useDebouncedJsonWrite-Cs6RMt-g.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 463,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 308,
+          "url": "/assets/ModEnterAction-DGkpkp_P.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 561,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 326,
+          "url": "/assets/Pane-sM2TE1Ua.js"
+        },
+        {
+          "decoded": 478,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 299,
+          "url": "/assets/SplitPanel-BSatapGr.js"
+        },
+        {
+          "decoded": 578,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 360,
+          "url": "/assets/CodeOutput-DaGmPuK4.js"
+        },
+        {
+          "decoded": 944,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 475,
+          "url": "/assets/OutputImage-CnjXqb-W.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 3249,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1349,
+          "url": "/assets/uuid-Dvjqtpk2.js"
+        },
+        {
+          "decoded": 29947,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 14118,
+          "url": "/assets/uuid_bg-qpBnP6r1.wasm"
+        }
+      ],
+      "workers": []
+    },
+    "json-diff-checker": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4909,
+            "requests": 1,
+            "transferred": 1485
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1078029,
+            "requests": 63,
+            "transferred": 366708
+          },
+          "wasm": {
+            "decoded": 148076,
+            "requests": 2,
+            "transferred": 73043
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1315940,
+          "requests": 68,
+          "transferred": 458631
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4909,
+            "requests": 1,
+            "transferred": 1485
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1068942,
+            "requests": 61,
+            "transferred": 363121
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1158777,
+          "requests": 64,
+          "transferred": 382001
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4909,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1485,
+          "url": "/tools/json-diff-checker/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 867,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 490,
+          "url": "/assets/JsonDiffChecker-CrZ32yx1.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 5513,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2014,
+          "url": "/assets/ComparatorShell-kQFUx1-l.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 1248,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 601,
+          "url": "/assets/useToolFields-Hn40ZR0A.js"
+        },
+        {
+          "decoded": 232,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 164,
+          "url": "/assets/jsonStorage-VH7bWNI8.js"
+        },
+        {
+          "decoded": 810,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 403,
+          "url": "/assets/useDebouncedJsonWrite-Cs6RMt-g.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 326,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 212,
+          "url": "/assets/useMountOnce-D4M3pe11.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 561,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 326,
+          "url": "/assets/Pane-sM2TE1Ua.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 519,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 247,
+          "url": "/assets/json-tools-CEERtOye.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 4397,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1667,
+          "url": "/assets/json-tools-DK66ulc1.js"
+        },
+        {
+          "decoded": 104634,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 53360,
+          "url": "/assets/json-tools_bg-DIiUCTN5.wasm"
+        },
+        {
+          "decoded": 4690,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1920,
+          "url": "/assets/diff-CJskK-2k.js"
+        },
+        {
+          "decoded": 43442,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 19683,
+          "url": "/assets/diff_bg-qxR1Ex_T.wasm"
+        }
+      ],
+      "workers": []
+    },
+    "number-base-converter": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 4665,
+            "requests": 1,
+            "transferred": 1417
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1064542,
+            "requests": 55,
+            "transferred": 361213
+          },
+          "wasm": {
+            "decoded": 24317,
+            "requests": 1,
+            "transferred": 11567
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1178450,
+          "requests": 59,
+          "transferred": 391592
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 4665,
+            "requests": 1,
+            "transferred": 1417
+          },
+          "css": {
+            "decoded": 69840,
+            "requests": 1,
+            "transferred": 12220
+          },
+          "js": {
+            "decoded": 1061234,
+            "requests": 54,
+            "transferred": 359795
+          },
+          "wasm": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 15086,
+            "requests": 1,
+            "transferred": 5175
+          },
+          "other": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          }
+        },
+        "firstParty": {
+          "decoded": 1150825,
+          "requests": 57,
+          "transferred": 378607
+        },
+        "thirdParty": {
+          "decoded": 643498,
+          "requests": 3,
+          "transferred": 639490
+        }
+      },
+      "requests": [
+        {
+          "decoded": 4665,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 1417,
+          "url": "/tools/number-base-converter/"
+        },
+        {
+          "decoded": 69840,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 12220,
+          "url": "/assets/index-DGaB-O1R.css"
+        },
+        {
+          "decoded": 184,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 138,
+          "url": "/assets/useRouter-HDKcHJs9.js"
+        },
+        {
+          "decoded": 1659,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 734,
+          "url": "/assets/with-selector-_6SoeCjN.js"
+        },
+        {
+          "decoded": 1291,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 696,
+          "url": "/assets/rolldown-runtime-C0FnF6B9.js"
+        },
+        {
+          "decoded": 7876,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3048,
+          "url": "/assets/react-DiVRNtpo.js"
+        },
+        {
+          "decoded": 55416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20339,
+          "url": "/assets/route-21gt-w8M.js"
+        },
+        {
+          "decoded": 233167,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 74146,
+          "url": "/assets/index-DxPyZcTW.js"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 46234,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 18103,
+          "url": "/assets/App-DbNnxZDY.js"
+        },
+        {
+          "decoded": 115,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 103,
+          "url": "/assets/is-html-element-CtocdrOo.js"
+        },
+        {
+          "decoded": 31817,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 11951,
+          "url": "/assets/NotoEmoji-ChYljNG2.js"
+        },
+        {
+          "decoded": 363,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 251,
+          "url": "/assets/ArrowIcon-DQ7H1ygN.js"
+        },
+        {
+          "decoded": 411,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 260,
+          "url": "/assets/restore-json-DJN2MRHP.js"
+        },
+        {
+          "decoded": 1916,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 952,
+          "url": "/assets/middleware-ZXcm-2wU.js"
+        },
+        {
+          "decoded": 684,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 399,
+          "url": "/assets/react-CSQywkwT.js"
+        },
+        {
+          "decoded": 480,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 315,
+          "url": "/assets/useKeyboardShortcut-CClQkO9q.js"
+        },
+        {
+          "decoded": 204,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 153,
+          "url": "/assets/useLatestRef-D1pXriMT.js"
+        },
+        {
+          "decoded": 221,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 148,
+          "url": "/assets/createToggleStore-B7tLqtDw.js"
+        },
+        {
+          "decoded": 1986,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 989,
+          "url": "/assets/tools-OFKt3zl1.js"
+        },
+        {
+          "decoded": 529,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 329,
+          "url": "/assets/site-DYiKHws3.js"
+        },
+        {
+          "decoded": 1390,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 669,
+          "url": "/assets/Card-AE7YWeQ6.js"
+        },
+        {
+          "decoded": 7227,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 3138,
+          "url": "/assets/react-n_pNHAKS.js"
+        },
+        {
+          "decoded": 59119,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 13869,
+          "url": "/assets/tool-registry-BkiUampr.js"
+        },
+        {
+          "decoded": 375,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 233,
+          "url": "/assets/ToolPresentation-4S-ZxeUv.js"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 3388,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1436,
+          "url": "/assets/Sidebar-D55X7UEj.js"
+        },
+        {
+          "decoded": 361,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 248,
+          "url": "/assets/XIcon-CPg3fctF.js"
+        },
+        {
+          "decoded": 440,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 267,
+          "url": "/assets/useMediaQuery-rSYC1rzd.js"
+        },
+        {
+          "decoded": 416,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 273,
+          "url": "/assets/useReturnFocus-vWdOY-2-.js"
+        },
+        {
+          "decoded": 22869,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 8518,
+          "url": "/assets/dist-vcclR855.js"
+        },
+        {
+          "decoded": 62455,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 20504,
+          "url": "/assets/dist-DON31bbV.js"
+        },
+        {
+          "decoded": 2368,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1131,
+          "url": "/assets/NumberBaseConverter-CevmlyYI.js"
+        },
+        {
+          "decoded": 2545,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1177,
+          "url": "/assets/CopyButton-BjLObU0Y.js"
+        },
+        {
+          "decoded": 328,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 234,
+          "url": "/assets/CheckIcon-B6-HHeJU.js"
+        },
+        {
+          "decoded": 372,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 246,
+          "url": "/assets/useToast-DklTbwvX.js"
+        },
+        {
+          "decoded": 2019,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 798,
+          "url": "/assets/init-CRw2BA9M.js"
+        },
+        {
+          "decoded": 1780,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 782,
+          "url": "/assets/useToolComputation-DbmMzv_G.js"
+        },
+        {
+          "decoded": 894,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 485,
+          "url": "/assets/ToolStatus-z9GgFFRT.js"
+        },
+        {
+          "decoded": 2198,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 975,
+          "url": "/assets/FieldForm-AfaFqp7c.js"
+        },
+        {
+          "decoded": 2195,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 909,
+          "url": "/assets/ToolDialogShell-iahKG0YC.js"
+        },
+        {
+          "decoded": 2991,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1356,
+          "url": "/assets/Dialog-D_2_oII2.js"
+        },
+        {
+          "decoded": 1273,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 660,
+          "url": "/assets/ToolDialogFrame-BbxNaQ8d.js"
+        },
+        {
+          "decoded": 556,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 372,
+          "url": "/assets/dist-C_MKxBmW.js"
+        },
+        {
+          "decoded": 4503,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1965,
+          "url": "/assets/dist-brQ2nMd1.js"
+        },
+        {
+          "decoded": 528,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 295,
+          "url": "/assets/dist-DLdrJTO9.js"
+        },
+        {
+          "decoded": 1215,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 681,
+          "url": "/assets/TextInput-ChlAMVfm.js"
+        },
+        {
+          "decoded": 782,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 459,
+          "url": "/assets/dist--FIdJbUd.js"
+        },
+        {
+          "decoded": 7176,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2686,
+          "url": "/assets/dist-CAFDfkQD.js"
+        },
+        {
+          "decoded": 4155,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1762,
+          "url": "/assets/SwitchInput-CGN6sWSA.js"
+        },
+        {
+          "decoded": 1057,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 608,
+          "url": "/assets/UploadInput-DmwPCPf9.js"
+        },
+        {
+          "decoded": 6879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 2659,
+          "url": "/assets/RadioGroupInput-Z4RCk5na.js"
+        },
+        {
+          "decoded": 45280,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 16737,
+          "url": "/assets/SelectInput-BUOb-pzA.js"
+        },
+        {
+          "decoded": 4296,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1746,
+          "url": "/assets/CommandPalette-BAvDEQlb.js"
+        },
+        {
+          "decoded": 11144,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4393,
+          "url": "/assets/RangeInput-DcBLnbyn.js"
+        },
+        {
+          "decoded": 774,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 458,
+          "url": "/assets/useKeyboardListNav-BAEaXr1w.js"
+        },
+        {
+          "decoded": 11879,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 4488,
+          "url": "/assets/ToastProvider-DHWKUcqb.js"
+        },
+        {
+          "decoded": 399454,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 129524,
+          "url": "/assets/CodeInput-BNpJa-Vr.js"
+        },
+        {
+          "decoded": 621906,
+          "kind": "image",
+          "thirdParty": true,
+          "transferred": 621906,
+          "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 3308,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 1418,
+          "url": "/assets/number-base-DPG4y-uR.js"
+        },
+        {
+          "decoded": 24317,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 11567,
+          "url": "/assets/number-base_bg-BuO2thp_.wasm"
+        }
+      ],
+      "workers": []
+    }
+  },
+  "dist": {
+    "byExtension": {
+      "none": {
+        "bytes": 3981,
+        "files": 1
+      },
+      ".js": {
+        "bytes": 9016955,
+        "files": 303
+      },
+      ".css": {
+        "bytes": 90030,
+        "files": 3
+      },
+      ".wasm": {
+        "bytes": 23928713,
+        "files": 16
+      },
+      ".mjs": {
+        "bytes": 1264342,
+        "files": 1
+      },
+      ".xml": {
+        "bytes": 735,
+        "files": 2
+      },
+      ".png": {
+        "bytes": 36765,
+        "files": 4
+      },
+      ".ico": {
+        "bytes": 15086,
+        "files": 1
+      },
+      ".svg": {
+        "bytes": 3190,
+        "files": 1
+      },
+      ".html": {
+        "bytes": 403765,
+        "files": 85
+      },
+      ".txt": {
+        "bytes": 29220,
+        "files": 5
+      },
+      ".json": {
+        "bytes": 851,
+        "files": 1
+      }
+    },
+    "bytes": 34793633,
+    "files": 423,
+    "sha256": "ce4cb724f084f602208e9405b524e7ab66ed37a7aa0ee2af052706123fe74cd8"
+  },
+  "environment": {
+    "chromium": "156.0.8078.4",
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "date": "2026-12-14T21:35:41.092Z",
+    "harnessCommit": "ca10e98dccc148ee19e174e6a797fdc2630f01e8",
+    "lighthouse": "lighthouse@13.6.0",
+    "node": "v24.5.0",
+    "pages": [
+      "home",
+      "hash-generator",
+      "escaped-json-stringifier",
+      "image-converter",
+      "uuid-generator",
+      "json-diff-checker",
+      "number-base-converter"
+    ],
+    "platform": "linux-x64",
+    "runs": 3,
+    "site": "React cf2911b1, as shipped",
+    "throttle": {
+      "desktop": {
+        "cpuSlowdown": 1,
+        "downloadKbps": 9216,
+        "latencyMs": 150,
+        "uploadKbps": 9216
+      },
+      "mobile": {
+        "cpuSlowdown": 4,
+        "downloadKbps": 1474.56,
+        "latencyMs": 562.5,
+        "uploadKbps": 675
+      }
+    }
+  },
+  "failures": [],
+  "lighthouse": {
+    "home": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3397.5,
+          "median": 3377.5,
+          "min": 3361.5,
+          "runs": [
+            3361.5,
+            3377.5,
+            3397.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 70,
+            "median": 70,
+            "min": 70,
+            "runs": [
+              70,
+              70,
+              70
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 3193.158,
+            "median": 3187.532,
+            "min": 3177.293,
+            "runs": [
+              3177.293,
+              3193.158,
+              3187.532
+            ]
+          },
+          "lcp": {
+            "max": 6265.469,
+            "median": 6254.323,
+            "min": 5987.853,
+            "runs": [
+              6254.323,
+              5987.853,
+              6265.469
+            ]
+          },
+          "si": {
+            "max": 4303,
+            "median": 4288,
+            "min": 4278,
+            "runs": [
+              4278,
+              4303,
+              4288
+            ]
+          },
+          "tbt": {
+            "max": 33.37499999809279,
+            "median": 27.918000000000575,
+            "min": 27.527000000000044,
+            "runs": [
+              27.918000000000575,
+              33.37499999809279,
+              27.527000000000044
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3419.5,
+          "median": 3387.5,
+          "min": 3364,
+          "runs": [
+            3387.5,
+            3364,
+            3419.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 95,
+            "median": 94,
+            "min": 94,
+            "runs": [
+              95,
+              94,
+              94
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 787.5,
+            "median": 781.998,
+            "min": 762.772,
+            "runs": [
+              762.772,
+              781.998,
+              787.5
+            ]
+          },
+          "lcp": {
+            "max": 1422.526,
+            "median": 1417.975,
+            "min": 1381.412,
+            "runs": [
+              1381.412,
+              1417.975,
+              1422.526
+            ]
+          },
+          "si": {
+            "max": 1278,
+            "median": 1271,
+            "min": 1252,
+            "runs": [
+              1252,
+              1271,
+              1278
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "hash-generator": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3397.5,
+          "median": 3376.5,
+          "min": 3333,
+          "runs": [
+            3397.5,
+            3376.5,
+            3333
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 71,
+            "median": 70,
+            "min": 70,
+            "runs": [
+              70,
+              71,
+              70
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2967.924,
+            "median": 2964.382,
+            "min": 2963.003,
+            "runs": [
+              2967.924,
+              2964.382,
+              2963.003
+            ]
+          },
+          "lcp": {
+            "max": 6214.667,
+            "median": 6124.565,
+            "min": 5790.543,
+            "runs": [
+              6214.667,
+              5790.543,
+              6124.565
+            ]
+          },
+          "si": {
+            "max": 4659,
+            "median": 4594,
+            "min": 4572,
+            "runs": [
+              4659,
+              4572,
+              4594
+            ]
+          },
+          "tbt": {
+            "max": 29.381999998092397,
+            "median": 27.750999999999294,
+            "min": 26.078999998092513,
+            "runs": [
+              27.750999999999294,
+              29.381999998092397,
+              26.078999998092513
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3424.5,
+          "median": 3405.5,
+          "min": 3251.5,
+          "runs": [
+            3251.5,
+            3424.5,
+            3405.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 95,
+            "median": 94,
+            "min": 93,
+            "runs": [
+              95,
+              93,
+              94
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 742.97,
+            "median": 729.839,
+            "min": 698.906,
+            "runs": [
+              698.906,
+              742.97,
+              729.839
+            ]
+          },
+          "lcp": {
+            "max": 1539.992,
+            "median": 1523.267,
+            "min": 1309.831,
+            "runs": [
+              1309.831,
+              1539.992,
+              1523.267
+            ]
+          },
+          "si": {
+            "max": 1285,
+            "median": 1273,
+            "min": 1244,
+            "runs": [
+              1244,
+              1285,
+              1273
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "escaped-json-stringifier": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3401.5,
+          "median": 3395,
+          "min": 3372.5,
+          "runs": [
+            3401.5,
+            3395,
+            3372.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 70,
+            "median": 70,
+            "min": 70,
+            "runs": [
+              70,
+              70,
+              70
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2992.155,
+            "median": 2986.2,
+            "min": 2967.409,
+            "runs": [
+              2967.409,
+              2992.155,
+              2986.2
+            ]
+          },
+          "lcp": {
+            "max": 6176.904,
+            "median": 6166.399,
+            "min": 6162.27,
+            "runs": [
+              6162.27,
+              6176.904,
+              6166.399
+            ]
+          },
+          "si": {
+            "max": 4493,
+            "median": 4487,
+            "min": 4486,
+            "runs": [
+              4486,
+              4493,
+              4487
+            ]
+          },
+          "tbt": {
+            "max": 85.28999999999996,
+            "median": 81.28899999999976,
+            "min": 79.09499999999935,
+            "runs": [
+              79.09499999999935,
+              81.28899999999976,
+              85.28999999999996
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3425.5,
+          "median": 3418,
+          "min": 3390.5,
+          "runs": [
+            3390.5,
+            3418,
+            3425.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 95,
+            "median": 95,
+            "min": 93,
+            "runs": [
+              93,
+              95,
+              95
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 751.512,
+            "median": 747.059,
+            "min": 746.516,
+            "runs": [
+              746.516,
+              751.512,
+              747.059
+            ]
+          },
+          "lcp": {
+            "max": 1558.33,
+            "median": 1382.215,
+            "min": 1381.34,
+            "runs": [
+              1558.33,
+              1382.215,
+              1381.34
+            ]
+          },
+          "si": {
+            "max": 1266,
+            "median": 1265,
+            "min": 1265,
+            "runs": [
+              1265,
+              1265,
+              1266
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "image-converter": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3391,
+          "median": 3364.5,
+          "min": 3318,
+          "runs": [
+            3318,
+            3364.5,
+            3391
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 77,
+            "median": 76,
+            "min": 75,
+            "runs": [
+              77,
+              76,
+              75
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<span class=\"flex items-center justify-center gap-x-2 [&amp;&gt;svg]:shrink-0\">",
+          "<span class=\"flex items-center justify-center gap-x-2 [&amp;&gt;svg]:shrink-0\">",
+          "<span class=\"flex items-center justify-center gap-x-2 [&amp;&gt;svg]:shrink-0\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2992.579,
+            "median": 2982.564,
+            "min": 2964.75,
+            "runs": [
+              2964.75,
+              2982.564,
+              2992.579
+            ]
+          },
+          "lcp": {
+            "max": 4971.205,
+            "median": 4668.791,
+            "min": 4643.477,
+            "runs": [
+              4643.477,
+              4668.791,
+              4971.205
+            ]
+          },
+          "si": {
+            "max": 4090,
+            "median": 4084,
+            "min": 4062,
+            "runs": [
+              4062,
+              4090,
+              4084
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3402,
+          "median": 3373.5,
+          "min": 3365,
+          "runs": [
+            3402,
+            3373.5,
+            3365
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 98,
+            "median": 98,
+            "min": 97,
+            "runs": [
+              98,
+              98,
+              97
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 733.626,
+            "median": 733.452,
+            "min": 730.053,
+            "runs": [
+              733.626,
+              730.053,
+              733.452
+            ]
+          },
+          "lcp": {
+            "max": 1053.808,
+            "median": 1037.934,
+            "min": 1037.42,
+            "runs": [
+              1037.934,
+              1037.42,
+              1053.808
+            ]
+          },
+          "si": {
+            "max": 1150,
+            "median": 1149,
+            "min": 1149,
+            "runs": [
+              1150,
+              1149,
+              1149
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "uuid-generator": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3460.5,
+          "median": 3376.5,
+          "min": 3375,
+          "runs": [
+            3375,
+            3376.5,
+            3460.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 68,
+            "median": 68,
+            "min": 68,
+            "runs": [
+              68,
+              68,
+              68
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<span>",
+          "<span>",
+          "<span>"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0.0002991762890693136,
+            "median": 0.0002991762890693136,
+            "min": 0.0002991762890693136,
+            "runs": [
+              0.0002991762890693136,
+              0.0002991762890693136,
+              0.0002991762890693136
+            ]
+          },
+          "fcp": {
+            "max": 3003.045,
+            "median": 2986.497,
+            "min": 2970.922,
+            "runs": [
+              2986.497,
+              3003.045,
+              2970.922
+            ]
+          },
+          "lcp": {
+            "max": 7139.098,
+            "median": 7108.698,
+            "min": 7089.337,
+            "runs": [
+              7108.698,
+              7139.098,
+              7089.337
+            ]
+          },
+          "si": {
+            "max": 4609,
+            "median": 4584,
+            "min": 4567,
+            "runs": [
+              4584,
+              4609,
+              4567
+            ]
+          },
+          "tbt": {
+            "max": 21.66899999999987,
+            "median": 21.591999998092433,
+            "min": 20.71600000000035,
+            "runs": [
+              20.71600000000035,
+              21.66899999999987,
+              21.591999998092433
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3391.5,
+          "median": 3384,
+          "min": 3349,
+          "runs": [
+            3391.5,
+            3384,
+            3349
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 92,
+            "median": 92,
+            "min": 92,
+            "runs": [
+              92,
+              92,
+              92
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<span>",
+          "<span>",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0.00004873361935615679,
+            "median": 0.00004873361935615679,
+            "min": 0.00004873361935615679,
+            "runs": [
+              0.00004873361935615679,
+              0.00004873361935615679,
+              0.00004873361935615679
+            ]
+          },
+          "fcp": {
+            "max": 732.328,
+            "median": 729.79,
+            "min": 715.884,
+            "runs": [
+              715.884,
+              729.79,
+              732.328
+            ]
+          },
+          "lcp": {
+            "max": 1653.442,
+            "median": 1652.706,
+            "min": 1641.822,
+            "runs": [
+              1653.442,
+              1652.706,
+              1641.822
+            ]
+          },
+          "si": {
+            "max": 1301,
+            "median": 1294,
+            "min": 1289,
+            "runs": [
+              1289,
+              1301,
+              1294
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "json-diff-checker": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3410,
+          "median": 3399,
+          "min": 3380.5,
+          "runs": [
+            3380.5,
+            3410,
+            3399
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 70,
+            "median": 70,
+            "min": 69,
+            "runs": [
+              70,
+              70,
+              69
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">",
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">",
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2987.631,
+            "median": 2971.178,
+            "min": 2965.246,
+            "runs": [
+              2987.631,
+              2965.246,
+              2971.178
+            ]
+          },
+          "lcp": {
+            "max": 6126.009,
+            "median": 6122.579,
+            "min": 6100.207,
+            "runs": [
+              6122.579,
+              6100.207,
+              6126.009
+            ]
+          },
+          "si": {
+            "max": 4472,
+            "median": 4458,
+            "min": 4436,
+            "runs": [
+              4458,
+              4436,
+              4472
+            ]
+          },
+          "tbt": {
+            "max": 115.96800000000076,
+            "median": 112.375,
+            "min": 102.91099999999915,
+            "runs": [
+              102.91099999999915,
+              112.375,
+              115.96800000000076
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3383.5,
+          "median": 3376,
+          "min": 3360.5,
+          "runs": [
+            3376,
+            3360.5,
+            3383.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 95,
+            "median": 95,
+            "min": 95,
+            "runs": [
+              95,
+              95,
+              95
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">",
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">",
+          "<p class=\"p-3 text-gray-600\" data-slot=\"empty-state\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 748.264,
+            "median": 741.613,
+            "min": 734.301,
+            "runs": [
+              748.264,
+              734.301,
+              741.613
+            ]
+          },
+          "lcp": {
+            "max": 1377.081,
+            "median": 1365.896,
+            "min": 1361.786,
+            "runs": [
+              1377.081,
+              1361.786,
+              1365.896
+            ]
+          },
+          "si": {
+            "max": 1257,
+            "median": 1243,
+            "min": 1238,
+            "runs": [
+              1257,
+              1238,
+              1243
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "number-base-converter": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3412.5,
+          "median": 3403,
+          "min": 3346.5,
+          "runs": [
+            3412.5,
+            3403,
+            3346.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 72,
+            "median": 71,
+            "min": 71,
+            "runs": [
+              72,
+              71,
+              71
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 3032.957,
+            "median": 2980.731,
+            "min": 2977.731,
+            "runs": [
+              2977.731,
+              3032.957,
+              2980.731
+            ]
+          },
+          "lcp": {
+            "max": 5948.416,
+            "median": 5692.706,
+            "min": 5637.819,
+            "runs": [
+              5637.819,
+              5692.706,
+              5948.416
+            ]
+          },
+          "si": {
+            "max": 4506,
+            "median": 4478,
+            "min": 4476,
+            "runs": [
+              4478,
+              4506,
+              4476
+            ]
+          },
+          "tbt": {
+            "max": 19.65899999999965,
+            "median": 16.244000000000597,
+            "min": 15.587999999999738,
+            "runs": [
+              16.244000000000597,
+              15.587999999999738,
+              19.65899999999965
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3395,
+          "median": 3393.5,
+          "min": 3382,
+          "runs": [
+            3382,
+            3393.5,
+            3395
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 95,
+            "median": 93,
+            "min": 92,
+            "runs": [
+              92,
+              93,
+              95
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 759.88,
+            "median": 730.428,
+            "min": 724.34,
+            "runs": [
+              759.88,
+              730.428,
+              724.34
+            ]
+          },
+          "lcp": {
+            "max": 1662.791,
+            "median": 1632.175,
+            "min": 1341.971,
+            "runs": [
+              1662.791,
+              1632.175,
+              1341.971
+            ]
+          },
+          "si": {
+            "max": 1304,
+            "median": 1278,
+            "min": 1267,
+            "runs": [
+              1304,
+              1278,
+              1267
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "usable": {
+    "home": {
+      "firstResult": {
+        "max": 6062.200000001118,
+        "median": 6060.0999999996275,
+        "min": 6057.800000000745,
+        "runs": [
+          6060.0999999996275,
+          6057.800000000745,
+          6062.200000001118
+        ]
+      },
+      "ready": {
+        "max": 5892,
+        "median": 5891.39999999851,
+        "min": 5882.5,
+        "runs": [
+          5891.39999999851,
+          5882.5,
+          5892
+        ]
+      },
+      "repeatReady": {
+        "max": 1190.3999999985099,
+        "median": 1186.1000000014901,
+        "min": 1184.5999999996275,
+        "runs": [
+          1184.5999999996275,
+          1190.3999999985099,
+          1186.1000000014901
+        ]
+      }
+    },
+    "hash-generator": {
+      "firstResult": {
+        "max": 7963.199999999255,
+        "median": 7958.800000000745,
+        "min": 7954.199999999255,
+        "runs": [
+          7954.199999999255,
+          7963.199999999255,
+          7958.800000000745
+        ]
+      },
+      "ready": {
+        "max": 5722,
+        "median": 5720.800000000745,
+        "min": 5717,
+        "runs": [
+          5717,
+          5722,
+          5720.800000000745
+        ]
+      },
+      "repeatReady": {
+        "max": 1145.9000000003725,
+        "median": 1137.9000000003725,
+        "min": 1132.2999999988824,
+        "runs": [
+          1145.9000000003725,
+          1132.2999999988824,
+          1137.9000000003725
+        ]
+      }
+    },
+    "escaped-json-stringifier": {
+      "firstResult": {
+        "max": 6149.200000001118,
+        "median": 6140.0999999996275,
+        "min": 6136.800000000745,
+        "runs": [
+          6149.200000001118,
+          6136.800000000745,
+          6140.0999999996275
+        ]
+      },
+      "ready": {
+        "max": 5723.60000000149,
+        "median": 5716.299999998882,
+        "min": 5706.9000000003725,
+        "runs": [
+          5723.60000000149,
+          5706.9000000003725,
+          5716.299999998882
+        ]
+      },
+      "repeatReady": {
+        "max": 1184.1000000014901,
+        "median": 1179.0999999996275,
+        "min": 1167.5,
+        "runs": [
+          1184.1000000014901,
+          1179.0999999996275,
+          1167.5
+        ]
+      }
+    },
+    "image-converter": {
+      "firstResult": {
+        "max": 4862.4000000003725,
+        "median": 4856.799999998882,
+        "min": 4850.699999999255,
+        "runs": [
+          4850.699999999255,
+          4862.4000000003725,
+          4856.799999998882
+        ]
+      },
+      "ready": {
+        "max": 4632.5,
+        "median": 4630.799999998882,
+        "min": 4628,
+        "runs": [
+          4628,
+          4632.5,
+          4630.799999998882
+        ]
+      },
+      "repeatReady": {
+        "max": 1132.5,
+        "median": 1127.0999999996275,
+        "min": 1121.0999999996275,
+        "runs": [
+          1121.0999999996275,
+          1127.0999999996275,
+          1132.5
+        ]
+      }
+    },
+    "uuid-generator": {
+      "firstResult": {
+        "max": 7030.9000000003725,
+        "median": 7016.799999998882,
+        "min": 7003.5,
+        "runs": [
+          7016.799999998882,
+          7003.5,
+          7030.9000000003725
+        ]
+      },
+      "ready": {
+        "max": 5700.800000000745,
+        "median": 5682.5999999996275,
+        "min": 5680.200000001118,
+        "runs": [
+          5682.5999999996275,
+          5680.200000001118,
+          5700.800000000745
+        ]
+      },
+      "repeatReady": {
+        "max": 1142.5,
+        "median": 1140.5,
+        "min": 1137.9000000003725,
+        "runs": [
+          1137.9000000003725,
+          1140.5,
+          1142.5
+        ]
+      }
+    },
+    "json-diff-checker": {
+      "firstResult": {
+        "max": 9158,
+        "median": 9140.199999999255,
+        "min": 9136.199999999255,
+        "runs": [
+          9140.199999999255,
+          9158,
+          9136.199999999255
+        ]
+      },
+      "ready": {
+        "max": 5664.300000000745,
+        "median": 5639.4000000003725,
+        "min": 5638.5999999996275,
+        "runs": [
+          5638.5999999996275,
+          5664.300000000745,
+          5639.4000000003725
+        ]
+      },
+      "repeatReady": {
+        "max": 1182.0999999996275,
+        "median": 1178.9000000003725,
+        "min": 1168.0999999996275,
+        "runs": [
+          1168.0999999996275,
+          1182.0999999996275,
+          1178.9000000003725
+        ]
+      }
+    },
+    "number-base-converter": {
+      "firstResult": {
+        "max": 7206.5999999996275,
+        "median": 7203.299999998882,
+        "min": 7189.199999999255,
+        "runs": [
+          7203.299999998882,
+          7189.199999999255,
+          7206.5999999996275
+        ]
+      },
+      "ready": {
+        "max": 5549.800000000745,
+        "median": 5548,
+        "min": 5545.699999999255,
+        "runs": [
+          5545.699999999255,
+          5548,
+          5549.800000000745
+        ]
+      },
+      "repeatReady": {
+        "max": 1125.5999999996275,
+        "median": 1123.2000000011176,
+        "min": 1123.199999999255,
+        "runs": [
+          1125.5999999996275,
+          1123.199999999255,
+          1123.2000000011176
+        ]
+      }
+    }
+  }
+}
