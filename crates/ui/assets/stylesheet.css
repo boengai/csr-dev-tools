@@ -1916,6 +1916,10 @@
     column-gap: calc(var(--spacing) * 6);
   }
 
+  .self-start {
+    align-self: flex-start;
+  }
+
   .truncate {
     text-overflow: ellipsis;
     white-space: nowrap;

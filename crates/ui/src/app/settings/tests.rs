@@ -9,6 +9,7 @@ use super::super::{LazySettings, LazyStars};
 use super::*;
 use crate::components::code_field::tests::settle;
 use crate::primitives::checkbox::tests::events;
+use crate::test_support::templates::Templates;
 
 const GOLDEN: &str = include_str!("../../../../../e2e/stored-values/golden.json");
 const KEY: &str = "settings";
@@ -150,4 +151,26 @@ fn the_switch_turns_the_stars_on_when_storage_refuses_the_write() {
     events::send(&dom, switch, "true");
     let on = settle(&mut dom);
     assert!((12..=31).contains(&stars(&on)), "{}", stars(&on));
+}
+
+#[test]
+fn the_dialog_links_to_the_font_licence_notice_in_a_new_tab() {
+    let mut dom = VirtualDom::new(app);
+    let mut drawn = Templates::default();
+    dom.rebuild(&mut drawn);
+    for _ in 0..3 {
+        dom.render_immediate(&mut drawn);
+    }
+    assert!(drawn.tags.contains(&"a"), "{:?}", drawn.tags);
+    assert!(drawn.texts.contains(&"Licences"), "{:?}", drawn.texts);
+    for wanted in [
+        ("href", "/licenses/fonts/NOTICE.txt"),
+        ("target", "_blank"),
+        ("rel", "noopener noreferrer"),
+    ] {
+        assert!(drawn.attributes.contains(&wanted), "{:?}", drawn.attributes);
+    }
+    // `public/` is served at the root, so this is the file the link asks for.
+    let notice = include_str!("../../../../../public/licenses/fonts/NOTICE.txt");
+    assert!(notice.starts_with("Fonts embedded in CSR Dev Tools"));
 }
