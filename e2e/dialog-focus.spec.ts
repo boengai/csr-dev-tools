@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { DIOXUS_ONLY } from './parity/tags'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
 /**
@@ -142,5 +143,24 @@ test.describe('Dialog keyboard and focus journey (Unix Timestamp)', () => {
     expect(box && box.x > corner.x && box.y > corner.y, 'the corner is outside the dialog').toBe(true)
     await page.mouse.click(corner.x, corner.y)
     await expectClosed(page)
+  })
+
+  // A ux-improvement (#321): React's inline box-shadow hides the ring, so React fails this by design.
+  test('a button shows a ring on keyboard focus and none on a mouse press', { tag: DIOXUS_ONLY }, async ({ page }) => {
+    const RING = /0px 0px 0px 2px/
+    const tile = tileTrigger(page)
+    await tile.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(tile, 'Tab reaches the button').toBeFocused()
+    await expect(tile, 'the keyboard focus draws a ring').toHaveCSS('box-shadow', RING)
+
+    await page.keyboard.press('Shift+Tab')
+    await expect(tile).not.toBeFocused()
+    await tile.hover()
+    await page.mouse.down()
+    await expect(tile, 'a mouse press focuses it').toBeFocused()
+    await expect(tile, 'and draws no ring').not.toHaveCSS('box-shadow', RING)
+    await page.mouse.up()
   })
 })
