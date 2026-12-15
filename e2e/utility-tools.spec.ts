@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { liveDiffJourney } from './helpers/comparator'
 import { jwtData } from './helpers/fixtures'
 import { codeInputIn, toolSurface } from './helpers/selectors'
 
@@ -105,6 +106,19 @@ test.describe('Text Diff Checker', () => {
     const editors = dialog.locator('.cm-editor')
     await expect(editors.first()).toBeVisible()
     await expect(editors.nth(1)).toBeVisible()
+  })
+
+  test('diffs what is typed into both editors 300 ms after typing stops', async ({ page }) => {
+    await liveDiffJourney(
+      page,
+      {
+        first: { modified: 'a walk in Rome', original: 'a walk in Oslo' },
+        path: '/tools/text-diff-checker',
+        second: { modified: 'a walk in Lima', original: 'a walk in Kyiv' },
+        storageKey: 'csr-dev-tools-text-diff',
+      },
+      { first: ['Oslo', 'Rome'], second: ['Kyiv', 'Lima'] },
+    )
   })
 })
 
