@@ -4,6 +4,7 @@ use std::rc::Rc;
 use dioxus::core::{AttributeValue, Mutation, NoOpMutations};
 
 mod events;
+mod insets;
 mod pointer;
 mod swipe;
 
