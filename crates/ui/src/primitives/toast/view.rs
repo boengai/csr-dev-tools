@@ -170,6 +170,8 @@ fn Region(host: Host) -> Element {
             },
             ol {
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
+                // Clear of a display cutout on the edges the list reaches (#354).
+                class: "pt-[calc(var(--safe-area-inset-top)+0.5rem)] pr-[calc(env(safe-area-inset-right)+0.5rem)] pl-[calc(env(safe-area-inset-left)+0.5rem)]",
                 class: "{place}",
                 tabindex: "-1",
                 onmounted: move |event: MountedEvent| list.set(ElementRef::from_mounted(&event).ok()),

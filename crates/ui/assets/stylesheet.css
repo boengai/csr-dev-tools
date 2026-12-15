@@ -2535,6 +2535,10 @@
     padding-right: calc(var(--spacing) * 7);
   }
 
+  .pr-\[calc\(env\(safe-area-inset-right\)\+0\.5rem\)\] {
+    padding-right: calc(env(safe-area-inset-right) + .5rem);
+  }
+
   .pb-\(--safe-area-inset-bottom\) {
     padding-bottom: var(--safe-area-inset-bottom);
   }
@@ -2573,6 +2577,10 @@
 
   .pl-4 {
     padding-left: calc(var(--spacing) * 4);
+  }
+
+  .pl-\[calc\(env\(safe-area-inset-left\)\+0\.5rem\)\] {
+    padding-left: calc(env(safe-area-inset-left) + .5rem);
   }
 
   .text-center {
