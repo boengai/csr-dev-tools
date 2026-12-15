@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { DIOXUS_ONLY } from './parity/tags'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
 /**
@@ -391,6 +392,55 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       .getByRole('region', { exact: true, includeHidden: true, name: 'Notifications (F8)' })
       .getByRole('listitem', { includeHidden: true })
       .filter({ hasText: TOAST_TEXT })
+
+  // A ux-improvement (#354): React reads no inset. The override is Chromium's (CDP).
+  test(
+    'the list keeps clear of a display cutout, and does not move without one',
+    { tag: DIOXUS_ONLY },
+    async ({ browserName, page }) => {
+      test.skip(browserName !== 'chromium', 'Emulation.setSafeAreaInsetsOverride is Chromium only')
+      const cdp = await page.context().newCDPSession(page)
+      const insets = async (top: number, left: number, right: number): Promise<void> => {
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 0, left, right, top } })
+      }
+      // Where the toast comes to rest: its entry slides it in, so read it until two reads agree.
+      const toast = async (): Promise<{ x: number; y: number; width: number }> => {
+        const dialog = await openDialog(page)
+        await dialogCopy(dialog).click()
+        let last: { x: number; y: number; width: number } | undefined
+        await expect
+          .poll(
+            async () => {
+              const box = await dialogToast(page).boundingBox()
+              const still = box !== null && last?.x === box.x && last.y === box.y
+              last = box ?? undefined
+              return still
+            },
+            { intervals: [100], message: 'the toast comes to rest' },
+          )
+          .toBe(true)
+        return last as { x: number; y: number; width: number }
+      }
+
+      await insets(0, 0, 0)
+      const flush = await toast()
+      expect(flush.y, 'with no cutout the toast sits 8 px from the top').toBe(8)
+
+      await insets(59, 0, 0)
+      await page.reload()
+      const top = await toast()
+      expect(top.y, 'a top cutout of 59 px moves it below the cutout').toBe(59 + 8)
+      expect(top.x, 'and does not move it sideways').toBe(flush.x)
+
+      await insets(0, 59, 0)
+      await page.reload()
+      const left = await toast()
+      expect(left.x + left.width / 2, 'a left cutout centres it in the safe area').toBeCloseTo(
+        (59 + (page.viewportSize()?.width ?? 0)) / 2,
+        0,
+      )
+    },
+  )
 
   test('a toast leaves on its own after its lifetime, and the dialog stays open', async ({ page }) => {
     const dialog = await openDialog(page)

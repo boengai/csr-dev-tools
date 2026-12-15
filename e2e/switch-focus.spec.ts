@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { DIOXUS_ONLY } from './parity/tags'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
 /**
@@ -90,6 +91,37 @@ test.describe('Switch keyboard and focus journey: Settings', () => {
     await close(page)
     await expect(gear(page)).toBeFocused()
   })
+
+  // A ux-improvement (#1007): React's dialog has no such link.
+  test(
+    'a Licences link opens the font notice in a new tab, and Tab reaches it after the switch',
+    { tag: DIOXUS_ONLY },
+    async ({ page }) => {
+      await open(page)
+      const link = dialog(page).getByRole('link', { exact: true, name: 'Licences' })
+      await expect(link).toHaveAttribute('href', '/licenses/fonts/NOTICE.txt')
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', /noopener/)
+
+      // The file itself, not the home page the host falls back to for a path it has none for.
+      const notice = await page.request.get('/licenses/fonts/NOTICE.txt')
+      expect(notice.ok()).toBe(true)
+      const text = await notice.text()
+      expect(text).toMatch(/^Fonts embedded in CSR Dev Tools/)
+      expect(text).not.toMatch(/<html/i)
+
+      await toggle(page).focus()
+      await page.keyboard.press('Tab')
+      await expect(link, 'Tab: the link').toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(closeDot(page), 'Tab wraps to the close dot').toBeFocused()
+
+      const opened = page.context().waitForEvent('page')
+      await link.click()
+      await opened
+      await expect(dialog(page), 'the app and its dialog stay where they were').toBeVisible()
+    },
+  )
 
   test('clicking the switch or its label toggles it', async ({ page }) => {
     await open(page)
