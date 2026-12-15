@@ -9,11 +9,20 @@
 // document is closed. React's `getDocument({ data })` starts one worker for each
 // document in the same way.
 //
+// pdf.js 6's default build calls `Map.prototype.getOrInsertComputed` and a few more
+// built-ins with no fallback, and Safari before 26.2 (iOS 18) has none of them, so
+// every file is a failed `open`. `pdfjs-fallback.ts` defines the missing ones, on the
+// page by the import below and in the worker by a copy of it at the head of the
+// worker file (`prepends` in bridges.json, build.ts), since the worker has globals
+// of its own.
+//
 // What React does with a failure, this keeps: a file that needs a password, a file
 // that is not a PDF and a damaged file are all a rejected `open`, with pdf.js's
 // message unchanged ("No password given", "Invalid PDF structure."), and the worker
 // the failed load started is stopped. A file encrypted with an empty user password
 // opens, as in React: pdf.js tries the empty password itself.
+// First, so that it runs before pdf.js: the built-ins that Safari on iOS 18 lacks (see the file).
+import './pdfjs-fallback.ts'
 import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
 
 /** One page, drawn. */

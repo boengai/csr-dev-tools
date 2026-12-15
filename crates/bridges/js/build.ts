@@ -11,10 +11,15 @@
 // elsewhere, such as the Babel helpers in DOMPurify's dist, has no package.json
 // to read: its legal comment names it, and embedded-licences.json, in the
 // bridges package, gives its licence id and the file of its licence text.
-// A library that ships a worker of its own (pdf.js) gets that file copied, byte
-// for byte, from the installed package: the bridge's `copies` maps the output
-// file, bridge-<name>.<part>.<ext>, to `<package>/<path>`. It is one file, so dx
-// hashes its name (a folder it would not), and it starts with the banner too.
+// A library that ships a worker of its own (pdf.js) gets that file copied from the
+// installed package: the bridge's `copies` maps the output file,
+// bridge-<name>.<part>.<ext>, to `<package>/<path>`. It is one file, so dx hashes
+// its name (a folder it would not), and it starts with the banner too. The copy is
+// the package's file byte for byte, except for what the bridge's `prepends` puts
+// ahead of it: a source file of the package that has no import and no export, which
+// the build minifies and writes between the banner and the copy, for a worker has
+// globals of its own, and what the bridge's page code does for them (pdf.js needs
+// built-ins that Safari on iOS 18 lacks) it must do again there.
 // A library that starts workers from files of its own, which are code to bundle
 // (Monaco), gets each one built as one more self-contained module: the bridge's
 // `workers` maps the output file, bridge-<name>.<part>.js, to its entry in the
@@ -48,7 +53,15 @@ import { build, parseSync, type Plugin } from 'vite'
 
 import { leadName } from './lead-name.ts'
 
-type Bridges = Record<string, { copies?: Record<string, string>; entry: string; workers?: Record<string, string> }>
+type Bridges = Record<
+  string,
+  {
+    copies?: Record<string, string>
+    entry: string
+    prepends?: Record<string, string>
+    workers?: Record<string, string>
+  }
+>
 type Embedded = Record<string, { file: string; licence: string }>
 type Manifest = {
   dependencies?: Record<string, string>
@@ -281,11 +294,45 @@ const withRestUnapply = (): Plugin => ({
 })
 
 /**
+ * The minified code of a source file of the package that stands alone, to be put
+ * ahead of a copied file: one script with no import and no export, since it is not
+ * a module of its own there, in a function that runs at once.
+ */
+const standalone = async (name: string, source: string): Promise<string> => {
+  const built = await build({
+    build: {
+      lib: { entry: source, fileName: () => 'prepend.js', formats: ['es'] },
+      rolldownOptions: { output: { codeSplitting: false, comments: { legal: true }, minify: true } },
+      write: false,
+    },
+    configFile: false,
+    logLevel: 'warn',
+    publicDir: false,
+    root,
+  })
+  const chunks = (Array.isArray(built) ? built : [built]).flatMap((one) =>
+    'output' in one ? one.output.filter((file) => file.type === 'chunk') : [],
+  )
+  const [chunk] = chunks
+  if (chunks.length !== 1 || chunk === undefined) throw new Error(`bridge ${name}: ${source} did not build to one file`)
+  const linked = parseSync('prepend.js', chunk.code, { sourceType: 'module' }).program.body.some((node) =>
+    /^(Import|Export)/.test(node.type),
+  )
+  if (linked) throw new Error(`bridge ${name}: ${source} is put ahead of a copied file, so it has no import or export`)
+  // In a function of its own: its variables would otherwise be top-level ones of the file it heads.
+  return `(()=>{${chunk.code}})();`
+}
+
+/**
  * Copies each file of a bridge's `copies` from its package into the outputs,
- * under the banner that names the licences file. The package must be one the
+ * under the banner that names the licences file, and the code of the file's
+ * `prepends` entry, if it has one, ahead of the copy. The package must be one the
  * bridges package depends on, found as Node finds it, and the path stays inside it.
  */
-const copyFiles = (name: string, copies: Record<string, string>) => {
+const copyFiles = async (name: string, copies: Record<string, string>, prepends: Record<string, string> = {}) => {
+  for (const file of Object.keys(prepends)) {
+    if (!Object.hasOwn(copies, file)) throw new Error(`bridge ${name}: ${file} is prepended to, but is not copied`)
+  }
   for (const [file, source] of Object.entries(copies)) {
     // A name that is a text file of the outputs, as `refusal` reads one: no directory
     // in it, and no `.wasm`, which the banner would corrupt.
@@ -301,8 +348,9 @@ const copyFiles = (name: string, copies: Record<string, string>) => {
       throw new Error(`bridge ${name}: ${file} is copied from ${source}, which is not a file of an installed package`)
     }
     const target = join(outDir, file)
+    const head = Object.hasOwn(prepends, file) ? `${await standalone(name, prepends[file] as string)}\n` : ''
     copyFileSync(actual, target)
-    writeFileSync(target, `/*! Licences: bridge-${name}.LICENSES.txt */\n${readFileSync(target, 'utf8')}`)
+    writeFileSync(target, `/*! Licences: bridge-${name}.LICENSES.txt */\n${head}${readFileSync(target, 'utf8')}`)
   }
 }
 
@@ -362,7 +410,7 @@ const buildWorker = async (name: string, entry: string) => {
   await buildModule(name, entry, 'entry.js', true, dir)
 }
 
-for (const [name, { copies, entry, workers }] of Object.entries(bridges)) {
+for (const [name, { copies, entry, prepends, workers }] of Object.entries(bridges)) {
   if (name.startsWith('worker-')) {
     await buildWorker(name, entry)
     continue
@@ -374,5 +422,5 @@ for (const [name, { copies, entry, workers }] of Object.entries(bridges)) {
     }
     await buildModule(name, source, file, false)
   }
-  if (copies !== undefined) copyFiles(name, copies)
+  if (copies !== undefined) await copyFiles(name, copies, prepends)
 }
