@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { liveDiffJourney } from './helpers/comparator'
 import { codeInputIn, copyButton, toast, toolSurface } from './helpers/selectors'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 
@@ -76,6 +77,19 @@ test.describe('Comparator journey (JSON Diff)', () => {
     await page.keyboard.insertText('{"a":')
     await expect(statusAlert(dialog)).toBeVisible({ timeout: 3000 })
     await expect(dialog.locator('[data-slot="empty-state"]')).toBeVisible()
+  })
+
+  test('diffs what is typed into both editors 300 ms after typing stops', async ({ page }) => {
+    await liveDiffJourney(
+      page,
+      {
+        first: { modified: '{"city":"Rome"}', original: '{"city":"Oslo"}' },
+        path: '/tools/json-diff-checker',
+        second: { modified: '{"city":"Lima"}', original: '{"city":"Kyiv"}' },
+        storageKey: 'csr-dev-tools-json-diff',
+      },
+      { first: ['Oslo', 'Rome'], second: ['Kyiv', 'Lima'] },
+    )
   })
 })
 
