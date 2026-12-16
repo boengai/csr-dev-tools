@@ -33,6 +33,44 @@ fn count<T: PartialEq<U>, U: ?Sized>(items: &[T], wanted: &U) -> usize {
     items.iter().filter(|item| **item == *wanted).count()
 }
 
+/// The widgets reach both sides of the screen, so the grid keeps its 1.5rem or
+/// the display cutout's inset there, whichever is more. With no cutout that is 1.5rem.
+#[test]
+fn the_grid_keeps_the_widgets_clear_of_a_display_cutout() {
+    let found = drawn(&mut VirtualDom::new(|| {
+        rsx! {
+            DashboardLoading {}
+        }
+    }));
+    for wanted in [
+        "pl-[max(1.5rem,env(safe-area-inset-left))]",
+        "pr-[max(1.5rem,env(safe-area-inset-right))]",
+    ] {
+        assert!(
+            found.has_class(wanted),
+            "no {wanted}: {:?}",
+            found.attributes
+        );
+    }
+}
+
+/// From 80rem up two rows of widgets and the header fill the screen. The header
+/// is taller by the top inset (#1128), so each row is shorter by half of it.
+#[test]
+fn a_widget_gives_up_half_the_top_inset_so_two_rows_still_fit() {
+    let found = drawn(&mut VirtualDom::new(|| {
+        rsx! {
+            DashboardLoading {}
+        }
+    }));
+    let wanted = "laptop:h-[calc(50dvh-3.75rem-var(--safe-area-inset-top)/2)]";
+    assert!(
+        found.has_class(wanted),
+        "no {wanted}: {:?}",
+        found.attributes
+    );
+}
+
 #[test]
 fn the_loading_grid_has_a_robot_in_each_of_the_six_widgets() {
     let found = drawn(&mut VirtualDom::new(|| {

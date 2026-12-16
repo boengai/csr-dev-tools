@@ -58,7 +58,7 @@ pub fn DashboardLoading() -> Element {
 #[component]
 fn Grid(children: Element) -> Element {
     rsx! {
-        div { class: "flex grow flex-wrap gap-6 p-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]",
+        div { class: "flex grow flex-wrap gap-6 p-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]",
             {children}
         }
     }
@@ -68,7 +68,7 @@ fn Grid(children: Element) -> Element {
 fn Slot(children: Element) -> Element {
     rsx! {
         section {
-            class: "flex min-h-[12rem] w-full flex-col tablet:aspect-2/3 tablet:w-[calc(100%/2-1rem)] laptop:aspect-auto laptop:h-[calc(50dvh-3.75rem)] laptop:w-[calc(100%/3-1rem)]",
+            class: "flex min-h-[12rem] w-full flex-col tablet:aspect-2/3 tablet:w-[calc(100%/2-1rem)] laptop:aspect-auto laptop:h-[calc(50dvh-3.75rem-var(--safe-area-inset-top)/2)] laptop:w-[calc(100%/3-1rem)]",
             "data-testid": "dashboard-widget",
             {children}
         }

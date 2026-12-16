@@ -48,7 +48,7 @@ pub fn NavSheet(
             on_close_request,
             on_after_close: move |()| {},
             nav {
-                class: "flex min-h-0 grow flex-col pt-(--safe-area-inset-top) pb-(--safe-area-inset-bottom)",
+                class: "flex min-h-0 grow flex-col pt-(--safe-area-inset-top) pb-(--safe-area-inset-bottom) pl-[env(safe-area-inset-left)] max-tablet:pr-[env(safe-area-inset-right)]",
                 "aria-label": label.clone(),
                 h2 { id: TITLE_ID, class: "sr-only", "{label}" }
                 div { class: "flex grow flex-col overflow-y-auto pb-4",
