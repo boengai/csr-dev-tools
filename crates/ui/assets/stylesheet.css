@@ -2543,6 +2543,14 @@
     padding-right: calc(env(safe-area-inset-right) + .5rem);
   }
 
+  .pr-\[max\(0\.5rem\,env\(safe-area-inset-right\)\)\] {
+    padding-right: max(.5rem, env(safe-area-inset-right));
+  }
+
+  .pr-\[max\(1rem\,env\(safe-area-inset-right\)\)\] {
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
   .pb-\(--safe-area-inset-bottom\) {
     padding-bottom: var(--safe-area-inset-bottom);
   }
@@ -2585,6 +2593,14 @@
 
   .pl-\[calc\(env\(safe-area-inset-left\)\+0\.5rem\)\] {
     padding-left: calc(env(safe-area-inset-left) + .5rem);
+  }
+
+  .pl-\[max\(0\.5rem\,env\(safe-area-inset-left\)\)\] {
+    padding-left: max(.5rem, env(safe-area-inset-left));
+  }
+
+  .pl-\[max\(1rem\,env\(safe-area-inset-left\)\)\] {
+    padding-left: max(1rem, env(safe-area-inset-left));
   }
 
   .text-center {
@@ -4215,6 +4231,18 @@
 
     .tablet\:p-4 {
       padding: calc(var(--spacing) * 4);
+    }
+
+    .tablet\:pr-\[max\(1rem\,env\(safe-area-inset-right\)\)\] {
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+
+    .tablet\:pb-\[calc\(1rem\+var\(--safe-area-inset-bottom\)\)\] {
+      padding-bottom: calc(1rem + var(--safe-area-inset-bottom));
+    }
+
+    .tablet\:pl-\[max\(1rem\,env\(safe-area-inset-left\)\)\] {
+      padding-left: max(1rem, env(safe-area-inset-left));
     }
   }
 
