@@ -121,3 +121,5 @@ fn the_close_button_asks_the_owner_to_close() {
     });
     assert_eq!(*world.log.borrow(), ["asked to close"]);
 }
+
+mod insets;

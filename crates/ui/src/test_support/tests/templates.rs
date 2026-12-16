@@ -23,6 +23,25 @@ pub(crate) struct Templates {
     pub(crate) written: Vec<String>,
 }
 
+impl Templates {
+    /// Whether one class list of the render, fixed or set by an edit, holds `wanted`.
+    pub(crate) fn has_class(&self, wanted: &str) -> bool {
+        let fixed = self
+            .attributes
+            .iter()
+            .filter(|(name, _)| *name == "class")
+            .map(|(_, value)| *value);
+        let varying = self
+            .set
+            .iter()
+            .filter(|(name, _)| *name == "class")
+            .map(|(_, value)| value.as_str());
+        fixed
+            .chain(varying)
+            .any(|list| list.split_whitespace().any(|class| class == wanted))
+    }
+}
+
 fn walk(node: &TemplateNode, found: &mut Templates) {
     match node {
         TemplateNode::Text { text } => found.texts.push(text),

@@ -58,7 +58,7 @@ pub fn DashboardLoading() -> Element {
 #[component]
 fn Grid(children: Element) -> Element {
     rsx! {
-        div { class: "flex grow flex-wrap gap-6 p-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]",
+        div { class: "flex grow flex-wrap gap-6 p-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]",
             {children}
         }
     }

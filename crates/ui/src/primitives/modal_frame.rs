@@ -58,8 +58,31 @@ impl Shape {
         match self {
             Self::Dialog(size) | Self::Search(size) => size.class(),
             // `max-h-none` lifts the browser's `:modal` limit, as in `DialogSize`.
-            Self::Palette => "max-h-none w-full max-w-lg rounded-card",
-            Self::Sheet => "h-dvh max-h-none w-full max-w-none tablet:w-[260px]",
+            // The palette is as wide as the screen less a margin on both sides, the
+            // larger display-cutout inset of the two, so that it stays centred. With
+            // no cutout the margin is 0.
+            // It starts a fifth of the way down, so on a short landscape screen its
+            // list reaches the bottom edge, where the home indicator is. With a bottom
+            // inset it ends above it: `sign()` is 0 with no inset, which leaves the
+            // 100000px that `max-h-none` stands for (the screens a browser lacks
+            // `sign()` on keep `max-h-none`).
+            // The palette is as wide as the screen less a margin on both sides, the
+            // larger display-cutout inset of the two, so that it stays centred. With
+            // no cutout the margin is 0.
+            // It starts a fifth of the way down, so on a short landscape screen its
+            // list reaches the bottom edge, where the home indicator is. With a bottom
+            // inset it ends above it: `sign()` is 0 with no inset, which leaves the
+            // 100000px that `max-h-none` stands for. A browser that lacks `sign()`
+            // keeps `max-h-none`.
+            Self::Palette => {
+                "max-h-none supports-[height:calc(sign(1px)*1px)]:max-h-[calc(100000px-sign(env(safe-area-inset-bottom))*(100000px-80dvh+0.5rem+env(safe-area-inset-bottom)))] w-[calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right)))] max-w-lg rounded-card"
+            }
+            // The drawer's panel reaches the left edge of the screen, so it is that
+            // much wider than 260px, and its content starts after the inset (the
+            // navigation's padding, in `sheet.rs`).
+            Self::Sheet => {
+                "h-dvh max-h-none w-full max-w-none tablet:w-[calc(260px+env(safe-area-inset-left))]"
+            }
         }
     }
 
@@ -250,5 +273,30 @@ mod tests {
         assert!(!Shape::Search(DialogSize::default()).focuses_itself());
         assert!(!Shape::Palette.focuses_itself());
         assert!(!Shape::Sheet.focuses_itself());
+    }
+
+    /// The palette and the drawer reach the sides of the screen, and each keeps
+    /// clear of a display cutout; with no cutout every inset is 0.
+    #[test]
+    fn the_palette_and_the_drawer_keep_clear_of_a_display_cutout() {
+        let palette = Shape::Palette.size_class();
+        assert!(
+            palette.split_whitespace().any(|c| c
+                == "w-[calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right)))]"),
+            "{palette}"
+        );
+        assert!(
+            palette.split_whitespace().any(|c| c.starts_with(
+                "supports-[height:calc(sign(1px)*1px)]:max-h-[calc(100000px-sign(env(safe-area-inset-bottom))*"
+            )),
+            "{palette}"
+        );
+        let sheet = Shape::Sheet.size_class();
+        assert!(
+            sheet
+                .split_whitespace()
+                .any(|c| c == "tablet:w-[calc(260px+env(safe-area-inset-left))]"),
+            "{sheet}"
+        );
     }
 }

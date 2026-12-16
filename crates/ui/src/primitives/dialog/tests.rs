@@ -96,3 +96,5 @@ fn a_dismissal_the_owner_declines_does_not_make_its_later_close_the_users() {
         "no `after close`: the user's request was declined"
     );
 }
+
+mod insets;
