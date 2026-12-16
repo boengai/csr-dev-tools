@@ -1285,10 +1285,6 @@
     height: calc(var(--spacing) * 10);
   }
 
-  .h-12 {
-    height: calc(var(--spacing) * 12);
-  }
-
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
@@ -1311,6 +1307,10 @@
 
   .h-\[300px\] {
     height: 300px;
+  }
+
+  .h-\[calc\(3rem\+var\(--safe-area-inset-top\)\)\] {
+    height: calc(3rem + var(--safe-area-inset-top));
   }
 
   .h-auto {
