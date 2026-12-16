@@ -4287,8 +4287,8 @@
       aspect-ratio: auto;
     }
 
-    .laptop\:h-\[calc\(50dvh-3\.75rem\)\] {
-      height: calc(50dvh - 3.75rem);
+    .laptop\:h-\[calc\(50dvh-3\.75rem-var\(--safe-area-inset-top\)\/2\)\] {
+      height: calc(50dvh - 3.75rem - var(--safe-area-inset-top) / 2);
     }
 
     .laptop\:w-\[calc\(100\%\/3-1rem\)\] {
