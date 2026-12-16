@@ -79,7 +79,15 @@ pub(crate) fn PageCard(title: String, on_close: EventHandler<()>, children: Elem
         on_close.call(());
     };
     rsx! {
-        div { class: "flex min-h-0 grow flex-col p-2 pb-[calc(0.5rem+var(--safe-area-inset-bottom))] tablet:p-4",
+        // The padding keeps the card clear of the home indicator and of a display
+        // cutout at the sides, by the larger of the inset and the padding there
+        // is, so that a screen with no cutout is as it was. `tablet:p-4` sets all
+        // four sides, so each of the three insets has a `tablet:` rule too.
+        // The padding keeps the card clear of the home indicator and of a display
+        // cutout at the sides, by the larger of the inset and the padding there
+        // is, so that a screen with no cutout is as it was. `tablet:p-4` sets all
+        // four sides, so each of the three insets has a `tablet:` rule too.
+        div { class: "flex min-h-0 grow flex-col p-2 pb-[calc(0.5rem+var(--safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] tablet:p-4 tablet:pb-[calc(1rem+var(--safe-area-inset-bottom))] tablet:pl-[max(1rem,env(safe-area-inset-left))] tablet:pr-[max(1rem,env(safe-area-inset-right))]",
             SuspenseBoundary {
                 fallback: |_| rsx! {
                     div { class: "flex grow items-center justify-center",
@@ -232,6 +240,33 @@ mod page_card_tests {
         assert_eq!(dom.count_text(ROOT, "Close"), 1);
         assert!(saw.0.get());
         assert_eq!(dom.find(ROOT, "img"), None);
+    }
+
+    /// The card reaches the home indicator and both sides of the screen, so its
+    /// padding is the larger of the inset and what it had, on a phone and from a
+    /// tablet up, where `tablet:p-4` would otherwise set all four sides again.
+    #[test]
+    fn the_card_keeps_clear_of_a_display_cutout_and_the_home_indicator() {
+        let (dom, _) = render(|| {
+            rsx! {
+                PageCard { title: "URL Parser", on_close: move |()| {}, LoadedTool {} }
+            }
+        });
+        let card = dom.elements(ROOT)[0];
+        let classes = dom.attribute(card, "class").expect("its classes");
+        for wanted in [
+            "pb-[calc(0.5rem+var(--safe-area-inset-bottom))]",
+            "pl-[max(0.5rem,env(safe-area-inset-left))]",
+            "pr-[max(0.5rem,env(safe-area-inset-right))]",
+            "tablet:pb-[calc(1rem+var(--safe-area-inset-bottom))]",
+            "tablet:pl-[max(1rem,env(safe-area-inset-left))]",
+            "tablet:pr-[max(1rem,env(safe-area-inset-right))]",
+        ] {
+            assert!(
+                classes.split_whitespace().any(|class| class == wanted),
+                "no {wanted} in {classes}"
+            );
+        }
     }
 
     /// As React's `Suspense` on `main`: the flying saucer instead of the card.

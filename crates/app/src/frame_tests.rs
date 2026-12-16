@@ -64,6 +64,24 @@ fn the_menu_button_says_whether_the_drawer_is_open() {
     assert_eq!(dom.attribute(button, "aria-expanded"), Some("true"));
 }
 
+/// The header reaches both sides of the screen, so it keeps its 1rem or the display
+/// cutout's inset there, whichever is more. With no cutout that is 1rem.
+#[test]
+fn the_header_keeps_its_controls_clear_of_a_display_cutout() {
+    let (_, dom) = at("/tools/url-parser");
+    let header = dom.find(ROOT, "header").expect("the header is drawn");
+    let classes = dom.attribute(header, "class").expect("its classes");
+    for wanted in [
+        "pl-[max(1rem,env(safe-area-inset-left))]",
+        "pr-[max(1rem,env(safe-area-inset-right))]",
+    ] {
+        assert!(
+            classes.split_whitespace().any(|class| class == wanted),
+            "no {wanted} in {classes}"
+        );
+    }
+}
+
 #[test]
 fn every_page_has_the_search_button() {
     for url in ["/", "/tools/url-parser"] {
