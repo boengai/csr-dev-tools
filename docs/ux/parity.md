@@ -121,12 +121,13 @@ A `ux-improvement` is any intended change away from the React site.
   - updates the page in this folder,
   - removes the baseline entry,
   - tags the check it adds as Dioxus-only, with a tag the harness defines.
-- **A dated exception, for four issues only** (the first three on 2026-12-15, the fourth on 2026-12-16). The maintainer asked for these to land before the soak ends, in the Dioxus build alone:
+- **A dated exception, for five issues only** (the first three on 2026-12-15, the other two on 2026-12-16). The maintainer asked for these to land before the soak ends, in the Dioxus build alone:
   - a visible keyboard focus ring on `Button` ([#321](https://github.com/boengai/csr-dev-tools/issues/321)),
   - toasts kept clear of display cutouts by the safe-area insets ([#354](https://github.com/boengai/csr-dev-tools/issues/354)),
   - a "Licences" link to the font licence notice in the Settings dialog ([#1007](https://github.com/boengai/csr-dev-tools/issues/1007)),
-  - the page kept clear of display cutouts in landscape, by padding the header, the Tool page, the home page's widgets, the drawer and the full-width overlays by the left and right safe-area insets, so that a Dynamic Island no longer covers the left edge ([#1121](https://github.com/boengai/csr-dev-tools/issues/1121), 2026-12-16).
+  - the page kept clear of display cutouts in landscape, by padding the header, the Tool page, the home page's widgets, the drawer and the full-width overlays by the left and right safe-area insets, so that a Dynamic Island no longer covers the left edge ([#1121](https://github.com/boengai/csr-dev-tools/issues/1121), 2026-12-16),
+  - the header given its 3rem plus the top safe-area inset, so that in the app installed to an iPhone's home screen its buttons no longer sit under the status bar ([#1128](https://github.com/boengai/csr-dev-tools/issues/1128), 2026-12-16).
 
-  React does not change. So during the soak these four are known, deliberate differences from the reference, not regressions. The rule above holds for every other improvement.
+  React does not change. So during the soak these five are known, deliberate differences from the reference, not regressions. The rule above holds for every other improvement.
 
 The foundation differences in [ADR-0034](../adr/0034-ui-foundation-on-the-platform.md#9-foundation-differences) come with the UI primitives. They are not `ux-improvement`s, and port PRs may include them. The primitive journeys check only what both builds share.
