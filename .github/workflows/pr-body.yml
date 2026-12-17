@@ -2,12 +2,12 @@
 # the title's kind, the template's headings, the case-mapping table and the
 # automated review. It also holds the path check by PR kind, because the kind
 # comes from the title: editing the title or body reruns both checks, never the
-# costly `dioxus` gates. It exists on `develop` only.
+# costly `dioxus` gates. It runs on pull requests into `main` and `develop`.
 name: PR body
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [main, develop]
     types: [opened, edited, synchronize, reopened]
 
 permissions:
