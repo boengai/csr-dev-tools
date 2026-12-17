@@ -7,14 +7,7 @@
   "trailingComma": "all",
   "experimentalSortImports": {
     "ignoreCase": true,
-    "internalPattern": ["@packages/", "@/"],
     "newlinesBetween": true,
     "order": "asc"
-  },
-  "experimentalTailwindcss": {
-    "attributes": ["class", "className"],
-    "functions": ["tv"],
-    "preserveWhitespace": false,
-    "stylesheet": "./src/index.css"
   }
 }

@@ -1,5 +1,3 @@
-import { writeFileSync } from 'node:fs'
-
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
@@ -17,34 +15,24 @@ import {
 } from './layout-contract'
 import { LAYOUT_ERROR_FIXTURES } from './layout-fixtures'
 import { settle, TOOL_TIMEOUT, WIDGET_LOADING } from './page'
-import { isShellLayout, NO_HOME_REASON, parityHasHome, parityToolFilter, parityTools, SHELL_LAYOUTS } from './tools'
+import { isShellLayout, NO_HOME_REASON, parityHasHome, parityTools, SHELL_LAYOUTS } from './tools'
 
 /**
  * axe on every Tool route (on open, and in the bad-input state from the layout
  * contract's fixture), the home page and the dashboard dialog
  * (docs/ux/parity.md → Accessibility). The a11y baseline lists, per page, each
- * rule React fails and on how many elements. A page fails when a rule fails
- * that is not listed, or on more elements than listed. Regenerate the baseline
- * from React with `pnpm test:parity:a11y-baseline` (e2e/parity/README.md).
+ * rule the React build failed and on how many elements. A page fails when a
+ * rule fails that is not listed, or on more elements than listed. It only
+ * shrinks, by hand (e2e/parity/README.md).
  */
 
 /** Per page, the rules it fails and on how many elements. */
 type A11yBaseline = Record<string, Record<string, number>>
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
-const RECORD = !!process.env.PARITY_A11Y_RECORD
-// The baseline is rewritten whole from the recording, so it must record every page, from React.
-// A page left out would lose its entry, and the next full run would fail on its known failures.
-if (RECORD && (parityToolFilter() || process.env.PARITY_BUILD !== 'react')) {
-  throw new Error('Record the a11y baseline from the React build with every Tool: unset PARITY_TOOLS.')
-}
-// Without the home page the home and dashboard-dialog pages skip, and their entries would be dropped.
-if (RECORD && !parityHasHome()) {
-  throw new Error('Record the a11y baseline from a build with the home page: set `home` to true (the default).')
-}
 const baseline: A11yBaseline = BASELINE
 
-/** Runs axe and holds the result to the baseline (or, when recording, writes it down). */
+/** Runs axe and holds the result to the baseline. */
 const expectNoNewViolations = async (page: Page, key: string): Promise<void> => {
   await settle(page)
   // No preload: axe would fetch the page's cross-origin stylesheets itself (the web font's CSS), a
@@ -52,11 +40,6 @@ const expectNoNewViolations = async (page: Page, key: string): Promise<void> => 
   // `options` replaces the run options whole, so it comes before `withTags`, which adds `runOnly`.
   const { violations } = await new AxeBuilder({ page }).options({ preload: false }).withTags(TAGS).analyze()
   const failing = Object.fromEntries(violations.map((v) => [v.id, v.nodes.length]))
-
-  if (RECORD) {
-    writeFileSync(test.info().outputPath('a11y.json'), JSON.stringify({ [key]: failing }))
-    return
-  }
 
   const known = baseline[key] ?? {}
   const added = violations
@@ -87,12 +70,10 @@ test.describe('axe', () => {
   })
 
   // The dashboard dialog, once per layout, on the Tool the contract suite opens there (`dialogToolFor`:
-  // DIALOG_TOOL, or on a build without it the first Tool of that layout). The recording covers the
-  // dialog of every Tool with a layout, so whichever Tool a build falls back to has its own entry.
+  // DIALOG_TOOL, or on a run without it the first Tool of that layout). The baseline has an entry
+  // for the dialog of every Tool with a layout, so whichever Tool a run falls back to is covered.
   const tools = parityTools()
-  const dialogTools = RECORD
-    ? tools.filter((tool) => isShellLayout(tool.layout))
-    : SHELL_LAYOUTS.map(dialogToolFor).filter((tool) => tool !== undefined)
+  const dialogTools = SHELL_LAYOUTS.map(dialogToolFor).filter((tool) => tool !== undefined)
   for (const dialogTool of dialogTools) {
     if (!isShellLayout(dialogTool.layout)) continue
     const spec = LAYOUT_SPECS[dialogTool.layout]

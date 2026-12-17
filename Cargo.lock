@@ -421,15 +421,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
-name = "bcrypt"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "logic-bcrypt",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "biblatex"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -709,15 +700,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "certificate"
-version = "0.1.0"
-dependencies = [
- "logic-certificate",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "cesu8"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -731,7 +713,7 @@ checksum = "d38f2da7a0a2c4ccf0065be06397cc26a81f4e528be095826eee9d4adbb8c60f"
 dependencies = [
  "byteorder",
  "fnv",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -855,15 +837,6 @@ name = "codex"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9589e1effc5cacbea347899645c654158b03b2053d24bb426fd3128ced6e423c"
-
-[[package]]
-name = "color"
-version = "0.1.0"
-dependencies = [
- "js-sys",
- "logic-color",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "color_quant"
@@ -1171,14 +1144,6 @@ dependencies = [
 
 [[package]]
 name = "csv"
-version = "0.1.0"
-dependencies = [
- "logic-csv",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "csv"
 version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52cd9d68cf7efc6ddfaaee42e7288d3a99d613d4b50f76ce9827ae0c6e14f938"
@@ -1299,15 +1264,6 @@ dependencies = [
  "rustc_version",
  "syn 2.0.117",
  "unicode-xid",
-]
-
-[[package]]
-name = "diff"
-version = "0.1.0"
-dependencies = [
- "logic-diff",
- "serde-wasm-bindgen",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2146,14 +2102,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "formatter"
-version = "0.1.0"
-dependencies = [
- "logic-formatter",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "futures"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2409,14 +2357,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hash"
-version = "0.1.0"
-dependencies = [
- "logic-hash",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "hashbrown"
 version = "0.14.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2580,14 +2520,6 @@ name = "hermit-abi"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
-
-[[package]]
-name = "hmac"
-version = "0.1.0"
-dependencies = [
- "logic-hmac",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "http"
@@ -3130,14 +3062,6 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "once_cell",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "json-tools"
-version = "0.1.0"
-dependencies = [
- "logic-json-tools",
  "wasm-bindgen",
 ]
 
@@ -3871,6 +3795,7 @@ name = "logic-pdf"
 version = "0.0.0"
 dependencies = [
  "comemo",
+ "logic-markdown",
  "pulldown-cmark",
  "syntect",
  "typst",
@@ -4158,14 +4083,6 @@ name = "maplit"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e2e65a1a2e43cfcb47a895c4c8b10d1f4a61097f9f254f183aee60cad9c651d"
-
-[[package]]
-name = "markdown"
-version = "0.1.0"
-dependencies = [
- "logic-markdown",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "matchers"
@@ -4531,14 +4448,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "number-base"
-version = "0.1.0"
-dependencies = [
- "logic-number-base",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "objc2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4637,14 +4546,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "parsers"
-version = "0.1.0"
-dependencies = [
- "logic-parsers",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4655,23 +4556,6 @@ name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
-
-[[package]]
-name = "pdf"
-version = "0.1.0"
-dependencies = [
- "logic-pdf",
- "markdown",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "pdf-decrypt"
-version = "0.1.0"
-dependencies = [
- "logic-pdf-decrypt",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "pdf-writer"
@@ -5054,14 +4938,6 @@ name = "qcms"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edecfcd5d755a5e5d98e24cf43113e7cdaec5a070edd0f6b250c03a573da30fa"
-
-[[package]]
-name = "qrcode"
-version = "0.1.0"
-dependencies = [
- "logic-qrcode",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "quick-error"
@@ -5851,13 +5727,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
-]
-
-[[package]]
-name = "shared"
-version = "0.1.0"
-dependencies = [
- "logic-shared",
 ]
 
 [[package]]
@@ -7900,7 +7769,7 @@ dependencies = [
  "ciborium",
  "codex",
  "comemo",
- "csv 1.4.0",
+ "csv",
  "ecow",
  "flate2",
  "fontdb",
@@ -8298,15 +8167,6 @@ name = "utf8_iter"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
-
-[[package]]
-name = "uuid"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "logic-uuid",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "uuid"

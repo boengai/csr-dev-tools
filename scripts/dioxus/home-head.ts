@@ -1,5 +1,5 @@
 // Reads the home page's head text from index.html (ADR-0035 §6): the eight
-// tags vite-plugins/prerender.ts's renderRouteHtml replaces on a Tool page.
+// tags render-route-html.ts's renderRouteHtml replaces on a Tool page.
 // That file can't be imported here (its imports need Vite), so its tag list
 // is restated, with the same patterns.
 

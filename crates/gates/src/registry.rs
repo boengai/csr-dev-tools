@@ -1,5 +1,5 @@
-//! Registry checks. Until cutover the registry's source is `tool-routes.ts`
-//! (ADR-0035 §6), so the Tool list is read from there.
+//! Registry checks. The registry's source is `tool-routes.ts` (ADR-0035 §6,
+//! ADR-0041), so the Tool list is read from there.
 
 use std::collections::BTreeSet;
 

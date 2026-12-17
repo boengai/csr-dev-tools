@@ -22,15 +22,15 @@ fn refuses_every_encrypted_file_when_it_cannot_listen() {
     assert!(log::set_logger(&Other).is_ok());
     // Each of these decrypts when the listener is the logger (golden.rs).
     for bytes in [
-        &include_bytes!("../../../../src/test/fixtures/pdf/rc4-128.pdf")[..],
-        include_bytes!("../../../../src/test/fixtures/pdf/aes-128.pdf"),
-        include_bytes!("../../../../src/test/fixtures/pdf/aes-256-objstm.pdf"),
-        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-filter.pdf"),
+        &include_bytes!("fixtures/pdf/rc4-128.pdf")[..],
+        include_bytes!("fixtures/pdf/aes-128.pdf"),
+        include_bytes!("fixtures/pdf/aes-256-objstm.pdf"),
+        include_bytes!("fixtures/pdf/rc4-none-filter.pdf"),
     ] {
         assert_eq!(decrypt(bytes), Err(DecryptError::DecryptionFailed));
     }
     // Nothing is decrypted in a plain file, so there is nothing to hear.
-    let plain = include_bytes!("../../../../src/test/fixtures/pdf/plain.pdf");
+    let plain = include_bytes!("fixtures/pdf/plain.pdf");
     let golden = include_bytes!("fixtures/golden/plain.pdf");
     assert_eq!(decrypt(plain).as_deref(), Ok(&golden[..]));
 }

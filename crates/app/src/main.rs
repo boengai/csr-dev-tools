@@ -40,7 +40,7 @@ fn main() {
     // there, and wasm-split fails the build on a zero-sized data symbol it
     // would wipe ("Failed to find data symbol").
     std::hint::black_box(log::logger());
-    // `#root`, not dx's default `#main`: src/index.css styles `#root`, and
+    // `#root`, not dx's default `#main`: theme.css styles `#root`, and
     // index.html holds it, since a missing id renders into a detached element.
     let history = PathHistory::new(Rc::new(WebHistory::default()));
     LaunchBuilder::new()

@@ -1,5 +1,5 @@
 //! The stars behind the page, `main`'s `TwinkleStarsAnimate.tsx`. The
-//! `twinkle` keyframes are `src/index.css`'s.
+//! `twinkle` keyframes are `theme.css`'s.
 
 use dioxus::prelude::*;
 

@@ -49,10 +49,6 @@ if [[ "$(uname -s)-$(uname -m)" == Linux-x86_64 ]]; then
     fail "install-binaryen.sh installed a download with another sha256: $output"
   fi
 fi
-# ci.yml pins React's binaryen inline: both must name one release.
-version=$(sed -n 's/^VERSION=//p' "$root/crates/gates/scripts/install-binaryen.sh")
-grep -q "binaryen-$version-x86_64-linux" "$root/.github/workflows/ci.yml" ||
-  fail "ci.yml does not install binaryen $version, the release install-binaryen.sh pins"
 
 [[ $missing -eq 0 ]] && echo "pinned-tools fixture: the wasm-bindgen CLI follows the lockfile, and binaryen needs its pinned sha256."
 exit $missing

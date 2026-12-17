@@ -27,7 +27,6 @@ const parity =
   PORTED.length > 0
     ? defineParityConfig({
         baseURL: url,
-        build: 'dioxus',
         journeys: DIOXUS_JOURNEYS,
         tools: PORTED,
         webServer,

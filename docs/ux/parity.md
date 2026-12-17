@@ -4,10 +4,15 @@ How a ported Tool is shown to behave as it does today, decided in [How is UX par
 
 ## The reference
 
-- **The React build is the reference through the soak.** Production serves the Dioxus build since the cutover (issue [#972](https://github.com/boengai/csr-dev-tools/issues/972)), but the React app stays in the tree (`src/`, built with `pnpm build`) as the reference and the rollback target. The rule is as it was before the cutover and stays in force until the soak ends and the retire PRs delete the React build (#972, "What to retire afterwards"). "No regression" is measured against what users had until the cutover, not against a drawing.
-- The pages in this folder describe the React site. Where one disagrees with what the React site does, fix the page.
-- [README.md](README.md) says "the shell is the spec". Through the soak, that means the React shells in `src/components/common/`. When the soak ends and the React build is retired, the rule moves to the Dioxus shells in `crates/ui/src/shells/`.
-- **Every Noto emoji image stays** (each `NotoEmoji` in `src/`): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep the same images, the same source (`fonts.gstatic.com`) and the same places as on the React site. Performance budget runs still remove them from every build they compare ([budgets.md](../perf/budgets.md)). Dropping them, self-hosting them or replacing the loading indicator is an improvement.
+The React build was the reference until it was retired
+([ADR-0041](../adr/0041-retire-the-react-app.md)); its tree is at the tag
+`react-final`. What this page says about running a check against React, or
+side by side with it, is how the port was proven, and no longer a step.
+
+- **The Dioxus shells are the spec** ([README.md](README.md)), in
+  `crates/ui/src/shells/`. The specs under `e2e/` hold the behaviour the port
+  was held to.
+- **Every Noto emoji image stays** (each `NotoEmoji` of the React site): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep the same images, the same source (`fonts.gstatic.com`) and the same places as on the React site. Performance budget runs still remove them from every build they compare ([budgets.md](../perf/budgets.md)). Dropping them, self-hosting them or replacing the loading indicator is an improvement.
 
 ## The Playwright specs
 

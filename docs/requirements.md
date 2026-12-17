@@ -1,6 +1,6 @@
 # Epic: 5 New Developer Tools — Requirements
 
-The acceptance criteria of five tools added in one epic. Category, emoji and layout are read from `src/constants/tool-routes.ts` (descriptions are the epic's wording; the registry holds the current text). The criteria are functional and are kept as written, except one that no longer holds and is marked (Cron Expression Parser, 6-field input). They were spot-checked against `crates/tools/*` and `crates/logic/*`, not re-tested. The Architecture Pattern at the end describes where each Tool lives now.
+The acceptance criteria of five tools added in one epic. Category, emoji and layout are read from `scripts/dioxus/tool-routes.ts` (descriptions are the epic's wording; the registry holds the current text). The criteria are functional and are kept as written, except one that no longer holds and is marked (Cron Expression Parser, 6-field input). They were spot-checked against `crates/tools/*` and `crates/logic/*`, not re-tested. The Architecture Pattern at the end describes where each Tool lives now.
 
 ## Tools
 
@@ -80,9 +80,8 @@ Each tool follows the established pattern. All five exist in the tree today (`cr
 
 - **Logic:** a pure-Rust crate `crates/logic/<name>` with native tests, one test per case of the Tool's spec. The five use `logic-json-tools`, `logic-cron-parser`, `logic-css-grid`, `logic-color-picker` and `logic-text-sort`.
 - **Tool crate:** `crates/tools/<key>` (package `tool-<key>`): one Tool entry, built from the shell of the layout named above, glue only. A Tool crate takes no browser crate and no other Tool (ADR-0035 §2).
-- **Registry:** an entry in `TOOL_ROUTE_DEFINITIONS` in `src/constants/tool-routes.ts` (category, description, emoji, key, layout, name, SEO text). `node scripts/dioxus/generate-registry.ts` writes `crates/registry/src/generated.rs` from it, and CI fails if that file is stale.
+- **Registry:** an entry in `TOOL_ROUTE_DEFINITIONS` in `scripts/dioxus/tool-routes.ts` (category, description, emoji, key, layout, name, SEO text). `node scripts/dioxus/generate-registry.ts` writes `crates/registry/src/generated.rs` from it, and CI fails if that file is stale.
 - **Ported-Tool list:** the key in `crates/app/src/ported_tools.rs`, with the dependency in `crates/app/Cargo.toml`.
 - **Journeys:** the Tool's Playwright specs in `e2e/`, selected for the Dioxus run by its line in `e2e/parity/dioxus-filter.ts`.
-- **Retained React tree:** `src/utils/<name>.ts` with its `*.spec.ts`, and `src/components/feature/<category>/<Name>.tsx`, until the retire PRs delete `src/`.
 
 How a Tool is added and what makes it done: [development-guide.md](development-guide.md) "Adding or changing a Tool", and `docs/quality/gates.md` "Definition of done for a ported Tool".

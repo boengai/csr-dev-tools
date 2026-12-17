@@ -5,12 +5,9 @@ shell, and **the shell is the spec**. The pages here are rough drawings and
 journeys that explain it. If a page and its shell disagree, the shell wins;
 fix the page. ADR-0027 records why.
 
-Production serves the Dioxus build, whose shells are in
-`crates/ui/src/shells/`. The React shells in `src/components/common/` stay in
-the tree through the soak after the cutover (issue
-[#972](https://github.com/boengai/csr-dev-tools/issues/972)), and until the
-soak ends they are the reference. [parity.md](parity.md) says how a Dioxus
-Tool is shown to match them, and what ends it.
+The shells are in `crates/ui/src/shells/`. The React shells they were held to
+are retired with the React app (ADR-0041). [parity.md](parity.md) says how a
+Tool was shown to match them.
 
 | Layout type | Shell | Page |
 |---|---|---|
@@ -20,8 +17,8 @@ Tool is shown to match them, and what ends it.
 | File Processor | `FileProcessorShell` | [file-processor.md](file-processor.md) |
 | Comparator | `ComparatorShell` | [comparator.md](comparator.md) |
 
-A Tool declares its type as `layout` in `src/constants/tool-routes.ts`, which
-the Dioxus registry is generated from (`scripts/dioxus/generate-registry.ts`).
+A Tool declares its type as `layout` in `scripts/dioxus/tool-routes.ts`, which
+the registry is generated from (`scripts/dioxus/generate-registry.ts`).
 `custom` opts out, and `layoutOptOutAdr` must name the ADR that explains why.
 
 ## Layout order (all shells)
@@ -106,39 +103,22 @@ The shells enforce these, so a Tool can't choose differently.
 
 ## Checks
 
-- On React, `src/test/layout-guard.spec.ts` fails in three cases:
-  - a migrated Tool doesn't render its shell
-  - a migrated Tool builds its own dialog
-  - an opt-out has no ADR
-
-  On Dioxus the same three rules are compile-time and source rules, not a test
-  (`docs/quality/gates.md` → "The layout guard", "Source rules" and
-  "Manifests").
-- `<Shell>.contract.dom.spec.tsx` runs the same UX checks over every
-  migrated Tool of that layout, and `e2e/parity/layout-contract.spec.ts`
-  runs them in a real browser, against both builds (`pnpm test:parity` for
-  React, `playwright.dioxus.config.ts` for Dioxus). Each Tool can add a
-  bad-input fixture to `e2e/parity/layout-fixtures.ts`, which both read, so the
-  error path is checked too.
+- Three rules are compile-time and source rules (`docs/quality/gates.md` →
+  "The layout guard", "Source rules" and "Manifests"): a Tool draws its
+  layout's shell, builds no dialog of its own, and an opt-out names an ADR.
+- `e2e/parity/layout-contract.spec.ts` runs the same UX checks over every Tool
+  of each layout in a real browser (`playwright.dioxus.config.ts`). Each Tool
+  can add a bad-input fixture to `e2e/parity/layout-fixtures.ts`, so the error
+  path is checked too.
 - A fixture is typed (`LayoutErrorFixture`): saved input seeded into
   `storage`, `steps` (click, select, type) run on the open dialog for
   Tools that save nothing, or `never: <reason>` when no input is invalid,
   reported as a `todo`.
 
-## Migration
+## A new Tool
 
-This is the React shells' list, and it is empty today: every Tool with a layout
-is built from its shell.
-
-Tools tagged with a layout but not yet on its shell are listed in
-`LAYOUT_MIGRATION_PENDING` (`src/test/layout-migration.ts`). To migrate a
-Tool:
-
-1. Rebuild it on its shell.
-2. Delete its line from the pending list. The guard fails until you do.
+1. Build it on its shell.
+2. Give it its layout in the Tool table, `scripts/dioxus/tool-routes.ts`.
 3. Add an error fixture to `e2e/parity/layout-fixtures.ts`.
-4. Reword its placeholder as an instruction.
+4. Word its placeholder as an instruction.
 5. Check it in a browser on the happy path and one error case.
-
-Order: Codec → Transformer → Generator → File Processor. ADR-0027 lists the
-Tools for each.

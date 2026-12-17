@@ -16,7 +16,7 @@
 //! it returns removes it when dropped. The caller draws what is around the
 //! editor: the disabled styling and the test id.
 //!
-//! The bridge's theme reads these variables of `src/index.css`. Keep this list:
+//! The bridge's theme reads these variables of `crates/ui/theme.css`. Keep this list:
 //! Tailwind writes a variable into the Dioxus stylesheet only when a file it
 //! scans names it, and it scans no TypeScript. A test below checks the result.
 //! `var(--color-gray-200)`, `var(--color-gray-300)`, `var(--color-gray-400)`,

@@ -1,4 +1,4 @@
-import type { ToolRegistryKey } from '../../src/types/constants/tool-registry'
+import type { ToolRegistryKey } from '../../scripts/dioxus/tool-types'
 import type { ToolJourneys } from './dioxus-journeys'
 
 /**

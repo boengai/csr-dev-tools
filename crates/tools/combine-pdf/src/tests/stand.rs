@@ -15,7 +15,11 @@ use crate::combine::{Host, Page};
 
 macro_rules! fixture {
     ($name:literal) => {
-        include_bytes!(concat!("../../../../../src/test/fixtures/pdf/", $name)).to_vec()
+        include_bytes!(concat!(
+            "../../../../logic/pdf-decrypt/tests/fixtures/pdf/",
+            $name
+        ))
+        .to_vec()
     };
 }
 

@@ -2,7 +2,7 @@
 
 Converts input to output in one of several directions: encode/decode,
 JSON ↔ YAML, `.env` ↔ JSON. Built from `CodecShell`
-(`src/components/common/codec/`).
+(`crates/ui/src/shells/codec/`).
 
 It's a Codec only if **every direction takes the same kind of input**. If
 one direction takes a file and the other takes text, make two Tools (e.g.

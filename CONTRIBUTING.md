@@ -1,6 +1,6 @@
 # Contributing to CSR Dev Tools
 
-Thank you for your interest in contributing! The site is the Dioxus app: a Cargo workspace of layered crates under `crates/`, compiled to WebAssembly. Since the cutover ([#972](https://github.com/boengai/csr-dev-tools/issues/972)) `main` serves it. The React app in `src/` (with `wasm/`, `vite.config.ts` and the React parts of `e2e/`) is still in the tree but is no longer production. It stays through a soak of at least 7 days, because the Tool list is still generated from `src/constants/tool-routes.ts`, the stylesheet input is `src/index.css`, the parity suite reads it, and it is the rollback target. Retire PRs delete it afterwards, as #972 plans.
+Thank you for your interest in contributing! The site is a Dioxus app: a Cargo workspace of layered crates under `crates/`, compiled to WebAssembly. It replaced a React app, which is no longer in the tree ([ADR-0041](docs/adr/0041-retire-the-react-app.md)); the tag `react-final` holds it.
 
 ## Prerequisites
 
@@ -40,39 +40,25 @@ Anything that compiles `platform` (`cargo clippy`, `cargo test`, `dx`) needs the
 pnpm run dioxus:assets && pnpm run dioxus:workers
 ```
 
-To work on the React app in `src/`, run `pnpm dev` instead. It builds the `wasm/` crates and serves <http://localhost:5173>.
-
 ## Branches
 
 | Branch | Holds | Takes |
 |--------|-------|-------|
-| `main` | Production. It serves the Dioxus build from the cutover. Production is deployed by hand (`deploy-production.yml`, `workflow_dispatch`), never by a merge. | The cutover merge from `develop` (a merge commit), then only what #972 plans. The soak rules (#972, step A3): no stored-shape change, no Tool-key change, no deletion of `src/` or `wasm/`, no deploy of anything but fixes. |
-| `develop` | The Dioxus app, where work lands today. Every push deploys the Dioxus preview to <https://develop.csr-dev-tools.pages.dev> (not indexed). | Pull requests. After step A2 of #972 and the soak, `develop` is frozen and pull requests target `main`. This guide changes then. |
+| `main` | Production. It is deployed by hand (`deploy-production.yml`, `workflow_dispatch`), never by a merge. | Pull requests. |
+| `develop` | Where the Dioxus app was built. It is frozen: nothing lands there. | Nothing. A push to it would still deploy the preview. |
 | `spike/dioxus` | The disposable spike, cut from `develop` | Never merges. Go/no-go kept none of its code; it stays as a reference (ADR-0031). It also deploys a preview to <https://spike-dioxus.csr-dev-tools.pages.dev>. |
 
-- **Open pull requests against `develop`** until step A2 of #972 lands. `dioxus` and `pr-body` run only on pull requests into `develop`, so a pull request into `main` is not judged by them.
-- Both `main` and `develop` change through pull requests. The checks are in the next section.
-- **Only the maintainer merges into `develop`, and agents never do** (ADR-0036, `docs/quality/gates.md` → "The maintainer"). A pull request is squash-merged, except a `sync` pull request and the cutover pull request, which use a **merge commit**.
-- **A change that lands on `main` reaches `develop` in a `sync` pull request** (`chore: sync main into develop …`) with a **merge commit**, not a squash or a cherry-pick. To resolve conflicts, branch from `develop`, merge `main` into it, and open the pull request from there. The `sync` kind may change anything. It skips `cargo-mutants --in-diff` only when its head merges `main` into the base, so that it holds commits that `main` lacks and that the base lacks (`docs/quality/gates.md` → "Mutation testing").
-
-Production is never deployed by a merge. The preview deploys run after a merge to `develop` or `spike/dioxus`.
+- **Open pull requests against `main`.** A pull request is squash-merged. `main` changes through pull requests only.
+- **Only the maintainer merges, and agents never do** (ADR-0036, `docs/quality/gates.md` → "The maintainer").
 
 ## Required checks
 
-What the rulesets require is the maintainer's to change; this is what #972 records today.
+What the ruleset requires is the maintainer's to change.
 
-| Branch | Required | Also runs |
-|--------|----------|-----------|
-| `main` | `ci`, `tool-freeze` | `lighthouse` |
-| `develop` | `ci`, `dioxus` | `pr-body`, `lighthouse` |
-
-`docs/quality/gates.md` calls `pr-body` required, but the `develop` ruleset does not list it yet. A pull request needs it green anyway, because it checks the title's kind and the paths the kind may change. Step A2 of #972 adds `dioxus` and `pr-body` to the `main` ruleset and removes `tool-freeze`.
-
-- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main` and `develop`) is the React pipeline: `pnpm wasm:build`, `pnpm wasm:test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e` and `pnpm test:parity`. It runs on every pull request, including one that changes only Rust.
-- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `develop`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
-- **`pr-body`** (`.github/workflows/pr-body.yml`, pull requests into `develop`) checks the title's kind, the paths the kind may change, the template's headings and a non-empty `## Automated review`.
-- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`, pull requests into `main`) compares the set of Tool keys in `src/constants/tool-routes.ts` with `main`'s and fails when it differs. It checks the keys only: it does not stop other changes under `src/`, and it is no review of a fix. It passes on the cutover pull request, since `src/` is unchanged and both sides hold the same 84 keys. A later PR deletes the workflow and `.github/scripts/check-tool-freeze.sh` once step A2 of #972 has taken `tool-freeze` out of the `main` ruleset.
-- **`lighthouse`** (`.github/workflows/lighthouse.yml`) builds and audits the React app. It is not required.
+- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main` and `develop`), required: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
+- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
+- **`pr-body`** (`.github/workflows/pr-body.yml`) checks the title's kind, the paths the kind may change, the template's headings and a non-empty `## Automated review`.
+- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`, pull requests into `main`), required: compares the set of Tool keys in `scripts/dioxus/tool-routes.ts` with `main`'s and fails when it differs.
 
 ## Working on a Tool
 
@@ -89,7 +75,7 @@ The dependencies run one way (ADR-0035 §2): `app` → `tools/<key>` → `ui` �
 - **`Cargo.toml`**: package `tool-<key>`, `[lints] workspace = true`, and only the dependencies it needs from the layers ADR-0035 §2 allows (`hash-generator` takes `ui`, `registry` and `logic-hash`).
 - **`src/lib.rs`**: exactly one `pub static ENTRY`, made by `ui::tool_entry!`, whose entry function is the key in PascalCase plus `Entry` (`HashGeneratorEntry`) and whose module name is the key in snake case. It returns the view of the shell the registry names as the Tool's layout: `ui::shells::transformer`, `codec`, `comparator`, `generator` or `file_processor`. A `custom` Tool returns `ToolFrame`'s view, and its registry entry names an ADR that says why. `tool_entry!` fails the build when the layout does not match the registry.
 - **`src/tests.rs`**: the Tool's tests. Pure logic goes in a `logic-<name>` crate with native tests, and the Tool keeps only glue.
-- Tools compose from layout shells (ADR-0027). `docs/ux/README.md` and `docs/ux/<layout>.md` describe the layouts and their journeys; they were written for the React shells, and the Rust ones are in `crates/ui/src/shells/`. A Tool builds no dialog of its own, shows bad input in the shell's status slot, and has no `#[component(lazy)]`.
+- Tools compose from layout shells (ADR-0027). `docs/ux/README.md` and `docs/ux/<layout>.md` describe the layouts and their journeys; they were written for the React shells, and today's are in `crates/ui/src/shells/`. A Tool builds no dialog of its own, shows bad input in the shell's status slot, and has no `#[component(lazy)]`.
 
 ### Files a Tool's pull request touches
 
@@ -105,23 +91,21 @@ Logic that another ported Tool already uses changes in a `logic(<name>)` pull re
 
 ### A new Tool key
 
-A new key cannot be added today. The registry is generated from `src/constants/tool-routes.ts` into `crates/registry/src/generated.rs`, and only a `sync` pull request may change `src/constants/tool-routes.ts` (no other kind lists it). `tool-freeze` fails a pull request into `main` that changes the key set, and the soak rules forbid a Tool-key change. How a key is added once the registry source moves into `crates/registry` (a retire step in #972) is not written yet. Open an issue first.
+Adding a Tool is frozen: `tool-freeze` fails a pull request into `main` that changes the set of keys, and `dioxus` wants every registry key in the Ported Tool list. It needs the maintainer's decision first, so open an issue. The registry is generated from `scripts/dioxus/tool-routes.ts` into `crates/registry/src/generated.rs`, by a `registry` pull request.
 
 ### Pull request kinds
 
-The title starts with the kind, and the path check fails a pull request that changes a file outside the kind's set (`docs/quality/gates.md` → "PR kinds"). Agents open pull requests with `gh pr create --base develop --body-file docs/quality/pr/<kind>.md`, filled in.
+The title starts with the kind, and the path check fails a pull request that changes a file outside the kind's set (`docs/quality/gates.md` → "PR kinds"). Agents open pull requests with `gh pr create --base main --body-file docs/quality/pr/<kind>.md`, filled in.
 
 | Kind | Title | For |
 |------|-------|-----|
 | `port` | `port(<key>): …` | One Tool: its crate and its list lines |
-| `split` | `split(<crate>): …` | Moving a `wasm/crates/<name>` crate's logic into `crates/logic/<name>` |
 | `shell` | `shell(<layout>): …` | One shell with its proof Tool |
 | foundation | `ui(…)`, `platform(…)`, `bridge(…)`, `persist(…)`, `registry(…)`, `worker(…)`, `app(…)`, `logic(…)` | One part of one crate |
 | `gates` | `gates: …` | Gate files, `docs/quality/**` and the ADR that records the change |
 | `docs` | `docs: …` | `docs/**` except `docs/quality/**`, `README.md`, `CONTEXT.md`, `CONTRIBUTING.md`, `CLAUDE.md` and `.claude/**` |
-| `sync` | `chore: sync main into develop …` | A merge commit from `main` |
 
-The body follows the template in `docs/quality/pr/` for its kind: its headings, and a non-empty `## Automated review` listing each `code-review` finding and its outcome (every kind but `sync`). Nothing inside an HTML comment counts. A gate file changes only in a `gates` pull request of its own.
+The body follows the template in `docs/quality/pr/` for its kind: its headings, and a non-empty `## Automated review` listing each `code-review` finding and its outcome. Nothing inside an HTML comment counts. A gate file changes only in a `gates` pull request of its own.
 
 ### Rust conventions
 
@@ -142,7 +126,7 @@ After adding a class, rebuild the committed stylesheet: `crates/gates/scripts/st
 
 ## TypeScript Conventions
 
-These apply to `src/`, `scripts/dioxus/` and `crates/bridges/js/`. `pnpm lint` (oxlint) and `pnpm format:check` (oxfmt, over `src/`) run in `ci`; `dioxus` runs oxlint with warnings denied and oxfmt over `crates/bridges/js` and `scripts/dioxus`.
+These apply to `scripts/dioxus/`, `crates/bridges/js/` and `e2e/`. `pnpm lint` (oxlint) and `pnpm format:check` (oxfmt, over `scripts/dioxus` and `crates/bridges/js`) run in `ci`; `dioxus` runs oxlint with warnings denied and oxfmt over the same two directories.
 
 | Rule | Example | Checked by |
 |------|---------|------------|
@@ -151,13 +135,11 @@ These apply to `src/`, `scripts/dioxus/` and `crates/bridges/js/`. `pnpm lint` (
 | Single quotes | | oxfmt |
 | Trailing commas | | oxfmt |
 | 120 char line width | | oxfmt |
-| Alphabetical imports | External first, then type-only `@/types`, then internal `@/` | oxfmt |
-
-In `src/` the code also uses the `@/` path alias for its own imports, named exports (page components are the exception), `motion/react` for animations and `tv()` from `@/utils` for Tailwind variants. Nothing checks those.
+| Alphabetical imports | External first, then internal | oxfmt |
 
 ## Responsive Breakpoints
 
-This project uses **custom breakpoints** defined in `src/index.css`. The default Tailwind breakpoints (`sm`, `md`, `lg`, `xl`, `2xl`) are removed via `--breakpoint-*: initial`. The Dioxus stylesheet is built from that file (`crates/ui/input.css` imports it), so the same names apply to the classes in `rsx!`.
+This project uses **custom breakpoints** defined in `crates/ui/theme.css`. The default Tailwind breakpoints (`sm`, `md`, `lg`, `xl`, `2xl`) are removed via `--breakpoint-*: initial`. The stylesheet is built from that file (`crates/ui/input.css` imports it), so these names apply to the classes in `rsx!`.
 
 | Breakpoint | Class prefix | Width | Use case |
 |------------|-------------|-------|----------|
@@ -177,8 +159,6 @@ div { class: "flex flex-col md:flex-row" }
 
 ## Available Scripts
 
-The Dioxus app:
-
 | Command | Description |
 |---------|-------------|
 | `pnpm dioxus:serve` | Build the bridges and workers once, then `dx serve` for `crates/app` |
@@ -188,28 +168,13 @@ The Dioxus app:
 | `cargo test -p tool-<key>`, `cargo test -p logic-<name>` | Native tests of one crate. A Tool crate reaches `platform`, so run `pnpm dioxus:assets` and `pnpm dioxus:workers` first; a pure `logic-<name>` crate does not need them |
 | `cargo clippy --all-targets -p <package> -- -D warnings` | Clippy as `dioxus` runs it. It also runs for `--target wasm32-unknown-unknown` |
 | `crates/gates/scripts/gated-packages.sh` | The packages the gates run over, one per line (`--specs` adds the versions) |
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts`. CI fails on a stale copy |
+| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts`. CI fails on a stale copy |
 | `crates/gates/scripts/stylesheet.sh crates/ui/input.css crates/ui/assets/stylesheet.css` | Rebuild the committed stylesheet |
-| `pnpm exec playwright test -c playwright.dioxus.config.ts` | The Dioxus Playwright run, over `dist-dioxus`. Build that first with `pnpm dioxus:build` (its server needs the stamped `_headers`), and install the browsers: `pnpm exec playwright install --with-deps chromium webkit` |
-
-The React app and the shared tooling:
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Build the `wasm/` crates, then start the Vite dev server on port 5173 |
-| `pnpm build` | Build the `wasm/` crates, then TypeScript check and Vite production build |
-| `pnpm lint` | Run oxlint |
-| `pnpm lint:fix` | Run oxlint with auto-fix |
-| `pnpm format` | Format `src/` with oxfmt |
-| `pnpm format:check` | Check formatting of `src/` without writing |
-| `pnpm typecheck` | `tsc -b --noEmit`, then the Playwright specs. Use this, not `tsc --noEmit` |
-| `pnpm test` | Run unit tests (Vitest). It also runs the specs of `scripts/dioxus` and `crates/bridges/js` |
-| `pnpm wasm:test` | Run the `wasm/` crates' Rust tests |
-| `pnpm test:e2e` | Run E2E tests (Playwright, against the React dev server) |
-| `pnpm test:e2e:ui` | Run E2E tests with Playwright UI |
-| `pnpm test:e2e:headed` | Run E2E tests in headed browser |
-| `pnpm test:parity` | Run the UX parity suite against the built React site |
-| `pnpm preview` | Preview production build on port 5173 |
+| `pnpm test:e2e` | The Playwright run, over `dist-dioxus`. Build that first with `pnpm dioxus:build` (its server needs the stamped `_headers`), and install the browsers: `pnpm exec playwright install --with-deps chromium webkit`. `test:e2e:ui` and `test:e2e:headed` watch it |
+| `pnpm lint`, `pnpm lint:fix` | oxlint, and its auto-fix |
+| `pnpm format`, `pnpm format:check` | oxfmt over `scripts/dioxus` and `crates/bridges/js`, or a check of it |
+| `pnpm typecheck` | `tsc` over the scripts, then the Playwright specs |
+| `pnpm test` | The TypeScript unit specs (Vitest): `scripts/dioxus` and `crates/bridges/js` |
 
 ## Project Structure
 
@@ -227,13 +192,13 @@ csr-dev-tools/
 │   ├── tools/<key>/          # One crate per Tool, package tool-<key>
 │   ├── ui/                   # Primitives, kits, layout shells, the stylesheet (input.css, assets/)
 │   └── workers/<name>/       # Rust workers, package worker-<name>
-├── scripts/dioxus/           # Registry generator, worker build, head stamper (TypeScript)
-├── e2e/                      # Playwright specs, run against React and, through the spec filter, Dioxus
+├── scripts/dioxus/           # The Tool table, registry generator, worker build, head stamper (TypeScript)
+├── e2e/                      # Playwright specs; dioxus-filter.ts says which journeys each Tool holds
 │   └── parity/               # Layout contract, axe, CSP fixture, dioxus-filter.ts, layout-fixtures.ts
 ├── docs/                     # ADRs (adr/), the gates (quality/), perf budgets, UX pages
-├── .github/workflows/        # ci, dioxus, pr-body, tool-freeze, lighthouse, deploy-preview, deploy-production
-├── src/                      # The React app, kept through the soak (see the top of this guide)
-├── wasm/                     # React's wasm-pack crates; a split crate is a thin wrapper over crates/logic
+├── .github/workflows/        # ci, dioxus, pr-body, tool-freeze, deploy-preview, deploy-production
+├── public/                   # Static files the build serves
+├── wasm/vendor/              # Patched third-party crates (the root [patch])
 ├── Cargo.toml                # The one Cargo workspace
 ├── rust-toolchain.toml
 ├── playwright.dioxus.config.ts
@@ -242,17 +207,11 @@ csr-dev-tools/
 
 ## Testing
 
-### Dioxus
-
-- **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A port gives every case of the Tool's React spec a Rust test with the same input and output; for a bridge-backed Tool, a case the engine itself evaluates is held by the bridge's JavaScript spec instead (`docs/quality/gates.md` → "Definition of done for a ported Tool").
+- **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A case of a bridge-backed Tool that the engine itself evaluates is held by the bridge's JavaScript spec instead (`docs/quality/gates.md` → "Definition of done for a ported Tool").
 - **Mutation testing:** `dioxus` runs cargo-mutants `--in-diff` over each changed logic crate and `persist`. No mutant may survive on a changed line.
 - **Browser tests:** `platform`'s `wasm32` code runs in headless Chrome (`cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, with `wasm-bindgen-test-runner` as the runner; `docs/quality/gates.md` → "Browser tests").
-- **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the post-migration CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. A port adds no new spec; `docs/ux/parity.md` has the rules, including that they stay in force until the soak ends.
-
-### React (`src/`)
-
-- **Unit tests (Vitest):** `*.spec.ts` beside the source, globals enabled. A spec named `*.dom.spec.ts[x]` runs under jsdom, any other in Node. Run with `pnpm test`.
-- **E2E (Playwright):** `pnpm test:e2e` runs `e2e/` in Chromium against the Vite dev server; `pnpm test:parity` runs the parity suite against the built React site (run `pnpm build` first).
+- **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the post-migration CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. `docs/ux/parity.md` has the rules.
+- **TypeScript specs (Vitest):** `*.spec.ts` beside the source in `scripts/dioxus` and `crates/bridges/js`, globals enabled. A spec named `*.dom.spec.ts` runs under jsdom, any other in Node. Run with `pnpm test`.
 
 ## PR Checklist
 
@@ -260,7 +219,7 @@ Copy this into your pull request description when it changes a Tool:
 
 ```markdown
 - [ ] Title has the kind (`port(<key>): …`) and the body follows `docs/quality/pr/<kind>.md`
-- [ ] Every case of the Tool's React spec has a Rust test (or, for a bridge-backed Tool, a bridge spec), and the body maps each to it
+- [ ] Every case of the change has a Rust test (or, for a bridge-backed Tool, a bridge spec)
 - [ ] The Tool's list lines are in `crates/app/Cargo.toml`, `ported_tools.rs`, `byte-ceilings.json`, the spec filter and `layout-fixtures.ts`
 - [ ] Saved input: its keys are in `storage.rs` and its goldens pass
 - [ ] `dx fmt` and `cargo fmt` leave no diff, and Clippy passes for the host and `wasm32`

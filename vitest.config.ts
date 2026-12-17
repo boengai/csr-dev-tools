@@ -1,15 +1,12 @@
 import { defineConfig } from 'vitest/config'
 
-// The spec filename selects the environment: `*.dom.spec.ts[x]` runs under
+// The spec filename selects the environment: `*.dom.spec.ts` runs under
 // jsdom, everything else under node. A `@vitest-environment` docblock still
 // overrides the project default for one-off cases.
-const DOM_SPECS = ['**/*.dom.spec.ts', '**/*.dom.spec.tsx']
+const DOM_SPECS = ['**/*.dom.spec.ts']
 const EXCLUDE = ['e2e/**', 'node_modules/**']
 
 export default defineConfig({
-  resolve: {
-    tsconfigPaths: true,
-  },
   test: {
     globals: true,
     projects: [
@@ -18,7 +15,7 @@ export default defineConfig({
         test: {
           environment: 'node',
           exclude: [...EXCLUDE, ...DOM_SPECS],
-          include: ['**/*.spec.ts', '**/*.spec.tsx'],
+          include: ['**/*.spec.ts'],
           name: 'node',
         },
       },
@@ -32,6 +29,5 @@ export default defineConfig({
         },
       },
     ],
-    setupFiles: ['src/test/setup.ts'],
   },
 })

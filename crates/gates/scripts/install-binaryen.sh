@@ -3,7 +3,7 @@
 # the release tarball is downloaded and checked against the sha256 held here
 # before it is unpacked (ADR-0031, condition 3), since taiki-e/install-action
 # has no manifest for binaryen. Prints the directory that holds `wasm-opt`;
-# CI appends it to $GITHUB_PATH. `ci.yml` pins the same release for React.
+# CI appends it to $GITHUB_PATH.
 # Usage: crates/gates/scripts/install-binaryen.sh <install-dir>
 # BINARYEN_URL replaces the download URL, for the fixture; the pinned sha256
 # still has to match, so no other file can be installed.

@@ -1,7 +1,7 @@
 # Comparator
 
 Two inputs in, their difference out. Built from `ComparatorShell`
-(`src/components/common/comparator/`).
+(`crates/ui/src/shells/comparator/`).
 
 ```
 ┌ JSON Diff Checker ───────────────────────────────────────────── [×] ┐

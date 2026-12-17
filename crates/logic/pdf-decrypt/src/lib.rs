@@ -123,7 +123,7 @@ mod tests {
     use lopdf::xref::XrefRecovery;
     use lopdf::{Dictionary, Object, Stream};
 
-    const LOCKED: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/locked.pdf");
+    const LOCKED: &[u8] = include_bytes!("../tests/fixtures/pdf/locked.pdf");
 
     #[test]
     fn decrypts_every_empty_password_scheme() {
@@ -155,7 +155,7 @@ mod tests {
     /// RC4 by default (V4), with page 1's content left clear and exempted by
     /// `/Identity` in a `/DecodeParms` array. qpdf reads page 1 intact.
     const RC4_IDENTITY_ARRAY: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/rc4-identity-array.pdf");
+        include_bytes!("../tests/fixtures/pdf/rc4-identity-array.pdf");
 
     #[test]
     fn reports_a_clear_stream_lopdf_would_decrypt_with_the_default_filter() {
@@ -168,8 +168,7 @@ mod tests {
     /// RC4 by default (V4), with a second filter `/ClearCF` of `/CFM /None`
     /// that page 1's clear content names in a `/DecodeParms` dictionary.
     /// pdf.js reads page 1 intact.
-    const RC4_NONE_FILTER: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-filter.pdf");
+    const RC4_NONE_FILTER: &[u8] = include_bytes!("../tests/fixtures/pdf/rc4-none-filter.pdf");
 
     #[test]
     fn leaves_clear_a_stream_that_names_a_none_filter() {
@@ -180,8 +179,7 @@ mod tests {
 
     /// RC4 V4 whose `/StmF` default is a `/CFM /None` filter, with both pages'
     /// content clear. pdf.js reads both pages.
-    const RC4_NONE_DEFAULT: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-default.pdf");
+    const RC4_NONE_DEFAULT: &[u8] = include_bytes!("../tests/fixtures/pdf/rc4-none-default.pdf");
 
     #[test]
     fn reports_a_default_filter_lopdf_runs_as_rc4() {
@@ -277,7 +275,7 @@ mod tests {
 
     /// `aes-128.pdf` with the last byte of page 1's ciphertext cut off.
     const AES_128_BAD_LENGTH: &[u8] =
-        include_bytes!("../../../../src/test/fixtures/pdf/aes-128-bad-length.pdf");
+        include_bytes!("../tests/fixtures/pdf/aes-128-bad-length.pdf");
 
     #[test]
     fn reports_a_stream_lopdf_could_not_decrypt() {

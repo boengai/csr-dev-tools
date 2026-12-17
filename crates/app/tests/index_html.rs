@@ -1,11 +1,9 @@
-//! The head of `crates/app/index.html` is React's (issue 307), so the stamper
-//! and the router edit its tags in place. A change to React's head that a
-//! `sync` brings fails here until this page follows it.
+//! What the build needs of `crates/app/index.html`, the one source of the
+//! site's head: the stamper and the router edit its tags in place.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-const REACT: &str = include_str!("../../../index.html");
 const TEMPLATE: &str = include_str!("../index.html");
 const DIOXUS_TOML: &str = include_str!("../Dioxus.toml");
 
@@ -29,15 +27,11 @@ fn setting(key: &str) -> Option<&'static str> {
 }
 
 #[test]
-fn the_head_is_reacts_with_the_title_dx_fills_in() {
+fn dx_fills_the_title_into_the_template() {
     // dx puts its title where the placeholder is. Without one it adds the
     // title before `</title`, after whatever text is already there.
-    let placeholder = "<title>{app_title}</title>";
-    assert!(TEMPLATE.contains(placeholder));
-    let title = setting("title").unwrap();
-    let served = TEMPLATE.replace("{app_title}", title);
-
-    assert_eq!(head(&served).unwrap(), head(REACT).unwrap());
+    assert_eq!(TEMPLATE.matches("<title>{app_title}</title>").count(), 1);
+    assert!(setting("title").is_some_and(|title| !title.is_empty()));
 }
 
 /// The stamper finds its tags in the page's text, so it refuses a comment.

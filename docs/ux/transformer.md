@@ -3,7 +3,7 @@
 Turns input into output in one direction. The same input always gives the
 same output, so it runs as you type. Formatters, decoders, parsers,
 previews. Built from `TransformerShell`
-(`src/components/common/transformer/`).
+(`crates/ui/src/shells/transformer/`).
 
 ```
 ┌ JSON Formatter ──────────────────────────────────────────────── [×] ┐

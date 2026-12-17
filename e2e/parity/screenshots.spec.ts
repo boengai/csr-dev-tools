@@ -19,7 +19,7 @@ const wanted = new Set(
     .map((key) => key.trim())
     .filter(Boolean),
 )
-const DIR = process.env.PARITY_SCREENSHOT_DIR ?? `parity-screenshots/${process.env.PARITY_BUILD ?? 'react'}`
+const DIR = process.env.PARITY_SCREENSHOT_DIR ?? 'parity-screenshots/dioxus'
 
 const DEVICES = [
   ['desktop', deviceOptions('Desktop Chrome')],

@@ -19,7 +19,7 @@ pub mod text;
 
 use dioxus::prelude::*;
 
-/// The stylesheet Tailwind builds from `src/index.css` (ADR-0034 §5). dx
+/// The stylesheet Tailwind builds from the `theme.css` (ADR-0034 §5). dx
 /// links it in the static head, so the first frame is styled, and copies it
 /// as Tailwind wrote it: its minifier would rewrite the `oklch()` colours.
 pub static STYLESHEET: Asset = asset!(

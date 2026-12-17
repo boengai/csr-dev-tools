@@ -1,19 +1,14 @@
 # CSR Developer Tools - Architecture
 
-**Updated:** 2026-12-11 | **Describes:** the tree once the cutover merge (#972) has landed and been deployed
+**Updated:** 2026-12-17
 
-This page is the map. The decisions behind it are ADRs, and the lists that change often (gates, byte ceilings, PR kinds) are in [`docs/quality/gates.md`](quality/gates.md). Where a number below can be counted from the tree, the command is given, because the counts move with every port and every retire PR.
+This page is the map. The decisions behind it are ADRs, and the lists that change often (gates, byte ceilings, PR kinds) are in [`docs/quality/gates.md`](quality/gates.md). Where a number below can be counted from the tree, the command is given, because the counts move.
 
 ## Architecture Pattern
 
 **A client-side single-page app written in Rust and compiled to WebAssembly with [Dioxus](https://dioxuslabs.com) 0.7.10, as one Cargo workspace of layered crates, one crate per Tool.** There is no server code: the build is a folder of static files (`dist-dioxus`) served by Cloudflare Pages. Each Tool is its own lazily loaded wasm module (ADR-0035 §7), so a visitor downloads the app shell plus the Tools they open.
 
-What changed at cutover, and what did not:
-
-| | Served at the production URL | Source |
-|---|---|---|
-| The Dioxus app | `main` is deployed by hand (`workflow_dispatch`) and uploads `dist-dioxus` | `crates/` |
-| The React app | Not served. Retained until the retire PRs (see "The retained React tree") | `src/`, `wasm/`, `vite.config.ts` |
+The React app this one replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`.
 
 ## Technology Stack
 
@@ -24,7 +19,7 @@ What changed at cutover, and what did not:
 | Build tool | `dx` 0.7.10 (`dx build --release --platform web --package app --wasm-split --debug-symbols false`) | `.github/workflows/deploy-production.yml`, `dioxus.yml` |
 | wasm tooling | `wasm-bindgen` CLI at the version `Cargo.lock` names, `wasm-opt` from a pinned binaryen release | `crates/gates/scripts/wasm-bindgen-cli.sh`, `install-binaryen.sh` ("Pinned tools" in `gates.md`) |
 | Routing | Dioxus router: three routes, `/`, `/tools/:slug`, a catch-all (`crates/app/src/route.rs`) | |
-| Styling | Tailwind CSS 4.3.3, a pinned binary run by `crates/gates/scripts/stylesheet.sh`; input `crates/ui/input.css` imports `src/index.css`; output `crates/ui/assets/stylesheet.css` (committed) | ADR-0034 §5 |
+| Styling | Tailwind CSS 4.3.3, a pinned binary run by `crates/gates/scripts/stylesheet.sh`; input `crates/ui/input.css` imports `crates/ui/theme.css`; output `crates/ui/assets/stylesheet.css` (committed) | ADR-0034 §5 |
 | Primitives | Written in `crates/ui` on the browser's own elements (`<dialog>`, native inputs, `popover`): dialog, select, menu, tabs, toast, checkbox, switch, radio, slider, combobox, sortable grid, crop box | ADR-0034 |
 | Engines kept as JavaScript | CodeMirror 6, Monaco, Mermaid, DOMPurify, jsonpath-plus, pdf.js, pdf-lib, and one JS regex worker, in `crates/bridges/js` (a pnpm workspace package) | ADR-0033; `crates/bridges/js/package.json` |
 | Engines in Rust | `tract-onnx` (background removal), `typst` + `typst-pdf` + `typst-svg` and `krilla` (PDF), `lopdf` (PDF page merge and decrypt), `jsonschema`, `apollo-compiler`, `zip`, `syntect` and the rest of `crates/logic/*` | `crates/logic/*/Cargo.toml` |
@@ -39,7 +34,7 @@ The members of the root `Cargo.toml` are listed by layer. Counts below were made
 
 | Layer | Path | Package | Count | May depend on |
 |---|---|---|---|---|
-| App | `crates/app` | `app` | 1 | every crate under `crates/`, except the workers and the logic crates only a worker uses (`logic-pdf`, `logic-bcrypt`, `logic-bg-removal`); never `wasm/crates`. The only crate that turns on `dioxus/web` |
+| App | `crates/app` | `app` | 1 | every crate under `crates/`, except the workers and the logic crates only a worker uses (`logic-pdf`, `logic-bcrypt`, `logic-bg-removal`). The only crate that turns on `dioxus/web` |
 | Bundle | `crates/bundles/<name>` | `bundle-<name>` | 1 (`home-widgets`) | Tool crates, `ui`, `registry`; only `app` depends on it |
 | Tool | `crates/tools/<key>` | `tool-<key>` | 84 | `ui`, `platform`, `bridges`, `registry`, `logic-*`; never another Tool, never `persist`, never `app` |
 | UI | `crates/ui` | `ui` | 1 | `platform`, `bridges`, `registry`, `persist` |
@@ -50,7 +45,6 @@ The members of the root `Cargo.toml` are listed by layer. Counts below were made
 | Logic | `crates/logic/<name>` | `logic-<name>` | 76 | other logic crates and pure third-party crates; no Dioxus, no browser crate |
 | Worker | `crates/workers/<name>` | `worker-<name>` | 4 (`bcrypt`, `bg-removal`, `json-schema`, `typst`) | `logic-*`, `wasm-bindgen`, `js-sys`, `wasm-bindgen-futures`, `web-sys`; never a dependency of `app` |
 | Gates | `crates/gates` | `gates` | 1 (+ a Clippy fixture that is a member, + must-fail workspaces that are not) | anything: it reads the others |
-| Legacy wasm | `wasm/crates/<name>` | various | 17 | each depends on a `logic-*` crate (see "The retained React tree") |
 
 How the layers are enforced (ADR-0035 §3, ADR-0036): a native test over `cargo metadata` holds each layer to an allowlist of direct dependencies (`crates/gates/src/layers.rs`), so a Tool cannot name `web-sys` or another Tool. Browser access outside `platform` and `bridges` is held by a Clippy `disallowed_methods` list and by `platform`'s public API handing out only opaque types (`FileRef`, `BlobRef`, `ObjectUrl`, `ElementRef`). Four sets are checked equal in CI: the `crates/tools/*` directories, `app`'s Tool dependencies, `app`'s ported-Tool list, and the registry keys.
 
@@ -108,7 +102,7 @@ The static host serves a stamped `tools/<key>/index.html` for each Tool, and the
 
 `crates/registry/src/generated.rs` holds, as data only (no components, no function pointers), a `ToolKey` enum, a `TOOLS` table of every Tool's key, name, category, emoji, description, SEO text, layout (`Layout::Transformer`, `Codec`, `Comparator`, `Generator`, `FileProcessor`, `Custom`) and, for `custom`, the ADR that says why; plus `CATEGORY_ORDER`, `RENAMED_KEYS`, `SITE_ORIGIN` and `HOME_HEAD`. `crates/registry/src/storage.rs` is hand-written: every key and key pattern the site may write to `localStorage` is a `StorageKey` that can only be built there.
 
-**The generated file is still derived from React's sources.** `scripts/dioxus/generate-registry.ts` reads `src/constants/tool-routes.ts`, `src/constants/site.ts` and the root `index.html`, and CI fails when regenerating leaves a diff. This is why `src/` stays after cutover. The generator is deleted, and `generated.rs` becomes the source, in the retire PRs (ADR-0035 §6 and "Handed on").
+**The generated file is derived from TypeScript.** `scripts/dioxus/generate-registry.ts` reads `scripts/dioxus/tool-routes.ts`, `site.ts` and `crates/app/index.html`, and CI fails when regenerating leaves a diff. ADR-0035 §6 says `generated.rs` becomes the source once React is gone; that is a later change (ADR-0041).
 
 Layout counts in `generated.rs`: `grep -c 'layout: Layout::Transformer' crates/registry/src/generated.rs` and the same for the other five variants. On 2026-12-11: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator (84).
 
@@ -124,7 +118,7 @@ One crate, modules (`crates/ui/src/lib.rs`): `primitives`, `components`, `shells
 
 ### State and persistence
 
-Saved inputs are read where they are (ADR-0032): the Dioxus build reads the existing `localStorage` keys and shapes and writes them back in the same shape, so the retained React build (rollback target) still reads whatever Dioxus wrote.
+Saved inputs are read where they are (ADR-0032): the Dioxus build reads the existing `localStorage` keys and shapes and writes them back in the same shape, so what a visitor saved on the React site is still read, and a rollback to it reads what this app wrote.
 
 - **`crates/persist`** is the restore path and runs natively: laying a stored value over the Tool's defaults, the four ported migrations, envelope versions, the lone-surrogate pass, and the handoff channel. Golden-value tests (`crates/persist/tests/golden_values`) run captured React values through it.
 - **A shell turns saving on** by being given a `StorageKey` (`transformer_saved`, `comparator_saved`, ...). A `custom` Tool uses `ui::saved_text` (`use_saved_text`, `use_saved_value`). `persist` defines the `Store` trait, and `ui` implements it over `platform`'s storage calls (`crates/ui/src/shells/local_store.rs`).
@@ -139,10 +133,10 @@ Saved inputs are read where they are (ADR-0032): the Dioxus build reads the exis
 
 ## Styling Architecture
 
-- **Tailwind CSS v4**, CSS-first, from `src/index.css` (`@theme`, OKLCH colours, dark only). `crates/ui/input.css` imports it with the scan moved from `src/` to `crates/**/*.rs`, leaving out `crates/gates` and `crates/logic`.
+- **Tailwind CSS v4**, CSS-first, from `crates/ui/theme.css` (`@theme`, OKLCH colours, dark only). `crates/ui/input.css` imports it and scans `crates/**/*.rs`, leaving out `crates/gates` and the crates that render nothing.
 - **Class names are written whole** in the Rust source; nothing is assembled with `format!` from fragments, because Tailwind reads the source text. A misspelt utility class in a Rust file is not an error: Tailwind generates nothing for it, and the element goes unstyled. The stylesheet step catches a stylesheet that is out of date and a Tailwind error in the CSS, not a typo.
 - **The stylesheet is committed** (`crates/ui/assets/stylesheet.css`), because `asset!()` does not compile without it. CI rebuilds it and fails on any difference. `ui` tells dx not to minify it: dx's minifier would rewrite `oklch()` as `lab()`.
-- **Custom breakpoints** `tablet:` (48rem), `laptop:` (80rem), `desktop:` (120rem); the default `sm:` to `2xl:` are removed (`src/index.css`).
+- **Custom breakpoints** `tablet:` (48rem), `laptop:` (80rem), `desktop:` (120rem); the default `sm:` to `2xl:` are removed (`crates/ui/theme.css`).
 - **Motion is plain CSS** (ADR-0034 §6), reduced motion respected (§8).
 
 ## Build Pipeline
@@ -158,8 +152,8 @@ pnpm install
 
 `crates/gates/scripts/build-dioxus.sh <checkout> <out>` runs that whole sequence, and is what `deploy-production.yml`, `deploy-preview.yml` and the `dioxus` check call (`pnpm dioxus:build` is `build-dioxus.sh . dist-dioxus`). Locally: `pnpm dioxus:serve` runs the two asset steps and `dx serve --platform web --package app`. A cold release build takes 60 to 90 minutes on CI, so read `gates.md` before changing the build.
 
-- **Profiles.** `[profile.release]` stays as wasm-pack (React's wasm) needs it. `[profile.wasm-release]` is for dx: `lto = "fat"`, `codegen-units = 16`, `panic = "abort"`, `opt-level = "z"`. Fat LTO is required for wasm-split to keep Tool code out of the main module.
-- **The stamper** (`scripts/dioxus/stamp.ts`, ADR-0035 amendment "the stamper") writes, over dx's output: a `tools/<key>/index.html` for every Tool with its own title and meta tags, the home page's head, the inline early-fetch script (hashed into the CSP), `_headers` and `assets/404.html`. It reads `src/constants/tool-routes.ts` and React's `vite-plugins/prerender.ts` (`renderRouteHtml`) to do so. Details: "Head-stamped pages" in `gates.md`.
+- **Profiles.** `[profile.wasm-release]`, which starts from `[profile.release]`, is for dx: `lto = "fat"`, `codegen-units = 16`, `panic = "abort"`, `opt-level = "z"`. Fat LTO is required for wasm-split to keep Tool code out of the main module.
+- **The stamper** (`scripts/dioxus/stamp.ts`, ADR-0035 amendment "the stamper") writes, over dx's output: a `tools/<key>/index.html` for every Tool with its own title and meta tags, the home page's head, the inline early-fetch script (hashed into the CSP), `_headers` and `assets/404.html`. It reads `scripts/dioxus/tool-routes.ts` and `render-route-html.ts` to do so. Details: "Head-stamped pages" in `gates.md`.
 - **Byte ceilings** (`docs/perf/byte-ceilings.json`, a gate file): one row per page (`page:<route>`), the main module (`wasm:main`), each Tool and late-loaded module (`wasm:<Tool entry>`), shared chunks (`wasm:chunks`), each bridge (`bridge:<name>`) and each worker (`worker:<name>`). A measured row with no ceiling fails; so does a ceiling with no file; a row more than 2% over the base branch fails unless the maintainer labels the PR `bytes-jump-accepted`. Cloudflare Pages takes no file over 25 MiB, and the byte check fails one. Sizes are brotli quality 11 (`crates/gates/scripts/measure-bytes.mjs`).
 - **No `name` section** ships: `--debug-symbols false` drops it, so stack traces in the browser have no function names.
 
@@ -173,48 +167,17 @@ pnpm install
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `dioxus.yml` | pull requests into `develop` | Required check `dioxus`: format, Clippy, tests, must-fail fixtures, `cargo-deny`, `cargo-shear`, `jscpd`, mutants, TypeScript gates, stylesheet, the Dioxus build, byte check, Playwright under the CSP |
+| `dioxus.yml` | pull requests into `main` or `develop` | Check `dioxus`: format, Clippy, tests, must-fail fixtures, `cargo-deny`, `cargo-shear`, `jscpd`, mutants, TypeScript gates, stylesheet, the Dioxus build, byte check, Playwright under the CSP. Whether it is required is in `gates.md` → "Required checks" |
 | `pr-body.yml` | pull requests into `develop` | The path check (PR kind against changed files) and the PR body check |
-| `ci.yml` | pull requests, pushes to `main` and `develop` | Required check `ci`: the React app's wasm build and tests, lint, format, typecheck, unit tests, `pnpm build`, Playwright e2e and parity runs. Still runs while `src/` is retained |
-| `tool-freeze.yml` | pull requests into `main` | Fails if the Tool keys in `src/constants/tool-routes.ts` differ from `main`'s (`.github/scripts/check-tool-freeze.sh`) |
+| `ci.yml` | pull requests, pushes to `main` and `develop` | Required check `ci`: oxlint, oxfmt, `tsc` and the Vitest specs |
+| `tool-freeze.yml` | pull requests into `main` | Fails if the Tool keys in `scripts/dioxus/tool-routes.ts` differ from `main`'s (`.github/scripts/check-tool-freeze.sh`) |
 | `deploy-preview.yml` | push to `develop` | Builds with `build-dioxus.sh` and deploys `dist-dioxus` to `https://develop.csr-dev-tools.pages.dev/`, which is not indexed |
 | `deploy-production.yml` | `workflow_dispatch` only, and only from `main` | Same build, `check-deployment.mjs --build-only`, `wrangler pages deploy dist-dioxus --project-name=csr-dev-tools --branch=main`, then `check-deployment.mjs` against the live URL. Production changes only at the upload step |
-| `lighthouse.yml` | pull requests | Lighthouse CI on the React build (`pnpm build`) |
 
-  Which branch day-to-day PRs target, and which checks `main` requires, changes in the order set out in #972. Until step A2 there, PRs still target `develop`, and `dioxus` and `pr-body` run only on PRs into `develop`.
+  Pull requests target `main`; `develop` is frozen, so `deploy-preview.yml` does not run.
 
 ## Testing Strategy
 
 - **Native tests first.** Logic, `persist`, `registry` and most of `ui` run under `cargo test` with no browser. `platform`'s browser behaviour runs under `wasm-bindgen-test` and Playwright. Each port PR carries its tests ("A port PR includes" in `gates.md`); `cargo-mutants --in-diff` runs on changed lines.
 - **The `gates` crate** checks layers, manifests, source rules, the layout guard, PR kinds and paths, byte rows and PR bodies, and each check has a must-fail fixture under `crates/gates/fixtures/`.
-- **Playwright** (`playwright.dioxus.config.ts`): `csp`, `downloads` and `downloads-webkit` projects, and the parity projects, which run the shared journeys in `e2e/` against `dist-dioxus`. `e2e/parity/layout-contract.spec.ts` walks the Tool list through `e2e/parity/tools.ts`, which still reads `src/constants/tool-routes.ts`; `a11y-baseline.json` is the accessibility ratchet. The rule in [`docs/ux/parity.md`](ux/parity.md) stays in force until the soak ends.
-
-## The retained React tree
-
-The React app is still in the repository after cutover. It is not production. It stays through a soak of at least 7 days (the plan in #972), and the retire PRs delete it afterwards. Until then it is the rollback target, and the following still read it:
-
-| What | Still in the tree | What reads it |
-|---|---|---|
-| React app | `src/` (including `src/components`, `src/utils`, `src/hooks`), `index.html`, `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `public/` | `ci.yml` (build, lint, tests); `lighthouse.yml`; the rollback path |
-| Tool list | `src/constants/tool-routes.ts`, `src/constants/site.ts`, `index.html` | `scripts/dioxus/generate-registry.ts` writes `crates/registry/src/generated.rs` from them; `tool-freeze.yml` compares the keys with `main` |
-| Stylesheet input | `src/index.css` | `crates/ui/input.css`; `crates/gates/scripts/stylesheet.sh` |
-| Page head | `vite-plugins/prerender.ts` | `scripts/dioxus/stamp-build.ts` (`renderRouteHtml`) |
-| Static files | `public/` | `dx` copies it into `dist-dioxus` (`public_dir`) |
-| wasm crates | `wasm/crates/*` (17 thin `#[wasm_bindgen]` wrappers over `logic-*` crates), `wasm/scripts/build.sh`, `wasm/vendor/syntect` | React's `pnpm wasm:build`; `logic-pdf`'s tests use the vendored syntect through the root `[patch.crates-io]` |
-| End-to-end specs | `e2e/*.spec.ts` and `e2e/platform/` (React-era journeys, which the Dioxus run also uses) and `e2e/parity/` | `playwright.config.ts` (React), `playwright.parity.config.ts`, `playwright.dioxus.config.ts` |
-
-The React-era architecture (TanStack Router, Zustand, Radix, Motion, a hand-written registry in `src/constants/tool-registry.ts`) is not described here. Read the code in `src/`, or this file at the commit before cutover, if you need it.
-
-## Where to read next
-
-| Question | Read |
-|---|---|
-| Why a workspace of layered crates | ADR-0035 |
-| Which engines are Rust and which stay JavaScript; the interop boundary | ADR-0033 |
-| How saved inputs are read and kept compatible | ADR-0032 |
-| The UI foundation: primitives, modal frame, styling | ADR-0034 |
-| Port order and slicing | ADR-0038 |
-| Workers | ADR-0040 |
-| The gates, PR kinds, byte ceilings, CSP | ADR-0036, `docs/quality/gates.md` |
-| The cutover | Issue #972 (the cutover plan) |
-| Vocabulary | `CONTEXT.md` |
+- **Playwright** (`playwright.dioxus.config.ts`): `csp`, `downloads` and `downloads-webkit` projects, and the parity projects, which run the shared journeys in `e2e/` against `dist-dioxus`. `e2e/parity/layout-contract.spec.ts` walks the Tool list through `e2e/parity/tools.ts`, which reads `scripts/dioxus/tool-routes.ts`; `a11y-baseline.json` is the accessibility ratchet ([`docs/ux/parity.md`](ux/parity.md)).

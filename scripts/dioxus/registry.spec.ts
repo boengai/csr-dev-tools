@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ToolRoute } from '../../src/types/constants/tool-registry.ts'
 import type { RegistrySite } from './registry.ts'
 import { renderRegistry } from './registry.ts'
+import type { ToolRoute } from './tool-types.ts'
 
 const route = (overrides: Partial<ToolRoute> & Pick<ToolRoute, 'key'>): ToolRoute => ({
   category: 'Encoding',

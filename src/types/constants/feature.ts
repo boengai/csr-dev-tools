@@ -1,7 +1,0 @@
-export type FeatureKey =
-  | 'BASE64_ENCODER'
-  | 'COLOR_CONVERTER'
-  | 'IMAGE_CONVERTOR'
-  | 'IMAGE_RESIZER'
-  | 'PX_TO_REM'
-  | 'UNIX_TIMESTAMP'

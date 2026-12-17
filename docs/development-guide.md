@@ -1,21 +1,20 @@
 # CSR Developer Tools - Development Guide
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-17
 
-This guide is written for the state after the cutover merge: `main` serves the **Dioxus** build (the Rust/WASM app under `crates/`), and production is deployed by hand from `main` (`deploy-production.yml`, `workflow_dispatch`). The React app (`src/`, `wasm/`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, the React parts of `e2e/`) is **still in the tree but is not production**. It stays through a soak of at least 7 days because the registry is generated from `src/constants/tool-routes.ts`, the stylesheet input imports `src/index.css`, the parity suite and the React `ci` and `tool-freeze` workflows still run, and it is the rollback target. Retire PRs delete it later. The plan and its decisions are in [#972](https://github.com/boengai/csr-dev-tools/issues/972).
+`main` holds the **Dioxus** app (Rust/WASM, under `crates/`), and production is deployed by hand from `main` (`deploy-production.yml`, `workflow_dispatch`). The React app it replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`.
 
 Where this guide gives a version or a count, it names the file that holds it. Read that file if the two disagree.
 
-## Which tree is which
+## Which tree is where
 
 | Tree | Where | Status |
 |------|-------|--------|
-| Dioxus workspace | `crates/**`, `scripts/dioxus/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | The live site. The code you change for a Tool, a shell or the app. |
+| Dioxus workspace | `crates/**`, `scripts/dioxus/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | The code you change for a Tool, a shell or the app. |
 | Engine bridges | `crates/bridges/js` (a pnpm package, `bridges-js`) | JavaScript engines the Rust app calls (CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib, pdf.js), built by Vite into one module each. |
-| React app | `src/`, `wasm/`, `vite.config.ts`, `vitest.config.ts`, `tsconfig.app.json`, `playwright.config.ts`, `playwright.parity.config.ts` | Retained, not production. It still builds and tests, and still feeds the Dioxus build (registry source, stylesheet input). |
-| Shared | `e2e/`, `public/`, `docs/` | The Playwright specs run on Dioxus through `playwright.dioxus.config.ts`; `public/` is copied into the build by `crates/app/Dioxus.toml`. |
+| Tests and files | `e2e/`, `public/`, `docs/` | The Playwright specs run through `playwright.dioxus.config.ts`; `public/` is copied into the build by `crates/app/Dioxus.toml`. |
 
-The branch model today: day-to-day pull requests still target `develop`, because the `dioxus` and `pr-body` workflows run only on pull requests into `develop` until the plan's step A2 adds `main` to them. After A2 and the soak, `develop` is frozen and pull requests target `main`. See [CONTRIBUTING.md](../CONTRIBUTING.md#branches) and [#972](https://github.com/boengai/csr-dev-tools/issues/972) for what is true when you read this.
+Pull requests target `main`; `develop` is frozen. See [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
 
 ## Prerequisites
 
@@ -32,7 +31,7 @@ The branch model today: day-to-day pull requests still target `develop`, because
 | Chrome and `chromedriver` | the runner image's | Only for `platform`'s browser tests ([gates.md](quality/gates.md) "Browser tests"). Set `CHROMEDRIVER` for a local run. |
 | Playwright browsers | `chromium`, `webkit` | `pnpm exec playwright install --with-deps chromium webkit`, only for the Playwright runs |
 
-Tailwind is not on the list: `crates/gates/scripts/stylesheet.sh` downloads the pinned standalone binary (4.3.3, linux-x64 and macos-arm64) and checks its sha256 before every run. The wasm-pack toolchain is needed only for the retained React app (`pnpm wasm:build`; CI installs wasm-pack 0.15.1 and the same binaryen release).
+Tailwind is not on the list: `crates/gates/scripts/stylesheet.sh` downloads the pinned standalone binary (4.3.3, linux-x64 and macos-arm64) and checks its sha256 before every run.
 
 The tools CI installs, and their versions, are the table in [gates.md](quality/gates.md) "Pinned tools" (cargo-deny, cargo-shear, cargo-mutants, jscpd).
 
@@ -75,31 +74,26 @@ The script builds the Engine bridges and the regex worker (`pnpm run dioxus:asse
 
 | Command | Description | Weight |
 |---------|-------------|--------|
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts`, `src/constants/site.ts` and `index.html`. CI fails on any diff. | light |
-| `crates/gates/scripts/stylesheet.sh` | Rebuild `crates/ui/assets/stylesheet.css` from `crates/ui/input.css`, which imports `src/index.css` and scans `crates/**/*.rs`. Commit the result: adding a class name in any `.rs` file can change it. | light (downloads Tailwind once) |
+| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts`, `site.ts` and `crates/app/index.html`. CI fails on any diff. | light |
+| `crates/gates/scripts/stylesheet.sh` | Rebuild `crates/ui/assets/stylesheet.css` from `crates/ui/input.css`, which imports `crates/ui/theme.css` and scans `crates/**/*.rs`. Commit the result: adding a class name in any `.rs` file can change it. | light (downloads Tailwind once) |
 | `crates/gates/scripts/ts-gates.sh` | oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the npm licence rule, and a typecheck of the bridges package | light |
 | `pnpm exec playwright test -c playwright.dioxus.config.ts` | The Playwright run against `dist-dioxus` under the post-migration CSP (a local server on port 4174, `crates/gates/scripts/serve-dioxus.mjs`). Needs `pnpm dioxus:build` first. | **heavy**: a full build, then the browsers |
 
-### React scripts (retained)
+### The TypeScript checks
 
-These still work on the retained React tree. They are not part of the live site.
+What the `ci` job runs, over `scripts/dioxus`, `e2e` and the bridges package.
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dev` | Build the WASM crates in dev mode, then start Vite on `http://localhost:5173` |
-| `pnpm build` | `wasm:build`, then `tsc -b`, then `vite build`. Needs `wasm-pack` and `wasm-opt` on `PATH`. Heavy. |
-| `pnpm preview` | Preview the Vite build on port 5173 |
 | `pnpm lint`, `pnpm lint:fix` | oxlint (over the whole repo), with or without fixes |
-| `pnpm format`, `pnpm format:check` | oxfmt over `src/` only |
-| `pnpm typecheck` | `tsc -b --noEmit && tsc -p e2e/tsconfig.json`. Use this, not a bare `tsc --noEmit`: the root `tsconfig.json` has `"files": []` and typechecks nothing on its own. |
+| `pnpm format`, `pnpm format:check` | oxfmt over `scripts/dioxus` and `crates/bridges/js` |
+| `pnpm typecheck` | `tsc -p tsconfig.node.json && tsc -p e2e/tsconfig.json`: the scripts, then the Playwright specs. A bare `tsc` leaves the second out. |
 | `pnpm test` | Vitest, single run |
-| `pnpm wasm:build`, `pnpm wasm:build:dev`, `pnpm wasm:test` | Build or test React's wasm-pack crates under `wasm/` |
-| `pnpm test:e2e`, `pnpm test:e2e:ui`, `pnpm test:e2e:headed` | Playwright against the React build (`playwright.config.ts`) |
-| `pnpm test:parity` | The parity harness against the React build (`playwright.parity.config.ts`), no retries |
+| `pnpm test:e2e`, `pnpm test:e2e:ui`, `pnpm test:e2e:headed` | Playwright over `dist-dioxus` (`playwright.dioxus.config.ts`); needs `pnpm dioxus:build` first |
 
 ## Checks before you push a Rust change
 
-CI's `dioxus` job runs every gate over the **gated packages**, by name, never with `--workspace`: `crates/gates/scripts/gated-packages.sh` lists them (every member under `crates/` except the gates crate's fixtures, plus the `wasm/crates` wrappers that depend on a `logic-*` crate). The order and the full list are in [gates.md](quality/gates.md) "Required checks". The core of it, in bash, after `pnpm install` and `crates/gates/scripts/build-assets.sh .`. Save it as a script and run it with `bash -e`, so that a failed step stops the rest and the exit status is the failure's (pasted into a shell without `errexit`, a passing `cargo test` at the end would hide an earlier failure):
+CI's `dioxus` job runs every gate over the **gated packages**, by name, never with `--workspace`: `crates/gates/scripts/gated-packages.sh` lists them (every member under `crates/` except the gates crate's fixtures). The order and the full list are in [gates.md](quality/gates.md) "Required checks". The core of it, in bash, after `pnpm install` and `crates/gates/scripts/build-assets.sh .`. Save it as a script and run it with `bash -e`, so that a failed step stops the rest and the exit status is the failure's (pasted into a shell without `errexit`, a passing `cargo test` at the end would hide an earlier failure):
 
 ```bash
 set -euo pipefail
@@ -151,20 +145,17 @@ The workspace is one `Cargo.toml` at the root (ADR-0035). Dependencies run one w
 | Worker | `crates/workers/<name>` | `worker-<name>`: wasm-bindgen worker packages (`bcrypt`, `bg-removal`, `json-schema`, `typst`), never a dependency of `app` |
 | Gates | `crates/gates` | The checks themselves, their must-fail fixtures and `scripts/` |
 
-`wasm/crates/*` are React's wasm-pack packages. Where a package's logic has moved into `crates/logic`, it stays as a thin wrapper that React builds.
-
 ## Testing
 
 | Kind | Where | How it runs |
 |------|-------|-------------|
-| Logic | `crates/logic/*` | Native `cargo test -p logic-<name>`. Every case of a Tool's React spec has a Rust test with the same input and expected output. |
-| Saved inputs | `crates/persist/tests/golden_values/` and `e2e/persistence.spec.ts` | Native golden suite in `cargo test`; the Playwright spec seeds React-written values on the Dioxus build |
+| Logic | `crates/logic/*` | Native `cargo test -p logic-<name>`. Every case of the React spec a Tool was ported from has a Rust test with the same input and expected output. |
+| Saved inputs | `crates/persist/tests/golden_values/` and `e2e/persistence.spec.ts` | Native golden suite in `cargo test`; the Playwright spec seeds values React wrote |
 | Browser, Rust | `crates/platform/tests/browser.rs` | `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner CHROMEDRIVER=<path to chromedriver> cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, in headless Chrome (the `Browser tests` step of `dioxus.yml`; [gates.md](quality/gates.md) "Browser tests") |
 | Gates | `crates/gates/tests/` | `cargo test -p gates`; they run each check's must-fail fixture and the real tree |
-| Bridges and build scripts | `crates/bridges/js/src/*.spec.ts`, `scripts/dioxus/*.spec.ts` | Vitest, through the root `vitest.config.ts` (`pnpm test`), which matches every `*.spec.ts` outside `e2e/`; React's `ci` job runs them |
+| Bridges and build scripts | `crates/bridges/js/src/*.spec.ts`, `scripts/dioxus/*.spec.ts` | Vitest, through the root `vitest.config.ts` (`pnpm test`), which matches every `*.spec.ts` outside `e2e/`; the `ci` job runs them |
 | Journeys | `e2e/*.spec.ts` | Playwright. The Dioxus run takes the Tools named in `e2e/parity/dioxus-filter.ts` |
 | Contract, a11y, CSP | `e2e/parity/` | The layout contract reads the registry; `a11y-baseline.json` is the ratchet; the CSP fixture fails a test on a violation |
-| Retained React unit tests | `src/**/*.spec.ts(x)` | `pnpm test` (Vitest), the same run as the row above |
 
 ## Adding or changing a Tool
 
@@ -177,25 +168,24 @@ The Dioxus recipe is spread over these, read them before you start:
 
 What the code enforces: four sets must agree: the `crates/tools/*` directories, `app`'s Tool dependencies, `app`'s ported-Tool list, and the registry keys (ADR-0035 §3).
 
-Tool metadata (key, name, category, emoji, description, layout, SEO text) is still written in `src/constants/tool-routes.ts`. `node scripts/dioxus/generate-registry.ts` turns it into `crates/registry/src/generated.rs`, so a change there needs the regenerated file in the same PR. The plan keeps the Tool key set unchanged through the soak ([#972](https://github.com/boengai/csr-dev-tools/issues/972)); moving the registry source into `crates/registry` is on the retire list.
+Tool metadata (key, name, category, emoji, description, layout, SEO text) is written in `scripts/dioxus/tool-routes.ts`. `node scripts/dioxus/generate-registry.ts` turns it into `crates/registry/src/generated.rs`, so a change there needs the regenerated file. Adding a Tool is frozen (`tool-freeze`).
 
 ## Styling
 
-The stylesheet is Tailwind 4 with the theme in `src/index.css`, built for Dioxus by `crates/gates/scripts/stylesheet.sh` (ADR-0034 §5). The values below are in that file.
+The stylesheet is Tailwind 4 with the theme in `crates/ui/theme.css`, built by `crates/gates/scripts/stylesheet.sh` (ADR-0034 §5). The values below are in that file.
 
 - **Colour space:** OKLCH throughout. Primary is purple (`oklch(0.55 0.22 310)`).
 - **Font:** Space Mono. **Theme:** dark only (`color-scheme: dark`).
 - **Radius:** `--radius-sm: 4px`, `--radius-card: 6px`.
 - **Breakpoints:** Tailwind's defaults are removed. Use `tablet:` (48rem), `laptop:` (80rem) and `desktop:` (120rem); `sm:`, `md:`, `lg:`, `xl:` and `2xl:` have no effect.
 
-## Retained React tree: code style
+## TypeScript code style
 
-These rules apply to `src/`. oxlint and oxfmt also run, with warnings denied, over `crates/bridges/js` (with `.oxlintrc.json`) and `scripts/dioxus` (with `crates/gates/oxlint-no-npm.json`, which extends `.oxlintrc.json` and bans npm imports) through `ts-gates.sh`.
+oxlint and oxfmt run over `crates/bridges/js` and `scripts/dioxus`, and `ts-gates.sh` runs them with warnings denied (`scripts/dioxus` with `crates/gates/oxlint-no-npm.json`, which extends `.oxlintrc.json` and bans npm imports).
 
-- **oxlint** (`.oxlintrc.json`): `typescript/array-type` as `Array<T>`, `typescript/no-explicit-any`, `no-console` as a warning, the `react` hook and key rules, and `jsx-a11y` rules.
-- **oxfmt** (`.oxfmtrc.json`): print width 120, 2 spaces, no semicolons, single quotes, trailing commas everywhere, sorted imports, Tailwind class sorting (including `tv()`).
+- **oxlint** (`.oxlintrc.json`): `typescript/array-type` as `Array<T>`, `typescript/no-explicit-any`, `no-console` as a warning.
+- **oxfmt** (`.oxfmtrc.json`): print width 120, 2 spaces, no semicolons, single quotes, trailing commas everywhere, sorted imports.
 - **Exact dependency versions:** `.npmrc` has `save-exact=true`, so `pnpm add` pins.
-- **React only:** type declarations live in `src/types/` and conditional classes use `tv()` variants; see `CLAUDE.md` and `CONTRIBUTING.md` for the React tool recipe while it is retained.
 
 ## Environment
 
@@ -203,6 +193,6 @@ No `.env` file and no API keys: the app is 100% client-side. The one large asset
 
 ## Git conventions
 
-- A pull request title starts with its kind (`port(<key>):`, `split(<crate>):`, `shell(<layout>):`, `ui(…)` and the other foundation kinds, `gates:`, `docs:`, `chore: sync main into develop`). The path check fails a PR that changes a file outside its kind's set. The list is [gates.md](quality/gates.md) "PR kinds", and the body templates are in `docs/quality/pr/`.
+- A pull request title starts with its kind (`port(<key>):`, `shell(<layout>):`, `ui(…)` and the other foundation kinds, `gates:`, `docs:`). The path check fails a PR that changes a file outside its kind's set. The list is [gates.md](quality/gates.md) "PR kinds", and the body templates are in `docs/quality/pr/`.
 - Branch strategy: [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
 - A change to a gate file is a `gates` PR (the list is in [gates.md](quality/gates.md) "Gate files").

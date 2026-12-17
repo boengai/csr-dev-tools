@@ -1,18 +1,19 @@
-// Head-stamps a Dioxus build (issue 26, ADR-0035 §6). The tags of a Tool page
-// are written by the React build's own function, so both builds stamp the same
-// tags the same way. The home page gets the eight values of React's
-// index.html, which that function cannot write: it gives three tags one title.
+// Head-stamps a Dioxus build (issue 26, ADR-0035 §6). A Tool page's tags are
+// written by renderRouteHtml. The home page gets the eight values of
+// crates/app/index.html, which that function cannot write: it gives three tags
+// one title.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { TOOL_ROUTES } from '../../src/constants/tool-routes.ts'
-import { renderRouteHtml } from '../../vite-plugins/prerender.ts'
+import { appHomeHead } from './app-home-head.ts'
 import { nameByContent } from './content-name.ts'
 import { checkPage, earlyModules, homeEarly, withEarlyFetch } from './early-fetch.ts'
 import { renderHeaders } from './headers.ts'
-import { type HomeHead, readHomeHead } from './home-head.ts'
+import type { HomeHead } from './home-head.ts'
 import { NOT_FOUND_PAGE, renderNotFoundPage } from './not-found-page.ts'
+import { renderRouteHtml } from './render-route-html.ts'
 import { patchSplitLoader, reportFailedLoads } from './split-loader.ts'
+import { TOOL_ROUTES } from './tool-routes.ts'
 
 type HeadTag = {
   /** The tag as renderRouteHtml matches it. */
@@ -71,7 +72,7 @@ const escapeHtml = (text: string): string =>
 /**
  * The page with each of the eight tags in it, once, and empty: the stamping fills them. crates/app/index.html
  * holds all eight, so dx's page does, and each is rewritten empty here, which also takes any `>` of an old
- * value out of the way of React's `renderRouteHtml`, that reads a tag up to its first `>`. A page that lacks
+ * value out of the way of `renderRouteHtml`, that reads a tag up to its first `>`. A page that lacks
  * one, such as a stand-in for a template with only a <title>, gets it added.
  */
 const withHeadTags = (html: string): string =>
@@ -98,8 +99,6 @@ const routeOf = (key: string) => {
   if (!route) throw new Error(`[stamp] ${key} is not a Tool in tool-routes.ts`)
   return route
 }
-
-const reactHomeHead = (): HomeHead => readHomeHead(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'))
 
 /** The ported Tools of a checkout: those with a crates/tools/<key> directory (ADR-0035 §6). */
 export const portedKeys = (checkout: string): Array<string> =>
@@ -135,7 +134,7 @@ export const stampBuild = (
       url: route.routePath,
     }),
   }))
-  const home = homePage(withEarlyFetch(template, homeEarly(dist)), reactHomeHead())
+  const home = homePage(withEarlyFetch(template, homeEarly(dist)), appHomeHead())
   const scripts = patchSplitLoader(dist, patch)
   const renames = scripts.map((file) => [file, nameByContent(dist, file)] as const)
   const renamed = (html: string): string => renames.reduce((text, [from, to]) => text.replaceAll(from, to), html)

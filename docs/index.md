@@ -1,23 +1,23 @@
 # CSR Developer Tools - Documentation Index
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-17
 
 ## Project Overview
 
-- **Type:** Monolith: one Cargo workspace of layered crates (`crates/`), plus a retained React app (`src/`)
+- **Type:** Monolith: one Cargo workspace of layered crates (`crates/`)
 - **Primary Language:** Rust (toolchain 1.100.0, edition 2024); TypeScript for the Engine bridges and the build scripts
 - **Framework:** Dioxus 0.7.10 (pinned exactly), built with `dx` 0.7.10 to WebAssembly
 - **Architecture:** One crate per Tool, a generated registry, one lazy WASM module per Tool
 - **Constraint:** 100% client-side -- zero server dependencies
-- **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `src/constants/tool-routes.ts`)
-- **Live site:** the Dioxus build. `main` serves it from the cutover; production is deployed by hand (`deploy-production.yml`). The React app stays in the tree, not live, until the retire PRs ([#972](https://github.com/boengai/csr-dev-tools/issues/972)).
+- **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `scripts/dioxus/tool-routes.ts`)
+- **Live site:** production is deployed by hand from `main` (`deploy-production.yml`). The React app this one replaced is retired ([ADR-0041](./adr/0041-retire-the-react-app.md)).
 
 ## Quick Reference
 
 - **Entry Point:** `crates/app/src/main.rs`; the Tool list is `crates/app/src/ported_tools.rs`
-- **Tool list source:** `src/constants/tool-routes.ts`, turned into `crates/registry/src/generated.rs` by `scripts/dioxus/generate-registry.ts`
+- **Tool list source:** `scripts/dioxus/tool-routes.ts`, turned into `crates/registry/src/generated.rs` by `scripts/dioxus/generate-registry.ts`
 - **Crate layers:** app, bundle, tool, ui, platform, bridges, persist, registry, logic, worker ([ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md))
-- **Styling:** Tailwind CSS 4 (OKLCH theme in `src/index.css`), built to `crates/ui/assets/stylesheet.css` by `crates/gates/scripts/stylesheet.sh`
+- **Styling:** Tailwind CSS 4 (OKLCH theme in `crates/ui/theme.css`), built to `crates/ui/assets/stylesheet.css` by `crates/gates/scripts/stylesheet.sh`
 - **JavaScript engines:** CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib and pdf.js, bundled by `crates/bridges/js`
 - **Workers:** four Rust workers (`bcrypt`, `bg-removal`, `json-schema`, `typst`) and a regex worker in JavaScript
 - **Quality gates:** the `dioxus`, `pr-body` and `ci` checks ([gates](./quality/gates.md))
@@ -39,7 +39,7 @@ If a generated page disagrees with the code, the code is the reference.
 - [Architecture Decision Records](./adr/) -- one file per decision, kept as history. Start with [ADR-0031](./adr/0031-migrate-to-dioxus.md) (the migration), [ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md) (crate layers), [ADR-0036](./adr/0036-mechanical-gates-keep-slop-out-of-develop.md) (gates) and [ADR-0040](./adr/0040-shipping-worker-packages.md) (workers)
 - [Anti-slop gates](./quality/gates.md) -- the required checks, PR kinds, byte ceilings, CSP, deploys
 - [PR body templates](./quality/pr/docs.md) -- one per kind (`docs`, `foundation`, `gates`, `port`, `shell`, `split`)
-- [UX layout contract](./ux/README.md) -- one page per layout, and [UX parity](./ux/parity.md), whose rule holds until the soak ends
+- [UX layout contract](./ux/README.md) -- one page per layout, and [UX parity](./ux/parity.md), how the port was proven
 - [Performance](./perf/README.md) -- how a build is measured, and the [budgets](./perf/budgets.md)
 - [Research](./research/monaco-under-post-migration-csp.md) -- Monaco under the post-migration CSP
 
@@ -68,7 +68,7 @@ pnpm dioxus:serve
 pnpm dioxus:build
 ```
 
-The checks to run before a push, which commands are heavy, and the retained React commands (`pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm test:e2e`) are in the [Development Guide](./development-guide.md).
+The checks to run before a push, which commands are heavy, and the `pnpm` scripts are in the [Development Guide](./development-guide.md).
 
 ## Tools (84 across 12 categories)
 

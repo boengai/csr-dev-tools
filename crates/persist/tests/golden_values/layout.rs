@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::contract::{Entry, golden};
 
-/// `RENAMED_KEYS` in `src/constants/site.ts`; the app passes the registry's.
+/// `RENAMED_KEYS` in `scripts/dioxus/site.ts`; the app passes the registry's.
 const RENAMED: [(&str, &str); 9] = [
     ("BASE64_ENCODER", "base64-codec"),
     ("COLOR_CONVERTER", "color-converter"),

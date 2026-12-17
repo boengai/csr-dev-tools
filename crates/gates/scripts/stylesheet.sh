@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Dioxus stylesheet with our own pinned Tailwind (ADR-0034 §5,
-# ADR-0035 §11): crates/ui/input.css, which imports src/index.css and scans
+# ADR-0035 §11): crates/ui/input.css, which imports theme.css and scans
 # crates/**/*.rs, into crates/ui/assets/stylesheet.css. The output is
 # committed, because `asset!()` fails to compile without it; CI rebuilds it
 # and fails on any diff. dx would discard Tailwind's errors, so this script
@@ -8,7 +8,7 @@
 #
 # `--optimize` without `--minify`, so the committed file stays readable in a
 # diff, and `ui` tells dx not to minify it: dx's minifier rewrites every
-# `oklch()` colour as `lab()` with a hex fallback, which React's build does not.
+# `oklch()` colour as `lab()` with a hex fallback.
 #
 # The standalone binary is downloaded from the release and checked against
 # its sha256 before every run (ADR-0031, condition 3): taiki-e/install-action
