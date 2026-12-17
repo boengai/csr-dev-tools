@@ -1,0 +1,180 @@
+# One workspace for React's wasm-pack crates and the Dioxus crates (ADR-0035).
+# This file is a gate file (ADR-0036): change it only in a `gates` PR.
+
+[workspace]
+resolver = "3"
+# Listed by layer (ADR-0035 §1). The bridges, persist, platform and
+# ui crates join this list in the PR that adds each one.
+members = [
+  "crates/app",
+  "crates/bridges",
+  "crates/bundles/*",
+  "crates/gates",
+  "crates/gates/fixtures/clippy",
+  "crates/logic/*",
+  "crates/persist",
+  "crates/platform",
+  "crates/registry",
+  "crates/tools/*",
+  "crates/ui",
+  "crates/workers/*",
+  "wasm/crates/*",
+]
+# Must-fail fixtures are workspaces of their own, except the Clippy fixture,
+# which is a member so that it inherits the workspace lints. The vendored
+# syntect is a patched third-party crate, not ours to lint or test.
+exclude = ["crates/gates/fixtures/workspaces", "wasm/vendor/syntect"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+# The Dioxus family is pinned exactly (ADR-0031); everything else is caret,
+# with Cargo.lock as the pin.
+cargo_metadata = "0.23"
+dioxus = { version = "=0.7.10" }
+dioxus-rsx = { version = "=0.7.10" }
+# `lazy_loader!` for `ui`'s Tool entry macro: `dioxus/wasm-split`, which
+# re-exports it, also turns route splitting back on (ADR-0035 §7).
+wasm-splitter = { version = "=0.7.10" }
+# The browser crates (js-sys, wasm-bindgen, wasm-bindgen-futures, web-sys),
+# already in the tree through `dioxus-web`. `web-sys` is for `platform` and for
+# workers, each of which names the features it uses in its own manifest;
+# `js-sys` and `wasm-bindgen` are also for `bridges`; `wasm-bindgen-futures` is
+# for workers, to await the browser (ADR-0035 §2, §8).
+js-sys = "0.3"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+# `serde` is for `persist` and the Tool fields structs it restores (ADR-0032
+# decision 5); `derive` is on here because every saved fields struct derives it.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+syn = { version = "2", features = ["full", "visit"] }
+toml = "1"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+# The browser test harness, for `platform`'s dev-dependencies only (docs/quality/gates.md →
+# "Browser tests"). Its own dependencies name `wasm-bindgen` exactly, so it is pinned to the
+# release made for the `wasm-bindgen` in Cargo.lock, and moves with it.
+wasm-bindgen-test = "=0.3.67"
+web-sys = "0.3"
+
+# For the `split(…)` PRs: the external crates the `wasm/` crates take today, so a
+# logic crate or a thin wrapper can take them with `workspace = true`. Default
+# features are off here where the `wasm/` crate turns them off, since a member
+# cannot turn them off itself; members add their own features.
+chrono = { version = "0.4", default-features = false }
+# The memoization cache logic-pdf evicts; the version typst resolves.
+comemo = "0.5.1"
+flate2 = { version = "1", default-features = false }
+getrandom = "0.3"
+# lopdf reports a failed decryption only through a log warning (ADR-0037).
+log = "0.4"
+# Pinned exactly, as `wasm/crates/pdf-decrypt` pins it (ADR-0037).
+lopdf = { version = "=0.47.0", default-features = false }
+pulldown-cmark = { version = "0.13.4", default-features = false }
+serde-wasm-bindgen = "0.6"
+# For logic-pdf's tests of the vendored copy (below), which members reach only
+# through typst; members add the features typst-library turns on.
+syntect = { version = "5.3", default-features = false }
+typst = "0.14.2"
+typst-pdf = "0.14.2"
+typst-svg = "0.14.2"
+# WHATWG `URL` in Rust, for the URL Parser (ADR-0033 §5). Already in app's tree
+# through dioxus-router.
+url = "2"
+x509-parser = "0.16"
+
+# `MODNet` inference, for `logic-bg-removal` (ADR-0033, tract amendment,
+# replacing transformers.js and ONNX Runtime). Pinned exactly: 0.23.10 is the
+# release the trial judged. Default features are off: `transformers` adds fused
+# operators for transformer models, and `MODNet` is a convolutional one.
+tract-onnx = { version = "=0.23.10", default-features = false }
+
+# Store-mode ZIP archives, for `logic-zip` (ADR-0033 §1, replacing jszip).
+# Default features are off: they are aes-crypto, bzip2, deflate, deflate64,
+# lzma, ppmd, time, xz and zstd, and store mode needs none of them. `logic-zip`
+# takes no features, and takes the time from its caller: `time` would read
+# `SystemTime`, which traps on wasm32-unknown-unknown.
+zip = { version = "9.9", default-features = false }
+
+# GraphQL SDL parsing, for the GraphQL Schema Viewer (ADR-0033 §1, replacing
+# `graphql`). `apollo-parser` is apollo-compiler's own parser, already in its
+# tree: `logic-graphql-schema` reads its syntax tree for the syntax errors that
+# apollo-compiler's AST drops without a word.
+apollo-compiler = "1.33"
+apollo-parser = "0.8"
+
+# JSON Schema validation, for the JSON Schema Validator (ADR-0033 §1, replacing
+# `ajv`). Default features are off: they are `resolve-http` and `resolve-file`,
+# which fetch a remote or local `$ref` (reqwest, rustls, a TLS stack), and
+# `idna` for the `idn-*` formats. A `$ref` to another document is refused, never
+# fetched.
+jsonschema = { version = "0.64", default-features = false }
+
+# PNG and JPEG images to a PDF, for `logic-image-pdf` (ADR-0033 §1, replacing
+# pdf-lib's image embedding). Default features are off: `simple-text` shapes text
+# with rustybuzz, and the images have none. Not the 0.6.0 that typst-pdf takes,
+# which app does not build: 0.6.0 turns on `flate2`'s `zlib-rs` backend, which
+# would then compress and decompress for every crate in app.
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+# `logic-image-pdf` decodes a PNG to the pixels pdf-lib embeds. The version
+# krilla takes, so there is one copy.
+png = "0.18"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# Pedantic exemptions. Add one only in a `gates` PR, with its reason.
+must_use_candidate = "allow"     # noise: flags almost every pure function
+missing_errors_doc = "allow"     # forces docs that restate the signature
+missing_panics_doc = "allow"     # the same; panics are denied anyway
+similar_names = "allow"          # noise in parsers and colour maths
+# Panics: `wasm-release` aborts on a panic, and one panic kills the page.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_in_result = "deny"
+panic_in_result_fn = "deny"
+string_slice = "deny"            # slicing a `str` panics inside an emoji
+# Leftovers and swallowed results
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+let_underscore_must_use = "deny"
+# Exemptions are `#[expect]` with a reason
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# One file per module, no `mod.rs`
+mod_module_files = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+
+# syntect 5.3.0 with upstream's non-consuming `set` loop guard backported, for
+# every crate that takes syntect (typst-library, through two-face). See
+# wasm/vendor/syntect/PATCHED.md for why and when to remove it.
+[patch.crates-io]
+syntect = { path = "wasm/vendor/syntect" }
+
+# wasm-pack (React) builds with this profile; keep it as on `main`.
+[profile.release]
+lto = "fat"
+opt-level = "z"
+strip = "debuginfo"
+codegen-units = 1
+
+# dx (Dioxus) builds with this one, written out in full (ADR-0035 §1).
+[profile.wasm-release]
+inherits = "release"
+lto = "fat"
+codegen-units = 16
+debug = true
+panic = "abort"
+opt-level = "z"

@@ -1,0 +1,6 @@
+/* Must fail: Tailwind cannot apply a class it does not know. */
+@import 'tailwindcss' source(none);
+
+.broken {
+  @apply not-a-tailwind-class;
+}

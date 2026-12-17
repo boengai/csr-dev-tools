@@ -1,0 +1,3 @@
+{
+  "worker-regex": { "entry": "src/worker-regex.ts", "files": ["worker-regex/entry.js"] }
+}

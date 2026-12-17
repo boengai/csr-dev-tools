@@ -1,0 +1,16 @@
+round 1 proto2 exit=0 load=4.65 3.10 2.89
+round 1 react exit=0 load=4.65 3.42 3.02
+round 1 base exit=0 load=4.59 3.67 3.14
+round 2 proto2 exit=0 load=4.78 3.98 3.28
+round 2 react exit=0 load=3.72 3.85 3.29
+round 2 base exit=0 load=3.97 3.87 3.33
+round 3 proto2 exit=0 load=4.56 4.08 3.44
+round 3 react exit=0 load=4.59 4.11 3.49
+round 3 base exit=0 load=3.54 3.95 3.48
+round 4 proto2 exit=0 load=4.26 4.12 3.57
+round 4 react exit=0 load=3.71 4.09 3.60
+round 4 base exit=0 load=2.40 3.63 3.47
+round 5 proto2 exit=0 load=1.22 3.09 3.29
+round 5 react exit=0 load=0.72 2.64 3.13
+round 5 base exit=0 load=0.57 2.26 2.96
+done

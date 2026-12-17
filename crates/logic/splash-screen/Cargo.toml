@@ -1,0 +1,15 @@
+[package]
+name = "logic-splash-screen"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Splash Screen Generator's numbers and words: the iOS devices, the icon sizes, the file names, the HTML meta tags and the manifest, and where the image sits in each (`main`'s `utils/splash-screen.ts` and `constants/splash-screen.ts`)."
+
+[dev-dependencies]
+serde = { workspace = true }
+# The corpus holds doubles to the last bit; the default parser can be a bit out.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

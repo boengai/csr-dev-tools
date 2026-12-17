@@ -89,20 +89,12 @@ export const LAYOUT_ERROR_FIXTURES: Record<ShellLayout, LayoutErrorFixtures> = {
       },
     },
     'crontab-generator': {
-      storage: {
-        'csr-dev-tools-crontab-generator': {
-          dayOfMonth: { mode: 'specific', values: 'mondays' },
-          dayOfWeek: { mode: 'every' },
-          hour: { mode: 'sometimes' },
-          minute: { mode: 'every' },
-          month: { mode: 'every' },
-        },
-      },
+      never:
+        'a saved mode that is none of the four, or a value that is text, takes its default on read (ADR-0032 decision 4), and the editors cannot build an invalid field, so no option is rejected',
     },
     'lorem-ipsum-generator': {
-      storage: {
-        'csr-dev-tools-lorem-ipsum-generator': { count: 3, startWithLorem: true, unit: 'chapters' },
-      },
+      never:
+        'the count is held to 1 to 50, and a saved unit that is none of the three, or a count that is text, takes the default on read (ADR-0032 decision 4), so no option is rejected',
     },
     'markdown-table-generator': {
       storage: {
@@ -135,7 +127,10 @@ export const LAYOUT_ERROR_FIXTURES: Record<ShellLayout, LayoutErrorFixtures> = {
       },
     },
     'rsa-key-generator': { storage: { 'csr-dev-tools-rsa-key-generator': { keySize: 1024 } } },
-    'uuid-generator': { storage: { 'csr-dev-tools-uuid-generator': { count: 'many' } } },
+    'uuid-generator': {
+      never:
+        'the count is held to 1 to 100, and a saved count that is text takes the default on read (ADR-0032 decision 4), so no count is rejected',
+    },
   },
   // Every Tool has a fixture: saved bad input (`storage`), bad input typed into
   // the dialog (`steps`) for Tools that never save it, or `never` with the reason

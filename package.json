@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm wasm:build:dev && vite --port 5173",
+    "dioxus:assets": "pnpm --fail-if-no-match --filter ./crates/bridges/js run build",
+    "dioxus:workers": "node scripts/dioxus/build-workers.ts",
+    "dioxus:build": "crates/gates/scripts/build-dioxus.sh . dist-dioxus",
+    "dioxus:serve": "pnpm run dioxus:assets && pnpm run dioxus:workers && cd crates/app && dx serve --platform web --package app",
     "build": "pnpm wasm:build && tsc -b && vite build",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
@@ -20,7 +24,7 @@
     "test:parity:a11y-baseline": "PARITY_A11Y_RECORD=1 playwright test -c playwright.parity.config.ts --project=harness parity/a11y.spec.ts && node e2e/parity/write-a11y-baseline.ts",
     "wasm:build": "cd wasm && ./scripts/build.sh",
     "wasm:build:dev": "cd wasm && ./scripts/build.sh --dev",
-    "wasm:test": "cd wasm && cargo test"
+    "wasm:test": "node scripts/wasm-test.mjs"
   },
   "dependencies": {
     "@codemirror/lang-json": "6.0.2",

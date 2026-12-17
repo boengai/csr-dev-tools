@@ -1,0 +1,1 @@
+{"subject":"CN=rsa1024","issuer":"CN=rsa1024","serialNumber":"01","notBefore":"2025-01-01T00:00:00.000Z","notAfter":"2035-01-01T00:00:00.000Z","signatureAlgorithm":"SHA-1 with RSA","publicKeyAlgorithm":"RSA","publicKeySize":1024,"extensions":[]}

@@ -1,0 +1,223 @@
+//! What the shell draws for each source kind.
+
+use std::rc::Rc;
+
+use super::*;
+use crate::components::code_field::tests::settle;
+use crate::components::field_list::Field;
+use crate::frame::presentation::ToolPresentation;
+use crate::test_support::templates::templates;
+
+fn tags(app: fn() -> Element) -> Vec<&'static str> {
+    templates(app).tags
+}
+
+/// Drawn inside a component, as the shell draws it: it holds a `Transform`.
+fn draw(source: Source) -> Element {
+    let transform = use_transform(Compute::Fields(|_| Ok(Vec::new())), "", None);
+    source(
+        "Source".to_owned(),
+        "Type here...".to_owned(),
+        String::new(),
+        EventHandler::new(|_| {}),
+        &transform,
+    )
+}
+
+#[test]
+fn the_text_source_is_a_one_line_input() {
+    assert_eq!(
+        tags(|| draw(text_source)),
+        // The label is a template of its own, loaded after the field's.
+        ["fieldset", "div", "input", "label"]
+    );
+}
+
+#[test]
+fn the_textarea_source_is_a_textarea() {
+    assert_eq!(
+        tags(|| draw(textarea_source)),
+        // The label is a template of its own, loaded after the field's.
+        ["fieldset", "div", "textarea", "label"]
+    );
+}
+
+/// A label finds its field by id: two kinds in one page must not share one.
+#[test]
+fn a_text_and_a_textarea_source_have_their_own_ids() {
+    let ids: Vec<String> = VirtualDom::new(|| {
+        rsx! {
+            {draw(text_source)}
+            {draw(textarea_source)}
+        }
+    })
+    .rebuild_to_vec()
+    .edits
+    .into_iter()
+    .filter_map(|edit| match edit {
+        dioxus::core::Mutation::SetAttribute {
+            name: "id",
+            value: dioxus::core::AttributeValue::Text(id),
+            ..
+        } => Some(id),
+        _ => None,
+    })
+    .collect();
+    assert_eq!(ids.len(), 4, "a field and its label, twice: {ids:?}");
+    let mut distinct = ids.clone();
+    distinct.sort();
+    distinct.dedup();
+    assert_eq!(distinct, {
+        let mut sorted = ids;
+        sorted.sort();
+        sorted
+    });
+}
+
+/// What drawing the `text` output of `text` writes: the attributes it sets,
+/// and the text nodes it creates.
+struct Drawn {
+    attributes: Vec<(&'static str, String)>,
+    texts: Vec<String>,
+}
+
+impl Drawn {
+    fn text_output(text: &'static str) -> Self {
+        Self::rows(Rc::from([Field::new("", text)]))
+    }
+
+    /// What the shell draws for `rows`: none of them, for a blank source or
+    /// an error.
+    fn rows(rows: Rc<[Field]>) -> Self {
+        use dioxus::core::{AttributeValue, Mutation};
+        let edits = VirtualDom::new_with_props(
+            |rows: Rc<[Field]>| (Text::DRAW)("Result", "Paste to begin", &rows),
+            rows,
+        )
+        .rebuild_to_vec()
+        .edits;
+        let mut drawn = Self {
+            attributes: vec![],
+            texts: vec![],
+        };
+        for edit in edits {
+            match edit {
+                Mutation::SetAttribute { name, value, .. } => drawn.attributes.push((
+                    name,
+                    match value {
+                        AttributeValue::Text(text) => text,
+                        AttributeValue::Bool(on) => on.to_string(),
+                        _ => "none".to_owned(),
+                    },
+                )),
+                Mutation::CreateTextNode { value, .. } => drawn.texts.push(value),
+                _ => {}
+            }
+        }
+        drawn
+    }
+
+    /// How many elements set `name` to `value`.
+    fn count(&self, name: &str, value: &str) -> usize {
+        self.attributes
+            .iter()
+            .filter(|(set, to)| *set == name && to == value)
+            .count()
+    }
+}
+
+#[test]
+fn the_text_output_is_a_block_under_a_label_with_a_copy() {
+    let tags = tags(|| (Text::DRAW)("Result", "", &Rc::from([Field::new("", "x")])));
+    // The Copy is a component, so its tags come after the output's own.
+    assert_eq!(tags[..5], ["section", "fieldset", "div", "span", "pre"]);
+    assert!(tags.contains(&"button"), "{tags:?}");
+}
+
+/// The shell hands the output no rows for a blank source and for an error, so
+/// neither can leave the last text on the page or leave Copy enabled.
+#[test]
+fn no_rows_draw_the_empty_text_output() {
+    let drawn = Drawn::rows(Rc::from([]));
+    assert_eq!(drawn.texts, ["Paste to begin", "Result"]);
+    assert_eq!(drawn.count("disabled", "true"), 1);
+    assert_eq!(drawn.count("data-has-value", ""), 0);
+}
+
+#[test]
+fn an_empty_text_output_shows_its_placeholder_and_cannot_copy() {
+    let drawn = Drawn::text_output("");
+    assert_eq!(drawn.texts, ["Paste to begin", "Result"]);
+    assert_eq!(drawn.count("disabled", "true"), 1);
+    // `data-has-value` is there only with a value.
+    assert_eq!(drawn.count("data-has-value", ""), 0);
+}
+
+/// What Copy takes is `text_of`'s value, which the page shows too. The host
+/// has no clipboard, so the write itself is `CopyButton`'s and the browser's.
+#[test]
+fn the_text_is_the_one_rows_value_as_it_is() {
+    let text_of = super::output::text_of;
+    assert_eq!(text_of(&[Field::new("", "  a\nb\n")]), "  a\nb\n");
+    assert_eq!(text_of(&[]), "");
+}
+
+#[test]
+fn a_text_output_shows_its_text_as_it_is_and_copies() {
+    let drawn = Drawn::text_output("  a\nb\n");
+    assert!(drawn.texts.contains(&"  a\nb\n".to_owned()));
+    assert!(!drawn.texts.contains(&"Paste to begin".to_owned()));
+    assert_eq!(drawn.count("disabled", "false"), 1);
+    // The region and its block both say they hold a value.
+    assert_eq!(drawn.count("data-has-value", ""), 2);
+    assert_eq!(drawn.count("aria-label", "Copy Result to clipboard"), 1);
+    assert_eq!(drawn.count("aria-label", "Result"), 1);
+}
+
+#[test]
+fn the_code_source_is_a_field_with_an_editor_to_draw_in() {
+    assert_eq!(
+        tags(|| draw(code_source)),
+        ["fieldset", "label", "div", "div"]
+    );
+}
+
+fn code_tool() -> TransformerShellProps {
+    TransformerShellProps {
+        title: "JSON Formatter".to_owned(),
+        description: None,
+        trigger_label: "Format",
+        source_label: "JSON".to_owned(),
+        source_placeholder: "{}".to_owned(),
+        result_label: "Formatted".to_owned(),
+        result_placeholder: "Paste JSON to format it".to_owned(),
+        compute: |source| Ok(vec![Field::new("Source", source)]),
+    }
+}
+
+/// A bridge that did not load is no input error, but it is why the Tool has
+/// no source to type in, so the status slot says so, and no toast does.
+#[test]
+fn a_code_source_whose_bridge_does_not_load_says_so_in_the_status_slot() {
+    let mut vdom = VirtualDom::new(|| {
+        let register_reset = use_callback(|_: Option<EventHandler<()>>| {});
+        use_context_provider(|| ToolPresentation::Page { register_reset });
+        ToolView::transformer_code(code_tool()).into_element()
+    });
+    let mut edits = vdom.rebuild_to_vec().edits;
+    edits.extend(settle(&mut vdom));
+    assert!(
+        edits.iter().any(|edit| matches!(
+            edit,
+            dioxus::core::Mutation::CreateTextNode { value, .. }
+                | dioxus::core::Mutation::SetText { value, .. }
+                if value == "no browser to load a bridge in"
+        )),
+        "{edits:?}"
+    );
+}
+
+mod noting;
+mod pressing;
+mod second;
+mod source_button;

@@ -1,0 +1,62 @@
+{
+ "errors": [],
+ "headings": [
+  "JSON Formatter",
+  "UUID Generator",
+  "Base64 Codec",
+  "Hash Generator",
+  "URL Parser",
+  "CSS Formatter"
+ ],
+ "requests": [
+  {
+   "bytes": 287119,
+   "url": "app_bg-dxhc0dc152274e1a412.wasm"
+  },
+  {
+   "bytes": 24291,
+   "url": "app-dxh9bc555791dd91e72.js"
+  },
+  {
+   "bytes": 70635,
+   "url": "module_20_DashboardEntry-dxh1332d563b740b1d4.wasm"
+  },
+  {
+   "bytes": 85567,
+   "url": "module_45_JsonFormatterEntry-dxh4cc219f26da517.wasm"
+  },
+  {
+   "bytes": 88724,
+   "url": "module_85_UuidGeneratorEntry-dxh456a63a843164e0.wasm"
+  },
+  {
+   "bytes": 84207,
+   "url": "module_3_Base64CodecEntry-dxh189d2fef2424331.wasm"
+  },
+  {
+   "bytes": 96514,
+   "url": "module_53_JwtDecoderEntry-dxh56d9a482f3d12c.wasm"
+  },
+  {
+   "bytes": 65251,
+   "url": "module_81_UnixTimestampEntry-dxhaeed15cccd21e71a.wasm"
+  },
+  {
+   "bytes": 94749,
+   "url": "module_68_RegexTesterEntry-dxhab613b18884a56e6.wasm"
+  },
+  {
+   "bytes": 63614,
+   "url": "module_28_HashGeneratorEntry-dxh33b21e1332cfaa33.wasm"
+  },
+  {
+   "bytes": 129501,
+   "url": "module_83_UrlParserEntry-dxhfcbe4e2af18749d3.wasm"
+  },
+  {
+   "bytes": 120122,
+   "url": "module_17_CssFormatterEntry-dxhd2e5da92bcb3a2ff.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"json-formatter\",\"1\":\"uuid-generator\",\"2\":\"base64-codec\",\"3\":\"hash-generator\",\"4\":\"url-parser\",\"5\":\"css-formatter\"}},\"version\":2}"
+}

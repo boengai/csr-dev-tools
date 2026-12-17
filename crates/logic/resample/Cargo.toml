@@ -1,0 +1,14 @@
+[package]
+name = "logic-resample"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Pillow's LANCZOS resize on RGBA bytes, and the plan for which draws take it, for the image Tools (ADR-0025, ADR-0033 §1)."
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

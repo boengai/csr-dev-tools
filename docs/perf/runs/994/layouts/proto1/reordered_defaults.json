@@ -1,0 +1,30 @@
+{
+ "errors": [],
+ "headings": [
+  "Regex Tester",
+  "JWT Decoder",
+  "Unix Timestamp",
+  "Base64 Codec",
+  "UUID Generator",
+  "JSON Formatter"
+ ],
+ "requests": [
+  {
+   "bytes": 290419,
+   "url": "app_bg-dxh5344ee95c422531b.wasm"
+  },
+  {
+   "bytes": 24365,
+   "url": "app-dxh1a36e86d7c464b46.js"
+  },
+  {
+   "bytes": 69655,
+   "url": "module_20_DashboardEntry-dxh9bef7a4e4324b11.wasm"
+  },
+  {
+   "bytes": 186167,
+   "url": "module_30_HomeWidgetsEntry-dxhee1427ec4713ce6.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"regex-tester\",\"1\":\"jwt-decoder\",\"2\":\"unix-timestamp\",\"3\":\"base64-codec\",\"4\":\"uuid-generator\",\"5\":\"json-formatter\"}},\"version\":2}"
+}

@@ -1,0 +1,1330 @@
+[
+  {
+    "mode": "env-to-json",
+    "input": "FOO=\"a\\\"b\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"FOO\": \"a\\\"b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "FOO=\"a\\\"b\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "FOO: a\"b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "FOO=\"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"FOO\": \"a\\nb\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "FOO=\"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "FOO: \"a\\nb\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "KEY=\"multi\nline\"",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "{\n  \"KEY\": \"multi\\nline\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "KEY=\"multi\nline\"",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "KEY: \"multi\\nline\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "KEY=\"multi\nline\"\nOTHER=1",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "{\n  \"KEY\": \"multi\\nline\",\n  \"OTHER\": \"1\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "KEY=\"multi\nline\"\nOTHER=1",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "KEY: \"multi\\nline\"\nOTHER: \"1\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": " API_KEY=  \"a\\\"b\"\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"API_KEY\": \"a\\\"b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": " API_KEY=  \"a\\\"b\"\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "API_KEY: a\"b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\tDATABASE_URL = \"two words\"\t\r\nFOO=a # inline comment\r\nmulti: colon\r\n# KEY=commented\r\n  A'B=ab\r\nFOO = \"a\\nb\"\t\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"DATABASE_URL\": \"two words\",\n  \"FOO\": \"a\\nb\",\n  \"A'B\": \"ab\"\n}",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\tDATABASE_URL = \"two words\"\t\r\nFOO=a # inline comment\r\nmulti: colon\r\n# KEY=commented\r\n  A'B=ab\r\nFOO = \"a\\nb\"\t\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "DATABASE_URL: two words\nFOO: \"a\\nb\"\n\"A'B\": \"a\\Nb\"\n",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  # indented comment\n  +1=\"a\\\"b\"\n  export FOO='mismatch\"\n 1 ==~ \n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"1\": \"=~\",\n  \"+1\": \"a\\\"b\",\n  \"export FOO\": \"'mismatch\\\"\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  # indented comment\n  +1=\"a\\\"b\"\n  export FOO='mismatch\"\n 1 ==~ \n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"1\": =~\n\"+1\": a\"b\nexport FOO: \"'mismatch\\\"\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": " A.B =\"a\\nb\"\n\ta=a﻿b\n- item\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"A.B\": \"a\\nb\",\n  \"a\": \"a﻿b\"\n}",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": " A.B =\"a\\nb\"\n\ta=a﻿b\n- item\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "A.B: \"a\\nb\"\na: \"a\\uFEFFb\"\n",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "export  BAR =\"a\\nb\"\t\n  日本語= ~\n[a]=[1,2]\n  KEY \t=\t=\t\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"export  BAR\": \"a\\nb\",\n  \"日本語\": \"~\",\n  \"[a]\": \"[1,2]\",\n  \"KEY\": \"=\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "export  BAR =\"a\\nb\"\t\n  日本語= ~\n[a]=[1,2]\n  KEY \t=\t=\t\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "export  BAR: \"a\\nb\"\n日本語: \"~\"\n\"[a]\": \"[1,2]\"\nKEY: \"=\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\n X =='two words'\t\nA B C\nAPI_KEY = \"a\\nb\"\t\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"X\": \"='two words'\",\n  \"API_KEY\": \"a\\nb\"\n}",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\n X =='two words'\t\nA B C\nAPI_KEY = \"a\\nb\"\t\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "X: ='two words'\nAPI_KEY: \"a\\nb\"\n",
+    "notice": "Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "A\tB ==hello world\r\n  01 ==null\t\r\né=\"a\\\"b\"\r\nnonsense\r\na-b\t=\t0x1F\t\r\nnonsense\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"A\\tB\": \"=hello world\",\n  \"01\": \"=null\",\n  \"é\": \"a\\\"b\",\n  \"a-b\": \"0x1F\"\n}",
+    "notice": "Line 4: malformed (no = sign); Line 6: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "A\tB ==hello world\r\n  01 ==null\t\r\né=\"a\\\"b\"\r\nnonsense\r\na-b\t=\t0x1F\t\r\nnonsense\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"A\\tB\": =hello world\n\"01\": =null\né: a\"b\n\"a-b\": \"0x1F\"\n",
+    "notice": "Line 4: malformed (no = sign); Line 6: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "[a]=\" \"\r\n﻿A\tB = \"a\\nb\"\t\r\n  constructor ==hello world\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"[a]\": \" \",\n  \"A\\tB\": \"a\\nb\",\n  \"constructor\": \"=hello world\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "[a]=\" \"\r\n﻿A\tB = \"a\\nb\"\t\r\n  constructor ==hello world\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"[a]\": \" \"\n\"A\\tB\": \"a\\nb\"\nconstructor: =hello world\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "-1 ==~\n# comment\na = a,b,c\t\n  01 = \"\nkey with spaces= 'mismatch\"\n# comment\n\n",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "{\n  \"-1\": \"=~\",\n  \"a\": \"a,b,c\",\n  \"01\": \"\\nkey with spaces= 'mismatch\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "-1 ==~\n# comment\na = a,b,c\t\n  01 = \"\nkey with spaces= 'mismatch\"\n# comment\n\n",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "\"-1\": =~\na: a,b,c\n\"01\": \"\\nkey with spaces= 'mismatch\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  A\\B=  \"a\\nb\"\r\n# comment\r\nKEY =0x1F\r\nKEY =  $HOME\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"A\\\\B\": \"a\\nb\",\n  \"KEY\": \"0x1F\",\n  \"KEY\": \"$HOME\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  A\\B=  \"a\\nb\"\r\n# comment\r\nKEY =0x1F\r\nKEY =  $HOME\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "A\\B: \"a\\nb\"\n\"KEY\\N\": \"0x1F\"\nKEY: $HOME\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\t日本語 =\"a\\\"b\"\t",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"日本語\": \"a\\\"b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\t日本語 =\"a\\\"b\"\t",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "日本語: a\"b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": " \nA#B =\"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"A#B\": \"a\\nb\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": " \nA#B =\"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"A#B\": \"a\\nb\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\t😀 =﻿\t\n 4294967295=  \"a\"b\"\n\texport FOO=\" \"\nFOO =\"a\\nb\"\n\tBAR=a b\t",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"😀\": \"\",\n  \"4294967295\": \"a\\\"b\",\n  \"export FOO\": \" \",\n  \"FOO\": \"a\\nb\",\n  \"BAR\": \"a b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\t😀 =﻿\t\n 4294967295=  \"a\"b\"\n\texport FOO=\" \"\nFOO =\"a\\nb\"\n\tBAR=a b\t",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "😀: \"\"\n\"4294967295\": a\"b\nexport FOO: \" \"\nFOO: \"a\\nb\"\nBAR: a b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "KEY\nA\\B=  ' \n export  BAR=  padded  \t\n=novalue\nPORT=\"a\\nb\"\t\n+1=a,b,c\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"A\\\\B\": \"\",\n  \"export  BAR\": \"padded\",\n  \"PORT\": \"a\\nb\",\n  \"+1\": \"a,b,c\"\n}",
+    "notice": "Line 1: malformed (no = sign); Line 4: empty key"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "KEY\nA\\B=  ' \n export  BAR=  padded  \t\n=novalue\nPORT=\"a\\nb\"\t\n+1=a,b,c\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "A\\B: \"\"\nexport  BAR: padded\nPORT: \"a\\nb\"\n\"+1\": a,b,c\n",
+    "notice": "Line 1: malformed (no = sign); Line 4: empty key"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  4294967294= \"a\\\"b\" \n  Y=  hello world\n A B=  a=b=c \n- item\nA\\B=hello world\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"4294967294\": \"a\\\"b\",\n  \"Y\": \"hello world\",\n  \"A B\": \"a=b=c\",\n  \"A\\\\B\": \"hello world\"\n}",
+    "notice": "Line 4: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  4294967294= \"a\\\"b\" \n  Y=  hello world\n A B=  a=b=c \n- item\nA\\B=hello world\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"4294967294\": a\"b\n\"Y\": hello world\nA B: a=b=c\nA\\B: hello world\n",
+    "notice": "Line 4: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\t1 =a # inline comment\r\n  a=\"a\"b\"\r\n0= a b\r\na[0]\t=\t'a' 'b'\r\n DATABASE_URL= \"a\\nb\" \r\n a-b = \"  padded  \"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"0\": \"a b\",\n  \"1\": \"a # inline comment\",\n  \"a\": \"a\\\"b\",\n  \"a[0]\": \"a' 'b\",\n  \"DATABASE_URL\": \"a\\nb\",\n  \"a-b\": \"  padded  \"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\t1 =a # inline comment\r\n  a=\"a\"b\"\r\n0= a b\r\na[0]\t=\t'a' 'b'\r\n DATABASE_URL= \"a\\nb\" \r\n a-b = \"  padded  \"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"0\": \"a\\Lb\"\n\"1\": \"a # inline comment\"\na: a\"b\n\"a[0]\": a' 'b\nDATABASE_URL: \"a\\nb\"\n\"a-b\": \"  padded  \"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "=novalue\n\n\t-1 = \"a\\nb\"\t\n日本語=C:\\path\\to\t\n\tBAR=  a\\nb\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"-1\": \"a\\nb\",\n  \"日本語\": \"C:\\\\path\\\\to\",\n  \"BAR\": \"a\\\\nb\"\n}",
+    "notice": "Line 1: empty key"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "=novalue\n\n\t-1 = \"a\\nb\"\t\n日本語=C:\\path\\to\t\n\tBAR=  a\\nb\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"-1\": \"a\\nb\"\n日本語: \"C:\\\\path\\\\to\"\nBAR: a\\nb\n",
+    "notice": "Line 1: empty key"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  10=  a,b,c\r\n\tkey with spaces=#hash\r\n日本語=   \r\n+1 = \"a\\\"b\"\t\r\n = x\r\nY ==\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"10\": \"a,b,c\",\n  \"key with spaces\": \"#hash\",\n  \"日本語\": \"\",\n  \"+1\": \"a\\\"b\",\n  \"Y\": \"=\"\n}",
+    "notice": "Line 5: empty key"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  10=  a,b,c\r\n\tkey with spaces=#hash\r\n日本語=   \r\n+1 = \"a\\\"b\"\t\r\n = x\r\nY ==\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"10\": a,b,c\nkey with spaces: \"#hash\"\n日本語: \"\"\n\"+1\": a\"b\n\"Y\": \"=\"\n",
+    "notice": "Line 5: empty key"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "\t+1=a\\nb\r\n#\r\n  0\t=\ttab\there\r\n# KEY=commented\r\n﻿A\tB =\"unclosed \r\ndb_host\t=\t\"a\\\"b\"\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"0\": \"tab\\there\",\n  \"+1\": \"a\\\\nb\",\n  \"A\\tB\": \"\\\"unclosed\",\n  \"db_host\": \"a\\\"b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "\t+1=a\\nb\r\n#\r\n  0\t=\ttab\there\r\n# KEY=commented\r\n﻿A\tB =\"unclosed \r\ndb_host\t=\t\"a\\\"b\"\r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"0\": \"tab\\there\"\n\"+1\": a\\nb\n\"A\\tB\": \"\\\"unclosed\"\ndb_host: a\"b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "[section]\n DATABASE_URL=\"a\\\"b\"\nA B C\n A B= C:\\path\\to ",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"DATABASE_URL\": \"a\\\"b\",\n  \"A B\": \"C:\\\\path\\\\to\"\n}",
+    "notice": "Line 1: malformed (no = sign); Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "[section]\n DATABASE_URL=\"a\\\"b\"\nA B C\n A B= C:\\path\\to ",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "DATABASE_URL: a\"b\nA B: \"C:\\\\path\\\\to\"\n",
+    "notice": "Line 1: malformed (no = sign); Line 3: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "A\\B ='mismatch\"\r\n\t__proto__=\"unclosed\r\nX =\r\n 01= '\r\nA\tB ==true",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "{\n  \"A\\\\B\": \"mismatch\\\"\\n\\t__proto__=\\\"unclosed\\nX =\\n 01= \",\n  \"A\\tB\": \"=true\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "A\\B ='mismatch\"\r\n\t__proto__=\"unclosed\r\nX =\r\n 01= '\r\nA\tB ==true",
+    "reason": "a quoted value that spans lines is one value, as in dotenv (main reads a line at a time and cuts it)",
+    "ok": true,
+    "text": "A\\B: \"mismatch\\\"\\n\\t__proto__=\\\"unclosed\\nX =\\n 01= \"\n\"A\\tB\": =true\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "2\t=\t\"a\\nb\"\r\n\tA.B = postgres://localhost:5432/mydb \r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"2\": \"a\\nb\",\n  \"A.B\": \"postgres://localhost:5432/mydb\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "2\t=\t\"a\\nb\"\r\n\tA.B = postgres://localhost:5432/mydb \r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"2\": \"a\\nb\"\nA.B: \"postgres://localhost:5432/mydb\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "export FOO\n  A\\B\t=\t  padded   \n = x\n\t4294967294=''\nPORT= \"a\\\"b\"\t\n 01 =null\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"4294967294\": \"\",\n  \"A\\\\B\": \"padded\",\n  \"PORT\": \"a\\\"b\",\n  \"01\": \"null\"\n}",
+    "notice": "Line 1: malformed (no = sign); Line 3: empty key"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "export FOO\n  A\\B\t=\t  padded   \n = x\n\t4294967294=''\nPORT= \"a\\\"b\"\t\n 01 =null\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"4294967294\": \"\"\nA\\B: padded\nPORT: a\"b\n\"01\": \"null\"\n",
+    "notice": "Line 1: malformed (no = sign); Line 3: empty key"
+  },
+  {
+    "mode": "env-to-json",
+    "input": "﻿KEY=\"unclosed\n﻿日本語=\"a\\\"b\"\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"KEY\": \"\\\"unclosed\",\n  \"日本語\": \"a\\\"b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "﻿KEY=\"unclosed\n﻿日本語=\"a\\\"b\"\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"KEY\\N\": \"\\\"unclosed\"\n日本語: a\"b\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  [a]= tab\there\t\nmulti: colon\nhasOwnProperty= \"a\\\"b\"\t\n KEY =a,b,c",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"[a]\": \"tab\\there\",\n  \"hasOwnProperty\": \"a\\\"b\",\n  \"KEY\": \"a,b,c\"\n}",
+    "notice": "Line 2: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  [a]= tab\there\t\nmulti: colon\nhasOwnProperty= \"a\\\"b\"\t\n KEY =a,b,c",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"[a]\": \"tab\\there\"\nhasOwnProperty: a\"b\n\"KEY\\N\": a,b,c\n",
+    "notice": "Line 2: malformed (no = sign)"
+  },
+  {
+    "mode": "env-to-json",
+    "input": " API_KEY=\"a\\nb\"\r\r",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"API_KEY\": \"a\\nb\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": " API_KEY=\"a\\nb\"\r\r",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "API_KEY: \"a\\nb\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "﻿KEY  ==123\n DATABASE_URL = \"  padded  \"\n4294967296=  \"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"KEY\": \"=123\",\n  \"DATABASE_URL\": \"  padded  \",\n  \"4294967296\": \"a\\nb\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "﻿KEY  ==123\n DATABASE_URL = \"  padded  \"\n4294967296=  \"a\\nb\"",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "KEY: =123\nDATABASE_URL: \"  padded  \"\n\"4294967296\": \"a\\nb\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "日本語=\"a\\nb\"\nA#B= \"a # not a comment\"\t\na='quoted'\ndb_host= a#b\n\t\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"日本語\": \"a\\nb\",\n  \"A#B\": \"a # not a comment\",\n  \"a\": \"quoted\",\n  \"db_host\": \"a#b\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "日本語=\"a\\nb\"\nA#B= \"a # not a comment\"\t\na='quoted'\ndb_host= a#b\n\t\n\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "日本語: \"a\\nb\"\n\"A#B\": \"a # not a comment\"\na: quoted\ndb_host: \"a#b\"\n",
+    "notice": null
+  },
+  {
+    "mode": "env-to-json",
+    "input": "  Y=\"quoted\"\r\n4294967296\t=\ta # inline comment \r\n\t😀=\"a\\\"b\"\r\n\r\n X=  \r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "{\n  \"Y\": \"quoted\",\n  \"4294967296\": \"a # inline comment\",\n  \"😀\": \"a\\\"b\",\n  \"X\": \"\"\n}",
+    "notice": null
+  },
+  {
+    "mode": "env-to-yaml",
+    "input": "  Y=\"quoted\"\r\n4294967296\t=\ta # inline comment \r\n\t😀=\"a\\\"b\"\r\n\r\n X=  \r\n\r\n",
+    "reason": "a double-quoted value unescapes \\n, \\r, \\\\ and \\\" (main keeps the backslashes, so a round trip adds more)",
+    "ok": true,
+    "text": "\"Y\": quoted\n\"4294967296\": \"a # inline comment\"\n😀: a\"b\nX: \"\"\n",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\":\"a\\nb\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "A=\"a\\nb\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":1}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=1",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a=b\":1}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"a=b\"=1",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a\\nb\":1}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"a\\nb\"=1",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"1\":\"\\t\",\"A\\nB\":1.00000000000000011102230246251565404236316680908203125,\"+1\": \"a  b\",\"01\":\"a b\",\"toString\":\"tab\\there\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=\"\t\"\n\"A\\nB\"=1\n+1=\"a  b\"\n01=\"a b\"\ntoString=\"tab\there\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a\": \"line1\\r\\nline2\", \"10\":1e-2, \"name\":\"\\\\\\\"\", \"a b\": null}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "10=0.01\na=\"line1\\r\\nline2\"\nname=\"\\\\\\\"\"\na b=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\": 1.00000000000000011102230246251565404236316680908203125,\"\": false,\"4294967296\": \"line1\\r\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "constructor=1\n=false\n4294967296=\"line1\\r\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967295\":0.1234567890123456789,\"1\": \"\\t\",\"a b\":\"line1\\r\\nline2\",\"constructor\":\"1e3\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "1=\"\t\"\n4294967295=0.12345678901234568\na b=\"line1\\r\\nline2\"\nconstructor=1e3",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"2\": \"\", \"1\":\"é\", \" \": 1.0, \"API_KEY\": 4.35, \"1\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=\"\"\n2=\n\" \"=1\nAPI_KEY=4.35",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\\"B\":\"line1\\nline2\",\"A.B\":\"﻿\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "A\"B=\"line1\\nline2\"\nA.B=\"﻿\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\":\"line1\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "API_KEY=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"b\": null,\"A\\\"B\": null,\"A=B\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "b=\"\"\nA\"B=\"\"\n\"A=B\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": \"\\t\", \"0\": null, \"constructor\": \"a\\\\nb\", \"FOO\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "0=\"\"\n\"A\\nB\"=\"\t\"\nconstructor=\"a\\\\nb\"\nFOO=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"name\":\"${VAR}\", \"4294967295\":true, \"A\\\\nB\":-1, \"01\":\"line1\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "name=${VAR}\n4294967295=true\nA\\nB=-1\n01=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"name\": 42,\"A=B\": \"${VAR}\",\"b\": null,\"a\": false,\"A\\\\nB\":\"true\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "name=42\n\"A=B\"=${VAR}\nb=\"\"\na=false\nA\\nB=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":\"$HOME\",\"A.B\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=$HOME\nA.B=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":null,\"b\":false,\"A\\nB\":0.0000001,\"1\": \"it's\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=\"it's\"\n\" \"=\"\"\nb=false\n\"A\\nB\"=1e-7",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \": \"é\", \"z\":\"# c\", \"DATABASE_URL\":\"say \\\"hi\\\"\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=é\nz=\"# c\"\nDATABASE_URL=\"say \\\"hi\\\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"BAR\":null,\"A\\nB\":true}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "BAR=\"\"\n\"A\\nB\"=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A.B\":\"postgres://localhost:5432/mydb\",\"A=B\":false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "A.B=postgres://localhost:5432/mydb\n\"A=B\"=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\":\"null\",\"name\": true,\"a b\": \"back\\\\slash\",\"01\": null,\"A\\nB\": \"\\\\\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "API_KEY=null\nname=true\na b=\"back\\\\slash\"\n01=\"\"\n\"A\\nB\"=\"\\\\\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":\" \"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=\" \"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": 1.5e3, \"1\": 1.7976931348623157e308, \"😀\": \"#hash\", \"BAR\": null, \"A.B\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=1.7976931348623157e+308\n\"A\\nB\"=1500\n😀=\"#hash\"\nBAR=\"\"\nA.B=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"é\": \"line1\\r\\nline2\", \"+1\":\"a\\\"b\\\"c\", \"a b\":\"# c\", \"1\": \"=\", \"😀\": true}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "1=\"=\"\né=\"line1\\r\\nline2\"\n+1=\"a\\\"b\\\"c\"\na b=\"# c\"\n😀=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"toString\":false,\"10\": true,\"toString\": false,\" \": false,\"a\": false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "10=true\ntoString=false\n\" \"=false\na=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"01\":null, \"2\": null, \"A\\nB\":\"﻿\", \"A\\nB\":1E2, \" \": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "2=\"\"\n01=\"\"\n\"A\\nB\"=100\n\" \"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\": \"$HOME\",\" \":true,\"name\":\"1.5\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "constructor=$HOME\n\" \"=true\nname=1.5",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\": \"\\u0001\",\"4294967295\":18446744073709551616,\" \":false,\"4294967294\": false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "4294967294=false\nAPI_KEY=\u0001\n4294967295=18446744073709552000\n\" \"=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\": true,\"日本語\": null,\"4294967295\": \"'\",\"+1\":false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=true\n日本語=\"\"\n4294967295=\"'\"\n+1=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"1\": true,\"10\": false,\" \":\"line1\\nline2\",\"2\": 0.0000001}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=true\n2=1e-7\n10=false\n\" \"=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\": \"a b\", \"日本語\":\"\", \"toString\":\"=a\", \"name\": 18446744073709551615}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=\"a b\"\n日本語=\ntoString=\"=a\"\nname=18446744073709552000",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"é\": -1.5, \"A\\nB\": false, \"A\\\\nB\":true}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "é=-1.5\n\"A\\nB\"=false\nA\\nB=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a b\": \"\\n\", \"4294967295\":1.5e21, \"é\": false}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a b=\"\\n\"\n4294967295=1.5e+21\né=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \": \"a=\",\"A\\nB\":0.30000000000000004,\" \": \"日本語\",\"0\":\"`cmd`\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "0=`cmd`\n\" \"=日本語\n\"A\\nB\"=0.30000000000000004",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\":\"\\u0001\",\"a-b\":-9223372036854775808,\"é\": null,\"-1\": -1.5,\"z\": 0.0}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=\u0001\na-b=-9223372036854776000\né=\"\"\n-1=-1.5\nz=0",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967296\": false, \"1\":true, \"A\\nB\": \"=a\", \"A#B\": false, \"4294967294\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=true\n4294967294=\"\"\n4294967296=false\n\"A\\nB\"=\"=a\"\nA#B=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\":1.0}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=1",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\": 9007199254740991,\"4294967295\": true,\"A\\\\nB\":null,\"constructor\": \"line1\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "API_KEY=9007199254740991\n4294967295=true\nA\\nB=\"\"\nconstructor=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": false,\"a-b\": \"#hash\",\"toString\":\"'\",\"A\\\\nB\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A\\nB\"=false\na-b=\"#hash\"\ntoString=\"'\"\nA\\nB=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"-1\":\" \",\"A.B\":\"😀\",\"toString\": true,\"A\\nB\":\"bar\",\"-1\": \"é\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "-1=é\nA.B=😀\ntoString=true\n\"A\\nB\"=bar",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"DATABASE_URL\": null, \" \":true, \"FOO\":\"\", \"z\": false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "DATABASE_URL=\"\"\n\" \"=true\nFOO=\nz=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"\": \"a#b\",\"A\\nB\": \"é\",\"1\": 1.0,\" \":-1e300}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=1\n=\"a#b\"\n\"A\\nB\"=é\n\" \"=-1e+300",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\":\"bar\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A\\nB\"=bar",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967294\": 100000000000000000000,\" \": \"\\r\",\" \":true,\"😀\":\"é\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "4294967294=100000000000000000000\n\" \"=true\n😀=é",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":null,\"A\\nB\":\"==\",\"1\":\"#\",\"A#B\": -1.5}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "1=\"#\"\n\" \"=\"\"\n\"A\\nB\"=\"==\"\nA#B=-1.5",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a\": \"\\\"\\\\\",\"A\\\"B\": \"line1\\r\\nline2\",\"A#B\": true,\"a-b\": false,\"01\": \"é\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a=\"\\\"\\\\\"\nA\"B=\"line1\\r\\nline2\"\nA#B=true\na-b=false\n01=é",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"-1\": 2.2250738585072014e-308, \"2\": \"-1\", \" \":\"日本語\", \"日本語\":\"a,b\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "2=-1\n-1=2.2250738585072014e-308\n\" \"=日本語\n日本語=a,b",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a-b\": \"line1\\r\\nline2\", \"A=B\":false, \"2\":true}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "2=true\na-b=\"line1\\r\\nline2\"\n\"A=B\"=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"a b\":\"\\n\",\"+1\": \"=\",\"A=B\": \"$HOME\",\"toString\": false,\"a\": 0.7}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "a b=\"\\n\"\n+1=\"=\"\n\"A=B\"=$HOME\ntoString=false\na=0.7",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967295\": \"${VAR}\",\"DATABASE_URL\":0.0,\"A=B\": \"${VAR}\",\"A\\\"B\":\" \",\"toString\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "4294967295=${VAR}\nDATABASE_URL=0\n\"A=B\"=${VAR}\nA\"B=\" \"\ntoString=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\":false,\"a b\":\"\\\"\\\\\",\"DATABASE_URL\": \"é\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=false\na b=\"\\\"\\\\\"\nDATABASE_URL=é",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A.B\":\"\\r\",\"日本語\":\"`cmd`\",\"a b\":\"a  b\",\"é\":1e22}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "A.B=\"\\r\"\n日本語=`cmd`\na b=\"a  b\"\né=1e+22",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\": \"\\t\", \"A\\nB\":\"\\\"\", \"A#B\": \"#hash\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "constructor=\"\t\"\n\"A\\nB\"=\"\\\"\"\nA#B=\"#hash\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": null, \"😀\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A\\nB\"=\"\"\n😀=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\": \" \",\"A\\nB\":\"a,b\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=\" \"\n\"A\\nB\"=a,b",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\":null,\"BAR\": \"a b\",\"A=B\": true,\" \": \" \"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "constructor=\"\"\nBAR=\"a b\"\n\"A=B\"=true\n\" \"=\" \"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A=B\": \"-1\",\"z\": \"123\",\"A#B\":\"hello world\",\" \": \"a#b\",\"API_KEY\": true}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A=B\"=-1\nz=123\nA#B=\"hello world\"\n\" \"=\"a#b\"\nAPI_KEY=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"01\":null, \"A=B\":\"1e3\", \"__proto__\":\"it's\", \"a\": \"a\\\"b\\\"c\", \"name\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "01=\"\"\n\"A=B\"=1e3\n__proto__=\"it's\"\na=\"a\\\"b\\\"c\"\nname=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A\\nB\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\": \"tab\\there\",\"0\": \"a b\",\"A=B\": \"say \\\"hi\\\"\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "0=\"a b\"\nconstructor=\"tab\there\"\n\"A=B\"=\"say \\\"hi\\\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"😀\":\"1.5\", \"a\":\"tab\\there\", \"API_KEY\": 9007199254740993, \" \":\"a#b\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "😀=1.5\na=\"tab\there\"\nAPI_KEY=9007199254740992\n\" \"=\"a#b\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"-1\": \"postgres://localhost:5432/mydb\", \"A=B\":\"\\u0001\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "-1=postgres://localhost:5432/mydb\n\"A=B\"=\u0001",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"__proto__\":\"\\r\",\"0\": false,\"0\": \"\\\"\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "0=\"\\\"\"\n__proto__=\"\\r\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"toString\":\"#\",\"A\\nB\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "toString=\"#\"\n\"A\\nB\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"b\":\"a,b\", \"a\": \"a b\", \"__proto__\":\"`cmd`\", \"constructor\":\"line1\\nline2\", \"é\": \"=\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "b=a,b\na=\"a b\"\n__proto__=`cmd`\nconstructor=\"line1\\nline2\"\né=\"=\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"__proto__\":\"#\", \"API_KEY\": \"a,b\", \"a\": true, \"4294967294\": \"\\r\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "4294967294=\"\\r\"\n__proto__=\"#\"\nAPI_KEY=a,b\na=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"FOO\": null, \"1\": true, \"b\": \"\\r\", \"é\":true, \"constructor\":true}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "1=true\nFOO=\"\"\nb=\"\\r\"\né=true\nconstructor=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"DATABASE_URL\":null,\"A=B\": \"\\u0001\",\"10\": false}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "10=false\nDATABASE_URL=\"\"\n\"A=B\"=\u0001",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"+1\":\"bar\",\"4294967295\":\"true\",\"A=B\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "+1=bar\n4294967295=true\n\"A=B\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"constructor\": \"\\r\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "constructor=\"\\r\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\\\nB\":\"é\", \"A=B\": null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "A\\nB=é\n\"A=B\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\": \"\\\\\\\"\",\"b\":\"a\\\\nb\",\" \":true}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "API_KEY=\"\\\\\\\"\"\nb=\"a\\\\nb\"\n\" \"=true",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967296\": 0.000001, \"z\": \"\\u0001\", \"A=B\": \"line1\\nline2\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "4294967296=0.000001\nz=\u0001\n\"A=B\"=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \": 0.000030517578125, \"A=B\": \"\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=0.000030517578125\n\"A=B\"=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"4294967294\":\"null\",\"2\":\"\\r\",\"A\\\\nB\":\"\\\\\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "2=\"\\r\"\n4294967294=null\nA\\nB=\"\\\\\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"é\": true, \"z\":\"say \\\"hi\\\"\", \" \":null, \"+1\":4.35, \"constructor\":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "é=true\nz=\"say \\\"hi\\\"\"\n\" \"=\"\"\n+1=4.35\nconstructor=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":true,\"0\":\" \",\"4294967295\": \"日本語\",\" \":null}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "0=\" \"\n\" \"=\"\"\n4294967295=日本語",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"\": true,\"4294967296\": \"\\t\",\"A\\nB\": \"# c\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "=true\n4294967296=\"\t\"\n\"A\\nB\"=\"# c\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\" \":\"a b\",\" \":\"a,b\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\" \"=a,b",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"toString\": \"a#b\", \"a b\": false, \" \": \"back\\\\slash\", \"b\":false, \"10\":\"a b\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "10=\"a b\"\ntoString=\"a#b\"\na b=false\n\" \"=\"back\\\\slash\"\nb=false",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\nB\": \"\", \"name\": \"==\", \"FOO\": \"say \\\"hi\\\"\", \"A\\nB\":\"a b\", \"FOO\": \"tab\\there\"}",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"A\\nB\"=\"a b\"\nname=\"==\"\nFOO=\"tab\there\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"A\\\\nB\": 1.00000000000000011102230246251565404236316680908203125, \"FOO\":\"\\r\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "A\\nB=1\nFOO=\"\\r\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"BAR\": \"'\",\"a-b\": \"\\n\",\"name\":\"a\\\"b\\\"c\",\"DATABASE_URL\":\"\\r\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "BAR=\"'\"\na-b=\"\\n\"\nname=\"a\\\"b\\\"c\"\nDATABASE_URL=\"\\r\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"__proto__\":\"line1\\nline2\",\"API_KEY\": null}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "__proto__=\"line1\\nline2\"\nAPI_KEY=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"API_KEY\": \"it's\",\"a b\":\"#\",\"4294967296\": \"line1\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "API_KEY=\"it's\"\na b=\"#\"\n4294967296=\"line1\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "json-to-env",
+    "input": "{\"z\": \"line1\\r\\nline2\"}",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "z=\"line1\\r\\nline2\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "a: |\n  line1\n  line2\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a=\"line1\\nline2\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "a: >\n  line1\n  line2\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a=\"line1 line2\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "﻿a: 1",
+    "reason": "JSON/YAML -> .env quotes a key that would not read back as itself: one with =, a line break, space at an end, or a leading # or quote",
+    "ok": true,
+    "text": "\"﻿a\"=1",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "~: 2001-12-14\n\"1\":  \nname: |\n  block\n  text\nAPI_KEY: |\n  block\n  text\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "1=\"\"\n~=2001-12-14\nname=\"block\\ntext\\n\"\nAPI_KEY=\"block\\ntext\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "\"a: b\": é\nAPI_KEY: >\n  folded\n  text\n__proto__: 1e+3\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a: b=é\nAPI_KEY=\"folded text\\n\"\n__proto__=1000",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "BAR:  %percent\né:  \"quoted\"\n__proto__: \"a\\nb\"\n01:  ''\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "BAR=%percent\né=quoted\n__proto__=\"a\\nb\"\n01=\"\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "---\n'a b':  .nan\n1: 1.5\nDATABASE_URL: .nan\né: >\n  folded\n  text\n'a b': \"\\x41\"\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "1=1.5\na b=A\nDATABASE_URL=.nan\né=\"folded text\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "---\n2: |\n  block\n  text\na-b: 12345678901234567890\n  \n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "2=\"block\\ntext\\n\"\na-b=12345678901234567000",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "<<: a: b\nAPI_KEY:  %percent\nA.B:  >\n  folded\n  text\n'a b': 12:30:45\nname: !!str 123\n\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "<<=\"a: b\"\nAPI_KEY=%percent\nA.B=\"folded text\\n\"\na b=12:30:45\nname=\"!!str 123\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "\"a b\": ''\n'a b': %percent\nFOO: a #b\na-b: \"a\\nb\"\n\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "a b=%percent\nFOO=a\na-b=\"a\\nb\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "0: 0.0\ntrue:  Null\n\"1\": |\n  block\n  text\nA.B: a,b\n\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "0=0\n1=\"block\\ntext\\n\"\ntrue=\"\"\nA.B=a,b",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "name: |+\n  keep\n\n",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "name=\"keep\\n\\n\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "z: Null\n<<: \"a\\nb\"",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "z=\"\"\n<<=\"a\\nb\"",
+    "notice": null
+  },
+  {
+    "mode": "yaml-to-env",
+    "input": "__proto__: =\n日本語: |\n  block\n  text\n<<: .5\n\"a b\":  !tag x",
+    "reason": "JSON/YAML -> .env writes a line feed and a carriage return as \\n and \\r, so an entry is one line, and the reader reads them back",
+    "ok": true,
+    "text": "__proto__=\"=\"\n日本語=\"block\\ntext\\n\"\n<<=0.5\na b=\"!tag x\"",
+    "notice": null
+  }
+]

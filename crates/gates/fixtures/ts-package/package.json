@@ -1,0 +1,5 @@
+{
+  "name": "fixture-ts-package",
+  "private": true,
+  "type": "module"
+}

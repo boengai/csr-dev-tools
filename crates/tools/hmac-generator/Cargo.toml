@@ -1,0 +1,15 @@
+[package]
+name = "tool-hmac-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "HMAC Generator: the HMAC-SHA-256, -384 or -512 of a message under a secret key (`main`'s `HmacGenerator.tsx`)."
+
+[dependencies]
+logic-hmac = { path = "../../logic/hmac" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

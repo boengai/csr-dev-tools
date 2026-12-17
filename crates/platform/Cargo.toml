@@ -1,0 +1,76 @@
+[package]
+name = "platform"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Platform layer: the only Rust code that touches the browser. Opaque types out, `Unsupported` on the host (ADR-0035 §8)."
+
+[dependencies]
+dioxus = { workspace = true }
+
+# The browser crates exist only on wasm32; on the host every call returns
+# `Error::Unsupported`, so `ui` and Tools build and run native tests.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+web-sys = { workspace = true, features = [
+  "AesDerivedKeyParams",
+  "AesGcmParams",
+  "Blob",
+  "BlobPropertyBag",
+  "CanvasRenderingContext2d",
+  "Clipboard",
+  "Crypto",
+  "CryptoKey",
+  "CssStyleDeclaration",
+  "Document",
+  "DomException",
+  "DomRect",
+  "DomRectList",
+  "Element",
+  "ErrorEvent",
+  "Event",
+  "EventTarget",
+  "File",
+  "FocusOptions",
+  "HtmlAnchorElement",
+  "HtmlCanvasElement",
+  "HtmlDialogElement",
+  "HtmlElement",
+  "HtmlFormElement",
+  "HtmlImageElement",
+  "HtmlInputElement",
+  "ImageData",
+  "KeyboardEvent",
+  "Location",
+  "MessageEvent",
+  "Navigator",
+  "Node",
+  "NodeList",
+  "Pbkdf2Params",
+  "Performance",
+  "Storage",
+  "SubtleCrypto",
+  "TextMetrics",
+  "TransitionEvent",
+  "Url",
+  "Window",
+  "Worker",
+  "WorkerOptions",
+  "WorkerType",
+] }
+
+# The browser tests (`tests/browser.rs`) run under `wasm-bindgen-test-runner`, which
+# must be the CLI of the `wasm-bindgen` in Cargo.lock (the root manifest pins the harness).
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+# The worker tests listen on a channel for a worker that should be dead, and
+# the key tests dispatch real key events.
+web-sys = { workspace = true, features = [
+  "BroadcastChannel",
+  "KeyboardEventInit",
+] }
+
+[lints]
+workspace = true

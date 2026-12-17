@@ -1,0 +1,15 @@
+[package]
+name = "tool-qr-code-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "QR Code Generator: a QR code of text, as a PNG to save and an SVG to copy (`main`'s `QrCodeGenerator.tsx`)."
+
+[dependencies]
+logic-qrcode = { path = "../../logic/qrcode" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

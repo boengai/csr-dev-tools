@@ -1,0 +1,18 @@
+[package]
+name = "logic-json-schema"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "JSON Schema Validator's check of JSON against a schema, in place of main's ajv (ADR-0033 §1, ADR-0035 §5)."
+
+[dependencies]
+jsonschema = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+
+[dev-dependencies]
+serde = { workspace = true }
+
+[lints]
+workspace = true
+

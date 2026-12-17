@@ -1,0 +1,4 @@
+{
+  "editor": { "entry": "src/editor.ts", "files": ["bridge-editor.js", "bridge-editor.css"] },
+  "viewer": { "entry": "src/viewer.ts", "files": ["bridge-viewer.js", "bridge-viewer.css"] }
+}

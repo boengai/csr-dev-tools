@@ -1,49 +1,39 @@
+use logic_pdf::Compiled;
 use wasm_bindgen::prelude::*;
-
-mod compile;
-mod fonts;
-mod markdown;
-mod preamble;
 
 /// Opaque handle returned from `compile_markdown`.
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct CompileResult {
-    svgs: Vec<String>,
-    pdf_bytes: Vec<u8>,
+    compiled: Compiled,
 }
 
 #[wasm_bindgen]
 impl CompileResult {
     #[wasm_bindgen(getter)]
     pub fn page_count(&self) -> usize {
-        self.svgs.len()
+        self.compiled.svgs.len()
     }
 
     pub fn page_svg(&self, index: usize) -> Option<String> {
-        self.svgs.get(index).cloned()
+        self.compiled.svgs.get(index).cloned()
     }
 
     #[wasm_bindgen(getter)]
     pub fn pdf(&self) -> Vec<u8> {
-        self.pdf_bytes.clone()
+        self.compiled.pdf.clone()
     }
 }
 
 /// Compile a Markdown string to SVG pages + PDF bytes.
 #[wasm_bindgen]
 pub fn compile_markdown(md: &str) -> Result<CompileResult, JsError> {
-    if md.trim().is_empty() {
-        return Ok(CompileResult { svgs: vec![], pdf_bytes: vec![] });
-    }
-
-    let typst_source = markdown::md_to_typst(md);
-    let (svgs, pdf_bytes) = compile::compile(typst_source)
-        .map_err(|msg| JsError::new(&format!("Typst compile failed: {}", msg)))?;
-
-    Ok(CompileResult { svgs, pdf_bytes })
+    let compiled = logic_pdf::compile_markdown(md).map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(CompileResult { compiled })
 }
 
+// `JsError::new` panics off wasm32, so only the success path runs natively.
+// logic-pdf's tests cover what is refused.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,24 +42,22 @@ mod tests {
     fn empty_input_returns_empty_result() {
         let result = compile_markdown("").unwrap();
         assert_eq!(result.page_count(), 0);
-        assert_eq!(result.pdf().len(), 0);
+        assert_eq!(result.page_svg(0), None);
+        assert_eq!(result.pdf(), Vec::<u8>::new());
     }
 
     #[test]
-    fn markdown_compiles_to_pdf_and_svg() {
-        let result = compile_markdown("# Hello\n\nThis is a paragraph.").unwrap();
-        assert!(result.page_count() >= 1, "expected at least 1 page");
-        assert!(result.pdf().len() > 100, "expected non-trivial PDF bytes");
-        let svg = result.page_svg(0).unwrap();
-        assert!(svg.contains("<svg"));
-        assert!(svg.len() > 500);
-    }
+    fn returns_every_page_and_the_pdf_of_the_logic_crate() {
+        // Long enough for a second page.
+        let md = "A line of text.\n\n".repeat(60);
+        let result = compile_markdown(&md).unwrap();
+        let compiled = logic_pdf::compile_markdown(&md).unwrap();
 
-    #[test]
-    fn malformed_typst_returns_err() {
-        // `#unclosed_block(` is invalid Typst; test via compile() directly
-        // to avoid constructing JsError (panics on non-wasm targets).
-        let result = compile::compile("#unclosed_block(".to_string());
-        assert!(result.is_err(), "expected compile error for malformed Typst");
+        assert_eq!(compiled.svgs.len(), 2);
+        assert_eq!(result.page_count(), 2);
+        assert_eq!(result.page_svg(0).as_ref(), compiled.svgs.first());
+        assert_eq!(result.page_svg(1).as_ref(), compiled.svgs.get(1));
+        assert_eq!(result.page_svg(2), None);
+        assert_eq!(result.pdf(), compiled.pdf);
     }
 }

@@ -1,0 +1,13 @@
+{
+  "files": {
+    "assets/at-the-limit-dxh0a.onnx": 26214400,
+    "assets/one-over-dxh0b.wasm": 8000000,
+    "index.html": 400
+  },
+  "raw": {
+    "assets/at-the-limit-dxh0a.onnx": 26214400,
+    "assets/one-over-dxh0b.wasm": 26214401,
+    "index.html": 900
+  },
+  "pages": { "/": ["index.html"] }
+}

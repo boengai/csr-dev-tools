@@ -1,0 +1,20 @@
+[package]
+name = "logic-image-resize"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Image Resizer's words and numbers: the three modes, the size boxes, the output format and the size of the canvas and the part of the image drawn on it (`main`'s `ImageResizer.tsx` and `calculateDimensions`)."
+
+[dependencies]
+logic-image-compress = { path = "../image-compress" }
+logic-image-convert = { path = "../image-convert" }
+logic-resample = { path = "../resample" }
+
+[dev-dependencies]
+serde = { workspace = true }
+# Without `float_roundtrip`, a number can be read one bit off.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

@@ -1,10 +1,12 @@
 # Vendored syntect 5.3.0
 
 This is the `syntect` 5.3.0 crate from crates.io (MIT, see `LICENSE.txt`).
-`wasm/Cargo.toml` swaps it in for the registry crate through
+The root `Cargo.toml` swaps it in for the registry crate through
 `[patch.crates-io]`, so every crate that depends on syntect builds against
 this copy. In this workspace that is `typst-library`, via `two-face`, for the
-syntax highlighting of `raw` blocks in the `pdf` crate.
+syntax highlighting of `raw` blocks in `logic-pdf`. On `develop` this
+directory is a gate file (ADR-0035, "Amendment, 2026-11-30: a patched
+third-party crate"), so it changes only in a `gates` PR.
 
 ## What differs from the published crate
 
@@ -15,13 +17,14 @@ syntax highlighting of `raw` blocks in the `pdf` crate.
 - `Cargo.toml` drops the `[[example]]`, `[[test]]` and `[[bench]]` targets,
   the dev-dependencies and the `[profile]` tables, which point at the files
   left out or would be ignored in a dependency.
-- The workspace excludes this directory, so `cargo test` in `wasm/` does not
-  run syntect's own unit tests. They need the `testdata/` and the default
+- The workspace excludes this directory, so no `cargo test -p` run reaches
+  syntect's own unit tests. They need the `testdata/` and the default
   syntax dumps of the syntect git repository; run them from a checkout of
   the `v5.3.0` tag with this `src/` copied over.
 - The tests that cover the patch below are copied to
-  `crates/pdf/tests/syntect_set_loop.rs`, which builds against this copy
-  through the patch, so `cargo test` in `wasm/` (and CI) runs them. Keep
+  `crates/logic/pdf/tests/syntect_set_loop.rs`, which builds against this
+  copy through the patch, so `cargo test -p logic-pdf` (and the `dioxus`
+  check) runs them. Keep
   them in step if the patch changes; drop them with this directory.
 
 ## Patch: break loops between non-consuming `set`s

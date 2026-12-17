@@ -1,0 +1,16 @@
+[package]
+name = "tool-jwt-decoder"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "JWT Decoder: a token's header, payload and signature, and what its `exp` says (`main`'s `JwtDecoder.tsx`)."
+
+[dependencies]
+logic-jwt = { path = "../../logic/jwt" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[
+  {
+    "package": "elkjs",
+    "version": "0.9.3",
+    "licence": "EPL-2.0",
+    "reason": "A hard dependency of mermaid 12.1.0 (the Engine bridge for the Mermaid Tool), which provides `layout: elk` through it. It ships unmodified, with its licence and notice files in the bridge's licences file. EPL-2.0 is weak copyleft on the package's own files, which a bundler leaves untouched. The maintainer chose this exception on 2026-12-05."
+  },
+  {
+    "package": "robust-predicates",
+    "version": "3.0.3",
+    "licence": "Unlicense",
+    "reason": "Reached through d3-delaunay, under mermaid 12.1.0. The Unlicense is a public-domain dedication with no attribution to carry, as CC0-1.0 and MIT-0 are, which deny.toml allows. The maintainer chose this exception on 2026-12-05."
+  },
+  {
+    "package": "khroma",
+    "version": "2.1.0",
+    "licence": "MIT",
+    "listed_as": "Unknown",
+    "reason": "A dependency of mermaid 12.1.0. Its package.json has no `license` field, so pnpm lists it as Unknown, but it ships an MIT `license` file (Copyright (c) 2019-present Fabio Spampinato, Andrew Maney). The bridge build and the bridge output check read this entry for its licence id and carry that file as its notice. The maintainer chose this exception on 2026-12-05."
+  }
+]

@@ -1,0 +1,19 @@
+[package]
+name = "tool-favicon-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Favicon Generator: an image drawn to six favicon sizes, with the HTML link tags and a ZIP (`main`'s `FaviconGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-favicon = { path = "../../logic/favicon" }
+logic-resample = { path = "../../logic/resample" }
+logic-zip = { path = "../../logic/zip" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

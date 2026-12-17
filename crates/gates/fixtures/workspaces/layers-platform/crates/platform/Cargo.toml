@@ -1,0 +1,12 @@
+[package]
+name = "platform"
+version = "0.0.0"
+edition = "2024"
+
+# platform takes the browser test harness as a dev-dependency, which is allowed,
+# and as a normal dependency, which would ship it, which is not.
+[dependencies]
+wasm-bindgen-test = "0.3"
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

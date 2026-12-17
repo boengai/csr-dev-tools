@@ -1,0 +1,15 @@
+[package]
+name = "logic-bg-removal"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Background removal with MODNet on tract: the pixel maths of main's transformers.js pipeline, and the inference (ADR-0033)."
+
+[dependencies]
+# tract-onnx's random ops take `getrandom`, which does not build for wasm32
+# without its JS backend. The feature adds nothing to a native build.
+tract-onnx = { workspace = true, features = ["getrandom-js"] }
+
+[lints]
+workspace = true

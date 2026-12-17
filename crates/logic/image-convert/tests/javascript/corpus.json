@@ -1,0 +1,7932 @@
+{
+ "names": [
+  {
+   "name": "photo.jpg",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.avif"
+  },
+  {
+   "name": "photo.jpg",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.bmp"
+  },
+  {
+   "name": "photo.jpg",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.gif"
+  },
+  {
+   "name": "photo.jpg",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.jpg"
+  },
+  {
+   "name": "photo.jpg",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.png"
+  },
+  {
+   "name": "photo.jpg",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.webp"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.avif"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.bmp"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.gif"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.jpg"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_photo_1800000000000.png"
+  },
+  {
+   "name": "photo.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.webp"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools_my_photo____1.avif"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools_my_photo____0.bmp"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools_my_photo____0.gif"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools_my_photo____1.jpg"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools_my_photo____0.png"
+  },
+  {
+   "name": "my photo!@#.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools_my_photo____1.webp"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools_archive_tar_0.avif"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_archive_tar_9007199254740991.bmp"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_archive_tar_9007199254740991.gif"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools_archive_tar_0.jpg"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_archive_tar_9007199254740991.png"
+  },
+  {
+   "name": "archive.tar.gz",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools_archive_tar_0.webp"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.avif"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.bmp"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.gif"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.jpg"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.png"
+  },
+  {
+   "name": "a..b.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.webp"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools_photo_0.avif"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.bmp"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.gif"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools_photo_0.jpg"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_photo_9007199254740991.png"
+  },
+  {
+   "name": "photo.",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools_photo_0.webp"
+  },
+  {
+   "name": ".png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.avif"
+  },
+  {
+   "name": ".png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools__1.bmp"
+  },
+  {
+   "name": ".png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools__1.gif"
+  },
+  {
+   "name": ".png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.jpg"
+  },
+  {
+   "name": ".png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools__1.png"
+  },
+  {
+   "name": ".png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.webp"
+  },
+  {
+   "name": "photo",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.avif"
+  },
+  {
+   "name": "photo",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.bmp"
+  },
+  {
+   "name": "photo",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.gif"
+  },
+  {
+   "name": "photo",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.jpg"
+  },
+  {
+   "name": "photo",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.png"
+  },
+  {
+   "name": "photo",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.webp"
+  },
+  {
+   "name": "",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.avif"
+  },
+  {
+   "name": "",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools__1.bmp"
+  },
+  {
+   "name": "",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools__1.gif"
+  },
+  {
+   "name": "",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.jpg"
+  },
+  {
+   "name": "",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools__1.png"
+  },
+  {
+   "name": "",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.webp"
+  },
+  {
+   "name": ".",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.avif"
+  },
+  {
+   "name": ".",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.bmp"
+  },
+  {
+   "name": ".",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.gif"
+  },
+  {
+   "name": ".",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.jpg"
+  },
+  {
+   "name": ".",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__1800000000000.png"
+  },
+  {
+   "name": ".",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools__9007199254740991.webp"
+  },
+  {
+   "name": "..",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools___0.avif"
+  },
+  {
+   "name": "..",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.bmp"
+  },
+  {
+   "name": "..",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.gif"
+  },
+  {
+   "name": "..",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools___0.jpg"
+  },
+  {
+   "name": "..",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.png"
+  },
+  {
+   "name": "..",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools___0.webp"
+  },
+  {
+   "name": "...",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools____1.avif"
+  },
+  {
+   "name": "...",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools____0.bmp"
+  },
+  {
+   "name": "...",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools____0.gif"
+  },
+  {
+   "name": "...",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools____1.jpg"
+  },
+  {
+   "name": "...",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools____0.png"
+  },
+  {
+   "name": "...",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools____1.webp"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools_a-b_c9_0.avif"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_a-b_c9_9007199254740991.bmp"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_a-b_c9_9007199254740991.gif"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools_a-b_c9_0.jpg"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_a-b_c9_9007199254740991.png"
+  },
+  {
+   "name": "a-b_c9.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools_a-b_c9_0.webp"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_UPPER_9007199254740991.avif"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_UPPER_1800000000000.bmp"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_UPPER_1800000000000.gif"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_UPPER_9007199254740991.jpg"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_UPPER_1800000000000.png"
+  },
+  {
+   "name": "UPPER.PNG",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_UPPER_9007199254740991.webp"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.avif"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools___1800000000000.bmp"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools___1800000000000.gif"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.jpg"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools___1800000000000.png"
+  },
+  {
+   "name": "é.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools___9007199254740991.webp"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_caf__au_lait_9007199254740991.avif"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_caf__au_lait_1800000000000.bmp"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_caf__au_lait_1800000000000.gif"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_caf__au_lait_9007199254740991.jpg"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_caf__au_lait_1800000000000.png"
+  },
+  {
+   "name": "café au lait.jpeg",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_caf__au_lait_9007199254740991.webp"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools_____1.avif"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools_____0.bmp"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools_____0.gif"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools_____1.jpg"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools_____0.png"
+  },
+  {
+   "name": "日本語.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools_____1.webp"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools____0.avif"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.bmp"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.gif"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools____0.jpg"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.png"
+  },
+  {
+   "name": "😀.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools____0.webp"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.avif"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.bmp"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.gif"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.jpg"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_a__b_1.png"
+  },
+  {
+   "name": "a😀b.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_a__b_1800000000000.webp"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__________1800000000000.avif"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools__________1.bmp"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools__________1.gif"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__________1800000000000.jpg"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools__________1.png"
+  },
+  {
+   "name": "👨‍👩‍👧.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools__________1800000000000.webp"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools____0.avif"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.bmp"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.gif"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools____0.jpg"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools____9007199254740991.png"
+  },
+  {
+   "name": "􏿿.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools____0.webp"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_tab_here_1800000000000.avif"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_tab_here_1.bmp"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_tab_here_1.gif"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_tab_here_1800000000000.jpg"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_tab_here_1.png"
+  },
+  {
+   "name": "tab\there.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_tab_here_1800000000000.webp"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_new_line_1800000000000.avif"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_new_line_1.bmp"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_new_line_1.gif"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_new_line_1800000000000.jpg"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_new_line_1.png"
+  },
+  {
+   "name": "new\nline.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_new_line_1800000000000.webp"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_dir_sub_file_1800000000000.avif"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_dir_sub_file_1.bmp"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_dir_sub_file_1.gif"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_dir_sub_file_1800000000000.jpg"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_dir_sub_file_1.png"
+  },
+  {
+   "name": "dir/sub/file.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_dir_sub_file_1800000000000.webp"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 0,
+   "result": "csr-dev-tools_back_slash_0.avif"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_back_slash_9007199254740991.bmp"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_back_slash_9007199254740991.gif"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 0,
+   "result": "csr-dev-tools_back_slash_0.jpg"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_back_slash_9007199254740991.png"
+  },
+  {
+   "name": "back\\slash.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 0,
+   "result": "csr-dev-tools_back_slash_0.webp"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_sp_ace_tar_gz_9007199254740991.avif"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_sp_ace_tar_gz_1800000000000.bmp"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_sp_ace_tar_gz_1800000000000.gif"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_sp_ace_tar_gz_9007199254740991.jpg"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_sp_ace_tar_gz_1800000000000.png"
+  },
+  {
+   "name": "sp ace.tar.gz.bak",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 9007199254740991,
+   "result": "csr-dev-tools_sp_ace_tar_gz_9007199254740991.webp"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1800000000000.avif"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 1,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1.bmp"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 1,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1.gif"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1800000000000.jpg"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 1,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1.png"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1800000000000,
+   "result": "csr-dev-tools_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_1800000000000.webp"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools__1.avif"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools__0.bmp"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools__0.gif"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools__1.jpg"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools__0.png"
+  },
+  {
+   "name": ".hidden",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools__1.webp"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools__hidden_1.avif"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools__hidden_0.bmp"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools__hidden_0.gif"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools__hidden_1.jpg"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools__hidden_0.png"
+  },
+  {
+   "name": ".hidden.png",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools__hidden_1.webp"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools_a_b_c_d_e_1.avif"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools_a_b_c_d_e_0.bmp"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools_a_b_c_d_e_0.gif"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools_a_b_c_d_e_1.jpg"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools_a_b_c_d_e_0.png"
+  },
+  {
+   "name": "a.b.c.d.e.f",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools_a_b_c_d_e_1.webp"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools_-_1.avif"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools_-_0.bmp"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools_-_0.gif"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools_-_1.jpg"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools_-_0.png"
+  },
+  {
+   "name": "-.-",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools_-_1.webp"
+  },
+  {
+   "name": "_._",
+   "mime": "image/avif",
+   "extension": "avif",
+   "now": 1,
+   "result": "csr-dev-tools___1.avif"
+  },
+  {
+   "name": "_._",
+   "mime": "image/bmp",
+   "extension": "bmp",
+   "now": 0,
+   "result": "csr-dev-tools___0.bmp"
+  },
+  {
+   "name": "_._",
+   "mime": "image/gif",
+   "extension": "gif",
+   "now": 0,
+   "result": "csr-dev-tools___0.gif"
+  },
+  {
+   "name": "_._",
+   "mime": "image/jpeg",
+   "extension": "jpg",
+   "now": 1,
+   "result": "csr-dev-tools___1.jpg"
+  },
+  {
+   "name": "_._",
+   "mime": "image/png",
+   "extension": "png",
+   "now": 0,
+   "result": "csr-dev-tools___0.png"
+  },
+  {
+   "name": "_._",
+   "mime": "image/webp",
+   "extension": "webp",
+   "now": 1,
+   "result": "csr-dev-tools___1.webp"
+  }
+ ],
+ "options": [
+  {
+   "label": "5% Qual.",
+   "value": "0.05",
+   "number": 0.05
+  },
+  {
+   "label": "10% Qual.",
+   "value": "0.1",
+   "number": 0.1
+  },
+  {
+   "label": "15% Qual.",
+   "value": "0.15",
+   "number": 0.15
+  },
+  {
+   "label": "20% Qual.",
+   "value": "0.2",
+   "number": 0.2
+  },
+  {
+   "label": "25% Qual.",
+   "value": "0.25",
+   "number": 0.25
+  },
+  {
+   "label": "30% Qual.",
+   "value": "0.3",
+   "number": 0.3
+  },
+  {
+   "label": "35% Qual.",
+   "value": "0.35",
+   "number": 0.35
+  },
+  {
+   "label": "40% Qual.",
+   "value": "0.4",
+   "number": 0.4
+  },
+  {
+   "label": "45% Qual.",
+   "value": "0.45",
+   "number": 0.45
+  },
+  {
+   "label": "50% Qual.",
+   "value": "0.5",
+   "number": 0.5
+  },
+  {
+   "label": "55% Qual.",
+   "value": "0.55",
+   "number": 0.55
+  },
+  {
+   "label": "60% Qual.",
+   "value": "0.6",
+   "number": 0.6
+  },
+  {
+   "label": "65% Qual.",
+   "value": "0.65",
+   "number": 0.65
+  },
+  {
+   "label": "70% Qual.",
+   "value": "0.7",
+   "number": 0.7
+  },
+  {
+   "label": "75% Qual.",
+   "value": "0.75",
+   "number": 0.75
+  },
+  {
+   "label": "80% Qual.",
+   "value": "0.8",
+   "number": 0.8
+  },
+  {
+   "label": "85% Qual.",
+   "value": "0.85",
+   "number": 0.85
+  },
+  {
+   "label": "90% Qual.",
+   "value": "0.9",
+   "number": 0.9
+  },
+  {
+   "label": "95% Qual.",
+   "value": "0.95",
+   "number": 0.95
+  },
+  {
+   "label": "100% Qual.",
+   "value": "1",
+   "number": 1
+  }
+ ],
+ "encoding": [
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/png",
+   "quality": 1,
+   "encode": false
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/png",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/jpeg",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/webp",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/avif",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": false
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/gif",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": false
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/bmp",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/svg+xml",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/avif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/bmp",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/gif",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/jpeg",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/png",
+   "quality": 1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.05,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.1,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.15,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.2,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.25,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.3,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.35,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.4,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.45,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.5,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.55,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.6,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.65,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.7,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.75,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.8,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.85,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.9,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 0.95,
+   "encode": true
+  },
+  {
+   "source": "image/tiff",
+   "target": "image/webp",
+   "quality": 1,
+   "encode": true
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+[package]
+name = "logic-base64-codec"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Base64 Codec's conversions: text to and from Base64 as `main`'s `src/utils/base64.ts` and `isValidBase64` do them."
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

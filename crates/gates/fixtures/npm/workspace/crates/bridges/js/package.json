@@ -1,0 +1,10 @@
+{
+  "name": "fixture-bridges",
+  "private": true,
+  "dependencies": {
+    "bridge-gpl": "file:../../../packages/bridge-gpl"
+  },
+  "devDependencies": {
+    "dev-only": "file:../../../packages/dev-only"
+  }
+}

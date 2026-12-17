@@ -1,0 +1,18 @@
+[package]
+name = "logic-data-uri"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Data URI Generator's text: a file as a data URI with its `<img>` tag and CSS `url()`, a data URI read back, and the file it decodes to (`main`'s `src/utils/data-uri.ts`)."
+
+[dependencies]
+logic-base64-codec = { path = "../base64-codec" }
+logic-image-base64 = { path = "../image-base64" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

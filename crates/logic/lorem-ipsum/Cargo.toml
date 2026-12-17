@@ -1,0 +1,16 @@
+[package]
+name = "logic-lorem-ipsum"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Lorem Ipsum text of a count and a unit (`main`'s `src/utils/lorem-ipsum.ts`)."
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

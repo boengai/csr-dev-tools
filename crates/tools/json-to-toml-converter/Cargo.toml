@@ -1,0 +1,20 @@
+[package]
+name = "tool-json-to-toml-converter"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "JSON ↔ TOML: TOML as JSON, and JSON as TOML (`main`'s `JsonToTomlConverter.tsx`)."
+
+[dependencies]
+logic-json-tools = { path = "../../logic/json-tools" }
+logic-parsers = { path = "../../logic/parsers" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

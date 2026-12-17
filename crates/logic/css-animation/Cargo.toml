@@ -1,0 +1,17 @@
+[package]
+name = "logic-css-animation"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "CSS Animation Builder's CSS: an animation's keyframes (a transform, an opacity and a colour at each percent), its duration, timing, iterations, direction and fill mode as the CSS to copy and the preview's declarations, and what its controls do to them (`main`'s `src/utils/css-animation.ts`)."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "tool-css-animation-builder"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "CSS Animation Builder: keyframes (a transform, an opacity and a colour at each percent) and an animation's duration, timing, iterations, direction and fill mode, with a live preview and the CSS to copy (`main`'s `CssAnimationBuilder.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-css-animation = { path = "../../logic/css-animation" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "logic-placeholder-image"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Placeholder Image Generator's maths: the size and colours it accepts, the SVG, and the font its text is drawn in (`main`'s `src/utils/placeholder-image.ts` and `PlaceholderImageGenerator.tsx`)."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+logic-url-codec = { path = "../url-codec" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

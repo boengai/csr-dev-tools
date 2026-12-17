@@ -1,0 +1,16 @@
+2026-12-11 01:01:04 step a start, load 0.01 0.04 0.08
+01:32:34 react-71b08346-a.json exit=0 failed=0 load=0.92 1.02 0.78
+02:01:49 dioxus-cbc539c6-a.json exit=0 failed=0 load=0.52 0.65 0.75
+2026-12-11 02:01:49 step a end code=0
+2026-12-11 02:01:52 step b start, load 0.52 0.65 0.75
+02:33:08 react-71b08346-b.json exit=0 failed=0 load=0.76 0.65 0.66
+03:02:23 dioxus-cbc539c6-b.json exit=0 failed=0 load=0.97 0.78 0.74
+2026-12-11 03:02:23 step b end code=0
+2026-12-11 03:02:27 step c start, load 0.97 0.78 0.75
+03:33:42 react-71b08346-c.json exit=0 failed=0 load=0.53 0.65 0.70
+04:02:58 dioxus-cbc539c6-c.json exit=0 failed=0 load=0.66 0.72 0.71
+2026-12-11 04:02:58 step c end code=0
+2026-12-11 04:03:01 step shipped start, load 0.61 0.70 0.71
+04:24:02 react-71b08346-shipped.json exit=0 failed=0 load=0.67 0.82 0.82
+04:44:00 dioxus-cbc539c6-shipped.json exit=0 failed=0 load=0.80 0.80 0.81
+2026-12-11 04:44:00 step shipped end code=0

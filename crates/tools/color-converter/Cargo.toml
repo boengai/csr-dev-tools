@@ -1,0 +1,17 @@
+[package]
+name = "tool-color-converter"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Color Converter: a colour between HEX, RGB, OKLCH, HSL, LAB and LCH (`main`'s `ColorConvertor.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-color-converter = { path = "../../logic/color-converter" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

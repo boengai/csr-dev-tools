@@ -1,0 +1,54 @@
+{
+ "errors": [],
+ "headings": [
+  "Hash Generator",
+  "URL Parser",
+  "CSS Formatter",
+  "SQL Formatter",
+  "Password Generator",
+  "Word Counter"
+ ],
+ "requests": [
+  {
+   "bytes": 290419,
+   "url": "app_bg-dxh5344ee95c422531b.wasm"
+  },
+  {
+   "bytes": 24365,
+   "url": "app-dxh1a36e86d7c464b46.js"
+  },
+  {
+   "bytes": 69655,
+   "url": "module_20_DashboardEntry-dxh9bef7a4e4324b11.wasm"
+  },
+  {
+   "bytes": 186167,
+   "url": "module_30_HomeWidgetsEntry-dxhee1427ec4713ce6.wasm"
+  },
+  {
+   "bytes": 129721,
+   "url": "module_84_UrlParserEntry-dxh6ad24243120f482.wasm"
+  },
+  {
+   "bytes": 63636,
+   "url": "module_28_HashGeneratorEntry-dxhe83c74660c6b44c.wasm"
+  },
+  {
+   "bytes": 119784,
+   "url": "module_17_CssFormatterEntry-dxh8bf647729f90638e.wasm"
+  },
+  {
+   "bytes": 125789,
+   "url": "module_73_SqlFormatterEntry-dxhd0eab23c5b62756.wasm"
+  },
+  {
+   "bytes": 92672,
+   "url": "module_63_PasswordGeneratorEntry-dxhc32b24e5ede6c998.wasm"
+  },
+  {
+   "bytes": 74902,
+   "url": "module_87_WordCounterEntry-dxhceea178166a3c16e.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"hash-generator\",\"1\":\"url-parser\",\"2\":\"css-formatter\",\"3\":\"sql-formatter\",\"4\":\"password-generator\",\"5\":\"word-counter\"}},\"version\":2}"
+}

@@ -1,0 +1,17 @@
+[package]
+name = "tool-image-to-pdf"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Image to PDF: PNG and JPEG files put in order, turned and made into one PDF (`main`'s `ImageToPdf.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-image-pdf = { path = "../../logic/image-pdf" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

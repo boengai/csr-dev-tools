@@ -1,0 +1,7 @@
+{
+  "name": "fixture-unnamed",
+  "private": true,
+  "dependencies": {
+    "khroma": "2.1.0"
+  }
+}

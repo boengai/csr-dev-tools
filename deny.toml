@@ -1,0 +1,118 @@
+# cargo-deny (ADR-0036 §11, docs/quality/gates.md → "Dependencies"). A gate
+# file: change it only in a `gates` PR. It runs over app's tree and each
+# worker's tree (crates/gates/scripts/deny.sh), never over the untouched
+# wasm/ crates, and it does not check the layers: ADR-0035's allowlist in the
+# gates crate is the only layer gate, and it also holds the
+# dioxus-primitives and dioxus-motion ban.
+
+[graph]
+all-features = false
+no-default-features = false
+
+[advisories]
+# A vulnerability or an unsound crate fails. An unmaintained crate warns:
+# deny.sh passes `-W unmaintained`. An ignore entry needs a reason.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = [
+  # memmap2 0.9.10 comes with subsecond, Dioxus 0.7.10's hot-reload crate,
+  # which never builds it for wasm32. The fix (>=0.9.11) is a `cargo update`,
+  # which is a PR of its own; remove this entry with it.
+  { id = "RUSTSEC-2026-0186", reason = "memmap2 under subsecond is never built for wasm32; the next cargo update fixes it" },
+  # quick-xml 0.38.4 is citationberg 0.6.1's (typst-library, through hayagriva),
+  # in the Typst worker's tree only. The fix (>=0.41) is outside citationberg's
+  # `^0.38`, and Typst 0.14.2 holds citationberg there. It reads the XML of a CSL
+  # citation style given as a file, and the worker's document can give none:
+  # logic-pdf escapes the user's text, so no `#bibliography` or `#cite` is ever
+  # written, and its World has no files. Remove both with a Typst that takes a
+  # newer citationberg.
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 under Typst's citationberg parses only a CSL style file, which the worker's document cannot name" },
+]
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "CC0-1.0",
+  "Unicode-3.0",
+  # borrow-or-share, under fluent-uri, under jsonschema (ADR-0033 §1): public domain
+  # in all but name, with no attribution to carry.
+  "MIT-0",
+]
+confidence-threshold = 0.93
+# Anything else, MPL-2.0 included, is a per-crate exception with a reason:
+# { crate = "name", allow = ["MPL-2.0"] },  # why
+exceptions = []
+
+[licenses.private]
+# Our own unpublished crates are MIT through the workspace (the gates crate
+# checks `license.workspace = true`).
+ignore = true
+
+[bans]
+# Over app's tree a duplicate costs bytes, so it fails. deny.sh passes
+# `-W duplicate` for the workers' trees, where it only warns.
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+# Each pair comes from Dioxus =0.7.10's own tree (ADR-0031 pins it), so no
+# change of ours removes it. Each entry skips the older version only, so a
+# third version still fails. Revisit them when the Dioxus pin moves.
+skip = [
+  # The asset macros: manganis-core 0.7.10 takes 0.8.0-alpha, which takes 0.7.2.
+  { crate = "const-serialize@0.7.2", reason = "inside Dioxus 0.7.10 (manganis)" },
+  { crate = "const-serialize-macro@0.7.2", reason = "inside Dioxus 0.7.10 (manganis)" },
+  # sledgehammer_utils, under dioxus-interpreter-js.
+  { crate = "rustc-hash@1.1.0", reason = "inside Dioxus 0.7.10 (dioxus-interpreter-js)" },
+  # Proc macros and build-time crates: they cost no wasm bytes.
+  { crate = "syn@2.0.117", reason = "build time only: async-trait, under dioxus-html, takes syn 3" },
+  { crate = "thiserror@1.0.69", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
+  { crate = "thiserror-impl@1.0.69", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
+  { crate = "winnow@0.7.15", reason = "build time only: manganis-core's macros" },
+  # zip 9.9.0 (logic-zip, ADR-0033 §1) takes getrandom 0.4 and, through it,
+  # r-efi 6. Dioxus's devtools take the older pair, through tungstenite and rand.
+  # Neither older crate is built for wasm32: devtools is a development tool, and
+  # r-efi is for UEFI. Skipping the older version only, so a third still fails.
+  { crate = "getrandom@0.3.4", reason = "dioxus-devtools, under tungstenite and rand; never built for wasm32" },
+  { crate = "r-efi@5.3.0", reason = "UEFI only: getrandom 0.3's target dependency" },
+  { crate = "windows-sys@0.45.0", reason = "jni, under dioxus-asset-resolver; never built for wasm32" },
+  # apollo-compiler 1.33 (logic-graphql-schema, ADR-0033 §1) takes two old pairs
+  # that no change of ours removes. Each entry skips the older version only.
+  { crate = "bitflags@1.3.2", reason = "concolor, under ariadne, under apollo-compiler: terminal colours for diagnostics we never print; bitflags is a macro crate and costs no wasm bytes" },
+  { crate = "hashbrown@0.14.5", reason = "rowan, under apollo-parser, under apollo-compiler" },
+  # lopdf 0.47 (logic-pdf-decrypt, ADR-0037) takes the 0.11 RustCrypto family,
+  # nom 8 and rand 0.10. Each older version is another crate's: Dioxus's proc
+  # macros and devtools, or x509-parser. Skipping the older version only.
+  { crate = "block-buffer@0.10.4", reason = "digest 0.10, under dioxus-router-macro, wasm-split-macro and tungstenite" },
+  { crate = "cpufeatures@0.2.17", reason = "sha1 and sha2 0.10, under Dioxus's proc macros and tungstenite" },
+  { crate = "crypto-common@0.1.7", reason = "digest 0.10, under dioxus-router-macro, wasm-split-macro and tungstenite" },
+  { crate = "digest@0.10.7", reason = "dioxus-router-macro and wasm-split-macro (build time), and sha1 under tungstenite" },
+  { crate = "sha2@0.10.9", reason = "build time only: dioxus-router-macro and wasm-split-macro" },
+  { crate = "rand@0.9.5", reason = "tungstenite, under dioxus-devtools; never built for wasm32" },
+  { crate = "rand_core@0.9.5", reason = "rand 0.9, under dioxus-devtools; never built for wasm32" },
+  { crate = "nom@7.1.3", reason = "x509-parser 0.16 (logic-certificate) and its asn1-rs and der-parser" },
+  # krilla 0.8 (logic-image-pdf, ADR-0033 §1) takes gif for its image features,
+  # and gif takes weezl 0.1 where lopdf takes 0.2. Skipping the older only.
+  { crate = "weezl@0.1.12", reason = "gif 0.14, under krilla 0.8's raster-images" },
+]
+# An advisory ignore is by id, so it would cover any copy. This holds the two
+# quick-xml ones above to the copy they are for: a quick-xml with the fault
+# that any crate but citationberg takes still fails. Remove it with them.
+deny = [
+  { crate = "quick-xml:<0.41.0", wrappers = ["citationberg"], reason = "RUSTSEC-2026-0194 and -0195 are ignored for citationberg's copy only" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

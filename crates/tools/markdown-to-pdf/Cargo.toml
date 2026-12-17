@@ -1,0 +1,14 @@
+[package]
+name = "tool-markdown-to-pdf"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Markdown to PDF: Markdown typeset by Typst, previewed page by page and downloaded (`main`'s `MarkdownToPdf.tsx`)."
+
+[dependencies]
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

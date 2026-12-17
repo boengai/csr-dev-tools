@@ -1,0 +1,17 @@
+[package]
+name = "tool-regex-tester"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Regex Tester: a regular expression run against sample text on the regex worker, with the matches highlighted and their groups listed (`main`'s `RegexTester.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-regex = { path = "../../logic/regex" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

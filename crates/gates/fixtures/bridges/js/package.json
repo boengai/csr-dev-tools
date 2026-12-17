@@ -1,0 +1,10 @@
+{
+  "name": "fixture-bridges",
+  "private": true,
+  "dependencies": {
+    "declared": "1.0.0"
+  },
+  "devDependencies": {
+    "dev-only": "1.0.0"
+  }
+}

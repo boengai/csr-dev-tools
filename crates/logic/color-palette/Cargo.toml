@@ -1,0 +1,18 @@
+[package]
+name = "logic-color-palette"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Color Palette Generator's palettes: five colours from a base colour by colour theory, and the CSS that names them (`main`'s `src/utils/color-palette.ts`)."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+logic-color = { path = "../color" }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

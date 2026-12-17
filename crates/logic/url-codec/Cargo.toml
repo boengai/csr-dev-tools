@@ -1,0 +1,10 @@
+[package]
+name = "logic-url-codec"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "URL Encoder/Decoder's codec: JavaScript's `encodeURIComponent` and `decodeURIComponent` (`main`'s `UrlEncoder.tsx`)."
+
+[lints]
+workspace = true

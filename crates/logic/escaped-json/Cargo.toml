@@ -1,0 +1,17 @@
+[package]
+name = "logic-escaped-json"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Escaped JSON Stringifier's conversions: JSON text escaped as a string and parsed back, as `main`'s `src/utils/escaped-json.ts` does them."
+
+[dependencies]
+logic-aspect-ratio = { path = "../aspect-ratio" }
+logic-json-tools = { path = "../json-tools" }
+logic-string-escape = { path = "../string-escape" }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+
+[lints]
+workspace = true

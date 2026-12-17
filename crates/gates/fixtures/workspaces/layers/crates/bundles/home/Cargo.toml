@@ -1,0 +1,14 @@
+[package]
+name = "bundle-home"
+version = "0.0.0"
+edition = "2024"
+
+# A bundle may take Tools, ui and registry. This one also takes platform,
+# another bundle and a browser crate.
+[dependencies]
+tool-gamma = { path = "../../tools/beta" }
+ui = { path = "../../ui" }
+registry = { path = "../../registry" }
+platform = { path = "../../platform" }
+bundle-lean = { path = "../lean" }
+web-sys = "0.3"

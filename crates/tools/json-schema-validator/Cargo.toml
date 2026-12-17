@@ -1,0 +1,21 @@
+[package]
+name = "tool-json-schema-validator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "JSON Schema Validator: JSON data checked against a schema (`main`'s `JsonSchemaValidator.tsx`)."
+
+[dependencies]
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+serde = { workspace = true }
+ui = { path = "../../ui" }
+
+# The check runs in `worker-json-schema`, so only the tests call the logic crate.
+[dev-dependencies]
+logic-json-schema = { path = "../../logic/json-schema" }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

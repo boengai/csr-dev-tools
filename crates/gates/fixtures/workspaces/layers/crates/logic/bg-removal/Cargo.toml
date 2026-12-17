@@ -1,0 +1,6 @@
+[package]
+name = "logic-bg-removal"
+version = "0.0.0"
+edition = "2024"
+
+# logic that only a worker uses is clean by itself; app may not take it.

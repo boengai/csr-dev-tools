@@ -1,0 +1,102 @@
+[package]
+name = "app"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Dioxus app: the shell, the router and the ported-Tool list (ADR-0035)."
+
+[dependencies]
+bundle-home-widgets = { path = "../bundles/home-widgets" }
+dioxus = { workspace = true, features = ["router", "web"] }
+log = { workspace = true }
+platform = { path = "../platform" }
+registry = { path = "../registry" }
+tool-aes-encrypt-decrypt = { path = "../tools/aes-encrypt-decrypt" }
+tool-aspect-ratio-calculator = { path = "../tools/aspect-ratio-calculator" }
+tool-background-remover = { path = "../tools/background-remover" }
+tool-base64-codec = { path = "../tools/base64-codec" }
+tool-base64-to-image = { path = "../tools/base64-to-image" }
+tool-bcrypt-hasher = { path = "../tools/bcrypt-hasher" }
+tool-box-shadow-generator = { path = "../tools/box-shadow-generator" }
+tool-certificate-decoder = { path = "../tools/certificate-decoder" }
+tool-chmod-calculator = { path = "../tools/chmod-calculator" }
+tool-color-converter = { path = "../tools/color-converter" }
+tool-color-palette-generator = { path = "../tools/color-palette-generator" }
+tool-combine-pdf = { path = "../tools/combine-pdf" }
+tool-cron-expression-parser = { path = "../tools/cron-expression-parser" }
+tool-crontab-generator = { path = "../tools/crontab-generator" }
+tool-css-animation-builder = { path = "../tools/css-animation-builder" }
+tool-css-border-radius-generator = { path = "../tools/css-border-radius-generator" }
+tool-css-flexbox-playground = { path = "../tools/css-flexbox-playground" }
+tool-css-formatter = { path = "../tools/css-formatter" }
+tool-css-gradient-generator = { path = "../tools/css-gradient-generator" }
+tool-css-grid-playground = { path = "../tools/css-grid-playground" }
+tool-data-uri-generator = { path = "../tools/data-uri-generator" }
+tool-db-diagram = { path = "../tools/db-diagram" }
+tool-env-file-converter = { path = "../tools/env-file-converter" }
+tool-escaped-json-stringifier = { path = "../tools/escaped-json-stringifier" }
+tool-favicon-generator = { path = "../tools/favicon-generator" }
+tool-graphql-schema-viewer = { path = "../tools/graphql-schema-viewer" }
+tool-hash-generator = { path = "../tools/hash-generator" }
+tool-hmac-generator = { path = "../tools/hmac-generator" }
+tool-html-entity-converter = { path = "../tools/html-entity-converter" }
+tool-html-formatter = { path = "../tools/html-formatter" }
+tool-html-to-markdown-converter = { path = "../tools/html-to-markdown-converter" }
+tool-html-to-pdf = { path = "../tools/html-to-pdf" }
+tool-http-status-codes = { path = "../tools/http-status-codes" }
+tool-image-color-picker = { path = "../tools/image-color-picker" }
+tool-image-compressor = { path = "../tools/image-compressor" }
+tool-image-converter = { path = "../tools/image-converter" }
+tool-image-cropper = { path = "../tools/image-cropper" }
+tool-image-resizer = { path = "../tools/image-resizer" }
+tool-image-to-base64 = { path = "../tools/image-to-base64" }
+tool-image-to-pdf = { path = "../tools/image-to-pdf" }
+tool-ip-subnet-calculator = { path = "../tools/ip-subnet-calculator" }
+tool-javascript-minifier = { path = "../tools/javascript-minifier" }
+tool-json-diff-checker = { path = "../tools/json-diff-checker" }
+tool-json-formatter = { path = "../tools/json-formatter" }
+tool-json-schema-validator = { path = "../tools/json-schema-validator" }
+tool-json-to-csv-converter = { path = "../tools/json-to-csv-converter" }
+tool-json-to-toml-converter = { path = "../tools/json-to-toml-converter" }
+tool-json-to-typescript = { path = "../tools/json-to-typescript" }
+tool-json-to-xml-converter = { path = "../tools/json-to-xml-converter" }
+tool-json-to-yaml-converter = { path = "../tools/json-to-yaml-converter" }
+tool-jsonpath-evaluator = { path = "../tools/jsonpath-evaluator" }
+tool-jwt-decoder = { path = "../tools/jwt-decoder" }
+tool-lorem-ipsum-generator = { path = "../tools/lorem-ipsum-generator" }
+tool-markdown-preview = { path = "../tools/markdown-preview" }
+tool-markdown-table-generator = { path = "../tools/markdown-table-generator" }
+tool-markdown-to-pdf = { path = "../tools/markdown-to-pdf" }
+tool-mermaid-renderer = { path = "../tools/mermaid-renderer" }
+tool-number-base-converter = { path = "../tools/number-base-converter" }
+tool-og-preview = { path = "../tools/og-preview" }
+tool-password-generator = { path = "../tools/password-generator" }
+tool-placeholder-image-generator = { path = "../tools/placeholder-image-generator" }
+tool-protobuf-codec = { path = "../tools/protobuf-codec" }
+tool-protobuf-to-json = { path = "../tools/protobuf-to-json" }
+tool-px-to-rem = { path = "../tools/px-to-rem" }
+tool-qr-code-generator = { path = "../tools/qr-code-generator" }
+tool-regex-tester = { path = "../tools/regex-tester" }
+tool-rsa-key-generator = { path = "../tools/rsa-key-generator" }
+tool-splash-screen-generator = { path = "../tools/splash-screen-generator" }
+tool-sql-formatter = { path = "../tools/sql-formatter" }
+tool-ssh-key-fingerprint = { path = "../tools/ssh-key-fingerprint" }
+tool-string-escape-unescape = { path = "../tools/string-escape-unescape" }
+tool-svg-viewer = { path = "../tools/svg-viewer" }
+tool-text-case-converter = { path = "../tools/text-case-converter" }
+tool-text-diff-checker = { path = "../tools/text-diff-checker" }
+tool-text-sort-dedupe = { path = "../tools/text-sort-dedupe" }
+tool-timezone-converter = { path = "../tools/timezone-converter" }
+tool-typescript-playground = { path = "../tools/typescript-playground" }
+tool-unix-timestamp = { path = "../tools/unix-timestamp" }
+tool-url-encoder-decoder = { path = "../tools/url-encoder-decoder" }
+tool-url-parser = { path = "../tools/url-parser" }
+tool-user-agent-parser = { path = "../tools/user-agent-parser" }
+tool-uuid-generator = { path = "../tools/uuid-generator" }
+tool-word-counter = { path = "../tools/word-counter" }
+tool-yaml-formatter = { path = "../tools/yaml-formatter" }
+ui = { path = "../ui", features = ["app-palette", "app-settings"] }
+
+[lints]
+workspace = true

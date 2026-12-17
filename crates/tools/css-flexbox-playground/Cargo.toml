@@ -1,0 +1,17 @@
+[package]
+name = "tool-css-flexbox-playground"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Flexbox Playground: a flex container built with a direction, justification, alignment, wrap and gap, and items with a grow, shrink and order, with a live preview (`main`'s `FlexboxPlayground.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-css-flexbox = { path = "../../logic/css-flexbox" }
+logic-css-grid = { path = "../../logic/css-grid" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

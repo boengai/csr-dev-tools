@@ -1,0 +1,16 @@
+2026-12-13 11:38:13 step a start, load 0.10 0.99 1.46
+12:09:59 react-cf2911b1-a.json exit=0 failed=0 load=0.49 0.81 0.93
+12:39:59 dioxus-287c1e8f-a.json exit=0 failed=0 load=0.37 0.63 0.76
+2026-12-13 12:39:59 step a end code=0
+2026-12-13 12:39:59 step b start, load 0.37 0.63 0.76
+13:11:44 react-cf2911b1-b.json exit=0 failed=0 load=0.56 0.71 0.72
+13:41:15 dioxus-287c1e8f-b.json exit=0 failed=0 load=0.42 0.61 0.68
+2026-12-13 13:41:15 step b end code=0
+2026-12-13 13:41:15 step c start, load 0.42 0.61 0.68
+14:13:00 react-cf2911b1-c.json exit=0 failed=0 load=0.54 0.71 0.78
+14:42:30 dioxus-287c1e8f-c.json exit=0 failed=0 load=0.64 0.69 0.74
+2026-12-13 14:42:30 step c end code=0
+2026-12-13 14:42:30 step shipped start, load 0.64 0.69 0.74
+15:03:46 react-cf2911b1-shipped.json exit=0 failed=0 load=0.47 0.63 0.70
+15:24:16 dioxus-287c1e8f-shipped.json exit=0 failed=0 load=0.43 0.69 0.77
+2026-12-13 15:24:16 step shipped end code=0

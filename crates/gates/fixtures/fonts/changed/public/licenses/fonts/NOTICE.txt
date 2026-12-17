@@ -1,0 +1,11 @@
+Fonts in the fixture
+====================
+
+Fake.ttf
+    Name:      Fake Sans, Regular
+    Version:   1.0
+    Copyright: Copyright 2026 The Fake Authors
+    Licence:   SIL Open Font License 1.1
+    Texts:     Fake-LICENSE.txt
+    Source:    https://example.com/fake-sans/tree/v1.0
+    SHA-256:   fe706b86610a04ff6d1d4318a14091c67eb04f30169561a020b794c352f11086

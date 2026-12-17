@@ -2,67 +2,67 @@
   "workflow_version": "1.2.0",
   "timestamps": {
     "started": "2026-03-11T10:00:00Z",
-    "last_updated": "2026-03-11T10:05:00Z",
+    "last_updated": "2026-12-11T00:00:00Z",
     "completed": "2026-03-11T10:05:00Z"
   },
   "mode": "full_rescan",
   "scan_level": "quick",
-  "project_root": "/Users/boe-100x/Documents/projects/labs/boengai/csr-dev-tools",
-  "project_knowledge": "/Users/boe-100x/Documents/projects/labs/boengai/csr-dev-tools/docs",
+  "project_root": ".",
+  "project_knowledge": "docs",
   "completed_steps": [
     {
       "step": "step_1",
       "status": "completed",
       "timestamp": "2026-03-11T10:01:00Z",
-      "summary": "Classified as monolith with 1 part: web (React 19 SPA with 77+ tools)"
+      "summary": "Classified as monolith: one Cargo workspace of layered crates (Dioxus 0.7.10, the live site) plus the retained React app (React 19, not live); 84 tools"
     },
     {
       "step": "step_2",
       "status": "completed",
       "timestamp": "2026-03-11T10:01:30Z",
-      "summary": "Found 3 existing docs: README.md, project-context.md, LICENSE"
+      "summary": "Found existing docs: README.md, CONTRIBUTING.md, CONTEXT.md, CLAUDE.md, LICENSE"
     },
     {
       "step": "step_3",
       "status": "completed",
       "timestamp": "2026-03-11T10:02:00Z",
-      "summary": "Tech stack: React 19.2.4 + TypeScript 5.9.3 + Vite 7.3.1 + 50+ dependencies"
+      "summary": "Tech stack: Rust 1.100.0 (edition 2024) + Dioxus =0.7.10 built by dx 0.7.10 + Tailwind CSS 4.3.3; Engine bridges in TypeScript (Vite); retained React 19.3.0 + TypeScript 7.0.2 + Vite 8.3.4"
     },
     {
       "step": "step_4",
       "status": "completed",
       "timestamp": "2026-03-11T10:02:30Z",
-      "summary": "Conditional analysis: state management (Zustand 3 stores), UI components (130 total), no API/data models (client-side only)"
+      "summary": "Conditional analysis: crate layers (ADR-0035), registry generated from tool-routes.ts, saved inputs in localStorage (crates/persist), no API or server (client-side only)"
     },
     {
       "step": "step_5",
       "status": "completed",
       "timestamp": "2026-03-11T10:03:00Z",
-      "summary": "Source tree documented with 9 critical folders"
+      "summary": "Source tree: crates/ (app, bundles, tools, ui, platform, bridges, persist, registry, logic, workers, gates), scripts/dioxus, e2e, docs, and the retained src/ and wasm/"
     },
     {
       "step": "step_6",
       "status": "completed",
       "timestamp": "2026-03-11T10:03:30Z",
-      "summary": "Dev setup, scripts, E2E testing documented"
+      "summary": "Dev setup, pnpm dioxus:* scripts, cargo gates, Playwright runs documented"
     },
     {
       "step": "step_8",
       "status": "completed",
       "timestamp": "2026-03-11T10:04:00Z",
-      "summary": "Architecture documented for 1 part with tool registry pattern"
+      "summary": "Architecture documented, with the tool registry pattern"
     },
     {
       "step": "step_9",
       "status": "completed",
       "timestamp": "2026-03-11T10:04:30Z",
-      "summary": "All supporting docs written: project-overview, component-inventory (130 components), development-guide"
+      "summary": "Supporting docs written: project-overview, component-inventory, development-guide"
     },
     {
       "step": "step_10",
       "status": "completed",
       "timestamp": "2026-03-11T10:04:45Z",
-      "summary": "Master index generated with 77+ tools across 12 categories"
+      "summary": "Master index generated with 84 tools across 12 categories"
     },
     {
       "step": "step_12",
@@ -73,18 +73,25 @@
   ],
   "current_step": "completed",
   "findings": {
-    "project_classification": "monolith, 1 part, React 19 + TypeScript 5.9 + Vite 7.3",
-    "technology_stack": "React 19.2.4 + TypeScript 5.9.3 + Vite 7.3.1 + Tailwind CSS 4.2.1 + 50+ deps",
-    "components": "130 total (30 common, 82 feature, 18 icon)",
-    "tools": "77+ tools across 12 categories (code, data, image, text, css, encoding, generator, security, time, color, unit, network)",
-    "testing": "84 unit spec files (~1,427 tests) + 36 E2E specs (Playwright)",
-    "existing_docs": "3 files (README.md, project-context.md, LICENSE)"
+    "project_classification": "monolith: Cargo workspace (crates/, Dioxus 0.7.10, live) plus retained React app (src/, not live)",
+    "technology_stack": "Rust 1.100.0 + Dioxus =0.7.10 (dx 0.7.10) + Tailwind CSS 4.3.3 + wasm-bindgen 0.2.117; Engine bridges: CodeMirror, Monaco 0.55.1, Mermaid 12.1.0, DOMPurify, jsonpath-plus, pdf-lib, pdfjs-dist; retained React 19.3.0 + TypeScript 7.0.2 + Vite 8.3.4",
+    "crates": {
+      "tool_crates": 84,
+      "logic_crates": 76,
+      "worker_crates": 4,
+      "bundle_crates": 1,
+      "react_wasm_pack_packages": 17
+    },
+    "tools": "84 tools across 12 categories (code 16, data 16, image 13, security 8, text 8, css 6, encoding 5, time 4, generator 3, color 2, unit 2, network 1)",
+    "layouts": "27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator",
+    "testing": "220 Vitest spec files under src/ (85 of them *.dom.spec.tsx), 55 top-level Playwright specs in e2e/ plus e2e/parity, e2e/perf and e2e/platform; Rust tests in crates/ (case counts not recounted)",
+    "existing_docs": "5 files at the root (README.md, CONTRIBUTING.md, CONTEXT.md, CLAUDE.md, LICENSE)"
   },
   "project_types": [
     {
       "part_id": "main",
       "project_type_id": "web",
-      "display_name": "Client-Side React SPA"
+      "display_name": "Client-Side Dioxus SPA (WebAssembly)"
     }
   ],
   "outputs_generated": [
@@ -96,5 +103,22 @@
     "development-guide.md",
     "index.md"
   ],
-  "resume_instructions": "Workflow completed successfully"
+  "resume_instructions": "Workflow completed successfully",
+  "revised": {
+    "date": "2026-12-11",
+    "how": "by hand against the code at the cutover, not a rescan; workflow_version, mode, scan_level and the started and completed timestamps are from the original scan",
+    "recomputed_fields": [
+      "project_root",
+      "project_knowledge",
+      "project_types",
+      "findings.project_classification",
+      "findings.technology_stack (versions read from Cargo.toml, rust-toolchain.toml, package.json, Cargo.lock)",
+      "findings.crates",
+      "findings.tools",
+      "findings.layouts",
+      "findings.testing (file counts only)",
+      "findings.existing_docs",
+      "completed_steps summaries (rewritten to the current tree)"
+    ]
+  }
 }

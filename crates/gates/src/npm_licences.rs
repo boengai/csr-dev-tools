@@ -1,0 +1,237 @@
+//! The npm licence check (`docs/quality/gates.md` → "Dependencies"). npm
+//! packages are held to the licences `deny.toml` allows for crates.
+//! `scripts/npm-licences.sh` has pnpm print one package directory's
+//! (`pnpm licenses list --json --prod`, filtered to it); this judges them.
+//! A package outside the allowed list is let through only by an entry of
+//! `npm-licence-exceptions.json` that pins its exact name, version and licence.
+
+use crate::Finding;
+use crate::npm_exceptions::{Exception, excepted};
+
+/// `deny.toml`'s `[licenses] allow` list.
+pub fn allowed_licences(deny_toml: &str) -> Result<Vec<String>, String> {
+    let table: toml::Table =
+        toml::from_str(deny_toml).map_err(|error| format!("deny.toml does not parse: {error}"))?;
+    table
+        .get("licenses")
+        .and_then(|licences| licences.get("allow"))
+        .and_then(toml::Value::as_array)
+        .ok_or("deny.toml has no [licenses] allow list")?
+        .iter()
+        .map(|licence| {
+            licence
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| format!("deny.toml allows {licence}, which is not a string"))
+        })
+        .collect()
+}
+
+/// pnpm 10 prints this line instead of `{}`, even with `--json`.
+const NOTHING_LISTED: &str = "No licenses in packages found";
+
+/// One finding per `dependencies` entry of `package_json` that pnpm did not
+/// list: a listing that lacks them would be judged in their place.
+pub fn check_declared(package_json: &str, pnpm_json: &str) -> Result<Vec<Finding>, String> {
+    let package: serde_json::Value = serde_json::from_str(package_json)
+        .map_err(|error| format!("package.json is not JSON: {error}"))?;
+    let declared = package
+        .get("dependencies")
+        .and_then(serde_json::Value::as_object);
+    let listing: serde_json::Value = if pnpm_json.trim() == NOTHING_LISTED {
+        serde_json::Value::Object(serde_json::Map::new())
+    } else {
+        serde_json::from_str(pnpm_json).map_err(|error| format!("is not JSON: {error}"))?
+    };
+    let listed: Vec<&str> = listing
+        .as_object()
+        .into_iter()
+        .flat_map(serde_json::Map::values)
+        .filter_map(serde_json::Value::as_array)
+        .flatten()
+        .filter_map(|package| package.get("name")?.as_str())
+        .collect();
+    Ok(declared
+        .into_iter()
+        .flatten()
+        .filter(|(name, spec)| !listed.contains(&listed_name(name, spec)))
+        .map(|(name, _)| {
+            Finding::new(
+                "npm-licence",
+                name,
+                0,
+                "is a declared dependency that pnpm's listing lacks, so its licence was not judged",
+            )
+        })
+        .collect())
+}
+
+/// The name pnpm lists a `dependencies` entry under: its own, or for an alias
+/// (`npm:<name>[@<range>]`) that of the package it installs.
+fn listed_name<'a>(name: &'a str, spec: &'a serde_json::Value) -> &'a str {
+    let Some(target) = spec.as_str().and_then(|spec| spec.strip_prefix("npm:")) else {
+        return name;
+    };
+    match target.rfind('@') {
+        // At the start it is a scope's, with no range after the name.
+        Some(at) if at > 0 => target.get(..at).unwrap_or(target),
+        _ => target,
+    }
+}
+
+/// One finding per package whose licence expression the allowed list does
+/// not satisfy, sorted by package, unless an exception pins that package at
+/// that version (a package at two versions is judged for each). pnpm groups
+/// packages by expression.
+pub fn check_licences(
+    pnpm_json: &str,
+    allowed: &[String],
+    exceptions: &[Exception],
+) -> Result<Vec<Finding>, String> {
+    if pnpm_json.trim() == NOTHING_LISTED {
+        return Ok(Vec::new());
+    }
+    let value: serde_json::Value =
+        serde_json::from_str(pnpm_json).map_err(|error| format!("is not JSON: {error}"))?;
+    let groups = value
+        .as_object()
+        .ok_or("is not pnpm's object of licences")?;
+    let mut findings = Vec::new();
+    for (expression, packages) in groups {
+        let packages = packages
+            .as_array()
+            .ok_or_else(|| format!("{expression} does not hold a list of packages"))?;
+        let verdict = match satisfies(expression, allowed) {
+            Some(true) => None,
+            Some(false) => Some(format!(
+                "is under {expression}, which deny.toml's allowed licences do not satisfy"
+            )),
+            None => Some(format!(
+                "is under {expression}, which is not a licence expression the check can read"
+            )),
+        };
+        for package in packages {
+            let name = package
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| format!("a package under {expression} has no name"))?;
+            let Some(message) = &verdict else {
+                continue;
+            };
+            // pnpm lists a `file:` package with no version string. A version
+            // that is no string is never covered by a pin, so it cannot hide
+            // behind a pinned one, and is shown as written.
+            let listed: &[serde_json::Value] = package
+                .get("versions")
+                .and_then(serde_json::Value::as_array)
+                .map_or(&[], Vec::as_slice);
+            let uncovered: Vec<String> = listed
+                .iter()
+                .filter_map(|version| match version.as_str() {
+                    Some(text) => excepted(exceptions, name, text, expression)
+                        .is_none()
+                        .then(|| text.to_owned()),
+                    None => Some(version.to_string()),
+                })
+                .collect();
+            if uncovered.is_empty() && !listed.is_empty() {
+                continue;
+            }
+            let pinned: Vec<String> = exceptions
+                .iter()
+                .filter(|exception| exception.package == name)
+                .map(|exception| format!("{}@{}", exception.package, exception.version))
+                .collect();
+            let message = if pinned.is_empty() {
+                message.clone()
+            } else {
+                format!(
+                    "{message}; npm-licence-exceptions.json pins only {}, so this version needs a review",
+                    pinned.join(", ")
+                )
+            };
+            let at = format!("{name}@{}", uncovered.join(", "));
+            findings.push(Finding::new("npm-licence", at, 0, message));
+        }
+    }
+    findings.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(findings)
+}
+
+/// Whether an SPDX expression (`OR`, `AND`, `WITH`, parentheses) holds with
+/// only the allowed licences, or `None` when it does not parse.
+fn satisfies(expression: &str, allowed: &[String]) -> Option<bool> {
+    let spaced = expression.replace('(', " ( ").replace(')', " ) ");
+    let tokens: Vec<&str> = spaced.split_whitespace().collect();
+    let mut parser = Parser {
+        tokens: &tokens,
+        pos: 0,
+        allowed,
+    };
+    let result = parser.or_expr()?;
+    (parser.pos == tokens.len()).then_some(result)
+}
+
+struct Parser<'a> {
+    tokens: &'a [&'a str],
+    pos: usize,
+    allowed: &'a [String],
+}
+
+impl Parser<'_> {
+    fn eat(&mut self, token: &str) -> bool {
+        let found = self.tokens.get(self.pos) == Some(&token);
+        if found {
+            self.pos += 1;
+        }
+        found
+    }
+
+    /// `a OR b OR …`
+    fn or_expr(&mut self) -> Option<bool> {
+        let mut result = self.and_expr()?;
+        while self.eat("OR") {
+            result |= self.and_expr()?;
+        }
+        Some(result)
+    }
+
+    /// `a AND b AND …`
+    fn and_expr(&mut self) -> Option<bool> {
+        let mut result = self.term()?;
+        while self.eat("AND") {
+            result &= self.term()?;
+        }
+        Some(result)
+    }
+
+    /// `( … )`, or a licence with an optional `WITH` exception.
+    fn term(&mut self) -> Option<bool> {
+        if self.eat("(") {
+            let result = self.or_expr()?;
+            return self.eat(")").then_some(result);
+        }
+        let mut licence = self.atom()?.to_owned();
+        if self.eat("WITH") {
+            licence = format!("{licence} WITH {}", self.atom()?);
+        }
+        Some(self.allowed.contains(&licence))
+    }
+
+    /// An SPDX licence or exception id (letters, digits, `.`, `-`, a trailing
+    /// `+`). Anything else makes the whole expression unreadable, so `MIT OR
+    /// ???` cannot pass on its `MIT`.
+    fn atom(&mut self) -> Option<&str> {
+        let token = *self.tokens.get(self.pos)?;
+        let id = token.strip_suffix('+').unwrap_or(token);
+        let is_id = !id.is_empty()
+            && id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-'));
+        if !is_id || matches!(token, "OR" | "AND" | "WITH") {
+            return None;
+        }
+        self.pos += 1;
+        Some(token)
+    }
+}

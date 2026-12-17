@@ -1,0 +1,455 @@
+# The `dioxus` check (ADR-0036 §2, docs/quality/gates.md → "Required checks").
+# It exists on `develop` only, and has no path filters: a required check that
+# is skipped leaves the PR stuck. Every cargo gate runs over the gated packages
+# by name (-p), never over the whole workspace, so React's wasm/ crates are
+# left as they are on `main`.
+name: Dioxus
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+  # The byte check reads the PR's labels (bytes-jump-accepted).
+  pull-requests: read
+
+concurrency:
+  group: dioxus-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  dioxus:
+    name: dioxus
+    runs-on: ubuntu-latest
+    # A run with no Rust cache takes 60 to 70 minutes (#916), and a PR that
+    # changes much logic code takes longer: `cargo-mutants --in-diff` runs the
+    # crate's tests once per changed line it can mutate, 54 to 61 minutes for
+    # 197 mutants in #1064, and the byte check comes after the build.
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ADR-0035 §1: a badly resolved conflict from `main` must not bring the
+      # nested workspace back, or cargo quietly runs two workspaces.
+      - name: No nested workspace under wasm/
+        run: |
+          for file in wasm/Cargo.toml wasm/Cargo.lock; do
+            if [[ -e "$file" ]]; then
+              echo "::error file=$file::$file is back; the workspace lives at the root (ADR-0035 §1)"
+              exit 1
+            fi
+          done
+
+      - name: Merge base
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: echo "MERGE_BASE=$(git merge-base "origin/$BASE_REF" HEAD^2)" >>"$GITHUB_ENV"
+
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Cache Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: dioxus-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            dioxus-${{ runner.os }}-
+
+      # Pinned to a commit SHA, so each tool is installed against a checksum
+      # (ADR-0031, condition 3).
+      - name: Install the gate tools
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny@0.22.1,cargo-shear@1.14.1,cargo-mutants@27.1.0
+
+      # The action has no manifest for jscpd or dx, so they come from
+      # crates.io through its pinned cargo-binstall (ADR-0036, amended).
+      - name: Install jscpd and dx
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: jscpd@5.4.3,dioxus-cli@0.7.10
+          fallback: cargo-binstall
+
+      - name: Gated packages
+        run: |
+          packages=$(crates/gates/scripts/gated-packages.sh)
+          echo "Gated packages: $packages"
+          echo "GATED=$(echo "$packages" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
+          # name@version for clippy and test, where a bare name can be
+          # ambiguous with a crates.io package (#287); fmt takes bare names.
+          specs=$(crates/gates/scripts/gated-packages.sh --specs)
+          # Each spec must carry its version, or a clash comes back unseen.
+          if [[ -z "$specs" ]] || grep -qv '^[A-Za-z0-9_-]*@[0-9][^ ]*$' <<<"$specs"; then
+            echo "::error::gated-packages.sh --specs printed a line without @version"
+            exit 1
+          fi
+          echo "GATED_SPECS=$(echo "$specs" | sed 's/^/-p /' | tr '\n' ' ')" >>"$GITHUB_ENV"
+
+      # The worker build (ADR-0040 §1): the wasm-bindgen CLI has to match the
+      # crate in the Cargo.lock it builds, and the byte check builds two
+      # checkouts, so a PR that bumps wasm-bindgen installs both versions: the
+      # base branch's first, a copy of each kept for build-assets.sh to pick by
+      # lockfile, and the PR's last, which then is the one on PATH. The action has
+      # a checksummed manifest for the CLI; it has none for binaryen, so
+      # install-binaryen.sh checks the release against its own pinned sha256.
+      # They come after the gated packages are known, as Node does, for the same reason.
+      - name: wasm-bindgen versions
+        id: bindgen
+        if: ${{ !cancelled() }}
+        run: |
+          head=$(crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock)
+          # The base branch may have no lockfile or no wasm-bindgen yet.
+          base=$(git show HEAD^1:Cargo.lock 2>/dev/null | crates/gates/scripts/wasm-bindgen-cli.sh version - 2>/dev/null || true)
+          echo "head=$head" >>"$GITHUB_OUTPUT"
+          echo "base=$base" >>"$GITHUB_OUTPUT"
+          echo "WASM_BINDGEN_CLIS=$RUNNER_TEMP/wasm-bindgen" >>"$GITHUB_ENV"
+      - name: Install the wasm-bindgen CLI of the base branch
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' && steps.bindgen.outputs.base != '' && steps.bindgen.outputs.base != steps.bindgen.outputs.head }}
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.base }}
+          # A version the action has no checksummed manifest for fails; it must not fall back to cargo-binstall.
+          fallback: none
+      - name: Keep the wasm-bindgen CLI of the base branch
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' && steps.bindgen.outputs.base != '' && steps.bindgen.outputs.base != steps.bindgen.outputs.head }}
+        env:
+          VERSION: ${{ steps.bindgen.outputs.base }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
+      - name: Install the wasm-bindgen CLI
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' }}
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.head }}
+          # A version the action has no checksummed manifest for fails; it must not fall back to cargo-binstall.
+          fallback: none
+      - name: Keep the wasm-bindgen CLI
+        if: ${{ !cancelled() && steps.bindgen.outcome == 'success' }}
+        env:
+          VERSION: ${{ steps.bindgen.outputs.head }}
+        run: crates/gates/scripts/wasm-bindgen-cli.sh keep "$WASM_BINDGEN_CLIS" "$VERSION"
+      - name: Install binaryen
+        if: ${{ !cancelled() }}
+        # Read first: `echo "$(…)"` would hide a failed install behind echo's status.
+        run: |
+          bin=$(crates/gates/scripts/install-binaryen.sh "$RUNNER_TEMP")
+          echo "$bin" >>"$GITHUB_PATH"
+
+      # Node builds the files asset!() names, and runs the TypeScript gates, the
+      # registry generator and the later Dioxus steps. It comes after the gated
+      # packages are known, so a failed install cannot leave GATED empty and
+      # widen the cargo gates to wasm/.
+      - name: Setup pnpm
+        if: ${{ !cancelled() }}
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - name: Install npm packages
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+
+      # `platform`'s asset!() calls name files that are built, not committed
+      # (the Engine bridges, the regex worker and the Rust workers), and cargo
+      # does not compile it without them: this runs before every cargo step that
+      # does, and before dx. It runs the checkout's `pnpm` scripts, `dioxus:assets`
+      # and `dioxus:workers`, each when it has one. build-dioxus.sh runs it too,
+      # for the base branch's checkout, and not again for this one.
+      - name: Build the files asset!() names
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/build-assets.sh .
+
+      # `dx` 0.7.10 does not hash a folder asset's name, so the worker build names
+      # each worker's folder with a hash of its files and writes the names into
+      # `workers/folders.rs`, where the `asset!()` calls read them (ADR-0040 §2,
+      # #790). The build step above has just written it from this checkout's
+      # workers, and this runs before Formatting, which could rewrite a file that
+      # differs only in layout back to what is committed. A committed copy that
+      # differs fails, and so does one that is not committed: `git diff` would pass
+      # an untracked file, and `git status` an ignored one, so the file must be
+      # tracked.
+      - name: Worker folder names are what the worker build writes now
+        if: ${{ !cancelled() }}
+        run: |
+          file=crates/platform/src/workers/folders.rs
+          if [[ -e "$file" ]] && ! git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
+            echo "::error file=$file::workers/folders.rs is not committed: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            exit 1
+          fi
+          if ! git diff --exit-code -- "$file"; then
+            echo "::error file=$file::workers/folders.rs is stale: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            exit 1
+          fi
+
+      # The path check (gates.md step 1) runs in pr-body.yml, which reruns
+      # when the title changes. Every gate here runs even when an earlier one
+      # fails (`!cancelled()`), so one red gate never hides the others.
+      # Formatting: dx fmt where there is rsx!, then cargo fmt, then no diff.
+      # dx fmt goes file by file: run over a whole crate it would also rewrite
+      # the gates crate's must-fail fixtures.
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: |
+          root="$(pwd)/"
+          for package in $(crates/gates/scripts/gated-packages.sh); do
+            dir=$(cargo metadata --no-deps --offline --format-version 1 |
+              jq -r --arg name "$package" '.packages[] | select(.name == $name) | .manifest_path' | xargs dirname)
+            dir="${dir#"$root"}"
+            for file in $(grep -rls --include='*.rs' 'rsx!' "$dir" | grep -v '^crates/gates/fixtures/' || true); do
+              if ! output=$(dx fmt --file "$file" 2>&1) || grep -q 'ERROR' <<<"$output"; then
+                echo "$output"
+                echo "::error file=$file::dx fmt failed on $file"
+                exit 1
+              fi
+            done
+          done
+          cargo fmt $GATED
+          git diff --exit-code
+
+      # 3. Clippy, for the host and wasm32, with every warning denied.
+      - name: Clippy (host)
+        if: ${{ !cancelled() }}
+        run: cargo clippy ${GATED_SPECS:?the Gated packages step did not run} --all-targets -- -D warnings
+      - name: Clippy (wasm32)
+        if: ${{ !cancelled() }}
+        run: cargo clippy ${GATED_SPECS:?the Gated packages step did not run} --all-targets --target wasm32-unknown-unknown -- -D warnings
+
+      # 4. Tests, the gates crate's included: its tests run each custom
+      # check's must-fail fixture, and the real tree through every check.
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: cargo test ${GATED_SPECS:?the Gated packages step did not run}
+
+      # 4b. `platform`'s wasm32 code, in headless Chrome (docs/quality/gates.md →
+      # "Browser tests"). The runner is the one the wasm-bindgen CLI step installed
+      # (the PR's lockfile version, the last one put on PATH); the runner image has
+      # Chrome and its chromedriver, which CHROMEWEBDRIVER names.
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: |
+          export CHROMEDRIVER="${CHROMEWEBDRIVER:?the runner image has no chromedriver}/chromedriver"
+          # Until `platform` declares the harness there is no test to run, but the
+          # image's Chrome and chromedriver are asked for anyway, so that one that
+          # went missing shows here and not in the first PR with a browser test.
+          # Any mention of the harness in the manifest counts as declaring it, a
+          # subtable included; a comment does too, and then a missing target fails.
+          "$CHROMEDRIVER" --version
+          google-chrome --version
+          if ! grep -q 'wasm-bindgen-test' crates/platform/Cargo.toml; then
+            echo "platform declares no wasm-bindgen-test yet: no browser tests to run."
+            exit 0
+          fi
+          # The runner passes a test binary that has no browser test, so a harness left
+          # declared after its last test was deleted would stay green: some binary must
+          # have passed one, and an `#[ignore]`d test is not a pass. `pipefail`, so that
+          # `tee` does not hide a failing `cargo test`.
+          set -o pipefail
+          cargo test -p platform --target wasm32-unknown-unknown --lib --tests 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+          if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/browser-tests.log"; then
+            echo "::error::platform declares the browser test harness but no test passed in the browser"
+            exit 1
+          fi
+
+      # 5. The must-fail Clippy fixture: every denied lint and banned method fires.
+      - name: Clippy fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/clippy-fixture.sh
+      # logic-pdf-decrypt must not build when `log` compiles `warn!` out (#857).
+      - name: logic-pdf-decrypt log level fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/pdf-decrypt-log-fixture.sh
+
+      # 6. Dependencies and copied code.
+      - name: cargo-deny
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/deny.sh
+      - name: cargo-shear
+        if: ${{ !cancelled() }}
+        run: cargo shear --deny-warnings $GATED
+      - name: jscpd
+        if: ${{ !cancelled() }}
+        run: jscpd --config .jscpd.json
+
+      # 7. Mutation testing on the changed lines. A `sync` PR that merges
+      # `main` into the base skips it: its code was reviewed on `main`, and
+      # its mutants debt is tracked per crate (docs/quality/gates.md →
+      # "Mutation testing"). The title's kind and the merge must both hold.
+      # If the step cannot tell, `sync` stays unset and the mutants run.
+      - name: Is this a sync PR
+        id: kind
+        if: ${{ !cancelled() }}
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GATES_PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          GATES_BASE_REF="origin/$BASE_REF" GATES_OUTPUT="$GITHUB_OUTPUT" \
+            cargo test -p gates --test pr -- --ignored --exact pr_skips_mutants --nocapture
+      - name: cargo-mutants --in-diff
+        if: ${{ !cancelled() && steps.kind.outputs.sync != 'true' }}
+        run: crates/gates/scripts/mutants.sh "$MERGE_BASE" HEAD^2
+
+      # 8. oxlint and oxfmt over crates/bridges/js and scripts/dioxus, and the
+      # npm licence rule; then their must-fail fixture.
+      - name: TypeScript gates
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/ts-gates.sh
+      - name: TypeScript gates fixtures fail
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/ts-gates-fixture.sh
+      - name: npm licence fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/npm-licences-fixture.sh
+      - name: Bridge output fixtures fail
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/bridges-fixture.sh
+      - name: Dioxus build script fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/build-dioxus-fixture.sh
+      - name: Pinned tools fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/pinned-tools-fixture.sh
+      # The CSP run's server takes the stamper's _headers only as the policy plus
+      # the committed script's hash, and the byte check counts the modules a
+      # stamped page fetches early.
+      - name: CSP server fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/serve-dioxus-fixture.sh
+      - name: Byte scanner fixture
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/measure-bytes-fixture.sh
+      # The production deploy's own checks cannot run before it reaches `main`:
+      # its last step is proved over a stand-in site, and its build steps are
+      # held to the preview's (gates.md → "Production deploy").
+      - name: Production deploy check fixture
+        if: ${{ !cancelled() }}
+        run: node crates/gates/scripts/check-deployment-fixture.mjs
+      - name: Production deploy builds as the preview does
+        if: ${{ !cancelled() }}
+        run: |
+          node crates/gates/scripts/check-deploy-workflows.mjs
+          node crates/gates/scripts/check-deploy-workflows.mjs --fixture
+
+      # The registry is generated from tool-routes.ts (ADR-0035 §6), and the
+      # checked-in file must be what the generator writes now.
+      - name: Registry is generated from tool-routes.ts
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/dioxus/generate-registry.ts
+          if ! git diff --exit-code crates/registry/src/generated.rs; then
+            echo "::error file=crates/registry/src/generated.rs::generated.rs is stale: run node scripts/dioxus/generate-registry.ts and commit it"
+            exit 1
+          fi
+
+      # The stylesheet is built by our pinned, checksummed Tailwind (ADR-0034
+      # §5), not dx's, which discards its errors: a Tailwind error fails here,
+      # and so does a committed stylesheet that is not what Tailwind writes now.
+      - name: Stylesheet is what Tailwind builds now
+        if: ${{ !cancelled() }}
+        run: |
+          # Built beside the checkout, not over it, so the build, byte check and
+          # CSP run below judge the committed stylesheet. A deleted one fails too.
+          committed=crates/ui/assets/stylesheet.css
+          crates/gates/scripts/stylesheet.sh crates/ui/input.css "$RUNNER_TEMP/stylesheet.css"
+          if ! cmp -s "$RUNNER_TEMP/stylesheet.css" "$committed"; then
+            diff -u "$committed" "$RUNNER_TEMP/stylesheet.css" || true
+            echo "::error file=$committed::stylesheet.css is stale: run crates/gates/scripts/stylesheet.sh and commit it"
+            exit 1
+          fi
+      - name: Stylesheet fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/stylesheet-fixture.sh
+
+      # 9. The Dioxus build, the bridge output check, the byte check and the CSP
+      # run (gates.md → "Engine bridges", "Byte ceilings" and "CSP"). The
+      # checkout is the merge commit, so the 2% rule compares it with the base
+      # branch's tip (HEAD^1), not the merge base: growth already on the base
+      # branch is not this PR's. The base is built when it has an app, sharing
+      # the target directory.
+      - name: Dioxus build
+        id: build
+        if: ${{ !cancelled() }}
+        # "Build the files asset!() names" built this checkout's already.
+        env:
+          DIOXUS_ASSETS_BUILT: '1'
+        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
+      - name: Dioxus build of the base branch
+        id: build-base
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          if git cat-file -e "HEAD^1:crates/app/Cargo.toml" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+            CARGO_TARGET_DIR="$PWD/target" crates/gates/scripts/build-dioxus.sh "$RUNNER_TEMP/base" "$RUNNER_TEMP/dist-base"
+          else
+            echo "The base branch has no crates/app: no 2% rule this time."
+          fi
+
+      # Each bridge's output is one self-contained module, as declared, bundling
+      # only judged npm packages, and dist-dioxus ships those very bytes.
+      - name: Bridge outputs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: crates/gates/scripts/check-bridges.sh dist-dioxus
+
+      # The spec filter holds one sorted line per ported Tool, each naming journeys
+      # it can run. Node reads it, and the gates crate judges what it read.
+      - name: Dioxus spec filter
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/check-spec-filter.sh
+      - name: Dioxus spec filter fixtures
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/spec-filter-fixture.sh
+
+      # The maintainer accepts a planned jump of more than 2% with the
+      # bytes-jump-accepted label (gates.md → "Byte ceilings"); agents never add
+      # it. Labels are read live, so adding it and re-running this job is enough.
+      # It covers the commits the maintainer saw: it counts only when it was last
+      # added after the PR's head was committed, so a later commit needs it re-added.
+      - name: Byte check
+        if: ${{ !cancelled() && steps.build-base.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          labels=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name')
+          accepted=""
+          if grep -qx 'bytes-jump-accepted' <<<"$labels"; then
+            labeled_at=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == "bytes-jump-accepted") | .created_at' | tail -n 1)
+            committed_at=$(git log -1 --format=%cI HEAD^2)
+            if [[ -n "$labeled_at" && $(date -d "$labeled_at" +%s) -gt $(date -d "$committed_at" +%s) ]]; then
+              accepted=1
+            else
+              echo "::warning::bytes-jump-accepted predates the head commit; re-add it to accept this commit's bytes"
+            fi
+          fi
+          node crates/gates/scripts/measure-bytes.mjs dist-dioxus >"$RUNNER_TEMP/bytes-head.json"
+          base=""
+          if [[ -d "$RUNNER_TEMP/dist-base" ]]; then
+            node crates/gates/scripts/measure-bytes.mjs "$RUNNER_TEMP/dist-base" >"$RUNNER_TEMP/bytes-base.json"
+            base="$RUNNER_TEMP/bytes-base.json"
+          fi
+          GATES_BYTES_HEAD="$RUNNER_TEMP/bytes-head.json" GATES_BYTES_BASE="$base" \
+            GATES_BYTES_JUMP_ACCEPTED="$accepted" cargo test -p gates --test bytes -- --ignored --exact byte_check --nocapture
+
+      # Every test the Dioxus project runs gets the CSP fixture
+      # (e2e/parity/csp.ts); its must-fail check runs here too, and so does the
+      # two-engine download test (e2e/parity/wasm-downloads.spec.ts).
+      - name: CSP run
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          pnpm exec playwright install --with-deps chromium webkit
+          pnpm exec playwright test -c playwright.dioxus.config.ts

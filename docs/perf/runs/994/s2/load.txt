@@ -1,0 +1,192 @@
+14:19:52
+ 14:19:52 up  5:01,  0 user,  load average: 2.72, 2.39, 2.66
+%CPU COMMAND
+ 116 python
+ 1.5 MainThread
+ 1.4 t3
+14:20:20
+ 14:20:20 up  5:02,  0 user,  load average: 4.26, 2.82, 2.80
+%CPU COMMAND
+ 132 python
+79.0 chrome
+ 8.8 MainThread
+14:20:49
+ 14:20:49 up  5:02,  0 user,  load average: 4.37, 3.00, 2.86
+%CPU COMMAND
+ 140 python
+14.3 chrome
+10.4 MainThread
+14:21:17
+ 14:21:17 up  5:03,  0 user,  load average: 5.29, 3.34, 2.97
+%CPU COMMAND
+ 146 python
+79.7 chrome
+11.3 MainThread
+14:21:45
+ 14:21:45 up  5:03,  0 user,  load average: 4.53, 3.35, 2.99
+%CPU COMMAND
+ 150 python
+12.7 chrome
+ 8.2 MainThread
+14:22:15
+ 14:22:15 up  5:04,  0 user,  load average: 4.44, 3.47, 3.04
+%CPU COMMAND
+ 154 python
+70.8 chrome
+22.1 MainThread
+14:22:43
+ 14:22:43 up  5:04,  0 user,  load average: 4.90, 3.68, 3.13
+%CPU COMMAND
+ 157 python
+28.4 chrome
+18.2 MainThread
+14:23:11
+ 14:23:11 up  5:05,  0 user,  load average: 4.95, 3.79, 3.18
+%CPU COMMAND
+ 159 python
+ 6.7 chrome
+ 6.2 MainThread
+14:23:39
+ 14:23:39 up  5:05,  0 user,  load average: 5.58, 4.06, 3.29
+%CPU COMMAND
+ 161 python
+46.5 chrome
+32.0 MainThread
+14:24:08
+ 14:24:08 up  5:06,  0 user,  load average: 4.52, 3.95, 3.28
+%CPU COMMAND
+ 162 python
+76.6 MainThread
+45.6 pnpm
+14:24:36
+ 14:24:36 up  5:06,  0 user,  load average: 4.68, 4.03, 3.33
+%CPU COMMAND
+ 164 python
+49.2 chrome
+41.6 MainThread
+14:25:04
+ 14:25:04 up  5:07,  0 user,  load average: 3.42, 3.79, 3.27
+%CPU COMMAND
+ 165 python
+83.3 chrome
+10.0 MainThread
+14:25:34
+ 14:25:34 up  5:07,  0 user,  load average: 3.94, 3.85, 3.30
+%CPU COMMAND
+ 164 python
+74.5 chrome
+ 8.5 MainThread
+14:26:03
+ 14:26:03 up  5:08,  0 user,  load average: 4.06, 3.88, 3.33
+%CPU COMMAND
+ 164 python
+ 7.0 MainThread
+ 1.6 chrome
+14:26:31
+ 14:26:31 up  5:08,  0 user,  load average: 4.50, 3.99, 3.38
+%CPU COMMAND
+ 164 python
+80.3 chrome
+22.4 MainThread
+14:26:59
+ 14:26:59 up  5:09,  0 user,  load average: 4.45, 4.05, 3.42
+%CPU COMMAND
+ 165 python
+13.1 chrome
+10.2 MainThread
+14:27:27
+ 14:27:27 up  5:09,  0 user,  load average: 3.83, 3.95, 3.41
+%CPU COMMAND
+ 167 python
+80.1 chrome
+15.0 MainThread
+14:27:56
+ 14:27:56 up  5:10,  0 user,  load average: 4.11, 4.01, 3.45
+%CPU COMMAND
+ 168 python
+13.3 chrome
+ 9.7 MainThread
+14:28:24
+ 14:28:24 up  5:10,  0 user,  load average: 4.86, 4.20, 3.53
+%CPU COMMAND
+ 168 python
+ 128 MainThread
+59.6 chrome
+14:28:52
+ 14:28:52 up  5:11,  0 user,  load average: 4.36, 4.12, 3.52
+%CPU COMMAND
+ 169 python
+37.0 chrome
+24.0 MainThread
+14:29:21
+ 14:29:21 up  5:11,  0 user,  load average: 3.23, 3.87, 3.46
+%CPU COMMAND
+ 169 python
+91.4 chrome
+ 7.3 MainThread
+14:29:49
+ 14:29:49 up  5:12,  0 user,  load average: 4.61, 4.15, 3.57
+%CPU COMMAND
+ 170 python
+82.0 MainThread
+21.4 pnpm
+14:30:17
+ 14:30:17 up  5:12,  0 user,  load average: 4.56, 4.19, 3.60
+%CPU COMMAND
+ 171 python
+86.9 chrome
+11.6 chrome
+14:30:45
+ 14:30:45 up  5:13,  0 user,  load average: 5.13, 4.36, 3.67
+%CPU COMMAND
+ 171 python
+66.6 pnpm
+66.6 MainThread
+14:31:14
+ 14:31:14 up  5:13,  0 user,  load average: 3.42, 4.02, 3.58
+%CPU COMMAND
+ 165 python
+79.6 chrome
+30.0 chrome
+14:31:42
+ 14:31:42 up  5:14,  0 user,  load average: 2.77, 3.80, 3.52
+%CPU COMMAND
+ 160 python
+76.0 chrome
+ 7.0 MainThread
+14:32:10
+ 14:32:10 up  5:14,  0 user,  load average: 2.29, 3.59, 3.46
+%CPU COMMAND
+12.0 MainThread
+ 6.8 chrome
+ 5.4 chrome
+14:32:40
+ 14:32:40 up  5:15,  0 user,  load average: 1.86, 3.36, 3.38
+%CPU COMMAND
+31.4 MainThread
+29.2 MainThread
+ 9.1 MainThread
+14:33:08
+ 14:33:08 up  5:15,  0 user,  load average: 1.13, 3.04, 3.27
+%CPU COMMAND
+84.8 chrome
+10.3 chrome
+ 9.7 MainThread
+14:33:37
+ 14:33:37 up  5:16,  0 user,  load average: 1.01, 2.82, 3.20
+%CPU COMMAND
+55.6 chrome
+42.1 MainThread
+23.2 chrome
+14:34:05
+ 14:34:05 up  5:16,  0 user,  load average: 0.69, 2.57, 3.10
+%CPU COMMAND
+85.5 chrome
+ 6.4 MainThread
+ 5.9 chrome
+14:34:33
+ 14:34:33 up  5:17,  0 user,  load average: 0.79, 2.42, 3.03
+%CPU COMMAND
+50.5 MainThread
+44.2 chrome
+28.8 chrome

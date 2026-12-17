@@ -1,0 +1,17 @@
+[package]
+name = "logic-rsa"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "RSA Key Generator's pure parts: the key sizes it makes and the PEM a key's DER is written as (`main`'s `src/utils/rsa-key-generator.ts`)."
+
+[dependencies]
+logic-base64-codec = { path = "../base64-codec" }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

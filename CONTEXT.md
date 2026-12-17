@@ -8,11 +8,28 @@ or rename terms when the code stops carrying them.
 
 A discrete client-side dev utility — the unit the project ships. Each Tool
 takes user input, runs a (usually async) transformation, and renders a result.
-Tools are registered in `src/constants/tool-routes.ts` and routed at
-`/tools/<route>`. Examples: `HashGenerator`, `JsonDiffChecker`,
-`BackgroundRemover`.
+Tools are routed at `/tools/<key>`. Examples: Hash Generator
+(`hash-generator`), JSON Diff Checker (`json-diff-checker`), Background
+Remover (`background-remover`).
 
-A Tool typically composes:
+Which build a sentence is about is said where it matters. **The Dioxus build**
+(`crates/`) is the product from cutover. **The React reference** (`src/`, with
+`wasm/`, `vite.config.ts` and the React parts of `e2e/`) stays in the tree
+through the soak, as the rollback target and as the source the registry is
+generated from, and is retired with `src/`. A term marked *React reference*
+names code that exists only there.
+
+In the Dioxus build a Tool is a [[Tool crate]] (`crates/tools/<key>`) with one
+[[Tool entry]], drawn by a layout shell or by `ToolFrame` and its logic in a
+[[Logic crate]]. Its metadata is a row of `registry::TOOLS`
+(`crates/registry/src/generated.rs`; the type is `registry::Tool`, found
+from a `registry::ToolKey`). `scripts/dioxus/generate-registry.ts` writes that
+file from `src/constants/tool-routes.ts`, which stays the single source of
+Tool metadata for as long as `src/` is in the tree. A Tool that saves input
+takes a key from the [[Storage key table]].
+
+In the React reference a Tool is registered in `src/constants/tool-routes.ts`,
+and typically composes:
 
 - A **Tool computation pipeline** for its input→result transformation.
 - A `ToolDialogShell` for the modal interaction surface (most tools).
@@ -25,8 +42,13 @@ A Tool typically composes:
 The shape of a Tool's interaction, chosen from a closed set and declared as
 the required `layout` field on every `ToolRouteDefinition`
 (`src/constants/tool-routes.ts`). Each layout type maps 1:1 to a layout
-shell in `src/components/common/`; the shell is the UX spec, `docs/ux/`
-holds the drawing and journey for each (ADR-0027).
+shell; the shell is the UX spec, `docs/ux/` holds the drawing and journey for
+each (ADR-0027). The shells are in `crates/ui/src/shells/` in the Dioxus
+build (`codec`, `comparator`, `file_processor`, `generator`,
+`transformer`) and in `src/components/common/` in the React reference. In
+the registry the layout is `registry::Layout` (`Codec`, `Comparator`,
+`Custom`, `FileProcessor`, `Generator`, `Transformer`), and a `custom`
+Tool's `layout_opt_out_adr` is the ADR it cites.
 
 | Layout type | Shell | Interaction |
 |---|---|---|
@@ -60,12 +82,22 @@ Rules the shells enforce (so a Tool cannot choose differently):
   dialog closes, or by the tool page's close dot ([[Tool presentation]]);
   there is no Reset button — clears the input and keeps controls.
 
-A Tool tagged with a layout but not yet built from its shell is listed in
-`LAYOUT_MIGRATION_PENDING` (`src/test/layout-migration.ts`). That list only
-shrinks: `src/test/layout-guard.spec.ts` fails if a listed Tool already
-renders its shell, and fails if a migrated Tool builds its own dialog. Each
-shell has a contract suite (`<Shell>.contract.dom.spec.tsx`) that runs over
-every migrated Tool of its layout.
+How a Tool is held to its layout, in the Dioxus build: a Tool entry's
+[[Tool view]] carries the marker of the shell that drew it, and
+`ui::tool_entry!` fails to compile when that marker is not the layout the
+registry gives the Tool (`crates/ui/src/entry.rs`, `entry/markers.rs`). Only
+`ToolFrame`'s view is a `custom` Tool's. The status slot, the empty state and
+the bad-input path are checked in a browser by the layout contract suite
+(`e2e/parity/layout-contract.spec.ts`, fixtures in
+`e2e/parity/layout-fixtures.ts`), which reads the DOM contract only, so it runs
+against both builds (`docs/ux/parity.md`).
+
+*React reference:* a Tool tagged with a layout but not yet built from its shell
+is listed in `LAYOUT_MIGRATION_PENDING` (`src/test/layout-migration.ts`). That
+list only shrinks: `src/test/layout-guard.spec.ts` fails if a listed Tool
+already renders its shell, and fails if a migrated Tool builds its own dialog.
+Each shell has a contract suite (`<Shell>.contract.dom.spec.tsx`) that runs
+over every migrated Tool of its layout.
 
 Not to be confused with **category** (`Code`, `Data`, `Image`…), which is
 how the dashboard groups Tools, not how they behave.
@@ -74,9 +106,14 @@ how the dashboard groups Tools, not how they behave.
 
 The one fixed spot — owned by the layout shell, between the controls and
 the work area — that answers "why is there no output?" and "the output is
-valid, but…". Implemented by `<ToolStatus>`
-(`src/components/common/banner/ToolStatus.tsx`), marked
-`data-slot="tool-status"`.
+valid, but…". Implemented by `ToolStatus`
+(`crates/ui/src/components/tool_status.rs` in the Dioxus build,
+`src/components/common/banner/ToolStatus.tsx` in the React reference), marked
+`data-slot="tool-status"` in both. In the Dioxus build it takes `error`,
+`notices` and `children` (the error's action); a shell renders it, and a
+`custom` Tool places it itself. The rest of this entry is written in the
+React reference's terms (`errorLabel`, `notices: (result) => …`); the Dioxus
+shells show a failed run's `Err` text in the slot the same way.
 
 Two kinds of message:
 
@@ -105,7 +142,21 @@ Transformer only) to every shell.
 
 The debounced, stale-safe async transformation from a Tool's input to its
 result. Implemented by `useToolComputation`
-(`src/hooks/useToolComputation.ts`).
+(`src/hooks/useToolComputation.ts`) in the React reference.
+
+In the Dioxus build there is no shared hook: each layout shell owns its
+pipeline. A run starts 300 ms after the
+last keystroke (`DEBOUNCE` in `crates/ui/src/shells/codec/run.rs`,
+`transformer/run.rs` and `comparator/run.rs`), and a blank source is the empty
+state and runs nothing. Work that waits for the browser (AES's key derivation,
+a slow Generator run, a file's processing) takes a ticket from
+`crates/ui/src/shells/runs.rs` (`Runs`): asking for a run makes every earlier
+one stale, so a result that arrives for one is dropped, and the task being
+awaited is cancelled, which drops the work's future. A result that arrives
+after a mode switch, a reset or the Tool closing is dropped too. A failed run
+shows in the [[Tool status slot]] and never toasts.
+
+*React reference, for the rest of this entry:*
 
 Carries four invariants the call site must not have to reassemble:
 
@@ -181,7 +232,10 @@ shape that 25+ Tools repeated is replaced by `errorFallback: 'X'` or
 ## Tool field bag
 
 The variant of the [[Tool computation pipeline]] that owns its inputs.
-Implemented by `useToolFields` (`src/hooks/useToolFields.ts`).
+Implemented by `useToolFields` (`src/hooks/useToolFields.ts`). *React
+reference*: the Dioxus shells hold their fields themselves (a source, a mode, a
+control) and a `custom` Tool saves a struct of them with `use_saved_value`
+(see [[Persisted tool input]]), so there is no hook to name.
 
 `useToolComputation` takes a single `Input` value; multi-field Tools that use
 it are forced to keep one `useState` per field plus a per-handler bag rebuild
@@ -231,7 +285,9 @@ adopters: `ColorPaletteGenerator`.
 ## Tool input
 
 The single-Input variant of [[Tool field bag]]. Implemented by
-`useToolInput` (`src/hooks/useToolInput.ts`).
+`useToolInput` (`src/hooks/useToolInput.ts`). *React reference*: in the
+Dioxus build a `custom` Tool's saved text is `use_saved_text`
+(`crates/ui/src/saved_text.rs`), and a shell's source is the shell's own.
 
 `useToolComputation` is stateless w.r.t. input — Tools using it must keep
 one `useState` mirroring the pipeline input and write to both in every
@@ -280,7 +336,25 @@ The opt-in localStorage round-trip on [[Tool input]] (`useToolInput`)
 and [[Tool field bag]] (`useToolFields`), switched on by passing
 `storageKey`. One option, two hooks — there is no separate persisted
 hook (the former `useToolComputationPersisted` / `useToolFieldsPersisted`
-were folded in; see ADR-0024).
+were folded in; see ADR-0024). That is the React reference.
+
+In the Dioxus build the same round-trip is the `persist` crate's `Saved<T>`
+(`crates/persist/src/saved.rs`): `Saved::read` lays what `localStorage` holds
+over `T::default()` by the restore rule below (`crates/persist/src/restore.rs`),
+`write` rebases the new value over what storage held so that fields `T` does
+not name are kept, and `reset` saves the default alone. `T` is the Tool's
+fields struct, and the key is a `registry::StorageKey` from the
+[[Storage key table]]. Each shell that saves opens its own `Saved`: the Codec
+and Generator shells write at once as the value changes, and the Transformer
+and Comparator shells debounce. A `custom` Tool saves through `use_saved_text`
+and `use_saved_value` (`crates/ui/src/saved_text.rs`), which write 300 ms after
+typing stops. A debounced write still pending is flushed when the page is left
+(`platform::events::on_page_hide`); `use_saved_text` and `use_saved_value` flush
+on close too. A refused write leaves the value in
+memory in use (ADR-0032 decision 7). Only `persist::Store` (the shells'
+`LocalStore` over `platform::storage`) touches `localStorage`. The rest of this
+entry describes the React reference's hooks, whose rules the Rust build was
+written to read back.
 
 With `storageKey` set, the hook:
 
@@ -370,9 +444,53 @@ field changed. Its triad (`useInputLocalStorage` + a single
 `<CodecShell>` also stays bespoke: its source is keyed per
 mode, so the key is derived rather than static.
 
+The Dioxus build reads and writes every key the site stores, in the shapes
+it has today, so a rollback to React loses nothing. It is stricter by type than the restore
+rule, and replaces half an emoji with U+FFFD (ADR-0032). Both builds are
+tested against the [[Stored-value contract]]. The Dioxus restore rule is in
+`crates/persist/src/restore.rs` (`lay_over`); the dashboard's `feature_layout` is
+`persist::Layout` (`crates/persist/src/layout.rs`, version 2, which migrates
+an older layout), and the three Tool migrations are `migrate_mermaid_draft`,
+`migrate_json_schema_bag` and `migrate_jsonpath_bag`
+(`crates/persist/src/migrate.rs`).
+
+## Stored-value contract
+
+The committed data that says what the site may store, and how a stored
+value reads back (ADR-0032). Both the React and the Dioxus build are tested
+against it for as long as a rollback to React is possible. It lives in
+`e2e/stored-values/` (`keys.json`, `golden.json`; its `README.md` says how
+each file is made). It has two parts:
+
+- **The key list:** every `localStorage` key and key pattern the site may
+  write. A key that is not on it must not be written, which stops a Tool
+  that saves nothing today from starting to save.
+- **Golden values:** raw stored text captured from the React build on
+  `main`, covering each key's current shape, its older shapes and damaged
+  values, each with the value it should restore to.
+
+A fix that changes a stored shape updates the contract in the same change.
+Distinct from [[Persisted tool input]], one of the React mechanisms that
+write these values (the Zustand stores and the DB Diagram store are the
+others).
+
+Who checks it. In the Dioxus build, `crates/registry/tests/storage/` holds the
+[[Storage key table]] to the key list, and `crates/persist/tests/golden_values/`
+holds `persist`'s restore and write-back to the golden values; a Tool crate's
+own tests add its saved shapes. In the React reference,
+`src/test/stored-value-contract.spec.ts` checks the key list against the React
+source, and `e2e/persistence.spec.ts` drives the saved-input journeys against
+a build. ADR-0032 keeps the migrations indefinitely, so the contract
+outlives the React build; the parts that read React's source go when
+`src/` does.
+
 ## Tool presentation
 
-How a Tool is shown (ADR-0029). It is read from a React context
+How a Tool is shown (ADR-0029). In the Dioxus build it is the
+`ToolPresentation` enum (`crates/ui/src/frame/presentation.rs`), read through
+`use_tool_presentation` and provided by `app`'s `PageCard`
+(`crates/app/src/pages.rs`) on a Tool's own route; with no provider it is
+`Dialog`. In the React reference it is read from a React context
 (`useToolPresentation`, `src/components/common/dialog/ToolPresentation.tsx`):
 - `dialog` (the default): the dashboard tile opens the Tool in a dialog.
 - `page`: the Tool's own route (`/tools/<key>`) renders it inline in a
@@ -380,11 +498,11 @@ How a Tool is shown (ADR-0029). It is read from a React context
 
 Only the [[Tool dialog frame]] reads it, so every shell and frame-based Tool
 gets both presentations for free. On a page the frame registers its
-`onReset` with the page. The page card's close dot runs it and then goes
-home; leaving any other way keeps the saved input. A Tool's own children see
-`dialog` again, so a dialog a Tool opens itself stays a real one. Protobuf
-Codec and Data URI draw their own tiles around `<ToolDialogShell>` and keep
-real dialogs on every route.
+reset (`onReset`, `register_reset` in Rust) with the page. The page card's close
+dot runs it and then goes home; leaving any other way keeps the saved input. A
+Tool's own children see `dialog` again, so a dialog a Tool opens itself stays a
+real one. In the React reference, Protobuf Codec and Data URI draw their own
+tiles around `<ToolDialogShell>` and keep real dialogs on every route.
 
 ## Head-stamped page
 
@@ -392,24 +510,120 @@ A page whose static HTML carries that page's own title, description, Open
 Graph text and URL, Twitter text, and canonical link, with an empty root
 element. The client renders the whole body. The home page is one, and so is
 every Tool's `/tools/<key>` page; a Tool page's images, keywords and structured
-data are the home page's. Tool pages are stamped by `renderRouteHtml`
-(`vite-plugins/prerender.ts`). Distinct from a [[Body-prerendered page]];
+data are the home page's. Distinct from a [[Body-prerendered page]];
 "prerendered page" on its own does not say which of the two is meant.
+
+In the Dioxus build, the stamper (`scripts/dioxus/stamp.ts`, which calls
+`stampBuild` in `stamp-build.ts`; `crates/gates/scripts/build-dioxus.sh` runs it
+after dx, so `pnpm dioxus:build` does) writes
+`tools/<key>/index.html` into `dist-dioxus` for each directory under
+`crates/tools/` (the same set as the [[Ported Tool list]]) and the home page's
+head over `index.html`. A Tool page's tags are written by the React build's
+function `renderRouteHtml` (`vite-plugins/prerender.ts`), from
+`TOOL_ROUTES`, and the home page's eight values are read from the root
+`index.html`; both files stay while `src/` does. After the client navigates,
+`crates/app/src/head.rs` rewrites the title and the description and Open
+Graph tags in place. In the React reference, Tool pages are stamped by
+`renderRouteHtml` in the Vite build.
 
 ## Body-prerendered page
 
-A page whose static HTML also contains the rendered body markup. The site has
-none. Whether the client hydrates that markup or replaces it is a separate
+A page whose static HTML also contains the rendered body markup. Neither
+build has one: the stamper leaves every root empty. Whether the client
+hydrates that markup or replaces it is a separate
 choice. Distinct from a [[Head-stamped page]].
+
+## UX parity
+
+A ported Tool behaves as the same Tool does in the React build. The React
+build (`src/`, as `main` served it before cutover) is the reference, not the
+drawings in `docs/ux/`, for as long as that rule is in force: `docs/ux/parity.md`
+holds it until the soak after cutover ends (#972). The rules are in
+`docs/ux/parity.md`.
+
+- **Parity harness:** the automated checks that prove it (`e2e/parity/`),
+  added to the React suite and run against `main` before Dioxus is held to
+  them. `playwright.dioxus.config.ts` runs the Dioxus side, over the Tools in
+  `e2e/parity/dioxus-filter.ts`.
+- **A11y baseline:** the committed list of accessibility failures React
+  already has. A Dioxus build may not add one.
+- **`ux-improvement`:** any intended change away from `main`, filed as its
+  own issue and never part of a port PR.
+- **Foundation difference:** one of the changes from `main` listed in
+  ADR-0034 §9 that come with the [[UI primitive]]s. It is allowed in port PRs
+  and is not a `ux-improvement`. The list is closed.
+
+## UI primitive
+
+An interactive common component in the Dioxus build whose keyboard, focus
+and announcement behaviour we own (ADR-0034). There are eleven: dialog,
+select, dropdown menu, tabs, toast, checkbox, switch, radio group, slider,
+the command palette's combobox, and the sortable grid. Each is written from
+scratch and built on the browser's own element where one has the right role
+and keys. They are in `crates/ui/src/primitives/`: `dialog`, `select`, `menu`,
+`tabs`, `toast`, `checkbox`, `switch`, `radio`, `slider`, `combobox` and
+`sortable_grid`, each with its behaviour list as `<name>.md` beside it. `sheet`
+(the Sidebar's drawer) and `crop_box` (the Image Cropper's box) have behaviour
+lists there too, but they are not among ADR-0034's eleven.
+
+- **Behaviour list:** a primitive's written keys, focus moves and
+  announcements, made before it is built. The bar is Radix as it behaves on
+  `main`, never below the WAI-ARIA pattern. Deliberate differences are
+  written in it.
+- A primitive is done when its keyboard and focus journey (`parity.md`)
+  passes.
+
+_Avoid_: "primitive" for a `dioxus-primitives` or Radix part, which the
+Dioxus build does not use.
+
+## Modal frame
+
+The one piece under Dialog, the Sidebar and the CommandPalette in the Dioxus
+build (ADR-0034). It mounts a `<dialog role="dialog">`, calls
+`showModal()`, locks scroll and remembers focus. On close it plays the exit
+through a [[Delayed unmount]], then calls `close()`, unmounts the children,
+returns focus and fires `onAfterClose`. A closed modal frame is not in the
+DOM. It is `crates/ui/src/primitives/modal_frame.rs`, with its state machine in
+`modal_frame/lifecycle.rs` and the browser work in `modal_frame/screen.rs`.
+Distinct from the [[Tool dialog frame]], which decides whether a Tool
+opens in a dialog at all; in the Dioxus build its dialog is a modal frame.
+
+- **Toast host:** the slot inside the topmost open modal frame where the
+  [[Toast channel]]'s toasts draw. Outside a modal they draw on the page.
+  Without the host, a toast would be inert under the modal.
+
+## Delayed unmount
+
+How the Dioxus build plays an exit (ADR-0034): Rust sets an "exiting"
+attribute, waits for `transitionend` or a timeout, then removes the node.
+It is the only motion work Rust does; everything else that animates is CSS.
+The modal frame sets `data-exiting` and waits for the exit's `transitionend`
+or a 400 ms timeout (`EXIT_TIMEOUT`, `modal_frame/screen.rs`). The toast list
+removes a leaving toast on a 200 ms timer and does not wait for
+`transitionend` (`primitives/toast.md`, `Motion`).
+A style that follows the pointer while dragging is input, not motion.
 
 ## Tool dialog frame
 
 The page-level frame for a Tool: on the dashboard, a tile whose triggers open
 the Tool in a dialog. On the Tool's own route ([[Tool presentation]] `page`),
 it renders the Tool inline (`data-slot="tool-surface"`) with no tile.
-Implemented by `<ToolDialogFrame>` (`src/components/common/dialog/ToolDialogFrame.tsx`).
+Implemented by `ToolFrame` (`crates/ui/src/frame/tool_frame.rs`) in the
+Dioxus build and by `<ToolDialogFrame>`
+(`src/components/common/dialog/ToolDialogFrame.tsx`) in the React reference.
 
-Replaces the four-concern boilerplate every dialog Tool used to repeat:
+In the Dioxus build `ToolFrame` takes `title`, `description`, a `size`,
+`triggers` (the labels of the tile's buttons, up to four), `on_trigger` (told
+which one was pressed, before the body renders), `on_reset` (run once the
+dialog has closed, or by the page) and the body. Its dialog is the `Dialog`
+primitive on a [[Modal frame]]. A Tool crate cannot build a dialog of its own:
+`ToolFrame` re-exports `DialogSize`, and the `gates` crate bans the path to
+the primitive in a Tool crate. The layout shells draw `ToolFrame` themselves,
+and only a `custom` Tool calls it through `ToolView::frame`
+(`crates/ui/src/entry.rs`).
+
+The rest of this entry describes the React reference. It replaces the
+four-concern boilerplate every dialog Tool used to repeat:
 `useState(dialogOpen)`, the centered tile layout (description + button column),
 the trigger button(s), and the controlled `<ToolDialogShell>` wiring
 (`open`/`onOpenChange`/`onAfterClose`). The Tool's role narrows to
@@ -441,7 +655,14 @@ area inside the dialog. Its last consumers (`FaviconGenerator`,
 
 A typed cross-tool channel: one Tool publishes a payload that another Tool
 consumes on its next mount. Implemented by `publishHandoff` / `consumeHandoff`
-(`src/utils/tool-handoff.ts`).
+(`src/utils/tool-handoff.ts`) in the React reference, and in the Dioxus build by
+`persist::publish` / `persist::consume` over `persist::HandoffChannel`
+(`crates/persist/src/handoff.rs`). A Tool crate publishes through
+`ui::handoff::publish` (`crates/ui/src/handoff.rs`), which `db-diagram`'s export
+panel does; the Mermaid Renderer's shell consumes it as it opens
+(`crates/ui/src/shells/transformer/markup/diagram/open.rs`). The key and the raw
+text payload are the same in both builds, so a payload left by either is taken
+by the other.
 
 Today's only channel: DB Diagram's "Open in Mermaid Renderer" button publishes
 the generated Mermaid syntax under the `'mermaid-renderer'` channel; the
@@ -450,8 +671,9 @@ seeds its editor.
 
 Carries two invariants:
 
-1. **Channel keys are typed** (`HandoffChannel` union). A typo at the producer
-   or consumer fails to compile rather than silently dropping the handoff.
+1. **Channel keys are typed** (`HandoffChannel`: a union in React, an enum in
+   Rust). A typo at the producer or consumer fails to compile rather than
+   silently dropping the handoff.
 2. **`consume` is read-once** — it returns the payload AND clears it. A second
    call returns null. Stops a stale prefill from leaking into a later mount of
    the same Tool.
@@ -460,9 +682,12 @@ Transport is `localStorage`. Producers typically `publishHandoff` then
 `window.open` the consumer route — the consumer mounts and `consumeHandoff`
 fires within the same tick.
 
-To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`. The
-type-checker will flag any producer or consumer that uses a name not in the
-union.
+To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`
+(React reference); in the Dioxus build add a variant, its `key` arm and its
+entry in `HandoffChannel::ALL`, and a `handoff` row for its key in
+`e2e/stored-values/keys.json` (`crates/persist/tests/handoff.rs` holds the two
+together). The type-checker will flag any producer or
+consumer that uses a name not in the union.
 
 ## Codec shell
 
@@ -471,7 +696,23 @@ use that name._
 
 The shell for the **Codec** [[Layout type]]: a Tool that converts between
 formats with mode-swap support — JSON ↔ CSV, HTML ↔ Markdown, encode/decode,
-etc. Implemented by `<CodecShell>` (`src/components/common/codec/CodecShell.tsx`).
+etc. Implemented by `<CodecShell>` (`src/components/common/codec/CodecShell.tsx`)
+in the React reference, and in the Dioxus build by `ToolView::codec` and its
+variants (`crates/ui/src/shells/codec.rs`).
+
+In the Dioxus build a Codec Tool hands the shell `CodecProps`
+(`crates/ui/src/shells/codec/mode.rs`): a `description`, the `mode_key` its open
+mode is saved under, and its `modes`, a `&'static [Mode]`. Each `Mode` has its
+own labels, placeholders, `source_key` and `convert` function (`Convert`, a
+`fn(&str) -> Result<String, String>`), so no Tool matches on a mode. The React
+names in the rest of this entry map as follows. `sourceToolbarSlot` is the
+controls row of `codec_select`, `codec_checkbox` and `codec_password`
+(`ConvertWith`, which is handed the control's value; the password's conversion
+`ConvertAsync` waits for the browser and is never saved). `notices` is
+`codec_noted` (`ConvertNoted`, which returns a `Noted`). `persistSource={false}`
+is `source_key: None`. A mode's source is saved at once, not debounced, and
+`?mode=<key>` opens that mode for one opening without saving it. The Dioxus
+adopters are the Tool crates whose registry layout is `codec`.
 
 A mode toggle is offered only when every direction takes the same kind of
 input (text ↔ text). Image ↔ Base64 stays two Tools because one direction
@@ -530,7 +771,19 @@ resets (on close); a blank password yields empty output, not an error.
 The single seam that owns the "translate a WASM compute failure into a
 human-readable `Invalid <FORMAT>: <reason>` message" concern across the
 [[Codec shell]] family. Implemented by `narrateParseError`
-(`src/utils/parse-error-narrators.ts`).
+(`src/utils/parse-error-narrators.ts`) in the React reference.
+
+The Dioxus build has no shared seam for it. Each Tool crate that narrates keeps
+a private `narrate` function that gives
+`Invalid <format>: <reason>` when the source does not parse and the
+conversion's own message when it does (`json-to-csv-converter`,
+`json-to-yaml-converter`, `json-to-toml-converter`, `json-to-xml-converter` and
+`env-file-converter`). The reason comes from the parse-error function of the
+format's [[Logic crate]]: `get_json_parse_error` (`logic-json-tools`),
+`get_yaml_parse_error`, `get_toml_parse_error` and `get_xml_parse_error`
+(`logic-parsers`) and `validate_csv` (`logic-csv`). The null-gate below is the
+same: a source that parses leaves the Tool's own error as it was. The rest of
+this entry describes the React seam.
 
 Owns a static `Record<SourceFormat, { label, get }>` mapping each known
 source format to its parse-error helper from `src/wasm/`:
@@ -581,6 +834,44 @@ The shell for the **Transformer** [[Layout type]]: "paste source → pick
 controls → see the deterministic result as you type." Implemented by
 `<TransformerShell>` (`src/components/common/transformer/TransformerShell.tsx`),
 with the result side in `TransformerOutputPane.tsx`.
+
+**Dioxus build.** The shell is `ToolView<Transformer>`
+(`crates/ui/src/shells/transformer.rs`, module `ui::shells::transformer`).
+A Tool's [[Tool entry]] returns its [[Tool view]] by calling one of that
+type's constructors with a `TransformerProps<K>`; the shell draws it inside
+`ToolFrame` ([[Tool dialog frame]]), with the source and the output in a
+`SplitPanel` under a `ToolStatus` ([[Tool status slot]]). Each of the 27 Tools
+whose registry layout is `transformer` has a [[Tool crate]] built this way.
+
+- **Output kind** is the marker type `K: Kind` (`Text`, `Fields`, `Image`,
+  `ImageWithText<F>`, `Markup`, `LightMarkup`, `Svg`), sealed, so the kind is a
+  compile-time choice and `compute` is a plain
+  `fn(&str) -> Result<_, String>` of the matching shape. An `Err` shows in the
+  status slot and clears the output; it never toasts. The shell keeps every kind
+  as rows of [[Field list]] `Field`s and reaches the drawing only through a
+  function pointer, so a Tool's module holds only the source and output kinds it
+  uses (each Tool's module has a byte ceiling).
+- **Source and saving** are picked by the constructor: `transformer` (one-line
+  text), `transformer_textarea`, `transformer_code` (CodeMirror). The `_saved`
+  forms take a `StorageKey` from the [[Storage key table]]; the source is read
+  on mount, written 300 ms after typing stops and flushed on unmount
+  or `pagehide` (`saved.rs`, ADR-0032). A Tool that saves more than its source names its
+  fields as a `Stored` type.
+- **Controls and extras** are a named props type and constructor each, not a
+  render-prop: `Choice`, `Options`, `Selects`, `Pickers`, `Presets`, `Zones`,
+  `KeyField` (HMAC's key), `SecondSource` (`secondSource`), `SourceButton`,
+  `Notices` (`notices`), `Query` (JSONPath's expression and Copy all) and
+  `Diagram` with `Repair` (Mermaid's file downloads and its one-click fix, the
+  `errorAction`). The full list is the `pub use` block of `transformer.rs`.
+- **Markup** is sanitised by the shell through the `DOMPurify` bridge
+  ([[Sanitised markup]]); `compute` returns it as it is.
+- **Reset**, run by the frame on close, clears the source, HMAC's `KeyField`
+  and the second input, saves the cleared source at once (for a Tool that
+  saves) and keeps the other controls' choices.
+
+The rest of this section describes the React reference (`src/`, retired with
+it). The Dioxus shell follows it, and `docs/ux/transformer.md` is the spec for
+both.
 
 **Output kind** (`outputKind`, default `'text'`) picks how the result
 renders. It is a closed set — there is no free-form output slot — and
@@ -765,6 +1056,33 @@ no source text. Implemented by `<GeneratorShell>`
 (`src/components/common/generator/GeneratorShell.tsx`); the drawing and
 journey are in `docs/ux/generator.md`.
 
+**Dioxus build.** The shell is `ToolView<Generator>`
+(`crates/ui/src/shells/generator.rs`, module `ui::shells::generator`). A Tool's
+[[Tool entry]] picks the run and the output kind by constructor, each taking
+the matching props type:
+
+- `random`: `generator_random_list` (`GeneratorProps`) and
+  `generator_random_files` (`FilesProps`, the `slow` run: `generate` returns a
+  future, Generate is disabled and shows the elapsed seconds while it runs, and
+  the previous output is hidden).
+- `live`: `generator_live_text` and `generator_live_fields`, and, for a Tool
+  with an option that is typed, `generator_live_typed_text`,
+  `generator_live_typed_swatches` and `generator_live_typed_image`.
+
+The options bag is the Tool's own type, bound by the `Options` trait (`Clone`,
+`Default`, `PartialEq`, `Serialize`, `DeserializeOwned`); its `Default` is
+`initial`. The shell saves it under the props' `storage_key` as it changes.
+`DrawOptions` is `renderOptions`: it gets the options and a setter that takes
+an `Edit` of them, which saves and generates at once (`setOptions`). The typed
+form gets a second setter that waits for a 300 ms pause (`setOptionsDebounced`).
+⌘/Ctrl+Enter is heard on the document while the dialog body is mounted
+(`use_mod_enter`). In the `slow` run a result that a newer run, or closing the
+dialog, overtook is dropped (`Runs`, `crates/ui/src/shells/runs.rs`). All eight
+Tools whose registry layout is `generator` have a [[Tool crate]] on this shell.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/generator.md` is the spec for both.
+
 Two run modes, picked with the named `run` prop:
 
 - **`random`** — `{ mode: 'random', generateLabel, slow? }`. The output is
@@ -861,6 +1179,35 @@ A Tool whose interaction is "paste source markup → see compiled PDF
 preview + download" via the Typst WASM pipeline. Implemented by
 `<MarkupToPdfShell>` (`src/components/common/pdf/MarkupToPdfShell.tsx`).
 
+**Dioxus build.** It is a kit, not a shell component: `ui::kits::markup_to_pdf`
+(`crates/ui/src/kits/markup_to_pdf.rs`). The kit is the whole Tool: a Tool
+crate passes a `MarkupToPdfProps` (its `ToolKey`, `storage_key`, labels,
+`filename_slug` and `to_markdown`, how its source becomes Markdown) to
+`ToolView::markup_to_pdf` and returns the result from its [[Tool entry]]. Its
+view is a `ToolView<Custom>`, so `html-to-pdf` and `markdown-to-pdf` are
+`custom` in the registry with ADR-0027 as the opt-out. The source is saved as
+it is typed and compiled 300 ms after it stops changing, in the Typst worker
+(`crates/workers/typst`, called through `platform::worker::WorkerBridge`, 60 s
+limit); a blank source has no PDF and starts no worker, and one over 256 KiB is
+refused without a call. Each page's SVG goes through the `DOMPurify` bridge into
+a shadow root of its own. The Download and the preview are two views of one
+compile. An error of the compile hides both and shows its message in the status
+slot; a page that cannot be sanitised hides the preview alone. These are the
+invariants below, plus that one.
+
+**Known limit (Dioxus), accepted on 2026-12-13
+([#929](https://github.com/boengai/csr-dev-tools/issues/929)).** A source
+replaced while the Typst worker is still loading waits for the old one. The kit
+stops a compile only once the worker has reported that it began, so the old
+source is compiled first (`crates/ui/src/kits/markup_to_pdf/pipeline.rs`); the
+React build ends the worker at once. This holds for the first worker and for one
+that replaces a stopped worker. For an ordinary document the wait is a moment,
+and the 60 s limit of the old call bounds it. Only the latest source's answer is
+shown.
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
+
 Today's consumers: `HtmlToPdf`, `MarkdownToPdf`. Both route their
 compute through `src/wasm/pdf.ts` (`compileHtmlToPdf` /
 `compileMarkdownToPdf`); both produce `CompileResultDto`
@@ -868,9 +1215,9 @@ compute through `src/wasm/pdf.ts` (`compileHtmlToPdf` /
 
 The shell wraps `useToolInput` with `storageKey` ([[Persisted tool input]])
 internally — restore-on-mount + autorun-on-non-empty come for free. Persistence is required
-(every consumer gets its own `storageKey`), matching the [[Formatter
-shell]] doctrine that retired the prior persist-some-tools-not-others
-divergence.
+(every consumer gets its own `storageKey`), matching the [[Transformer
+shell]] (formerly the Formatter shell) doctrine that retired the prior
+persist-some-tools-not-others divergence.
 
 Carries three invariants beyond the pipeline's four:
 
@@ -912,6 +1259,27 @@ data-table-to-PDF Tool would shape a different shell).
 The bytes-PDF sibling of [[Markup to PDF shell]] — a Tool whose interaction
 is "upload N files → re-order them → see compiled PDF preview + download."
 Implemented by `<SortablePdfShell>` (`src/components/common/pdf/SortablePdfShell.tsx`).
+
+**Dioxus build.** There is no `SortablePdfShell` component. `ui::kits::sortable_pdf`
+(`crates/ui/src/kits/sortable_pdf.rs`) holds its parts, and a Tool builds its
+own `custom` view from them inside `ToolView::frame` (`combine-pdf` and
+`image-to-pdf`, ADR-0027):
+
+- `SortablePdfLayout`: the status slot over two panes, the upload button and the
+  Tool's cards on the left, the Tool's controls, `DownloadPdfButton` and
+  `PdfBytesPreview` on the right. The last two are views of the one `PdfBytes`
+  the Tool compiled, and the compile's `error` hides both, so invariants 2 and 3
+  below hold in the layout. The skipped file names and the ones the compile left
+  out are one notice, which an error replaces.
+- `use_pdf_compile`: the debounced (150 ms), stale-safe compile; it makes a
+  `Compiled { bytes, skipped }`, the `BytesPdfResult`. No cards makes the empty
+  `Compiled`, invariant 1.
+- `SortableBag` / `use_sortable_bag` ([[Sortable item bag]]), `SortablePdfGrid`
+  with `ThumbCard`, `LoadingFile` and `LoadingCard`, and, for Combine PDF,
+  `use_pdf_pages` with `PageGrid` (each page a pdf.js thumbnail).
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
 
 Today's consumers: `ImageToPdf`, `CombinePdf`. Both route compute through
 `src/utils/...` (`imagesToPdf` / `combinePdfPages`); both produce
@@ -1004,6 +1372,23 @@ text-shaped inputs (`original`, `modified`) and renders the result as a
 side-by-side row grid plus a copyable unified diff. Implemented by
 `<ComparatorShell>` (`src/components/common/comparator/ComparatorShell.tsx`).
 
+**Dioxus build.** The shell is `ToolView<Comparator>`
+(`crates/ui/src/shells/comparator.rs`, module `ui::shells::comparator`). A
+Tool's [[Tool entry]] calls `comparator_saved` with a `ComparatorShellProps`
+(titles, placeholders and `compute: fn(&str, &str) -> Result<Diff, String>`) and
+a `StorageKey`; the two texts are saved under it as
+`{"original": ..., "modified": ...}`. The shell draws two `CodeField`s side by
+side, the diff as rows (`DiffRow`, `DiffCell`, `DiffSpan`) and a `CopyButton`
+for the unified diff, inside `ToolFrame` with a `ToolStatus` ([[Tool status
+slot]]). An `Err` from `compute` is the status-slot message and clears the diff.
+`Diff` is one type (`rows`, `unified`, `notices`), not generic over a result as
+React's `R extends DiffOutput` is. Both Tools whose registry layout is
+`comparator` (`text-diff-checker`, `json-diff-checker`) have a [[Tool crate]]
+on it.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/comparator.md` is the spec for both.
+
 Today's consumers: `TextDiffChecker` (plain text), `JsonDiffChecker`
 (validates + normalizes JSON before diffing).
 
@@ -1037,6 +1422,26 @@ it, download the result. Implemented by `<FileProcessorShell>`
 prop `multiple` picks batch mode; otherwise one file goes in and `output`
 names what comes out — `file` (default: one `Blob`), `assets` or `text` (see
 "Derived outputs" below). All share the entry, the layout and the reset.
+
+**Dioxus build.** The shell is `ToolView<FileProcessor>`
+(`crates/ui/src/shells/file_processor.rs`, module `ui::shells::file_processor`).
+Each mode is a constructor on it with its own props type: `file_processor_file`
+and `file_processor_file_limited` (single mode, `file` output: `FileProps<C>`,
+whose `ProcessFile<C>` takes the `Source` (its image is there when the browser
+could decode the file) and the `Controls`, and returns a `FileOutput`), `file_processor_assets` (`AssetsProps<C>`, the `assets`
+output), `file_processor_text` (`FileProcessorProps`, the `text` output) and
+`file_processor_batch` (`BatchProps<C>`, `multiple`). The upload area, the
+picker and the toast for a rejected file are the shell's; `Picker` and
+`UploadArea` are public, and the `custom` Tools `data-uri-generator`,
+`image-color-picker` and `protobuf-codec` use `Picker` (the first also
+`UploadArea`) in a layout of their own. The shell saves nothing, and closing
+the dialog drops the file or queue. `Source` holds the added file, its bytes and, where the mode decodes, the
+`platform::image::Image`; its preview URL is a `platform::object_url::ObjectUrl`,
+revoked when it is dropped (the [[useBlobUrl]] lifecycle). All eight Tools whose
+registry layout is `file-processor` have a [[Tool crate]] on this shell.
+
+The rest of this section describes the React reference (`src/`, retired with
+it); `docs/ux/file-processor.md` is the spec for both.
 
 Today's adopters: `BackgroundRemover`, `ImageCompressor`, `ImageCropper`
 (single, `file` output); `FaviconGenerator`, `SplashScreenGenerator`
@@ -1119,7 +1524,7 @@ Invariants:
    return to the queue.
 2. **Nothing auto-downloads** — the user picks a file or the ZIP.
 3. **Stale-safe** — a reset or unmount mid-run stops the run after its next
-   `await` (via [[useStaleSafeAsync]]).
+   `await` (via `useStaleSafeAsync`).
 
 In the queue step the comparison is a **live preview** of one file (the
 clicked row, else the first): `process` re-runs on it through the
@@ -1181,6 +1586,20 @@ Today's consumer: the shell's `DerivedFileProcessor`, and through it
 owns the source and run wiring; the shell owns the layout (asset cards,
 tabs, text blocks, Download ZIP).
 
+**Dioxus build.** There is no separate hook. The `assets` output's run is
+`use_assets_run` (`crates/ui/src/shells/file_processor/assets/run.rs`), which
+that module names as `useBatchAssetPipeline`. The image is read and decoded
+once when it is added (`Decoding::Held` in `intake.rs`, through
+`platform::image::decode`) and the Tool's `ProcessAssets` gets it as
+`Source::image`; a run is dropped when a newer one, or closing the dialog,
+overtook it (`Runs`, `crates/ui/src/shells/runs.rs`); `Progress::report` is
+`report(current, total)`, and a stale run reports into nothing. Downloads and
+the ZIP are `assets/save.rs` (`save_one`, `save_zip`), and a result over 128
+files, 16 texts or 256 MiB is refused whole (`assets/limits.rs`).
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
+
 The hook owns:
 
 - File upload + optional `mimePrefix` validation + reject toast (rejected
@@ -1234,6 +1653,22 @@ The hook seam that owns a re-orderable array of items for "N files in,
 single result out" Tools — the inverse-shape sibling of [[Batch asset
 pipeline]] (which is "1 file in, N results out"). Implemented by
 `useSortableItems` (`src/hooks/useSortableItems.ts`).
+
+**Dioxus build.** The bag is `SortableBag<T: Entry>` with `use_sortable_bag`
+(`crates/ui/src/kits/sortable_pdf/bag.rs`, re-exported from
+`ui::kits::sortable_pdf`), not a hook in a shared hooks module. `Entry` gives an
+item its `id` and a `label` that a screen reader says. The bag holds `items` and
+`skipped` signals, with `add`, `remove`, `update` (`updateItem`), `reject`,
+`accept` (filters picked files by extension and records the names it rejected),
+`apply` (does a `Move`) and `reset`. `skipped_notice` words the skipped names
+for the [[Tool status slot]]. The dnd-kit envelope is the sortable grid
+[[UI primitive]] (`crates/ui/src/primitives/sortable_grid.rs`): `sortable()`
+gives it its `SortableItem`s, and its `on_move` hands back a `Move`, whose
+`apply` is `arrayMove`. The per-card chrome is `SortableCard` ([[SortableCard]]).
+Both `combine-pdf` and `image-to-pdf` use it.
+
+The rest of this section describes the React reference (`src/`, retired with
+it).
 
 Adapter shape:
 
@@ -1290,8 +1725,12 @@ fixed keyed bag (no re-ordering, no add/remove).
 ## SortableCard
 
 The compound component the [[Sortable item bag]] consumer Tools render
-to wrap each item in the re-orderable grid. Implemented by
-`<SortableCard>` (`src/components/common/list/SortableCard.tsx`).
+to wrap each item in the re-orderable grid. The Dioxus build (the product from
+the cutover) implements it as `SortableCard` and `SortableHandle`
+(`crates/ui/src/primitives/sortable_grid/card.rs`), described at the end of
+this entry. The React reference (`src/`, retired after the soak) implements it
+as `<SortableCard>` (`src/components/common/list/SortableCard.tsx`); the text
+down to "Today's adopters" is about that component.
 
 Composition:
 
@@ -1329,12 +1768,25 @@ absolute-positioned sibling of `<SortableCard.Handle>` inside the card
 body, not a `<SortableCard>` knob; if a second adopter needs a similar
 secondary badge, raise a named `secondaryBadge` slot then.
 
-Today's adopters: `ImageToPdf`'s `ImageCard`, `CombinePdf`'s `PageCard`.
+Today's adopters in React: `ImageToPdf`'s `ImageCard`, `CombinePdf`'s
+`PageCard`.
+
+**Dioxus build.** `SortableCard { id, on_remove, remove_label }` and
+`SortableHandle` sit inside a `SortableGrid`
+(`crates/ui/src/primitives/sortable_grid.rs`), which is controlled: the owner
+holds the order and the grid reports each move as `Move { from, to }`. The
+handle is what a person takes hold of, the remove badge is the hover-and-focus
+circle, and a card takes no class (ADR-0034 §5). Its behaviour list is
+`crates/ui/src/primitives/sortable_grid.md`. The adopters are `image-to-pdf` and
+`combine-pdf`, through the sortable PDF kit (`crates/ui/src/kits/sortable_pdf.rs`:
+`ThumbCard`, `PageCard`, `PageGrid`, `use_sortable_bag`).
 
 ## useBlobUrl
 
-The single seam that owns a `Blob`'s object-URL lifecycle. Implemented by
-`useBlobUrl` (`src/hooks/useBlobUrl.ts`).
+The single seam that owns a `Blob`'s object-URL lifecycle. In the React
+reference (`src/`, retired after the soak) it is `useBlobUrl`
+(`src/hooks/useBlobUrl.ts`); in the Dioxus build it is `ObjectUrl`, described at
+the end of this entry.
 
 Given a `Blob | null`, returns a `string | null` that is the current
 object URL. The previous URL is revoked when the blob changes or on
@@ -1354,10 +1806,30 @@ Today's adopters:
 now decodes directly via `loadImageFromBlob` (which owns its own URL
 lifecycle internally), so it no longer needs a separate preview URL.
 
+Carries one timing note callers must understand: the URL is set inside a
+`useEffect`, so the first render after a new non-null blob still sees
+`null`; the second render sees the URL. Consumers that need an `<img
+src>` should already be gating on the URL being non-null (a brief absent
+tile is preferable to a flashed broken image). When a consumer needs the
+URL synchronously in the same commit as the blob (e.g. to return it from
+an event handler), it must call `URL.createObjectURL` itself and accept
+the manual revoke responsibility.
+
+**Dioxus build.** `ObjectUrl` (`crates/platform/src/object_url.rs`) holds the
+same invariant by ownership instead of an effect: `ObjectUrl::new(bytes,
+mime_type)` and `ObjectUrl::of_file(&file)` make a `blob:` URL, and dropping the
+value revokes it, so keep it for as long as the page shows the URL. Its users
+include the [[File processor shell]]'s single, batch and `assets` outputs
+(`crates/ui/src/shells/file_processor/`), the sortable PDF kit's page
+thumbnails (`crates/ui/src/kits/sortable_pdf/pages.rs`) and the `image-to-pdf`
+and `image-color-picker` Tools.
+
 ## useMediaQuery
 
 The single seam that subscribes a React component to a CSS media query.
-Implemented by `useMediaQuery` (`src/hooks/useMediaQuery.ts`).
+Implemented by `useMediaQuery` (`src/hooks/useMediaQuery.ts`) in the React
+reference (`src/`, retired after the soak). The Dioxus build has no hook of this
+kind (see the end of this entry).
 
 ```ts
 useMediaQuery(query: string, ssrDefault?: boolean): boolean
@@ -1397,6 +1869,12 @@ each call site today; if a third adopter lands, a `breakpoints.tablet`
 constant exported from a Tailwind-config-driven module would consolidate
 the boundary value.
 
+**Dioxus build.** No Rust code calls `matchMedia`. The one Tool that gates its
+layout by the tablet width, DB Diagram, measures it with a probe element that
+is `w-0 tablet:w-px` and reads its width from `onresize`, so the Tailwind
+breakpoint stays the one definition of "tablet" (`crates/tools/db-diagram/src/gate.rs`).
+It draws nothing until the probe is measured, then the workspace or a blocker.
+
 Distinct from `useKeyboardShortcut`, `useTimeoutRef`, and other small
 named hooks on the same shelf — each owns one cross-cutting concern.
 
@@ -1404,14 +1882,16 @@ named hooks on the same shelf — each owns one cross-cutting concern.
 
 The single seam that adapts a dynamic-import loader of a module with a
 named export to the `{ default: T }` shape `React.lazy` requires.
-Implemented by `loadNamed` (`src/utils/load-named.ts`).
+Implemented by `loadNamed` (`src/utils/load-named.ts`) in the React reference
+(`src/`, retired after the soak). The Dioxus build has no counterpart: a Tool is
+loaded through its [[Tool entry]] and `ui::LazyTool` instead.
 
 ```ts
 loadNamed(() => import('@/x/Y'), 'Y'): () => Promise<{ default: typeof Y }>
 ```
 
 Absorbs the `import(...).then(({ Name }: { Name: ComponentType }) =>
-({ default: Name }))` ceremony that was inlined at 85 sites — 80 entries
+({ default: Name }))` ceremony that was inlined at 89 sites — 84 entries
 in `src/constants/tool-registry.ts` (every Tool's lazy loader) and 5 in
 `src/App.tsx` (CommandPalette, Sidebar, SettingsDialog, ToastProvider,
 TwinkleStarsAnimate). The type `K extends keyof M` makes the export-name
@@ -1426,9 +1906,12 @@ reshaping, collapsing 3 lines per registry entry to 1.
 
 ## Worker bridge
 
-The single seam that owns the message-correlated `Promise` bridge to a
-Web Worker. Implemented by `createWorkerBridge`
-(`src/wasm/worker-bridge.ts`).
+The single seam that owns the message-correlated bridge to a Web Worker. The
+Dioxus build (the product from the cutover) has `WorkerBridge`
+(`crates/platform/src/worker.rs`), described at the end of this entry. The React
+reference (`src/`, retired after the soak) has `createWorkerBridge`
+(`src/wasm/worker-bridge.ts`), which the text below describes. The invariants
+are the same in both.
 
 ```ts
 createWorkerBridge<TReq extends object>(
@@ -1504,14 +1987,221 @@ by every facade in `src/wasm/` (worker-isolated or not). The bridge
 layers on top of (or beside) `loadWasm` for the subset of facades whose
 compute is heavy enough to warrant worker isolation.
 
+**Dioxus build.** `WorkerBridge` (ADR-0033 §4, ADR-0040) serves every worker
+whatever it is written in. `WorkerBridge::new(package)` makes one and
+`WorkerBridge::shared(package)` gives the page's one, so two components calling
+the same worker share it. `.call(payload, options)` takes a `Payload` (text or
+bytes) and `CallOptions::new().timeout(..).on_progress(..)`; `.cancel()` and
+`.has_pending()` are as in React. A call that does not return a `Payload` ends
+with a `WorkerError` (`Cancelled`, `TimedOut`, `Handler`, `Failed`, `Browser`,
+`Unsupported`). Each worker is a `WorkerPackage` variant
+(`crates/platform/src/workers.rs`): `Bcrypt`, `BgRemoval`, `JsonSchema` and
+`Typst` are Rust crates under `crates/workers/`, and `Regex` is JavaScript
+(`crates/bridges/js/src/worker-regex.ts`). The bridge spawns the `entry.js` in
+the package's folder, whose name carries a hash written by the build into
+`crates/platform/src/workers/folders.rs` (ADR-0040).
+
+## Engine
+
+A library or browser built-in that does a Tool's real work: an editor, a
+renderer, a parser, a model runtime, a codec. UI-framework glue (React,
+Radix, the router, stores, motion) is not an Engine. In the Dioxus build (the
+product from the cutover) each Engine is replaced by Rust, kept behind an
+[[Engine bridge]], or reached as a [[Platform API]] (ADR-0033). The React
+reference (`src/`, retired after the soak) still calls the libraries directly.
+_Avoid_: library, dependency (when the split matters)
+
+## Engine bridge
+
+The only form a kept JavaScript [[Engine]] may take in the Dioxus build: one
+module per library (`crates/bridges/js/src/<name>.ts`), which no Tool code
+calls except through its [[Bridge facade]]. Which Engines have one is recorded
+in ADR-0033; the bridges built are CodeMirror, DOMPurify, JSONPath, Mermaid,
+Monaco, pdf-lib and pdf.js, and the regex worker is built the same way.
+_Avoid_: JS island, interop module, wrapper
+
+## Bridge facade
+
+The typed Rust API over one [[Engine bridge]], shaped around the Tool's
+outputs rather than the library's objects, so that replacing the Engine
+leaves Tool code unchanged. They are the modules of the `bridges` crate
+(`crates/bridges/src/`: `codemirror`, `dompurify`, `jsonpath`, `mermaid`,
+`monaco`, `pdf_lib`, `pdfjs`).
+
+## Platform API
+
+A browser built-in that a Tool's Rust code reaches without a JavaScript
+file of ours: image codecs, canvas, WebCrypto, `Intl`, locale-aware
+comparison and local time.
+_Avoid_: web API wrapper, shim
+
+## Platform layer
+
+The Rust code that wraps [[Platform API]]s and sits beside the
+[[Bridge facade]]s. It is the only code that touches the browser; Tool logic
+stays browser-free. In the Dioxus build it is the `platform` crate. It and
+the `bridges` crate are the only crates that depend on browser crates, and
+its public API hands out opaque types, never raw `web-sys` ones (ADR-0035).
+_Avoid_: boundary layer, web layer
+
+## Engine trial
+
+A time-boxed comparison of a Rust candidate against the JavaScript
+[[Engine]] it would replace, judged on a corpus and a pass bar written
+before it starts. A failed trial keeps the Engine behind its
+[[Engine bridge]].
+_Avoid_: spike (the spike was issue 18), experiment
+
+## Sanitised markup
+
+HTML or SVG that has passed through a sanitising [[Bridge facade]], and the
+only markup a Tool may render as raw HTML. In Rust it is the `SanitizedMarkup`
+type (`crates/bridges/src/sanitized.rs`), which only the `bridges` crate can
+make. Markup passes once. SVG Viewer and Mermaid Renderer pass twice, as React's
+do: first as SVG (`sanitize_svg`, `sanitize_diagram`), which Download saves, then
+as markup (`sanitize_markup`) over that result, which the preview and Copy use.
+A single pass would show a leading `<style>` that React drops (ADR-0033,
+amendment of 2026-12-12).
+_Avoid_: safe HTML, clean HTML
+
+## Crate layer
+
+One of the ten kinds of crate in the Dioxus workspace: app, [[Tool crate]],
+ui, platform ([[Platform layer]]), bridges ([[Bridge facade]]s), persist,
+registry, [[Logic crate]], worker and bundle. ADR-0035 §2 named nine; its
+amendment of 2026-12-10 added the bundle (`crates/bundles/<name>`, package
+`bundle-<name>`), which holds one split point over several Tools' entries and
+today is `bundle-home-widgets`. Each layer may depend only on the layers
+ADR-0035 lists for it, and a test over `cargo metadata` checks it
+(`crates/gates/src/layers.rs`).
+_Avoid_: module, package (when the layer is meant)
+
+## Tool crate
+
+The crate that holds one Tool's UI in the Dioxus build:
+`crates/tools/<key>`, package `tool-<key>`. It holds glue only (its logic
+lives in a [[Logic crate]]), declares one [[Tool entry]], and never depends
+on another Tool crate (ADR-0035).
+
+## Tool entry
+
+A Tool's lazily loaded root: one hand-written loader per [[Tool crate]],
+whose module is the snake_case Tool key. The Tool route, the dashboard
+dialog and the command palette all render it through `ui::LazyTool`, and it
+returns a [[Tool view]] (ADR-0035).
+_Avoid_: route chunk, lazy component
+
+## Tool view
+
+The sealed value a [[Tool entry]] returns, which only a layout shell or
+`ToolFrame` can build. It makes "every Tool renders inside the frame" a
+compile-time rule (ADR-0035).
+
+## Ported Tool list
+
+The list in the `app` crate of the Tools that have a [[Tool crate]]: the
+`ported_tools![…]` call in `crates/app/src/ported_tools.rs`. It emits the match
+from a Tool key to its [[Tool entry]]'s view, and a listed key needs an arm in
+the `entry_view` macro beside it. Only these Tools get head-stamped pages in the
+Dioxus build (ADR-0035). All 84 Tools are on it.
+
+## Logic crate
+
+A pure-Rust crate, `crates/logic/<name>` (package `logic-<name>`), that
+holds a domain's Tool logic with a typed Rust API and native tests. It
+depends on no Dioxus and no browser crate. An existing `wasm/crates/<name>`
+that a Dioxus Tool or worker needs becomes a thin `wasm-bindgen` wrapper
+over its Logic crate before its first Dioxus port (ADR-0035). Those wrappers
+(`wasm/crates/`) serve the React reference and are retired with it.
+_Avoid_: core crate, engine crate
+
+## Storage key table
+
+The hand-written list in the registry crate (`crates/registry/src/storage.rs`,
+`StorageKey` and `STORAGE_KEYS`) of every `localStorage` and `sessionStorage`
+key and key pattern the Dioxus build may write, spelled as the React build
+spelled them, so that saved inputs survive the switch. A shell's `storage_key`
+takes a value from it, so an unlisted key does not compile (ADR-0035,
+ADR-0032).
+
+## Gate
+
+A mechanical check that a pull request must pass before it can merge, to keep
+out slop: code that passes the compiler but nobody chose deliberately
+(ADR-0036). The checks are `ci` (the React build's workflow, which still runs),
+`dioxus` (`.github/workflows/dioxus.yml`) and `pr-body`
+(`.github/workflows/pr-body.yml`), and `crates/gates` holds their code and
+must-fail fixtures. `dioxus` and `pr-body` run only on pull requests into
+`develop`. After the cutover merge `main` serves the Dioxus build, but
+day-to-day pull requests still target `develop` until the plan in #972 moves the
+checks and the target to `main`. The lists are in `docs/quality/gates.md`.
+_Avoid_: guard (except for the layout guard), lint (when the whole check is
+meant)
+
+## Gate file
+
+A file that decides what a [[Gate]] accepts, such as lint levels, a byte
+ceiling, an allowlist, a baseline or a workflow (ADR-0036). The list is "Gate
+files" in `docs/quality/gates.md`.
+
+## PR kind
+
+What a pull request is, told by its title prefix: `port`, `split`, `shell`,
+`foundation`, `gates`, `docs` or `sync`. A `foundation` PR is titled by its
+layer, such as `ui(…)`, `platform(…)`, `bridge(…)` or `registry(…)`. Each kind
+has its own set of files it may change (ADR-0036), which `pr-body` checks
+against the title (`crates/gates/src/pr_kind.rs`; the table is "PR kinds" in
+`docs/quality/gates.md`). A `docs` PR may change `docs/**` except
+`docs/quality/**`, plus `README.md`, `CONTEXT.md`, `CONTRIBUTING.md`,
+`CLAUDE.md` and `.claude/**`.
+
+## Port PR
+
+The pull request that ports exactly one Tool to the Dioxus build: its
+[[Tool crate]], the logic it adds, and that Tool's own rows, but nothing
+another ported Tool already uses (ADR-0036). All 84 Tools are ported. The
+`port(<key>)` kind stays in use for a later change to one ported Tool's own
+crate, such as `port(regex-tester): …` (#1036).
+_Avoid_: migration PR
+
+## Definition of done
+
+The written list of what must hold on `develop` before a Tool counts as
+ported, kept in `docs/quality/gates.md` as "Definition of done for a ported
+Tool" (ADR-0036). Its browser item runs the React journeys on Dioxus, so it
+reads the React reference, which stays until the soak ends
+(`docs/ux/parity.md`).
+
+## Wave
+
+The ordered set of build issues that ports one layout's Tools (or, for the
+`app` wave, the home page and app-wide pieces), tracked by one issue under
+the migration map. A layout with a shell opens its wave with the shell PR
+and that shell's [[Proof Tool]]; the `custom` and `app` waves have no
+shell. Its checklist holds the soft order; blocked-by links hold only hard
+dependencies. Each [[Port PR]] in it is done by the
+[[Definition of done]] (ADR-0038). The seven wave issues (#226 to #232) are
+closed.
+_Avoid_: batch, phase
+
+## Proof Tool
+
+The one Tool a `shell` PR ports alongside its shell, to show the shell
+works on a real Tool, such as `url-parser` for the [[Transformer shell]]
+(ADR-0038 lists one per layout).
+The shell builds only the kinds its Proof Tool needs, and the shell's
+issue is also that Tool's issue (ADR-0036, ADR-0038).
+_Avoid_: pilot tool, sample tool
+
 ## Toast channel
 
 The ephemeral notification channel for events that happen *to* a user
 action — not events that are part of the result the user is reading.
-Implemented by `useToast` (`src/hooks/state/useToast.ts`) as a Zustand
-store with exactly two methods: `showError(label)` and
-`showSuccess(label)`. 44 adopters across `feature/` and `common/`, ~122
-call sites.
+The React reference (`src/`, retired after the soak) implements it with
+`useToast` (`src/hooks/state/useToast.ts`) as a Zustand store with exactly two
+methods: `showError(label)` and `showSuccess(label)`, with 44 adopters across
+`feature/` and `common/`, ~122 call sites. The Dioxus build's `toast` module is
+described at the end of this entry.
 
 Carries two invariants:
 
@@ -1581,20 +2271,24 @@ The surface is intentionally minimal — two methods, two colors. No
 `withAction` options. Anything that needs richer semantics belongs in an
 inline banner or a result-panel state, not stretched onto this channel.
 
-Carries one timing note callers must understand: the URL is set inside a
-`useEffect`, so the first render after a new non-null blob still sees
-`null`; the second render sees the URL. Consumers that need an `<img
-src>` should already be gating on the URL being non-null (a brief absent
-tile is preferable to a flashed broken image). When a consumer needs the
-URL synchronously in the same commit as the blob (e.g. to return it from
-an event handler), it must call `URL.createObjectURL` itself and accept
-the manual revoke responsibility.
+**Dioxus build.** `toast::success(message)` and `toast::error(message)`
+(`crates/ui/src/primitives/toast.rs`) are the two methods, and the app renders
+`Toaster` once (`crates/app/src/main.rs`). The invariants hold: a toast
+dismisses itself (a success toast stays 1.5 s, an error toast 3 s), and it does
+not replace the result. Bad input never toasts: it shows in the Tool status slot
+(`ToolStatus`, `crates/ui/src/components/tool_status.rs`), and the shells give
+their computation no way to toast. A shell fires the `Downloaded <name>` toast
+itself after `platform::download::save_bytes` (for example
+`crates/ui/src/shells/generator/downloads.rs`). The behaviour list is
+`crates/ui/src/primitives/toast.md`.
 
 ## SplitPanel
 
 The responsive two-pane layout primitive used wherever a Tool puts a
-source and a result side-by-side. Implemented by `<SplitPanel>` and its
-`<Pane>` child (`src/components/common/layout/`).
+source and a result side-by-side. The React reference (`src/`, retired after the
+soak) implements it with `<SplitPanel>` and its `<Pane>` child
+(`src/components/common/layout/`), which the text below describes. The Dioxus
+build's `SplitPanel` is described at the end of this entry.
 
 Owns: the outer responsive flex (column on mobile, row at `tablet:`),
 the dashed divider that flips border direction at the same breakpoint,
@@ -1643,11 +2337,21 @@ pane that needs the overflow envelope without a paired source pane
 Per the common-component rule, future variances must be a new named
 prop on `Pane`, not a `className` override.
 
+**Dioxus build.** `SplitPanel { input, output }`
+(`crates/ui/src/components/split_panel.rs`, used inside `ui`) has the same
+envelope: a column below the `tablet:` breakpoint and a row from it, a dashed
+divider, `min-h-0 min-w-0` on both panes, and `aria-live="polite"` on the
+output pane. Its panes are its two props; the `Pane` knobs above exist only in
+React.
+
 ## Disclosure panel
 
 The single seam for the recurring "▶ Label → animated reveal of an
-inline reference/help panel" shape. Implemented by `<DisclosurePanel>`
-(`src/components/common/disclosure/DisclosurePanel.tsx`).
+inline reference/help panel" shape. The React reference (`src/`, retired after
+the soak) implements it with `<DisclosurePanel>`
+(`src/components/common/disclosure/DisclosurePanel.tsx`), which the text below
+describes. The Dioxus build's `DisclosurePanel` is described at the end of this
+entry.
 
 Owns: the open/close `useState`, the trigger button (with the
 gray-400-to-200 hover, the focus-visible ring, and the
@@ -1686,6 +2390,13 @@ Per the common-component rule, future variances (different padding
 scales, an `aria-label` override for the button, etc.) must be named
 props on `<DisclosurePanel>`, not className overrides.
 
+**Dioxus build.** `DisclosurePanel { label, children }`
+(`crates/ui/src/components/disclosure_panel.rs`) is the `padding="none"` form
+only: a labelled button that opens and closes by `grid-template-rows` and
+removes its contents once they have closed. The adopter found is the
+[[Transformer shell]]'s query controls, for the JSONPath cheatsheet
+(`crates/ui/src/shells/transformer/query/controls.rs`).
+
 ## Inline labeled row
 
 _Removed (2026-11-10). `<InlineLabeledRow>` was the horizontal
@@ -1694,7 +2405,8 @@ onto the [[Transformer shell]]'s `fields` output kind (ADR-0027)._
 
 ## Field list
 
-`<FieldList>` (`src/components/common/output/FieldList.tsx`): the
+`<FieldList>` (`src/components/common/output/FieldList.tsx`, the React
+reference; the Dioxus `FieldList` is described at the end of this entry): the
 label/value rows behind the `fields` output kind of both the
 [[Transformer shell]] and the [[Generator shell]]. Each row is an
 `OutputField` (`{ label, value, copy?, copyValue? }`; `TransformerField`
@@ -1715,13 +2427,23 @@ way as `<OutputImage>` (`{ alt, src }`); their Download buttons are not
 (Transformer: one primary Download or an icon button in the label;
 Generator: one button per encoded file, built on click).
 
+**Dioxus build.** `FieldList` and `Field { label, value, copy, copy_value }`
+(`crates/ui/src/components/field_list.rs`) are the same rows: `Field::new`
+makes a row with a Copy button, `.copying(value)` sets what Copy takes,
+`.without_copy()` drops the button. Both shells use it (the Transformer shell
+in `crates/ui/src/shells/transformer/output.rs`, the Generator shell in
+`crates/ui/src/shells/generator/fields.rs`).
+
 ## DiagramEditor
 
-The single seam the DB Diagram Tool owns: a pure-TS module (`src/diagram/`)
-that holds the document state, runs structural ops, manages the DBML
-round-trip, and absorbs autosave + named-diagram persistence behind a
-`DiagramStorage` adapter. Implemented by `DiagramEditor`
-(`src/diagram/editor.ts`).
+The single seam the DB Diagram Tool owns: a pure module that holds the
+document state, runs structural ops, manages the DBML round-trip, and absorbs
+autosave + named-diagram persistence behind a `DiagramStorage` adapter. The
+Dioxus build (the product from the cutover) has `DiagramEditor` in the
+`logic-diagram` crate (`crates/logic/diagram/src/editor.rs`), described at the
+end of this entry. The React reference (`src/`, retired after the soak) has the
+TypeScript module `src/diagram/`, with `DiagramEditor` in
+`src/diagram/editor.ts`, which the text below describes.
 
 Callers see a single object — no `loadDiagramIndex`/`saveDiagram`/`generateId`
 calls in React, no debounce wiring, no `setDbmlText(toDbml())` chains. The
@@ -1780,12 +2502,26 @@ Reads from localStorage salvage item by item and never write
 (`src/diagram/codecs/restore.ts`, built on the restore rule of [[Persisted
 tool input]]); saving one diagram leaves the others as found.
 
+**Dioxus build.** The Rust `DiagramEditor` keeps the invariants, with the
+channels named `commit_structural`, `commit` and `apply_lifecycle`
+(`crates/logic/diagram/src/editor.rs`; the operations are in
+`editor/edit.rs` and `editor/lifecycle.rs`). It has no timer of its own:
+`autosave_pending()` says a save is due, the Tool restarts an `AUTOSAVE_MS` (3000)
+timer on each change and calls `flush()` when it fires and on leaving, and
+`dispose()` ends the editor. `DiagramStorage` is a trait
+(`crates/logic/diagram/src/storage.rs`): `StoredDiagrams` over a `TextStore` is
+the production adapter (`crates/tools/db-diagram/src/adapters.rs`) and
+`MemoryStorage` is the test double. Reads salvage item by item
+(`crates/logic/diagram/src/restore.rs`).
+
 ## Diagram export panel
 
 The single internal shell for the DB Diagram Tool's "derive text from the
-live diagram and display it with copy + optional action" shape. Implemented
-by `<ExportSidePanel>`
-(`src/components/feature/data/db-diagram/ExportSidePanel.tsx`).
+live diagram and display it with copy + optional action" shape. The React
+reference (`src/`, retired after the soak) implements it with
+`<ExportSidePanel>`
+(`src/components/feature/data/db-diagram/ExportSidePanel.tsx`), which the text
+below describes. The Dioxus `ExportPanel` is described at the end of this entry.
 
 Today's consumers: `ExportSqlPanel`, `ExportTypescriptPanel`,
 `ExportMermaidPanel`. Sibling of [[Diagram import panel]].
@@ -1820,12 +2556,21 @@ One caller responsibility: `extraDeps` must list every local variable the
 missing dep silently gives `derive` a stale closure until the next `document`
 change triggers a re-run. When in doubt, add the dep.
 
+**Dioxus build.** `ExportPanel`
+(`crates/tools/db-diagram/src/panels/export.rs`) takes the derived `value`, a
+`title`, a `format` that names the Copy button, an `empty` placeholder, and
+optional `controls` and `action`. The caller derives the value with
+`generated(session, generate)`, which reads the session's document signal, so
+the panel redraws when the diagram changes. The consumers are `SqlExport`,
+`MermaidExport` and `TypescriptExport`.
+
 ## Diagram import panel
 
 The single internal shell for the DB Diagram Tool's "paste source text,
-optionally merge, press Import, see errors" shape. Implemented by
-`<ImportSidePanel>`
-(`src/components/feature/data/db-diagram/ImportSidePanel.tsx`).
+optionally merge, press Import, see errors" shape. The React reference (`src/`,
+retired after the soak) implements it with `<ImportSidePanel>`
+(`src/components/feature/data/db-diagram/ImportSidePanel.tsx`), which the text
+below describes. The Dioxus `ImportPanel` is described at the end of this entry.
 
 Today's consumers: `ImportSqlPanel`, `ImportJsonSchemaPanel`.
 
@@ -1850,12 +2595,21 @@ Sibling of [[Diagram export panel]]. Both panels follow the same
 `DiagramSidePanel` framing: optional `controls` header, body, footer
 with the primary action.
 
+**Dioxus build.** `ImportPanel`
+(`crates/tools/db-diagram/src/panels/import.rs`) owns the text, the merge
+checkbox and the errors, and its `import` callback takes `(text, merge)` and
+returns the `DbmlError`s. A blank text does nothing (`submitted`). The consumers
+are `SqlImport` and `JsonSchemaImport`.
+
 ## Entity ID minters
 
 The single injectable seam through which document-internal entity ids
-(tables, columns, relations) are minted in the diagram domain.
-Implemented by `createDefaultIdMinters` / `createSequentialIdMinters`
-(`src/diagram/id-minters.ts`).
+(tables, columns, relations) are minted in the diagram domain. In the Dioxus
+build it is the `IdMinters` trait (`crates/logic/diagram/src/minters.rs`), with
+`TimestampMinters` for the Tool and `SequentialMinters` (`t_1`, `c_1`, `r_1`,
+...) for tests. The React reference (`src/`, retired after the soak) implements
+it with `createDefaultIdMinters` / `createSequentialIdMinters`
+(`src/diagram/id-minters.ts`), which the text below describes.
 
 Adapter shape:
 
@@ -1897,8 +2651,11 @@ different concerns; the seams are separate.
 ## Grid layout positions
 
 The single seam that owns the initial-position grid used wherever a batch of
-diagram tables is laid out without a user-chosen position. Implemented by
-`gridLayoutPositions` (`src/diagram/layout.ts`).
+diagram tables is laid out without a user-chosen position. In the Dioxus build
+it is `grid_positions(count)` (`crates/logic/diagram/src/layout.rs`), with the
+same three columns, 600 apart across and 550 down. The React reference (`src/`,
+retired after the soak) implements it with `gridLayoutPositions`
+(`src/diagram/layout.ts`), which the text below describes.
 
 Adapter shape:
 
@@ -1936,7 +2693,9 @@ use this module; until then, the two stay distinct.
 ## Async action
 
 Button-fired (or one-shot) async work with stale-safety + unmount-safety.
-Implemented by `useAsyncAction` (`src/hooks/useAsyncAction.ts`).
+Implemented by `useAsyncAction` (`src/hooks/useAsyncAction.ts`) in the React
+reference (`src/`, retired after the soak). The Dioxus build has no hook of this
+name (see the end of this entry).
 
 Wraps an async function so the latest invocation always wins (older
 resolutions are dropped) and `setState`-after-`await` on an unmounted
@@ -1971,11 +2730,19 @@ pipeline]]). The action closure is captured fresh on
 every render via a ref, so callers don't need to memoize their input
 state or wrap the action in `useCallback`.
 
+**Dioxus build.** The stale-safety half lives in the shells as `Runs`
+(`crates/ui/src/shells/runs.rs`, private to `ui`): a counter of runs, so that a
+result for an earlier run is dropped, and the task being awaited, which is
+dropped as soon as its run is stale. The Codec shell's conversions and the
+Generator shell's slow run use it. It is the Dioxus form of `useStaleSafeAsync`.
+
 ## Keyboard list navigation
 
 The shared keyboard navigation behavior for any "searchable list of items
 the user navigates before picking one." Implemented by `useKeyboardListNav`
-(`src/hooks/useKeyboardListNav.ts`).
+(`src/hooks/useKeyboardListNav.ts`) in the React reference (`src/`, retired
+after the soak). The Dioxus build has no shared hook; each component handles
+the keys itself (see the end of this entry).
 
 Owns four concerns:
 
@@ -2003,6 +2770,14 @@ Per-call-site concerns stay at the call site: the query state and filtering,
 Escape key behavior, click-outside dismissal, modal vs inline shell, and item
 rendering. Adopters typically chain Escape locally before forwarding the rest
 of the keydown event to the hook's `handleKeyDown`.
+
+**Dioxus build.** The two adopters are separate components. The command palette
+is the combobox primitive (`CommandPalette`,
+`crates/ui/src/primitives/combobox.rs`), whose arrow keys wrap at both ends
+(`crates/ui/src/primitives/combobox.md`). The timezone picker is `SearchPicker`
+(`crates/ui/src/components/search_picker.rs`): its field is the combobox, the
+arrow keys stop at the ends, and the active item scrolls into view. The select
+and the menu share a key list of their own (`crates/ui/src/primitives/list_keys.rs`).
 
 ## N-mirror broadcast
 
@@ -2043,6 +2818,16 @@ lose depth. The pipeline already carries the load-bearing invariants
 discipline about how to compose them for this specific shape, nothing
 more. Recorded as a declined extraction in ADR-0019, which names the
 two adopter-shape triggers that would revisit the decision.
+
+In the Dioxus build the three adopters are Tool crates whose solver is a logic
+crate with native tests: `crates/tools/color-converter` (`logic-color-converter`),
+`crates/tools/px-to-rem` (`logic-px-to-rem`) and
+`crates/tools/aspect-ratio-calculator` (`logic-aspect-ratio`). The Tool holds the
+typed fields in its own state, and the colour converter and PX to REM wait 300 ms
+after the last keystroke, as the React pipeline does
+(`crates/tools/color-converter/src/converter.rs`,
+`crates/tools/px-to-rem/src/pause.rs`). The description above is of the React
+reference (`src/`, retired after the soak).
 
 Pick this when adding a Tool with ≥2 representations of one value that
 must sync. Don't pick it when the Tool has independent fields that

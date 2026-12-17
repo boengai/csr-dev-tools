@@ -1,0 +1,42 @@
+{
+ "errors": [],
+ "headings": [
+  "JSON Formatter",
+  "UUID Generator",
+  "Base64 Codec",
+  "Hash Generator",
+  "URL Parser",
+  "CSS Formatter"
+ ],
+ "requests": [
+  {
+   "bytes": 290420,
+   "url": "app_bg-dxh49e1b0d76d6bf563.wasm"
+  },
+  {
+   "bytes": 24350,
+   "url": "app-dxhb864b5a2b273e4c1.js"
+  },
+  {
+   "bytes": 69778,
+   "url": "module_20_DashboardEntry-dxhb94340ff31c3752.wasm"
+  },
+  {
+   "bytes": 185975,
+   "url": "module_30_HomeWidgetsEntry-dxh391b519c1dfe2c62.wasm"
+  },
+  {
+   "bytes": 63609,
+   "url": "module_28_HashGeneratorEntry-dxhd8a993c5844f43c0.wasm"
+  },
+  {
+   "bytes": 129412,
+   "url": "module_84_UrlParserEntry-dxh25222c65a5151131.wasm"
+  },
+  {
+   "bytes": 119802,
+   "url": "module_17_CssFormatterEntry-dxhb326d81d9b32a73c.wasm"
+  }
+ ],
+ "stored": "{\"state\":{\"value\":{\"0\":\"json-formatter\",\"1\":\"uuid-generator\",\"2\":\"base64-codec\",\"3\":\"hash-generator\",\"4\":\"url-parser\",\"5\":\"css-formatter\"}},\"version\":2}"
+}

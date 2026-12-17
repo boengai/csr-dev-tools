@@ -1,0 +1,15 @@
+[package]
+name = "tool-html-to-pdf"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "HTML to PDF: HTML turned into Markdown, typeset by Typst, previewed page by page and downloaded (`main`'s `HtmlToPdf.tsx`)."
+
+[dependencies]
+logic-markdown = { path = "../../logic/markdown" }
+registry = { path = "../../registry" }
+ui = { path = "../../ui" }
+
+[lints]
+workspace = true

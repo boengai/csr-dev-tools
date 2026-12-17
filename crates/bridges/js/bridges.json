@@ -1,0 +1,33 @@
+{
+  "codemirror": { "entry": "src/codemirror.ts", "files": ["bridge-codemirror.js", "bridge-codemirror.LICENSES.txt"] },
+  "codemirror-lang": {
+    "entry": "src/codemirror-lang.ts",
+    "files": ["bridge-codemirror-lang.js", "bridge-codemirror-lang.LICENSES.txt"]
+  },
+  "dompurify": { "entry": "src/dompurify.ts", "files": ["bridge-dompurify.js", "bridge-dompurify.LICENSES.txt"] },
+  "jsonpath": { "entry": "src/jsonpath.ts", "files": ["bridge-jsonpath.js", "bridge-jsonpath.LICENSES.txt"] },
+  "mermaid": { "entry": "src/mermaid.ts", "files": ["bridge-mermaid.js", "bridge-mermaid.LICENSES.txt"] },
+  "monaco": {
+    "entry": "src/monaco.ts",
+    "files": [
+      "bridge-monaco.js",
+      "bridge-monaco.css",
+      "bridge-monaco.editor.worker.js",
+      "bridge-monaco.ts.worker.js",
+      "bridge-monaco.LICENSES.txt"
+    ],
+    "workers": {
+      "bridge-monaco.editor.worker.js": "src/monaco-editor-worker.ts",
+      "bridge-monaco.ts.worker.js": "src/monaco-ts-worker.ts"
+    }
+  },
+  "pdf-lib": { "entry": "src/pdf-lib.ts", "files": ["bridge-pdf-lib.js", "bridge-pdf-lib.LICENSES.txt"] },
+  "pdfjs": {
+    "copies": { "bridge-pdfjs.worker.mjs": "pdfjs-dist/build/pdf.worker.min.mjs" },
+    "entry": "src/pdfjs.ts",
+    "files": ["bridge-pdfjs.js", "bridge-pdfjs.LICENSES.txt", "bridge-pdfjs.worker.mjs"],
+    "prepends": { "bridge-pdfjs.worker.mjs": "src/pdfjs-fallback.ts" }
+  },
+  "probe": { "entry": "src/probe.ts", "files": ["bridge-probe.js"] },
+  "worker-regex": { "entry": "src/worker-regex.ts", "files": ["worker-regex/entry.js"] }
+}

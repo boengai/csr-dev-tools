@@ -1,0 +1,16 @@
+[package]
+name = "bridges"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Bridge facades: one typed Rust API per Engine bridge in js/ (ADR-0033 §2, ADR-0035 §8)."
+
+# The browser crates exist only on wasm32; on the host a bridge cannot load, so
+# `ui` and Tools build and run native tests.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true, features = ["futures"] }
+wasm-bindgen = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "tool-uuid-generator"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "UUID Generator: random version 4 UUIDs, a count of them (`main`'s `UuidGenerator.tsx`)."
+
+[dependencies]
+dioxus = { workspace = true }
+logic-uuid = { path = "../../logic/uuid" }
+platform = { path = "../../platform" }
+registry = { path = "../../registry" }
+serde = { workspace = true }
+ui = { path = "../../ui" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

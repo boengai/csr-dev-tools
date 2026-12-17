@@ -1,0 +1,1 @@
+{"subject":"CN=far","issuer":"CN=far","serialNumber":"0d","notBefore":"2050-01-01T00:00:00.000Z","notAfter":"9999-12-31T23:59:59.000Z","signatureAlgorithm":"Ed25519","publicKeyAlgorithm":"Ed25519","publicKeySize":256,"extensions":[]}

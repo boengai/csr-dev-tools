@@ -1,0 +1,1 @@
+{"subject":"CN=p384","issuer":"CN=p384","serialNumber":"05","notBefore":"2025-01-01T00:00:00.000Z","notAfter":"2035-01-01T00:00:00.000Z","signatureAlgorithm":"SHA-384 with ECDSA","publicKeyAlgorithm":"ECDSA","publicKeySize":384,"extensions":[]}
