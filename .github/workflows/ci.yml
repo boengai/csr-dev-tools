@@ -37,6 +37,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # One spec checks the generated Rust worker folders with rustfmt. Without
+      # this step its first call downloads the pinned toolchain and times out.
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
       - name: Lint
         run: pnpm lint
 

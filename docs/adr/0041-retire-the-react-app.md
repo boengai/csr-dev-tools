@@ -71,7 +71,8 @@ React build had: it can only shrink, by hand.
 
 ### 4. What is left of the checks
 
-- `ci` runs the repository's TypeScript: oxlint, oxfmt, `tsc` and Vitest.
+- `ci` runs the repository's TypeScript: oxlint, oxfmt, `tsc` and Vitest. It
+  installs the pinned Rust toolchain for the one spec that runs `rustfmt`.
 - `dioxus` runs on pull requests into `main` as well as `develop`. It holds
   the Rust gates, the build, the byte ceilings and the Playwright run.
 - The nine toast keyboard journeys on the Chmod Calculator page had only run
