@@ -10,12 +10,12 @@ use crate::testing::*;
 /// `/EFF /Identity` leaves embedded files clear, and page 1 holds one of 16
 /// bytes. pdf.js reads it intact. lopdf ignores `/EFF`: RC4 scrambles it.
 const RC4_CLEAR_ATTACHMENT: &[u8] =
-    include_bytes!("../../../../../../src/test/fixtures/pdf/rc4-clear-attachment.pdf");
+    include_bytes!("../../../tests/fixtures/pdf/rc4-clear-attachment.pdf");
 
 /// The same under AES-128, where lopdf reads 16 bytes as an IV and nothing
 /// else, and empties it.
 const AES_128_CLEAR_ATTACHMENT: &[u8] =
-    include_bytes!("../../../../../../src/test/fixtures/pdf/aes-128-clear-attachment.pdf");
+    include_bytes!("../../../tests/fixtures/pdf/aes-128-clear-attachment.pdf");
 
 const ATTACHMENT_LENGTHS: [usize; 13] = [0, 1, 10, 15, 16, 17, 31, 32, 33, 47, 48, 64, 1000];
 

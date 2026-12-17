@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "ES2023",
-    "lib": ["ES2023"],
+    // DOM for the jsdom specs.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
 
@@ -23,5 +23,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "playwright.parity.config.ts", "playwright.dioxus.config.ts", "vite.config.ts", "vite-plugins/**/*.ts", "vitest.config.ts", "scripts/dioxus/**/*.ts"]
+  "include": ["playwright.dioxus.config.ts", "vitest.config.ts", "scripts/dioxus/**/*.ts"]
 }

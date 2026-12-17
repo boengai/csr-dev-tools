@@ -1,13 +1,12 @@
 # The `dioxus` check (ADR-0036 §2, docs/quality/gates.md → "Required checks").
-# It exists on `develop` only, and has no path filters: a required check that
-# is skipped leaves the PR stuck. Every cargo gate runs over the gated packages
-# by name (-p), never over the whole workspace, so React's wasm/ crates are
-# left as they are on `main`.
+# It has no path filters: a required check that is skipped leaves the PR stuck.
+# Every cargo gate runs over the gated packages by name (-p), never over the
+# whole workspace.
 name: Dioxus
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -36,7 +35,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # ADR-0035 §1: a badly resolved conflict from `main` must not bring the
+      # ADR-0035 §1: a badly resolved merge must not bring the
       # nested workspace back, or cargo quietly runs two workspaces.
       - name: No nested workspace under wasm/
         run: |
@@ -148,7 +147,7 @@ jobs:
       # Node builds the files asset!() names, and runs the TypeScript gates, the
       # registry generator and the later Dioxus steps. It comes after the gated
       # packages are known, so a failed install cannot leave GATED empty and
-      # widen the cargo gates to wasm/.
+      # widen the cargo gates to the whole workspace.
       - name: Setup pnpm
         if: ${{ !cancelled() }}
         uses: pnpm/action-setup@v4
@@ -453,3 +452,32 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium webkit
           pnpm exec playwright test -c playwright.dioxus.config.ts
+
+      - name: Upload Playwright Report
+        uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: playwright-report-parity
+          path: playwright-report-parity-dioxus/
+          retention-days: 7
+
+      # Evidence for the reviewer, not a gate.
+      - name: Screenshot Touched Tools
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          tools=$(node e2e/parity/touched-tools.ts HEAD^1)
+          echo "Tools this pull request touches: ${tools:-none}"
+          if [ -n "$tools" ]; then
+            SCREENSHOT_TOOLS="$tools" pnpm exec playwright test -c playwright.dioxus.config.ts --project=screenshots
+          fi
+
+      - name: Upload Screenshots
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-screenshots
+          path: parity-screenshots/
+          if-no-files-found: ignore
+          retention-days: 14

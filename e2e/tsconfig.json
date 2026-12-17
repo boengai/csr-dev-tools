@@ -10,10 +10,7 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node"],
-    "paths": {
-      "@/*": ["../src/*"]
-    }
+    "types": ["node"]
   },
   "include": ["./**/*.ts"]
 }

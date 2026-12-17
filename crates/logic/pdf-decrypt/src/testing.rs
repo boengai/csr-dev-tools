@@ -8,14 +8,13 @@ use lopdf::{Dictionary, Document, EncryptionVersion, Object, Permissions, Stream
 
 use crate::dictionary::find;
 
-pub(crate) const PLAIN: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/plain.pdf");
+pub(crate) const PLAIN: &[u8] = include_bytes!("../tests/fixtures/pdf/plain.pdf");
 
-pub(crate) const RC4_128: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/rc4-128.pdf");
+pub(crate) const RC4_128: &[u8] = include_bytes!("../tests/fixtures/pdf/rc4-128.pdf");
 
-pub(crate) const AES_128: &[u8] = include_bytes!("../../../../src/test/fixtures/pdf/aes-128.pdf");
+pub(crate) const AES_128: &[u8] = include_bytes!("../tests/fixtures/pdf/aes-128.pdf");
 
-pub(crate) const AES_256: &[u8] =
-    include_bytes!("../../../../src/test/fixtures/pdf/aes-256-objstm.pdf");
+pub(crate) const AES_256: &[u8] = include_bytes!("../tests/fixtures/pdf/aes-256-objstm.pdf");
 
 /// A stream filtered by `/Crypt` with the given `/DecodeParms`.
 pub(crate) fn crypt_stream(params: Object) -> Stream {
@@ -86,7 +85,7 @@ pub(crate) fn clear() -> Arc<dyn CryptFilter> {
 /// `rc4-none-default.pdf`, but both streams name `/ClearCF` themselves, so
 /// neither takes the default. pdf.js reads both pages.
 pub(crate) const RC4_NONE_DEFAULT_UNUSED: &[u8] =
-    include_bytes!("../../../../src/test/fixtures/pdf/rc4-none-default-unused.pdf");
+    include_bytes!("../tests/fixtures/pdf/rc4-none-default-unused.pdf");
 
 /// The decoded content stream of page 1, as text.
 pub(crate) fn page_one_content(pdf: &[u8]) -> String {

@@ -1,5 +1,5 @@
 //! React's Pillow reference cases (`PILLOW_LANCZOS_CASES` in
-//! `src/test/fixtures/resample-pillow.ts`, outputs of Pillow 13.0.0's
+//! `data/resample-pillow.ts`, outputs of Pillow 13.0.0's
 //! `Image.resize(target, LANCZOS, box, reducing_gap)`), exact to the byte.
 //! `data/pillow.mjs` writes `data/pillow.json` from that file.
 

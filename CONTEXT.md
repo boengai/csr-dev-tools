@@ -12,24 +12,23 @@ Tools are routed at `/tools/<key>`. Examples: Hash Generator
 (`hash-generator`), JSON Diff Checker (`json-diff-checker`), Background
 Remover (`background-remover`).
 
-Which build a sentence is about is said where it matters. **The Dioxus build**
-(`crates/`) is the product from cutover. **The React reference** (`src/`, with
-`wasm/`, `vite.config.ts` and the React parts of `e2e/`) stays in the tree
-through the soak, as the rollback target and as the source the registry is
-generated from, and is retired with `src/`. A term marked *React reference*
-names code that exists only there.
+**The Dioxus build** (`crates/`) is the product. **The React reference** was
+the React app it replaced (`src/`, `wasm/crates/`, `vite.config.ts`). It is
+retired ([ADR-0041](docs/adr/0041-retire-the-react-app.md)): a passage or term
+marked *React reference*, and any `src/…` path below, names code at the tag
+`react-final`, not in the tree.
 
 In the Dioxus build a Tool is a [[Tool crate]] (`crates/tools/<key>`) with one
 [[Tool entry]], drawn by a layout shell or by `ToolFrame` and its logic in a
 [[Logic crate]]. Its metadata is a row of `registry::TOOLS`
 (`crates/registry/src/generated.rs`; the type is `registry::Tool`, found
 from a `registry::ToolKey`). `scripts/dioxus/generate-registry.ts` writes that
-file from `src/constants/tool-routes.ts`, which stays the single source of
-Tool metadata for as long as `src/` is in the tree. A Tool that saves input
+file from `scripts/dioxus/tool-routes.ts`, the single source of Tool
+metadata. A Tool that saves input
 takes a key from the [[Storage key table]].
 
-In the React reference a Tool is registered in `src/constants/tool-routes.ts`,
-and typically composes:
+In the React reference a Tool was registered in `src/constants/tool-routes.ts`,
+and typically composed:
 
 - A **Tool computation pipeline** for its input→result transformation.
 - A `ToolDialogShell` for the modal interaction surface (most tools).
@@ -41,11 +40,11 @@ and typically composes:
 
 The shape of a Tool's interaction, chosen from a closed set and declared as
 the required `layout` field on every `ToolRouteDefinition`
-(`src/constants/tool-routes.ts`). Each layout type maps 1:1 to a layout
+(`scripts/dioxus/tool-routes.ts`). Each layout type maps 1:1 to a layout
 shell; the shell is the UX spec, `docs/ux/` holds the drawing and journey for
 each (ADR-0027). The shells are in `crates/ui/src/shells/` in the Dioxus
 build (`codec`, `comparator`, `file_processor`, `generator`,
-`transformer`) and in `src/components/common/` in the React reference. In
+`transformer`); the React reference had its own in `src/components/common/`. In
 the registry the layout is `registry::Layout` (`Codec`, `Comparator`,
 `Custom`, `FileProcessor`, `Generator`, `Transformer`), and a `custom`
 Tool's `layout_opt_out_adr` is the ADR it cites.
@@ -477,12 +476,11 @@ others).
 Who checks it. In the Dioxus build, `crates/registry/tests/storage/` holds the
 [[Storage key table]] to the key list, and `crates/persist/tests/golden_values/`
 holds `persist`'s restore and write-back to the golden values; a Tool crate's
-own tests add its saved shapes. In the React reference,
-`src/test/stored-value-contract.spec.ts` checks the key list against the React
-source, and `e2e/persistence.spec.ts` drives the saved-input journeys against
-a build. ADR-0032 keeps the migrations indefinitely, so the contract
-outlives the React build; the parts that read React's source go when
-`src/` does.
+own tests add its saved shapes. `scripts/dioxus/stored-values.spec.ts` holds
+the key list and the golden values to each other, and
+`e2e/persistence.spec.ts` drives the saved-input journeys against a build.
+ADR-0032 keeps the migrations indefinitely, so the contract outlives the React
+build.
 
 ## Tool presentation
 
@@ -682,8 +680,7 @@ Transport is `localStorage`. Producers typically `publishHandoff` then
 `window.open` the consumer route — the consumer mounts and `consumeHandoff`
 fires within the same tick.
 
-To add a channel: extend `HandoffChannel` in `src/types/utils/tool-handoff.ts`
-(React reference); in the Dioxus build add a variant, its `key` arm and its
+To add a channel: add a `HandoffChannel` variant, its `key` arm and its
 entry in `HandoffChannel::ALL`, and a `handoff` row for its key in
 `e2e/stored-values/keys.json` (`crates/persist/tests/handoff.rs` holds the two
 together). The type-checker will flag any producer or
@@ -2740,8 +2737,7 @@ Generator shell's slow run use it. It is the Dioxus form of `useStaleSafeAsync`.
 
 The shared keyboard navigation behavior for any "searchable list of items
 the user navigates before picking one." Implemented by `useKeyboardListNav`
-(`src/hooks/useKeyboardListNav.ts`) in the React reference (`src/`, retired
-after the soak). The Dioxus build has no shared hook; each component handles
+(`src/hooks/useKeyboardListNav.ts`) in the React reference. The Dioxus build has no shared hook; each component handles
 the keys itself (see the end of this entry).
 
 Owns four concerns:
@@ -2797,8 +2793,8 @@ this layout:
 - **Change handlers** apply an optimistic local update so typing feels
   instant, then call `setInput` (debounced) or `setInputImmediate`
   (preset buttons, empty-bypass cancellation).
-- **The pure constraint solver** lives in `src/utils/<tool>.ts` per
-  ADR-0004, with spec coverage of every `source × uiMemory × validity`
+- **The pure constraint solver** lives in `crates/logic/<name>` (ADR-0004,
+  ADR-0035), with test coverage of every `source × uiMemory × validity`
   branch. Errors throw with a typed message; the pipeline's `onError`
   toasts.
 

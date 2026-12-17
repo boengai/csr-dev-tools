@@ -4,7 +4,7 @@
 // module's fetch or instantiation fails, its `catch` logs the error and returns
 // without calling the loader's callback, so the Rust side (`LazyLoader::load`)
 // never settles and a Tool would show its loading indicator forever. React's
-// `lazy()` on `main` rejects at once instead, and the page shows its error.
+// `lazy()` rejected at once instead, and the page showed its error.
 // After the `catch` logs, this calls the callback with `false`, which
 // wasm-splitter already handles: `load` returns `false`.
 //

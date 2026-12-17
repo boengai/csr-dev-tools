@@ -1,7 +1,7 @@
 # Generator
 
 Options in, output out, with no source text. Built from `GeneratorShell`
-(`src/components/common/generator/`). It has two run modes, set with the
+(`crates/ui/src/shells/generator/`). It has two run modes, set with the
 `run` prop:
 
 - **`random`**: the output is random. It runs when the dialog opens, when

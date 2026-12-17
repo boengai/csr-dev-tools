@@ -1,5 +1,5 @@
-//! The differential test for the blob, both ways, against `main`'s
-//! `src/utils/aes.ts` run in Node (it needs `node` on the path, which CI has):
+//! The differential test for the blob, both ways, against `javascript/aes.ts`,
+//! the React build's code (ADR-0041), run in Node (it needs `node` on the path):
 //!
 //! 1. Blobs `aesEncrypt` made in Node, and legacy v1 blobs written as `main`
 //!    wrote them before v2 (one whose salt begins with the version byte, which

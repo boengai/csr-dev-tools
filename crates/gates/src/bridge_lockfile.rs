@@ -1,6 +1,6 @@
 //! What a `bridge(<name>)` PR may change in `pnpm-lock.yaml`
-//! (`docs/quality/gates.md` → "PR kinds"). React's tree shares the file, and no
-//! gate judges that tree, so the PR may change only the bridges package's
+//! (`docs/quality/gates.md` → "PR kinds"). The root package shares the file, and
+//! no gate judges its tree, so the PR may change only the bridges package's
 //! importer and the entries only it reaches. An entry that no importer reaches
 //! is held to the same rule: it is unreachable from any build, and still not the
 //! bridges' to change.

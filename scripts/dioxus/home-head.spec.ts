@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-
 import { describe, expect, it } from 'vitest'
 
+import { appHomeHead } from './app-home-head.ts'
 import { readHomeHead } from './home-head.ts'
 
 const HEAD = `<head>
@@ -138,7 +137,7 @@ describe('readHomeHead', () => {
   })
 
   it('reads the real index.html', () => {
-    const head = readHomeHead(readFileSync(new URL('../../index.html', import.meta.url), 'utf8'))
+    const head = appHomeHead()
     for (const [tag, value] of Object.entries(head)) expect(value, tag).not.toBe('')
   })
 })

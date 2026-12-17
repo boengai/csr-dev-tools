@@ -16,7 +16,7 @@ test(`the app shell loads under the post-migration CSP ${DIOXUS_ONLY}`, async ({
 })
 
 // The stylesheet loads in the static head, so the first frame is styled (ADR-0034 §5);
-// src/index.css's `#root` rule reaches the Dioxus mount element; and Tailwind scans the
+// theme.css's `#root` rule reaches the Dioxus mount element; and Tailwind scans the
 // Rust sources: the shell's `isolate` appears nowhere in src/, so only that scan emits it.
 // The served file is the committed one, byte for byte: dx minifying it would rewrite its
 // `oklch()` colours (crates/ui/src/lib.rs).

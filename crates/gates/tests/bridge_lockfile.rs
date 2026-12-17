@@ -1,5 +1,6 @@
-//! What a `bridge(<name>)` PR may change in `pnpm-lock.yaml`, which React's
-//! tree shares (docs/quality/gates.md → "PR kinds").
+//! What a `bridge(<name>)` PR may change in `pnpm-lock.yaml`, which the root
+//! package's tree shares (docs/quality/gates.md → "PR kinds"). The fixture
+//! lockfiles name React's packages as that tree's, from when it was React's.
 
 use gates::bridge_lockfile::check_bridge_lockfile;
 
@@ -203,14 +204,12 @@ fn the_real_lockfile_is_one_the_check_reads() {
     let real = include_str!("../../../pnpm-lock.yaml");
     assert_eq!(check_bridge_lockfile(real, real), vec![]);
 
-    // What React resolves to, deep in its own tree, is protected.
-    let scheduler = real
+    // What the root package resolves to, deep in its own tree, is protected:
+    // `xmlchars` is reached only through jsdom.
+    let leaf = real
         .lines()
-        .find(|line| line.starts_with("  scheduler@") && line.ends_with(": {}"))
+        .find(|line| line.starts_with("  xmlchars@") && line.ends_with(": {}"))
         .unwrap();
-    let changed = real.replace(
-        scheduler,
-        &scheduler.replace(": {}", ":\n    optional: true"),
-    );
+    let changed = real.replace(leaf, &leaf.replace(": {}", ":\n    optional: true"));
     assert_eq!(check_bridge_lockfile(real, &changed).len(), 1);
 }

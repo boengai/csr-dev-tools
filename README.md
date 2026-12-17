@@ -31,7 +31,7 @@
 
 CSR Developer Tools is a collection of **84 tools** across **12 categories** that run in your browser. There is no application server: your input is processed on your device.
 
-The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and compiled to WebAssembly. The React sources in `src/` remain in the tree for now because the tool registry is generated from `src/constants/tool-routes.ts`, the stylesheet starts from `src/index.css`, and the React build is the rollback target until it is retired ([#972](https://github.com/boengai/csr-dev-tools/issues/972)).
+The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and compiled to WebAssembly. It replaced an earlier React app, which is no longer in the tree ([ADR-0041](docs/adr/0041-retire-the-react-app.md)).
 
 ### CSS
 
@@ -263,19 +263,16 @@ csr-dev-tools/
 ├── scripts/dioxus/          # Registry generator, worker build, head stamper
 ├── docs/                    # ADRs (docs/adr), UX layouts (docs/ux), gates and budgets (docs/quality, docs/perf)
 ├── public/                  # Static files the build serves (icons, manifest, robots.txt, font notices)
-├── e2e/                     # Playwright specs and the parity harness
-├── src/                     # React sources, kept for now (see Features)
-├── wasm/                    # The wasm-pack crates the React build uses, kept for now
+├── e2e/                     # Playwright specs: journeys, layout contract, axe, CSP, perf
+├── wasm/vendor/             # Patched third-party crates (the root Cargo.toml's [patch])
 ├── Cargo.toml               # The workspace
 ├── rust-toolchain.toml
-├── package.json             # pnpm scripts for the bridges, workers and the React build
+├── package.json             # pnpm scripts for the bridges, workers and TypeScript checks
 ├── CONTRIBUTING.md          # Contributor guide
-└── ...                      # React and Vite configs (vite.config.ts, vitest.config.ts, ...)
+└── ...                      # Gate and test configs (deny.toml, playwright.dioxus.config.ts, ...)
 ```
 
 ## Available Scripts
-
-### Dioxus build
 
 | Command | Description |
 |---------|-------------|
@@ -286,28 +283,14 @@ csr-dev-tools/
 | `cargo test -p <package>` | Run one crate's tests, for example `-p tool-hash-generator` or `-p logic-hash` |
 | `cargo clippy -p <package> --all-targets -- -D warnings` | Lint one crate; CI also lints with `--target wasm32-unknown-unknown` |
 | `cargo fmt -p <package>` | Format one crate |
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts` |
-| `pnpm exec playwright install chromium webkit`, then `pnpm exec playwright test -c playwright.dioxus.config.ts` | Browser journeys against `dist-dioxus` (build it first) |
-
-Pass `-p` to every `cargo` command: the workspace has no `default-members`, and it also holds the React build's `wasm/crates`.
-
-### React build (kept during the soak)
-
-These also need `wasm-pack` (`cargo install wasm-pack --locked`), which `wasm/scripts/build.sh` calls.
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start the React development server on port 5173 |
-| `pnpm build` | Build the React app |
-| `pnpm preview` | Preview the React build |
+| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts` |
+| `pnpm exec playwright install chromium webkit`, then `pnpm test:e2e` | Browser journeys against `dist-dioxus` (build it first) |
 | `pnpm lint` / `pnpm lint:fix` | Run oxlint |
-| `pnpm format` / `pnpm format:check` | Format `src/` with oxfmt, or check it |
-| `pnpm typecheck` | Typecheck the React sources and the Playwright specs |
-| `pnpm test` | Run unit tests (Vitest) |
-| `pnpm wasm:build` / `pnpm wasm:build:dev` | Build the wasm-pack crates (release / dev) |
-| `pnpm wasm:test` | Run the wasm crates' Rust tests |
-| `pnpm test:e2e` | Run E2E tests (Playwright) |
-| `pnpm test:parity` | Run the parity suite |
+| `pnpm format` / `pnpm format:check` | Format the TypeScript of `scripts/dioxus` and `crates/bridges/js` with oxfmt, or check it |
+| `pnpm typecheck` | Typecheck the scripts and the Playwright specs |
+| `pnpm test` | Run the TypeScript unit specs (Vitest) |
+
+Pass `-p` to every `cargo` command: the workspace has no `default-members`.
 
 ## Design System
 
@@ -317,7 +300,7 @@ These also need `wasm-pack` (`cargo install wasm-pack --locked`), which `wasm/sc
 - **Layout shells** — Every tool declares a layout (`transformer`, `codec`, `comparator`, `generator`, `file-processor`) and is built from that shell in `crates/ui/src/shells`; `docs/ux/` describes each
 - **Own primitives** — Accessible primitives (dialog, menu, combobox, checkbox, radio and others) are written in `crates/ui`, with a spec beside each (ADR-0034)
 - **Tailwind CSS v4** for styling, built to one committed stylesheet
-- **Centralized Tool Registry** — Tool metadata and routes come from `src/constants/tool-routes.ts` through the generator into `crates/registry`
+- **Centralized Tool Registry** — Tool metadata and routes come from `scripts/dioxus/tool-routes.ts` through the generator into `crates/registry`
 
 ### Code Standards
 
@@ -357,7 +340,7 @@ These also need `wasm-pack` (`cargo install wasm-pack --locked`), which `wasm/sc
 
 ## Contributing
 
-Contributions are welcome! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide, and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests currently target `develop`; [#972](https://github.com/boengai/csr-dev-tools/issues/972) tracks the change of branch model at the cutover.
+Contributions are welcome! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide, and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests target `main`.
 
 ## Bug Reports
 

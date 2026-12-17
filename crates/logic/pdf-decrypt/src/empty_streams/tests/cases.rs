@@ -11,7 +11,7 @@ mod streams {
 
     /// `aes-128.pdf` with page 1's ciphertext cut to its 16-byte IV.
     const AES_128_IV_ONLY: &[u8] =
-        include_bytes!("../../../../../../src/test/fixtures/pdf/aes-128-iv-only.pdf");
+        include_bytes!("../../../tests/fixtures/pdf/aes-128-iv-only.pdf");
 
     #[test]
     fn reports_a_stream_cut_to_its_iv() {

@@ -8,7 +8,7 @@ macro_rules! written {
     ($($name:literal),*) => {
         [$((
             $name,
-            &include_bytes!(concat!("../../../../src/test/fixtures/pdf/", $name))[..],
+            &include_bytes!(concat!("fixtures/pdf/", $name))[..],
             &include_bytes!(concat!("fixtures/golden/", $name))[..],
         )),*]
     };
@@ -18,7 +18,7 @@ macro_rules! refused {
     ($($name:literal: $error:ident),*) => {
         [$((
             $name,
-            &include_bytes!(concat!("../../../../src/test/fixtures/pdf/", $name))[..],
+            &include_bytes!(concat!("fixtures/pdf/", $name))[..],
             DecryptError::$error,
         )),*]
     };

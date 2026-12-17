@@ -14,6 +14,8 @@ typst-pdf = { workspace = true }
 typst-svg = { workspace = true }
 
 [dev-dependencies]
+# For tests/link_safety.rs: the HTML to PDF path.
+logic-markdown = { path = "../markdown" }
 # The vendored copy (wasm/vendor/syntect/PATCHED.md), with the features
 # typst-library turns on, for tests/syntect_set_loop.rs.
 syntect = { workspace = true, features = ["parsing", "regex-fancy", "plist-load", "yaml-load"] }

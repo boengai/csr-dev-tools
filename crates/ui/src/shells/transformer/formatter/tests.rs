@@ -117,7 +117,7 @@ fn a_choice_that_is_none_of_the_options_is_saved_as_the_default() {
 }
 
 /// What `persist` restores from a damaged value, through the fields: the
-/// stored-value contract's seeds (`e2e/stored-values/seeds.ts`) and the case
+/// stored-value contract's golden values (`e2e/stored-values/`) and the case
 /// of `TransformerShell.dom.spec.tsx`, where a saved tab indent still formats
 /// beside a bad mode.
 #[test]

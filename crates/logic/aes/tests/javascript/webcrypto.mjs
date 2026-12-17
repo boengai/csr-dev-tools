@@ -1,6 +1,6 @@
 // The browser's `crypto.subtle`, as Node has it, for the `Crypto` that tests/javascript.rs
 // gives logic-aes: one JSON request per line on stdin, one JSON answer per line on stdout.
-// The parameters are `main`'s `src/utils/aes.ts` `deriveKey`, `encrypt` and `decrypt`.
+// The parameters are `aes.ts`'s `deriveKey`, `encrypt` and `decrypt`.
 //   {"op":"encrypt"|"decrypt","password":hex,"salt":hex,"iterations":n,"iv":hex,"data":hex}
 //   -> {"ok":true,"data":hex} | {"ok":false}
 import { createInterface } from 'node:readline'

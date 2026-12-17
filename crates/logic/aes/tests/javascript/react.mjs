@@ -1,10 +1,10 @@
-// `main`'s `src/utils/aes.ts`, run in Node for tests/javascript.rs: a JSON array of requests on
+// `aes.ts`, the React build's AES code kept beside this file, run in Node for tests/javascript.rs: a JSON array of requests on
 // stdin, a JSON array of answers on stdout, in order.
 //   {"op":"encrypt","plaintext":s,"password":s}                 -> {"blob":base64}
 //   {"op":"decrypt","blob":s,"password":s}                      -> {"ok":true,"text":s} | {"ok":false}
 //   {"op":"legacy","plaintext":s,"password":s,"salt":hex,"iv":hex} -> {"blob":base64} (the layout
 //     `aesEncrypt` wrote before v2: no version byte, 100,000 rounds)
-import { aesDecrypt, aesEncrypt } from '../../../../../src/utils/aes.ts'
+import { aesDecrypt, aesEncrypt } from './aes.ts'
 
 const hex = (value) => Uint8Array.from(Buffer.from(value, 'hex'))
 

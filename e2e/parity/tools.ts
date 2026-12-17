@@ -1,11 +1,11 @@
 /**
  * The Tools the parity harness runs over, read from the registry
- * (`src/constants/tool-routes.ts`), so a Tool joins the suites with no
+ * (`scripts/dioxus/tool-routes.ts`), so a Tool joins the suites with no
  * per-Tool test work. `PARITY_TOOLS` (comma-separated keys, set by
- * `defineParityConfig`) narrows them to the Tools another build has ported.
+ * `defineParityConfig`) narrows them to the Tools the build has ported.
  */
-import { TOOL_ROUTES } from '../../src/constants/tool-routes'
-import type { ToolLayout, ToolRoute } from '../../src/types/constants/tool-registry'
+import { TOOL_ROUTES } from '../../scripts/dioxus/tool-routes'
+import type { ToolLayout, ToolRoute } from '../../scripts/dioxus/tool-types'
 import type { ShellLayout } from './layout-fixtures'
 
 /** The Tool keys this run is limited to, or `null` for every Tool. */
@@ -17,8 +17,7 @@ export const parityToolFilter = (): ReadonlySet<string> | null => {
 
 /**
  * Whether this build has the home page and its dashboard (`home` in
- * `defineParityConfig`, which sets `PARITY_HOME`). Unset means it does: the
- * React site's own run (`playwright.config.ts`) never sets it.
+ * `defineParityConfig`, which sets `PARITY_HOME`). Unset means it does.
  */
 export const parityHasHome = (): boolean => process.env.PARITY_HOME !== '0'
 

@@ -1,6 +1,6 @@
 # CSR Developer Tools - Project Overview
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-17
 
 ## Executive Summary
 
@@ -22,7 +22,7 @@ The live site is the **Dioxus** build: a Rust application compiled to WebAssembl
 
 ## Tool Categories (84 tools)
 
-Counts come from `src/constants/tool-routes.ts`, which is the source of the generated registry (`crates/registry/src/generated.rs`); there is one crate per Tool in `crates/tools/`.
+Counts come from `scripts/dioxus/tool-routes.ts`, which is the source of the generated registry (`crates/registry/src/generated.rs`); there is one crate per Tool in `crates/tools/`.
 
 | Category | Count | Examples |
 |----------|-------|---------|
@@ -59,7 +59,7 @@ Each Tool declares a `layout`, and is built from that layout's shell: 27 `transf
 | **E2E and parity tests** | Playwright | 1.64.0 | `package.json` |
 | **Hosting** | Cloudflare Pages, static files only | | `.github/workflows/deploy-*.yml` |
 
-The retained React app uses React 19.3.0, Vite 8.3.4, Vitest 5.0.3, TanStack Router, Zustand, Radix UI, `motion` and the other dependencies in `package.json`. It is not part of the live site.
+The React app this one replaced is retired ([ADR-0041](./adr/0041-retire-the-react-app.md)).
 
 ## Architecture Type
 

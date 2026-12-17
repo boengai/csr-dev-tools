@@ -1,5 +1,5 @@
 // The Dioxus build's `_headers` (docs/quality/gates.md → "CSP", "Cache rule for
-// /assets/*", "Other headers"). It holds React's one cache rule, `/assets/*`
+// /assets/*", "Other headers"). It holds one cache rule, `/assets/*`
 // immutable, the post-migration CSP with the early-fetch script's hash added to
 // script-src, and three headers beside the CSP (ADR-0033, amendment of
 // 2026-12-11; #971). serve-dioxus.mjs serves the CSP only when it is exactly that.
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 
 import { EARLY_FETCH_SOURCE } from './early-fetch.ts'
 
-/** React's rule (`public/_headers`): a hashed name never changes in place. */
+/** A hashed name never changes in place. */
 const CACHE_RULE = `/assets/*
   Cache-Control: public, max-age=31536000, immutable`
 

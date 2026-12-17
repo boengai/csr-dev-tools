@@ -1,4 +1,4 @@
-# One workspace for React's wasm-pack crates and the Dioxus crates (ADR-0035).
+# One workspace, in layered crates (ADR-0035).
 # This file is a gate file (ADR-0036): change it only in a `gates` PR.
 
 [workspace]
@@ -18,7 +18,6 @@ members = [
   "crates/tools/*",
   "crates/ui",
   "crates/workers/*",
-  "wasm/crates/*",
 ]
 # Must-fail fixtures are workspaces of their own, except the Clippy fixture,
 # which is a member so that it inherits the workspace lints. The vendored
@@ -59,21 +58,18 @@ wasm-bindgen-futures = "0.4"
 wasm-bindgen-test = "=0.3.67"
 web-sys = "0.3"
 
-# For the `split(…)` PRs: the external crates the `wasm/` crates take today, so a
-# logic crate or a thin wrapper can take them with `workspace = true`. Default
-# features are off here where the `wasm/` crate turns them off, since a member
-# cannot turn them off itself; members add their own features.
+# The external crates of the logic crates. Default features are off where a
+# member must be able to leave them off, since a member cannot turn them off
+# itself; members add their own features.
 chrono = { version = "0.4", default-features = false }
 # The memoization cache logic-pdf evicts; the version typst resolves.
 comemo = "0.5.1"
 flate2 = { version = "1", default-features = false }
-getrandom = "0.3"
 # lopdf reports a failed decryption only through a log warning (ADR-0037).
 log = "0.4"
-# Pinned exactly, as `wasm/crates/pdf-decrypt` pins it (ADR-0037).
+# Pinned exactly (ADR-0037).
 lopdf = { version = "=0.47.0", default-features = false }
 pulldown-cmark = { version = "0.13.4", default-features = false }
-serde-wasm-bindgen = "0.6"
 # For logic-pdf's tests of the vendored copy (below), which members reach only
 # through typst; members add the features typst-library turns on.
 syntect = { version = "5.3", default-features = false }
@@ -163,7 +159,7 @@ unused_dependencies = "deny"
 [patch.crates-io]
 syntect = { path = "wasm/vendor/syntect" }
 
-# wasm-pack (React) builds with this profile; keep it as on `main`.
+# `wasm-release` below starts from this one.
 [profile.release]
 lto = "fat"
 opt-level = "z"

@@ -1,6 +1,6 @@
 # CSR Developer Tools - Component Inventory
 
-**Updated:** 2026-12-11 | **Describes:** `crates/ui` once the cutover merge (#972) has landed and been deployed
+**Updated:** 2026-12-17
 
 The Dioxus UI lives in one crate, `crates/ui` (package `ui`), and every Tool crate draws with it (ADR-0035 §9, ADR-0034). This page lists what it exports. Names were read from `crates/ui/src`; to recount, grep for `#[component]` and `pub fn`/`pub enum` there. Types and functions that are `pub(crate)` are private to `ui` and are not listed.
 
@@ -135,11 +135,11 @@ Present only with `ui`'s `app-home`, `app-palette` and `app-settings` features, 
 
 ## Tool crates
 
-84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `src/constants/tool-routes.ts` until the retire PRs (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-11: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
+84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `scripts/dioxus/tool-routes.ts` (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-11: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
 
-## Retained React inventory
+## React counterparts
 
-The old inventory of `src/components/common/` and `src/components/feature/` (a March 2026 scan of 80 tools) is not kept here. It no longer matched the tree, and the Dioxus crates above are what ships. While `src/` is retained it is still browsable there, and the table above names each common component's Dioxus counterpart. The retire PRs delete `src/`.
+The React app is retired ([ADR-0041](adr/0041-retire-the-react-app.md)). The React names and `src/…` paths in the tables above are those of the tree at the tag `react-final`.
 
 ## Component Patterns
 

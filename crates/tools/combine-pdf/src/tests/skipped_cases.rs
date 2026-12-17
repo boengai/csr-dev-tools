@@ -47,7 +47,7 @@ mod skipped_files {
             "aes-128-bad-length.pdf",
         ] {
             let bytes = std::fs::read(format!(
-                "{}/../../../src/test/fixtures/pdf/{name}",
+                "{}/../../logic/pdf-decrypt/tests/fixtures/pdf/{name}",
                 env!("CARGO_MANIFEST_DIR")
             ))
             .unwrap();
@@ -66,7 +66,7 @@ mod skipped_files {
     fn a_file_with_a_clear_attachment_is_merged_with_it_intact() {
         for name in ["rc4-clear-attachment.pdf", "aes-128-clear-attachment.pdf"] {
             let bytes = std::fs::read(format!(
-                "{}/../../../src/test/fixtures/pdf/{name}",
+                "{}/../../logic/pdf-decrypt/tests/fixtures/pdf/{name}",
                 env!("CARGO_MANIFEST_DIR")
             ))
             .unwrap();

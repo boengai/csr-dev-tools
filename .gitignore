@@ -48,6 +48,4 @@ crates/platform/assets/bridges/
 # worker) and `pnpm dioxus:workers` (which names each folder by its files' hash)
 crates/platform/assets/workers/
 
-# WASM build output
-wasm/pkg/
 /target/

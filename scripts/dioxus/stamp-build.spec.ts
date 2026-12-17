@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { appHomeHead } from './app-home-head.ts'
 import { DX_MAKE_LOAD } from './dx-make-load.fixture.ts'
 import { HOME_WIDGETS } from './early-fetch.ts'
 import { readHomeHead } from './home-head.ts'
@@ -60,7 +61,7 @@ beforeEach(beforeEachDist)
 afterEach(() => rmSync(dist, { force: true, recursive: true }))
 
 describe('a Tool page', () => {
-  it("holds React's eight head tags for its Tool, and an empty root", () => {
+  it('holds the eight head tags for its Tool, and an empty root', () => {
     stampBuild(dist, ['base64-codec'])
 
     const html = page('tools/base64-codec/index.html')
@@ -156,17 +157,16 @@ describe('a Tool page', () => {
 })
 
 describe('the home page', () => {
-  it("holds the eight tags of React's index.html, each with its own value, and an empty root", () => {
+  it('holds the eight tags of crates/app/index.html, each with its own value, and an empty root', () => {
     stampBuild(dist, ['base64-codec'])
 
     const html = page('index.html')
-    const react = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
-    expect(readHomeHead(html)).toEqual(readHomeHead(react))
+    expect(readHomeHead(html)).toEqual(appHomeHead())
     expect(html).toContain(
       '<title>CSR - Free Web Developer Tools Collection | Color Converter, Base64 Codec, Image Tools</title>',
     )
     expect(html).toContain('<meta property="og:title" content="CSR - Free Web Developer Tools Collection">')
-    // Unlike a Tool page's, React's home canonical keeps its trailing slash.
+    // Unlike a Tool page's, the home canonical keeps its trailing slash.
     expect(html).toContain('<link rel="canonical" href="https://csr-dev-tools.pages.dev/">')
     expect(html).toContain('<div id="root"></div>')
   })
@@ -592,7 +592,7 @@ describe('portedKeys', () => {
 describe('node scripts/dioxus/stamp.ts', () => {
   const cli = fileURLToPath(new URL('./stamp.ts', import.meta.url))
 
-  it("stamps a build under plain Node, which cannot import React's prerender unaided", () => {
+  it('stamps a build under plain Node', () => {
     writeFileSync(join(dist, 'assets', 'app_bg-dxhaaaa.wasm'), moduleBytes())
     writeFileSync(join(dist, 'assets', 'app-dxh2.js'), `${gluedScript('app_bg-dxhaaaa.wasm')};${DX_MAKE_LOAD}`)
 

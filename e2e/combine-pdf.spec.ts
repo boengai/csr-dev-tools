@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { toolSurface } from './helpers/selectors'
 
 const fixturePath = (name: string): string =>
-  fileURLToPath(new URL(`../src/test/fixtures/pdf/${name}`, import.meta.url))
+  fileURLToPath(new URL(`../crates/logic/pdf-decrypt/tests/fixtures/pdf/${name}`, import.meta.url))
 
 /** Text of page 1, read back the way a PDF viewer would. */
 const pageOneText = async (path: string): Promise<string> => {

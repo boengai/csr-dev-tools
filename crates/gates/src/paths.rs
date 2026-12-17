@@ -3,7 +3,7 @@
 
 /// Generated from `tool-routes.ts` (ADR-0035 §6).
 pub const REGISTRY_GENERATED: &str = "crates/registry/src/generated.rs";
-/// The stylesheet Tailwind builds from `src/index.css` (ADR-0034 §5,
+/// The stylesheet Tailwind builds from `crates/ui/theme.css` (ADR-0034 §5,
 /// ADR-0035 §11), by `crates/gates/scripts/stylesheet.sh`.
 pub const STYLESHEET: &str = "crates/ui/assets/stylesheet.css";
 /// The hand-written storage-key table (ADR-0035 §6).
@@ -70,7 +70,7 @@ pub const REGEX_WORKER_BUILD: [&str; 2] = [
     "crates/bridges/js/build.ts",
     "crates/bridges/js/bridges.json",
 ];
-/// pnpm's lockfile, which React's tree and the bridges package share.
+/// pnpm's lockfile, which the root package and the bridges package share.
 pub const LOCKFILE: &str = "pnpm-lock.yaml";
 /// What a `bridge(<name>)` PR changes outside its crate: the bridge's URL, the
 /// lockfile of the npm packages it declares, and its own row.
@@ -108,8 +108,8 @@ pub fn home_widget_entry_file(path: &str) -> bool {
         .any(|key| path == format!("crates/tools/{key}/src/lib.rs"))
 }
 
-/// The registry's source until cutover.
-pub const TOOL_ROUTES: &str = "src/constants/tool-routes.ts";
+/// The registry's source.
+pub const TOOL_ROUTES: &str = "scripts/dioxus/tool-routes.ts";
 
 const GATE_FILES: [&str; 20] = [
     "Cargo.toml",

@@ -1,40 +1,33 @@
 # CSR Developer Tools - Source Tree Analysis
 
-**Updated:** 2026-12-11 | **Describes:** the tree once the cutover merge (#972) has landed and been deployed
+**Updated:** 2026-12-17
 
-The shipped app is the Dioxus workspace under `crates/`. The React app (`src/`, `wasm/`, the Vite and Vitest configs) is retained until the retire PRs, because the registry is still generated from `src/constants/tool-routes.ts`, the stylesheet input is `src/index.css`, and it is the rollback target. "Retained React tree" below marks each part and what still reads it. Counts were taken on 2026-12-11 with `find ... | wc -l`; they move with every port and retire PR, so recount before quoting one.
+The app is the Dioxus workspace under `crates/`. The React app it replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`. Counts were taken on 2026-12-11 with `find ... | wc -l`; recount before quoting one.
 
 ## Project Root
 
 ```text
 csr-dev-tools/
 ├── Cargo.toml              # ★ The one Cargo workspace (members listed by layer). A gate file
-├── Cargo.lock              # Shared by the Dioxus crates and the retained wasm/ crates
+├── Cargo.lock              # The workspace lockfile
 ├── rust-toolchain.toml     # Pinned toolchain (1.100.0, wasm32 target, clippy, rustfmt)
 ├── clippy.toml, rustfmt.toml, deny.toml, .jscpd.json   # Gate configuration (gate files)
 ├── crates/                 # ★ The Dioxus workspace (see below)
 ├── scripts/
-│   ├── dioxus/             # Registry generator, stamper, worker builder (TypeScript, Node)
-│   └── wasm-test.mjs       # Retained React: runs the wasm/ crates' tests
-├── e2e/                    # Playwright specs, shared by both builds (see below)
+│   └── dioxus/             # Tool table, registry generator, stamper, worker builder (TypeScript, Node)
+├── e2e/                    # Playwright specs (see below)
 ├── docs/                   # ADRs, quality gates, perf budgets, UX specs, this folder
 ├── public/                 # Static files; dx copies them into the build (public_dir)
 ├── dist-dioxus/            # Build output of the Dioxus app (gitignored); this is what is deployed
 ├── .github/
-│   ├── workflows/          # ci, dioxus, pr-body, tool-freeze, lighthouse, deploy-preview, deploy-production
+│   ├── workflows/          # ci, dioxus, pr-body, tool-freeze, deploy-preview, deploy-production
 │   └── scripts/            # check-tool-freeze.sh
-├── package.json            # pnpm scripts: dioxus:assets, dioxus:workers, dioxus:build, dioxus:serve, plus the React ones
+├── package.json            # pnpm scripts: dioxus:*, lint, format, typecheck, test, test:e2e
 ├── pnpm-workspace.yaml     # One package: crates/bridges/js
 ├── playwright.dioxus.config.ts   # Dioxus run: csp, downloads, downloads-webkit, parity projects
-├── playwright.parity.config.ts   # Parity harness (retained React)
-├── playwright.config.ts          # React e2e (retained)
-├── .oxlintrc.json, .oxfmtrc.json, .npmrc, tsconfig*.json   # TypeScript tooling (scripts, bridges, retained React)
+├── .oxlintrc.json, .oxfmtrc.json, .npmrc, tsconfig*.json, vitest.config.ts   # TypeScript tooling
 ├── CLAUDE.md, CONTEXT.md, CONTRIBUTING.md, README.md       # Contributor and agent docs
-│
-│   # Retained React tree: not production, deleted by the retire PRs
-├── src/                    # React app (see "Retained React tree")
-├── wasm/                   # Thin wasm-pack wrappers (17 crates) and the vendored syntect patch
-├── index.html, vite.config.ts, vitest.config.ts, vite-plugins/, lighthouserc.cjs
+├── wasm/vendor/syntect/    # Patched third-party crate, used through the root [patch.crates-io]
 └── ...
 ```
 
@@ -48,7 +41,7 @@ crates/
 │   ├── Dioxus.toml         #   dx configuration (public_dir = ../../public)
 │   ├── index.html          #   The page dx builds from; the stamper adds the head tags
 │   ├── build.rs            #   Links the wasm without wasm-ld's string tail merging
-│   ├── tests/              #   index_html.rs: index.html's head must follow React's head
+│   ├── tests/              #   index_html.rs: what the build needs of index.html
 │   └── src/
 │       ├── main.rs         #   Launches the router on #root, provides context, mounts Toaster
 │       ├── route.rs        #   Route enum: `/`, `/tools/:slug`, `/:..segments`
@@ -63,7 +56,7 @@ crates/
 │   ├── README.md           #   (a file so the workspace glob has a match; cargo skips it)
 │   └── <key>/              #   Cargo.toml, src/lib.rs: one `tool_entry!` entry, glue only
 ├── ui/                     # package `ui`: everything a Tool is drawn with
-│   ├── input.css           #   Tailwind input (imports src/index.css; scans crates/**/*.rs)
+│   ├── input.css           #   Tailwind input (imports theme.css; scans crates/**/*.rs)
 │   ├── assets/stylesheet.css   # Generated, committed
 │   └── src/
 │       ├── primitives/     #   dialog, select, menu, tabs, toast, checkbox, switch, radio, slider, combobox, sortable grid, crop box, sheet (each with a behaviour list, <name>.md)
@@ -82,7 +75,7 @@ crates/
 │   └── js/                 #   ★ The engines themselves: a pnpm package (bridges.json, build.ts, src/*.ts)
 ├── persist/                # package `persist`: restore path for saved inputs (src/, tests/golden_values)
 ├── registry/               # package `registry`
-│   └── src/                #   generated.rs (from src/constants/tool-routes.ts), storage.rs (hand-written key table)
+│   └── src/                #   generated.rs (from scripts/dioxus/tool-routes.ts), storage.rs (hand-written key table)
 ├── logic/                  # 76 crates, `logic-<name>`: pure Rust, native tests
 ├── workers/                # `worker-bcrypt`, `worker-bg-removal`, `worker-json-schema`, `worker-typst`
 └── gates/                  # package `gates`: the anti-slop checks
@@ -103,7 +96,9 @@ Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (
 | `early-fetch.ts`, `wasm-early-fetch.js` | The inline script that starts the main module and the Tool's module together, and its hash for the CSP |
 | `split-loader.ts` | Patches dx's script that loads split modules |
 | `not-found-page.ts`, `home-head.ts` | The `assets/404.html` page; reading the home page's eight head values |
-| `generate-registry.ts`, `registry.ts` | Write `crates/registry/src/generated.rs` from `src/constants/tool-routes.ts`, `src/constants/site.ts` and `index.html` |
+| `tool-routes.ts`, `tool-types.ts`, `site.ts` | The Tool table and the site's constants |
+| `render-route-html.ts`, `app-home-head.ts` | A Tool page's head tags; the home page's head from `crates/app` |
+| `generate-registry.ts`, `registry.ts` | Write `crates/registry/src/generated.rs` from `tool-routes.ts`, `site.ts` and `crates/app/index.html` |
 | `build-workers.ts`, `worker-entry.template.js` | Build the Rust workers and name each worker folder by a hash of its files |
 | `content-name.ts` | Names a file by a hash of its final bytes (used for the patched loader script) |
 | `*.spec.ts`, `*.fixture.ts` | Tests of the above, run in `ci` |
@@ -123,7 +118,7 @@ Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (
 
 ```text
 e2e/
-├── *.spec.ts               # Per-Tool and per-category journeys (retained from React; the Dioxus run uses them too)
+├── *.spec.ts               # Per-Tool and per-category journeys (first written against React)
 ├── platform/               # home, navigation
 ├── helpers/                # Shared fixtures and selectors
 └── parity/                 # Parity harness: csp, wasm-downloads, layout-contract, a11y (+ a11y-baseline.json), screenshots, loading
@@ -131,36 +126,6 @@ e2e/
 ```
 
 Native tests live beside the code (`src/**/tests`, `tests/` in a crate). `crates/persist/tests/golden_values` holds the stored-value contract's golden values. `docs/perf/byte-ceilings.json` is the byte-ceiling file (a gate file).
-
-## Retained React tree
-
-Not production after cutover. Kept for the soak and the rollback; the retire PRs delete it (#972, "What to retire afterwards"). Do not add features here.
-
-```text
-src/                        # React app: main.tsx, App.tsx, routes.tsx, index.css
-├── constants/
-│   ├── tool-routes.ts      # ★ Still the source of the Tool list: scripts/dioxus/generate-registry.ts, stamp-build.ts, tool-freeze.yml, e2e/parity/tools.ts read it
-│   ├── site.ts             #   Still read by the registry generator (categories, renamed keys, origin)
-│   └── tool-registry.ts    #   React's lazy component map (React only)
-├── index.css               # ★ Still the stylesheet input: crates/ui/input.css imports it
-├── components/             # React components (common/, feature/)
-├── utils/, hooks/, pages/, types/, workers/, wasm/, diagram/, test/
-vite-plugins/prerender.ts   # ★ Still called by scripts/dioxus/stamp-build.ts (renderRouteHtml) for each Tool's head
-index.html                  # Read by the registry generator and the stamper for the home page's head values
-wasm/
-├── crates/                 # 17 thin wasm-bindgen wrappers; each depends on a crates/logic/* crate
-├── scripts/build.sh        # React's wasm-pack build
-└── vendor/syntect/         # Patched third-party crate, used through the root [patch.crates-io] and logic-pdf's tests
-```
-
-| Retained file | Read by |
-|---|---|
-| `src/constants/tool-routes.ts`, `src/constants/site.ts`, `index.html` | `scripts/dioxus/generate-registry.ts`, the registry drift check in `dioxus` |
-| `src/constants/tool-routes.ts` | `scripts/dioxus/stamp-build.ts`, `tool-freeze.yml`, `e2e/parity/tools.ts` |
-| `src/index.css` | `crates/ui/input.css`, `crates/gates/scripts/stylesheet.sh` |
-| `vite-plugins/prerender.ts` | `scripts/dioxus/stamp-build.ts` |
-| `public/` | `dx` (`public_dir`) |
-| the rest of `src/`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` | `ci.yml`, `lighthouse.yml`, and the rollback build |
 
 ## Critical Folders
 
@@ -173,7 +138,7 @@ wasm/
 | `crates/persist/` | Restore path for saved inputs | `src/restore.rs`, `tests/golden_values` |
 | `crates/bridges/js/` | The JavaScript engines | `bridges.json`, `src/*.ts` |
 | `crates/gates/` | The mechanical checks and their scripts | `src/layers.rs`, `scripts/build-dioxus.sh` |
-| `scripts/dioxus/` | Stamper, registry generator, worker builder | `stamp.ts`, `generate-registry.ts` |
+| `scripts/dioxus/` | Tool table, stamper, registry generator, worker builder | `stamp.ts`, `generate-registry.ts` |
 | `docs/quality/` | The gates, the CSP, the PR body templates | `gates.md`, `post-migration-csp.txt`, `pr/` |
 | `docs/perf/` | Budgets and the byte-ceiling file | `byte-ceilings.json`, `budgets.md` |
 | `docs/adr/` | Decisions, kept as history | 0031 to 0040 for the Dioxus build |
@@ -186,6 +151,6 @@ wasm/
 | Routes | `crates/app/src/route.rs` | `/`, `/tools/:slug`, catch-all |
 | Tool list | `crates/app/src/ported_tools.rs` | The Tools the router can open |
 | Tool metadata | `crates/registry/src/generated.rs` | Name, category, emoji, SEO and layout of every Tool |
-| Stylesheet | `crates/ui/assets/stylesheet.css` | Built from `src/index.css` by `stylesheet.sh` |
+| Stylesheet | `crates/ui/assets/stylesheet.css` | Built from `crates/ui/theme.css` by `stylesheet.sh` |
 | Build | `crates/gates/scripts/build-dioxus.sh` | Assets, workers, `dx build`, stamper |
 | Deploy | `.github/workflows/deploy-production.yml` | Manual dispatch from `main`; uploads `dist-dioxus` to Cloudflare Pages |

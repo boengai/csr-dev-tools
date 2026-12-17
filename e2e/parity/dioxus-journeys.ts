@@ -1,4 +1,4 @@
-import type { ToolRegistryKey } from '../../src/types/constants/tool-registry'
+import type { ToolRegistryKey } from '../../scripts/dioxus/tool-types'
 import { JOURNEYS } from './dioxus-filter.ts'
 
 /**
@@ -45,7 +45,7 @@ export const PORTED = Object.keys(JOURNEYS) as Array<ToolRegistryKey>
  * the URL Parser is its subject).
  */
 const APP_JOURNEYS: ToolJourneys = {
-  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Switch keyboard and focus|Toast over an open dialog|module fails to download/,
+  grep: /Home Page|Navigation|Command palette|Dialog keyboard and focus|Switch keyboard and focus|Toast keyboard and focus journey|Toast over an open dialog|module fails to download/,
   testMatch: [
     'command-palette-focus.spec.ts',
     'dialog-focus.spec.ts',

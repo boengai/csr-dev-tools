@@ -1,7 +1,7 @@
 # File Processor
 
 Upload a file, process it, download the result. Built from
-`FileProcessorShell` (`src/components/common/file-processor/`), which
+`FileProcessorShell` (`crates/ui/src/shells/file_processor/`), which
 merged `ImageToolShell` and `ImageBatchShell` (ADR-0028). `multiple`
 picks batch mode; otherwise `output` says what one file turns into:
 
