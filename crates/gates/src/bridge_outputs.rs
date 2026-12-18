@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::Finding;
+use crate::bridge_banners::check_banner_paths;
 pub use crate::bridge_facts::Facts;
 use crate::bridge_facts::Loads;
 use crate::bridge_files::{bridge_of, is_bridge_name, licences_file, worker_entry, worker_of_key};
@@ -44,6 +45,7 @@ pub fn check_bridges(facts: &Facts, computed: &[(&str, &str)]) -> Vec<Finding> {
     }
     findings.extend(check_computed(facts, computed));
     findings.extend(check_notices(facts));
+    findings.extend(check_banner_paths(facts));
     findings.extend(check_shipped(facts));
     findings.extend(check_sources(facts));
     findings.extend(check_symlinks(facts));

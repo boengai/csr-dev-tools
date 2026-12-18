@@ -80,9 +80,19 @@ pub fn shipped_from(path: &str) -> Option<String> {
 
 const LICENCES_SUFFIX: &str = ".LICENSES.txt";
 
+/// The folder of the build that holds the licences files, from its root.
+const LICENCES_DIR: &str = "licenses";
+
 /// The name of a bridge's licences file.
 pub fn licences_file(name: &str) -> String {
     format!("bridge-{name}{LICENCES_SUFFIX}")
+}
+
+/// The path a banner gives for a bridge's licences file: where the site serves
+/// it. `build-dioxus.sh` moves the file to `licenses/` at the root of the build,
+/// so the path is from the root, and the same for a module in `assets/`.
+pub fn licences_path(name: &str) -> String {
+    format!("/{LICENCES_DIR}/{}", licences_file(name))
 }
 
 /// The bridge a licences file belongs to, if it is named as one.

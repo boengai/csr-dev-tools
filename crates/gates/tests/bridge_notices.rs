@@ -11,7 +11,7 @@ const DIVIDER: &str =
     "================================================================================";
 
 /// The banner, as the reader gives a legal comment: without its delimiters.
-const BANNER: &str = "! Licences: bridge-probe.LICENSES.txt ";
+const BANNER: &str = "! Licences: /licenses/bridge-probe.LICENSES.txt ";
 
 /// A licences file as the build writes it: for each package, its name and
 /// version, its licence id, and its texts.
@@ -80,10 +80,12 @@ fn a_bridge_with_its_banner_and_licences_file_passes() {
 
 /// What each `bridge-licence` finding is at, and the first thing its message
 /// quotes. Any other finding is listed whole, so no expected list matches it.
+/// A banner that names a path the build does not ship is `banners`'.
 fn lacking(facts: &Value) -> Result<Vec<String>, String> {
     let facts = Facts::from_json(&facts.to_string())?;
     Ok(check_bridges(&facts, &[])
         .iter()
+        .filter(|finding| !finding.message.starts_with("its banner names"))
         .map(|finding| match finding.rule {
             "bridge-licence" => {
                 let quoted = finding.message.split('`').nth(1).unwrap_or("-");
@@ -91,6 +93,16 @@ fn lacking(facts: &Value) -> Result<Vec<String>, String> {
             }
             _ => finding.to_string(),
         })
+        .collect())
+}
+
+/// Where each banner that names a path the build does not ship is, and the path.
+fn banners(facts: &Value) -> Result<Vec<String>, String> {
+    let facts = Facts::from_json(&facts.to_string())?;
+    Ok(check_bridges(&facts, &[])
+        .iter()
+        .filter(|finding| finding.message.starts_with("its banner names"))
+        .map(|finding| format!("{} {}", finding.at, finding.message.split('`').nth(1).unwrap_or("-")))
         .collect())
 }
 
@@ -110,18 +122,49 @@ fn uncovered(packages: &[&str]) -> Vec<String> {
 
 #[test]
 fn the_module_s_banner_names_its_licences_file() {
-    let missing = vec!["bridge-probe.js /*! Licences: bridge-probe.LICENSES.txt */".to_owned()];
+    let missing =
+        vec!["bridge-probe.js /*! Licences: /licenses/bridge-probe.LICENSES.txt */".to_owned()];
     for comments in [
         json!([]),
-        // Another bridge's file.
-        json!(["! Licences: bridge-probe-lang.LICENSES.txt "]),
         // A comment that only mentions the file is no banner.
-        json!(["! @license: see bridge-probe.LICENSES.txt, or not "]),
+        json!(["! @license: see /licenses/bridge-probe.LICENSES.txt, or not "]),
     ] {
         let mut facts = bundling();
         facts["outputs"]["bridge-probe.js"]["legalComments"] = comments;
         assert_eq!(lacking(&facts).unwrap(), missing);
     }
+}
+
+/// A banner that names a path the build does not ship under `licenses/` points at nothing.
+#[test]
+fn a_banner_names_a_path_the_build_ships() {
+    let mut facts = bundling();
+    // The name alone, as the build wrote it until the banner named the folder: nothing is
+    // served at `/bridge-probe.LICENSES.txt`, and the module is in `assets/`.
+    facts["outputs"]["bridge-probe.js"]["legalComments"] = json!(["! Licences: bridge-probe.LICENSES.txt "]);
+    assert_eq!(banners(&facts).unwrap(), vec!["bridge-probe.js bridge-probe.LICENSES.txt"]);
+    assert_eq!(
+        lacking(&facts).unwrap(),
+        vec!["bridge-probe.js /*! Licences: /licenses/bridge-probe.LICENSES.txt */"]
+    );
+
+    // Another bridge's file, in the folder, but not in the build.
+    facts["outputs"]["bridge-probe.js"]["legalComments"] =
+        json!([BANNER, "! Licences: /licenses/bridge-probe-lang.LICENSES.txt "]);
+    assert_eq!(banners(&facts).unwrap(), vec!["bridge-probe.js /licenses/bridge-probe-lang.LICENSES.txt"]);
+
+    // A file of the build under `assets/`, which the host caches as immutable, is no path a banner may name.
+    facts["outputs"]["bridge-probe.js"]["legalComments"] = json!([BANNER, "! Licences: /assets/bridge-probe-dxh01.js "]);
+    assert_eq!(banners(&facts).unwrap(), vec!["bridge-probe.js /assets/bridge-probe-dxh01.js"]);
+
+    // A banner of a worker's file is held to it too, and the real one passes.
+    let mut facts = bundling();
+    facts["manifest"]["probe"]["files"] = json!(["bridge-probe.js", "bridge-probe.LICENSES.txt", "bridge-probe.ts.worker.js"]);
+    facts["outputs"]["bridge-probe.ts.worker.js"] = json!({ "sha256": "cc", "legalComments": ["! Licences: bridge-probe.LICENSES.txt "] });
+    facts["shipped"]["assets/bridge-probe.ts.worker-dxh01.js"] = json!("cc");
+    assert_eq!(banners(&facts).unwrap(), vec!["bridge-probe.ts.worker.js bridge-probe.LICENSES.txt"]);
+    facts["outputs"]["bridge-probe.ts.worker.js"]["legalComments"] = json!([BANNER]);
+    assert!(banners(&facts).unwrap().is_empty());
 }
 
 #[test]
@@ -184,6 +227,11 @@ fn a_bridge_that_bundles_packages_emits_its_licences_file() {
     assert_eq!(
         lacking(&facts).unwrap(),
         vec!["bridge-probe.LICENSES.txt -"]
+    );
+    // The banner names a file the build does not ship either.
+    assert_eq!(
+        banners(&facts).unwrap(),
+        vec!["bridge-probe.js /licenses/bridge-probe.LICENSES.txt"]
     );
 }
 
