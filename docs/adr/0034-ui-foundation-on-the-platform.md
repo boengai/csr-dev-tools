@@ -8,6 +8,8 @@
 - **Amended:** 2026-12-13. Two toast differences join section 9, and some
   limits of the dialog are kept. See
   [the amendment](#amendment-2026-12-13-two-toast-differences-and-the-dialog-limits-kept).
+- **Status note:** 2026-12-18. Difference 7 of section 9 is gone: the toast
+  list in a modal is in the top layer ([issue 348](https://github.com/boengai/csr-dev-tools/issues/348)).
 
 ## Context
 
@@ -353,6 +355,11 @@ is closed: any other change still follows `parity.md`.
 7. **A toast showing in a dialog takes part in the dialog's open and close
    motion:** it fades, scales and shifts with it, or, in the navigation drawer,
    only slides. `main`'s toast stays solid and still (added 2026-12-13).
+   *Gone (2026-12-18, [issue 348](https://github.com/boengai/csr-dev-tools/issues/348)):
+   the list in a modal is a `popover="manual"` in the top layer, which is drawn
+   as a child of the root, so the dialog's motion does not reach it. The toast
+   is solid and still through a dialog's entry and exit, as on `main`. A browser
+   with no `popover` keeps the old behaviour.*
 
 The primitive journeys check only what both builds share. Where React
 fails a check, as with item 2, the failure goes into the a11y baseline,
@@ -762,7 +769,8 @@ Both are accepted, as differences 6 and 7 of section 9
   dialog closes, a showing toast fades with it, then is solid on the page again.
   As a dialog opens, a showing toast moves into it and fades in with it. The
   navigation drawer only slides, so a toast in it does not fade. This is read
-  from the CSS; no browser run has sampled the toast during either.
+  from the CSS; no browser run has sampled the toast during either. *Gone
+  since 2026-12-18: see the note under difference 7 in section 9.*
 
 ### The dialog's limits (#306)
 
