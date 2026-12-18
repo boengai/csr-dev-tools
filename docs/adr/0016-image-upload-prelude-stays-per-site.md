@@ -1,6 +1,6 @@
 # ADR 0016 — Image-upload prelude stays per-site
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-17
 
 ## Context

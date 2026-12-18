@@ -1,7 +1,7 @@
 # ADR 0030 — Stored values are laid over their defaults
 
 - **Status:** Accepted; Decisions 4 and 5 are narrowed for the Dioxus
-  build by ADR-0032
+  build by ADR-0032; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-11-25
 
 ## Context

@@ -105,7 +105,7 @@ notes themselves are not kept in the repo.
 | `ajv` | `jsonschema` |
 | `graphql` | `apollo-compiler` |
 | `jszip` | `zip`, store mode only |
-| Canvas pixel maths | a straight port of [`src/utils/resample.ts`](../../src/utils/resample.ts) and its reduction plan in [`src/utils/canvas.ts`](../../src/utils/canvas.ts), Pillow-faithful (ADR-0025). This is the only pixel arithmetic our own code does today |
+| Canvas pixel maths | a straight port of [`src/utils/resample.ts`](https://github.com/boengai/csr-dev-tools/blob/react-final/src/utils/resample.ts) and its reduction plan in [`src/utils/canvas.ts`](https://github.com/boengai/csr-dev-tools/blob/react-final/src/utils/canvas.ts), Pillow-faithful (ADR-0025). This is the only pixel arithmetic our own code does today |
 | `pdf-lib`, image to PDF | `krilla`, already in the `pdf` crate's tree |
 | `react-image-crop` | a hand-built Dioxus component |
 | `@dnd-kit/*` | a hand-built sortable grid, not `dioxus-dnd` (ADR-0031's "own primitives" condition) |
@@ -195,7 +195,7 @@ finish before its tools are ported, not before porting starts.
   non-library JS in the directory besides the regex worker, caches each
   URL's `import()` but drops a rejection. This is what today's code does:
   `PdfBytesPreview` for pdf.js, and `retryableOnce`
-  ([`src/workers/retryable-once.ts`](../../src/workers/retryable-once.ts))
+  ([`src/workers/retryable-once.ts`](https://github.com/boengai/csr-dev-tools/blob/react-final/src/workers/retryable-once.ts))
   for wasm init. The spike's `loading ??= import(url)` kept a failure until
   reload.
 
@@ -324,7 +324,7 @@ The facades decided now:
 - **One typed Rust worker bridge and one protocol for every worker,**
   whatever language the worker is written in. It ports the invariants of
   the Worker bridge in [`CONTEXT.md`](../../CONTEXT.md)
-  ([`src/wasm/worker-bridge.ts`](../../src/wasm/worker-bridge.ts)) as they
+  ([`src/wasm/worker-bridge.ts`](https://github.com/boengai/csr-dev-tools/blob/react-final/src/wasm/worker-bridge.ts)) as they
   are:
   - message ids, with one listener per worker;
   - `{id, result}`, `{id, error}` and a non-terminal `{id, progress}`
@@ -469,7 +469,7 @@ this check belongs to [#25](https://github.com/boengai/csr-dev-tools/issues/25).
   [the tract amendment](#amendment-2026-11-28-the-tract-trial).
 - **Handed to their owners, with no decision here:**
   - **The map's Cutover item:** removing CSP sources and fixing the stale
-    [`public/_headers`](../../public/_headers) comments.
+    [`public/_headers`](https://github.com/boengai/csr-dev-tools/blob/react-final/public/_headers) comments.
     - **Once Monaco is self-hosted:** its jsdelivr entries in
       `script-src`, `style-src` and `font-src`, and `worker-src blob:`.
       Monaco is the only user of `worker-src blob:`.

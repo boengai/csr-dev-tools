@@ -1,6 +1,6 @@
 # ADR 0002 — ImageConvertor workflow stays inlined
 
-- **Status:** Superseded by ADR-0026
+- **Status:** Superseded by ADR-0026; the React code it names was removed (ADR-0041)
 - **Date:** 2026-05-15
 
 ## Context

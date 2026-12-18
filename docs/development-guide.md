@@ -1,6 +1,6 @@
 # CSR Developer Tools - Development Guide
 
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
 `main` holds the **Dioxus** app (Rust/WASM, under `crates/`), and production is deployed by hand from `main` (`deploy-production.yml`, `workflow_dispatch`). The React app it replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`.
 
@@ -14,7 +14,7 @@ Where this guide gives a version or a count, it names the file that holds it. Re
 | Engine bridges | `crates/bridges/js` (a pnpm package, `bridges-js`) | JavaScript engines the Rust app calls (CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib, pdf.js), built by Vite into one module each. |
 | Tests and files | `e2e/`, `public/`, `docs/` | The Playwright specs run through `playwright.dioxus.config.ts`; `public/` is copied into the build by `crates/app/Dioxus.toml`. |
 
-Pull requests target `main`; `develop` is frozen. See [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
+Pull requests target `main`; `develop` is frozen and is to be deleted (the maintainer's call). See [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
 
 ## Prerequisites
 
@@ -149,8 +149,8 @@ The workspace is one `Cargo.toml` at the root (ADR-0035). Dependencies run one w
 
 | Kind | Where | How it runs |
 |------|-------|-------------|
-| Logic | `crates/logic/*` | Native `cargo test -p logic-<name>`. Every case of the React spec a Tool was ported from has a Rust test with the same input and expected output. |
-| Saved inputs | `crates/persist/tests/golden_values/` and `e2e/persistence.spec.ts` | Native golden suite in `cargo test`; the Playwright spec seeds values React wrote |
+| Logic | `crates/logic/*` | Native `cargo test -p logic-<name>`. Each Tool's cases are Rust tests; the answers the React build gave when each Tool was ported are kept as frozen corpora under `crates/**/tests/` (`tests/javascript/corpus.json`), which the tests read (ADR-0041). |
+| Saved inputs | `crates/persist/tests/golden_values/` and `e2e/persistence.spec.ts` | Native golden suite in `cargo test`; the Playwright spec seeds values the React site wrote |
 | Browser, Rust | `crates/platform/tests/browser.rs` | `CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner CHROMEDRIVER=<path to chromedriver> cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, in headless Chrome (the `Browser tests` step of `dioxus.yml`; [gates.md](quality/gates.md) "Browser tests") |
 | Gates | `crates/gates/tests/` | `cargo test -p gates`; they run each check's must-fail fixture and the real tree |
 | Bridges and build scripts | `crates/bridges/js/src/*.spec.ts`, `scripts/dioxus/*.spec.ts` | Vitest, through the root `vitest.config.ts` (`pnpm test`), which matches every `*.spec.ts` outside `e2e/`; the `ci` job runs them |

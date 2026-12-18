@@ -1,6 +1,6 @@
 # ADR 0018 — WASM facade per-function bodies stay
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-17
 
 ## Context

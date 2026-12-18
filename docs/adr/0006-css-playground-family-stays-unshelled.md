@@ -1,6 +1,6 @@
 # ADR 0006 — CSS Playground family stays unshelled
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-05-16
 
 ## Context

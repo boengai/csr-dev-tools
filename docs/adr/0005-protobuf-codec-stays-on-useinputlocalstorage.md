@@ -1,6 +1,6 @@
 # ADR 0005 — ProtobufCodec stays on `useInputLocalStorage` for its shared bag
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-16
 
 ## Context

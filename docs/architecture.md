@@ -1,6 +1,6 @@
 # CSR Developer Tools - Architecture
 
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
 This page is the map. The decisions behind it are ADRs, and the lists that change often (gates, byte ceilings, PR kinds) are in [`docs/quality/gates.md`](quality/gates.md). Where a number below can be counted from the tree, the command is given, because the counts move.
 
@@ -84,9 +84,9 @@ scripts/dioxus/   registry generator, stamper, worker builder (TypeScript)
 
 - **Main module** holds the shell, the router, the registry data, `platform`'s core and the primitives drawn at first paint (ADR-0035 §7). Everything else is loaded when first wanted.
 - **One lazy entry per Tool.** A Tool crate declares exactly one entry with `ui`'s `tool_entry!` macro, whose value (`ENTRY`) wraps wasm-split's `lazy_loader!`. The macro checks at compile time that the module name is the key in snake case, the entry is `<PascalKey>Entry`, the crate is `tool-<key>`, and the returned `ToolView<L>` carries the layout marker the registry names for that key (ADR-0035 amendment "the Tool entry", ADR-0036 §7). Route splitting (`dioxus/wasm-split`, `#[component(lazy)]`) is banned.
-- **`ported_tools!`** (`crates/app/src/ported_tools.rs`) lists the Tool keys, one per line, and an `entry_view!` arm per key renders `LazyTool { entry: tool_<key>::ENTRY.later() }`. All 84 registry keys are listed. A new Tool is first a key in the registry (a `ToolRegistryKey` entry and a `ToolRoute` in `src/constants/tool-routes.ts`, then `scripts/dioxus/generate-registry.ts` rewrites `generated.rs` with the `ToolKey` variant, until the retire PRs), then one crate directory, one line in `crates/app/Cargo.toml` and one line (plus an arm) in that file. `tool_entry!` does not compile for a key the registry lacks. The first build also needs ceilings for the Tool's rows in `docs/perf/byte-ceilings.json` (`page:/tools/<key>` and `wasm:<Tool entry>`): a measured row with no ceiling fails the byte check.
+- **`ported_tools!`** (`crates/app/src/ported_tools.rs`) lists the Tool keys, one per line, and an `entry_view!` arm per key renders `LazyTool { entry: tool_<key>::ENTRY.later() }`. All 84 registry keys are listed. A new Tool is first a key in the registry (a `ToolRegistryKey` entry in `scripts/dioxus/tool-types.ts` and a `ToolRouteDefinition` in `scripts/dioxus/tool-routes.ts`, then `scripts/dioxus/generate-registry.ts` rewrites `generated.rs` with the `ToolKey` variant), then one crate directory, one line in `crates/app/Cargo.toml` and one line (plus an arm) in that file. `tool_entry!` does not compile for a key the registry lacks. The first build also needs ceilings for the Tool's rows in `docs/perf/byte-ceilings.json` (`page:/tools/<key>` and `wasm:<Tool entry>`): a measured row with no ceiling fails the byte check.
 - **Home widgets bundle.** The six default dashboard widgets (`base64-codec`, `json-formatter`, `jwt-decoder`, `regex-tester`, `unix-timestamp`, `uuid-generator`) share one extra module, `bundle-home-widgets`, so the first visit pays one round trip, not six (ADR-0035 amendment "a bundle layer"). The stamper skips fetching it when `localStorage` already holds a saved dashboard layout.
-- **A crashed Tool** shows `Crash` (`crates/app/src/crash.rs`): "Something went wrong!" and a Show/Hide Error button, as React's router error component did.
+- **A crashed Tool** shows `Crash` (`crates/app/src/crash.rs`): "Something went wrong!" and a Show/Hide Error button.
 
 ### Routing
 
@@ -102,7 +102,7 @@ The static host serves a stamped `tools/<key>/index.html` for each Tool, and the
 
 `crates/registry/src/generated.rs` holds, as data only (no components, no function pointers), a `ToolKey` enum, a `TOOLS` table of every Tool's key, name, category, emoji, description, SEO text, layout (`Layout::Transformer`, `Codec`, `Comparator`, `Generator`, `FileProcessor`, `Custom`) and, for `custom`, the ADR that says why; plus `CATEGORY_ORDER`, `RENAMED_KEYS`, `SITE_ORIGIN` and `HOME_HEAD`. `crates/registry/src/storage.rs` is hand-written: every key and key pattern the site may write to `localStorage` is a `StorageKey` that can only be built there.
 
-**The generated file is derived from TypeScript.** `scripts/dioxus/generate-registry.ts` reads `scripts/dioxus/tool-routes.ts`, `site.ts` and `crates/app/index.html`, and CI fails when regenerating leaves a diff. ADR-0035 §6 says `generated.rs` becomes the source once React is gone; that is a later change (ADR-0041).
+**The generated file is derived from TypeScript.** `scripts/dioxus/generate-registry.ts` reads `scripts/dioxus/tool-routes.ts`, `site.ts` and `crates/app/index.html`, and CI fails when regenerating leaves a diff. ADR-0035 §6 says the Rust file becomes the source at cutover; ADR-0041 left that for a later change, because the generator, the stamper, the e2e suites and `tool-freeze` all read the TypeScript table.
 
 Layout counts in `generated.rs`: `grep -c 'layout: Layout::Transformer' crates/registry/src/generated.rs` and the same for the other five variants. On 2026-12-11: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator (84).
 
@@ -118,9 +118,9 @@ One crate, modules (`crates/ui/src/lib.rs`): `primitives`, `components`, `shells
 
 ### State and persistence
 
-Saved inputs are read where they are (ADR-0032): the Dioxus build reads the existing `localStorage` keys and shapes and writes them back in the same shape, so what a visitor saved on the React site is still read, and a rollback to it reads what this app wrote.
+Saved inputs are read where they are (ADR-0032): the Dioxus build reads the existing `localStorage` keys and shapes and writes them back in the same shape, so what a visitor saved on the earlier React site is still read, and a rollback to the React deployment (ADR-0041) reads what this app wrote.
 
-- **`crates/persist`** is the restore path and runs natively: laying a stored value over the Tool's defaults, the four ported migrations, envelope versions, the lone-surrogate pass, and the handoff channel. Golden-value tests (`crates/persist/tests/golden_values`) run captured React values through it.
+- **`crates/persist`** is the restore path and runs natively: laying a stored value over the Tool's defaults, the four ported migrations, envelope versions, the lone-surrogate pass, and the handoff channel. Golden-value tests (`crates/persist/tests/golden_values`) run values captured from the React build through it; the capture is frozen data now (ADR-0041).
 - **A shell turns saving on** by being given a `StorageKey` (`transformer_saved`, `comparator_saved`, ...). A `custom` Tool uses `ui::saved_text` (`use_saved_text`, `use_saved_value`). `persist` defines the `Store` trait, and `ui` implements it over `platform`'s storage calls (`crates/ui/src/shells/local_store.rs`).
 - **A failed write never panics** (ADR-0032 §7). Saved inputs belong to one origin, so production keeps serving from the same Pages origin (ADR-0032 §9); `deploy-production.yml` checks that the build's canonical URL is that origin before it uploads.
 
@@ -168,13 +168,13 @@ pnpm install
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `dioxus.yml` | pull requests into `main` or `develop` | Check `dioxus`: format, Clippy, tests, must-fail fixtures, `cargo-deny`, `cargo-shear`, `jscpd`, mutants, TypeScript gates, stylesheet, the Dioxus build, byte check, Playwright under the CSP. Whether it is required is in `gates.md` → "Required checks" |
-| `pr-body.yml` | pull requests into `develop` | The path check (PR kind against changed files) and the PR body check |
-| `ci.yml` | pull requests, pushes to `main` and `develop` | Required check `ci`: oxlint, oxfmt, `tsc` and the Vitest specs |
+| `pr-body.yml` | pull requests into `main` or `develop` (opened, edited, synchronize, reopened) | The path check (PR kind against changed files) and the PR body check; editing a title or body reruns it and not `dioxus` |
+| `ci.yml` | pull requests, pushes to `main` and `develop` | Required check `ci`: install, oxlint, oxfmt, `pnpm typecheck` and the Vitest specs (it also installs the pinned Rust toolchain, for the one spec that runs `rustfmt`) |
 | `tool-freeze.yml` | pull requests into `main` | Fails if the Tool keys in `scripts/dioxus/tool-routes.ts` differ from `main`'s (`.github/scripts/check-tool-freeze.sh`) |
-| `deploy-preview.yml` | push to `develop` | Builds with `build-dioxus.sh` and deploys `dist-dioxus` to `https://develop.csr-dev-tools.pages.dev/`, which is not indexed |
+| `deploy-preview.yml` | push to `develop` or `spike/dioxus` | Builds with `build-dioxus.sh` and deploys `dist-dioxus` as a Pages preview, `https://develop.csr-dev-tools.pages.dev/` for `develop`, which is not indexed |
 | `deploy-production.yml` | `workflow_dispatch` only, and only from `main` | Same build, `check-deployment.mjs --build-only`, `wrangler pages deploy dist-dioxus --project-name=csr-dev-tools --branch=main`, then `check-deployment.mjs` against the live URL. Production changes only at the upload step |
 
-  Pull requests target `main`; `develop` is frozen, so `deploy-preview.yml` does not run.
+  Pull requests target `main`; `develop` is frozen (to be deleted, the maintainer's call), so `deploy-preview.yml` does not run. Adding `main` to its trigger would deploy production, since a Pages deployment of the branch `main` is production.
 
 ## Testing Strategy
 

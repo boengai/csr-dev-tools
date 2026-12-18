@@ -1,6 +1,6 @@
 # ADR 0017 — `ImageConvertor`'s preview pipeline keeps dataURLs
 
-- **Status:** Superseded by ADR-0026
+- **Status:** Superseded by ADR-0026; the React code it names was removed (ADR-0041)
 - **Date:** 2026-05-17
 
 ## Context

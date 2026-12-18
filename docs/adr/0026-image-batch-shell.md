@@ -1,6 +1,6 @@
 # ADR 0026 — Image batch shell for many-files-in / many-Blobs-out Tools
 
-- **Status:** Accepted; the two-shell split is superseded by ADR-0028 (`<ImageBatchShell>` is now `<FileProcessorShell multiple>`)
+- **Status:** Accepted; the two-shell split is superseded by ADR-0028 (`<ImageBatchShell>` is now `<FileProcessorShell multiple>`); the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-11-03
 - **Supersedes:** ADR-0002, ADR-0017
 - **Also affects:** ADR-0001, ADR-0004, ADR-0016 (their notes on the inlined converter describe the old code)

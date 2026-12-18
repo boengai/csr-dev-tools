@@ -1,6 +1,6 @@
 # ADR 0028 — One File Processor shell, entered through an upload area
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-11-10
 - **Supersedes:** ADR-0026's split into two image shells (its batch flow and Resizer semantics still stand)
 - **Also affects:** ADR-0009, ADR-0014 (they describe `ImageToolShell`, now the single mode), ADR-0016, ADR-0027 (step 5)

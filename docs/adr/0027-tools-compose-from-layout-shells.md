@@ -1,6 +1,6 @@
 # ADR 0027 — Tools compose from layout shells; no monorepo
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-11-10
 - **Amends:** ADR-0021 (its `renderBanner(error)` slot becomes the shell-owned [[Tool status slot]] in every shell)
 - **Keeps:** ADR-0001 (no progress channel), ADR-0006 (CSS playgrounds stay unshelled), ADR-0016 (upload prelude stays per site)

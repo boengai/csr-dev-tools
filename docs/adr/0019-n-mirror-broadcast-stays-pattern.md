@@ -1,6 +1,6 @@
 # ADR 0019 — N-mirror broadcast stays as a pattern
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-05-17
 
 ## Context
