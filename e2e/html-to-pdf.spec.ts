@@ -84,11 +84,9 @@ test.describe('HTML to PDF', () => {
     await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
 
     await fillSource(page, 'x'.repeat(262145))
-    // The limit is in bytes, then in characters (#905): both say what was over and by how much.
-    await expect(alert).toHaveText(
-      /^Input too large \(262,?145 (bytes|characters)\)\. Maximum is 262,?144 (bytes|characters)\.$/,
-      { timeout: 10000 },
-    )
+    await expect(alert).toHaveText('Input too large (262,145 characters). Maximum is 262,144 characters.', {
+      timeout: 10000,
+    })
     // Stale output is suppressed on error: no preview, no Download.
     await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0)
     await expect(dialog.getByLabel('Page 1')).toHaveCount(0)
@@ -104,6 +102,22 @@ test.describe('HTML to PDF', () => {
     const text = await pageOneText(await download.path())
     expect(text).toContain('Back')
     expect(text).not.toContain('Before')
+  })
+
+  test('takes a Japanese document over 256 KiB of UTF-8, and refuses one past the limit in characters (#905)', async ({
+    page,
+  }) => {
+    const dialog = toolSurface(page)
+    const alert = dialog.locator('[data-slot="tool-status"] [role="alert"]')
+
+    await fillSource(page, `<h1>見出し</h1><p>${'あ'.repeat(100_000)}</p>`)
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 90000 })
+    await expect(alert).toHaveCount(0)
+
+    await fillSource(page, 'あ'.repeat(262145))
+    await expect(alert).toHaveText('Input too large (262,145 characters). Maximum is 262,144 characters.', {
+      timeout: 10000,
+    })
   })
 
   test('a nested list stays nested in the PDF', async ({ page }) => {
