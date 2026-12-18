@@ -10,6 +10,7 @@ const route = (overrides: Partial<ToolRoute> & Pick<ToolRoute, 'key'>): ToolRout
   emoji: '🔤',
   layout: 'codec',
   name: 'Base64 Codec',
+  canonicalPath: `/tools/${overrides.key}/`,
   routePath: `/tools/${overrides.key}`,
   seo: { description: 'Base64 online', title: 'Base64 Codec - CSR Dev Tools' },
   ...overrides,

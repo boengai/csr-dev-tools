@@ -67,7 +67,7 @@ describe('a Tool page', () => {
     const html = page('tools/base64-codec/index.html')
     const description =
       'Encode and decode Base64 strings online. Convert text to Base64 and back instantly in your browser.'
-    const url = 'https://csr-dev-tools.pages.dev/tools/base64-codec'
+    const url = 'https://csr-dev-tools.pages.dev/tools/base64-codec/'
     for (const tag of [
       '<title>Base64 Codec - CSR Dev Tools</title>',
       `<meta name="description" content="${description}">`,
@@ -166,7 +166,7 @@ describe('the home page', () => {
       '<title>CSR - Free Web Developer Tools Collection | Color Converter, Base64 Codec, Image Tools</title>',
     )
     expect(html).toContain('<meta property="og:title" content="CSR - Free Web Developer Tools Collection">')
-    // Unlike a Tool page's, the home canonical keeps its trailing slash.
+    // A Tool page's canonical has the trailing slash the host serves it at, as the home page's does.
     expect(html).toContain('<link rel="canonical" href="https://csr-dev-tools.pages.dev/">')
     expect(html).toContain('<div id="root"></div>')
   })

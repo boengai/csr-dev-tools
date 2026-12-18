@@ -2,12 +2,17 @@ import { existsSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { TOOL_ROUTES, toolRoutePath } from './tool-routes.ts'
+import { TOOL_ROUTES, toolCanonicalPath, toolRoutePath } from './tool-routes.ts'
 
 describe('TOOL_ROUTES', () => {
   it('derives routePath from the key', () => {
     for (const route of TOOL_ROUTES) expect(route.routePath).toBe(`/tools/${route.key}`)
     expect(toolRoutePath('json-formatter')).toBe('/tools/json-formatter')
+  })
+
+  it('derives canonicalPath as the routePath with a trailing slash, the URL the host serves with a 200', () => {
+    for (const route of TOOL_ROUTES) expect(route.canonicalPath).toBe(`${route.routePath}/`)
+    expect(toolCanonicalPath('json-formatter')).toBe('/tools/json-formatter/')
   })
 
   it('defaults seo.title to "<name> - CSR Dev Tools"', () => {

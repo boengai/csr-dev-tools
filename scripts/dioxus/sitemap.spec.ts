@@ -61,6 +61,7 @@ describe('the sitemap of a stamped build', () => {
     expect(listed[0]).toBe(`${SITE_ORIGIN}/`)
     for (const route of TOOL_ROUTES) {
       const canonical = /<link rel="canonical" href="([^"]*)"/.exec(read(`${route.routePath.slice(1)}/index.html`))?.[1]
+      expect(canonical).toBe(`${SITE_ORIGIN}${route.canonicalPath}`)
       expect(listed).toContain(canonical)
     }
     expect(checkSitemap(dist)).toEqual([])
@@ -82,7 +83,7 @@ describe('the sitemap of a stamped build', () => {
 describe('checkSitemap', () => {
   it('names a Tool the sitemap lacks', () => {
     stampAll()
-    const url = `${SITE_ORIGIN}/tools/hash-generator`
+    const url = `${SITE_ORIGIN}/tools/hash-generator/`
     writeFileSync(join(dist, 'sitemap.xml'), read('sitemap.xml').replace(entry(url), ''))
 
     expect(checkSitemap(dist)).toEqual([
@@ -93,7 +94,8 @@ describe('checkSitemap', () => {
 
   it('names a URL that is the canonical of no page', () => {
     stampAll()
-    const stray = `${SITE_ORIGIN}/tools/hash-generator/`
+    // The URL Pages redirects to the canonical one: a canonical must be the final URL.
+    const stray = `${SITE_ORIGIN}/tools/hash-generator`
     writeFileSync(join(dist, 'sitemap.xml'), read('sitemap.xml').replace('</urlset>', `${entry(stray)}</urlset>`))
 
     expect(checkSitemap(dist)).toEqual([
@@ -115,11 +117,14 @@ describe('checkSitemap', () => {
   it('names a page whose canonical is not the one the sitemap lists', () => {
     stampAll()
     const page = join(dist, 'tools/hash-generator/index.html')
-    writeFileSync(page, read('tools/hash-generator/index.html').replace(/(<link rel="canonical" href="[^"]*)"/, '$1/"'))
+    writeFileSync(
+      page,
+      read('tools/hash-generator/index.html').replace(/(<link rel="canonical" href="[^"]*)\/"/, '$1"'),
+    )
 
     expect(checkSitemap(dist)).toEqual([
-      `${SITE_ORIGIN}/tools/hash-generator/ is a page canonical, but not in sitemap.xml`,
-      `${SITE_ORIGIN}/tools/hash-generator is in sitemap.xml, but not the canonical of a page`,
+      `${SITE_ORIGIN}/tools/hash-generator is a page canonical, but not in sitemap.xml`,
+      `${SITE_ORIGIN}/tools/hash-generator/ is in sitemap.xml, but not the canonical of a page`,
     ])
   })
 
