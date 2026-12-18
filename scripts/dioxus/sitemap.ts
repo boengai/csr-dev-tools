@@ -16,12 +16,12 @@ const escapeXml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** The canonical URL of a Tool's page, as renderRouteHtml writes it. */
-export const toolUrl = (routePath: string): string => `${SITE_ORIGIN}${routePath}`
+export const toolUrl = (canonicalPath: string): string => `${SITE_ORIGIN}${canonicalPath}`
 
-/** The home page's canonical, from crates/app/index.html, then one URL for each Tool path. */
-export const sitemapUrls = (routePaths: ReadonlyArray<string>): Array<string> => [
+/** The home page's canonical, from crates/app/index.html, then one URL for each Tool's canonical path. */
+export const sitemapUrls = (canonicalPaths: ReadonlyArray<string>): Array<string> => [
   appHomeHead().canonical,
-  ...routePaths.map(toolUrl),
+  ...canonicalPaths.map(toolUrl),
 ]
 
 export const renderSitemap = (urls: ReadonlyArray<string>): string =>
@@ -77,7 +77,7 @@ export const checkSitemap = (dist: string): Array<string> => {
   problems.push(...differences('a page canonical', 'in sitemap.xml', declared, listedSet))
   problems.push(...differences('in sitemap.xml', 'the canonical of a page', listedSet, declared))
 
-  const registry = new Set(sitemapUrls(TOOL_ROUTES.map((route) => route.routePath)))
+  const registry = new Set(sitemapUrls(TOOL_ROUTES.map((route) => route.canonicalPath)))
   problems.push(...differences('a registry route', 'in sitemap.xml', registry, listedSet))
   problems.push(...differences('in sitemap.xml', 'a registry route', listedSet, registry))
 

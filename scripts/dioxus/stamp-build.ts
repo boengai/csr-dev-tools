@@ -133,7 +133,7 @@ export const stampBuild = (
       description: route.seo.description,
       path: route.routePath,
       title: route.seo.title,
-      url: route.routePath,
+      url: route.canonicalPath,
     }),
   }))
   const home = homePage(withEarlyFetch(template, homeEarly(dist)), appHomeHead())
@@ -145,7 +145,7 @@ export const stampBuild = (
     writeFileSync(join(directory, 'index.html'), renamed(html))
   }
   writeFileSync(join(dist, 'index.html'), renamed(home))
-  writeFileSync(join(dist, 'sitemap.xml'), renderSitemap(sitemapUrls(keys.map((key) => routeOf(key).routePath))))
+  writeFileSync(join(dist, 'sitemap.xml'), renderSitemap(sitemapUrls(keys.map((key) => routeOf(key).canonicalPath))))
   writeFileSync(join(dist, '_headers'), renderHeaders())
   mkdirSync(dirname(join(dist, NOT_FOUND_PAGE)), { recursive: true })
   writeFileSync(join(dist, NOT_FOUND_PAGE), renderNotFoundPage())

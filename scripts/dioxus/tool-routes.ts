@@ -6,6 +6,10 @@ const SEO_TITLE_SUFFIX = ' - CSR Dev Tools'
 
 export const toolRoutePath = (key: ToolRegistryKey): string => `/tools/${key}`
 
+// Pages answers `/tools/<key>` with a 308 to `/tools/<key>/`, where the stamped page is, and a canonical
+// should be the final URL, so the page names the slash form. The router still matches both.
+export const toolCanonicalPath = (key: ToolRegistryKey): string => `${toolRoutePath(key)}/`
+
 const TOOL_ROUTE_DEFINITIONS: Array<ToolRouteDefinition> = [
   {
     category: 'Security',
@@ -1050,10 +1054,11 @@ const TOOL_ROUTE_DEFINITIONS: Array<ToolRouteDefinition> = [
   },
 ]
 
-// Resolved routes: `routePath` is always `/tools/<key>` and `seo.title`
+// Resolved routes: `routePath` is always `/tools/<key>`, `canonicalPath` that with a slash, and `seo.title`
 // defaults to `<name> - CSR Dev Tools` unless the definition overrides it.
 export const TOOL_ROUTES: Array<ToolRoute> = TOOL_ROUTE_DEFINITIONS.map((definition) => ({
   ...definition,
+  canonicalPath: toolCanonicalPath(definition.key),
   routePath: toolRoutePath(definition.key),
   seo: {
     description: definition.seo.description,
