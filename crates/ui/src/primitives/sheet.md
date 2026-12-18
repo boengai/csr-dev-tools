@@ -1,7 +1,6 @@
 # The navigation sheet's behaviour list
 
-Written before the primitive was built (ADR-0034 §1). The reference is
-`main`'s sidebar, `src/components/common/sidebar/Sidebar.tsx`, a Radix dialog.
+Written before the primitive was built (ADR-0034 §1).
 
 ## What it is
 
@@ -15,7 +14,7 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 ## What is announced
 
 - The dialog's name is the owner's label, from a heading only a screen reader
-  gets. The `nav` has the same name. There is no description, as on `main`.
+  gets. The `nav` has the same name. There is no description.
 
 ## Focus
 
@@ -42,7 +41,8 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - A close the user asked for asks the owner to close. The owner may also close
   it, as after a navigation.
 
-## Differences from Radix
+## Motion and Tab
 
-- The slide takes 0.3 s as on `main`, eased by CSS rather than by `motion`.
-- Tab does not follow Radix's trap everywhere (`dialog.md`).
+- The slide takes 0.3 s, eased by CSS.
+- Tab is wrapped by the frame's `wrap_tab`, which skips inert elements and has
+  a rule for radio groups (`dialog.md`).

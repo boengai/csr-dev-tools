@@ -1,7 +1,6 @@
 # The dialog primitive's behaviour list
 
-Written before the primitive was built (ADR-0034 §1). The reference is
-`main`'s Radix dialog, `src/components/common/dialog/`.
+Written before the primitive was built (ADR-0034 §1).
 
 ## What it is
 
@@ -10,20 +9,20 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 - Closed, it is not in the DOM.
 - A header holds the close dot, a button named "Close dialog" (tooltip
   "Close"), and the title, an `h2`. The body scrolls.
-- The close dot has `tabindex="0"`, as on `main`. Without it, Tab in `WebKit`
+- The close dot has `tabindex="0"`. Without it, Tab in `WebKit`
   passes the dot over.
 
 ## What is announced
 
 - The dialog's name is its title (`aria-labelledby`).
 - Its description is the title again, in a hidden paragraph
-  (`aria-describedby`), as on `main` when a Tool dialog opens.
+  (`aria-describedby`).
 
 ## Focus
 
 - On open, focus goes to the dialog itself, without scrolling, not to the
   close dot. With `autofocus_field`, it goes to the field in the dialog that
-  has `autofocus`, as `main`'s app picker focuses its search field.
+  has `autofocus`.
 - After the exit, focus returns to the element that had it before the dialog
   opened, if it is still in the document. So it does when the frame is
   unmounted while open.
@@ -44,9 +43,8 @@ Written before the primitive was built (ADR-0034 §1). The reference is
 ## Pointer
 
 - The close dot closes it.
-- A click on the backdrop closes it. The press must start there; as on
-  `main`, a press that starts on the backdrop and is released in the dialog
-  also closes it.
+- A click on the backdrop closes it. The press must start there; a press
+  that starts on the backdrop and is released in the dialog also closes it.
 
 ## Closing
 
@@ -61,18 +59,17 @@ Written before the primitive was built (ADR-0034 §1). The reference is
   user's.
 - Reopened during its exit, it stays open and reports nothing.
 
-## Differences from Radix
+## Other behaviour
 
-- A child's `autofocus` keeps focus only under `autofocus_field`; `main` needs
-  no such switch.
-- No `trigger` prop: nothing on `main` uses it (ADR-0034 §10).
-- Tab does not follow Radix's trap everywhere: `wrap_tab` skips inert
-  elements and has a rule for radio groups (#306, item 4).
-- When the focused element is removed, focus falls to `<body>`. Radix moves
-  focus back to the dialog at once; the frame does it at the next Tab
-  (`platform::focus::wrap_fallen_tab`), which then goes on from the dialog, or
-  with Shift+Tab to the last Tab stop (#306, item 3).
+- A child's `autofocus` keeps focus only under `autofocus_field`; otherwise
+  focus goes to the dialog itself.
+- No `trigger` prop: the owner opens it with `open`.
+- `wrap_tab` skips inert elements and has a rule for radio groups with
+  nothing checked (#306, item 4).
+- When the focused element is removed, focus falls to `<body>`. The frame
+  puts focus back on the dialog at the next Tab (`platform::focus::wrap_fallen_tab`),
+  which then goes on from the dialog, or with Shift+Tab to the last Tab stop
+  (#306, item 3).
 - Escape with a toast showing closes the dialog, unless the toast has focus
-  (ADR-0034 §9, difference 1). `main` closes the toast first.
-- A toast showing in the dialog is not one of its Tab stops, as on `main`
-  (`toast.md`).
+  (ADR-0034 §9, difference 1).
+- A toast showing in the dialog is not one of its Tab stops (`toast.md`).
