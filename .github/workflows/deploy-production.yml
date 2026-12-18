@@ -1,7 +1,7 @@
 name: Deploy to Cloudflare Pages Production
 
 # Production serves the Dioxus build, built as the `dioxus` check and the
-# `develop` preview build it (docs/quality/gates.md → "Production deploy"): the
+# `next` preview build it (docs/quality/gates.md → "Production deploy"): the
 # steps up to the upload are the preview's, and check-deploy-workflows.mjs
 # fails the `dioxus` check when the two drift. It is started by hand, from
 # `main`, and the upload at the end is what changes production: a build or a
@@ -32,8 +32,8 @@ jobs:
     # workflow_dispatch has no branch filter; any branch can start this.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # The first run on `main` has no Rust cache: a cache saved by `develop` is
-    # not readable from here.
+    # The first run has no Rust cache of its own: the preview's, saved under its
+    # own key, is not restored here.
     timeout-minutes: 120
     name: Deploy
     steps:

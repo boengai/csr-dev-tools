@@ -14,7 +14,7 @@ import { brotliCompressSync, constants } from 'node:zlib'
  * missing file there gets the build's `assets/404.html` with a 404, as Pages
  * answers when a subdirectory holds a `404.html`. That answer is
  * `Cache-Control: no-store`, and only the `/*` rule of `_headers` reaches it, not
- * `/assets/*`: read from the `develop` preview on 2026-12-11 (docs/quality/gates.md
+ * `/assets/*`: read from the deployed preview on 2026-12-11 (docs/quality/gates.md
  * → "Cache rule for `/assets/*`"). Pages also sends larger
  * response headers, HTTP/3 and early hints; those are not reproduced.
  */

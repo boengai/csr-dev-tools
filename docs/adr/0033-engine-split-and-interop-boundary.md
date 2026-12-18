@@ -310,6 +310,14 @@ The facades decided now:
     and mermaid with a restored draft.
   - **On first use,** for interaction-only bridges: DOMPurify on
     markdown-preview and svg-viewer, and the db-diagram import panels.
+  - **When the file button is pressed,** for the pdf.js bridge and its
+    worker file, in Combine PDF and Image to PDF (amended 2026-12-18,
+    [#1099](https://github.com/boengai/csr-dev-tools/issues/1099)). The
+    sortable-PDF kit calls `bridges::pdfjs::warm` as the picker opens, so
+    the downloads overlap the time the person takes to choose. A visitor
+    who never presses the button downloads neither, which is why this is
+    not a prefetch on route resolution. pdf-lib, which only Combine PDF's
+    Download needs, still loads at the first merge.
   - **On idle after Ready,** for the home page's CodeMirror (the Format
     dialog).
   - **Not in the inline early-fetch script**

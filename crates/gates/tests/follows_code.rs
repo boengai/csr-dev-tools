@@ -22,7 +22,6 @@ fn the_generated_stylesheet_changes_with_code_in_any_kind_but_docs() {
             "port(hash-generator): x",
             "crates/tools/hash-generator/src/lib.rs",
         ),
-        ("split(hash): x", "crates/logic/hash/src/lib.rs"),
         ("app(router): x", "crates/app/src/main.rs"),
         ("logic(hash): x", "crates/logic/hash/src/lib.rs"),
         ("gates: x", "crates/gates/src/lib.rs"),
@@ -50,7 +49,7 @@ fn the_notice_of_an_embedded_font_changes_with_the_font_in_any_kind_but_docs() {
     let notice = "public/licenses/fonts/NOTICE.txt";
     let text = "public/licenses/fonts/GUST-FONT-LICENSE.txt";
     for (title, code) in [
-        ("split(pdf): x", "crates/logic/pdf/assets/fonts/A.otf"),
+        ("logic(pdf): x", "crates/logic/pdf/assets/fonts/A.otf"),
         ("logic(pdf): x", "crates/logic/pdf/src/fonts.rs"),
         ("worker(typst): x", "crates/workers/typst/src/lib.rs"),
         ("gates: x", "crates/gates/src/lib.rs"),

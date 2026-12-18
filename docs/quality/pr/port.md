@@ -4,15 +4,15 @@
 
 <!-- The Tool, its layout and shell, and the issue this PR is for. -->
 
-## React reference
+## Live site comparison
 
-<!-- The `main` commit compared against, and the React spec files this port mirrors. -->
+<!-- What you compared with the live site (the previous release): the page and the cases you ran, and any difference you chose on purpose. "New Tool" if the live site has none. -->
 
 ## Case mapping
 
-<!-- Every case in the Tool's React spec, and the Rust test that covers it. For a bridge-backed Tool, a case the engine evaluates names the bridge's JS spec instead (docs/quality/gates.md → Definition of done item 2). -->
+<!-- Every case the Tool must get right, and the test that holds it. For a bridge-backed Tool, a case the engine evaluates names the bridge's JS spec instead (docs/quality/gates.md → Definition of done item 2). -->
 
-| React case (file › name) | Rust test |
+| Case (what the live site does) | Test |
 |---|---|
 |  |  |
 

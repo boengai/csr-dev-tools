@@ -57,25 +57,20 @@ impl Shape {
     fn size_class(self) -> &'static str {
         match self {
             Self::Dialog(size) | Self::Search(size) => size.class(),
-            // `max-h-none` lifts the browser's `:modal` limit, as in `DialogSize`.
             // The palette is as wide as the screen less a margin on both sides, the
             // larger display-cutout inset of the two, so that it stays centred. With
             // no cutout the margin is 0.
             // It starts a fifth of the way down, so on a short landscape screen its
             // list reaches the bottom edge, where the home indicator is. With a bottom
-            // inset it ends above it: `sign()` is 0 with no inset, which leaves the
-            // 100000px that `max-h-none` stands for (the screens a browser lacks
-            // `sign()` on keep `max-h-none`).
-            // The palette is as wide as the screen less a margin on both sides, the
-            // larger display-cutout inset of the two, so that it stays centred. With
-            // no cutout the margin is 0.
-            // It starts a fifth of the way down, so on a short landscape screen its
-            // list reaches the bottom edge, where the home indicator is. With a bottom
-            // inset it ends above it: `sign()` is 0 with no inset, which leaves the
-            // 100000px that `max-h-none` stands for. A browser that lacks `sign()`
-            // keeps `max-h-none`.
+            // inset it ends above it, at `80dvh - 0.5rem - inset`. The cap is the
+            // larger of that and `100000px - 100000 * inset`: with no inset the second
+            // is 100000px, which lifts the browser's `:modal` limit as `max-h-none`
+            // does in `DialogSize`; with any real inset (1px or more) it is at or
+            // below zero, and the first wins. It needs only `max()` and `env()`, so it holds
+            // in the browsers that lack CSS `sign()` (Safari before 18.2, Chrome
+            // before 125), where the cap this replaced stayed `max-h-none`.
             Self::Palette => {
-                "max-h-none supports-[height:calc(sign(1px)*1px)]:max-h-[calc(100000px-sign(env(safe-area-inset-bottom))*(100000px-80dvh+0.5rem+env(safe-area-inset-bottom)))] w-[calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right)))] max-w-lg rounded-card"
+                "max-h-[max(80dvh-0.5rem-env(safe-area-inset-bottom),100000px-100000*env(safe-area-inset-bottom))] w-[calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right)))] max-w-lg rounded-card"
             }
             // The drawer's panel reaches the left edge of the screen, so it is that
             // much wider than 260px, and its content starts after the inset (the
@@ -267,6 +262,10 @@ pub(crate) fn ModalFrame(
 mod tests {
     use super::*;
 
+    /// The palette's cap: a bottom inset leaves it ending above the inset, with
+    /// no `sign()` for the browsers that lack it.
+    const PALETTE_CAP: &str = "max-h-[max(80dvh-0.5rem-env(safe-area-inset-bottom),100000px-100000*env(safe-area-inset-bottom))]";
+
     #[test]
     fn only_a_plain_dialog_takes_focus_from_its_autofocus_field() {
         assert!(Shape::Dialog(DialogSize::default()).focuses_itself());
@@ -286,11 +285,10 @@ mod tests {
             "{palette}"
         );
         assert!(
-            palette.split_whitespace().any(|c| c.starts_with(
-                "supports-[height:calc(sign(1px)*1px)]:max-h-[calc(100000px-sign(env(safe-area-inset-bottom))*"
-            )),
+            palette.split_whitespace().any(|c| c == PALETTE_CAP),
             "{palette}"
         );
+        assert!(!palette.contains("sign("), "{palette}");
         let sheet = Shape::Sheet.size_class();
         assert!(
             sheet

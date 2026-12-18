@@ -24,7 +24,7 @@ import { NEVER_SAVED_SAMPLES } from './stored-values/samples.ts'
  * The persistence journeys of the stored-value contract (ADR-0032 Decision 8,
  * e2e/stored-values/README.md). Each seeds a value React wrote, checks it
  * shows, edits it, and checks the stored text keeps React's shape. They read
- * the page only through the DOM contract of docs/ux/parity.md (on develop), so they run
+ * the page only through the DOM contract of docs/ux/parity.md, so they run
  * unchanged against the Dioxus build: that is the rollback proof.
  */
 
