@@ -52,12 +52,12 @@ pnpm run dioxus:assets && pnpm run dioxus:workers
 
 ## Required checks
 
-What the ruleset requires is the maintainer's to change.
+A pull request into `main` needs these four checks to pass. What the ruleset requires is the maintainer's to change.
 
-- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main`), required: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
-- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
+- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main`): `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
+- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the site's CSP (`docs/quality/post-migration-csp.txt`, `playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
 - **`pr-body`** (`.github/workflows/pr-body.yml`) checks the title's kind, the paths the kind may change, the template's headings and a non-empty `## Automated review`.
-- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`, pull requests into `main`), required: compares the set of Tool keys in `scripts/dioxus/tool-routes.ts` with `main`'s and fails when it differs.
+- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`): compares the set of Tool keys in `scripts/dioxus/tool-routes.ts` with `main`'s and fails when it differs.
 
 ## Working on a Tool
 
@@ -74,7 +74,7 @@ The dependencies run one way (ADR-0035 §2): `app` → `tools/<key>` → `ui` �
 - **`Cargo.toml`**: package `tool-<key>`, `[lints] workspace = true`, and only the dependencies it needs from the layers ADR-0035 §2 allows (`hash-generator` takes `ui`, `registry` and `logic-hash`).
 - **`src/lib.rs`**: exactly one `pub static ENTRY`, made by `ui::tool_entry!`, whose entry function is the key in PascalCase plus `Entry` (`HashGeneratorEntry`) and whose module name is the key in snake case. It returns the view of the shell the registry names as the Tool's layout: `ui::shells::transformer`, `codec`, `comparator`, `generator` or `file_processor`. A `custom` Tool returns `ToolFrame`'s view, and its registry entry names an ADR that says why. `tool_entry!` fails the build when the layout does not match the registry.
 - **`src/tests.rs`**: the Tool's tests. Pure logic goes in a `logic-<name>` crate with native tests, and the Tool keeps only glue.
-- Tools compose from layout shells (ADR-0027). `docs/ux/README.md` and `docs/ux/<layout>.md` describe the layouts and their journeys; they were written for the React shells, and today's are in `crates/ui/src/shells/`. A Tool builds no dialog of its own, shows bad input in the shell's status slot, and has no `#[component(lazy)]`.
+- Tools compose from layout shells (ADR-0027). `docs/ux/README.md` and `docs/ux/<layout>.md` describe the layouts and their journeys; the shells are in `crates/ui/src/shells/`. A Tool builds no dialog of its own, shows bad input in the shell's status slot, and has no `#[component(lazy)]`.
 
 ### Files a Tool's pull request touches
 
@@ -83,7 +83,7 @@ The list is the `port` row of "PR kinds" in [docs/quality/gates.md](docs/quality
 - `crates/tools/<key>/**`, and logic that only this Tool uses in `crates/logic/<name>/**`;
 - `crates/app/Cargo.toml` and the Ported Tool list (`crates/app/src/ported_tools.rs`), one line each, sorted by key;
 - the Tool's rows in `docs/perf/byte-ceilings.json` (`page:/tools/<key>` and `wasm:<PascalKey>Entry`);
-- its line in the Dioxus spec filter (`e2e/parity/dioxus-filter.ts`) and its bad-input entry in `e2e/parity/layout-fixtures.ts`;
+- its line in the Dioxus spec filter (`e2e/parity/dioxus-filter.ts`), its bad-input entry in `e2e/parity/layout-fixtures.ts` and its own Playwright spec, `e2e/<key>.spec.ts`, if it has one (a spec that several Tools share is a `gates:` pull request's);
 - if it saves input, its keys in `crates/registry/src/storage.rs` and its stored-value goldens (`e2e/stored-values/golden.json`).
 
 Logic that another ported Tool already uses changes in a `logic(<name>)` pull request of its own, merged first. "Definition of done for a ported Tool" in the same file says when a Tool is finished.
@@ -101,8 +101,8 @@ The title starts with the kind, and the path check fails a pull request that cha
 | `port` | `port(<key>): …` | One Tool: its crate and its list lines |
 | `shell` | `shell(<layout>): …` | One shell with its proof Tool |
 | foundation | `ui(…)`, `platform(…)`, `bridge(…)`, `persist(…)`, `registry(…)`, `worker(…)`, `app(…)`, `logic(…)` | One part of one crate |
-| `gates` | `gates: …` | Gate files, `docs/quality/**` and the ADR that records the change |
-| `docs` | `docs: …` | `docs/**` except `docs/quality/**`, `README.md`, `CONTEXT.md`, `CONTRIBUTING.md`, `CLAUDE.md` and `.claude/**` |
+| `gates` | `gates: …` | Gate files, `docs/quality/**`, the ADR that records the change, and anything under `e2e/` (the Playwright harness, the shared specs) |
+| `docs` | `docs: …` | `docs/**` except `docs/quality/**`, `README.md`, `CONTEXT.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `.claude/**` and the READMEs under `e2e/` |
 
 The body follows the template in `docs/quality/pr/` for its kind: its headings, and a non-empty `## Automated review` listing each `code-review` finding and its outcome. Nothing inside an HTML comment counts. A gate file changes only in a `gates` pull request of its own.
 
@@ -209,7 +209,7 @@ csr-dev-tools/
 - **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A case of a bridge-backed Tool that the engine itself evaluates is held by the bridge's JavaScript spec instead (`docs/quality/gates.md` → "Definition of done for a ported Tool").
 - **Mutation testing:** `dioxus` runs cargo-mutants `--in-diff` over each changed logic crate and `persist`. No mutant may survive on a changed line.
 - **Browser tests:** `platform`'s `wasm32` code runs in headless Chrome (`cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, with `wasm-bindgen-test-runner` as the runner; `docs/quality/gates.md` → "Browser tests").
-- **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the post-migration CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. `docs/ux/parity.md` has the rules.
+- **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the site's CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. `docs/ux/parity.md` has the rules.
 - **TypeScript specs (Vitest):** `*.spec.ts` beside the source in `scripts/dioxus` and `crates/bridges/js`, globals enabled. A spec named `*.dom.spec.ts` runs under jsdom, any other in Node. Run with `pnpm test`.
 
 ## PR Checklist
