@@ -7,7 +7,7 @@ use std::task::{Poll, Waker};
 
 use platform::worker::{Payload, WorkerError};
 
-use super::super::compiler::{Answer, Compiler};
+use super::super::compiler::{Answer, Compiler, Ready};
 
 /// A reply of `pages` empty pages, which need no sanitiser, and `pdf`.
 pub(super) fn reply(pages: u32, pdf: &[u8]) -> Payload {
@@ -41,6 +41,10 @@ struct Call {
 #[derive(Clone, Default)]
 pub(super) struct StandIn {
     calls: Rc<RefCell<Vec<Call>>>,
+    /// The loads asked for, each an end to answer.
+    loads: Rc<RefCell<Vec<Rc<RefCell<Slot>>>>>,
+    /// Whether a load waits for the test, as a worker's megabytes of wasm do.
+    slow: Rc<Cell<bool>>,
     pub(super) stops: Rc<Cell<usize>>,
 }
 
@@ -61,6 +65,37 @@ impl StandIn {
     pub(super) fn answer(&self, index: usize, answer: Result<Payload, WorkerError>) {
         answer_slot(&self.calls.borrow()[index].slot, answer);
     }
+
+    /// From now on a load ends when the test says so, not at once.
+    pub(super) fn load_slowly(&self) {
+        self.slow.set(true);
+    }
+
+    /// How many times the pipeline asked the worker to be ready.
+    pub(super) fn loads(&self) -> usize {
+        self.loads.borrow().len()
+    }
+
+    /// The load of ask `index` ends.
+    pub(super) fn loaded(&self, index: usize, ended: Result<(), WorkerError>) {
+        answer_slot(
+            &self.loads.borrow()[index],
+            ended.map(|()| Payload::text(String::new())),
+        );
+    }
+}
+
+/// The reply that `slot` will hold.
+fn waiting(slot: Rc<RefCell<Slot>>) -> Answer {
+    Box::pin(poll_fn(move |context| {
+        let mut slot = slot.borrow_mut();
+        if let Some(answer) = slot.answer.take() {
+            Poll::Ready(answer)
+        } else {
+            slot.waker = Some(context.waker().clone());
+            Poll::Pending
+        }
+    }))
 }
 
 fn answer_slot(slot: &RefCell<Slot>, answer: Result<Payload, WorkerError>) {
@@ -75,6 +110,16 @@ fn answer_slot(slot: &RefCell<Slot>, answer: Result<Payload, WorkerError>) {
 }
 
 impl Compiler for StandIn {
+    fn ready(&self) -> Ready {
+        let slot = Rc::new(RefCell::new(Slot::default()));
+        self.loads.borrow_mut().push(Rc::clone(&slot));
+        if !self.slow.get() {
+            answer_slot(&slot, Ok(Payload::text(String::new())));
+        }
+        let end = waiting(slot);
+        Box::pin(async move { end.await.map(drop) })
+    }
+
     fn compile(&self, markdown: String, started: Box<dyn Fn()>) -> Answer {
         let slot = Rc::new(RefCell::new(Slot::default()));
         self.calls.borrow_mut().push(Call {
@@ -82,15 +127,7 @@ impl Compiler for StandIn {
             started,
             slot: Rc::clone(&slot),
         });
-        Box::pin(poll_fn(move |context| {
-            let mut slot = slot.borrow_mut();
-            if let Some(answer) = slot.answer.take() {
-                Poll::Ready(answer)
-            } else {
-                slot.waker = Some(context.waker().clone());
-                Poll::Pending
-            }
-        }))
+        waiting(slot)
     }
 
     /// As the bridge does: every call in flight ends as cancelled.
@@ -98,6 +135,9 @@ impl Compiler for StandIn {
         self.stops.set(self.stops.get() + 1);
         for call in self.calls.borrow().iter() {
             answer_slot(&call.slot, Err(WorkerError::Cancelled));
+        }
+        for load in self.loads.borrow().iter() {
+            answer_slot(load, Err(WorkerError::Cancelled));
         }
     }
 }

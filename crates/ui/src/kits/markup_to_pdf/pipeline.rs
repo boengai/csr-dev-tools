@@ -1,6 +1,7 @@
 //! The compile, `main`'s `useToolComputation` as `MarkupToPdfShell` runs it, over
 //! a worker that can be stopped: one call at a time, 300 ms after the source
-//! stops changing, and only the latest source's answer is shown.
+//! stops changing, and only the latest source's answer is shown. A source that
+//! is replaced while the worker loads is never sent to it (#929).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -8,6 +9,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use platform::timers::Timeout;
+use platform::worker::WorkerError;
 
 use super::compiler::Compiler;
 use super::document::{Document, Reading, read};
@@ -39,6 +41,9 @@ struct Jobs {
     /// Whether the call in flight has begun to compile: its worker has loaded,
     /// and only ending the worker can stop it.
     compiling: Rc<Cell<bool>>,
+    /// Whether the worker has loaded and is still there. A source is chosen to be
+    /// compiled only then.
+    loaded: Cell<bool>,
 }
 
 impl Jobs {
@@ -49,10 +54,12 @@ impl Jobs {
         self.next.take().filter(|(count, _)| *count == latest)
     }
 
-    /// Ends a compile that has begun for a source that has gone. A worker that
-    /// is still loading is left to load: its compile has not begun.
+    /// Ends a compile that has begun for a source that has gone, and its worker
+    /// with it. A worker that is still loading is left to load: no source is
+    /// waiting on it, and the latest is sent when it is ready.
     fn stop_stale(&self) {
         if self.compiling.replace(false) {
+            self.loaded.set(false);
             self.compiler.stop();
         }
     }
@@ -89,6 +96,7 @@ pub(super) fn use_pipeline(
             next: RefCell::new(None),
             busy: Cell::new(false),
             compiling: Rc::default(),
+            loaded: Cell::new(false),
         }))
     });
     let pipeline = Pipeline {
@@ -177,14 +185,38 @@ impl Pipeline {
         }
     }
 
-    /// Compiles what waits, one call at a time, until nothing does.
+    /// Compiles what waits, one call at a time, until nothing does. A worker that
+    /// has not loaded is waited for first, and what is compiled is then the
+    /// latest source: the ones it replaced while the worker loaded are dropped.
     async fn drive(mut self, jobs: Rc<Jobs>) {
-        while let Some((count, markdown)) = jobs.take_next() {
+        while jobs.next.borrow().is_some() {
+            let loading = if jobs.loaded.get() {
+                Ok(())
+            } else {
+                jobs.compiler.ready().await
+            };
+            let Some((count, markdown)) = jobs.take_next() else {
+                // Replaced by a source still to rest, or cleared: nothing to
+                // compile. The worker has loaded all the same.
+                jobs.loaded.set(loading.is_ok());
+                break;
+            };
+            let answer = match loading {
+                Ok(()) => {
+                    jobs.loaded.set(true);
+                    jobs.compiling.set(false);
+                    let compiling = Rc::clone(&jobs.compiling);
+                    let started = Box::new(move || compiling.set(true));
+                    jobs.compiler.compile(markdown, started).await
+                }
+                Err(error) => Err(error),
+            };
             jobs.compiling.set(false);
-            let compiling = Rc::clone(&jobs.compiling);
-            let started = Box::new(move || compiling.set(true));
-            let answer = jobs.compiler.compile(markdown, started).await;
-            jobs.compiling.set(false);
+            // A worker that did not answer is gone, or ended: the next call
+            // loads a new one. A refusal of the document leaves it as it was.
+            if !matches!(answer, Ok(_) | Err(WorkerError::Handler(_))) {
+                jobs.loaded.set(false);
+            }
             if jobs.latest.get() != count {
                 continue;
             }
