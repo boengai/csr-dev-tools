@@ -14,7 +14,8 @@
 //!   worker is still loading is left to finish, so that typing does not keep
 //!   restarting a download of megabytes. A compile has 60 s.
 //! - A blank source, or one that becomes blank Markdown, has no PDF and starts
-//!   no worker. One over 256 KiB of UTF-8 is refused without a call.
+//!   no worker. One over 262,144 characters is refused without a call, in words
+//!   that say so (#905).
 //! - Each page's SVG goes through the `DOMPurify` bridge and is written into a
 //!   shadow root of its own, in the page's own document, so its links work
 //!   (ADR-0034, the amendment of 2026-11-29). The PDF is shown as soon as it is
