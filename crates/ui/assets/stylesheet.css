@@ -1246,6 +1246,10 @@
     height: 1px;
   }
 
+  .h-\(--header-height\) {
+    height: var(--header-height);
+  }
+
   .h-0 {
     height: 0;
   }
@@ -1308,10 +1312,6 @@
 
   .h-\[300px\] {
     height: 300px;
-  }
-
-  .h-\[calc\(3rem\+var\(--safe-area-inset-top\)\)\] {
-    height: calc(3rem + var(--safe-area-inset-top));
   }
 
   .h-auto {
