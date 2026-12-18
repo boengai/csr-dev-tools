@@ -481,3 +481,28 @@ jobs:
           path: parity-screenshots/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Lighthouse over the build the CSP run just judged, served under the same CSP
+      # (gates.md → "Lighthouse"): no second build. Accessibility and SEO block; a crash of
+      # Lighthouse itself fails the job too, with its own message. The fixture proves both
+      # failures, and the pass, over a stand-in build, so it needs Chromium and not the build.
+      - name: Install Chromium for Lighthouse
+        if: ${{ !cancelled() }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Lighthouse
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: crates/gates/scripts/lighthouse.sh dist-dioxus "$RUNNER_TEMP/lighthouse"
+      - name: Lighthouse fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/lighthouse-fixture.sh
+      # The HTML and JSON reports, under `.lighthouseci/` of each form factor. Not sent to Lighthouse's
+      # temporary public storage.
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: ${{ runner.temp }}/lighthouse/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
