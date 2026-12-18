@@ -9,7 +9,7 @@ const route = {
   description: 'Format & validate JSON',
   path: '/tools/json-formatter',
   title: 'JSON Formatter - CSR Dev Tools',
-  url: '/tools/json-formatter',
+  url: '/tools/json-formatter/',
 }
 
 const metaContent = (html: string, attr: 'name' | 'property', key: string): string | undefined =>
@@ -22,10 +22,10 @@ describe('renderRouteHtml', () => {
     expect(metaContent(html, 'name', 'description')).toBe('Format &amp; validate JSON')
     expect(metaContent(html, 'property', 'og:title')).toBe('JSON Formatter - CSR Dev Tools')
     expect(metaContent(html, 'property', 'og:description')).toBe('Format &amp; validate JSON')
-    expect(metaContent(html, 'property', 'og:url')).toBe('https://csr-dev-tools.pages.dev/tools/json-formatter')
+    expect(metaContent(html, 'property', 'og:url')).toBe('https://csr-dev-tools.pages.dev/tools/json-formatter/')
     expect(metaContent(html, 'name', 'twitter:title')).toBe('JSON Formatter - CSR Dev Tools')
     expect(metaContent(html, 'name', 'twitter:description')).toBe('Format &amp; validate JSON')
-    expect(html).toContain('<link rel="canonical" href="https://csr-dev-tools.pages.dev/tools/json-formatter">')
+    expect(html).toContain('<link rel="canonical" href="https://csr-dev-tools.pages.dev/tools/json-formatter/">')
   })
 
   it('leaves no home-page title or description behind', () => {

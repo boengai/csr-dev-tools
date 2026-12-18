@@ -1,11 +1,13 @@
 //! What Mermaid Renderer decides by itself, around the engine: the Auto-fix it
 //! offers for a source Mermaid refused, the line that says a math label was
-//! left out, and the size of the PNG file. Each is `main`'s own behaviour.
+//! left out, and the size of the PNG file.
 
 mod arrows;
 mod boxes;
+mod colors;
 mod fix;
 mod png;
+mod sequence;
 mod text;
 
 pub use fix::{Fix, Rule, suggest_fix};

@@ -1393,6 +1393,10 @@
     max-height: 500px;
   }
 
+  .max-h-\[max\(80dvh-0\.5rem-env\(safe-area-inset-bottom\)\,100000px-100000\*env\(safe-area-inset-bottom\)\)\] {
+    max-height: max(80dvh - .5rem - env(safe-area-inset-bottom), 100000px - 100000 * env(safe-area-inset-bottom));
+  }
+
   .max-h-full {
     max-height: 100%;
   }
@@ -4070,12 +4074,6 @@
 
   .data-\[state\=removed\]\:text-error[data-state="removed"] {
     color: var(--color-error);
-  }
-
-  @supports (height: calc(sign(1px) * 1px)) {
-    .supports-\[height\:calc\(sign\(1px\)\*1px\)\]\:max-h-\[calc\(100000px-sign\(env\(safe-area-inset-bottom\)\)\*\(100000px-80dvh\+0\.5rem\+env\(safe-area-inset-bottom\)\)\)\] {
-      max-height: calc(100000px - sign(env(safe-area-inset-bottom)) * (100000px - 80dvh + .5rem + env(safe-area-inset-bottom)));
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

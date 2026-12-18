@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use crate::Finding;
 use crate::bridge_facts::{Bundled, Facts, Packages};
-use crate::bridge_files::{licences_file, worker_entry, worker_of_key};
+use crate::bridge_files::{licences_file, licences_path, worker_entry, worker_of_key};
 
 const RULE: &str = "bridge-licence";
 
@@ -50,10 +50,9 @@ pub(crate) fn check_notices(facts: &Facts) -> Vec<Finding> {
             continue;
         }
         let file = licences_file(name);
-        let banner = format!("! Licences: {file}");
+        let banner = format!("! Licences: {}", licences_path(name));
         if !output.legal_comments.iter().any(|c| c.trim() == banner) {
-            let message =
-                format!("has no banner naming its licences file: `/*! Licences: {file} */`");
+            let message = format!("has no banner naming its licences file: `/*{banner} */`");
             report(&module, message);
         }
         let held = facts.outputs.get(&file).and_then(|o| o.text.as_deref());

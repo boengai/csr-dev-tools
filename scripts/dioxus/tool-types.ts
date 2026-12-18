@@ -25,7 +25,7 @@ export type ToolSeo = {
 }
 
 // What a tool author writes in `TOOL_ROUTES` (tool-routes.ts).
-// `routePath` is derived from `key`; `seo.title` defaults to
+// `routePath` and `canonicalPath` are derived from `key`; `seo.title` defaults to
 // `<name> - CSR Dev Tools` and is only set to override that default.
 export type ToolRouteDefinition = {
   category: ToolCategory
@@ -48,6 +48,9 @@ export type ToolRouteDefinition = {
 
 // A definition with the derived fields resolved.
 export type ToolRoute = Omit<ToolRouteDefinition, 'seo'> & {
+  /** The path of the page's canonical link, `og:url` and sitemap entry: `/tools/<key>/`, the URL the host serves with a 200. */
+  canonicalPath: string
+  /** The path the router matches, `/tools/<key>`; the host answers it with a redirect to `canonicalPath`. */
   routePath: string
   seo: ToolSeo
 }

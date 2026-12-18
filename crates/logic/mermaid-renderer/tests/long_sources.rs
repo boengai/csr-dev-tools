@@ -13,6 +13,29 @@ fn a_long_source_is_answered_at_once() {
         (format!("sequenceDiagram{blank}x"), "boom"),
         (format!("sequenceDiagram\nA{blank}--> {blank}x y"), "boom"),
         (format!("sequenceDiagram\n{}", "box\n".repeat(MANY)), "boom"),
+        (
+            format!("sequenceDiagram\n{}", "box T\nNote over A\n".repeat(MANY)),
+            "boom",
+        ),
+        (
+            format!(
+                "sequenceDiagram\n{}",
+                "box T; A->>B: hi; end; ".repeat(MANY)
+            ),
+            "boom",
+        ),
+        (
+            format!(
+                "sequenceDiagram\n{}{}",
+                "box T\n".repeat(MANY),
+                "end\n".repeat(MANY)
+            ),
+            "boom",
+        ),
+        (
+            format!("sequenceDiagram\n{}", "participant A as B\n".repeat(MANY)),
+            "boom",
+        ),
         (blank, "No diagram type detected"),
     ];
     for (code, error) in &sources {

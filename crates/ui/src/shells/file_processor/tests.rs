@@ -2,6 +2,7 @@
 
 mod drawing;
 pub(in crate::shells::file_processor) mod page;
+mod picker;
 mod pipeline;
 mod shell;
 

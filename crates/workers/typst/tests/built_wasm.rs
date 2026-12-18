@@ -245,7 +245,7 @@ mod built {
         assert_eq!(reply.code, Some(3), "{}", reply.stderr);
         assert_eq!(
             reply.stderr,
-            "Input too large (262145 bytes). Maximum is 262144 bytes."
+            "Input too large (262,145 characters). Maximum is 262,144 characters."
         );
         assert_eq!(reply.stdout, Vec::<u8>::new());
     }

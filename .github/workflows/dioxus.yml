@@ -319,6 +319,9 @@ jobs:
       - name: Byte scanner fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/measure-bytes-fixture.sh
+      - name: Sitemap fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/sitemap-fixture.sh
       # The production deploy's own checks cannot run before it reaches `main`:
       # its last step is proved over a stand-in site, and its build steps are
       # held to the preview's (gates.md → "Production deploy").
@@ -390,6 +393,13 @@ jobs:
       - name: Bridge outputs
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: crates/gates/scripts/check-bridges.sh dist-dioxus
+
+      # The sitemap lists the home page and every Tool page, by the canonical each
+      # page declares and the registry's routes, and robots.txt points at it
+      # (gates.md → "Head-stamped pages" → "The sitemap").
+      - name: Sitemap
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node scripts/dioxus/check-sitemap.ts dist-dioxus
 
       # The spec filter holds one sorted line per ported Tool, each naming journeys
       # it can run. Node reads it, and the gates crate judges what it read.

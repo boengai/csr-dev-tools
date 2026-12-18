@@ -222,6 +222,13 @@ const licencesFile = (module: string, dirs: Array<string>, embedded: Array<{ lab
 }
 
 /**
+ * The comment that heads a bridge's files and names its licences file, by the path the site serves it
+ * at: `build-dioxus.sh` moves the file to `licenses/`, and the files are in `assets/`, so the file's
+ * name alone points at nothing. The gates hold the path to a file of the build (`bridge_notices.rs`).
+ */
+const banner = (name: string): string => `/*! Licences: /licenses/bridge-${name}.LICENSES.txt */`
+
+/**
  * Writes the licences file of a bridge that bundles packages, and heads its
  * module with a comment that names it. The comment goes into the finished
  * chunk, so no minifier or comment option can take it out.
@@ -236,7 +243,7 @@ const notices = (name: string, writeFile = true): Plugin => ({
     for (const file of Object.values(bundle)) {
       if (file.type !== 'chunk') continue
       embedded.push(...embeddedSections(file.code, dirs))
-      file.code = `/*! Licences: ${fileName} */\n${file.code}`
+      file.code = `${banner(name)}\n${file.code}`
     }
     // A worker's build bundles a part of the module's packages, which the module's own
     // licences file covers: only the module's build writes it.
@@ -350,7 +357,7 @@ const copyFiles = async (name: string, copies: Record<string, string>, prepends:
     const target = join(outDir, file)
     const head = Object.hasOwn(prepends, file) ? `${await standalone(name, prepends[file] as string)}\n` : ''
     copyFileSync(actual, target)
-    writeFileSync(target, `/*! Licences: bridge-${name}.LICENSES.txt */\n${head}${readFileSync(target, 'utf8')}`)
+    writeFileSync(target, `${banner(name)}\n${head}${readFileSync(target, 'utf8')}`)
   }
 }
 

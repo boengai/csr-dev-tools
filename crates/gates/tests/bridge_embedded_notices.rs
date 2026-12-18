@@ -12,7 +12,7 @@ const DIVIDER: &str =
     "================================================================================";
 
 /// The banner, as the reader gives a legal comment: without its delimiters.
-const BANNER: &str = "! Licences: bridge-probe.LICENSES.txt ";
+const BANNER: &str = "! Licences: /licenses/bridge-probe.LICENSES.txt ";
 
 /// The code's legal comment, as `DOMPurify`'s names the helpers.
 const HELPER_COMMENT: &str = "! helper -- Copyright (c) 2014-present, Helper Co. -- license (MIT): https://example.com/LICENSE ";
@@ -148,7 +148,7 @@ fn a_bundled_package_s_own_legal_comment_asks_for_nothing_more() {
         "! @license Left 1.0.0 | (c) A | Released under the MIT license ",
         "! @license left's own header | (c) its authors ",
         "!\n * @preserve LEFT -- Copyright A\n ",
-        "! Licences: bridge-other.LICENSES.txt ",
+        "! Licences: /licenses/bridge-probe.LICENSES.txt ",
         // A tag with no name after it.
         "! @license (c) 2020 its authors ",
         "! @license: see the licences file ",

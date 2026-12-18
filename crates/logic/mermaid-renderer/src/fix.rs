@@ -1,8 +1,8 @@
-//! The Auto-fix for a source Mermaid refused: the first rule that recognises
-//! it, in `main`'s order.
+//! The Auto-fix for a source Mermaid refused: the first rule that recognises it
+//! and changes it, in a fixed order.
 
 use crate::arrows::{has_bare_arrow, to_messages};
-use crate::boxes::{box_holds_arrow, is_box_error, to_rects};
+use crate::boxes::to_rects;
 use crate::text::{after_word, declares_sequence, is_space, is_word, trim};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,7 +88,7 @@ impl Rule {
     pub fn description(self) -> &'static str {
         match self {
             Self::BoxWithMessages => {
-                "Convert \"box...end\" blocks containing messages to \"rect...end\" (box is only for participant grouping)"
+                "Convert \"box...end\" blocks holding more than participants to \"rect...end\" (box is only for participant grouping)"
             }
             Self::MissingDiagramType => "Add missing diagram type declaration",
             Self::DiagramTypeTypo => "Fix diagram type spelling",
@@ -104,9 +104,7 @@ impl Rule {
 
     fn recognises(self, code: &str, error: &str) -> bool {
         match self {
-            Self::BoxWithMessages => {
-                declares_sequence(code) && (is_box_error(error) || box_holds_arrow(code))
-            }
+            Self::BoxWithMessages => declares_sequence(code),
             Self::MissingDiagramType => lacks_type(code, error),
             Self::DiagramTypeTypo => {
                 correction(first_line(code)).is_some_and(|meant| meant != first_line(code))
@@ -131,18 +129,17 @@ impl Rule {
     }
 }
 
-/// The fix to offer for `code`, which the engine refused with `error`.
+/// The fix to offer for `code`, which the engine refused with `error`: the
+/// first rule that recognises it and whose rewrite is not `code` itself, so a
+/// fix is only ever offered where applying it changes the source.
 pub fn suggest_fix(code: &str, error: &str) -> Option<Fix> {
     if trim(code).is_empty() || error.is_empty() {
         return None;
     }
-    Rule::IN_ORDER
-        .into_iter()
-        .find(|rule| rule.recognises(code, error))
-        .map(|rule| Fix {
-            rule,
-            source: rule.apply(code),
-        })
+    Rule::IN_ORDER.into_iter().find_map(|rule| {
+        let source = rule.recognises(code, error).then(|| rule.apply(code))?;
+        (source != code).then_some(Fix { rule, source })
+    })
 }
 
 /// The first line that is not blank, trimmed.

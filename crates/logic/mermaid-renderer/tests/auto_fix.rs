@@ -1,9 +1,17 @@
-//! The other rules, case for case with `main`'s `mermaid-auto-fix.spec.ts`.
+//! The Auto-fix as a whole, and the rules other than `box`: what each offers,
+//! in which order, and that an offer always changes the source.
 
 use logic_mermaid_renderer::{Rule, suggest_fix};
 
+/// What the Auto-fix offers for `code`: a fix is only ever offered where applying
+/// it gives another source, so every case of this file is held to that.
 fn fixed(code: &str, error: &str) -> Option<(Rule, String)> {
-    suggest_fix(code, error).map(|fix| (fix.rule, fix.source))
+    let fix = suggest_fix(code, error)?;
+    assert_ne!(
+        fix.source, code,
+        "{code:?} was offered a fix that changes nothing"
+    );
+    Some((fix.rule, fix.source))
 }
 
 #[test]
@@ -116,8 +124,6 @@ fn a_flowchart_arrow_in_a_sequence_becomes_a_message() {
             "sequenceDiagram\r\nA-->B\r\n",
             "sequenceDiagram\r\nA->>B: \r\n",
         ),
-        // As in `main`: an arrow over two lines is recognised and left alone.
-        ("sequenceDiagram\nA -->\nB", "sequenceDiagram\nA -->\nB"),
     ] {
         assert_eq!(
             fixed(code, "error"),
@@ -125,6 +131,19 @@ fn a_flowchart_arrow_in_a_sequence_becomes_a_message() {
         );
     }
     assert_eq!(suggest_fix("sequenceDiagram\nA --> B: hi", "error"), None);
+    // An arrow over two lines is recognised, and there is nothing to write.
+    assert_eq!(suggest_fix("sequenceDiagram\nA -->\nB", "error"), None);
+}
+
+#[test]
+fn a_rule_that_would_change_nothing_leaves_the_offer_to_the_next() {
+    assert_eq!(
+        fixed("sequenceDiagram\nA -->\nB; C", "error"),
+        Some((
+            Rule::SemicolonLineSeparator,
+            "sequenceDiagram\nA -->\nB\n    C".to_owned()
+        ))
+    );
 }
 
 #[test]
@@ -156,7 +175,7 @@ fn the_first_rule_that_recognises_a_source_wins() {
 fn each_rule_names_itself_on_the_button() {
     assert_eq!(
         Rule::BoxWithMessages.description(),
-        "Convert \"box...end\" blocks containing messages to \"rect...end\" (box is only for participant grouping)"
+        "Convert \"box...end\" blocks holding more than participants to \"rect...end\" (box is only for participant grouping)"
     );
     assert_eq!(
         Rule::MissingDiagramType.description(),
