@@ -1,8 +1,7 @@
 # The command palette combobox's behaviour list
 
-Written before the primitive was built (ADR-0034 §1). The reference is
-`main`'s command palette, `src/components/common/command-palette/`, with its
-`useKeyboardListNav`. The journey is `e2e/command-palette-focus.spec.ts`.
+Written before the primitive was built (ADR-0034 §1). The journey is
+`e2e/command-palette-focus.spec.ts`.
 
 The owner (`app`) holds whether it is open, gives it the items, opens it with
 its Search button and Control+K or Meta+K, and goes where a pick says.
@@ -52,8 +51,7 @@ Focus stays in the search field.
 - **Escape** closes without a pick.
 - **Home** and **End** are the field's: they move the caret, and the highlight
   stays.
-- The arrows and Enter act with Shift, Control, Alt or Meta held too, as on
-  `main`.
+- The arrows and Enter act with Shift, Control, Alt or Meta held too.
 - **Tab** and **Shift+Tab** stay in the field, which is the only Tab stop.
 
 ## Pointer
@@ -61,9 +59,9 @@ Focus stays in the search field.
 - Moving onto an option highlights it; the keys go on from there.
 - A click on an option picks it.
 - A click on the backdrop closes without a pick.
-- A press on the footer or the empty space takes focus to the modal itself, as
-  on `main`: the arrows and Enter then do nothing until the field has focus
-  again, and Escape still closes.
+- A press on the footer or the empty space takes focus to the modal itself: the
+  arrows and Enter then do nothing until the field has focus again, and Escape
+  still closes.
 
 ## Focus and closing
 
@@ -74,14 +72,12 @@ Focus stays in the search field.
   document. A palette that is closing takes no further pick, and a key and a
   click that both arrive before the next draw pick once.
 
-## Differences from `main`
+## Other behaviour
 
-- An Enter that repeats, because the key is held, picks nothing. On `main` an
-  Enter held from the Search button opens the palette and then picks the first
-  Tool.
-- Focus returns after the exit, not on the next frame, and also after a close
-  the owner makes itself, such as Control+K (`main` leaves focus on the page
-  body there).
-- Case is ignored for ASCII letters only: every name and category is ASCII, and
-  Unicode's tables would be shipped for it.
-- The page behind is inert, as with every modal here, not `aria-hidden`.
+- An Enter that repeats, because the key is held, picks nothing.
+- Focus returns after the exit, and also after a close the owner makes itself,
+  such as Control+K.
+- Case is ignored for ASCII letters only: every letter in a name or category is
+  ASCII (a name can hold a symbol such as `↔`), and Unicode's tables would be
+  shipped for it.
+- The page behind is inert, not `aria-hidden`.
