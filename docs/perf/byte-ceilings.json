@@ -1,7 +1,7 @@
 {
   "bridge:codemirror": 105472,
   "bridge:codemirror-lang": 119808,
-  "bridge:dompurify": 10240,
+  "bridge:dompurify": 11264,
   "bridge:jsonpath": 9216,
   "bridge:mermaid": 1072128,
   "bridge:monaco": 1971200,
@@ -151,7 +151,7 @@
   "wasm:MarkdownPreviewEntry": 81920,
   "wasm:MarkdownTableGeneratorEntry": 83968,
   "wasm:MarkdownToPdfEntry": 81920,
-  "wasm:MermaidRendererEntry": 118784,
+  "wasm:MermaidRendererEntry": 122880,
   "wasm:NumberBaseConverterEntry": 45056,
   "wasm:OgPreviewEntry": 99328,
   "wasm:PaletteEntry": 35840,

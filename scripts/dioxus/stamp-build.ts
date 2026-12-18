@@ -12,6 +12,7 @@ import { renderHeaders } from './headers.ts'
 import type { HomeHead } from './home-head.ts'
 import { NOT_FOUND_PAGE, renderNotFoundPage } from './not-found-page.ts'
 import { renderRouteHtml } from './render-route-html.ts'
+import { renderSitemap, sitemapUrls } from './sitemap.ts'
 import { patchSplitLoader, reportFailedLoads } from './split-loader.ts'
 import { TOOL_ROUTES } from './tool-routes.ts'
 
@@ -109,7 +110,8 @@ export const portedKeys = (checkout: string): Array<string> =>
 
 /**
  * Writes into the build at `dist`: `tools/<key>/index.html` for each key, the
- * home page's head over `index.html`, `_headers` and the page a missing file under
+ * home page's head over `index.html`, `sitemap.xml` (the home page and each Tool page, by canonical),
+ * `_headers` and the page a missing file under
  * `assets/` answers with. Every root stays empty.
  * It also makes the split loader report a module that fails to download, and
  * renames that script by a hash of its patched bytes, since `_headers` serves
@@ -143,6 +145,7 @@ export const stampBuild = (
     writeFileSync(join(directory, 'index.html'), renamed(html))
   }
   writeFileSync(join(dist, 'index.html'), renamed(home))
+  writeFileSync(join(dist, 'sitemap.xml'), renderSitemap(sitemapUrls(keys.map((key) => routeOf(key).routePath))))
   writeFileSync(join(dist, '_headers'), renderHeaders())
   mkdirSync(dirname(join(dist, NOT_FOUND_PAGE)), { recursive: true })
   writeFileSync(join(dist, NOT_FOUND_PAGE), renderNotFoundPage())
