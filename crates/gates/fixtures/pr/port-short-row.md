@@ -2,15 +2,15 @@
 
 Ports the Hash Generator, a transformer Tool.
 
-## React reference
+## Live site comparison
 
-main at db2915ef, src/utils/hash.spec.ts.
+Compared with the live site: hashing an empty input.
 
 ## Case mapping
 
-| React case (file › name) | Rust test |
+| Case (what the live site does) | Test |
 |---|---|
-| hash.spec.ts › md5 of empty |
+| md5 of an empty input |
 
 ## Rows added
 

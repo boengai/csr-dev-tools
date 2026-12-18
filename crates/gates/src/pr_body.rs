@@ -8,23 +8,18 @@ const REVIEW: &str = "## Automated review";
 const CASES: &str = "## Case mapping";
 
 /// The template in `docs/quality/pr/` a kind's body is checked against.
-pub fn template_name(kind: &Kind) -> Option<&'static str> {
+pub fn template_name(kind: &Kind) -> &'static str {
     match kind {
-        Kind::Port { .. } => Some("port"),
-        Kind::Split { .. } => Some("split"),
-        Kind::Shell { .. } => Some("shell"),
-        Kind::Foundation { .. } => Some("foundation"),
-        Kind::Gates => Some("gates"),
-        Kind::Docs => Some("docs"),
-        Kind::Sync => None,
+        Kind::Port { .. } => "port",
+        Kind::Shell { .. } => "shell",
+        Kind::Foundation { .. } => "foundation",
+        Kind::Gates => "gates",
+        Kind::Docs => "docs",
     }
 }
 
-/// `template` is the kind's template text; a `sync` PR has none.
-pub fn check_body(kind: &Kind, body: &str, template: Option<&str>) -> Vec<Finding> {
-    let Some(template) = template else {
-        return Vec::new();
-    };
+/// `template` is the kind's template text ([`template_name`]).
+pub fn check_body(kind: &Kind, body: &str, template: &str) -> Vec<Finding> {
     // Text inside an HTML comment is hidden on GitHub, so it never counts.
     let body = strip_comments(&body.replace("\r\n", "\n"));
     let mut findings = Vec::new();
@@ -45,7 +40,7 @@ pub fn check_body(kind: &Kind, body: &str, template: Option<&str>) -> Vec<Findin
             "pr-body-cases",
             "body",
             0,
-            "the case-mapping table maps no React case to a Rust test",
+            "the case-mapping table maps no behaviour of the live site to a test",
         ));
     }
     if strip_comments(section(&body, REVIEW)).trim().is_empty() {

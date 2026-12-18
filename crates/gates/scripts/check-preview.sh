@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the deployed `develop` preview sends, read from a response and judged
+# What the deployed `next` preview sends, read from a response and judged
 # against the build that was deployed (docs/quality/gates.md → "Preview deploy",
 # #971). The local servers model Cloudflare Pages; only the host can say what
 # Pages does, so this is the one check that sees it:

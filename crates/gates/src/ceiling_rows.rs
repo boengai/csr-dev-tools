@@ -26,11 +26,11 @@ const APP_MODULE_ROWS: [&str; 5] = [
 
 /// A `port` or `shell` PR only adds rows for its own Tool, a `bridge(<name>)`
 /// PR only its bridge's, a `worker(<name>)` PR only its worker's and an
-/// `app(…)` PR only those of [`APP_MODULE_ROWS`]; only a `gates` PR (or a sync) changes or removes one. `changed` are the PR's changed paths,
+/// `app(…)` PR only those of [`APP_MODULE_ROWS`]; only a `gates` PR changes or removes one. `changed` are the PR's changed paths,
 /// which name a `shell` PR's Tool.
 pub fn check_ceiling_rows(kind: &Kind, changed: &[&str], base: &Rows, head: &Rows) -> Vec<Finding> {
     let own: BTreeSet<String> = match kind {
-        Kind::Gates | Kind::Sync => return Vec::new(),
+        Kind::Gates => return Vec::new(),
         Kind::Port { key } => tool_rows(key).into(),
         Kind::Shell { .. } => changed
             .iter()

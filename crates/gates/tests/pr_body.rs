@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gates::pr_body::check_body;
+use gates::pr_body::{check_body, template_name};
 use gates::pr_kind::Kind;
 
 fn root() -> PathBuf {
@@ -25,7 +25,7 @@ fn rules(kind: &Kind, fixture: &str) -> std::io::Result<Vec<String>> {
         Kind::Gates => "gates",
         _ => "port",
     };
-    Ok(check_body(kind, &body, Some(&template(name)?))
+    Ok(check_body(kind, &body, &template(name)?)
         .into_iter()
         .map(|f| format!("{} {}", f.rule, f.message))
         .collect())
@@ -74,14 +74,40 @@ fn a_missing_heading_and_an_empty_review_fail() {
     assert!(found.iter().any(|f| f.starts_with("pr-body-review")));
 }
 
+/// One template per kind, and no other: the migration's `split` and `sync` are gone.
 #[test]
-fn a_sync_needs_only_its_title() {
-    assert_eq!(check_body(&Kind::Sync, "", None), vec![]);
+fn every_kind_has_its_template_and_no_other_is_left() {
+    let kinds = [
+        port(),
+        Kind::Shell {
+            layout: "transformer".into(),
+        },
+        Kind::Foundation {
+            layer: "ui".into(),
+            part: "select".into(),
+        },
+        Kind::Gates,
+        Kind::Docs,
+    ];
+    let mut names: Vec<String> = kinds
+        .iter()
+        .map(|kind| template_name(kind).to_owned())
+        .collect();
+    names.sort();
+    let mut files: Vec<String> = fs::read_dir(root().join("docs/quality/pr"))
+        .unwrap()
+        .map(|entry| {
+            let name = entry.unwrap().file_name().to_string_lossy().into_owned();
+            name.strip_suffix(".md").unwrap_or(&name).to_owned()
+        })
+        .collect();
+    files.sort();
+    assert_eq!(names, files);
 }
 
 #[test]
 fn every_template_names_the_shared_sections() {
-    for name in ["port", "split", "shell", "foundation", "gates", "docs"] {
+    for name in ["port", "shell", "foundation", "gates", "docs"] {
         let text = template(name).unwrap();
         assert!(text.contains("\n## Automated review\n"), "{name}");
         // The merge is the hand check (ADR-0036, "Amended when the hand

@@ -1,4 +1,4 @@
-//! The byte check (`docs/perf/budgets.md` → "CI on `develop`",
+//! The byte check (`docs/perf/budgets.md` → "CI byte check",
 //! `docs/quality/gates.md` → "Byte ceilings").
 //!
 //! `scripts/measure-bytes.mjs` measures a build: each file's brotli size and

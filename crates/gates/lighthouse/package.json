@@ -1,0 +1,13 @@
+{
+  "name": "lighthouse-gate",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Lighthouse CI for the dioxus check (docs/quality/gates.md, Lighthouse). Its own lockfile, outside the pnpm workspace.",
+  "devDependencies": {
+    "@lhci/cli": "0.16.1"
+  },
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=24.5.0"
+  }
+}

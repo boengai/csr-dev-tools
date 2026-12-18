@@ -1,3 +1,4 @@
+mod insets;
 mod page;
 mod search;
 

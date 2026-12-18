@@ -13,22 +13,22 @@ fn rules(title: &str, paths: &[&str]) -> Result<Vec<&'static str>, gates::Findin
 }
 
 #[test]
-fn a_port_may_change_its_layout_fixture_and_no_other_kind_may() {
+fn a_port_may_change_its_layout_fixture_and_only_a_gates_pr_besides() {
     let fixtures = "e2e/parity/layout-fixtures.ts";
     assert_eq!(
         rules("port(uuid-generator): UUID Generator", &[fixtures]).unwrap(),
         Vec::<&str>::new()
     );
-    for title in [
-        "ui(button): Button",
-        "split(hash): Hash",
-        "docs: a note",
-        "gates: a rule",
-    ] {
+    for title in ["ui(button): Button", "docs: a note"] {
         assert_eq!(
             rules(title, &[fixtures]).unwrap(),
             vec!["pr-paths"],
             "{title}"
         );
     }
+    // The harness is the `gates` kind's: anything under e2e/.
+    assert_eq!(
+        rules("gates: a rule", &[fixtures]).unwrap(),
+        Vec::<&str>::new()
+    );
 }

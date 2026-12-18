@@ -11,13 +11,17 @@ pub const STORAGE_TABLE: &str = "crates/registry/src/storage.rs";
 /// `app`'s ported-Tool list (ADR-0035 §7).
 pub const PORTED_LIST: &str = "crates/app/src/ported_tools.rs";
 pub const APP_MANIFEST: &str = "crates/app/Cargo.toml";
-/// The byte-ceiling file (`docs/perf/budgets.md` → "CI on `develop`").
+/// The byte-ceiling file (`docs/perf/budgets.md` → "CI byte check").
 pub const CEILING_FILE: &str = "docs/perf/byte-ceilings.json";
 /// The stored-value goldens (#38).
 pub const GOLDENS: &str = "e2e/stored-values/golden.json";
 /// The bad-input fixtures the layout contract and axe read: a `port` PR sets its
 /// Tool's entry (`docs/ux/README.md`, step 3).
 pub const LAYOUT_FIXTURES: &str = "e2e/parity/layout-fixtures.ts";
+/// The Playwright harness, the specs and the folders' READMEs. A `gates` PR
+/// changes any of it; a `port` PR only its own Tool's spec ([`tool_spec`]) and
+/// the files it names above, and a `docs` PR only a README ([`is_e2e_readme`]).
+pub const E2E_DIR: &str = "e2e/";
 /// The perf harness's model of the static host: HTTP/2, brotli, `_headers`, the
 /// app shell for an unknown URL and the 404 for a missing file under `assets/`.
 /// What the headers and the cache rule do in a local run is what it answers, so
@@ -184,6 +188,20 @@ pub const GOLDEN_FILES: [&str; 2] = [
 pub fn golden_key(path: &str) -> Option<&str> {
     let (key, tail) = path.strip_prefix("crates/tools/")?.split_once('/')?;
     GOLDEN_FILES.contains(&tail).then_some(key)
+}
+
+/// The key of the Tool whose own spec a path is, if any: `e2e/<key>.spec.ts`,
+/// straight under `e2e/`. A spec that holds several Tools' journeys (`e2e/encoding-tools.spec.ts`)
+/// names no Tool, so only a `gates` PR changes it.
+pub fn tool_spec(path: &str) -> Option<&str> {
+    path.strip_prefix(E2E_DIR)?
+        .strip_suffix(".spec.ts")
+        .filter(|key| !key.contains('/'))
+}
+
+/// A README in a folder under `e2e/`, which a `docs` PR may change.
+pub fn is_e2e_readme(path: &str) -> bool {
+    path.starts_with(E2E_DIR) && path.ends_with("/README.md") && !is_gate_file(path)
 }
 
 /// The key of the Tool crate a path is in, if any.

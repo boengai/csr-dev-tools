@@ -10,7 +10,7 @@
 //!
 //! Two files make the bridge: the module, `platform::bridges::PDFJS`, and the
 //! worker pdf.js starts, `platform::bridges::PDFJS_WORKER`. Nothing downloads
-//! either until [`open`] runs. The worker is a file of its own, since a
+//! either until [`open`] or [`warm`] runs. The worker is a file of its own, since a
 //! worker cannot be part of the module that starts it.
 //!
 //! A file encrypted with an empty user password opens, as it does in React: pdf.js
@@ -89,6 +89,18 @@ pub async fn open(url: &str, worker_url: &str, bytes: &[u8]) -> Result<Doc, Brid
             "no browser to load a bridge in".to_owned(),
         ))
     }
+}
+
+/// Starts downloading the bridge at `url` and the worker file at `worker_url`,
+/// for a caller whose user is about to pick a PDF: when [`open`] runs it finds
+/// both loaded or on their way. Nothing waits and nothing is reported: a
+/// download that fails is asked for again by [`open`]. It does nothing on the
+/// host.
+pub fn warm(url: &str, worker_url: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::loader::warm(url, worker_url);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (url, worker_url);
 }
 
 impl Doc {

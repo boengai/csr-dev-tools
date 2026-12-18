@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,8 +14,9 @@ concurrency:
 
 jobs:
   ci:
-    # Named apart so a failed push run on main cannot block the main -> develop
-    # sync pull request, which has the same head commit and requires `ci`.
+    # Named apart so a push run never reports under the required name `ci`: a
+    # pull request whose head is a commit already pushed to main would
+    # otherwise be judged by the push run's result.
     name: ${{ github.event_name == 'push' && 'ci (push)' || 'ci' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

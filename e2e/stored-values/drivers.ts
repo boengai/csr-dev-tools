@@ -7,7 +7,7 @@ import { EDIT, readStoredJson, recordedWriteLog, textOf, touchText, typeAtEnd } 
  * and the persistence journeys both use them, so they cannot drift apart.
  *
  * A driver reads and edits the page only through the DOM contract of
- * `docs/ux/parity.md` (on `develop`): roles, accessible names, labels, `data-slot` values
+ * `docs/ux/parity.md`: roles, accessible names, labels, `data-slot` values
  * and test ids. The journeys must run unchanged against the Dioxus build.
  */
 export type Driver = {
