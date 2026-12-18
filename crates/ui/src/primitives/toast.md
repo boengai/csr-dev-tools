@@ -30,11 +30,17 @@ behaves in Chromium.
 - While a modal is open, the list draws inside the topmost modal frame, and
   nowhere else, so it is above the backdrop and neither inert nor hidden. It
   stays there through the modal's exit.
-- So a toast showing as a modal closes fades with it, for those 200 ms, and is
-  then solid again on the page. On `main` it stays solid.
-- It is at the same place on the screen as on the page. The dialog's
-  transform makes it the list's containing block, so the list works out the
-  viewport's top from the dialog's height, and the dialog does not clip.
+- A toast stays solid and still while the modal opens and closes, as on `main`
+  (#348). A dialog fades, scales and shifts as it enters and leaves, and a
+  descendant goes with it, so the list in a modal is a `popover="manual"` in
+  the top layer, which is drawn as a child of the root: the modal's opacity and
+  transform do not reach it. It is still the modal's descendant, so it is
+  neither inert nor hidden, and a press on a toast is still not one on the
+  backdrop.
+- It is at the same place on the screen as on the page: the top layer is placed
+  from the viewport. In a browser with no `popover` the list stays in the dialog,
+  and moves with it as before; its place is then worked out from the dialog's
+  height, since the dialog's transform makes it the list's containing block.
 - A toast that moves to another host does not play its entry again, and keeps
   its time. One on its way out does not move: it goes at once.
 

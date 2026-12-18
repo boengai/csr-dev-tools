@@ -12,6 +12,7 @@ use platform::timers::Timeout;
 use platform::{ElementRef, Error};
 
 use super::board::{Host, Kind, Toast, Wait};
+use super::layer::into_top_layer;
 use super::swipe::Drag;
 use super::{BOARD, now};
 
@@ -134,12 +135,18 @@ fn Region(host: Host) -> Element {
         }
     });
     let toasts: Vec<Toast> = BOARD.read().newest_first().cloned().collect();
-    // In a modal, the translated dialog is the containing block of this
-    // `fixed` list, so the viewport's top is half the height it leaves over,
-    // upwards.
-    let place = match host {
-        Host::Page => "top-0 w-full",
-        Host::Modal(_) => "top-[calc((100%-100dvh)/2)] w-dvw",
+    let in_modal = host != Host::Page;
+    // In a modal the list goes to the top layer (#348), which is placed from
+    // the viewport whatever the dialog around it does: its fade, scale and
+    // shift do not reach the toasts. It is taken to be there until the browser
+    // says it is not.
+    let mut top_layer = use_signal(|| true);
+    let place = match (in_modal, top_layer()) {
+        (false, _) | (true, true) => "top-0 w-full",
+        // A browser with no `popover` (ADR-0034 §7) leaves the list in the
+        // dialog, whose transform is the containing block of this `fixed`
+        // list: the viewport's top is half the height it leaves over, upwards.
+        (true, false) => "top-[calc((100%-100dvh)/2)] w-dvw",
     };
     rsx! {
         // Not in a modal, as on `main`, whose focus trap takes focus straight
@@ -169,12 +176,23 @@ fn Region(host: Host) -> Element {
                 }
             },
             ol {
+                // The top layer, in a modal. The browser's own style for a popover (a
+                // margin, a border, a background, `overflow: auto` and an inset of 0 on
+                // every side) is put back to what the page's list has.
+                popover: if in_modal { "manual" },
+                class: "right-auto bottom-auto m-0 overflow-visible border-0 bg-transparent",
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
                 // Clear of a display cutout on the edges the list reaches (#354).
                 class: "pt-[calc(var(--safe-area-inset-top)+0.5rem)] pr-[calc(env(safe-area-inset-right)+0.5rem)] pl-[calc(env(safe-area-inset-left)+0.5rem)]",
                 class: "{place}",
                 tabindex: "-1",
-                onmounted: move |event: MountedEvent| list.set(ElementRef::from_mounted(&event).ok()),
+                onmounted: move |event: MountedEvent| {
+                    let element = ElementRef::from_mounted(&event).ok();
+                    if in_modal && let Some(element) = &element {
+                        top_layer.set(into_top_layer(element));
+                    }
+                    list.set(element);
+                },
                 for toast in toasts {
                     Item {
                         key: "{toast.id.key()}",

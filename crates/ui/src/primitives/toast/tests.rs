@@ -7,6 +7,7 @@ mod events;
 mod insets;
 mod pointer;
 mod swipe;
+mod top_layer;
 
 use super::*;
 use crate::primitives::dialog::Dialog;
@@ -119,6 +120,12 @@ fn drawn_in_a_modal(dom: &VirtualDom) -> bool {
 
 /// A dialog the stand-in browser has shown.
 fn open_dialog() -> (VirtualDom, Owner, StandInBrowser) {
+    let (dom, owner, browser, _) = open_dialog_drawing();
+    (dom, owner, browser)
+}
+
+/// A dialog the stand-in browser has shown, and the edits that drew the list in it.
+fn open_dialog_drawing() -> (VirtualDom, Owner, StandInBrowser, Vec<Mutation>) {
     let (owner, browser) = (Owner::default(), StandInBrowser::default());
     owner.open.set(true);
     let mut dom = VirtualDom::new(app)
@@ -128,8 +135,8 @@ fn open_dialog() -> (VirtualDom, Owner, StandInBrowser) {
     settle(&mut dom);
     assert!(!drawn_in_a_modal(&dom), "not shown yet, so not a host");
     browser.dialog_mounted(&dom);
-    settle(&mut dom);
-    (dom, owner, browser)
+    let edits = settle_to_vec(&mut dom);
+    (dom, owner, browser, edits)
 }
 
 #[test]

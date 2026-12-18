@@ -44,9 +44,8 @@ pnpm run dioxus:assets && pnpm run dioxus:workers
 
 | Branch | Holds | Takes |
 |--------|-------|-------|
-| `main` | Production. It is deployed by hand (`deploy-production.yml`, `workflow_dispatch`), never by a merge. | Pull requests. |
-| `develop` | Where the Dioxus app was built. It is frozen: nothing lands there. | Nothing. A push to it would still deploy the preview. |
-| `spike/dioxus` | The disposable spike, cut from `develop` | Never merges. Go/no-go kept none of its code; it stays as a reference (ADR-0031). It also deploys a preview to <https://spike-dioxus.csr-dev-tools.pages.dev>. |
+| `main` | Production. It is deployed by hand (`deploy-production.yml`, `workflow_dispatch`), never by a merge. Every push to it deploys the preview of its tip, <https://next.csr-dev-tools.pages.dev>, which is not indexed (`deploy-preview.yml`; it never deploys as `main`). | Pull requests. |
+| `spike/dioxus` | The disposable spike | Never merges. Go/no-go kept none of its code; it stays as a reference (ADR-0031). It deploys nothing. |
 
 - **Open pull requests against `main`.** A pull request is squash-merged. `main` changes through pull requests only.
 - **Only the maintainer merges, and agents never do** (ADR-0036, `docs/quality/gates.md` → "The maintainer").
@@ -55,7 +54,7 @@ pnpm run dioxus:assets && pnpm run dioxus:workers
 
 What the ruleset requires is the maintainer's to change.
 
-- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main` and `develop`), required: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
+- **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main`), required: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
 - **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the post-migration CSP (`playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
 - **`pr-body`** (`.github/workflows/pr-body.yml`) checks the title's kind, the paths the kind may change, the template's headings and a non-empty `## Automated review`.
 - **`tool-freeze`** (`.github/workflows/tool-freeze.yml`, pull requests into `main`), required: compares the set of Tool keys in `scripts/dioxus/tool-routes.ts` with `main`'s and fails when it differs.

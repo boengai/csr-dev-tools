@@ -94,6 +94,7 @@ export const readExpectations = (dist) => {
     homeTitle: home.match(/<title>([^<]*)<\/title>/)?.[1],
     statics: staticFiles(dist),
     toolAssets: assetUrls(readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8')),
+    toolCanonical: readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8').match(/<link rel="canonical" href="([^"]+)"/)?.[1],
     toolPage: `/tools/${tool}/`,
     toolTitle: readFileSync(join(dist, 'tools', tool, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)?.[1],
   }
@@ -148,11 +149,20 @@ const checkHtml = (name, page, title, assets, want) => {
   return problems
 }
 
-/** The build's canonical must be on the production origin, where saved inputs live (ADR-0032 §9). Needs no network. */
+/**
+ * The build's canonical must be on the production origin, where saved inputs live (ADR-0032 §9), and a Tool page's
+ * must be the URL the page is served at, which the host answers with a 200 and not a redirect (`/tools/<key>` is a
+ * 308 to `/tools/<key>/`). Needs no network.
+ */
 const canonicalProblems = (want, production) => {
   if (!want.canonical) return ["the build's home page has no canonical link"]
   if (new URL(want.canonical).origin !== new URL(production).origin) {
     return [`the home page's canonical ${want.canonical} is not on the production origin ${new URL(production).origin}`]
+  }
+  if (!want.toolCanonical) return [`the build's Tool page ${want.toolPage} has no canonical link`]
+  const served = new URL(want.toolPage, production).href
+  if (want.toolCanonical !== served) {
+    return [`the Tool page's canonical ${want.toolCanonical} is not the URL the page is served at, ${served}`]
   }
   return []
 }
@@ -178,7 +188,11 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
   if (home.status === 200 && deployed.status === 200 && !home.bytes.equals(deployed.bytes)) {
     problems.push('the production URL does not serve this deployment yet: its home page differs from the deployment URL\'s')
   }
-  problems.push(...checkHtml('Tool page', await send(production, want.toolPage), want.toolTitle, want.toolAssets, want))
+  const tool = await send(production, want.toolPage)
+  problems.push(...checkHtml('Tool page', tool, want.toolTitle, want.toolAssets, want))
+  if (tool.status === 200 && tool.bytes.toString('utf8').match(/<link rel="canonical" href="([^"]+)"/)?.[1] !== want.toolCanonical) {
+    problems.push(`the production Tool page's canonical is not the build's ${want.toolCanonical}`)
+  }
   for (const text of want.statics) {
     const page = await send(production, text.path)
     problems.push(...checkPage(text.path, page, want))
