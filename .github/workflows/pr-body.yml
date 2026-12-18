@@ -2,12 +2,12 @@
 # the title's kind, the template's headings, the case-mapping table and the
 # automated review. It also holds the path check by PR kind, because the kind
 # comes from the title: editing the title or body reruns both checks, never the
-# costly `dioxus` gates. It runs on pull requests into `main` and `develop`.
+# costly `dioxus` gates.
 name: PR body
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -31,11 +31,7 @@ jobs:
       - name: Merge base
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: |
-          echo "MERGE_BASE=$(git merge-base "origin/$BASE_REF" HEAD^2)" >>"$GITHUB_ENV"
-          # A sync PR from a branch must bring main commits the base lacks;
-          # pr_source::brings_main checks it against this ref.
-          echo "GATES_BASE_REF=origin/$BASE_REF" >>"$GITHUB_ENV"
+        run: echo "MERGE_BASE=$(git merge-base "origin/$BASE_REF" HEAD^2)" >>"$GITHUB_ENV"
 
       - name: Setup Rust (rust-toolchain.toml)
         run: rustup toolchain install
@@ -57,7 +53,6 @@ jobs:
       - name: Path check by PR kind
         env:
           GATES_PR_TITLE: ${{ github.event.pull_request.title }}
-          GATES_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git diff --numstat --no-renames "$MERGE_BASE" HEAD^2 >"$RUNNER_TEMP/numstat"
           git show "$MERGE_BASE:Cargo.toml" >"$RUNNER_TEMP/base-Cargo.toml" 2>/dev/null || : >"$RUNNER_TEMP/base-Cargo.toml"
@@ -76,5 +71,4 @@ jobs:
         env:
           GATES_PR_TITLE: ${{ github.event.pull_request.title }}
           GATES_PR_BODY: ${{ github.event.pull_request.body }}
-          GATES_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: cargo test -p gates --test pr -- --ignored --exact pr_body

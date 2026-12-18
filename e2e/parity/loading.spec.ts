@@ -23,7 +23,7 @@ const CLS_LIMIT = 0.01
 const LOAD_TIMEOUT = 90_000
 
 // The Tool route: the first of these this run has. They are the performance budget's Tool pages
-// (docs/perf/budgets.md, on develop) that open on a field to focus, so the CLS budget applies to them.
+// (docs/perf/budgets.md) that open on a field to focus, so the CLS budget applies to them.
 const ROUTE_TOOLS = ['hash-generator', 'escaped-json-stringifier', 'json-diff-checker', 'number-base-converter']
 const routeTool = ROUTE_TOOLS.map((key) => parityTools().find((tool) => tool.key === key)).find(Boolean)
 

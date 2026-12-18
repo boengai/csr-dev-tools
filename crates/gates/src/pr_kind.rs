@@ -5,10 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Finding;
 use crate::paths::{
-    APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, EARLY_FETCH_SCRIPT, GOLDENS,
-    LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE, RUST_WORKER_BUILD,
-    STORAGE_TABLE, WORKER_FOLDERS, WORKER_URLS, follows_code, is_gate_file, is_generated,
-    logic_name, tool_key,
+    APP_MANIFEST, BRIDGE_PR_FILES, CEILING_FILE, DIOXUS_SPEC_FILTER, E2E_DIR, EARLY_FETCH_SCRIPT,
+    GOLDENS, LAYOUT_FIXTURES, PORTED_LIST, REGEX_WORKER_BUILD, REGEX_WORKER_SOURCE,
+    RUST_WORKER_BUILD, STORAGE_TABLE, WORKER_FOLDERS, WORKER_URLS, follows_code, is_e2e_readme,
+    is_gate_file, is_generated, logic_name, tool_key, tool_spec,
 };
 use crate::worker_files::is_js_worker;
 use crate::{home_pr, logic_pr};
@@ -19,12 +19,10 @@ pub const SIZE_WARNING_LINES: usize = 1000;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {
     Port { key: String },
-    Split { name: String },
     Shell { layout: String },
     Foundation { layer: String, part: String },
     Gates,
     Docs,
-    Sync,
 }
 
 impl Kind {
@@ -43,12 +41,10 @@ impl Kind {
     pub fn label(&self) -> String {
         match self {
             Self::Port { key } => format!("port({key})"),
-            Self::Split { name } => format!("split({name})"),
             Self::Shell { layout } => format!("shell({layout})"),
             Self::Foundation { layer, part } => format!("{layer}({part})"),
             Self::Gates => "gates".to_owned(),
             Self::Docs => "docs".to_owned(),
-            Self::Sync => "sync".to_owned(),
         }
     }
 }
@@ -97,14 +93,10 @@ pub fn parse_title(title: &str) -> Result<Kind, Finding> {
             "pr-kind",
             title,
             0,
-            "the title must start with a PR kind: port(<key>), split(<crate>), shell(<layout>), \
-             ui(…)/platform(…)/bridge(…)/persist(…)/registry(…)/worker(…)/app(…)/logic(…), gates:, docs:, \
-             or `chore: sync main into develop`",
+            "the title must start with a PR kind: port(<key>), shell(<layout>), \
+             ui(…)/platform(…)/bridge(…)/persist(…)/registry(…)/worker(…)/app(…)/logic(…), gates: or docs:",
         )
     };
-    if title.starts_with("chore: sync main into develop") {
-        return Ok(Kind::Sync);
-    }
     let (prefix, summary) = title.split_once(": ").ok_or_else(reject)?;
     if summary.trim().is_empty() {
         return Err(reject());
@@ -122,7 +114,6 @@ pub fn parse_title(title: &str) -> Result<Kind, Finding> {
         .to_owned();
     match word {
         "port" => Ok(Kind::Port { key: arg }),
-        "split" => Ok(Kind::Split { name: arg }),
         "shell" => Ok(Kind::Shell { layout: arg }),
         layer if FOUNDATION_LAYERS.contains(&layer) => Ok(Kind::Foundation {
             layer: layer.to_owned(),
@@ -142,9 +133,6 @@ fn is_kebab(text: &str) -> bool {
 /// Fails each changed file outside the kind's set. A gate file outside the
 /// set is reported as mixing, so the message says what to do: a `gates` PR.
 pub fn check_paths(kind: &Kind, files: &[ChangedFile], ctx: &PathContext) -> Vec<Finding> {
-    if *kind == Kind::Sync {
-        return Vec::new();
-    }
     // A shell PR's one proof Tool: the first Tool it touches. Files of any
     // other Tool fall outside that Tool's `port` set.
     let proof_tool = files
@@ -182,11 +170,6 @@ fn outside_kind(kind: &Kind, path: &str) -> Finding {
 fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool {
     match kind {
         Kind::Port { key } => in_port_set(key, path, ctx),
-        Kind::Split { name } => {
-            follows_code(path)
-                || logic_name(path) == Some(name.as_str())
-                || path.starts_with(&format!("wasm/crates/{name}/"))
-        }
         Kind::Shell { .. } => path.starts_with("crates/ui/") || in_port_set(proof_tool, path, ctx),
         Kind::Foundation { layer, part } => {
             let roots = foundation_roots(layer, part);
@@ -213,6 +196,8 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
             is_gate_file(path)
                 || path.starts_with("docs/quality/")
                 || path.starts_with("docs/adr/")
+                // The Playwright harness and the specs several Tools share.
+                || path.starts_with(E2E_DIR)
                 || follows_code(path)
         }
         Kind::Docs => {
@@ -222,14 +207,14 @@ fn allowed(kind: &Kind, path: &str, proof_tool: &str, ctx: &PathContext) -> bool
                         path,
                         "CONTEXT.md" | "CONTRIBUTING.md" | "CLAUDE.md" | "README.md"
                     )
+                    || is_e2e_readme(path)
                     || path.starts_with(".claude/"))
         }
-        Kind::Sync => true,
     }
 }
 
 fn in_port_set(key: &str, path: &str, ctx: &PathContext) -> bool {
-    if tool_key(path) == Some(key) {
+    if tool_key(path) == Some(key) || tool_spec(path) == Some(key) {
         return true;
     }
     if let Some(name) = logic_name(path) {

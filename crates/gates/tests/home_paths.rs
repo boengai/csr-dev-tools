@@ -145,7 +145,6 @@ fn no_other_kind_gets_the_bundle_the_glob_or_the_edit() {
         "bridge(home-widgets): x",
         "worker(home): x",
         "port(json-formatter): x",
-        "split(home): x",
     ] {
         let found = rules(title, &paths, &ctx);
         assert!(

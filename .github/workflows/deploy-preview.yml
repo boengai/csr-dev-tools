@@ -1,32 +1,39 @@
 name: Deploy to Cloudflare Pages Preview
 
-# The `develop` preview serves the Dioxus build, built as the `dioxus` check builds
-# it (crates/gates/scripts/build-dioxus.sh: dx release, wasm-split, the worker and
-# bridge builds, the head stamper) and not the React app (docs/quality/gates.md →
+# The `next` preview is the build `main` would ship: the Dioxus build, built as the
+# `dioxus` check builds it (crates/gates/scripts/build-dioxus.sh: dx release,
+# wasm-split, the worker and bridge builds, the head stamper; docs/quality/gates.md →
 # "Preview deploy"). The pages are the stamper's, and so is `_headers`, which holds
 # the post-migration CSP the Dioxus run is tested under and the headers beside it.
+# Every push to `main` deploys it to the Pages branch alias `next`,
+# https://next.csr-dev-tools.pages.dev, so the alias is always `main`'s tip.
+#
+# The branch is written out in the deploy command, never read from git: a Pages
+# deployment of the branch `main` is production, and this workflow must never make
+# one. check-deploy-workflows.mjs fails the `dioxus` check if the command names
+# another branch than `next`, or if anything but `main` can trigger this workflow.
 # The preview is not indexed: Pages marks every non-production deployment noindex,
 # and the next-to-last step checks it. The last one reads the headers, the missing-
 # file 404 and the mistyped-page fallback from the host (check-preview.sh).
 #
-# The `dioxus` check runs on pull requests, and a push to `develop` is another
+# The `dioxus` check runs on pull requests, and a push to `main` is another
 # commit, so its build cannot be reused here: this workflow builds the same
 # release app itself.
 
 # No pull_request trigger, so a fork can never reach the Cloudflare secrets.
 on:
   push:
-    branches: [develop, spike/dioxus]
+    branches: [main]
 
 permissions:
   contents: read
 
-# A deploy takes 60 to 70 minutes with no Rust cache (#916) and `develop` takes a
-# merge about as often. A newer push must not cancel a build that is running: the
-# Rust cache is saved after the build, so a cancelled run would leave the next one
-# as cold as this. A newer push waits, and replaces any push still waiting.
+# A deploy takes 60 to 70 minutes with no Rust cache (#916), and `main` can take a
+# merge sooner. A newer push must not cancel a build that is running: the Rust
+# cache is saved after the build, so a cancelled run would leave the next one as
+# cold as this. A newer push waits, and replaces any push still waiting.
 concurrency:
-  group: preview-${{ github.ref }}
+  group: preview-next
   cancel-in-progress: false
 
 env:
@@ -44,7 +51,7 @@ jobs:
         run: rustup toolchain install
 
       # A cache of its own: the `dioxus` check's holds the clippy and test builds
-      # too, and a pull request's cache cannot be read from `develop` anyway.
+      # too, which a release build has no use for.
       # Restored here and saved right after the build, not at the end of the job: a
       # failed upload or check must not throw away a 60-minute build's cache.
       - name: Restore the Rust cache
@@ -116,23 +123,26 @@ jobs:
             target
           key: dioxus-preview-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
+      # `--branch=next`, as a literal: `main` is the Pages project's production
+      # branch, and a deployment of it would replace the live site.
       - name: Deploy to Cloudflare Pages
         id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=${{ github.ref_name }}
+          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=next
 
       # The preview is not indexed, and it sends the CSP the build's `_headers`
       # holds, so a host that stopped reading `_headers` fails here and not in a
       # browser. Both are read from a 200 response, and from the new
       # deployment's own URL, which cannot be the previous one; the branch alias
-      # (Pages serves branch a/b at a-b) must then serve the same home page, so it
-      # has moved to the new deployment, whose headers do not change with the app.
+      # (Pages serves the branch `next` at next.csr-dev-tools.pages.dev) must then
+      # serve the same home page, so it has moved to the new deployment, whose
+      # headers do not change with the app.
       - name: Check the preview is not indexed and sends the CSP
         env:
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: next
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
         run: |
           expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist-dioxus/_headers)
@@ -144,7 +154,7 @@ jobs:
             echo "::error::the deploy step gave no deployment URL: '$DEPLOYMENT_URL'"
             exit 1
           fi
-          alias="https://${BRANCH//\//-}.csr-dev-tools.pages.dev/"
+          alias="https://${BRANCH}.csr-dev-tools.pages.dev/"
           # Fetches the home page; succeeds only on a 200 that is noindex and sends the CSP.
           probe() {
             local url="$1" name="$2" headers actual status
