@@ -1,6 +1,6 @@
 # ADR 0029 — The tool route renders the Tool inline; the dashboard keeps the dialog
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-11-11
 - **Amends:** ADR-0027 item 10, which had kept the tile-opens-a-dialog model out of scope
 

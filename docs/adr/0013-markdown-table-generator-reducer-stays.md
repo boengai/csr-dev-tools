@@ -1,6 +1,6 @@
 # ADR 0013 — `MarkdownTableGenerator`'s reducer stays
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-17
 
 ## Context

@@ -15,23 +15,132 @@
 
 ## Table of Contents
 
-- [Features](#features)
-- [Quick Start](#quick-start)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Available Scripts](#available-scripts)
-- [Design System](#design-system)
-- [Key Features](#key-features)
-- [Privacy & Security](#privacy--security)
+- [What it is](#what-it-is)
+- [Run it locally](#run-it-locally)
+- [Build it](#build-it)
+- [Test it](#test-it)
+- [How the repository is laid out](#how-the-repository-is-laid-out)
+- [Documentation](#documentation)
+- [The tools](#the-tools)
+- [Tech stack](#tech-stack)
+- [Privacy & security](#privacy--security)
 - [Contributing](#contributing)
 - [License](#license)
 - [Credits](#credits)
 
-## Features
+## What it is
 
-CSR Developer Tools is a collection of **84 tools** across **12 categories** that run in your browser. There is no application server: your input is processed on your device.
+CSR Developer Tools is a collection of **84 tools** in **12 categories** that run in your browser: formatters, converters, encoders, generators, image and PDF tools and more. There is no application server. Your input is processed on your device and the site is a folder of static files.
 
-The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and compiled to WebAssembly. It replaced an earlier React app, which is no longer in the tree ([ADR-0041](docs/adr/0041-retire-the-react-app.md)).
+**Live site: <https://csr-dev-tools.pages.dev>**
+
+The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and compiled to WebAssembly. Each tool is its own WebAssembly module, loaded when you open it. It replaced an earlier React app, which was removed after the cutover ([ADR-0041](docs/adr/0041-retire-the-react-app.md); the tag `react-final` holds its last tree).
+
+## Run it locally
+
+You need:
+
+- **Rust** at the version `rust-toolchain.toml` pins (1.100.0, with the `wasm32-unknown-unknown` target, `clippy` and `rustfmt`): `rustup toolchain install` in the repository reads it
+- **[dx](https://dioxuslabs.com/)**, the Dioxus CLI, at exactly **0.7.10** (`cargo install dioxus-cli --version 0.7.10 --locked`)
+- **wasm-bindgen CLI** at the version of the `wasm-bindgen` crate in `Cargo.lock`; `crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock` prints it
+- **binaryen** release `version_129`, with `wasm-opt` on your `PATH`: the worker build refuses another release, because it would write other bytes (`crates/gates/scripts/install-binaryen.sh` names it)
+- **Node.js** >= 24.5.0 and **pnpm** 10.11.0
+- **jq**, which `crates/gates/scripts/build-assets.sh` uses to read `package.json`
+
+Then:
+
+```bash
+git clone https://github.com/boengai/csr-dev-tools.git
+cd csr-dev-tools
+pnpm install
+pnpm dioxus:serve
+```
+
+`pnpm dioxus:serve` builds the files the app loads at run time (the JavaScript bridges and the workers), then runs `dx serve --platform web --package app` in `crates/app`. `dx` prints the address it serves on; open `/tools/<key>` for a tool. The dev server does not stamp the pages' heads and does not apply the Content Security Policy.
+
+`dx serve` compiles the app crate, which depends on all 84 tool crates, so the first build is slow and heavy. Do not run it on a small or shared machine beside another build. [docs/development-guide.md](docs/development-guide.md) has the details.
+
+## Build it
+
+```bash
+pnpm dioxus:build   # writes dist-dioxus
+```
+
+`pnpm dioxus:build` runs `crates/gates/scripts/build-dioxus.sh . dist-dioxus`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split --debug-symbols false`, then the stamper that writes each tool's page head and the `_headers` file. It is a fat-LTO release build, about 60 to 90 minutes with a cold cache on CI.
+
+Serve `dist-dioxus` from a static host that applies its `_headers` file (Cloudflare Pages does): the Content Security Policy and the cache rule for `/assets/*` live there, not in the pages. To look at a build by hand under the production policy:
+
+```bash
+node crates/gates/scripts/serve-dioxus.mjs dist-dioxus 4174 docs/quality/post-migration-csp.txt
+```
+
+Production is deployed by hand. The `Deploy to Cloudflare Pages Production` workflow (`.github/workflows/deploy-production.yml`) is started with `workflow_dispatch` on `main` by the maintainer and uploads `dist-dioxus`. The checks behind it are in [docs/quality/gates.md](docs/quality/gates.md).
+
+## Test it
+
+| Command | What it runs |
+|---------|--------------|
+| `cargo test -p logic-<name>` | One logic crate's native tests, for example `-p logic-hash`. These need no browser and no build step |
+| `cargo test -p tool-<key>` | One tool crate's tests, for example `-p tool-hash-generator` |
+| `cargo clippy -p <package> --all-targets -- -D warnings` | Lint one crate; CI also lints with `--target wasm32-unknown-unknown` |
+| `cargo fmt -p <package>` | Format one crate (`dx fmt` formats `rsx!`) |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` | The TypeScript checks the `ci` job runs: oxlint, oxfmt, `tsc` over `scripts/dioxus` and the Playwright specs, and the Vitest specs |
+| `pnpm dioxus:build`, then `pnpm exec playwright install chromium webkit`, then `pnpm test:e2e` | The browser journeys against `dist-dioxus`, under the production CSP, with no retries (`playwright.dioxus.config.ts`) |
+
+Pass `-p` to every `cargo` command: the workspace has no `default-members`. Cargo does not compile `platform`, and so `ui`, the tool crates and `app`, until `pnpm dioxus:assets` and `pnpm dioxus:workers` have run once, because `platform` names files those scripts build. The full checks a pull request passes (the `dioxus`, `ci`, `pr-body` and `tool-freeze` checks) are described in [docs/quality/gates.md](docs/quality/gates.md).
+
+Other scripts:
+
+| Command | Description |
+|---------|-------------|
+| `pnpm dioxus:assets` | Build the JavaScript bridges and the regex worker |
+| `pnpm dioxus:workers` | Build the Rust workers and name each worker folder by a hash of its files |
+| `pnpm lint:fix`, `pnpm format` | Fix lint findings; format the TypeScript with oxfmt |
+| `pnpm test:e2e:ui`, `pnpm test:e2e:headed` | The Playwright run in UI mode, or with a visible browser |
+| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts` |
+
+## How the repository is laid out
+
+One Cargo workspace at the root, in layers that each depend only on the layers below them (ADR-0035); a test over `cargo metadata` enforces it.
+
+```text
+csr-dev-tools/
+├── crates/
+│   ├── app/         # The Dioxus app: routes, home page, list of ported tools, Dioxus.toml
+│   ├── tools/       # One crate per tool, tool-<key> (84): a tool entry and glue only
+│   ├── ui/          # Primitives, components, kits and the five layout shells; the stylesheet
+│   ├── platform/    # The one crate that touches browser APIs (events, storage, files, crypto, workers)
+│   ├── bridges/     # Rust facades over JavaScript engines; js/ holds their sources and build
+│   ├── persist/     # Saved-input shapes, read and written as JSON
+│   ├── registry/    # Tool metadata and storage keys (generated.rs is generated, do not edit)
+│   ├── logic/       # Pure Rust logic, logic-<name> (76), with native tests
+│   ├── workers/     # Worker crates: bcrypt, json-schema, typst, bg-removal
+│   ├── bundles/     # home-widgets: one module over the home page's default widgets
+│   └── gates/       # Tests and scripts that gate pull requests; not shipped
+├── scripts/dioxus/  # The tool table, registry generator, worker build, head stamper (TypeScript, run by Node)
+├── e2e/             # Playwright specs: journeys, layout contract, axe, CSP, perf harness
+├── docs/            # ADRs, UX layouts, gates, performance budgets
+├── public/          # Static files the build serves (icons, manifest, robots.txt, font notices)
+├── wasm/vendor/     # Patched third-party crates (the root Cargo.toml's [patch])
+└── Cargo.toml, rust-toolchain.toml, package.json, ...
+```
+
+## Documentation
+
+Start at [docs/index.md](docs/index.md). The pages most readers want:
+
+- [Development guide](docs/development-guide.md): setup, every command and which are heavy, testing, adding or changing a tool
+- [Architecture](docs/architecture.md): the crate layers, the registry, bridges and workers, the build and the deploy
+- [Source tree analysis](docs/source-tree-analysis.md) and [component inventory](docs/component-inventory.md)
+- [Anti-slop gates](docs/quality/gates.md): the required checks, the pull request kinds, byte ceilings, the CSP
+- [UX layouts](docs/ux/README.md): one page per layout shell
+- [Performance](docs/perf/README.md) and [budgets](docs/perf/budgets.md)
+- [Architecture decision records](docs/adr/): one file per decision, kept as history; start with [ADR-0031](docs/adr/0031-migrate-to-dioxus.md), [ADR-0035](docs/adr/0035-dioxus-workspace-and-crate-layers.md) and [ADR-0041](docs/adr/0041-retire-the-react-app.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [CONTEXT.md](CONTEXT.md): how to contribute, and the shared vocabulary of the codebase
+
+## The tools
+
+The tools are grouped in 12 categories, and the app adds navigation around them.
 
 ### CSS
 
@@ -161,204 +270,29 @@ The site is a Rust application built with [Dioxus](https://dioxuslabs.com/) and 
 - **Dashboard** — Six slots on the home page: add the tools you use most, and close the ones you do not
 - **Persistent layout** — The dashboard, and each tool's saved input, stay in your browser's local storage
 
-## Quick Start
+## Tech stack
 
-### Prerequisites
-
-- **Rust** at the version `rust-toolchain.toml` pins (1.100.0, with the `wasm32-unknown-unknown` target and `clippy` and `rustfmt`): `rustup toolchain install` in the repository reads it
-- **[dx](https://dioxuslabs.com/)**, the Dioxus CLI, at exactly **0.7.10** (`cargo install dioxus-cli --version 0.7.10 --locked`)
-- **wasm-bindgen CLI** at the version of the `wasm-bindgen` crate in `Cargo.lock`; `crates/gates/scripts/wasm-bindgen-cli.sh version Cargo.lock` prints it
-- **binaryen** release `version_129` (`wasm-opt` on your `PATH`): the worker build refuses another release, because it would write other bytes (`crates/gates/scripts/install-binaryen.sh` names it)
-- **Node.js** >= 24.5.0
-- **pnpm** 10.11.0
-- **jq**, which `crates/gates/scripts/build-assets.sh` uses to read `package.json`
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/boengai/csr-dev-tools.git
-   cd csr-dev-tools
-   ```
-
-2. **Install dependencies**
-   ```bash
-   pnpm install
-   ```
-
-3. **Start the development server**
-   ```bash
-   pnpm dioxus:serve
-   ```
-   This builds the files the app loads at run time (the JavaScript bridges and the workers), then runs `dx serve --platform web --package app`. `dx` prints the address it serves on.
-
-### Building for Production
-
-```bash
-# Build the release app into dist-dioxus
-pnpm dioxus:build
-```
-
-`pnpm dioxus:build` runs `crates/gates/scripts/build-dioxus.sh . dist-dioxus`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split`, then the stamper that writes each tool's page head and the `_headers` file. Serve `dist-dioxus` from a static host that applies its `_headers` file (Cloudflare Pages does): the Content Security Policy and the cache rule for `/assets/*` live there, not in the pages.
-
-Production is deployed by hand: the `Deploy to Cloudflare Pages Production` workflow (`.github/workflows/deploy-production.yml`) is started with `workflow_dispatch` on `main` and uploads `dist-dioxus`. A push to `develop` deploys a preview the same way. The checks behind both are in [docs/quality/gates.md](docs/quality/gates.md).
-
-## Tech Stack
-
-### Rust and WebAssembly
-
-- **[Rust](https://www.rust-lang.org/)** — One Cargo workspace at the repository root, edition 2024, toolchain pinned in `rust-toolchain.toml`
-- **[Dioxus](https://dioxuslabs.com/) 0.7.10** — UI framework, pinned exactly; built with `dx` and `--wasm-split`, so each tool is its own WebAssembly module that loads on demand
-- **Layered crates** — `app`, one `tool-<key>` crate per tool, `ui`, `platform`, `bridges`, `persist`, `registry`, `logic-<name>` and `worker-<name>`, each allowed to depend only on the layers below it (ADR-0035); a test over `cargo metadata` enforces it
-- **Pure logic in Rust** — Hashing, formatting, parsing, diffing, image resampling, QR codes and more live in `logic-*` crates with native tests
-
-### UI & Styling
-
-- **[Tailwind CSS v4](https://tailwindcss.com/)** — The standalone binary builds the committed stylesheet `crates/ui/assets/stylesheet.css`
-- **Own primitives and shells** — Dialog, menu, combobox, sortable grid and the rest are written in `crates/ui` (ADR-0034); each tool is built from one of five layout shells (`transformer`, `codec`, `comparator`, `generator`, `file-processor`)
-- **[Monaco Editor](https://microsoft.github.io/monaco-editor/)** and **[CodeMirror](https://codemirror.net/)** — Code editors, loaded through bridges (Monaco for the TypeScript Playground)
-
-### Engines Behind Bridges
-
-Some engines stay JavaScript and are loaded through the facades in `crates/bridges` (sources in `crates/bridges/js`):
-
-- **[Mermaid](https://mermaid.js.org/)** — Diagram rendering from text
-- **[DOMPurify](https://github.com/cure53/DOMPurify)** — HTML sanitizing for previews
-- **[jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath)** — JSONPath evaluation
-- **[pdf-lib](https://pdf-lib.js.org/)** and **[PDF.js](https://mozilla.github.io/pdf.js/)** — PDF handling
-
-### Workers
-
-- **Rust workers** — `worker-bcrypt`, `worker-json-schema`, `worker-typst` (Typst compiles HTML and Markdown to PDF) and `worker-bg-removal` (MODNet on [tract](https://github.com/sonos/tract), see [Credits](#credits))
-- **Regex worker** — The Regex Tester runs in a JavaScript worker
-
-### State
-
-- **`persist` crate** — Reads and writes saved inputs in `localStorage`; the stored shapes are the ones the earlier React site wrote, so a returning visitor keeps their data (ADR-0032)
-
-### Development Tools
-
-- **[Clippy](https://doc.rust-lang.org/clippy/)** and **rustfmt** — Lints at `-D warnings` on `wasm32-unknown-unknown` and the host, and formatting
-- **cargo test**, **cargo-mutants**, **cargo-deny**, **cargo-shear**, **jscpd** — Tests and the mechanical gates described in [docs/quality/gates.md](docs/quality/gates.md)
-- **[oxlint](https://oxc.rs/docs/guide/usage/linter)** and **[oxfmt](https://oxc.rs/docs/guide/usage/formatter)** — Lint and format for the TypeScript in `crates/bridges/js` and `scripts/dioxus`
-- **[Playwright](https://playwright.dev/)** — Browser journeys against the built site under its Content Security Policy (`playwright.dioxus.config.ts`)
-- **[GitHub Actions](https://github.com/features/actions)** — The `ci`, `dioxus` and `pr-body` checks, preview and production deploys to Cloudflare Pages
-
-## Project Structure
-
-```text
-csr-dev-tools/
-├── crates/
-│   ├── app/                 # The Dioxus app: routes, home page, list of ported tools, Dioxus.toml
-│   ├── tools/               # One crate per tool, tool-<key> (84), each holding a tool entry and glue
-│   ├── ui/                  # Primitives, components, kits and the five layout shells; the stylesheet
-│   ├── platform/            # The one crate that touches browser APIs (events, storage, files, crypto, workers)
-│   ├── bridges/             # Rust facades over JavaScript engines; js/ holds their sources and build
-│   ├── persist/             # Saved-input shapes, read and written as JSON
-│   ├── registry/            # Tool metadata and storage keys (generated.rs is generated, do not edit)
-│   ├── logic/               # Pure Rust logic, logic-<name>
-│   ├── workers/             # Worker crates: bcrypt, json-schema, typst, bg-removal
-│   ├── bundles/             # home-widgets: one module over the home page's default widgets
-│   └── gates/               # Tests and scripts that gate pull requests, not shipped
-├── scripts/dioxus/          # Registry generator, worker build, head stamper
-├── docs/                    # ADRs (docs/adr), UX layouts (docs/ux), gates and budgets (docs/quality, docs/perf)
-├── public/                  # Static files the build serves (icons, manifest, robots.txt, font notices)
-├── e2e/                     # Playwright specs: journeys, layout contract, axe, CSP, perf
-├── wasm/vendor/             # Patched third-party crates (the root Cargo.toml's [patch])
-├── Cargo.toml               # The workspace
-├── rust-toolchain.toml
-├── package.json             # pnpm scripts for the bridges, workers and TypeScript checks
-├── CONTRIBUTING.md          # Contributor guide
-└── ...                      # Gate and test configs (deny.toml, playwright.dioxus.config.ts, ...)
-```
-
-## Available Scripts
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dioxus:serve` | Build the bridges and workers, then `dx serve` the app |
-| `pnpm dioxus:assets` | Build the JavaScript bridges and the regex worker |
-| `pnpm dioxus:workers` | Build the Rust workers and name each worker folder by a hash of its files |
-| `pnpm dioxus:build` | Release build into `dist-dioxus` (dx, `--wasm-split`, then the stamper) |
-| `cargo test -p <package>` | Run one crate's tests, for example `-p tool-hash-generator` or `-p logic-hash` |
-| `cargo clippy -p <package> --all-targets -- -D warnings` | Lint one crate; CI also lints with `--target wasm32-unknown-unknown` |
-| `cargo fmt -p <package>` | Format one crate |
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts` |
-| `pnpm exec playwright install chromium webkit`, then `pnpm test:e2e` | Browser journeys against `dist-dioxus` (build it first) |
-| `pnpm lint` / `pnpm lint:fix` | Run oxlint |
-| `pnpm format` / `pnpm format:check` | Format the TypeScript of `scripts/dioxus` and `crates/bridges/js` with oxfmt, or check it |
-| `pnpm typecheck` | Typecheck the scripts and the Playwright specs |
-| `pnpm test` | Run the TypeScript unit specs (Vitest) |
-
-Pass `-p` to every `cargo` command: the workspace has no `default-members`.
-
-## Design System
-
-### Component Architecture
-
-- **One crate per tool** — A tool crate lists exactly what it may use, so it cannot reach into another tool or into the browser
-- **Layout shells** — Every tool declares a layout (`transformer`, `codec`, `comparator`, `generator`, `file-processor`) and is built from that shell in `crates/ui/src/shells`; `docs/ux/` describes each
-- **Own primitives** — Accessible primitives (dialog, menu, combobox, checkbox, radio and others) are written in `crates/ui`, with a spec beside each (ADR-0034)
-- **Tailwind CSS v4** for styling, built to one committed stylesheet
-- **Centralized Tool Registry** — Tool metadata and routes come from `scripts/dioxus/tool-routes.ts` through the generator into `crates/registry`
-
-### Code Standards
-
-- **Clippy pedantic lints at deny**, set once in the root `Cargo.toml` (`[workspace.lints]`)
-- **One file per module**, no `mod.rs`
-- **`unsafe` is forbidden**, and `unwrap`, `expect` and `panic!` are denied by lint, because the release profile aborts on a panic
-
-### File Naming Conventions
-
-- **snake_case** for Rust files and modules (`tool_status.rs`)
-- **kebab-case** for crate directories (`crates/tools/hash-generator`) and tool keys
-- **`tool-<key>`**, **`logic-<name>`** and **`worker-<name>`** for package names
-
-## Key Features
-
-### Runs in Your Browser
-
-- **Client-side processing** — Tools compute in your browser; your input is not uploaded to a server. A Tool that shows something you point it at fetches it from there, as Markdown Preview does for an image URL in the Markdown
-- **On-device AI** — Background removal runs locally in a WebAssembly worker, with the model served from this site's own origin
-
-### Modern Development
-
-- **Rust and WebAssembly** with Dioxus 0.7.10
-- **Per-tool code splitting** — Each tool is its own WebAssembly module, loaded when you open it
-- **Mechanical gates** — Formatting, lints, tests, mutation tests, dependency and layer checks, size ceilings per module, and a Content Security Policy run on every pull request ([docs/quality/gates.md](docs/quality/gates.md))
-- **Browser journeys** with Playwright against the built site
-
-### Accessible & Responsive
-
-- **Keyboard behaviour and roles** — Written down for each primitive (`crates/ui/src/primitives/*.md`), with an accessibility baseline kept at `e2e/parity/a11y-baseline.json`
+- **[Rust](https://www.rust-lang.org/) and [Dioxus](https://dioxuslabs.com/) 0.7.10** (pinned exactly), built with `dx` and `--wasm-split`
+- **Pure logic in Rust** for hashing, formatting, parsing, diffing, image resampling, QR codes and more: `logic-*` crates with native tests
+- **[Tailwind CSS v4](https://tailwindcss.com/)**: the standalone binary builds the committed stylesheet `crates/ui/assets/stylesheet.css`
+- **Own primitives and shells**: dialog, menu, combobox, sortable grid and the rest are written in `crates/ui` (ADR-0034); each tool is built from one of five layout shells (`transformer`, `codec`, `comparator`, `generator`, `file-processor`) or opts out with an ADR
+- **JavaScript engines behind bridges** (`crates/bridges`, sources in `crates/bridges/js`): [CodeMirror](https://codemirror.net/), [Monaco](https://microsoft.github.io/monaco-editor/), [Mermaid](https://mermaid.js.org/), [DOMPurify](https://github.com/cure53/DOMPurify), [jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath), [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/)
+- **Workers**: Rust workers `worker-bcrypt`, `worker-json-schema`, `worker-typst` (Typst compiles HTML and Markdown to PDF) and `worker-bg-removal` (MODNet on [tract](https://github.com/sonos/tract), see [Credits](#credits)); the Regex Tester runs in a JavaScript worker
+- **Saved inputs** live in your browser's `localStorage`, in the shapes the earlier React site wrote, so a returning visitor keeps their data (ADR-0032)
+- **Checks**: Clippy (pedantic, at deny), rustfmt, cargo-deny, cargo-shear, cargo-mutants, jscpd, oxlint and oxfmt for the TypeScript, and [Playwright](https://playwright.dev/) journeys under the production CSP, run by [GitHub Actions](https://github.com/features/actions) on every pull request
 
 ## Privacy & Security
 
-- **No accounts** — There is nothing to sign in to
-- **Client-side processing** — Tools compute in your browser, and the site's Content Security Policy (`docs/quality/post-migration-csp.txt`) has no `connect-src` entry for a third-party host that a tool sends data to; images may load from any HTTPS address, which is how Markdown Preview shows an image URL
-- **Saved inputs stay on your device** — They are kept in your browser's local storage under the site's origin
+- **No accounts**: there is nothing to sign in to
+- **Client-side processing**: tools compute in your browser, and the site's Content Security Policy (`docs/quality/post-migration-csp.txt`) has `connect-src 'self'`, so a tool cannot send your input to a third-party host; images may load from any HTTPS address, which is how Markdown Preview shows an image URL
+- **On-device AI**: background removal runs in a WebAssembly worker, with the model served from this site's own origin
+- **Saved inputs stay on your device**: they are kept in your browser's local storage under the site's origin
 
 ## Contributing
 
-Contributions are welcome! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide, and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests target `main`.
+Contributions are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests target `main`; `develop` is frozen. Adding a new tool is frozen too: it needs the maintainer's decision first.
 
-## Bug Reports
-
-If you discover a bug, please [open an issue](https://github.com/boengai/csr-dev-tools/issues) with:
-
-- A clear description of the bug
-- Steps to reproduce the issue
-- Expected vs actual behavior
-- Browser and OS information
-- Screenshots if applicable
-
-## Feature Requests
-
-Have an idea for a new tool? [Open an issue](https://github.com/boengai/csr-dev-tools/issues) with:
-
-- A clear description of the feature
-- Use case and benefits
-- Any relevant examples or mockups
+To report a bug or ask for a tool, [open an issue](https://github.com/boengai/csr-dev-tools/issues) with a clear description, the steps to reproduce it (or the use case), what you expected, your browser and OS, and a screenshot if it helps.
 
 ## License
 

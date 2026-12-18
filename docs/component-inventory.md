@@ -1,6 +1,6 @@
 # CSR Developer Tools - Component Inventory
 
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
 The Dioxus UI lives in one crate, `crates/ui` (package `ui`), and every Tool crate draws with it (ADR-0035 §9, ADR-0034). This page lists what it exports. Names were read from `crates/ui/src`; to recount, grep for `#[component]` and `pub fn`/`pub enum` there. Types and functions that are `pub(crate)` are private to `ui` and are not listed.
 
@@ -24,21 +24,21 @@ Common components (`Button`, `CopyButton`, `ToggleButton`, `Card`, ...) **do not
 
 Each primitive has a behaviour list beside it (`<name>.md`: keys, focus moves, announcements) and is done when its keyboard and focus journey passes. They sit on `<dialog>`, native inputs or `popover`, and every browser call goes through `platform`.
 
-| Component | File | Description | React counterpart |
-|---|---|---|---|
-| `Dialog` (`DialogSize`: `Fit`, `Small`, `Screen`) | `dialog.rs` | Modal dialog on the one modal frame (mount, `showModal()`, scroll lock, exit transition, focus return) | `Dialog` (Radix) |
-| `NavSheet` | `sheet.rs` | The navigation drawer's modal frame | Sidebar sheet |
-| `CommandPalette` (`PaletteItem`) | `combobox.rs` | Combobox over the Tool list | `CommandPalette` |
-| `Select` (`SelectOption`, `SelectSize`, `SelectWidth`) | `select.rs` | Select-only combobox and listbox in the top layer | `SelectInput` |
-| `DropdownMenu` (`MenuItem`) | `menu.rs` | Menu button and menu | `DropdownMenu` |
-| `Tabs` (`TabItem`) | `tabs.rs` | `tablist` / `tab` / `tabpanel`, automatic activation | `Tabs` |
-| `Toaster`, `toast::success`, `toast::error` | `toast.rs` | Toast region ("Notifications (F8)") and the calls that raise a toast | `ToastProvider`, `useToast` |
-| `Checkbox` | `checkbox.rs` | Native `<input type=checkbox>` | `CheckboxInput` |
-| `Switch` | `switch.rs` | Native checkbox with `role=switch` | `SwitchInput` |
-| `RadioGroup` (`RadioOption`) | `radio.rs` | Native radios, group name unique per instance | `RadioGroupInput` |
-| `Slider` | `slider.rs` | Native `<input type=range>` beside the number input | `RangeInput` |
-| `SortableGrid` (`SortableItem`, `Move`, `SortableCard`, `SortableHandle`) | `sortable_grid.rs` | Keyboard and pointer reordering | dnd-kit |
-| `CropBox` (`Crop`, `Size`) | `crop_box.rs` | Image crop box | `react-image-crop` |
+| Component | File | Description |
+|---|---|---|
+| `Dialog` (`DialogSize`: `Fit`, `Small`, `Screen`) | `dialog.rs` | Modal dialog on the one modal frame (mount, `showModal()`, scroll lock, exit transition, focus return) |
+| `NavSheet` | `sheet.rs` | The navigation drawer's modal frame |
+| `CommandPalette` (`PaletteItem`) | `combobox.rs` | Combobox over the Tool list |
+| `Select` (`SelectOption`, `SelectSize`, `SelectWidth`) | `select.rs` | Select-only combobox and listbox in the top layer |
+| `DropdownMenu` (`MenuItem`) | `menu.rs` | Menu button and menu |
+| `Tabs` (`TabItem`) | `tabs.rs` | `tablist` / `tab` / `tabpanel`, automatic activation |
+| `Toaster`, `toast::success`, `toast::error` | `toast.rs` | Toast region ("Notifications (F8)") and the calls that raise a toast |
+| `Checkbox` | `checkbox.rs` | Native `<input type=checkbox>` |
+| `Switch` | `switch.rs` | Native checkbox with `role=switch` |
+| `RadioGroup` (`RadioOption`) | `radio.rs` | Native radios, group name unique per instance |
+| `Slider` | `slider.rs` | Native `<input type=range>` beside the number input |
+| `SortableGrid` (`SortableItem`, `Move`, `SortableCard`, `SortableHandle`) | `sortable_grid.rs` | Keyboard and pointer reordering |
+| `CropBox` (`Crop`, `Size`) | `crop_box.rs` | Image crop box |
 
 Private to the crate: `ModalFrame`, the popup placement and the list-keys code shared by select and menu.
 
@@ -50,7 +50,7 @@ Private to the crate: `ModalFrame`, the popup placement and the list-keys code s
 |---|---|---|
 | `Card` (`CardVariant`: `Page`, `Tile`) | `card.rs` | A Tool's page, or its tile on the dashboard |
 | `ProgressBar` | `progress_bar.rs` | How far a run of known length has got |
-| `NotoEmoji` (`Emoji`) | `noto_emoji.rs` | Animated Noto emoji from the same CDN as the React site |
+| `NotoEmoji` (`Emoji`) | `noto_emoji.rs` | Animated Noto emoji, fetched from `fonts.gstatic.com` |
 | `DisclosurePanel` | `disclosure_panel.rs` | A labelled button that shows and hides what follows |
 | `FieldList` (`Field`) | `field_list.rs` | The `fields` output: label and value rows, copyable |
 | `SchemaBrowser`, `KindBadge` (`BadgeTone`, `Entry`, `Badge`) | `schema_browser.rs` | The two-pane schema browser GraphQL Schema Viewer uses |
@@ -71,20 +71,6 @@ Crate-private: `SplitPanel` (input and output side by side from tablet width), `
 | `ColorInput` (`ColorInputSize`) | `color_input.rs` | The browser's colour picker as a swatch (`Swatch`, `Full`) |
 | `SearchPicker` (`PickerItem`, `PickerItems`, `Matches`) | `search_picker.rs` | A one-line field that searches a long list (Timezone Converter) |
 | `CssOutputCell` (`CssOutputSize`) | `css_output_cell.rs` | The CSS a generator Tool made, with a copy button |
-
-### React to Dioxus, where the name changed
-
-| React (`src/components/common/`) | Dioxus (`crates/ui`) |
-|---|---|
-| `TextInput`, `TextAreaInput` | `TextField`, `TextareaField` |
-| `CodeInput`, `CodeOutput` | `CodeField`; the shells' text output block |
-| `SelectInput` | `Select` |
-| `UploadInput` | `UploadArea`, `Picker` (file-processor shell) |
-| `Sidebar` | `ui::app` sidebar (`LazySidebar`) |
-| `SettingsDialog` | `ui::app` settings dialog (`LazySettings`) |
-| `TwinkleStarsAnimate` | `ui::app` stars (`LazyStars`) |
-| `ToolErrorBoundary` | `Crash` in `crates/app/src/crash.rs` |
-| `Dialog`, `DropdownMenu`, `Tabs`, `Button`, `CopyButton`, `Card`, `ProgressBar`, `NotoEmoji` | same names |
 
 ## Frame, entry and context
 
@@ -135,11 +121,7 @@ Present only with `ui`'s `app-home`, `app-palette` and `app-settings` features, 
 
 ## Tool crates
 
-84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `scripts/dioxus/tool-routes.ts` (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-11: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
-
-## React counterparts
-
-The React app is retired ([ADR-0041](adr/0041-retire-the-react-app.md)). The React names and `src/…` paths in the tables above are those of the tree at the tag `react-final`.
+84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `scripts/dioxus/tool-routes.ts` (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-18: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
 
 ## Component Patterns
 

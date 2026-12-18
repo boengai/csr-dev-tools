@@ -1,6 +1,14 @@
 # Measuring a build
 
-`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It works on any `dist` directory that keeps the DOM hooks below, so the React site and a Dioxus build are measured the same way. Results are in [react-baseline.md](react-baseline.md), the React site's numbers as they were measured before the cutover, and the cutover run of the finished Dioxus build against React is in [cutover-run.md](cutover-run.md), repeated after its fixes in [cutover-run-2.md](cutover-run-2.md) and again on later trees, with one cell over its limit, in [cutover-run-3.md](cutover-run-3.md), and after the fix for first paint, with all 49 cells passing, in [cutover-run-4.md](cutover-run-4.md). Production serves the Dioxus build since the cutover ([#972](https://github.com/boengai/csr-dev-tools/issues/972)). The budgets a Dioxus build must meet, against React while a React build can still be built from the tree and after that against the frozen React numbers of the second cutover run or the previous release, are in [budgets.md](budgets.md).
+`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It is run by hand; no workflow runs it. It works on any directory that keeps the DOM hooks below, and is pointed at `dist-dioxus`, the folder `pnpm dioxus:build` writes ([docs/quality/gates.md](../quality/gates.md) "Production deploy"). The byte numbers CI judges on every pull request are a separate check, described in [budgets.md](budgets.md) "CI byte check".
+
+What has been measured, as history:
+
+- [react-baseline.md](react-baseline.md): the React site before the cutover, on 2026-11-25 and 26.
+- [cutover-run.md](cutover-run.md), [cutover-run-2.md](cutover-run-2.md), [cutover-run-3.md](cutover-run-3.md) and [cutover-run-4.md](cutover-run-4.md): the finished Dioxus build against React, repeated after fixes. The fourth run passed all 49 page-and-budget cells.
+- [wasm-early-fetch.md](wasm-early-fetch.md) and [994-combined-widgets.md](994-combined-widgets.md): the measurements behind the early-fetch script and the home page's widget bundle.
+
+The React app was removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)), so no React build can be measured from the tree any more. The budgets a build must meet, and what they are compared with now, are in [budgets.md](budgets.md).
 
 ## Run it
 
@@ -15,17 +23,17 @@ node e2e/perf/report.ts <out.json> [<other.json>...]   # Markdown tables, builds
 |--------|---------|---------|
 | `--site` | required | Names the build in the report. Runs with the same label are pooled, so give each build, and each session you do not want pooled, its own. |
 | `--runs` | 5 | Rounds. Each round measures every page once, so drift on the machine spreads over all pages. |
-| `--pages` | all | Comma-separated keys. The spike has three: `--pages hash-generator,escaped-json-stringifier,image-converter` |
+| `--pages` | all | Comma-separated keys from `PERF_PAGES` in `e2e/perf/pages.ts`, for example `--pages hash-generator,escaped-json-stringifier,image-converter` |
 
 A failed measurement is recorded in `failures`, the run continues, and the exit code is 1. Results are written after every step.
 
 Rules for numbers that will be compared:
 
-- **Measure both builds in one session on one machine.** Timings depend on the CPU, the Chromium version and the live Google Fonts and gstatic responses. Do not compare a new run with a table from another day. Alternate the builds (React, other, React, other) so drift falls on both. Once the React build is retired there is none to alternate with: alternate the build under test with the previous release instead ([budgets.md](budgets.md)).
-- **Name the React commit.** The recorded baseline is `c3983f81`, built as described in [react-baseline.md](react-baseline.md). Fixes landed after it, so later commits differ ([cutover-run-2.md](cutover-run-2.md) names the React commit it used). The `dist` hash in the report identifies a build, but only repeats on the same paths and toolchain, because the WebAssembly files contain absolute paths.
-- **Serve what is deployed.** The deploy workflows used to delete `dist/assets/ort-wasm-*.wasm` from the React build, and none does now, so delete it from a React `dist` before measuring. A Dioxus build is measured as the deploy workflows upload it, `dist-dioxus`. Keep `dist/_headers`: without it the repeat load is slower. React's rule caches `/assets/*` only. A build that puts hashed files elsewhere, such as `/wasm/`, needs a rule for that path, or its repeat load is about 1.1 s slower. Never give one to unhashed names.
+- **Measure both builds in one session on one machine.** Timings depend on the CPU, the Chromium version and the live Google Fonts and gstatic responses. Do not compare a new run with a table from another day. Alternate the build under test with the previous release (build it from its commit), build, previous, build, previous, so drift falls on both ([budgets.md](budgets.md)).
+- **Name the commit of each build** in `--site`. The recorded React numbers are frozen history: the baseline is `c3983f81`, built as described in [react-baseline.md](react-baseline.md), and [cutover-run-2.md](cutover-run-2.md) names the React commit it used. The `dist` hash in the report identifies a build, but only repeats on the same paths and toolchain, because the WebAssembly files contain absolute paths.
+- **Serve what is deployed.** A build is measured as the deploy workflows upload it, `dist-dioxus`, with the `_headers` the stamper wrote: without it the repeat load is slower. Its cache rule covers `/assets/*`, whose files all carry a content hash in their name; a build that puts hashed files elsewhere needs a rule for that path, or its repeat load is about 1.1 s slower. Never give one to unhashed names.
 - **Keep the machine awake, quiet and on AC power**, lid open, with `caffeinate -dims` on macOS. Discard a run that slept or changed power source. Check that the CPU index in the report (Lighthouse's `benchmarkIndex`) is the same for both builds: on the baseline machine it is about 3,300 on AC and 2,350 on battery, where macOS had Low Power Mode on.
-- `playwright` and `lighthouse` versions are pinned. `lighthouse` runs through `pnpm dlx`, so its own dependencies can drift. The one that matters, `speedline-core`, affects Speed Index and through it the performance score.
+- `playwright` and `lighthouse` versions are pinned (`e2e/perf/lighthouse.ts` names the Lighthouse version). `lighthouse` runs through `pnpm dlx`, so its own dependencies can drift. The one that matters, `speedline-core`, affects Speed Index and through it the performance score.
 
 ## What is measured
 
@@ -33,7 +41,7 @@ The site is served by `pages-server.ts`, which copies Cloudflare Pages: HTTP/2, 
 
 Tool pages are requested with the trailing slash (`/tools/<key>/`). Without it Pages answers with a redirect, which adds a round trip for both builds.
 
-**Lighthouse.** Mobile and desktop, with the throttle applied in the browser (`--throttling-method=devtools`), not simulated. Simulated throttling, Lighthouse's default and what `lighthouserc.cjs` uses, cannot be trusted for FCP and Speed Index here: it leaves out the scripts and WebAssembly that paint these pages. 1.5 MB more WebAssembly before first paint moved the simulated FCP from 1,620 to 1,625 ms while the real one went from 2.9 to 11.4 s, and the simulated score only from 77 to 74. Simulated LCP does react (6.5 to 14.0 s).
+**Lighthouse.** Mobile and desktop, with the throttle applied in the browser (`--throttling-method=devtools`), not simulated. Simulated throttling, Lighthouse's default (the retired `lighthouse.yml` workflow used it), cannot be trusted for FCP and Speed Index here: it leaves out the scripts and WebAssembly that paint these pages. 1.5 MB more WebAssembly before first paint moved the simulated FCP from 1,620 to 1,625 ms while the real one went from 2.9 to 11.4 s, and the simulated score only from 77 to 74. Simulated LCP does react (6.5 to 14.0 s).
 
 | Profile | Latency per request | Download | Upload | CPU | Device |
 |---------|--------------------:|---------:|-------:|----:|--------|
@@ -77,7 +85,7 @@ Adding a page means adding an entry to `PERF_PAGES` and a row to this table. A p
 
 Time the phases separately, with the tool versions CI uses (`wasm-opt` 129).
 
-- **Cold**: after deleting every build output, compiler output included. For React: `rm -rf wasm/target wasm/pkg dist node_modules/.vite node_modules/.tmp`. The cargo registry and `node_modules` stay.
-- **Warm**: the same, but keeping the compiler output (`wasm/target`, `wasm/pkg`), with no source change.
+- **Cold**: after deleting every build output, compiler output included: `rm -rf target dist-dioxus crates/platform/assets/bridges crates/platform/assets/workers`. The cargo registry and `node_modules` stay.
+- **Warm**: the same, but keeping `target`, with no source change.
 
-Run each three times on an idle machine and report the median. For React the phases are `pnpm wasm:build`, `pnpm exec tsc -b` and `pnpm exec vite build`, which together are `pnpm build`.
+Run each three times on an idle machine and report the median. The phases are `pnpm dioxus:assets`, `pnpm dioxus:workers` and the `dx build` and stamper steps of `crates/gates/scripts/build-dioxus.sh`, which together are `pnpm dioxus:build`. A cold CI run takes 60 to 90 minutes ([gates.md](../quality/gates.md) "Production deploy").

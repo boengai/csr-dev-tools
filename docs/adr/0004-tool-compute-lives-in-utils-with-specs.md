@@ -1,6 +1,6 @@
 # ADR 0004 — Tool compute lives in `src/utils/<name>.ts` next to a `.spec.ts`
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-16
 
 ## Context

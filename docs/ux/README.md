@@ -5,9 +5,8 @@ shell, and **the shell is the spec**. The pages here are rough drawings and
 journeys that explain it. If a page and its shell disagree, the shell wins;
 fix the page. ADR-0027 records why.
 
-The shells are in `crates/ui/src/shells/`. The React shells they were held to
-are retired with the React app (ADR-0041). [parity.md](parity.md) says how a
-Tool was shown to match them.
+The shells are in `crates/ui/src/shells/`. [parity.md](parity.md) has the
+rules the browser checks hold every Tool to.
 
 | Layout type | Shell | Page |
 |---|---|---|

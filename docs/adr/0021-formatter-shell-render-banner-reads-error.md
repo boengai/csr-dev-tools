@@ -1,6 +1,6 @@
 # ADR 0021 — `FormatterShell`'s `renderBanner` reads `error`, not `result`
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-05-22
 
 ## Context

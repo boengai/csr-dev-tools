@@ -1,5 +1,7 @@
 # Starting the WebAssembly download early
 
+> **Status:** a measurement report, kept as history. The early-fetch script it decided on is current: `scripts/dioxus/wasm-early-fetch.js`, written into each page by the stamper and tested by `e2e/parity/wasm-downloads.spec.ts`. The React builds it compares against were removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)); read its numbers as measured on those days.
+
 The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/dioxus/wasm-early-fetch.js`, which the stamper (`scripts/dioxus/stamp-build.ts`, through `early-fetch.ts`) inlines in the home page and in every Tool page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
 
 ## Answer

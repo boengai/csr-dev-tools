@@ -1,6 +1,6 @@
 # ADR 0024 — Persisted pipeline hooks fold into a `storageKey` option
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0041 (the React app was removed); kept as history
 - **Date:** 2026-10-10
 
 ## Context

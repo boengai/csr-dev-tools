@@ -1,6 +1,6 @@
 # ADR 0025 — Image reductions resample on the CPU (Pillow-faithful Lanczos), not `drawImage`
 
-- **Status:** Accepted
+- **Status:** Accepted; the React code it names was removed (ADR-0041); the rule is still cited by the Dioxus build
 - **Date:** 2026-10-28
 
 ## Context

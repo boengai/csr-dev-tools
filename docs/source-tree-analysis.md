@@ -1,8 +1,8 @@
 # CSR Developer Tools - Source Tree Analysis
 
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
-The app is the Dioxus workspace under `crates/`. The React app it replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`. Counts were taken on 2026-12-11 with `find ... | wc -l`; recount before quoting one.
+The app is the Dioxus workspace under `crates/`. The React app it replaced is retired ([ADR-0041](adr/0041-retire-the-react-app.md)); its tree is at the tag `react-final`. Counts were taken on 2026-12-18 with `find ... | wc -l`; recount before quoting one.
 
 ## Project Root
 
@@ -94,7 +94,7 @@ Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (
 | `stamp.ts`, `stamp-build.ts` | Run after dx: write each Tool's `tools/<key>/index.html`, the home page's head, the early-fetch script, `_headers`, `assets/404.html`, and rename the patched loader script by content hash |
 | `headers.ts` | The text of `_headers`: the `/assets/*` cache rule, the CSP (from `docs/quality/post-migration-csp.txt`) and three security headers |
 | `early-fetch.ts`, `wasm-early-fetch.js` | The inline script that starts the main module and the Tool's module together, and its hash for the CSP |
-| `split-loader.ts` | Patches dx's script that loads split modules |
+| `split-loader.ts`, `short-imports.ts` | Patch dx's script that loads split modules; rename the main module's long import names to short ones |
 | `not-found-page.ts`, `home-head.ts` | The `assets/404.html` page; reading the home page's eight head values |
 | `tool-routes.ts`, `tool-types.ts`, `site.ts` | The Tool table and the site's constants |
 | `render-route-html.ts`, `app-home-head.ts` | A Tool page's head tags; the home page's head from `crates/app` |
@@ -118,8 +118,10 @@ Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (
 
 ```text
 e2e/
-├── *.spec.ts               # Per-Tool and per-category journeys (first written against React)
+├── *.spec.ts               # Per-Tool and per-category journeys, and one focus journey per UI primitive
 ├── platform/               # home, navigation
+├── stored-values/          # The stored-value contract: golden.json, keys.json, drivers
+├── perf/                   # The performance harness (run by hand; docs/perf/README.md)
 ├── helpers/                # Shared fixtures and selectors
 └── parity/                 # Parity harness: csp, wasm-downloads, layout-contract, a11y (+ a11y-baseline.json), screenshots, loading
                             #   dioxus-filter.ts lists the Tools the Dioxus run covers; layout-fixtures.ts holds each Tool's bad-input case
@@ -141,7 +143,7 @@ Native tests live beside the code (`src/**/tests`, `tests/` in a crate). `crates
 | `scripts/dioxus/` | Tool table, stamper, registry generator, worker builder | `stamp.ts`, `generate-registry.ts` |
 | `docs/quality/` | The gates, the CSP, the PR body templates | `gates.md`, `post-migration-csp.txt`, `pr/` |
 | `docs/perf/` | Budgets and the byte-ceiling file | `byte-ceilings.json`, `budgets.md` |
-| `docs/adr/` | Decisions, kept as history | 0031 to 0040 for the Dioxus build |
+| `docs/adr/` | Decisions, kept as history | 0031 to 0041 for the Dioxus build; 0001 to 0030 are React-era decisions, each marked with its status |
 
 ## Entry Points
 

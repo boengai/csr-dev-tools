@@ -1,12 +1,14 @@
 # CSR Developer Tools - Project Overview
 
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
 ## Executive Summary
 
 CSR Developer Tools is a **100% client-side** single-page application that provides browser-based developer utilities. All processing happens locally in the user's browser with zero server dependencies, ensuring complete data privacy. It has **84 developer tools** across 12 categories.
 
-The live site is the **Dioxus** build: a Rust application compiled to WebAssembly, in a single Cargo workspace under `crates/`. `main` serves it from the cutover, and production is deployed by hand (`deploy-production.yml`, `workflow_dispatch`). The earlier React/TypeScript app (`src/`, `wasm/`) remains in the repository, not live, through a soak of at least 7 days. It is the rollback target and still supplies three inputs to the Dioxus build: the Tool list (`src/constants/tool-routes.ts`), the stylesheet input (`src/index.css`) and the parity suite. Retire PRs delete it afterwards. The plan is [#972](https://github.com/boengai/csr-dev-tools/issues/972); the decision to migrate is [ADR-0031](./adr/0031-migrate-to-dioxus.md).
+The site is a **Dioxus** build: a Rust application compiled to WebAssembly, in a single Cargo workspace under `crates/`. It lives at <https://csr-dev-tools.pages.dev>. `main` holds it, pull requests target `main`, and production is deployed by hand from `main` (`deploy-production.yml`, `workflow_dispatch`, dispatched by the maintainer only). `develop`, the integration branch of the migration, is frozen and is to be deleted.
+
+The earlier React/TypeScript app was removed from the tree right after the cutover ([ADR-0041](./adr/0041-retire-the-react-app.md)); its last tree is the tag `react-final`. The decision to migrate is [ADR-0031](./adr/0031-migrate-to-dioxus.md), and the plan that carried it out is [#972](https://github.com/boengai/csr-dev-tools/issues/972).
 
 ## Project Identity
 
@@ -58,8 +60,6 @@ Each Tool declares a `layout`, and is built from that layout's shell: 27 `transf
 | **Gate tools** | cargo-deny, cargo-shear, cargo-mutants, jscpd | see [gates.md](./quality/gates.md) "Pinned tools" | `.github/workflows/dioxus.yml` |
 | **E2E and parity tests** | Playwright | 1.64.0 | `package.json` |
 | **Hosting** | Cloudflare Pages, static files only | | `.github/workflows/deploy-*.yml` |
-
-The React app this one replaced is retired ([ADR-0041](./adr/0041-retire-the-react-app.md)).
 
 ## Architecture Type
 
