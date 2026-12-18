@@ -31,7 +31,7 @@ const makeDist = (root, name) => {
     'favicon/favicon.svg': '<svg></svg>\n',
     'robots.txt': 'User-agent: *\nAllow: /\n',
     'sitemap.xml': '<urlset></urlset>\n',
-    'tools/hash-generator/index.html': page('Hash Generator', 'https://example.test/'),
+    'tools/hash-generator/index.html': page('Hash Generator', 'https://example.test/tools/hash-generator/'),
   }
   for (const [path, text] of Object.entries(files)) writeFileSync(join(dist, path), text)
   return dist
@@ -93,13 +93,14 @@ const expect = (what, ok, detail = '') => {
 
 // `production` and `deployment` are the two sites; a fault applies to the production one.
 // The pages name `canonical` as their canonical URL, the production site's own by default.
-const run = async (name, { canonical, deploymentFault = {}, fault = {}, options = {}, want }) => {
+const run = async (name, { canonical, deploymentFault = {}, fault = {}, options = {}, toolCanonical, want }) => {
   const dist = makeDist(root, name)
   const production = await serve(dist, fault)
   const deployment = await serve(dist, deploymentFault)
   for (const path of ['index.html', 'tools/hash-generator/index.html']) {
     const title = path === 'index.html' ? 'Home' : 'Hash Generator'
-    writeFileSync(join(dist, path), page(title, canonical ?? `${production.url}/`))
+    const own = path === 'index.html' ? `${production.url}/` : `${production.url}/tools/hash-generator/`
+    writeFileSync(join(dist, path), page(title, (path === 'index.html' ? canonical : toolCanonical) ?? own))
   }
   try {
     const problems = await checkDeployment(dist, production.url, deployment.url, { attempts: 2, delayMs: 5, ...options })
@@ -121,6 +122,8 @@ try {
   await run('short-wasm', { fault: { short: '/assets/app_bg-dxh2.wasm' }, want: 'bytes, the build\'s file has' })
   await run('no-immutable', { fault: { noCache: true }, want: 'cache-control is' })
   await run('canonical-off-origin', { canonical: 'https://other.test/', want: 'is not on the production origin' })
+  // A Tool page's canonical is the URL the host serves it at: the one it redirects from is refused, before the upload and live.
+  await run('tool-canonical-redirects', { toolCanonical: 'http://127.0.0.1/tools/hash-generator', want: 'is not the URL the page is served at' })
   // A release that changed only a small file must not pass for the one before it.
   await run('stale-manifest', { fault: { staleFile: '/manifest.json' }, want: '/manifest.json: differs from the build' })
   await run('stale-icon', { fault: { staleFile: '/favicon/favicon.svg' }, want: '/favicon/favicon.svg: differs from the build' })
@@ -135,6 +138,12 @@ try {
   writeFileSync(join(offBuild, 'index.html'), page('Home', 'https://other.test/'))
   expect('a canonical off the origin is refused before the upload', checkBuild(offBuild, 'https://example.test').some((p) => p.includes('is not on the production origin')))
   expect('a canonical on the origin passes before the upload', checkBuild(makeDist(root, 'on-build'), 'https://example.test').length === 0)
+  const redirecting = makeDist(root, 'tool-redirecting')
+  writeFileSync(join(redirecting, 'tools/hash-generator/index.html'), page('Hash Generator', 'https://example.test/tools/hash-generator'))
+  expect(
+    'a Tool canonical that redirects is refused before the upload',
+    checkBuild(redirecting, 'https://example.test').some((p) => p.includes('is not the URL the page is served at')),
+  )
   // A build without robots.txt cannot be called served.
   const bare = makeDist(root, 'no-robots')
   rmSync(join(bare, 'robots.txt'))
