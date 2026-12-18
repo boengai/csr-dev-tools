@@ -148,6 +148,9 @@ const toastAppears = async (page: Page, count = 1): Promise<number> => {
 
 type Box = { height: number; width: number; x: number; y: number }
 
+/** One look at a toast: how opaque it is painted, and where its top edge is. */
+type Frame = { opacity: number; y: number }
+
 /** Frames in a row an element must stay in one place, with nothing animating on it, to count as at rest. */
 const REST_FRAMES = 5
 
@@ -392,6 +395,68 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       .getByRole('region', { exact: true, includeHidden: true, name: 'Notifications (F8)' })
       .getByRole('listitem', { includeHidden: true })
       .filter({ hasText: TOAST_TEXT })
+
+  /**
+   * Starts looking at the toast on every frame, wherever the list draws it. A frame is its opacity as it is painted:
+   * the product of its own and its ancestors', up to the element in the top layer if it has one, since the top layer
+   * is drawn as a child of the root and what is above it does not reach it. And its top edge. `stop` ends the look and
+   * returns the frames.
+   */
+  const watchToast = (page: Page): Promise<void> =>
+    page.evaluate((text) => {
+      const frames: Array<Frame> = []
+      let watching = true
+      const painted = (element: Element): number => {
+        let opacity = 1
+        for (let node: Element | null = element; node !== null; node = node.parentElement) {
+          opacity *= Number(getComputedStyle(node).opacity)
+          if (node.matches(':popover-open')) break
+        }
+        return opacity
+      }
+      const look = (): void => {
+        const toast = Array.from(document.querySelectorAll('[role="region"] li')).find((li) =>
+          li.textContent?.includes(text),
+        )
+        if (toast) frames.push({ opacity: painted(toast), y: toast.getBoundingClientRect().y })
+        if (watching) requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+      Object.assign(window, {
+        stopWatchingToast: (): Array<Frame> => {
+          watching = false
+          return frames
+        },
+      })
+    }, TOAST_TEXT)
+
+  const stopWatching = (page: Page): Promise<Array<Frame>> =>
+    page.evaluate(() => (window as unknown as { stopWatchingToast: () => Array<Frame> }).stopWatchingToast())
+
+  // #348: a dialog fades, scales and shifts as it leaves, and a toast inside it went with it for those 200 ms.
+  test('a toast stays solid and still while the dialog around it closes', { tag: DIOXUS_ONLY }, async ({ page }) => {
+    const dialog = await openDialog(page)
+    await dialogCopy(dialog).click()
+    // Held, so it cannot expire while the dialog goes.
+    const rest = await holdAtRest(page, dialogToast(page))
+    await watchToast(page)
+    await page.keyboard.press('Escape')
+    await expect(page.locator(DIALOG), 'the dialog closes').toHaveCount(0)
+    // The toast is on the page now, and has had time to show anything it was going to.
+    await expect(toasts(page), 'the toast is still showing on the page').toHaveCount(1)
+    await page.waitForTimeout(300)
+    const frames = await stopWatching(page)
+
+    expect(frames.length, 'the toast was looked at through the exit').toBeGreaterThan(10)
+    expect(
+      frames.filter((frame) => frame.opacity !== 1),
+      'the toast is solid in every frame',
+    ).toEqual([])
+    expect(
+      frames.filter((frame) => frame.y !== rest.y),
+      `the toast stays ${rest.y} px from the top in every frame`,
+    ).toEqual([])
+  })
 
   // A ux-improvement (#354): React reads no inset. The override is Chromium's (CDP).
   test(
