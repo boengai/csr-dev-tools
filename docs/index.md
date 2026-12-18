@@ -10,7 +10,7 @@
 - **Architecture:** One crate per Tool, a generated registry, one lazy WASM module per Tool
 - **Constraint:** 100% client-side -- zero server dependencies
 - **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `scripts/dioxus/tool-routes.ts`)
-- **Live site:** <https://csr-dev-tools.pages.dev>, deployed by hand from `main` (`deploy-production.yml`, dispatched by the maintainer only). Pull requests target `main`; `develop` is frozen and is to be deleted.
+- **Live site:** <https://csr-dev-tools.pages.dev>, deployed by hand from `main` (`deploy-production.yml`, dispatched by the maintainer only). Pull requests target `main`, the only branch. A push to `main` also deploys the preview of its tip, <https://next.csr-dev-tools.pages.dev> (`deploy-preview.yml`; not indexed).
 - **History:** the React app this one replaced was removed after the cutover ([ADR-0041](./adr/0041-retire-the-react-app.md)); its last tree is the tag `react-final`.
 
 ## Quick Reference
@@ -39,7 +39,7 @@ If a generated page disagrees with the code, the code is the reference.
 
 - [Architecture Decision Records](./adr/) -- one file per decision, kept as history. Start with [ADR-0031](./adr/0031-migrate-to-dioxus.md) (the migration), [ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md) (crate layers), [ADR-0036](./adr/0036-mechanical-gates-keep-slop-out-of-develop.md) (gates) and [ADR-0040](./adr/0040-shipping-worker-packages.md) (workers)
 - [Anti-slop gates](./quality/gates.md) -- the required checks, PR kinds, byte ceilings, CSP, deploys
-- [PR body templates](./quality/pr/docs.md) -- one per kind (`docs`, `foundation`, `gates`, `port`, `shell`, `split`; the `split` and `sync` kinds have no work left)
+- [PR body templates](./quality/pr/docs.md) -- one per kind (`docs`, `foundation`, `gates`, `port`, `shell`)
 - [UX layout contract](./ux/README.md) -- one page per layout, and [UX rules](./ux/parity.md), the rules the browser journeys hold every Tool to
 - [Performance](./perf/README.md) -- how a build is measured, and the [budgets](./perf/budgets.md)
 - [Research](./research/monaco-under-post-migration-csp.md) -- Monaco under the post-migration CSP (history)

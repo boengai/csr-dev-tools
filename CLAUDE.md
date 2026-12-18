@@ -1,6 +1,6 @@
 ## What this repo is
 
-A **Dioxus** (Rust, wasm) app: a Cargo workspace of layered crates under `crates/` (ADR-0035). It replaced a React app, which is no longer in the tree (ADR-0041, tag `react-final`); a comment or an ADR that names `src/…` means that tree. PRs target `main`; `develop` is frozen. CI is `docs/quality/gates.md`; the PR kinds and title format are in its "PR kinds" section.
+A **Dioxus** (Rust, wasm) app: a Cargo workspace of layered crates under `crates/` (ADR-0035). It replaced a React app, which is no longer in the tree (ADR-0041, tag `react-final`); a comment or an ADR that names `src/…` means that tree. PRs target `main`, the only branch. CI is `docs/quality/gates.md`; the PR kinds and title format are in its "PR kinds" section.
 
 Layers, one direction (ADR-0035 §2): `app` -> `tools/<key>` -> `ui` -> `platform` / `bridges` / `persist` / `registry`; pure code in `crates/logic/<name>`; Rust workers in `crates/workers`. A Tool crate never depends on another Tool or on `app`, and never imports `web_sys`, `js_sys` or `wasm_bindgen`: the browser is reached through `platform` and `bridges`.
 

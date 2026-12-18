@@ -290,7 +290,7 @@ The tools are grouped in 12 categories, and the app adds navigation around them.
 
 ## Contributing
 
-Contributions are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests target `main`; `develop` is frozen. Adding a new tool is frozen too: it needs the maintainer's decision first.
+Contributions are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the contributor guide and [docs/quality/gates.md](docs/quality/gates.md) for the checks a pull request passes and the pull request kinds. Pull requests target `main`, the only branch. Adding a new tool is frozen too: it needs the maintainer's decision first.
 
 To report a bug or ask for a tool, [open an issue](https://github.com/boengai/csr-dev-tools/issues) with a clear description, the steps to reproduce it (or the use case), what you expected, your browser and OS, and a screenshot if it helps.
 

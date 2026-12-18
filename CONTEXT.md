@@ -2128,10 +2128,8 @@ out slop: code that passes the compiler but nobody chose deliberately
 (ADR-0036). The checks are `ci` (the React build's workflow, which still runs),
 `dioxus` (`.github/workflows/dioxus.yml`) and `pr-body`
 (`.github/workflows/pr-body.yml`), and `crates/gates` holds their code and
-must-fail fixtures. `dioxus` and `pr-body` run only on pull requests into
-`develop`. After the cutover merge `main` serves the Dioxus build, but
-day-to-day pull requests still target `develop` until the plan in #972 moves the
-checks and the target to `main`. The lists are in `docs/quality/gates.md`.
+must-fail fixtures. `dioxus` and `pr-body` run on pull requests into `main`,
+the only branch. The lists are in `docs/quality/gates.md`.
 _Avoid_: guard (except for the layout guard), lint (when the whole check is
 meant)
 
@@ -2163,7 +2161,7 @@ _Avoid_: migration PR
 
 ## Definition of done
 
-The written list of what must hold on `develop` before a Tool counts as
+The written list of what must hold on `main` before a Tool counts as
 ported, kept in `docs/quality/gates.md` as "Definition of done for a ported
 Tool" (ADR-0036). Its browser item runs the React journeys on Dioxus, so it
 reads the React reference, which stays until the soak ends

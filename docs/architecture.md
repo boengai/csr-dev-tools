@@ -167,14 +167,14 @@ pnpm install
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `dioxus.yml` | pull requests into `main` or `develop` | Check `dioxus`: format, Clippy, tests, must-fail fixtures, `cargo-deny`, `cargo-shear`, `jscpd`, mutants, TypeScript gates, stylesheet, the Dioxus build, byte check, Playwright under the CSP. Whether it is required is in `gates.md` → "Required checks" |
-| `pr-body.yml` | pull requests into `main` or `develop` (opened, edited, synchronize, reopened) | The path check (PR kind against changed files) and the PR body check; editing a title or body reruns it and not `dioxus` |
-| `ci.yml` | pull requests, pushes to `main` and `develop` | Required check `ci`: install, oxlint, oxfmt, `pnpm typecheck` and the Vitest specs (it also installs the pinned Rust toolchain, for the one spec that runs `rustfmt`) |
+| `dioxus.yml` | pull requests into `main` | Check `dioxus`: format, Clippy, tests, must-fail fixtures, `cargo-deny`, `cargo-shear`, `jscpd`, mutants, TypeScript gates, stylesheet, the Dioxus build, byte check, Playwright under the CSP. Whether it is required is in `gates.md` → "Required checks" |
+| `pr-body.yml` | pull requests into `main` (opened, edited, synchronize, reopened) | The path check (PR kind against changed files) and the PR body check; editing a title or body reruns it and not `dioxus` |
+| `ci.yml` | pull requests, pushes to `main` | Required check `ci`: install, oxlint, oxfmt, `pnpm typecheck` and the Vitest specs (it also installs the pinned Rust toolchain, for the one spec that runs `rustfmt`) |
 | `tool-freeze.yml` | pull requests into `main` | Fails if the Tool keys in `scripts/dioxus/tool-routes.ts` differ from `main`'s (`.github/scripts/check-tool-freeze.sh`) |
-| `deploy-preview.yml` | push to `develop` or `spike/dioxus` | Builds with `build-dioxus.sh` and deploys `dist-dioxus` as a Pages preview, `https://develop.csr-dev-tools.pages.dev/` for `develop`, which is not indexed |
+| `deploy-preview.yml` | push to `main` | Builds with `build-dioxus.sh` and deploys `dist-dioxus` as the Pages preview under the fixed branch alias `next`, `https://next.csr-dev-tools.pages.dev/`, which is not indexed. Its deploy command names `--branch=next`, never `main` |
 | `deploy-production.yml` | `workflow_dispatch` only, and only from `main` | Same build, `check-deployment.mjs --build-only`, `wrangler pages deploy dist-dioxus --project-name=csr-dev-tools --branch=main`, then `check-deployment.mjs` against the live URL. Production changes only at the upload step |
 
-  Pull requests target `main`; `develop` is frozen (to be deleted, the maintainer's call), so `deploy-preview.yml` does not run. Adding `main` to its trigger would deploy production, since a Pages deployment of the branch `main` is production.
+  Pull requests target `main`, the only branch. A Pages deployment of the branch `main` is production, so `deploy-preview.yml` deploys as `next` and `check-deploy-workflows.mjs` fails the `dioxus` check if it ever names another branch.
 
 ## Testing Strategy
 
