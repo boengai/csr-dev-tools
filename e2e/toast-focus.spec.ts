@@ -393,6 +393,9 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       .getByRole('listitem', { includeHidden: true })
       .filter({ hasText: TOAST_TEXT })
 
+  /** The header's height with no top inset (3rem at the 16 px root); the toast list starts where the header ends. */
+  const HEADER_HEIGHT = 48
+
   // A ux-improvement (#354): React reads no inset. The override is Chromium's (CDP).
   test(
     'the list keeps clear of a display cutout, and does not move without one',
@@ -403,7 +406,7 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       const insets = async (top: number, left: number, right: number): Promise<void> => {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 0, left, right, top } })
       }
-      // Where the toast comes to rest. Its entry slides it in from 20 px above its place (`starting:-translate-y-5`),
+      // Where the toast comes to rest, below the header. Its entry slides it in from 20 px above its place (`starting:-translate-y-5`),
       // so two equal reads a little apart prove nothing: both can fall before the slide has begun, on a starved
       // runner, and then both hold the start (8 - 20 = -12). `holdAtRest` waits for the frames, and for no animation
       // or transition left on the toast, and holds its timer so it cannot expire while it is measured.
@@ -415,12 +418,14 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
       await insets(0, 0, 0)
       const flush = await toast()
-      expect(flush.y, 'with no cutout the toast sits 8 px from the top').toBe(8)
+      expect(flush.y, 'with no cutout the toast sits 8 px below the 48 px header').toBe(HEADER_HEIGHT + 8)
 
       await insets(59, 0, 0)
       await page.reload()
       const top = await toast()
-      expect(top.y, 'a top cutout of 59 px moves it below the cutout').toBe(59 + 8)
+      expect(top.y, 'a top cutout of 59 px moves it down with the header, which holds the inset').toBe(
+        59 + HEADER_HEIGHT + 8,
+      )
       expect(top.x, 'and does not move it sideways').toBe(flush.x)
 
       await insets(0, 59, 0)

@@ -91,7 +91,7 @@ fn the_header_is_3rem_below_the_top_inset() {
     let header = dom.find(ROOT, "header").expect("the header is drawn");
     let classes = dom.attribute(header, "class").expect("its classes");
     for wanted in [
-        "h-[calc(3rem+var(--safe-area-inset-top))]",
+        "h-(--header-height)",
         "pt-(--safe-area-inset-top)",
     ] {
         assert!(

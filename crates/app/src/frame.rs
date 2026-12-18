@@ -56,7 +56,7 @@ fn Header(
 ) -> Element {
     let route = use_route::<Route>();
     rsx! {
-        header { class: "relative z-30 flex h-[calc(3rem+var(--safe-area-inset-top))] shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]",
+        header { class: "relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]",
             button {
                 class: "flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-white",
                 r#type: "button",
