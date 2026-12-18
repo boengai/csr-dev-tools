@@ -126,6 +126,47 @@ fn the_fix_is_offered_by_name_with_the_rewritten_source() {
     assert_eq!(Mermaid::repair("flowchart TD\n    A -->", "boom"), None);
 }
 
+/// Where the Tool offers a fix, it changes the source: the shell shows its
+/// button from this answer alone, so a fix equal to the source would be a
+/// button that does nothing.
+#[test]
+fn a_fix_that_is_offered_changes_the_source() {
+    let boxes = [
+        "sequenceDiagram\n    box Aqua Team\n        A->>B: hi\n    end",
+        "sequenceDiagram\n    box Team\n        participant A\n    end",
+        "sequenceDiagram\n    box Team\n        A->>B: hi",
+        "sequenceDiagram\n    box Aqua Team\n        participant A as x#59; Out -> Next\n    end",
+        "sequenceDiagram\n    A -->\n    B",
+    ];
+    let examples = Mermaid::EXAMPLES.iter().map(|one| one.source);
+    for source in boxes.into_iter().chain(examples) {
+        for error in [
+            "boom",
+            "Parse error on line 3: Expecting 'end', got 'ACTOR'",
+        ] {
+            if let Some(repair) = Mermaid::repair(source, error) {
+                assert_ne!(repair.source, source, "{source:?} with {error:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_box_that_holds_a_message_is_offered_as_a_rect_that_keeps_its_colour() {
+    let source = "sequenceDiagram\n    box Aqua Team\n        A->>B: hi\n    end";
+    let repair = Mermaid::repair(source, "boom").unwrap();
+    assert!(
+        repair
+            .label
+            .starts_with("Auto-fix: Convert \"box...end\" blocks")
+    );
+    assert!(repair.source.contains("rect Aqua"), "{}", repair.source);
+    assert!(repair.source.contains("A->>B: hi"), "{}", repair.source);
+    // The title is kept, as a comment, and no `box` line is left.
+    assert!(repair.source.contains("%% box: Team"), "{}", repair.source);
+    assert!(!repair.source.contains("\n    box "), "{}", repair.source);
+}
+
 #[test]
 fn no_fix_is_offered_where_mermaid_said_nothing() {
     assert_eq!(Mermaid::repair("graph TD\n    A --> B", UNSAID), None);
