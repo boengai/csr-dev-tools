@@ -4,7 +4,7 @@ use platform::worker::WorkerError;
 
 use super::super::document::{FAILED, TIMED_OUT};
 use super::mounted::Mounted;
-use super::stand_in::{one_page, reply};
+use super::stand_in::{one_page, pdf_first, reply};
 
 #[test]
 fn a_source_is_converted_compiled_and_shown() {
@@ -141,4 +141,40 @@ fn a_page_that_cannot_be_drawn_leaves_the_pdf_and_says_why() {
     assert_eq!(tool.shown(), (b"B".to_vec(), 1, None, false));
     let undrawn = tool.dom.in_runtime(|| pipeline.outcome().undrawn.is_some());
     assert!(!undrawn);
+}
+
+/// #923, with #1069: Download is armed when the PDF of the source is shown, and not
+/// once its last page is sanitised, which for a long document is dozens of pages
+/// later; and an edit disarms it again at once, with the PDF still the old one's.
+#[test]
+fn download_is_armed_when_the_pdf_is_shown_and_disarmed_by_the_next_edit() {
+    let mut tool = Mounted::with_saved("");
+    tool.type_source("a");
+    assert!(tool.shown().3, "awaited until the compile lands");
+
+    let pipeline = tool.pipeline;
+    let document = pdf_first(30, b"A");
+    tool.dom.in_runtime(|| pipeline.show(1, document));
+    // The PDF and no page yet: the pages are still being sanitised.
+    assert_eq!(tool.shown(), (b"A".to_vec(), 0, None, false));
+
+    tool.type_source("b");
+    assert!(tool.shown().3, "an edit disarms it at once");
+    assert_eq!(
+        tool.shown().0,
+        b"A".to_vec(),
+        "the PDF is of the old source"
+    );
+}
+
+/// A document of a source that has been replaced is not shown, and arms nothing.
+#[test]
+fn a_pdf_of_a_replaced_source_does_not_arm_download() {
+    let mut tool = Mounted::with_saved("");
+    tool.type_source("a");
+    tool.type_source("b");
+    let pipeline = tool.pipeline;
+    let document = pdf_first(1, b"A");
+    tool.dom.in_runtime(|| pipeline.show(1, document));
+    assert_eq!(tool.shown(), (vec![], 0, None, true));
 }

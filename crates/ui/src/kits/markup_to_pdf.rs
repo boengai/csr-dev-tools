@@ -21,7 +21,8 @@
 //! - Each page's SVG goes through the `DOMPurify` bridge and is written into a
 //!   shadow root of its own, in the page's own document, so its links work
 //!   (ADR-0034, the amendment of 2026-11-29). The PDF is shown as soon as it is
-//!   read, and each page as it is sanitised, in order (#923). A page the last
+//!   read, and Download is armed with it, and each page as it is sanitised, in
+//!   order (#923). A page the last
 //!   compile also made is not sanitised or written again.
 //! - The preview and Download are two views of one compile. An error of the
 //!   compile hides both, so no one downloads what the source no longer makes, and

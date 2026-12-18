@@ -185,6 +185,23 @@ impl Pipeline {
         }
     }
 
+    /// Shows `document`, of the compile of the source counted `count`, if that
+    /// source is still the latest. The first one a compile shows holds its PDF,
+    /// which is the source's, so Download is armed there and then and not once the
+    /// last page is sanitised (#923); the pages follow into the preview. An edit
+    /// disarms it again at once (`changed`, #1069).
+    pub(super) fn show(mut self, count: u64, document: Document) {
+        if self.jobs.cloned().latest.get() != count {
+            return;
+        }
+        self.outcome.set(Outcome {
+            document,
+            error: None,
+            undrawn: None,
+        });
+        self.pending.set(false);
+    }
+
     /// Compiles what waits, one call at a time, until nothing does. A worker that
     /// has not loaded is waited for first, and what is compiled is then the
     /// latest source: the ones it replaced while the worker loaded are dropped.
@@ -224,19 +241,10 @@ impl Pipeline {
             // The PDF is shown as soon as it is read, and each page as it is
             // sanitised. That takes turns, and the source may change between them.
             let wanted = || jobs.latest.get() == count;
-            let mut outcome = self.outcome;
             // A page that was being sanitised when the source changed, or was
             // cleared, is not shown: `settle` has cleared the output, or the next
             // compile will replace it.
-            let show = |document| {
-                if wanted() {
-                    outcome.set(Outcome {
-                        document,
-                        error: None,
-                        undrawn: None,
-                    });
-                }
-            };
+            let show = |document| self.show(count, document);
             let reading = read(answer, &last, wanted, show).await;
             if !wanted() {
                 continue;

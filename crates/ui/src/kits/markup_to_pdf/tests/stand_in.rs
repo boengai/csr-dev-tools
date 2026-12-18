@@ -8,6 +8,7 @@ use std::task::{Poll, Waker};
 use platform::worker::{Payload, WorkerError};
 
 use super::super::compiler::{Answer, Compiler, Ready};
+use super::super::document::{Document, read};
 
 /// A reply of `pages` empty pages, which need no sanitiser, and `pdf`.
 pub(super) fn reply(pages: u32, pdf: &[u8]) -> Payload {
@@ -140,4 +141,28 @@ impl Compiler for StandIn {
             answer_slot(load, Err(WorkerError::Cancelled));
         }
     }
+}
+
+/// The document a compile shows first: its PDF, and none of its `pages` yet.
+pub(super) fn pdf_first(pages: u32, pdf: &[u8]) -> Document {
+    use std::pin::pin;
+    use std::task::Context;
+    let first = Rc::new(RefCell::new(None));
+    let kept = Rc::clone(&first);
+    let last = Document::default();
+    let mut reading = pin!(read(
+        Ok(reply(pages, pdf)),
+        &last,
+        || true,
+        move |document| {
+            kept.borrow_mut().get_or_insert(document);
+        }
+    ));
+    assert!(
+        reading
+            .as_mut()
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_ready()
+    );
+    first.take().expect("the PDF is shown")
 }
