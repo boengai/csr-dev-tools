@@ -61,7 +61,9 @@ pub(super) fn Converter(tool: MarkupToPdfProps) -> Element {
 /// are of another source. `undrawn`, why a page could not be drawn, hides the
 /// preview alone: the PDF is the source's. `fault`, the editor's, only says its
 /// message. While `pending` the PDF is of the source before the edit, so the
-/// download stays on screen and focusable but unavailable (#1069).
+/// download stays on screen and focusable but unavailable (#1069). It is not
+/// pending once the PDF of the source is shown, while its pages are still being
+/// sanitised.
 #[component]
 pub(super) fn Screen(
     label: &'static str,
