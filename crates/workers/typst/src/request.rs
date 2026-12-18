@@ -14,14 +14,19 @@
 //! preview puts them in the page as they are (ADR-0034, the amendment of
 //! 2026-11-29).
 //!
-//! A refusal is `main`'s own text: the size limit's, or Typst's messages after
-//! `Typst compile failed: `.
+//! A refusal is the size limit's text, which counts characters, or Typst's
+//! messages after `Typst compile failed: `.
 
 use logic_pdf::Compiled;
 
-/// The most Markdown a compile takes, in UTF-8 bytes (`main`'s
-/// `MAX_MD_INPUT_BYTES`).
-const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
+/// The most Markdown a compile takes, in characters (Unicode scalar values).
+///
+/// What Typst takes to lay a document out follows its characters, not the bytes
+/// they are written in. A Japanese character is three bytes and an English one
+/// is one, and the longest document of each costs the worker about the same
+/// (`tests/built_wasm_limit.rs` compiles them in the wasm as it ships). A limit
+/// in bytes refused Japanese at a third of the length of English (#905).
+const MAX_MARKDOWN_CHARS: usize = 256 * 1024;
 
 /// Compiles `markdown` and lays out the answer. `started` is called once the
 /// request is accepted, before Typst runs.
@@ -30,15 +35,33 @@ pub(crate) fn answer(markdown: &str, started: impl FnOnce()) -> Result<Vec<u8>, 
     if markdown.trim().is_empty() {
         return encode(&Compiled::default());
     }
-    if markdown.len() > MAX_MARKDOWN_BYTES {
-        return Err(format!(
-            "Input too large ({} bytes). Maximum is {MAX_MARKDOWN_BYTES} bytes.",
-            markdown.len()
-        ));
+    // A character is at least a byte, so a text of that many bytes needs no count.
+    if markdown.len() > MAX_MARKDOWN_CHARS {
+        let characters = markdown.chars().count();
+        if characters > MAX_MARKDOWN_CHARS {
+            return Err(format!(
+                "Input too large ({} characters). Maximum is {} characters.",
+                grouped(characters),
+                grouped(MAX_MARKDOWN_CHARS)
+            ));
+        }
     }
     started();
     let compiled = logic_pdf::compile_markdown(markdown).map_err(|error| error.to_string())?;
     encode(&compiled)
+}
+
+/// `number` with a comma between its thousands: `262,144`.
+fn grouped(number: usize) -> String {
+    let digits = number.to_string();
+    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+    for (place, digit) in digits.chars().enumerate() {
+        if place > 0 && (digits.len() - place).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    grouped
 }
 
 fn encode(compiled: &Compiled) -> Result<Vec<u8>, String> {
@@ -86,7 +109,7 @@ mod tests {
 
     #[test]
     fn blank_markdown_is_four_zero_bytes_and_starts_nothing() {
-        for blank in ["", " \n\t ", &" ".repeat(MAX_MARKDOWN_BYTES + 1)] {
+        for blank in ["", " \n\t ", &" ".repeat(MAX_MARKDOWN_CHARS + 1)] {
             let mut started = false;
             assert_eq!(answer(blank, || started = true).unwrap(), [0; 4]);
             assert!(!started);
@@ -107,21 +130,35 @@ mod tests {
     }
 
     #[test]
-    fn the_limit_is_in_utf8_bytes_and_one_byte_over_is_refused() {
-        // `é` is two bytes: the limit is not a count of characters.
-        let over = "é".repeat(MAX_MARKDOWN_BYTES / 2) + "x";
-        let mut started = false;
-        assert_eq!(
-            answer(&over, || started = true).unwrap_err(),
-            "Input too large (262145 bytes). Maximum is 262144 bytes."
-        );
-        assert!(!started);
+    fn the_limit_is_in_characters_and_one_over_is_refused() {
+        // Of one, two, three and four bytes each: the limit is not a count of bytes.
+        for character in ['x', 'é', '漢', '🎉'] {
+            let over = character.to_string().repeat(MAX_MARKDOWN_CHARS + 1);
+            let mut started = false;
+            assert_eq!(
+                answer(&over, || started = true).unwrap_err(),
+                "Input too large (262,145 characters). Maximum is 262,144 characters."
+            );
+            assert!(!started);
 
-        // At the limit it is accepted. The spaces after a short document cost
-        // Typst nothing.
-        let at = "é".to_owned() + &" ".repeat(MAX_MARKDOWN_BYTES - 2);
-        assert_eq!(at.len(), MAX_MARKDOWN_BYTES);
-        assert!(answer(&at, || {}).is_ok());
+            // At the limit it is accepted, though it is up to four times the bytes
+            // that were once the limit. The spaces after a short document cost
+            // Typst nothing.
+            let at = character.to_string() + &" ".repeat(MAX_MARKDOWN_CHARS - 1);
+            assert_eq!(at.chars().count(), MAX_MARKDOWN_CHARS);
+            assert!(answer(&at, || {}).is_ok());
+        }
+    }
+
+    #[test]
+    fn a_number_is_grouped_by_thousands() {
+        let groups: Vec<_> = [0, 7, 999, 1_000, 12_345, 262_144, 1_000_000]
+            .map(grouped)
+            .into();
+        assert_eq!(
+            groups,
+            ["0", "7", "999", "1,000", "12,345", "262,144", "1,000,000"]
+        );
     }
 
     #[test]
