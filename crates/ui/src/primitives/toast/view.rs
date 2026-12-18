@@ -182,8 +182,9 @@ fn Region(host: Host) -> Element {
                 popover: if in_modal { "manual" },
                 class: "right-auto bottom-auto m-0 overflow-visible border-0 bg-transparent",
                 class: "pointer-events-none fixed left-1/2 z-999 mt-(--header-height) flex -translate-x-1/2 flex-col items-center gap-2 p-2 outline-none",
-                // Clear of a display cutout on the edges the list reaches (#354).
-                class: "pt-[calc(var(--safe-area-inset-top)+0.5rem)] pr-[calc(env(safe-area-inset-right)+0.5rem)] pl-[calc(env(safe-area-inset-left)+0.5rem)]",
+                // Clear of a display cutout on the edges the list reaches (#354). Not at the top: there the
+                // margin is the header's height, which holds the inset, and `p-2` is the gap below it.
+                class: "pr-[calc(env(safe-area-inset-right)+0.5rem)] pl-[calc(env(safe-area-inset-left)+0.5rem)]",
                 class: "{place}",
                 tabindex: "-1",
                 onmounted: move |event: MountedEvent| {

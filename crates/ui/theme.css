@@ -102,6 +102,9 @@
   /* Safe area insets */
   --safe-area-inset-top: env(safe-area-inset-top);
   --safe-area-inset-bottom: env(safe-area-inset-bottom);
+
+  /* The header's height, inset included: the header is this tall, and a toast list sits below it */
+  --header-height: calc(3rem + var(--safe-area-inset-top));
 }
 
 :root {
