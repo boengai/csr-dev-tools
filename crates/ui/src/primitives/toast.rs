@@ -1,6 +1,7 @@
 #![doc = include_str!("toast.md")]
 
 mod board;
+mod layer;
 mod swipe;
 #[cfg(test)]
 mod tests;

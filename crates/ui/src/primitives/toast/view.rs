@@ -8,11 +8,11 @@ use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::events::{KeyDown, Listener, on_document_key_down, on_window_blur, on_window_focus};
 use platform::focus::focus;
-use platform::popup::{self, Shown};
 use platform::timers::Timeout;
 use platform::{ElementRef, Error};
 
 use super::board::{Host, Kind, Toast, Wait};
+use super::layer::into_top_layer;
 use super::swipe::Drag;
 use super::{BOARD, now};
 
@@ -202,19 +202,6 @@ fn Region(host: Host) -> Element {
                     }
                 }
             }
-        }
-    }
-}
-
-/// Puts the list in the top layer. Whether it went: a browser with no `popover`
-/// leaves it where it is drawn.
-fn into_top_layer(list: &ElementRef) -> bool {
-    match popup::show(list) {
-        Ok(Shown::TopLayer) => true,
-        Ok(Shown::InPlace) => false,
-        Err(error) => {
-            warn!("the toast list cannot go to the top layer: {error}");
-            false
         }
     }
 }
