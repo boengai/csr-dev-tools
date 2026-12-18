@@ -1,6 +1,6 @@
 //! Which source is compiled, what ends a compile, and what is shown.
 
-use platform::worker::{Payload, WorkerError};
+use platform::worker::WorkerError;
 
 use super::super::document::{FAILED, TIMED_OUT};
 use super::mounted::Mounted;
