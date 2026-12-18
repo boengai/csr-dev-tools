@@ -458,7 +458,7 @@ Issue [#897](https://github.com/boengai/csr-dev-tools/issues/897). The Typst com
 
 ## Byte ceilings
 
-These extend the byte check in `docs/perf/budgets.md` → "CI on `develop`". The same ceiling file and the same two limits apply: 2% over the base branch, and the committed ceiling. The ceiling file is a gate file, so raising a ceiling is a `gates` PR. Its rows are:
+These extend the byte check in `docs/perf/budgets.md` → "CI byte check". The same ceiling file and the same two limits apply: 2% over the base branch, and the committed ceiling. The ceiling file is a gate file, so raising a ceiling is a `gates` PR. Its rows are:
 
 - each page (already in `budgets.md`);
 - the main wasm module, and each Tool module, keyed by its Tool entry (`HashGeneratorEntry`), not the file hash: dx names a module's file by the function it loads, not by the loader's module name (ADR-0036, "Amended when the app gates were built");
@@ -560,7 +560,7 @@ No AI reviewer runs in CI. That is revisited after the first ten ports.
 
 - **Only the maintainer merges into `main`.** Agents never merge, not even `sync` PRs.
 - **Before merging, the maintainer checks** (nothing in the PR records it; merging is the record):
-  - the hand check in `docs/ux/parity.md` → "The reviewer's hand check": side by side with the React build in GPU Chrome, at desktop and phone width; the golden path and one error case; and how it feels;
+  - the hand check in `docs/ux/parity.md` → "The reviewer's hand check": in GPU Chrome next to the live site (the previous release), at desktop and phone width; the golden path and one error case; and how it feels;
   - every new `#[expect]` reason;
   - every gate-file change and every new dependency;
   - the `## Automated review` section;
