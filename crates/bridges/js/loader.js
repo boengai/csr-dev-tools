@@ -25,3 +25,15 @@ export const load = (url) => {
   })
   return module
 }
+
+/**
+ * Starts the downloads a bridge will need, for a user who has just shown they
+ * will use it: the module at `url` is imported (so `load` finds it), and each
+ * of `files`, such as the bridge's worker script, is fetched, so that the
+ * worker's own request is answered from the HTTP cache. Nothing waits for them,
+ * and a download that fails is dropped: `load` asks again when it is needed.
+ */
+export const warm = (url, ...files) => {
+  load(url).catch(() => {})
+  for (const file of files) fetch(file).catch(() => {})
+}

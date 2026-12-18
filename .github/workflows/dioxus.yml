@@ -6,7 +6,7 @@ name: Dioxus
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -284,22 +284,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: jscpd --config .jscpd.json
 
-      # 7. Mutation testing on the changed lines. A `sync` PR that merges
-      # `main` into the base skips it: its code was reviewed on `main`, and
-      # its mutants debt is tracked per crate (docs/quality/gates.md →
-      # "Mutation testing"). The title's kind and the merge must both hold.
-      # If the step cannot tell, `sync` stays unset and the mutants run.
-      - name: Is this a sync PR
-        id: kind
-        if: ${{ !cancelled() }}
-        env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          GATES_PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          GATES_BASE_REF="origin/$BASE_REF" GATES_OUTPUT="$GITHUB_OUTPUT" \
-            cargo test -p gates --test pr -- --ignored --exact pr_skips_mutants --nocapture
+      # 7. Mutation testing on the changed lines (docs/quality/gates.md →
+      # "Mutation testing"). No PR kind skips it.
       - name: cargo-mutants --in-diff
-        if: ${{ !cancelled() && steps.kind.outputs.sync != 'true' }}
+        if: ${{ !cancelled() }}
         run: crates/gates/scripts/mutants.sh "$MERGE_BASE" HEAD^2
 
       # 8. oxlint and oxfmt over crates/bridges/js and scripts/dioxus, and the
@@ -479,5 +467,30 @@ jobs:
         with:
           name: parity-screenshots
           path: parity-screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Lighthouse over the build the CSP run just judged, served under the same CSP
+      # (gates.md → "Lighthouse"): no second build. Accessibility and SEO block; a crash of
+      # Lighthouse itself fails the job too, with its own message. The fixture proves both
+      # failures, and the pass, over a stand-in build, so it needs Chromium and not the build.
+      - name: Install Chromium for Lighthouse
+        if: ${{ !cancelled() }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Lighthouse
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: crates/gates/scripts/lighthouse.sh dist-dioxus "$RUNNER_TEMP/lighthouse"
+      - name: Lighthouse fixture fails
+        if: ${{ !cancelled() }}
+        run: crates/gates/scripts/lighthouse-fixture.sh
+      # The HTML and JSON reports, under `.lighthouseci/` of each form factor. Not sent to Lighthouse's
+      # temporary public storage.
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: ${{ runner.temp }}/lighthouse/
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14

@@ -1,107 +1,10 @@
 //! Which source is compiled, what ends a compile, and what is shown.
 
-use std::cell::Cell;
-use std::pin::pin;
-use std::rc::Rc;
-use std::task::{Context, Waker};
-
-use dioxus::core::NoOpMutations;
-use dioxus::prelude::*;
-use platform::worker::{Payload, WorkerError};
+use platform::worker::WorkerError;
 
 use super::super::document::{FAILED, TIMED_OUT};
-use super::super::pipeline::{Pipeline, use_pipeline};
-use super::stand_in::{StandIn, one_page, reply};
-
-#[derive(Clone, Default)]
-struct Kept {
-    pipeline: Rc<Cell<Option<Pipeline>>>,
-    worker: StandIn,
-    saved: &'static str,
-}
-
-fn app() -> Element {
-    let kept = use_context::<Kept>();
-    let worker = kept.worker.clone();
-    let saved = kept.saved;
-    let pipeline = use_pipeline(
-        move || saved.to_owned(),
-        |source| match source {
-            "<bad>" => Err("no Markdown for this".to_owned()),
-            "<empty>" => Ok(String::new()),
-            _ => Ok(format!("md {source}")),
-        },
-        move || Rc::new(worker),
-    );
-    kept.pipeline.set(Some(pipeline));
-    rsx! {}
-}
-
-struct Mounted {
-    dom: VirtualDom,
-    pipeline: Pipeline,
-    worker: StandIn,
-}
-
-impl Mounted {
-    fn with_saved(saved: &'static str) -> Self {
-        let kept = Kept {
-            saved,
-            ..Kept::default()
-        };
-        let mut dom = VirtualDom::new(app).with_root_context(kept.clone());
-        dom.rebuild_in_place();
-        let mut mounted = Self {
-            dom,
-            pipeline: kept.pipeline.get().expect("rendered"),
-            worker: kept.worker,
-        };
-        mounted.settle();
-        mounted
-    }
-
-    /// Lets the effects and tasks that are ready run. The host has no timers, so
-    /// a source rests the moment it changes.
-    fn settle(&mut self) {
-        for _ in 0..16 {
-            self.dom.render_immediate(&mut NoOpMutations);
-            let mut wait = pin!(self.dom.wait_for_work());
-            if wait
-                .as_mut()
-                .poll(&mut Context::from_waker(Waker::noop()))
-                .is_pending()
-            {
-                break;
-            }
-        }
-        self.dom.render_immediate(&mut NoOpMutations);
-    }
-
-    fn type_source(&mut self, source: &str) {
-        let pipeline = self.pipeline;
-        self.dom.in_runtime(|| pipeline.changed(source));
-        self.settle();
-    }
-
-    fn answer(&mut self, index: usize, answer: Result<Payload, WorkerError>) {
-        self.worker.answer(index, answer);
-        self.settle();
-    }
-
-    /// The PDF shown, the pages shown, the error and whether a compile is awaited.
-    fn shown(&self) -> (Vec<u8>, usize, Option<String>, bool) {
-        let pipeline = self.pipeline;
-        self.dom.in_runtime(|| {
-            let outcome = pipeline.outcome();
-            (
-                outcome.document.pdf.as_slice().to_vec(),
-                outcome.document.pages.len(),
-                outcome.error,
-                pipeline.pending(),
-            )
-        })
-    }
-}
+use super::mounted::Mounted;
+use super::stand_in::{one_page, reply};
 
 #[test]
 fn a_source_is_converted_compiled_and_shown() {
@@ -124,23 +27,8 @@ fn a_saved_source_is_compiled_at_once_and_a_blank_one_is_not() {
     assert_eq!(Mounted::with_saved(" \u{feff}").worker.markdowns().len(), 0);
 }
 
-#[test]
-fn while_the_worker_loads_a_new_source_waits_and_the_old_answer_is_dropped() {
-    let mut tool = Mounted::with_saved("");
-    tool.type_source("a");
-    tool.type_source("ab");
-    tool.type_source("abc");
-    // One call at a time, and nothing has been stopped.
-    assert_eq!(tool.worker.markdowns(), ["md a"]);
-    assert_eq!(tool.worker.stops.get(), 0);
-    tool.answer(0, Ok(reply(1, b"A")));
-    assert_eq!(tool.shown(), (vec![], 0, None, true));
-    // The latest, not the ones between.
-    assert_eq!(tool.worker.markdowns(), ["md a", "md abc"]);
-    tool.answer(1, Ok(reply(1, b"C")));
-    assert_eq!(tool.shown(), (b"C".to_vec(), 1, None, false));
-}
-
+/// #929: a source replaced while the worker loads is never sent to it, so the
+/// latest waits for the load only, not for a compile of an older source.
 #[test]
 fn a_compile_that_has_begun_is_stopped_for_a_new_source() {
     let mut tool = Mounted::with_saved("");

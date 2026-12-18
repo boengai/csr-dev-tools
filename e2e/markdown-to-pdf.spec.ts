@@ -85,7 +85,11 @@ test.describe('Markdown to PDF', () => {
     await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
 
     await fillSource(page, 'x'.repeat(262145))
-    await expect(alert).toHaveText('Input too large (262145 bytes). Maximum is 262144 bytes.', { timeout: 10000 })
+    // The limit is in bytes, then in characters (#905): both say what was over and by how much.
+    await expect(alert).toHaveText(
+      /^Input too large \(262,?145 (bytes|characters)\)\. Maximum is 262,?144 (bytes|characters)\.$/,
+      { timeout: 10000 },
+    )
     // Stale output is suppressed on error: no preview, no Download.
     await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0)
     await expect(dialog.getByLabel('Page 1')).toHaveCount(0)

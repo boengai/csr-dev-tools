@@ -91,25 +91,6 @@ fn a_shell_holds_one_tool() {
 }
 
 #[test]
-fn a_split_moves_one_crate() {
-    assert_eq!(
-        rules(
-            "split(hash): x",
-            &[
-                "crates/logic/hash/src/lib.rs",
-                "wasm/crates/hash/src/lib.rs"
-            ]
-        )
-        .unwrap(),
-        NONE
-    );
-    assert_eq!(
-        rules("split(hash): x", &["wasm/crates/uuid/src/lib.rs"]).unwrap(),
-        vec!["pr-paths"]
-    );
-}
-
-#[test]
 fn a_foundation_pr_stays_in_its_crate() {
     assert_eq!(
         rules(
@@ -201,7 +182,7 @@ fn a_vendored_crate_changes_only_in_a_gates_pr() {
     let vendored = &["wasm/vendor/syntect/src/parsing/parser.rs"];
     assert_eq!(rules("gates: patch syntect", vendored).unwrap(), NONE);
     let mixing = vec!["gate-file-mixing"];
-    assert_eq!(rules("split(pdf): x", vendored).unwrap(), mixing);
+    assert_eq!(rules("port(pdf): x", vendored).unwrap(), mixing);
     assert_eq!(rules("logic(pdf): x", vendored).unwrap(), mixing);
 }
 
@@ -222,18 +203,6 @@ fn docs_never_touch_code_or_the_lockfile() {
     assert_eq!(
         rules("docs: x", &["docs/quality/pr/docs.md"]).unwrap(),
         vec!["gate-file-mixing"]
-    );
-}
-
-#[test]
-fn a_sync_may_change_anything() {
-    assert_eq!(
-        rules(
-            "chore: sync main into develop",
-            &["src/App.tsx", "clippy.toml"]
-        )
-        .unwrap(),
-        NONE
     );
 }
 
@@ -269,7 +238,7 @@ fn a_shell_wires_in_its_proof_tool() {
 fn every_kind_but_docs_may_change_the_lockfile() {
     assert_eq!(
         rules(
-            "split(hash): x",
+            "logic(hash): x",
             &["crates/logic/hash/src/lib.rs", "Cargo.lock"]
         )
         .unwrap(),

@@ -46,7 +46,7 @@ fn no_other_kind_may_change_the_readme() {
         "port(hash-generator): x",
         "registry(storage): x",
         "ui(button): x",
-        "split(pdf): x",
+        "logic(pdf): x",
     ] {
         assert_eq!(
             rules(title, &["README.md"]).unwrap(),
