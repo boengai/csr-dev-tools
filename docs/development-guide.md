@@ -14,7 +14,7 @@ Where this guide gives a version or a count, it names the file that holds it. Re
 | Engine bridges | `crates/bridges/js` (a pnpm package, `bridges-js`) | JavaScript engines the Rust app calls (CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib, pdf.js), built by Vite into one module each. |
 | Tests and files | `e2e/`, `public/`, `docs/` | The Playwright specs run through `playwright.dioxus.config.ts`; `public/` is copied into the build by `crates/app/Dioxus.toml`. |
 
-Pull requests target `main`; `develop` is frozen and is to be deleted (the maintainer's call). See [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
+Pull requests target `main`, the only branch. See [CONTRIBUTING.md](../CONTRIBUTING.md#branches).
 
 ## Prerequisites
 
