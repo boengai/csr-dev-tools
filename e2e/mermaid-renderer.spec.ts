@@ -243,6 +243,30 @@ test.describe('Mermaid Renderer', () => {
     await expect(diagram(page)).toBeVisible({ timeout: 10000 })
   })
 
+  test('Auto-fix converts a box that holds a message and keeps its colour and title', async ({ page }) => {
+    await codeInput.fill(page, SOURCE, 'sequenceDiagram\n    box Aqua Team\n        A->>B: hi\n    end')
+    const status = page.locator('[data-slot="tool-status"]')
+    await expect(status.getByRole('alert')).toBeVisible({ timeout: 10000 })
+
+    await status.getByRole('button', { name: /^Auto-fix/ }).click()
+    await expect(status.getByRole('alert')).toHaveCount(0, { timeout: 10000 })
+    await expect(diagram(page)).toBeVisible({ timeout: 10000 })
+    const source = codeInput.content(page, SOURCE)
+    await expect(source).toContainText('rect Aqua')
+    await expect(source).toContainText('%% box: Team')
+  })
+
+  test('no Auto-fix is offered for a valid box with an escaped semicolon, next to another error', async ({ page }) => {
+    await codeInput.fill(
+      page,
+      SOURCE,
+      'sequenceDiagram\n    box Aqua Team\n        participant A as x#59; Out -> Next\n    end\n    this is not valid !!!',
+    )
+    const status = page.locator('[data-slot="tool-status"]')
+    await expect(status.getByRole('alert')).toBeVisible({ timeout: 10000 })
+    await expect(status.getByRole('button', { name: /^Auto-fix/ })).toHaveCount(0)
+  })
+
   test('fix invalid syntax → error clears and SVG preview appears', async ({ page }) => {
     await codeInput.fill(page, SOURCE, 'this is not valid mermaid syntax !!!')
     const errorAlert = page.locator('[data-slot="tool-status"] [role="alert"]')
