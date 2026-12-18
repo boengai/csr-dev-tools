@@ -10,9 +10,11 @@
 //!   A source restored from before is compiled at once.
 //! - The source is compiled 300 ms after it stops changing, in the Typst worker,
 //!   one worker for the Tool. A source that has changed since is never shown: a
-//!   compile of it that has started is ended, with its worker, and one whose
-//!   worker is still loading is left to finish, so that typing does not keep
-//!   restarting a download of megabytes. A compile has 60 s.
+//!   compile of it that has started is ended, with its worker. A worker that
+//!   is still loading is left to load, so that typing does not keep restarting
+//!   a download of megabytes, and no source is sent to it until it has: the
+//!   source that is latest then is the one compiled first, and the ones it
+//!   replaced meanwhile are dropped (#929). A compile has 60 s.
 //! - A blank source, or one that becomes blank Markdown, has no PDF and starts
 //!   no worker. One over 256 KiB of UTF-8 is refused without a call.
 //! - Each page's SVG goes through the `DOMPurify` bridge and is written into a

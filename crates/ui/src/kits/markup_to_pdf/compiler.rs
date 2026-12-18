@@ -13,8 +13,16 @@ const TIME_LIMIT: Duration = Duration::from_secs(60);
 
 pub(super) type Answer = Pin<Box<dyn Future<Output = Result<Payload, WorkerError>>>>;
 
+/// The end of a worker's load.
+pub(super) type Ready = Pin<Box<dyn Future<Output = Result<(), WorkerError>>>>;
+
 /// The worker's bridge, or a test's stand-in for it.
 pub(super) trait Compiler {
+    /// Starts the worker if there is none, and ends once it has loaded, with no
+    /// compile run. A source is chosen after this, so that one replaced while the
+    /// worker loads is never sent to it (#929).
+    fn ready(&self) -> Ready;
+
     /// Sends `markdown`. `started` is called when the compile itself begins,
     /// which is after the worker has loaded.
     fn compile(&self, markdown: String, started: Box<dyn Fn()>) -> Answer;
@@ -24,6 +32,13 @@ pub(super) trait Compiler {
 }
 
 impl Compiler for WorkerBridge {
+    /// Blank Markdown is answered at once, with no compile, once the wasm has loaded.
+    fn ready(&self) -> Ready {
+        let options = CallOptions::new().timeout(TIME_LIMIT);
+        let call = self.call(Payload::text(String::new()), options);
+        Box::pin(async move { call.await.map(drop) })
+    }
+
     fn compile(&self, markdown: String, started: Box<dyn Fn()>) -> Answer {
         let options = CallOptions::new()
             .timeout(TIME_LIMIT)
