@@ -11,6 +11,16 @@ use crate::BridgeError;
 extern "C" {
     #[wasm_bindgen(js_name = load)]
     fn import_once(url: &str) -> Promise;
+
+    /// Starts the downloads and waits for none.
+    #[wasm_bindgen(js_name = warm)]
+    fn start_downloads(url: &str, file: &str);
+}
+
+/// Starts downloading the bridge module at `url` and its other `file`, for a
+/// user who is about to need them. A failure is left for [`load`] to meet.
+pub(crate) fn warm(url: &str, file: &str) {
+    start_downloads(url, file);
 }
 
 /// The bridge module at `url`.
