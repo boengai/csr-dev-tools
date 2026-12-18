@@ -60,7 +60,9 @@ pub(crate) fn tool_head(tool: &Tool) -> Head {
             description: Some(description.clone()),
             og_title: Some(title),
             og_description: Some(description),
-            og_url: Some(format!("{SITE_ORIGIN}/tools/{}", tool.key.as_str())),
+            // The page's canonical, which the stamper writes with the slash Pages serves it at
+            // (`/tools/<key>` is a 308 to it), so a client-side visit names the same URL.
+            og_url: Some(format!("{SITE_ORIGIN}/tools/{}/", tool.key.as_str())),
         },
     }
 }
@@ -124,7 +126,7 @@ mod tests {
                     description: Some(description.to_owned()),
                     og_title: Some("Base64 Codec - CSR Dev Tools".to_owned()),
                     og_description: Some(description.to_owned()),
-                    og_url: Some("https://csr-dev-tools.pages.dev/tools/base64-codec".to_owned()),
+                    og_url: Some("https://csr-dev-tools.pages.dev/tools/base64-codec/".to_owned()),
                 },
             }
         );
