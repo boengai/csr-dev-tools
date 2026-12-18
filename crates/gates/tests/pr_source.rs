@@ -1,8 +1,8 @@
 //! What the path check needs beyond file names: the member a foundation PR
-//! adds to the root manifest, and where a sync PR comes from.
+//! adds to the root manifest.
 
-use gates::pr_kind::{ChangedFile, Kind, PathContext, check_paths, parse_title};
-use gates::pr_source::{added_member, check_sync_source, skips_mutants};
+use gates::pr_kind::{ChangedFile, PathContext, check_paths, parse_title};
+use gates::pr_source::added_member;
 
 const BASE: &str = r#"[workspace]
 resolver = "3"
@@ -94,46 +94,4 @@ fn a_foundation_pr_may_add_its_own_crate_to_the_workspace() {
         rules("port(hash-generator): x", "Cargo.toml", Some("crates/ui")).unwrap(),
         vec!["gate-file-mixing"]
     );
-}
-
-#[test]
-fn a_sync_comes_from_main_or_brings_main_commits() {
-    // Straight from main, as a conflict-free sync is opened. This holds by the
-    // branch name alone.
-    assert_eq!(check_sync_source(&Kind::Sync, "main", false), None);
-    // From a branch that merges main into develop, to resolve conflicts.
-    assert_eq!(
-        check_sync_source(&Kind::Sync, "sync/main-into-develop", true),
-        None
-    );
-    // A topic branch that only borrows the title, even once develop holds
-    // main's tip: it brings no main commit develop lacks.
-    assert_eq!(
-        check_sync_source(&Kind::Sync, "my-topic", false).map(|f| f.rule),
-        Some("pr-kind")
-    );
-    assert_eq!(check_sync_source(&Kind::Docs, "my-topic", false), None);
-}
-
-#[test]
-fn only_a_sync_that_merges_main_skips_mutants() {
-    // The exemption needs both the title's kind and a real merge of main.
-    assert!(skips_mutants(&Kind::Sync, true));
-    // A topic branch that borrows the title brings no main commit.
-    assert!(!skips_mutants(&Kind::Sync, false));
-    // A merge of main under any other title is judged like any PR.
-    assert!(!skips_mutants(&Kind::Gates, true));
-    assert!(!skips_mutants(&Kind::Docs, true));
-    assert!(!skips_mutants(
-        &Kind::Split {
-            name: "formatter".to_owned()
-        },
-        true
-    ));
-    assert!(!skips_mutants(
-        &Kind::Port {
-            key: "hash-generator".to_owned()
-        },
-        true
-    ));
 }

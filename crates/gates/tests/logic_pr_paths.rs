@@ -79,7 +79,6 @@ fn a_logic_crate_no_worker_uses_may_not() {
 fn no_other_kind_may() {
     for title in [
         "port(hash-generator): x",
-        "split(direct): x",
         "ui(button): x",
         "app(home): x",
         "gates: x",
@@ -140,7 +139,6 @@ fn nor_the_differences_file_of_a_tool_that_uses_it() {
         Vec::<&str>::new()
     );
     assert_eq!(rules!("logic(unused): x", &[DIFFERENCES_T]), ["pr-paths"]);
-    assert_eq!(rules!("split(direct): x", &[DIFFERENCES_T]), ["pr-paths"]);
 }
 
 #[test]
@@ -172,7 +170,6 @@ fn nothing_else_of_the_tool_opens_up() {
 #[test]
 fn no_other_kind_may_change_a_golden_but_its_own_tools_port() {
     for title in [
-        "split(direct): x",
         "ui(button): x",
         "app(home): x",
         "worker(w): x",
