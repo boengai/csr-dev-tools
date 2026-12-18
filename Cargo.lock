@@ -3758,6 +3758,10 @@ dependencies = [
 [[package]]
 name = "logic-mermaid-renderer"
 version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "logic-number-base"
