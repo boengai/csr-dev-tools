@@ -1185,22 +1185,24 @@ view is a `ToolView<Custom>`, so `html-to-pdf` and `markdown-to-pdf` are
 `custom` in the registry with ADR-0027 as the opt-out. The source is saved as
 it is typed and compiled 300 ms after it stops changing, in the Typst worker
 (`crates/workers/typst`, called through `platform::worker::WorkerBridge`, 60 s
-limit); a blank source has no PDF and starts no worker, and one over 256 KiB is
-refused without a call. Each page's SVG goes through the `DOMPurify` bridge into
-a shadow root of its own. The Download and the preview are two views of one
+limit); a blank source has no PDF and starts no worker, and one over 262,144
+characters (not bytes: a Japanese document is taken as far as an English one,
+#905) is refused without a call, with the count and the limit in its message.
+Each page's SVG goes through the `DOMPurify` bridge into a shadow root of its
+own. The Download and the preview are two views of one
 compile. An error of the compile hides both and shows its message in the status
 slot; a page that cannot be sanitised hides the preview alone. These are the
 invariants below, plus that one.
 
-**Known limit (Dioxus), accepted on 2026-12-13
-([#929](https://github.com/boengai/csr-dev-tools/issues/929)).** A source
-replaced while the Typst worker is still loading waits for the old one. The kit
-stops a compile only once the worker has reported that it began, so the old
-source is compiled first (`crates/ui/src/kits/markup_to_pdf/pipeline.rs`); the
-React build ends the worker at once. This holds for the first worker and for one
-that replaces a stopped worker. For an ordinary document the wait is a moment,
-and the 60 s limit of the old call bounds it. Only the latest source's answer is
-shown.
+**A source replaced while the worker loads (Dioxus,
+[#929](https://github.com/boengai/csr-dev-tools/issues/929)).** The kit asks the
+Typst worker to be ready (a blank request, answered with no compile) before it
+chooses a source, so a source replaced while the worker loads is never sent to
+it: the latest is the first the worker compiles. The worker is left to load, so
+typing does not restart a download of megabytes, and a worker that was ended
+(a compile stopped for a new source, a time-out, a failure) is loaded again the
+same way (`crates/ui/src/kits/markup_to_pdf/pipeline.rs`). It was a known limit,
+accepted on 2026-12-13, until the maintainer asked for it on 2026-12-18.
 
 The rest of this section describes the React reference (`src/`, retired with
 it).
