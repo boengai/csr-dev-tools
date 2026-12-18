@@ -22,11 +22,10 @@ use logic_pdf::Compiled;
 /// The most Markdown a compile takes, in characters (Unicode scalar values).
 ///
 /// What Typst takes to lay a document out follows its characters, not the bytes
-/// they are written in: three bytes of Japanese cost it about what three bytes of
-/// English do for one character, so a limit in bytes refused a Japanese document
-/// at a third of the length of an English one (#905). `tests/built_wasm_limit.rs`
-/// compiles the longest document of each script this allows, in the wasm as it
-/// ships, within a time and a memory bound.
+/// they are written in. A Japanese character is three bytes and an English one
+/// is one, and the longest document of each costs the worker about the same
+/// (`tests/built_wasm_limit.rs` compiles them in the wasm as it ships). A limit
+/// in bytes refused Japanese at a third of the length of English (#905).
 const MAX_MARKDOWN_CHARS: usize = 256 * 1024;
 
 /// Compiles `markdown` and lays out the answer. `started` is called once the
