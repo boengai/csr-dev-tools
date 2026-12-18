@@ -22,17 +22,23 @@ fn article(noun: &str) -> &'static str {
 /// A button that opens the file picker of a hidden `<input type="file">`, and
 /// hands the files picked to `on_files`. The input is emptied after a pick, so
 /// that picking the same file again is a pick again. `main`'s `UploadInput`.
-/// With `multiple` the picker takes several files at once.
+/// With `multiple` the picker takes several files at once. `on_open` is called
+/// as the button opens the picker, which is the moment to start what the files
+/// will need: the person takes a while to choose.
 #[component]
 pub fn Picker(
     label: String,
     name: String,
     accept: &'static str,
     #[props(default)] multiple: bool,
+    on_open: Option<Callback<()>>,
     on_files: Callback<Vec<FileRef>>,
 ) -> Element {
     let mut input = use_signal(|| None::<ElementRef>);
     let open = move |()| {
+        if let Some(on_open) = on_open {
+            on_open.call(());
+        }
         if let Some(input) = input.peek().as_ref() {
             // Without a browser there is no picker to open.
             drop(file_input::open(input));
