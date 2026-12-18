@@ -85,11 +85,9 @@ test.describe('Markdown to PDF', () => {
     await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
 
     await fillSource(page, 'x'.repeat(262145))
-    // The limit is in bytes, then in characters (#905): both say what was over and by how much.
-    await expect(alert).toHaveText(
-      /^Input too large \(262,?145 (bytes|characters)\)\. Maximum is 262,?144 (bytes|characters)\.$/,
-      { timeout: 10000 },
-    )
+    await expect(alert).toHaveText('Input too large (262,145 characters). Maximum is 262,144 characters.', {
+      timeout: 10000,
+    })
     // Stale output is suppressed on error: no preview, no Download.
     await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0)
     await expect(dialog.getByLabel('Page 1')).toHaveCount(0)
@@ -105,6 +103,72 @@ test.describe('Markdown to PDF', () => {
     const text = await pageOneText(await download.path())
     expect(text).toContain('Back')
     expect(text).not.toContain('Before')
+  })
+
+  test('takes a Japanese document over 256 KiB of UTF-8, and refuses one past the limit in characters (#905)', async ({
+    page,
+  }) => {
+    const dialog = toolSurface(page)
+    const alert = dialog.locator('[data-slot="tool-status"] [role="alert"]')
+
+    // 100,000 characters are 300,000 bytes: the limit counted bytes once, and refused this.
+    await fillSource(page, `# 見出し\n\n${'あ'.repeat(100_000)}`)
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 90000 })
+    await expect(alert).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
+
+    // The same count of characters in any script is the limit.
+    await fillSource(page, 'あ'.repeat(262145))
+    await expect(alert).toHaveText('Input too large (262,145 characters). Maximum is 262,144 characters.', {
+      timeout: 10000,
+    })
+  })
+
+  test('a source replaced while the worker loads is the first one the worker is sent (#929)', async ({ page }) => {
+    const dialog = toolSurface(page)
+    const sent: Array<string> = []
+    await page.exposeFunction('recordPayload', (payload: string) => sent.push(payload))
+    await page.addInitScript(() => {
+      const post = Worker.prototype.postMessage
+      Worker.prototype.postMessage = function (message: unknown, ...rest: Array<never>) {
+        const payload = (message as { payload?: unknown } | null)?.payload
+        if (typeof payload === 'string') {
+          ;(window as unknown as { recordPayload: (payload: string) => void }).recordPayload(payload)
+        }
+        return post.call(this, message, ...(rest as []))
+      }
+    })
+    // The Typst worker's wasm is held back, so the worker is still loading when the source is replaced.
+    let loads = 0
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(/typst_bg[^/]*\.wasm/, async (route) => {
+      loads += 1
+      await held
+      await route.continue().catch(() => {})
+    })
+    await page.goto('/tools/markdown-to-pdf')
+
+    await fillSource(page, '# One')
+    await expect.poll(() => loads).toBe(1)
+    await fillSource(page, '# Two')
+    // The 300 ms the source rests, with room.
+    await page.waitForTimeout(1500)
+    release()
+
+    await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 60000 })
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Download' }).click(),
+    ])
+    const text = await pageOneText(await download.path())
+    expect(text).toContain('Two')
+    expect(text).not.toContain('One')
+    // The worker was never sent the replaced source. What it is asked for before the source is
+    // blank, and has no compile.
+    expect(sent.filter((payload) => payload.trim() !== '')).toEqual(['# Two'])
   })
 
   test('a list keeps its start number and its nesting, and deep nesting still compiles', async ({ page }) => {
