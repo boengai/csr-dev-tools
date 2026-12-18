@@ -4,6 +4,7 @@
 //! of [`Finding`]s. An empty list passes.
 
 pub mod asset_names;
+mod bridge_banners;
 pub mod bridge_facts;
 pub mod bridge_files;
 pub mod bridge_lockfile;

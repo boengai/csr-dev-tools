@@ -197,7 +197,7 @@ if build_and_pass "$licensed" "$scratch/notes"; then
     missing=1
   fi
   # The module names the file and holds none of its texts.
-  if [[ "$(head -n 1 "$notes")" != '/*! Licences: bridge-notes.LICENSES.txt */' ]]; then
+  if [[ "$(head -n 1 "$notes")" != '/*! Licences: /licenses/bridge-notes.LICENSES.txt */' ]]; then
     echo "::error::bridge-notes.js does not start with its banner" >&2
     missing=1
   fi
@@ -273,7 +273,8 @@ if build_and_pass "$licensed" "$scratch/notes"; then
   ship "$scratch/notes" "$scratch/dist"
   rm "$scratch/dist/licenses/bridge-notes.LICENSES.txt"
   expect_failure "$scratch/dist" "$licensed" "$scratch/notes" \
-    '[bridge-shipped] bridge-notes.LICENSES.txt: is not in the Dioxus build'
+    '[bridge-shipped] bridge-notes.LICENSES.txt: is not in the Dioxus build' \
+    '[bridge-shipped] bridge-notes.js: its banner names `/licenses/bridge-notes.LICENSES.txt`, which the build does not ship'
   expect_absent '[bridge-licence]'
 
   # Vite takes a directory import to its package.json's `main` over an index

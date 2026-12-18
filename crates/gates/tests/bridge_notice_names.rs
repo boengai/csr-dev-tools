@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 const DIVIDER: &str =
     "================================================================================";
-const BANNER: &str = "! Licences: bridge-probe.LICENSES.txt ";
+const BANNER: &str = "! Licences: /licenses/bridge-probe.LICENSES.txt ";
 const MODULE: &str = "bridge-probe.js";
 const FILE: &str = "bridge-probe.LICENSES.txt";
 

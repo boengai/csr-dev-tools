@@ -11,7 +11,7 @@ const DIVIDER: &str =
     "================================================================================";
 
 /// The banner, as the reader gives a legal comment: without its delimiters.
-const BANNER: &str = "! Licences: bridge-probe.LICENSES.txt ";
+const BANNER: &str = "! Licences: /licenses/bridge-probe.LICENSES.txt ";
 
 /// A licences file as the build writes it: for each package, its name and
 /// version, its licence id, and its texts.
@@ -84,6 +84,8 @@ fn lacking(facts: &Value) -> Result<Vec<String>, String> {
     let facts = Facts::from_json(&facts.to_string())?;
     Ok(check_bridges(&facts, &[])
         .iter()
+        // A banner that names a path the build does not ship is `bridge_banners.rs`'.
+        .filter(|finding| !finding.message.starts_with("its banner names"))
         .map(|finding| match finding.rule {
             "bridge-licence" => {
                 let quoted = finding.message.split('`').nth(1).unwrap_or("-");
@@ -110,13 +112,15 @@ fn uncovered(packages: &[&str]) -> Vec<String> {
 
 #[test]
 fn the_module_s_banner_names_its_licences_file() {
-    let missing = vec!["bridge-probe.js /*! Licences: bridge-probe.LICENSES.txt */".to_owned()];
+    let missing =
+        vec!["bridge-probe.js /*! Licences: /licenses/bridge-probe.LICENSES.txt */".to_owned()];
     for comments in [
         json!([]),
-        // Another bridge's file.
-        json!(["! Licences: bridge-probe-lang.LICENSES.txt "]),
+        // Another bridge's file, and the file's name with no folder.
+        json!(["! Licences: /licenses/bridge-probe-lang.LICENSES.txt "]),
+        json!(["! Licences: bridge-probe.LICENSES.txt "]),
         // A comment that only mentions the file is no banner.
-        json!(["! @license: see bridge-probe.LICENSES.txt, or not "]),
+        json!(["! @license: see /licenses/bridge-probe.LICENSES.txt, or not "]),
     ] {
         let mut facts = bundling();
         facts["outputs"]["bridge-probe.js"]["legalComments"] = comments;
