@@ -46,7 +46,10 @@ fn the_list_keeps_its_toasts_clear_of_a_display_cutout() {
 fn the_list_starts_below_the_header_and_counts_the_top_inset_once() {
     let list = list_classes();
     let classes: Vec<&str> = list.split_whitespace().collect();
-    assert!(classes.contains(&"mt-(--header-height)"), "no margin of the header's height in {list}");
+    assert!(
+        classes.contains(&"mt-(--header-height)"),
+        "no margin of the header's height in {list}"
+    );
     assert!(classes.contains(&"p-2"), "no 0.5rem padding in {list}");
     assert!(
         !classes.iter().any(|class| class.starts_with("pt-")),

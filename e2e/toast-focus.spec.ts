@@ -493,11 +493,14 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       ANNOUNCEMENTS,
       '2',
     )
-    // Just beside the toast, above the dialog's top edge: only the backdrop is there.
-    const beside = { x: toastBox.x + toastBox.width + 20, y: Math.min(toastBox.y + 4, dialogBox.y - 4) }
-    expect(beside.y, 'the point is above the dialog').toBeLessThan(dialogBox.y)
+    // Level with the toast, in the strip of backdrop to the left of the dialog: the list reaches across the whole
+    // width, so it is under the toast's row, and only the backdrop is there. (The toast sits below the header, which
+    // is inside the dialog's height, so a point beside it and above the dialog does not exist.)
+    const beside = { x: dialogBox.x / 2, y: toastBox.y + 4 }
+    expect(beside.x, 'the point is left of the dialog').toBeLessThan(dialogBox.x)
+    expect(beside.x, 'the point is on the page').toBeGreaterThan(0)
     expect(beside.y, 'the point is level with the toast').toBeGreaterThanOrEqual(toastBox.y)
-    expect(beside.y, 'the point is on the page').toBeGreaterThan(0)
+    expect(beside.y, 'the point is level with the toast').toBeLessThanOrEqual(toastBox.y + toastBox.height)
 
     await expect(toast, 'the toast is still there when the click beside it lands').toHaveCount(1)
     await page.mouse.click(beside.x, beside.y)

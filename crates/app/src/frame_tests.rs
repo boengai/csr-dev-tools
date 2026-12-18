@@ -90,10 +90,7 @@ fn the_header_is_3rem_below_the_top_inset() {
     let (_, dom) = at("/tools/url-parser");
     let header = dom.find(ROOT, "header").expect("the header is drawn");
     let classes = dom.attribute(header, "class").expect("its classes");
-    for wanted in [
-        "h-(--header-height)",
-        "pt-(--safe-area-inset-top)",
-    ] {
+    for wanted in ["h-(--header-height)", "pt-(--safe-area-inset-top)"] {
         assert!(
             classes.split_whitespace().any(|class| class == wanted),
             "no {wanted} in {classes}"
