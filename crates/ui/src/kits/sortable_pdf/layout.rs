@@ -7,6 +7,7 @@ use platform::file::FileRef;
 use super::bag::skipped_notice;
 use super::bytes::CompiledPdf;
 use super::download::DownloadPdfButton;
+use super::pages::warm_pdfjs;
 use super::preview::PdfBytesPreview;
 use crate::components::split_panel::SplitPanel;
 use crate::components::tool_status::ToolStatus;
@@ -101,6 +102,7 @@ pub fn SortablePdfLayout(
                         name: upload_name,
                         accept,
                         multiple: true,
+                        on_open: move |()| warm_pdfjs(),
                         on_files,
                     }
                     {children}

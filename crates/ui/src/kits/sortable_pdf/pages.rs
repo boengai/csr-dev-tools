@@ -186,6 +186,18 @@ impl PdfPages {
     }
 }
 
+/// Starts the downloads that reading a PDF will need, for a person who has
+/// just pressed the button that opens the file picker: pdf.js and its worker
+/// file load while they choose, and not when the page opens, so a visitor who
+/// never picks a file downloads neither. A first visit then draws the
+/// thumbnails without waiting for them.
+pub(super) fn warm_pdfjs() {
+    pdfjs::warm(
+        &platform::bridges::PDFJS.to_string(),
+        &platform::bridges::PDFJS_WORKER.to_string(),
+    );
+}
+
 /// Every page of `file` as a thumbnail, or `None` if the file cannot be used.
 async fn read_pages(file: &FileRef) -> Option<Vec<Thumbnail>> {
     let bytes = file.read().await.ok()?;
