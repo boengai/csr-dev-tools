@@ -151,7 +151,7 @@
   "wasm:MarkdownPreviewEntry": 81920,
   "wasm:MarkdownTableGeneratorEntry": 83968,
   "wasm:MarkdownToPdfEntry": 81920,
-  "wasm:MermaidRendererEntry": 118784,
+  "wasm:MermaidRendererEntry": 122880,
   "wasm:NumberBaseConverterEntry": 45056,
   "wasm:OgPreviewEntry": 99328,
   "wasm:PaletteEntry": 35840,
