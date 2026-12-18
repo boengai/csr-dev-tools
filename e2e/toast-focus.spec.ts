@@ -403,23 +403,14 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
       const insets = async (top: number, left: number, right: number): Promise<void> => {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 0, left, right, top } })
       }
-      // Where the toast comes to rest: its entry slides it in, so read it until two reads agree.
-      const toast = async (): Promise<{ x: number; y: number; width: number }> => {
+      // Where the toast comes to rest. Its entry slides it in from 20 px above its place (`starting:-translate-y-5`),
+      // so two equal reads a little apart prove nothing: both can fall before the slide has begun, on a starved
+      // runner, and then both hold the start (8 - 20 = -12). `holdAtRest` waits for the frames, and for no animation
+      // or transition left on the toast, and holds its timer so it cannot expire while it is measured.
+      const toast = async (): Promise<Box> => {
         const dialog = await openDialog(page)
         await dialogCopy(dialog).click()
-        let last: { x: number; y: number; width: number } | undefined
-        await expect
-          .poll(
-            async () => {
-              const box = await dialogToast(page).boundingBox()
-              const still = box !== null && last?.x === box.x && last.y === box.y
-              last = box ?? undefined
-              return still
-            },
-            { intervals: [100], message: 'the toast comes to rest' },
-          )
-          .toBe(true)
-        return last as { x: number; y: number; width: number }
+        return holdAtRest(page, dialogToast(page))
       }
 
       await insets(0, 0, 0)
