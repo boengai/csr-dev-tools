@@ -30,20 +30,6 @@
     "vite": "8.3.4",
     "vitest": "5.0.3"
   },
-  "pnpm": {
-    "supportedArchitectures": {
-      "os": [
-        "current",
-        "darwin",
-        "linux"
-      ],
-      "cpu": [
-        "current",
-        "arm64",
-        "x64"
-      ]
-    }
-  },
   "packageManager": "pnpm@10.11.0",
   "engines": {
     "node": ">=24.5.0"
