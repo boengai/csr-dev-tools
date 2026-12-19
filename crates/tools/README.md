@@ -1,5 +1,5 @@
 # `crates/tools`
 
-Tool crates, `tool-<key>`: one per Tool, named by its key, holding one Tool entry and glue only (ADR-0035 §4 and §7).
+Tool crates, `tool-<key>`: one per Tool, named by its key, holding one Tool entry and glue only (ADR-0035 §4 and §7). Each crate is a member of the root workspace through the `crates/tools/*` glob in the root `Cargo.toml`.
 
-This file must stay. The root `Cargo.toml` lists `crates/tools/*` as members, and cargo rejects a member glob that matches nothing; this file is the match while the directory holds no crate, and cargo skips it because it is not a directory.
+This file is a gate file (`crates/gates/src/paths.rs`, `docs/quality/gates.md` → "Gate files"): a change to it is a `gates` PR.

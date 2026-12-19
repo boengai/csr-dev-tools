@@ -1,5 +1,5 @@
 # `crates/workers`
 
-Worker crates, `worker-<name>`: separate wasm-bindgen packages, never a dependency of `app` (ADR-0035 §2).
+Worker crates, `worker-<name>`: separate wasm-bindgen packages, never a dependency of `app` (ADR-0035 §2). Each crate is a member of the root workspace through the `crates/workers/*` glob in the root `Cargo.toml`.
 
-This file must stay. The root `Cargo.toml` lists `crates/workers/*` as members, and cargo rejects a member glob that matches nothing; this file is the match while the directory holds no crate, and cargo skips it because it is not a directory.
+This file is a gate file (`crates/gates/src/paths.rs`, `docs/quality/gates.md` → "Gate files"): a change to it is a `gates` PR.
