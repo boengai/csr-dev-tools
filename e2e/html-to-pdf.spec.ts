@@ -113,6 +113,8 @@ test.describe('HTML to PDF', () => {
     await fillSource(page, `<h1>見出し</h1><p>${'あ'.repeat(100_000)}</p>`)
     await expect(dialog.getByLabel('Page 1').locator('svg')).toBeVisible({ timeout: 90000 })
     await expect(alert).toHaveCount(0)
+    // The PDF of the source is shown, so Download is armed with it, not once the last page is drawn (#923).
+    await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
 
     await fillSource(page, 'あ'.repeat(262145))
     await expect(alert).toHaveText('Input too large (262,145 characters). Maximum is 262,144 characters.', {

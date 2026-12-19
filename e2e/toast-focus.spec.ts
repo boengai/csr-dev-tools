@@ -458,12 +458,6 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     ).toEqual([])
   })
 
-  /** Where the toast rests with no cutout (`flush`) and with a top cutout of 59 px (`top`), in each layout. */
-  const LAYOUTS = [
-    { flush: 8, top: 59 + 8 },
-    { flush: 48 + 8, top: 59 + 48 + 8 },
-  ]
-
   // A ux-improvement (#354): React reads no inset. The override is Chromium's (CDP).
   test(
     'the list keeps clear of a display cutout, and does not move without one',
@@ -486,20 +480,13 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
 
       await insets(0, 0, 0)
       const flush = await toast()
-      // Two layouts, for the move of the list below the header (`--header-height`, 48 px with no
-      // cutout): the list at the top of the screen, and the list below the header. Each is exact, and all three reads
-      // below must be in the one the first read was in. The step that lands the header margin narrows this to the
-      // second.
-      const layout = LAYOUTS.find((candidate) => candidate.flush === flush.y)
-      expect(
-        layout,
-        `with no cutout the toast sits 8 px from the top, or 8 px below the 48 px header (it sits ${flush.y} px)`,
-      ).toBeDefined()
+      // The list sits below the header (`--header-height`, 48 px with no cutout), 8 px under it.
+      expect(flush.y, 'with no cutout the toast sits 8 px below the 48 px header').toBe(48 + 8)
 
       await insets(59, 0, 0)
       await page.reload()
       const top = await toast()
-      expect(top.y, 'a top cutout of 59 px moves it below the cutout, and the header with it').toBe(layout?.top)
+      expect(top.y, 'a top cutout of 59 px moves it below the cutout, and the header with it').toBe(59 + 48 + 8)
       expect(top.x, 'and does not move it sideways').toBe(flush.x)
 
       await insets(0, 59, 0)
@@ -569,7 +556,7 @@ test.describe('Toast over an open dialog (UUID Generator)', () => {
     )
     // Level with the toast, in the strip of backdrop to the left of the dialog: the list reaches across the whole
     // width, so it is under the toast's row, and only the backdrop is there. (Below the header the toast is inside the
-    // dialog's height, so a point beside it and above the dialog does not exist; this one is there in both layouts.)
+    // dialog's height, so a point beside it and above the dialog does not exist; this one is there.)
     const beside = { x: dialogBox.x / 2, y: toastBox.y + 4 }
     expect(beside.x, 'the point is left of the dialog').toBeLessThan(dialogBox.x)
     expect(beside.x, 'the point is on the page').toBeGreaterThan(0)
