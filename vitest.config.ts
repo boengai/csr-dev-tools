@@ -8,7 +8,6 @@ const EXCLUDE = ['e2e/**', 'node_modules/**']
 
 export default defineConfig({
   test: {
-    globals: true,
     projects: [
       {
         extends: true,
