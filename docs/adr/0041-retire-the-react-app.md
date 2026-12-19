@@ -123,3 +123,18 @@ builds of `main`.
   separate changes.
 - `dioxus` should become a required check on `main`, and `tool-freeze` can
   leave its ruleset. Both are the maintainer's to change.
+
+## Amendment, 2026-12-20: what changed after the retirement
+
+Three things this record calls separate, or says are gone, have moved since.
+The text above is kept as it was decided.
+
+- **Lighthouse runs again (§4).** It runs on the Dioxus build, in the last
+  steps of the `dioxus` job, not in a workflow of its own
+  ([#1137](https://github.com/boengai/csr-dev-tools/pull/1137);
+  `docs/quality/gates.md` → "Lighthouse").
+- **`develop` and the `split` and `sync` PR kinds are gone**
+  ([#1135](https://github.com/boengai/csr-dev-tools/pull/1135)). `main` is the
+  only branch.
+- **`dioxus` is a required check on `main`,** with `ci`, `tool-freeze` and
+  `pr-body` (`docs/quality/gates.md` → "Required checks").
