@@ -3,10 +3,7 @@
   "plugins": ["typescript", "import"],
   "env": {
     "browser": true,
-    "es2020": true
-  },
-  "globals": {
-    "ServiceWorkerGlobalScope": "readonly"
+    "es2022": true
   },
   "rules": {
     "no-console": "warn",
@@ -15,6 +12,5 @@
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
     "typescript/no-explicit-any": "error"
-  },
-  "ignorePatterns": ["dist/**", "node_modules/**"]
+  }
 }
