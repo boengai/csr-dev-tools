@@ -94,10 +94,7 @@ fn a_rust_worker_pr_may_bring_the_worker_build() {
     assert_eq!(
         rules(
             "worker(bcrypt): x",
-            &[
-                "scripts/site/stamp.ts",
-                "scripts/site/build-workers-x.ts"
-            ],
+            &["scripts/site/stamp.ts", "scripts/site/build-workers-x.ts"],
             None
         )
         .unwrap(),

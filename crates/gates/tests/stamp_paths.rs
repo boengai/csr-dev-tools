@@ -37,10 +37,7 @@ fn the_rest_of_the_stamper_is_a_registry_prs() {
     assert_eq!(
         rules(
             "registry(stamp): x",
-            &[
-                "scripts/site/stamp.ts",
-                "scripts/site/stamp-build.spec.ts"
-            ]
+            &["scripts/site/stamp.ts", "scripts/site/stamp-build.spec.ts"]
         )
         .unwrap(),
         NONE
