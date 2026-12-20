@@ -21,10 +21,11 @@ members = [
 ]
 # Must-fail fixtures are workspaces of their own, except the Clippy fixture,
 # which is a member so that it inherits the workspace lints. The vendored
-# anyhow and syntect are patched third-party crates, not ours to lint or test.
+# anyhow, hypher and syntect are patched third-party crates, not ours to lint or test.
 exclude = [
   "crates/gates/fixtures/workspaces",
   "wasm/vendor/anyhow",
+  "wasm/vendor/hypher",
   "wasm/vendor/syntect",
 ]
 
@@ -169,11 +170,16 @@ unused_dependencies = "deny"
 # syntect 5.3.0 with upstream's non-consuming `set` loop guard backported, for
 # every crate that takes syntect (typst-library, through two-face). See
 # wasm/vendor/syntect/PATCHED.md for why and when to remove it.
+#
+# hypher 0.1.7 with English as its one default language, for typst-layout: the
+# others' tables are bytes in the Typst worker that no document can reach. See
+# wasm/vendor/hypher/PATCHED.md.
 [patch.crates-io]
 # anyhow 1.0.105 that prints no backtrace on wasm32-unknown-unknown, where none
 # can be captured, so std's backtrace printer stays out of every wasm module
 # (#1192). See wasm/vendor/anyhow/PATCHED.md.
 anyhow = { path = "wasm/vendor/anyhow" }
+hypher = { path = "wasm/vendor/hypher" }
 syntect = { path = "wasm/vendor/syntect" }
 
 # `wasm-release` below starts from this one.

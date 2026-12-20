@@ -50,7 +50,7 @@ czech = []
 danish = []
 default = [
     "alloc",
-    "full",
+    "english",
 ]
 dutch = []
 english = []
@@ -144,10 +144,3 @@ ukrainian = []
 [lib]
 name = "hypher"
 path = "src/lib.rs"
-
-[[test]]
-name = "generate"
-path = "tests/generate.rs"
-
-[profile.dev.build-override]
-opt-level = 1
