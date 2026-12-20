@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use dioxus::core::spawn_forever;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
+use tracing::warn;
 
 use crate::components::icons::{CheckIcon, CopyIcon};
 use crate::primitives::toast;

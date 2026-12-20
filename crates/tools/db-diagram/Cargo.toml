@@ -12,6 +12,7 @@ dioxus = { workspace = true }
 logic-diagram = { path = "../../logic/diagram" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }
+tracing = { workspace = true }
 ui = { path = "../../ui" }
 
 [lints]

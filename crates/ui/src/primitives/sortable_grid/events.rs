@@ -2,9 +2,9 @@
 //! and hands the gesture what it learned: `gesture.rs` decides what came of it.
 
 use dioxus::html::input_data::MouseButton;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::{ElementRef, pointer};
+use tracing::warn;
 
 use super::drag::Mode;
 use super::grid::Grid;

@@ -8,8 +8,8 @@ use std::rc::Rc;
 use bridges::dompurify::sanitize_markup;
 use bridges::{BridgeError, SanitizedMarkup};
 use dioxus::core::spawn_forever;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use super::controls::repair_button;
 use super::{Diagram, DiagramFile, Diagrammed};

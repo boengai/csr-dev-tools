@@ -8,9 +8,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::timers::Timeout;
+use tracing::warn;
 
 use super::files::GeneratorFile;
 use crate::components::button::{Button, ButtonSize};

@@ -18,7 +18,7 @@ pub(crate) fn save(text: &str, mime_type: &str, name: &str) {
 pub(crate) fn report(name: &str, saved: Result<(), platform::Error>) {
     match saved {
         Ok(()) => ui::primitives::toast::success(format!("Downloaded {name}")),
-        Err(error) => dioxus::logger::tracing::warn!("{name} could not be saved: {error}"),
+        Err(error) => tracing::warn!("{name} could not be saved: {error}"),
     }
 }
 

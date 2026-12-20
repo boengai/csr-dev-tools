@@ -163,7 +163,7 @@ impl CanvasState {
         if let Some(pane) = self.pane.peek().as_ref()
             && let Err(error) = platform::pointer::set_pointer_capture(&pane.element, pointer)
         {
-            dioxus::logger::tracing::warn!("{error}");
+            tracing::warn!("{error}");
         }
         match on {
             Target::Pane => {

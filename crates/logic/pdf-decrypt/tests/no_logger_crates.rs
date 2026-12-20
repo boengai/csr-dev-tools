@@ -7,7 +7,7 @@ use std::fs;
 use std::path::Path;
 
 /// Crates whose job is to install a `log` logger, `tracing-log`'s `LogTracer`
-/// among them (`dioxus-logger` sets only a `tracing` subscriber).
+/// among them (a `tracing` subscriber, as `app`'s, is none).
 const LOGGER_CRATES: &[&str] = &[
     "console_log",
     "env_logger",

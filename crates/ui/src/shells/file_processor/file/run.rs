@@ -6,11 +6,11 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::file::FileRef;
 use platform::object_url::ObjectUrl;
 use platform::timers::Timeout;
+use tracing::warn;
 
 use super::{Controls, DownloadName, FileOutput, FileProps};
 use crate::primitives::toast;

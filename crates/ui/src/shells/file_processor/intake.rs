@@ -5,10 +5,10 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::file::FileRef;
 use platform::object_url::ObjectUrl;
+use tracing::warn;
 
 use super::accept;
 use super::props::Source;

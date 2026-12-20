@@ -11,6 +11,7 @@ dioxus = { workspace = true }
 logic-css-animation = { path = "../../logic/css-animation" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }
+tracing = { workspace = true }
 ui = { path = "../../ui" }
 
 [lints]

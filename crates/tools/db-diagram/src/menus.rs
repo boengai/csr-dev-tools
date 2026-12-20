@@ -26,7 +26,7 @@ pub(crate) fn ImportMenu() -> Element {
         if let Some(input) = input.peek().as_ref()
             && let Err(error) = platform::file_input::open(input)
         {
-            dioxus::logger::tracing::warn!("{error}");
+            tracing::warn!("{error}");
         }
     })
     .test_id("import-json-btn");
@@ -57,7 +57,7 @@ pub(crate) fn ImportMenu() -> Element {
                 if let Some(input) = input.peek().as_ref()
                     && let Err(error) = platform::file_input::clear(input)
                 {
-                    dioxus::logger::tracing::warn!("{error}");
+                    tracing::warn!("{error}");
                 }
                 if let Some(file) = picked {
                     files::import(file, session);

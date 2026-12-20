@@ -11,6 +11,7 @@ dioxus = { workspace = true }
 logic-color-picker = { path = "../../logic/color-picker" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }
+tracing = { workspace = true }
 ui = { path = "../../ui" }
 
 [lints]

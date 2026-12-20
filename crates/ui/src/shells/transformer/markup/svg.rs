@@ -14,8 +14,8 @@ use std::rc::Rc;
 
 use bridges::dompurify::{sanitize_markup, sanitize_svg};
 use bridges::{BridgeError, SanitizedMarkup};
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use super::pane::{failure, pending, region_with};
 use super::shadow::Shown;

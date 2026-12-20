@@ -21,6 +21,7 @@ web-sys = { workspace = true, features = [
   "BlobPropertyBag",
   "CanvasRenderingContext2d",
   "Clipboard",
+  "console",
   "Crypto",
   "CryptoKey",
   "CssStyleDeclaration",

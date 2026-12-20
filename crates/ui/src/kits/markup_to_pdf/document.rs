@@ -17,9 +17,9 @@ use std::task::{Poll, Waker};
 use std::time::Duration;
 
 use bridges::SanitizedMarkup;
-use dioxus::logger::tracing::warn;
 use platform::timers::Timeout;
 use platform::worker::{Payload, WorkerError};
+use tracing::warn;
 
 use super::reply;
 use crate::kits::sortable_pdf::PdfBytes;

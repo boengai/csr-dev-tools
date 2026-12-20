@@ -24,9 +24,9 @@
 
 use dioxus::events::MountedEvent;
 use dioxus::html::input_data::MouseButton;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::{ElementRef, pointer};
+use tracing::warn;
 
 use super::BOARD;
 use super::board::ToastId;

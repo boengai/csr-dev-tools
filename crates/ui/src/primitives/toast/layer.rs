@@ -1,8 +1,8 @@
 //! The toast list in the top layer (#348).
 
-use dioxus::logger::tracing::warn;
 use platform::ElementRef;
 use platform::popup::{self, Shown};
+use tracing::warn;
 
 /// Puts the list in the top layer. Whether it went: a browser with no `popover`
 /// leaves it where it is drawn.

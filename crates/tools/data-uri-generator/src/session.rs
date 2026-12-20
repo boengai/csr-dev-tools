@@ -5,12 +5,12 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use logic_data_uri::{
     Decoded, Encoded, can_read, encode_file, extension, file_bytes, parse_data_uri, trim,
 };
 use platform::file::FileRef;
+use tracing::warn;
 use ui::primitives::toast;
 
 /// The tile's button that opens the Tool to add a file, and its button that

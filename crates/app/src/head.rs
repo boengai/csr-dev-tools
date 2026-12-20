@@ -4,9 +4,9 @@
 //! of what it owns, so nothing is restored when a page leaves, and the order in
 //! which Dioxus creates the new page and drops the old one does not matter.
 
-use dioxus::logger::tracing::warn;
 use platform::head::{Meta, meta_content, set_meta_content, set_title};
 use registry::{HOME_HEAD, SITE_ORIGIN, Tool};
+use tracing::warn;
 
 const DESCRIPTION: Meta = Meta::Name("description");
 const OG_TITLE: Meta = Meta::Property("og:title");

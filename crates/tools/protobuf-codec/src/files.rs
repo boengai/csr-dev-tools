@@ -1,9 +1,9 @@
 //! What the open dialog does with files: the one uploaded, and the result
 //! downloaded.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::file::FileRef;
+use tracing::warn;
 use ui::primitives::toast;
 
 use crate::codec::{Outcome, download};
