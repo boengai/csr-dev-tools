@@ -35,7 +35,10 @@ rm -rf "$public" "$out"
 # dx keeps the name section under --wasm-split, which splits from it.
 # --debug-symbols false then drops it from every module, so no visitor downloads
 # it. A browser's stack traces lose function names.
-(cd "$checkout/crates/app" && dx build --release --platform web --package app --wasm-split --debug-symbols false)
+# codegen-units is 1 for the app alone, which shrinks the main module by 2.5%
+# and every Tool module (#1185). The profile keeps 16 for the workers, which
+# build-workers.ts builds: the committed folder names hash their bytes.
+(cd "$checkout/crates/app" && CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS=1 dx build --release --platform web --package app --wasm-split --debug-symbols false)
 cp -R "$public" "$out"
 if [[ -d "$out/assets" ]]; then
   mkdir -p "$out/licenses"

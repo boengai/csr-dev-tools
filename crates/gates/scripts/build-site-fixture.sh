@@ -37,7 +37,7 @@ lockfile() { printf '[[package]]\nname = "wasm-bindgen"\nversion = "%s"\n' "$1" 
 lockfile 0.2.117
 cat >"$scratch/bin/dx" <<'STUB'
 #!/usr/bin/env bash
-echo "dx $*" >>"$CALLS"
+echo "codegen-units=${CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS:-unset} dx $*" >>"$CALLS"
 mkdir -p "$CARGO_TARGET_DIR/dx/app/release/web/public"
 public="$CARGO_TARGET_DIR/dx/app/release/web/public"
 touch "$public/index.html"
@@ -68,8 +68,9 @@ expect_calls() {
   fi
 }
 
-# The whole command: wasm-split for a module per loader, and no name section.
-dx="dx build --release --platform web --package app --wasm-split --debug-symbols false"
+# The whole command: one codegen unit for the app, wasm-split for a module per
+# loader, and no name section.
+dx="codegen-units=1 dx build --release --platform web --package app --wasm-split --debug-symbols false"
 both='{"type":"module","scripts":{"build:assets":"true","build:workers":"true"}}'
 assets='{"type":"module","scripts":{"build:assets":"true"}}'
 install="pnpm install --frozen-lockfile"
@@ -88,7 +89,7 @@ lockfile 0.2.115
 : >"$scratch/calls"
 if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" WASM_BINDGEN_CLIS="$scratch/clis" \
   "$root/crates/gates/scripts/build-site.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1 ||
-  grep -q '^dx ' "$scratch/calls"; then
+  grep -q ' dx ' "$scratch/calls"; then
   echo "::error::build-site.sh built workers with no wasm-bindgen CLI for its lockfile" >&2
   missing=1
 fi
@@ -98,7 +99,7 @@ printf 'not json\n' >"$scratch/checkout/package.json"
 : >"$scratch/calls"
 if env PATH="$scratch/bin:$PATH" CALLS="$scratch/calls" CARGO_TARGET_DIR="$scratch/target" \
   "$root/crates/gates/scripts/build-site.sh" "$scratch/checkout" "$scratch/out" >/dev/null 2>&1 ||
-  grep -q '^dx ' "$scratch/calls"; then
+  grep -q ' dx ' "$scratch/calls"; then
   echo "::error::build-site.sh went on to dx with a package.json it could not read" >&2
   missing=1
 fi

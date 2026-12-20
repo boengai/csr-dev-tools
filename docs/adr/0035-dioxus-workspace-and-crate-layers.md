@@ -751,3 +751,27 @@ out, and rebuilding std needs a nightly toolchain.
 - **Its test** is in the `gates` crate, not in a member that relies on the
   patch: no member takes anyhow itself. It fails when `Cargo.lock` takes
   another anyhow, which cargo would otherwise do with only a warning.
+
+## Amendment, 2026-12-21: one codegen unit for the app (#1185)
+
+Section 1 writes `codegen-units = 16` in `[profile.wasm-release]`. The app's
+build now uses 1: `crates/gates/scripts/build-site.sh` sets
+`CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS=1` on its `dx build`, and nothing
+else does.
+
+- **Measured** on `f7051514`, brotli-11, both builds on one machine: the main
+  module went from 232,456 to 226,612 B (-2.5%), the 90 split modules and
+  chunks from 8,473,622 to 8,232,832 B (-2.8%), and none grew. Fat LTO stays.
+  No slowdown of the app's `dx build` showed locally.
+- **The profile keeps 16,** because the Rust workers are built from it too
+  (`scripts/site/build-workers.ts`). Changing it renames their folders
+  (`workers/folders.rs`), which no `gates` PR may change. The bg-removal
+  worker already sets 1 of its own.
+- **The early-fetch threshold moved two pages.** The Chmod Calculator and HTTP
+  Status Codes modules dropped under 128 KiB uncompressed, so their pages now
+  fetch them early and their `page:` rows count them.
+- **Extra wasm-opt passes were not adopted.** `[web.wasm_opt] extra_features`
+  in `Dioxus.toml` passes flags through to wasm-opt, but `--converge` or a
+  second `-Oz` took under 0.3% off the main module and grew some Tool modules
+  by 200 to 400 B.
+

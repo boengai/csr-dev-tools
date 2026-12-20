@@ -183,7 +183,8 @@ opt-level = "z"
 strip = "debuginfo"
 codegen-units = 1
 
-# dx (Dioxus) builds with this one, written out in full (ADR-0035 §1).
+# dx (Dioxus) builds with this one, written out in full (ADR-0035 §1). The app's
+# build overrides codegen-units to 1 (crates/gates/scripts/build-site.sh).
 [profile.wasm-release]
 inherits = "release"
 lto = "fat"
