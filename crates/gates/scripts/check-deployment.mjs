@@ -15,9 +15,36 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** `_headers` as Cloudflare Pages reads it: a path line, then indented `Name: value` lines. */
+/**
+ * @typedef {{ headers: Map<string, string>, pattern: string }} Rule
+ * @typedef {{ bytes: Buffer, path: string }} StaticFile
+ * @typedef {{ length: number, path: string }} SizedFile
+ * @typedef {{
+ *   assetsCache: string,
+ *   canonical: string | undefined,
+ *   csp: string,
+ *   files: SizedFile[],
+ *   homeAssets: string[],
+ *   homeTitle: string | undefined,
+ *   statics: StaticFile[],
+ *   toolAssets: string[],
+ *   toolCanonical: string | undefined,
+ *   toolPage: string,
+ *   toolTitle: string | undefined,
+ * }} Expectations
+ * @typedef {typeof fetch} Fetcher
+ * @typedef {{ bytes: Buffer, error?: string, headers: Headers, status: number }} Page
+ * @typedef {{ deadline: number, fetcher: Fetcher, requestMs: number }} Limits
+ */
+
+/**
+ * `_headers` as Cloudflare Pages reads it: a path line, then indented `Name: value` lines.
+ * @param {string} dist
+ */
 export const readRules = (dist) => {
+  /** @type {Rule[]} */
   const rules = []
+  /** @type {Rule | null} */
   let current = null
   for (const line of readFileSync(join(dist, '_headers'), 'utf8').split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue
@@ -33,16 +60,27 @@ export const readRules = (dist) => {
   return rules
 }
 
-/** The one value `name` has in `pattern`'s rule; a file that sets it twice is not one this check can judge. */
+/**
+ * The one value `name` has in `pattern`'s rule; a file that sets it twice is not one this check can judge.
+ * @param {Rule[]} rules
+ * @param {string} pattern
+ * @param {string} name
+ * @returns {string}
+ */
 const ruleValue = (rules, pattern, name) => {
   const set = rules.filter((rule) => rule.pattern === pattern && rule.headers.has(name))
   if (set.length !== 1) throw new Error(`_headers must set ${name} in exactly one \`${pattern}\` rule, and it has ${set.length}`)
-  return set[0].headers.get(name)
+  return /** @type {string} */ (/** @type {Rule} */ (set[0]).headers.get(name))
 }
 
-/** Every file of `dist` outside `assets/` and `tools/` that the host serves as it is: robots, sitemap, manifest, icons, licences. */
+/**
+ * Every file of `dist` outside `assets/` and `tools/` that the host serves as it is: robots, sitemap, manifest, icons, licences.
+ * @param {string} dist
+ */
 const staticFiles = (dist) => {
+  /** @type {StaticFile[]} */
   const found = []
+  /** @param {string} dir */
   const walk = (dir) => {
     for (const entry of readdirSync(join(dist, dir), { withFileTypes: true })) {
       const path = join(dir, entry.name)
@@ -61,24 +99,40 @@ const staticFiles = (dist) => {
   return found.sort((a, b) => a.path.localeCompare(b.path))
 }
 
+/**
+ * @param {string[]} names
+ * @param {RegExp} pattern
+ * @param {string} what
+ * @returns {string}
+ */
 const only = (names, pattern, what) => {
   const found = names.filter((name) => pattern.test(name)).sort()
   if (found.length === 0) throw new Error(`the build has no ${what}`)
-  return found[0]
+  return /** @type {string} */ (found[0])
 }
 
-/** The `/assets/…` URLs a page loads: a stale page keeps its title and names the previous release's files. */
-const assetUrls = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))].sort()
+/**
+ * The `/assets/…` URLs a page loads: a stale page keeps its title and names the previous release's files.
+ * @param {string} html
+ * @returns {string[]}
+ */
+const assetUrls = (html) =>
+  [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => /** @type {string} */ (match[1])))].sort()
 
-/** What the folder says the site must serve. */
+/**
+ * What the folder says the site must serve.
+ * @param {string} dist
+ * @returns {Expectations}
+ */
 export const readExpectations = (dist) => {
   const rules = readRules(dist)
   const home = readFileSync(join(dist, 'index.html'), 'utf8')
   const assets = readdirSync(join(dist, 'assets'))
   const tools = readdirSync(join(dist, 'tools')).sort()
   if (tools.length === 0) throw new Error('the build has no Tool page')
-  const tool = tools[0]
+  const tool = /** @type {string} */ (tools[0])
   const worker = only(assets, /^worker-.*-dxh[0-9a-f]+$/, 'worker folder')
+  /** @param {string} path */
   const sized = (path) => ({ length: statSync(join(dist, path)).size, path: `/${path}` })
   return {
     assetsCache: ruleValue(rules, '/assets/*', 'cache-control'),
@@ -101,12 +155,19 @@ export const readExpectations = (dist) => {
 }
 
 /** What the browser needs a script and a module to be served as. */
+/** @type {Record<string, RegExp>} */
 const MIME = { '.js': /javascript/i, '.wasm': /^application\/wasm\b/i }
 
 const REQUEST_MS = 30_000
 const DEADLINE_MS = 20 * 60_000
 
-/** One request. It never follows a redirect, so the page judged is the one the URL itself serves; it ends at its own limit or the whole check's `deadline`, whichever is first. */
+/**
+ * One request. It never follows a redirect, so the page judged is the one the URL itself serves; it ends at its own limit or the whole check's `deadline`, whichever is first.
+ * @param {string} base
+ * @param {string} path
+ * @param {Limits} limits
+ * @returns {Promise<Page>}
+ */
 const get = async (base, path, { deadline, fetcher, requestMs }) => {
   const left = deadline - Date.now()
   if (left <= 0) return { bytes: Buffer.alloc(0), error: 'the check ran out of time', headers: new Headers(), status: 0 }
@@ -118,7 +179,7 @@ const get = async (base, path, { deadline, fetcher, requestMs }) => {
     })
     return { bytes: Buffer.from(await response.arrayBuffer()), headers: response.headers, status: response.status }
   } catch (error) {
-    return { bytes: Buffer.alloc(0), error: String(error?.cause?.message ?? error), headers: new Headers(), status: 0 }
+    return { bytes: Buffer.alloc(0), error: String(/** @type {{ cause?: { message?: unknown } } | undefined} */ (error)?.cause?.message ?? error), headers: new Headers(), status: 0 }
   }
 }
 
@@ -126,8 +187,14 @@ const get = async (base, path, { deadline, fetcher, requestMs }) => {
  * Every problem with one page: it answers, it carries the CSP, and, for a page of the production URL,
  * it may be indexed. The deployment's own URL is not judged for that: whether Pages marks it noindex
  * is not ours to rely on.
+ * @param {string} name
+ * @param {Page} page
+ * @param {Expectations} want
+ * @param {boolean} [indexable]
+ * @returns {string[]}
  */
 const checkPage = (name, page, want, indexable = true) => {
+  /** @type {string[]} */
   const problems = []
   if (page.status !== 200) return [`${name}: status ${page.status}${page.error ? ` (${page.error})` : ''}, not 200`]
   const robots = page.headers.get('x-robots-tag') ?? ''
@@ -137,6 +204,13 @@ const checkPage = (name, page, want, indexable = true) => {
   return problems
 }
 
+/**
+ * @param {string} name
+ * @param {Page} page
+ * @param {string | undefined} title
+ * @param {string[]} assets
+ * @param {Expectations} want
+ */
 const checkHtml = (name, page, title, assets, want) => {
   const problems = checkPage(name, page, want)
   if (page.status !== 200) return problems
@@ -153,6 +227,9 @@ const checkHtml = (name, page, title, assets, want) => {
  * The build's canonical must be on the production origin, where saved inputs live (ADR-0032 §9), and a Tool page's
  * must be the URL the page is served at, which the host answers with a 200 and not a redirect (`/tools/<key>` is a
  * 308 to `/tools/<key>/`). Needs no network.
+ * @param {Expectations} want
+ * @param {string} production
+ * @returns {string[]}
  */
 const canonicalProblems = (want, production) => {
   if (!want.canonical) return ["the build's home page has no canonical link"]
@@ -167,15 +244,31 @@ const canonicalProblems = (want, production) => {
   return []
 }
 
-/** What can be judged before the upload, so a build that would be wrong is never published. */
+/**
+ * What can be judged before the upload, so a build that would be wrong is never published.
+ * @param {string} dist
+ * @param {string} production
+ */
 export const checkBuild = (dist, production) => {
   if (!existsSync(join(dist, '_headers'))) throw new Error(`${dist} has no _headers`)
   return canonicalProblems(readExpectations(dist), production)
 }
 
-/** One pass over the site. `fetcher` is `fetch`, or a stand-in. */
+/**
+ * One pass over the site. `fetcher` is `fetch`, or a stand-in.
+ * @param {Expectations} want
+ * @param {string} production
+ * @param {string} deployment
+ * @param {Partial<Limits>} [limits]
+ * @returns {Promise<string[]>}
+ */
 export const checkOnce = async (want, production, deployment, { deadline = Infinity, fetcher = fetch, requestMs = REQUEST_MS } = {}) => {
+  /** @type {string[]} */
   const problems = []
+  /**
+   * @param {string} base
+   * @param {string} path
+   */
   const send = (base, path) => get(base, path, { deadline, fetcher, requestMs })
   const home = await send(production, '/')
   problems.push(...checkHtml('production home page', home, want.homeTitle, want.homeAssets, want))
@@ -206,7 +299,7 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
     if (page.status !== 200) continue
     const type = page.headers.get('content-type') ?? ''
     if (/text\/html/i.test(type)) problems.push(`${file.path}: answered with an HTML page (a missing file falls back to the home page)`)
-    else if (MIME[file.path.slice(file.path.lastIndexOf('.'))] && !MIME[file.path.slice(file.path.lastIndexOf('.'))].test(type)) {
+    else if (MIME[file.path.slice(file.path.lastIndexOf('.'))] && !(/** @type {RegExp} */ (MIME[file.path.slice(file.path.lastIndexOf('.'))])).test(type)) {
       // A module worker and streaming compilation both refuse a file served with another type.
       problems.push(`${file.path}: content-type is "${type}", which a browser would refuse for it`)
     } else if (page.bytes.length !== file.length) problems.push(`${file.path}: ${page.bytes.length} bytes, the build's file has ${file.length}`)
@@ -217,6 +310,13 @@ export const checkOnce = async (want, production, deployment, { deadline = Infin
   return problems
 }
 
+/**
+ * @param {string} dist
+ * @param {string} production
+ * @param {string} deployment
+ * @param {{ attempts?: number, deadlineMs?: number, delayMs?: number, fetcher?: Fetcher, requestMs?: number }} [options]
+ * @returns {Promise<string[]>}
+ */
 export const checkDeployment = async (
   dist,
   production,
@@ -229,6 +329,7 @@ export const checkDeployment = async (
   if (!existsSync(join(dist, '_headers'))) throw new Error(`${dist} has no _headers`)
   const want = readExpectations(dist)
   const deadline = Date.now() + deadlineMs
+  /** @type {string[]} */
   let problems = []
   for (let attempt = 1; attempt <= attempts; attempt++) {
     problems = await checkOnce(want, production, deployment, { deadline, fetcher, requestMs })
@@ -247,12 +348,17 @@ const main = async () => {
       process.stderr.write('usage: check-deployment.mjs --build-only <dist-dioxus> <production-url>\n')
       process.exit(2)
     }
-    const problems = checkBuild(dist, production)
+    // `production` is a URL here: the usage check above refused anything else.
+    const problems = checkBuild(dist, /** @type {string} */ (production))
     for (const problem of problems) process.stderr.write(`::error::${problem}\n`)
     if (problems.length > 0) process.exit(1)
     process.stdout.write(`${dist} names a canonical URL on ${production}\n`)
     return
   }
+  /**
+   * @param {string} name
+   * @param {number} fallback
+   */
   const option = (name, fallback) => {
     const at = args.indexOf(name)
     if (at === -1) return fallback
@@ -266,7 +372,11 @@ const main = async () => {
     process.stderr.write('usage: check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]\n')
     process.exit(2)
   }
-  const problems = await checkDeployment(dist, production, deployment, { attempts, delayMs })
+  // Both are URLs here: the usage check above refused anything else.
+  const problems = await checkDeployment(dist, /** @type {string} */ (production), /** @type {string} */ (deployment), {
+    attempts,
+    delayMs,
+  })
   if (problems.length === 0) {
     process.stdout.write(`${production} serves the deployment ${deployment}: indexable, with the CSP and cache rule of ${dist}/_headers\n`)
     return

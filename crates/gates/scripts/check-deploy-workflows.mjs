@@ -16,7 +16,11 @@ const UPLOAD = '      - name: Deploy to Cloudflare Pages'
 // The production deploy's own step, the last before the upload: the build is judged before it is published.
 const BEFORE = '      - name: Check the build before the upload'
 
-/** The steps from checkout up to the upload, without comments and blank lines, and with the cache key's name taken out. */
+/**
+ * The steps from checkout up to the upload, without comments and blank lines, and with the cache key's name taken out.
+ * @param {string} text
+ * @returns {string[]}
+ */
 export const buildSteps = (text) => {
   const lines = text.split('\n')
   const from = lines.findIndex((line) => line.startsWith(FIRST))
@@ -35,7 +39,12 @@ export const buildSteps = (text) => {
     .map((line) => line.replace(/dioxus-(?:preview|production)-/g, 'dioxus-<workflow>-'))
 }
 
-/** The first line where the two differ, or null. */
+/**
+ * The first line where the two differ, or null.
+ * @param {string} preview
+ * @param {string} production
+ * @returns {string | null}
+ */
 export const firstDifference = (preview, production) => {
   const left = buildSteps(preview)
   const right = buildSteps(production)
@@ -45,8 +54,13 @@ export const firstDifference = (preview, production) => {
   return null
 }
 
-/** What makes a preview workflow able to replace the live site, or to overwrite `next` from another branch. */
+/**
+ * What makes a preview workflow able to replace the live site, or to overwrite `next` from another branch.
+ * @param {string} text
+ * @returns {string[]}
+ */
 export const previewProblems = (text) => {
+  /** @type {string[]} */
   const problems = []
   const commands = [...text.matchAll(/^\s*command:.*\bpages deploy\b.*$/gm)].map((match) => match[0])
   if (commands.length !== 1) problems.push(`it has ${commands.length} \`pages deploy\` commands, not one`)
@@ -64,6 +78,7 @@ export const previewProblems = (text) => {
   return problems
 }
 
+/** @param {() => void} run */
 const throws = (run) => {
   try {
     run()
@@ -73,12 +88,17 @@ const throws = (run) => {
   }
 }
 
+/** @param {string} name */
 const read = (name) => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')
 const preview = read('deploy-preview.yml')
 const production = read('deploy-production.yml')
 
 if (process.argv.includes('--fixture')) {
   let failed = false
+  /**
+   * @param {string} what
+   * @param {boolean} ok
+   */
   const expect = (what, ok) => {
     if (ok) return
     failed = true
@@ -95,6 +115,7 @@ if (process.argv.includes('--fixture')) {
   expect('fails a dropped step', firstDifference(preview, production.replace('      - name: Setup pnpm\n        uses: pnpm/action-setup@v4\n', '')) !== null)
   expect('fails a changed build command', firstDifference(preview, production.replace('build-dioxus.sh . dist-dioxus', 'build-dioxus.sh . dist')) !== null)
   // The command's own flag: the comments around it name the flag too.
+  /** @param {string} flag */
   const deployingAs = (flag) => preview.replace(/(pages deploy [^\n]*?)--branch=next/, (_, before) => `${before}${flag}`)
   expect('passes the preview as it is', previewProblems(preview).length === 0)
   expect('fails a preview that deploys --branch=main', previewProblems(deployingAs('--branch=main')).length > 0)

@@ -3,6 +3,9 @@
 # no package.json, through the npm import ban (by name, by path and by an
 # unreadable import()) and through oxfmt; and on the one with a package.json,
 # through its typecheck and its licence feed, since it is no workspace package.
+# A tsconfig argument is typechecked alone: it must fail on a JavaScript file
+# whose JSDoc types are wrong, which is how crates/gates/tsconfig.json holds the
+# gates' own scripts.
 # Usage: crates/gates/scripts/ts-gates-fixture.sh
 set -uo pipefail
 
@@ -32,6 +35,8 @@ expect_failure crates/gates/fixtures/ts \
   "no-dynamic-require" "crates/gates/fixtures/ts/unformatted.ts"
 expect_failure crates/gates/fixtures/ts-package \
   "TS2322" "is it an installed workspace package?"
+expect_failure crates/gates/fixtures/ts-js/tsconfig.json \
+  "type-error.mjs" "TS2322" "TS2345"
 
-[[ $missing -eq 0 ]] && echo "TypeScript gates fixtures: the import ban, oxfmt, the typecheck and the licence feed all fired."
+[[ $missing -eq 0 ]] && echo "TypeScript gates fixtures: the import ban, oxfmt, the typecheck, the JavaScript typecheck and the licence feed all fired."
 exit $missing

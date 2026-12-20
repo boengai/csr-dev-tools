@@ -14,11 +14,16 @@ if (!dist) {
   process.exit(2)
 }
 
+/**
+ * @param {string} dir
+ * @returns {string[]}
+ */
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
   )
 
+/** @param {Buffer} bytes */
 const brotli = (bytes) =>
   brotliCompressSync(bytes, {
     params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY },
@@ -33,6 +38,7 @@ const LOADING_TAG = /<(script|img|source|link|video|meta)\b(?:[^>"']|"[^"]*"|'[^
 // A commented-out tag loads nothing.
 const HTML_COMMENT = /<!--[\s\S]*?-->/g
 // The attribute that names what a tag loads; a video's own `src` streams on play, its poster at once.
+/** @type {Record<string, string>} */
 const LOADED_BY = { link: 'href', video: 'poster' }
 const LOADING_REL = /^(?:stylesheet|modulepreload|preload|icon)$/i
 const SITE = 'http://site.invalid'
@@ -40,23 +46,29 @@ const SITE = 'http://site.invalid'
 // One attribute: its name, then a double-quoted, single-quoted or bare value, if any.
 const ATTRIBUTE = /([^\s=>"'/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
 
-/** A tag's attributes by lower-case name, read in order, so text inside a quoted value is never a name. */
+/**
+ * A tag's attributes by lower-case name, read in order, so text inside a quoted value is never a name.
+ * @param {string} tag
+ */
 const attributes = (tag) => {
   const body = tag.replace(/^<\w+/, '').replace(/\/?>$/, '')
-  return new Map([...body.matchAll(ATTRIBUTE)].map((m) => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4] ?? '']))
+  return new Map([...body.matchAll(ATTRIBUTE)].map((m) => [/** @type {string} */ (m[1]).toLowerCase(), m[2] ?? m[3] ?? m[4] ?? '']))
 }
 
 /**
  * The URLs in a `srcset`, parsed as the HTML spec does: a URL runs to the next whitespace,
  * so a data URL's commas stay inside it, and a comma ends a candidate only after its URL.
+ * @param {string} srcset
+ * @returns {string[]}
  */
 const srcsetUrls = (srcset) => {
+  /** @type {string[]} */
   const urls = []
   let rest = srcset
   for (;;) {
     rest = rest.replace(/^[\s,]+/, '')
     if (!rest) return urls
-    let url = rest.match(/^\S+/)[0]
+    let url = /** @type {RegExpMatchArray} */ (rest.match(/^\S+/))[0]
     rest = rest.slice(url.length)
     if (url.endsWith(',')) {
       url = url.replace(/,+$/, '')
@@ -69,7 +81,11 @@ const srcsetUrls = (srcset) => {
   }
 }
 
-/** A same-origin URL as a path in the build, or undefined for another origin. */
+/**
+ * A same-origin URL as a path in the build, or undefined for another origin.
+ * @param {string} value
+ * @param {string} base
+ */
 const sitePath = (value, base) => {
   // Relative, root-relative and dx's "/./assets/…" resolve against the page;
   // another origin, protocol-relative "//cdn…" included, is not the site's own bytes.
@@ -81,15 +97,22 @@ const sitePath = (value, base) => {
  * The same-origin files a page's HTML loads at first, as paths in the build.
  * An image or source with a `srcset` loads one of its candidates (or its `src`);
  * which one depends on the screen, so the largest counts.
+ * @param {string} html
+ * @param {string} route
+ * @param {Record<string, number>} files
+ * @returns {string[]}
  */
 const firstLoads = (html, route, files) => {
   // The static host redirects "/tools/x" to "/tools/x/" (e2e/perf/pages-server.ts models it,
   // and serve-dioxus.mjs does the same), so a relative URL resolves against the page's directory.
   const base = `${SITE}${route === '/' ? '/' : `${route}/`}`
-  return [...html.replace(HTML_COMMENT, '').matchAll(LOADING_TAG)].flatMap(([tag, name]) => {
+  // Both groups always take part in a match.
+  const tags = /** @type {Iterable<[string, string]>} */ (html.replace(HTML_COMMENT, '').matchAll(LOADING_TAG))
+  return [...tags].flatMap(([tag, name]) => {
     const kind = name.toLowerCase()
     const isLink = kind === 'link'
     const parsed = attributes(tag)
+    /** @param {string} key */
     const attribute = (key) => parsed.get(key)
     // Every module the meta names is fetched, and one the build does not hold is
     // returned too. Any other meta loads nothing.
@@ -102,7 +125,10 @@ const firstLoads = (html, route, files) => {
         .filter((path) => path !== undefined)
     }
     if (isLink && !(attribute('rel') ?? '').split(/\s+/).some((rel) => LOADING_REL.test(rel))) return []
-    const candidates = [attribute(LOADED_BY[kind] ?? 'src'), ...(isLink ? [] : srcsetUrls(attribute('srcset') ?? ''))]
+    const candidates = /** @type {string[]} */ ([
+      attribute(LOADED_BY[kind] ?? 'src'),
+      ...(isLink ? [] : srcsetUrls(attribute('srcset') ?? '')),
+    ])
       .filter(Boolean)
       .map((value) => sitePath(value, base))
       .filter((path) => path !== undefined)
@@ -111,7 +137,8 @@ const firstLoads = (html, route, files) => {
     const missing = candidates.filter((path) => files[path] === undefined)
     const held = candidates.filter((path) => files[path] !== undefined)
     const largest = held.reduce(
-      (best, path) => (best === undefined || files[path] > files[best] ? path : best),
+      /** @param {string | undefined} best */
+      (best, path) => (best === undefined || /** @type {number} */ (files[path]) > /** @type {number} */ (files[best]) ? path : best),
       undefined,
     )
     return [...missing, ...(largest === undefined ? [] : [largest])]
@@ -128,6 +155,7 @@ const files = Object.fromEntries(
   paths.map(({ bytes, name }) => [name, name.endsWith('.onnx') ? bytes.length : brotli(bytes)]),
 )
 const raw = Object.fromEntries(paths.map(({ bytes, name }) => [name, bytes.length]))
+/** @type {Record<string, string[]>} */
 const pages = {}
 for (const { bytes, name } of paths) {
   // A page is a file named exactly index.html, not one whose name ends in it.

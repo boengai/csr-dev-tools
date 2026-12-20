@@ -7,6 +7,7 @@
 
 // Desktop covers the home page, one Tool of each layout the heavy cases do not already cover,
 // and the heaviest bridge (Monaco). Mobile is a smaller set, for the time it costs.
+/** @type {Record<string, string[]>} */
 const PAGES = {
   desktop: [
     '/',
@@ -24,7 +25,7 @@ const origin = process.env.LIGHTHOUSE_ORIGIN
 if (!origin) throw new Error('LIGHTHOUSE_ORIGIN is not set: run crates/gates/scripts/lighthouse.sh')
 if (!(formFactor in PAGES)) throw new Error(`LIGHTHOUSE_FORM_FACTOR is ${formFactor}, not desktop or mobile`)
 // The gate's own fixture asks for fewer pages, to keep its runs short.
-const paths = process.env.LIGHTHOUSE_PATHS ? process.env.LIGHTHOUSE_PATHS.split(',') : PAGES[formFactor]
+const paths = process.env.LIGHTHOUSE_PATHS ? process.env.LIGHTHOUSE_PATHS.split(',') : /** @type {string[]} */ (PAGES[formFactor])
 
 module.exports = {
   ci: {
