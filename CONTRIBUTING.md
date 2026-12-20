@@ -45,7 +45,7 @@ pnpm run dioxus:assets && pnpm run dioxus:workers
 | Branch | Holds | Takes |
 |--------|-------|-------|
 | `main` | Production. It is deployed by hand (`deploy-production.yml`, `workflow_dispatch`), never by a merge. Every push to it deploys the preview of its tip, <https://next.csr-dev-tools.pages.dev>, which is not indexed (`deploy-preview.yml`; it never deploys as `main`). | Pull requests. |
-| `spike/dioxus` | The disposable spike | Never merges. Go/no-go kept none of its code; it stays as a reference (ADR-0031). It deploys nothing. |
+| `archive/spike/dioxus` (a tag) | The disposable spike | Nothing: it was never merged, and go/no-go kept none of its code. The branch is gone; the tag keeps it as a reference (ADR-0031). |
 
 - **Open pull requests against `main`.** A pull request is squash-merged. `main` changes through pull requests only.
 - **Only the maintainer merges, and agents never do** (ADR-0036, `docs/quality/gates.md` → "The maintainer").

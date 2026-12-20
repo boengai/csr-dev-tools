@@ -31,7 +31,6 @@
 - [Source Tree Analysis](./source-tree-analysis.md) -- Annotated directory structure, critical folders
 - [Component Inventory](./component-inventory.md) -- UI components categorized
 - [Development Guide](./development-guide.md) -- Setup, commands, which are heavy, testing, adding tools
-- [Requirements](./requirements.md) -- Requirements for the epic of five tools, with their acceptance criteria
 
 If a generated page disagrees with the code, the code is the reference.
 
