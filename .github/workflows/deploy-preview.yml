@@ -1,7 +1,7 @@
 name: Deploy to Cloudflare Pages Preview
 
 # The `next` preview is the build `main` would ship: the Dioxus build, built as the
-# `dioxus` check builds it (crates/gates/scripts/build-dioxus.sh: dx release,
+# `dioxus` check builds it (crates/gates/scripts/build-site.sh: dx release,
 # wasm-split, the worker and bridge builds, the head stamper; docs/quality/gates.md →
 # "Preview deploy"). The pages are the stamper's, and so is `_headers`, which holds
 # the post-migration CSP the Dioxus run is tested under and the headers beside it.
@@ -107,11 +107,11 @@ jobs:
           node-version: "24"
           cache: pnpm
 
-      # build-dioxus.sh installs the npm packages, builds the files asset!()
+      # build-site.sh installs the npm packages, builds the files asset!()
       # names (the bridges and the workers, with the CLI above) and runs dx, then
       # the stamper over the output.
       - name: Build
-        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
+        run: crates/gates/scripts/build-site.sh . dist
 
       - name: Save the Rust cache
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
@@ -131,7 +131,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=next
+          command: pages deploy dist --project-name=csr-dev-tools --branch=next
 
       # The preview is not indexed, and it sends the CSP the build's `_headers`
       # holds, so a host that stopped reading `_headers` fails here and not in a
@@ -145,9 +145,9 @@ jobs:
           BRANCH: next
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
         run: |
-          expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist-dioxus/_headers)
+          expected=$(sed -n 's/^[[:space:]][[:space:]]*Content-Security-Policy:[[:space:]]*//p' dist/_headers)
           if [[ -z "$expected" || $(wc -l <<<"$expected") -ne 1 ]]; then
-            echo "::error::dist-dioxus/_headers does not hold exactly one Content-Security-Policy"
+            echo "::error::dist/_headers does not hold exactly one Content-Security-Policy"
             exit 1
           fi
           if [[ ! "$DEPLOYMENT_URL" =~ ^https://[a-z0-9.-]+$ ]]; then
@@ -173,7 +173,7 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::$DEPLOYMENT_URL or $alias is not noindex, does not send the CSP in dist-dioxus/_headers, or the alias still serves another deployment"
+          echo "::error::$DEPLOYMENT_URL or $alias is not noindex, does not send the CSP in dist/_headers, or the alias still serves another deployment"
           for name in deployment alias; do
             echo "--- $name"
             cat "$RUNNER_TEMP/$name.headers" 2>/dev/null || true
@@ -189,4 +189,4 @@ jobs:
       - name: Check the preview's headers and its answer to a missing file
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: crates/gates/scripts/check-preview.sh dist-dioxus "$DEPLOYMENT_URL"
+        run: crates/gates/scripts/check-preview.sh dist "$DEPLOYMENT_URL"

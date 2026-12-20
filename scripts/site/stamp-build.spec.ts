@@ -589,7 +589,7 @@ describe('portedKeys', () => {
   })
 })
 
-describe('node scripts/dioxus/stamp.ts', () => {
+describe('node scripts/site/stamp.ts', () => {
   const cli = fileURLToPath(new URL('./stamp.ts', import.meta.url))
 
   it('stamps a build under plain Node', () => {
@@ -608,6 +608,6 @@ describe('node scripts/dioxus/stamp.ts', () => {
   })
 
   it('exits non-zero without a build to stamp', () => {
-    expect(() => execFileSync(process.execPath, [cli], { stdio: 'pipe' })).toThrow('usage: stamp.ts <dist-dioxus>')
+    expect(() => execFileSync(process.execPath, [cli], { stdio: 'pipe' })).toThrow('usage: stamp.ts <dist>')
   })
 })

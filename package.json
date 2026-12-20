@@ -4,19 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dioxus:assets": "pnpm --fail-if-no-match --filter ./crates/bridges/js run build",
-    "dioxus:workers": "node scripts/dioxus/build-workers.ts",
-    "dioxus:build": "crates/gates/scripts/build-dioxus.sh . dist-dioxus",
-    "dioxus:serve": "pnpm run dioxus:assets && pnpm run dioxus:workers && cd crates/app && dx serve --platform web --package app",
+    "build:assets": "pnpm --fail-if-no-match --filter ./crates/bridges/js run build",
+    "build:workers": "node scripts/site/build-workers.ts",
+    "build": "crates/gates/scripts/build-site.sh . dist",
+    "serve": "pnpm run build:assets && pnpm run build:workers && cd crates/app && dx serve --platform web --package app",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
-    "format": "oxfmt --write scripts/dioxus crates/bridges/js",
-    "format:check": "oxfmt --check scripts/dioxus crates/bridges/js",
+    "format": "oxfmt --write scripts/site crates/bridges/js",
+    "format:check": "oxfmt --check scripts/site crates/bridges/js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p e2e/tsconfig.json",
-    "test:e2e": "playwright test -c playwright.dioxus.config.ts",
-    "test:e2e:ui": "playwright test -c playwright.dioxus.config.ts --ui",
-    "test:e2e:headed": "playwright test -c playwright.dioxus.config.ts --headed"
+    "test:e2e": "playwright test -c playwright.config.ts",
+    "test:e2e:ui": "playwright test -c playwright.config.ts --ui",
+    "test:e2e:headed": "playwright test -c playwright.config.ts --headed"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

@@ -3,14 +3,14 @@
 // ceilings"): each file's brotli size and raw size, and the same-origin files
 // each page's HTML loads. The `gates` crate turns this into ceiling rows and
 // judges them, and the static host's per-file limit (tests/bytes.rs).
-// Usage: node crates/gates/scripts/measure-bytes.mjs <dist-dioxus> > bytes.json
+// Usage: node crates/gates/scripts/measure-bytes.mjs <dist> > bytes.json
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { brotliCompressSync, constants } from 'node:zlib'
 
 const dist = process.argv[2]
 if (!dist) {
-  process.stderr.write('usage: measure-bytes.mjs <dist-dioxus>\n')
+  process.stderr.write('usage: measure-bytes.mjs <dist>\n')
   process.exit(2)
 }
 
@@ -104,7 +104,7 @@ const sitePath = (value, base) => {
  */
 const firstLoads = (html, route, files) => {
   // The static host redirects "/tools/x" to "/tools/x/" (e2e/perf/pages-server.ts models it,
-  // and serve-dioxus.mjs does the same), so a relative URL resolves against the page's directory.
+  // and serve-site.mjs does the same), so a relative URL resolves against the page's directory.
   const base = `${SITE}${route === '/' ? '/' : `${route}/`}`
   // Both groups always take part in a match.
   const tags = /** @type {Iterable<[string, string]>} */ (html.replace(HTML_COMMENT, '').matchAll(LOADING_TAG))

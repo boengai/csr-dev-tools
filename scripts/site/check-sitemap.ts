@@ -1,13 +1,13 @@
 // Fails when the sitemap of a Dioxus build lists other URLs than its pages
 // declare as canonical and the registry routes (gates.md → "Sitemap").
-// Usage: node scripts/dioxus/check-sitemap.ts <dist-dioxus>
+// Usage: node scripts/site/check-sitemap.ts <dist>
 import { resolve } from 'node:path'
 
 import { checkSitemap } from './sitemap.ts'
 
 const [dist] = process.argv.slice(2)
 if (!dist) {
-  process.stderr.write('usage: check-sitemap.ts <dist-dioxus>\n')
+  process.stderr.write('usage: check-sitemap.ts <dist>\n')
   process.exit(2)
 }
 

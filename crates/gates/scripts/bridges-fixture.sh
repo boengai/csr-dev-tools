@@ -86,7 +86,7 @@ printf 'export const = ;\n' >"$scratch/broken/bridge-bad.js"
 expect_failure "$fixture/shipped" "$fixture/js" "$scratch/broken" "bridge-bad.js does not parse"
 expect_failure "$fixture/shipped" "$fixture/js" "$scratch/no-such-directory" "no-such-directory"
 
-# ship <outputs> <dist>: dx's part, and build-dioxus.sh's move, stood in for. It
+# ship <outputs> <dist>: dx's part, and build-site.sh's move, stood in for. It
 # ships each output unchanged under a hashed name, but a licences file under its
 # own name, in licenses/ (assets/ is cached as immutable).
 ship() {

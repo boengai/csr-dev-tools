@@ -52,8 +52,8 @@ fn the_home_pr_holds_the_bundle_the_glob_the_stamper_and_the_six_pub_edits() {
         "crates/app/Cargo.toml",
         "Cargo.toml",
         "Cargo.lock",
-        "scripts/dioxus/early-fetch.ts",
-        "scripts/dioxus/stamp-build.spec.ts",
+        "scripts/site/early-fetch.ts",
+        "scripts/site/stamp-build.spec.ts",
         "docs/perf/byte-ceilings.json",
     ]);
     let pub_only: Vec<&str> = entries.iter().map(String::as_str).collect();
@@ -96,11 +96,11 @@ fn only_a_default_widgets_crate_root_is_open_to_that_edit() {
         "crates/platform/src/lib.rs",
         "crates/bundles/other/src/lib.rs",
         "crates/bundles/Cargo.toml",
-        "scripts/dioxus/build-workers.ts",
-        "scripts/dioxus/wasm-early-fetch.js",
+        "scripts/site/build-workers.ts",
+        "scripts/site/wasm-early-fetch.js",
     ] {
         // A gate file fails as mixing, any other as outside the kind.
-        let want = if path == "scripts/dioxus/wasm-early-fetch.js" {
+        let want = if path == "scripts/site/wasm-early-fetch.js" {
             "gate-file-mixing"
         } else {
             "pr-paths"
@@ -135,7 +135,7 @@ fn no_other_kind_gets_the_bundle_the_glob_or_the_edit() {
     let paths = [
         "crates/bundles/home-widgets/src/lib.rs",
         ENTRY,
-        "scripts/dioxus/early-fetch.ts",
+        "scripts/site/early-fetch.ts",
     ];
     for title in [
         "app(dashboard): x",

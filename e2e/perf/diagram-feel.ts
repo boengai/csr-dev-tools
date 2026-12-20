@@ -5,7 +5,7 @@
  * Point it at a build that is already being served:
  *
  *   React:   pnpm build && pnpm preview --port 4173,  then  node e2e/perf/diagram-feel.ts
- *   Dioxus:  serve dist-dioxus, then  node e2e/perf/diagram-feel.ts --url http://localhost:<port>
+ *   Dioxus:  serve dist, then  node e2e/perf/diagram-feel.ts --url http://localhost:<port>
  *
  * The bar's numbers come from GPU Chrome (`channel: 'chrome'`, headed) on the maintainer's Mac, on mains power with
  * sleep blocked (`caffeinate -dis node e2e/perf/diagram-feel.ts`). `--bundled` runs Playwright's Chromium instead, for

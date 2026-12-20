@@ -1,7 +1,7 @@
 //! The Typst PDF compile worker (ADR-0033 §4, ADR-0040): `logic-pdf` behind the
 //! one function every worker package exports, `handle(payload, progress)`, which
 //! the generated `entry.js` calls for each request the worker bridge posts
-//! (`platform::worker`). `scripts/dioxus/build-workers.ts` builds this crate
+//! (`platform::worker`). `scripts/site/build-workers.ts` builds this crate
 //! into `worker-typst-dxh<hash>/` and ships it as a folder asset. The fonts are
 //! inside the wasm (`logic-pdf`), so the worker fetches nothing else.
 //!

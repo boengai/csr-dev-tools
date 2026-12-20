@@ -6,7 +6,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 
-import type { ToolRegistryKey, ToolRoute } from '../../scripts/dioxus/tool-types'
+import type { ToolRegistryKey, ToolRoute } from '../../scripts/site/tool-types'
 import type { BadInputFixture, LayoutErrorFixture, LayoutFixtureStep, ShellLayout } from './layout-fixtures'
 import { TOOL_TIMEOUT } from './page'
 import { toolsWithLayout } from './tools'

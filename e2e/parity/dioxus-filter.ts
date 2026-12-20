@@ -1,4 +1,4 @@
-import type { ToolRegistryKey } from '../../scripts/dioxus/tool-types'
+import type { ToolRegistryKey } from '../../scripts/site/tool-types'
 import type { ToolJourneys } from './dioxus-journeys'
 
 /**
@@ -11,7 +11,7 @@ import type { ToolJourneys } from './dioxus-journeys'
  * A `port` PR adds its Tool's line, sorted by key, and changes nothing else
  * here (docs/quality/gates.md → "The Dioxus spec filter"). It is the one part
  * of the Dioxus run a `port` PR may change: dioxus-journeys.ts, which combines
- * the lines, and `playwright.dioxus.config.ts` are gate files.
+ * the lines, and `playwright.config.ts` are gate files.
  */
 export const JOURNEYS: Partial<Record<ToolRegistryKey, ToolJourneys>> = {
   // One line per ported Tool, sorted by key.

@@ -1,6 +1,6 @@
 //! Each Engine bridge's URL (ADR-0033, "Amendment, 2026-11-29: how a bridge is
 //! built and shipped"). `platform` owns the `asset!()` calls, and a Bridge
-//! facade takes the URL and `import()`s it. `pnpm dioxus:assets` writes the
+//! facade takes the URL and `import()`s it. `pnpm build:assets` writes the
 //! files they name, so it runs before cargo compiles this crate.
 //!
 //! A bridge that bundles packages ships a licences file too, under its own

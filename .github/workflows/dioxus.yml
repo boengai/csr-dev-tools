@@ -164,8 +164,8 @@ jobs:
       # `platform`'s asset!() calls name files that are built, not committed
       # (the Engine bridges, the regex worker and the Rust workers), and cargo
       # does not compile it without them: this runs before every cargo step that
-      # does, and before dx. It runs the checkout's `pnpm` scripts, `dioxus:assets`
-      # and `dioxus:workers`, each when it has one. build-dioxus.sh runs it too,
+      # does, and before dx. It runs the checkout's `pnpm` scripts, `build:assets`
+      # and `build:workers`, each when it has one. build-site.sh runs it too,
       # for the base branch's checkout, and not again for this one.
       - name: Build the files asset!() names
         if: ${{ !cancelled() }}
@@ -185,11 +185,11 @@ jobs:
         run: |
           file=crates/platform/src/workers/folders.rs
           if [[ -e "$file" ]] && ! git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
-            echo "::error file=$file::workers/folders.rs is not committed: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            echo "::error file=$file::workers/folders.rs is not committed: run pnpm run build:assets and pnpm run build:workers and commit it"
             exit 1
           fi
           if ! git diff --exit-code -- "$file"; then
-            echo "::error file=$file::workers/folders.rs is stale: run pnpm run dioxus:assets and pnpm run dioxus:workers and commit it"
+            echo "::error file=$file::workers/folders.rs is stale: run pnpm run build:assets and pnpm run build:workers and commit it"
             exit 1
           fi
 
@@ -290,7 +290,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/mutants.sh "$MERGE_BASE" HEAD^2
 
-      # 8. oxlint and oxfmt over crates/bridges/js and scripts/dioxus, and the
+      # 8. oxlint and oxfmt over crates/bridges/js and scripts/site, and the
       # npm licence rule; then their must-fail fixture.
       - name: TypeScript gates
         if: ${{ !cancelled() }}
@@ -306,7 +306,7 @@ jobs:
         run: crates/gates/scripts/bridges-fixture.sh
       - name: Dioxus build script fixture
         if: ${{ !cancelled() }}
-        run: crates/gates/scripts/build-dioxus-fixture.sh
+        run: crates/gates/scripts/build-site-fixture.sh
       - name: Pinned tools fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/pinned-tools-fixture.sh
@@ -315,7 +315,7 @@ jobs:
       # stamped page fetches early.
       - name: CSP server fixture
         if: ${{ !cancelled() }}
-        run: crates/gates/scripts/serve-dioxus-fixture.sh
+        run: crates/gates/scripts/serve-site-fixture.sh
       - name: Byte scanner fixture
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/measure-bytes-fixture.sh
@@ -339,9 +339,9 @@ jobs:
       - name: Registry is generated from tool-routes.ts
         if: ${{ !cancelled() }}
         run: |
-          node scripts/dioxus/generate-registry.ts
+          node scripts/site/generate-registry.ts
           if ! git diff --exit-code crates/registry/src/generated.rs; then
-            echo "::error file=crates/registry/src/generated.rs::generated.rs is stale: run node scripts/dioxus/generate-registry.ts and commit it"
+            echo "::error file=crates/registry/src/generated.rs::generated.rs is stale: run node scripts/site/generate-registry.ts and commit it"
             exit 1
           fi
 
@@ -369,37 +369,48 @@ jobs:
       # checkout is the merge commit, so the 2% rule compares it with the base
       # branch's tip (HEAD^1), not the merge base: growth already on the base
       # branch is not this PR's. The base is built when it has an app, sharing
-      # the target directory.
+      # the target directory, by its own build script when it has one: a base
+      # from before #1176 names it build-dioxus.sh, and holds the scripts/dioxus
+      # directory and the dioxus:* package scripts that script runs. This
+      # checkout's build-site.sh is the fallback for a base with neither.
       - name: Dioxus build
         id: build
         if: ${{ !cancelled() }}
         # "Build the files asset!() names" built this checkout's already.
         env:
           DIOXUS_ASSETS_BUILT: '1'
-        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
+        run: crates/gates/scripts/build-site.sh . dist
       - name: Dioxus build of the base branch
         id: build-base
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           if git cat-file -e "HEAD^1:crates/app/Cargo.toml" 2>/dev/null; then
             git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
-            CARGO_TARGET_DIR="$PWD/target" crates/gates/scripts/build-dioxus.sh "$RUNNER_TEMP/base" "$RUNNER_TEMP/dist-base"
+            build=crates/gates/scripts/build-site.sh
+            for name in build-site.sh build-dioxus.sh; do
+              if [[ -f "$RUNNER_TEMP/base/crates/gates/scripts/$name" ]]; then
+                build="$RUNNER_TEMP/base/crates/gates/scripts/$name"
+                break
+              fi
+            done
+            echo "Building the base branch with $build"
+            CARGO_TARGET_DIR="$PWD/target" bash "$build" "$RUNNER_TEMP/base" "$RUNNER_TEMP/dist-base"
           else
             echo "The base branch has no crates/app: no 2% rule this time."
           fi
 
       # Each bridge's output is one self-contained module, as declared, bundling
-      # only judged npm packages, and dist-dioxus ships those very bytes.
+      # only judged npm packages, and dist ships those very bytes.
       - name: Bridge outputs
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: crates/gates/scripts/check-bridges.sh dist-dioxus
+        run: crates/gates/scripts/check-bridges.sh dist
 
       # The sitemap lists the home page and every Tool page, by the canonical each
       # page declares and the registry's routes, and robots.txt points at it
       # (gates.md → "Head-stamped pages" → "The sitemap").
       - name: Sitemap
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: node scripts/dioxus/check-sitemap.ts dist-dioxus
+        run: node scripts/site/check-sitemap.ts dist
 
       # The spec filter holds one sorted line per ported Tool, each naming journeys
       # it can run. Node reads it, and the gates crate judges what it read.
@@ -433,7 +444,7 @@ jobs:
               echo "::warning::bytes-jump-accepted predates the head commit; re-add it to accept this commit's bytes"
             fi
           fi
-          node crates/gates/scripts/measure-bytes.mjs dist-dioxus >"$RUNNER_TEMP/bytes-head.json"
+          node crates/gates/scripts/measure-bytes.mjs dist >"$RUNNER_TEMP/bytes-head.json"
           base=""
           if [[ -d "$RUNNER_TEMP/dist-base" ]]; then
             node crates/gates/scripts/measure-bytes.mjs "$RUNNER_TEMP/dist-base" >"$RUNNER_TEMP/bytes-base.json"
@@ -449,7 +460,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           pnpm exec playwright install --with-deps chromium webkit
-          pnpm exec playwright test -c playwright.dioxus.config.ts
+          pnpm exec playwright test -c playwright.config.ts
 
       - name: Upload Playwright Report
         uses: actions/upload-artifact@v4
@@ -467,7 +478,7 @@ jobs:
           tools=$(node e2e/parity/touched-tools.ts HEAD^1)
           echo "Tools this pull request touches: ${tools:-none}"
           if [ -n "$tools" ]; then
-            SCREENSHOT_TOOLS="$tools" pnpm exec playwright test -c playwright.dioxus.config.ts --project=screenshots
+            SCREENSHOT_TOOLS="$tools" pnpm exec playwright test -c playwright.config.ts --project=screenshots
           fi
 
       - name: Upload Screenshots
@@ -489,7 +500,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Lighthouse
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: crates/gates/scripts/lighthouse.sh dist-dioxus "$RUNNER_TEMP/lighthouse"
+        run: crates/gates/scripts/lighthouse.sh dist "$RUNNER_TEMP/lighthouse"
       - name: Lighthouse fixture fails
         if: ${{ !cancelled() }}
         run: crates/gates/scripts/lighthouse-fixture.sh

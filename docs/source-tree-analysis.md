@@ -18,13 +18,13 @@ csr-dev-tools/
 ├── e2e/                    # Playwright specs (see below)
 ├── docs/                   # ADRs, quality gates, perf budgets, UX specs, this folder
 ├── public/                 # Static files; dx copies them into the build (public_dir)
-├── dist-dioxus/            # Build output of the Dioxus app (gitignored); this is what is deployed
+├── dist/                   # Build output of the Dioxus app (gitignored); this is what is deployed
 ├── .github/
 │   ├── workflows/          # ci, dioxus, pr-body, tool-freeze, deploy-preview, deploy-production
 │   └── scripts/            # check-tool-freeze.sh
-├── package.json            # pnpm scripts: dioxus:*, lint, format, typecheck, test, test:e2e
+├── package.json            # pnpm scripts: build, build:assets, build:workers, serve, lint, format, typecheck, test, test:e2e
 ├── pnpm-workspace.yaml     # One package: crates/bridges/js
-├── playwright.dioxus.config.ts   # Dioxus run: csp, downloads, downloads-webkit, parity projects
+├── playwright.config.ts    # Dioxus run: csp, downloads, downloads-webkit, parity projects
 ├── .oxlintrc.json, .oxfmtrc.json, .npmrc, tsconfig*.json, vitest.config.ts   # TypeScript tooling
 ├── CLAUDE.md, CONTEXT.md, CONTRIBUTING.md, README.md       # Contributor and agent docs
 ├── wasm/vendor/syntect/    # Patched third-party crate, used through the root [patch.crates-io]
@@ -69,25 +69,25 @@ crates/
 │       └── handoff.rs, saved_text.rs, text.rs, mod_key.rs
 ├── platform/               # package `platform`: browser APIs behind opaque types, one module per capability
 │   ├── src/                #   clipboard, download, file, image, crypto, intl, storage, timers, head, worker/, workers/folders.rs, ...
-│   └── assets/             #   Built bridges and worker folders (gitignored; written by `pnpm dioxus:assets` and `dioxus:workers`)
+│   └── assets/             #   Built bridges and worker folders (gitignored; written by `pnpm build:assets` and `build:workers`)
 ├── bridges/                # package `bridges`: Rust facades, one per JS engine
 │   ├── src/                #   codemirror, dompurify, jsonpath, mermaid, monaco, pdf_lib, pdfjs
 │   └── js/                 #   ★ The engines themselves: a pnpm package (bridges.json, build.ts, src/*.ts)
 ├── persist/                # package `persist`: restore path for saved inputs (src/, tests/golden_values)
 ├── registry/               # package `registry`
-│   └── src/                #   generated.rs (from scripts/dioxus/tool-routes.ts), storage.rs (hand-written key table)
+│   └── src/                #   generated.rs (from scripts/site/tool-routes.ts), storage.rs (hand-written key table)
 ├── logic/                  # 76 crates, `logic-<name>`: pure Rust, native tests
 ├── workers/                # `worker-bcrypt`, `worker-bg-removal`, `worker-json-schema`, `worker-typst`
 └── gates/                  # package `gates`: the anti-slop checks
     ├── src/                #   One module per check (layers, manifests, bytes, paths, pr_kind, pr_body, ...)
     ├── tests/              #   Tests and must-fail cases
     ├── fixtures/           #   Must-fail inputs (workspaces, bytes, csp, npm, ts, ...), plus a Clippy fixture crate
-    └── scripts/            #   build-dioxus.sh, build-assets.sh, measure-bytes.mjs, check-deployment.mjs, serve-dioxus.mjs, stylesheet.sh, ...
+    └── scripts/            #   build-site.sh, build-assets.sh, measure-bytes.mjs, check-deployment.mjs, serve-site.mjs, stylesheet.sh, ...
 ```
 
 Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (84), `find crates/logic -mindepth 1 -maxdepth 1 -type d | wc -l` (76), `find crates/workers -mindepth 1 -maxdepth 1 -type d | wc -l` (4).
 
-### `scripts/dioxus/` (TypeScript, run by Node)
+### `scripts/site/` (TypeScript, run by Node)
 
 | File | Purpose |
 |---|---|
@@ -107,12 +107,12 @@ Counts to recheck: `find crates/tools -mindepth 1 -maxdepth 1 -type d | wc -l` (
 
 | Step | Command | Defined in |
 |---|---|---|
-| Bridges and regex worker | `pnpm dioxus:assets` | `crates/bridges/js/build.ts` |
-| Rust workers | `pnpm dioxus:workers` | `scripts/dioxus/build-workers.ts` |
+| Bridges and regex worker | `pnpm build:assets` | `crates/bridges/js/build.ts` |
+| Rust workers | `pnpm build:workers` | `scripts/site/build-workers.ts` |
 | Stylesheet | `crates/gates/scripts/stylesheet.sh` | `crates/ui/input.css`, pinned Tailwind 4.3.3 |
-| Full build into `dist-dioxus` | `pnpm dioxus:build` | `crates/gates/scripts/build-dioxus.sh` |
-| Dev server | `pnpm dioxus:serve` | `package.json` (`dx serve --platform web --package app`) |
-| Serve a build under the CSP | `crates/gates/scripts/serve-dioxus.mjs` | used by `playwright.dioxus.config.ts` |
+| Full build into `dist` | `pnpm build` | `crates/gates/scripts/build-site.sh` |
+| Dev server | `pnpm serve` | `package.json` (`dx serve --platform web --package app`) |
+| Serve a build under the CSP | `crates/gates/scripts/serve-site.mjs` | used by `playwright.config.ts` |
 
 ## Tests and end-to-end specs
 
@@ -139,8 +139,8 @@ Native tests live beside the code (`src/**/tests`, `tests/` in a crate). `crates
 | `crates/registry/src/` | Tool data and the storage-key table | `generated.rs`, `storage.rs` |
 | `crates/persist/` | Restore path for saved inputs | `src/restore.rs`, `tests/golden_values` |
 | `crates/bridges/js/` | The JavaScript engines | `bridges.json`, `src/*.ts` |
-| `crates/gates/` | The mechanical checks and their scripts | `src/layers.rs`, `scripts/build-dioxus.sh` |
-| `scripts/dioxus/` | Tool table, stamper, registry generator, worker builder | `stamp.ts`, `generate-registry.ts` |
+| `crates/gates/` | The mechanical checks and their scripts | `src/layers.rs`, `scripts/build-site.sh` |
+| `scripts/site/` | Tool table, stamper, registry generator, worker builder | `stamp.ts`, `generate-registry.ts` |
 | `docs/quality/` | The gates, the CSP, the PR body templates | `gates.md`, `post-migration-csp.txt`, `pr/` |
 | `docs/perf/` | Budgets and the byte-ceiling file | `byte-ceilings.json`, `budgets.md` |
 | `docs/adr/` | Decisions, kept as history | 0031 to 0041 for the Dioxus build; 0001 to 0030 are React-era decisions, each marked with its status |
@@ -154,5 +154,5 @@ Native tests live beside the code (`src/**/tests`, `tests/` in a crate). `crates
 | Tool list | `crates/app/src/ported_tools.rs` | The Tools the router can open |
 | Tool metadata | `crates/registry/src/generated.rs` | Name, category, emoji, SEO and layout of every Tool |
 | Stylesheet | `crates/ui/assets/stylesheet.css` | Built from `crates/ui/theme.css` by `stylesheet.sh` |
-| Build | `crates/gates/scripts/build-dioxus.sh` | Assets, workers, `dx build`, stamper |
-| Deploy | `.github/workflows/deploy-production.yml` | Manual dispatch from `main`; uploads `dist-dioxus` to Cloudflare Pages |
+| Build | `crates/gates/scripts/build-site.sh` | Assets, workers, `dx build`, stamper |
+| Deploy | `.github/workflows/deploy-production.yml` | Manual dispatch from `main`; uploads `dist` to Cloudflare Pages |

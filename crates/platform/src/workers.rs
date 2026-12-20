@@ -3,15 +3,15 @@
 //!
 //! A package is a folder asset, `assets/worker-<name>-dxh<hash>/`, which `dx` ships
 //! through `asset!()` and whose `entry.js` the bridge spawns as a module worker
-//! ([`crate::worker`]). `pnpm dioxus:assets` (the regex worker) and
-//! `pnpm dioxus:workers` (the Rust workers) write the folders before cargo
+//! ([`crate::worker`]). `pnpm build:assets` (the regex worker) and
+//! `pnpm build:workers` (the Rust workers) write the folders before cargo
 //! compiles this crate, into `crates/platform/assets/workers/worker-<name>/`.
 //!
 //! **The folder's name carries the hash, and the build puts it there.** `dx` 0.7.10
 //! does not hash a folder asset's name, with `AssetOptions::folder()` or
 //! `.with_hash_suffix(true)` (#790), and `/assets/*` is served immutable, so a
 //! name that did not change with the files would serve a stale worker for good.
-//! `pnpm dioxus:workers` (`scripts/dioxus/build-workers.ts`) renames each folder
+//! `pnpm build:workers` (`scripts/site/build-workers.ts`) renames each folder
 //! `worker-<name>-dxh<hash of its files>` and writes one `asset!()` static per
 //! folder into the generated `folders.rs` beside this file, which CI fails if it is
 //! not what the build writes. `asset!()` takes a string literal, which is why the

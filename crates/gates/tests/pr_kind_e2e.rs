@@ -113,7 +113,7 @@ fn a_gate_file_under_e2e_stays_a_gates_pr() {
     for gate in [
         "e2e/parity/csp.ts",
         "e2e/parity/a11y-baseline.json",
-        "e2e/tsconfig.dioxus.json",
+        "e2e/tsconfig.csp.json",
     ] {
         assert_eq!(rules("gates: x", &[gate]).unwrap(), NONE, "{gate}");
         for title in ["port(hash-generator): x", "docs: x"] {

@@ -92,7 +92,7 @@ jobs:
           cache: pnpm
 
       - name: Build
-        run: crates/gates/scripts/build-dioxus.sh . dist-dioxus
+        run: crates/gates/scripts/build-site.sh . dist
 
       - name: Save the Rust cache
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
@@ -108,7 +108,7 @@ jobs:
       # origin is never published. It must stay the last step before the upload,
       # which `check-deploy-workflows.mjs` requires.
       - name: Check the build before the upload
-        run: node crates/gates/scripts/check-deployment.mjs --build-only dist-dioxus "$PRODUCTION_URL"
+        run: node crates/gates/scripts/check-deployment.mjs --build-only dist "$PRODUCTION_URL"
 
       # Named for the branch, not left to wrangler to read from git: only a
       # deployment of the Pages project's production branch becomes production.
@@ -118,11 +118,11 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist-dioxus --project-name=csr-dev-tools --branch=main
+          command: pages deploy dist --project-name=csr-dev-tools --branch=main
 
       # The reverse of the preview's last step: the production URL must be
       # indexable. It must serve the new deployment (the old one answers for a
-      # moment), send the CSP and the cache rule that `dist-dioxus/_headers`
+      # moment), send the CSP and the cache rule that `dist/_headers`
       # holds, and serve the build's own files, the model and a worker among
       # them. The Pages project's own settings are not visible from here.
       - name: Check production serves this build and is indexable
@@ -133,4 +133,4 @@ jobs:
             echo "::error::the deploy step gave no deployment URL: '$DEPLOYMENT_URL'"
             exit 1
           fi
-          node crates/gates/scripts/check-deployment.mjs dist-dioxus "$PRODUCTION_URL" "$DEPLOYMENT_URL"
+          node crates/gates/scripts/check-deployment.mjs dist "$PRODUCTION_URL" "$DEPLOYMENT_URL"

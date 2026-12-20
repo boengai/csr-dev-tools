@@ -34,7 +34,7 @@ pub const DIOXUS_SPEC_FILTER: &str = "e2e/parity/dioxus-filter.ts";
 /// What combines the spec filter's lines into the Dioxus run's filter.
 pub const DIOXUS_JOURNEYS: &str = "e2e/parity/dioxus-journeys.ts";
 /// The Dioxus Playwright config: the CSP project and the fixture's alias.
-pub const DIOXUS_CONFIG: &str = "playwright.dioxus.config.ts";
+pub const DIOXUS_CONFIG: &str = "playwright.config.ts";
 /// The post-migration CSP (ADR-0033 Decision 6).
 pub const POST_MIGRATION_CSP: &str = "docs/quality/post-migration-csp.txt";
 /// The CSP fixture (docs/quality/gates.md → "CSP").
@@ -42,12 +42,12 @@ pub const CSP_FIXTURE: &str = "e2e/parity/csp.ts";
 /// The fixture's must-fail check.
 pub const CSP_CHECK: &str = "e2e/parity/csp.spec.ts";
 /// The tsconfig that hands the fixture to every Dioxus spec.
-pub const CSP_TSCONFIG: &str = "e2e/tsconfig.dioxus.json";
+pub const CSP_TSCONFIG: &str = "e2e/tsconfig.csp.json";
 /// The two-engine check that a stamped Tool page downloads each module once.
 pub const DOWNLOAD_CHECK: &str = "e2e/parity/wasm-downloads.spec.ts";
 /// The stamper's inline script. The CSP allows its hash and no other inline
 /// script, so its bytes are part of the policy.
-pub const EARLY_FETCH_SCRIPT: &str = "scripts/dioxus/wasm-early-fetch.js";
+pub const EARLY_FETCH_SCRIPT: &str = "scripts/site/wasm-early-fetch.js";
 /// The one file of `platform` that holds each Engine bridge's `asset!()` URL
 /// (ADR-0033, "Amendment, 2026-11-29: how a bridge is built and shipped").
 pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
@@ -57,15 +57,15 @@ pub const BRIDGE_URLS: &str = "crates/platform/src/bridges.rs";
 pub const WORKER_URLS: &str = "crates/platform/src/workers.rs";
 /// The generated file of `platform` that holds each worker folder's `asset!()`
 /// with its content hash in the folder name (ADR-0040 §2, #790). `dx` 0.7.10 does
-/// not hash a folder asset's name, so `scripts/dioxus/build-workers.ts` does and
+/// not hash a folder asset's name, so `scripts/site/build-workers.ts` does and
 /// writes it here, where the `WorkerPackage` URLs read it. Every worker's PR
 /// regenerates it, and CI fails a copy that is not what the script writes now.
 pub const WORKER_FOLDERS: &str = "crates/platform/src/workers/folders.rs";
 /// What the first Rust worker's PR brings, a file and its specs: the build
 /// script and the entry template every worker starts from (ADR-0040 §3, §8).
 pub const RUST_WORKER_BUILD: [&str; 2] = [
-    "scripts/dioxus/build-workers.",
-    "scripts/dioxus/worker-entry.template.",
+    "scripts/site/build-workers.",
+    "scripts/site/worker-entry.template.",
 ];
 /// The regex worker's source and specs, under the bridges package (ADR-0040 §4).
 pub const REGEX_WORKER_SOURCE: &str = "crates/bridges/js/src/worker-regex.";
@@ -100,8 +100,8 @@ pub const HOME_WIDGET_TOOLS: [&str; 6] = [
 /// What the stamper changes to fetch the bundle's module with the home page:
 /// the one file that names the early fetches, and its spec.
 pub const HOME_STAMPER_FILES: [&str; 2] = [
-    "scripts/dioxus/early-fetch.ts",
-    "scripts/dioxus/stamp-build.spec.ts",
+    "scripts/site/early-fetch.ts",
+    "scripts/site/stamp-build.spec.ts",
 ];
 
 /// The one file of a default widget's Tool that the `app(home)` PR may change:
@@ -113,7 +113,7 @@ pub fn home_widget_entry_file(path: &str) -> bool {
 }
 
 /// The registry's source.
-pub const TOOL_ROUTES: &str = "scripts/dioxus/tool-routes.ts";
+pub const TOOL_ROUTES: &str = "scripts/site/tool-routes.ts";
 
 const GATE_FILES: [&str; 20] = [
     "Cargo.toml",

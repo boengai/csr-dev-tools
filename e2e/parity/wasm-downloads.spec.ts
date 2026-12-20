@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { stampBuild } from '../../scripts/dioxus/stamp-build'
+import { stampBuild } from '../../scripts/site/stamp-build'
 import { PORTED } from './dioxus-journeys'
 
 // The two-engine download test (docs/quality/gates.md → "CSP",
@@ -42,7 +42,7 @@ const entryOf = (key: string): string =>
 const fixturePage = async (): Promise<string> => {
   const copy = await mkdtemp(join(tmpdir(), 'download-fixture-'))
   try {
-    await cp(fileURLToPath(new URL('../../dist-dioxus', import.meta.url)), copy, { recursive: true })
+    await cp(fileURLToPath(new URL('../../dist', import.meta.url)), copy, { recursive: true })
     // The stamper starts from dx's page and adds an early fetch of its own. The served build's home
     // page has one already once the stamper gives it one, and a second would make every request twice.
     const home = join(copy, 'index.html')
@@ -452,7 +452,7 @@ const dashboardModule = (seen: Awaited<ReturnType<typeof download>>) =>
 
 /** Skips the case unless the build ships the module: a build that does must have a home page that names it. */
 const skipUnlessBuildHasWidgets = async (): Promise<void> => {
-  const assets = await readdir(fileURLToPath(new URL('../../dist-dioxus/assets', import.meta.url)))
+  const assets = await readdir(fileURLToPath(new URL('../../dist/assets', import.meta.url)))
   test.skip(
     !assets.some((file) => /^module_\d+_HomeWidgetsEntry-dxh[0-9a-f]+\.wasm$/.test(file)),
     'the build has no module over the default widgets',

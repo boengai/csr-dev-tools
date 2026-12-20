@@ -24,7 +24,7 @@ The earlier React/TypeScript app was removed from the tree right after the cutov
 
 ## Tool Categories (84 tools)
 
-Counts come from `scripts/dioxus/tool-routes.ts`, which is the source of the generated registry (`crates/registry/src/generated.rs`); there is one crate per Tool in `crates/tools/`.
+Counts come from `scripts/site/tool-routes.ts`, which is the source of the generated registry (`crates/registry/src/generated.rs`); there is one crate per Tool in `crates/tools/`.
 
 | Category | Count | Examples |
 |----------|-------|---------|
@@ -54,8 +54,8 @@ Each Tool declares a `layout`, and is built from that layout's shell: 27 `transf
 | **Styling** | Tailwind CSS (standalone binary, OKLCH theme) | 4.3.3 | `crates/gates/scripts/stylesheet.sh` |
 | **JavaScript engines** | CodeMirror 6, Monaco 0.55.1, Mermaid 12.1.0, DOMPurify 3.4.16, jsonpath-plus 11.2.0, pdf-lib 1.17.1, pdfjs-dist 6.4.299 | | `crates/bridges/js/package.json` |
 | **Rust workers** | bcrypt, bg-removal (MODNet on tract), json-schema, typst (PDF compile) | | `crates/workers/*` |
-| **Bridge and worker build** | Vite, `wasm-bindgen`, `wasm-opt` (binaryen version_129) | | `crates/bridges/js`, `scripts/dioxus/build-workers.ts` |
-| **Scripts** | TypeScript run by Node (registry generator, stamper, worker build) | TypeScript 7.0.2 | `scripts/dioxus/`, `package.json` |
+| **Bridge and worker build** | Vite, `wasm-bindgen`, `wasm-opt` (binaryen version_129) | | `crates/bridges/js`, `scripts/site/build-workers.ts` |
+| **Scripts** | TypeScript run by Node (registry generator, stamper, worker build) | TypeScript 7.0.2 | `scripts/site/`, `package.json` |
 | **Lint and format** | clippy, rustfmt, `dx fmt`; oxlint 1.87.0, oxfmt 0.72.0 | | `clippy.toml`, `rustfmt.toml`, `package.json` |
 | **Gate tools** | cargo-deny, cargo-shear, cargo-mutants, jscpd | see [gates.md](./quality/gates.md) "Pinned tools" | `.github/workflows/dioxus.yml` |
 | **E2E and parity tests** | Playwright | 1.64.0 | `package.json` |
@@ -71,7 +71,7 @@ Each Tool declares a `layout`, and is built from that layout's shell: 27 `transf
 - Pure logic lives in `crates/logic/<name>` with native tests.
 - All browser APIs sit in `crates/platform`; JavaScript engines sit behind the facades in `crates/bridges` ([ADR-0033](./adr/0033-engine-split-and-interop-boundary.md)). A Tool never imports `web-sys`, `js-sys` or `wasm-bindgen`.
 - Saved inputs are `localStorage` values read where they are, with the shapes React wrote ([ADR-0032](./adr/0032-saved-inputs-are-read-where-they-are.md)); `crates/persist` restores them natively.
-- After `dx`, a stamper (`scripts/dioxus/stamp.ts`) writes a head-stamped page for each Tool (`tools/<key>/index.html`) and the `_headers` file, so each page has its own title and description before any code runs.
+- After `dx`, a stamper (`scripts/site/stamp.ts`) writes a head-stamped page for each Tool (`tools/<key>/index.html`) and the `_headers` file, so each page has its own title and description before any code runs.
 - All processing is client-side: no server or API layer.
 
 ## Key Architectural Constraints

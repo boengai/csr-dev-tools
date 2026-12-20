@@ -16,8 +16,8 @@ rules the browser checks hold every Tool to.
 | File Processor | `FileProcessorShell` | [file-processor.md](file-processor.md) |
 | Comparator | `ComparatorShell` | [comparator.md](comparator.md) |
 
-A Tool declares its type as `layout` in `scripts/dioxus/tool-routes.ts`, which
-the registry is generated from (`scripts/dioxus/generate-registry.ts`).
+A Tool declares its type as `layout` in `scripts/site/tool-routes.ts`, which
+the registry is generated from (`scripts/site/generate-registry.ts`).
 `custom` opts out, and `layoutOptOutAdr` must name the ADR that explains why.
 
 ## Layout order (all shells)
@@ -106,7 +106,7 @@ The shells enforce these, so a Tool can't choose differently.
   "The layout guard", "Source rules" and "Manifests"): a Tool draws its
   layout's shell, builds no dialog of its own, and an opt-out names an ADR.
 - `e2e/parity/layout-contract.spec.ts` runs the same UX checks over every Tool
-  of each layout in a real browser (`playwright.dioxus.config.ts`). Each Tool
+  of each layout in a real browser (`playwright.config.ts`). Each Tool
   can add a bad-input fixture to `e2e/parity/layout-fixtures.ts`, so the error
   path is checked too.
 - A fixture is typed (`LayoutErrorFixture`): saved input seeded into
@@ -117,7 +117,7 @@ The shells enforce these, so a Tool can't choose differently.
 ## A new Tool
 
 1. Build it on its shell.
-2. Give it its layout in the Tool table, `scripts/dioxus/tool-routes.ts`.
+2. Give it its layout in the Tool table, `scripts/site/tool-routes.ts`.
 3. Add an error fixture to `e2e/parity/layout-fixtures.ts`.
 4. Word its placeholder as an instruction.
 5. Check it in a browser on the happy path and one error case.

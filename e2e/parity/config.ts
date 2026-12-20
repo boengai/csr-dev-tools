@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 
-import type { ToolRegistryKey } from '../../scripts/dioxus/tool-types'
+import type { ToolRegistryKey } from '../../scripts/site/tool-types'
 import { CONTRACT } from './tags'
 
 export type ParityConfigOptions = {

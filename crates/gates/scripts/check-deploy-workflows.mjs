@@ -113,7 +113,7 @@ if (process.argv.includes('--fixture')) {
   expect('passes a comment on the steps header', firstDifference(preview.replace('    steps:\n', '    steps: # the build\n'), production) === null)
   expect('fails a changed tool version', firstDifference(preview, production.replace('dioxus-cli@0.7.10', 'dioxus-cli@0.7.11')) !== null)
   expect('fails a dropped step', firstDifference(preview, production.replace('      - name: Setup pnpm\n        uses: pnpm/action-setup@v4\n', '')) !== null)
-  expect('fails a changed build command', firstDifference(preview, production.replace('build-dioxus.sh . dist-dioxus', 'build-dioxus.sh . dist')) !== null)
+  expect('fails a changed build command', firstDifference(preview, production.replace('build-site.sh . dist', 'build-site.sh . out')) !== null)
   // The command's own flag: the comments around it name the flag too.
   /** @param {string} flag */
   const deployingAs = (flag) => preview.replace(/(pages deploy [^\n]*?)--branch=next/, (_, before) => `${before}${flag}`)

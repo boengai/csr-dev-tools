@@ -1,7 +1,7 @@
 'use strict'
 
 // Lighthouse CI over the Dioxus build (docs/quality/gates.md → "Lighthouse"). Run by
-// crates/gates/scripts/lighthouse.sh, which serves `dist-dioxus` under the production CSP
+// crates/gates/scripts/lighthouse.sh, which serves `dist` under the production CSP
 // and sets LIGHTHOUSE_ORIGIN, LIGHTHOUSE_FORM_FACTOR ("desktop" or "mobile") and CHROME_PATH.
 // Everything here is a gate file: a change to a page or a threshold is a `gates` PR.
 

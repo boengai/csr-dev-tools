@@ -19,7 +19,7 @@ cat >"$dist/index.html" <<'PAGE'
 <!DOCTYPE html>
 <html><head><title>CSR Dev Tools</title><meta charset="UTF-8"></head><body><div id="root"></div></body></html>
 PAGE
-node "$root/scripts/dioxus/stamp.ts" "$dist" >/dev/null || exit 1
+node "$root/scripts/site/stamp.ts" "$dist" >/dev/null || exit 1
 
 good_page() {
   cat >"$dist/index.html" <<'PAGE'

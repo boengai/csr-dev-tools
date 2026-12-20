@@ -29,15 +29,15 @@ cd csr-dev-tools
 pnpm install
 
 # Build the Engine bridges and the Rust workers once, then run `dx serve` for crates/app
-pnpm dioxus:serve
+pnpm serve
 ```
 
-`dx` prints the address it serves on. A change to a worker needs a restart of `pnpm dioxus:serve` (ADR-0040 §1). `pnpm dioxus:build` makes the production build, as CI and the deploy do, into `dist-dioxus`; with no Rust cache it takes about an hour.
+`dx` prints the address it serves on. A change to a worker needs a restart of `pnpm serve` (ADR-0040 §1). `pnpm build` makes the production build, as CI and the deploy do, into `dist`; with no Rust cache it takes about an hour.
 
-Anything that compiles `platform` (`cargo clippy`, `cargo test`, `dx`) needs the files its `asset!()` calls name. `pnpm dioxus:serve` and `pnpm dioxus:build` build them. For a bare `cargo` run, build them first:
+Anything that compiles `platform` (`cargo clippy`, `cargo test`, `dx`) needs the files its `asset!()` calls name. `pnpm serve` and `pnpm build` build them. For a bare `cargo` run, build them first:
 
 ```bash
-pnpm run dioxus:assets && pnpm run dioxus:workers
+pnpm run build:assets && pnpm run build:workers
 ```
 
 ## Branches
@@ -55,9 +55,9 @@ pnpm run dioxus:assets && pnpm run dioxus:workers
 A pull request into `main` needs these four checks to pass. What the ruleset requires is the maintainer's to change.
 
 - **`ci`** (`.github/workflows/ci.yml`, every pull request and every push to `main`): `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`, over the repository's TypeScript.
-- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/dioxus`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the site's CSP (`docs/quality/post-migration-csp.txt`, `playwright.dioxus.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
+- **`dioxus`** (`.github/workflows/dioxus.yml`, pull requests into `main`) holds the Rust gates: `dx fmt` and `cargo fmt`, Clippy for the host and `wasm32` with warnings denied, `cargo test` over the gated packages, the layer and manifest checks of the `gates` crate, cargo-deny, cargo-shear, jscpd, cargo-mutants `--in-diff`, oxlint and oxfmt over `crates/bridges/js` and `scripts/site`, the registry and stylesheet drift checks, the Dioxus build, the byte ceilings and the Playwright run under the site's CSP (`docs/quality/post-migration-csp.txt`, `playwright.config.ts`). The full list is in [docs/quality/gates.md](docs/quality/gates.md).
 - **`pr-body`** (`.github/workflows/pr-body.yml`) checks the title's kind, the paths the kind may change, the template's headings and a non-empty `## Automated review`.
-- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`): compares the set of Tool keys in `scripts/dioxus/tool-routes.ts` with `main`'s and fails when it differs.
+- **`tool-freeze`** (`.github/workflows/tool-freeze.yml`): compares the set of Tool keys in `scripts/site/tool-routes.ts` with `main`'s and fails when it differs.
 
 ## Working on a Tool
 
@@ -90,7 +90,7 @@ Logic that another ported Tool already uses changes in a `logic(<name>)` pull re
 
 ### A new Tool key
 
-Adding a Tool is frozen: `tool-freeze` fails a pull request into `main` that changes the set of keys, and `dioxus` wants every registry key in the Ported Tool list. It needs the maintainer's decision first, so open an issue. The registry is generated from `scripts/dioxus/tool-routes.ts` into `crates/registry/src/generated.rs`, by a `registry` pull request.
+Adding a Tool is frozen: `tool-freeze` fails a pull request into `main` that changes the set of keys, and `dioxus` wants every registry key in the Ported Tool list. It needs the maintainer's decision first, so open an issue. The registry is generated from `scripts/site/tool-routes.ts` into `crates/registry/src/generated.rs`, by a `registry` pull request.
 
 ### Pull request kinds
 
@@ -125,7 +125,7 @@ After adding a class, rebuild the committed stylesheet: `crates/gates/scripts/st
 
 ## TypeScript Conventions
 
-These apply to `scripts/dioxus/`, `crates/bridges/js/` and `e2e/`. `pnpm lint` (oxlint) and `pnpm format:check` (oxfmt, over `scripts/dioxus` and `crates/bridges/js`) run in `ci`; `dioxus` runs oxlint with warnings denied and oxfmt over the same two directories.
+These apply to `scripts/site/`, `crates/bridges/js/` and `e2e/`. `pnpm lint` (oxlint) and `pnpm format:check` (oxfmt, over `scripts/site` and `crates/bridges/js`) run in `ci`; `dioxus` runs oxlint with warnings denied and oxfmt over the same two directories.
 
 | Rule | Example | Checked by |
 |------|---------|------------|
@@ -160,20 +160,20 @@ div { class: "flex flex-col md:flex-row" }
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dioxus:serve` | Build the bridges and workers once, then `dx serve` for `crates/app` |
-| `pnpm dioxus:build` | Release build with `--wasm-split` into `dist-dioxus`, then the stamper (`crates/gates/scripts/build-dioxus.sh . dist-dioxus`) |
-| `pnpm dioxus:assets` | Build the Engine bridges and the regex worker (`crates/bridges/js`) |
-| `pnpm dioxus:workers` | Build the Rust workers (`scripts/dioxus/build-workers.ts`) |
-| `cargo test -p tool-<key>`, `cargo test -p logic-<name>` | Native tests of one crate. A Tool crate reaches `platform`, so run `pnpm dioxus:assets` and `pnpm dioxus:workers` first; a pure `logic-<name>` crate does not need them |
+| `pnpm serve` | Build the bridges and workers once, then `dx serve` for `crates/app` |
+| `pnpm build` | Release build with `--wasm-split` into `dist`, then the stamper (`crates/gates/scripts/build-site.sh . dist`) |
+| `pnpm build:assets` | Build the Engine bridges and the regex worker (`crates/bridges/js`) |
+| `pnpm build:workers` | Build the Rust workers (`scripts/site/build-workers.ts`) |
+| `cargo test -p tool-<key>`, `cargo test -p logic-<name>` | Native tests of one crate. A Tool crate reaches `platform`, so run `pnpm build:assets` and `pnpm build:workers` first; a pure `logic-<name>` crate does not need them |
 | `cargo clippy --all-targets -p <package> -- -D warnings` | Clippy as `dioxus` runs it. It also runs for `--target wasm32-unknown-unknown` |
 | `crates/gates/scripts/gated-packages.sh` | The packages the gates run over, one per line (`--specs` adds the versions) |
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts`. CI fails on a stale copy |
+| `node scripts/site/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/site/tool-routes.ts`. CI fails on a stale copy |
 | `crates/gates/scripts/stylesheet.sh crates/ui/input.css crates/ui/assets/stylesheet.css` | Rebuild the committed stylesheet |
-| `pnpm test:e2e` | The Playwright run, over `dist-dioxus`. Build that first with `pnpm dioxus:build` (its server needs the stamped `_headers`), and install the browsers: `pnpm exec playwright install --with-deps chromium webkit`. `test:e2e:ui` and `test:e2e:headed` watch it |
+| `pnpm test:e2e` | The Playwright run, over `dist`. Build that first with `pnpm build` (its server needs the stamped `_headers`), and install the browsers: `pnpm exec playwright install --with-deps chromium webkit`. `test:e2e:ui` and `test:e2e:headed` watch it |
 | `pnpm lint`, `pnpm lint:fix` | oxlint, and its auto-fix |
-| `pnpm format`, `pnpm format:check` | oxfmt over `scripts/dioxus` and `crates/bridges/js`, or a check of it |
+| `pnpm format`, `pnpm format:check` | oxfmt over `scripts/site` and `crates/bridges/js`, or a check of it |
 | `pnpm typecheck` | `tsc` over the scripts, then the Playwright specs |
-| `pnpm test` | The TypeScript unit specs (Vitest): `scripts/dioxus` and `crates/bridges/js` |
+| `pnpm test` | The TypeScript unit specs (Vitest): `scripts/site` and `crates/bridges/js` |
 
 ## Project Structure
 
@@ -191,7 +191,7 @@ csr-dev-tools/
 │   ├── tools/<key>/          # One crate per Tool, package tool-<key>
 │   ├── ui/                   # Primitives, kits, layout shells, the stylesheet (input.css, assets/)
 │   └── workers/<name>/       # Rust workers, package worker-<name>
-├── scripts/dioxus/           # The Tool table, registry generator, worker build, head stamper (TypeScript)
+├── scripts/site/             # The Tool table, registry generator, worker build, head stamper (TypeScript)
 ├── e2e/                      # Playwright specs; dioxus-filter.ts says which journeys each Tool holds
 │   └── parity/               # Layout contract, axe, CSP fixture, dioxus-filter.ts, layout-fixtures.ts
 ├── docs/                     # ADRs (adr/), the gates (quality/), perf budgets, UX pages
@@ -200,7 +200,7 @@ csr-dev-tools/
 ├── wasm/vendor/              # Patched third-party crates (the root [patch])
 ├── Cargo.toml                # The one Cargo workspace
 ├── rust-toolchain.toml
-├── playwright.dioxus.config.ts
+├── playwright.config.ts
 └── package.json
 ```
 
@@ -209,8 +209,8 @@ csr-dev-tools/
 - **Native tests:** `cargo test -p <package>` runs a crate's tests on the host. `platform` returns `Unsupported` there, so `ui` and the Tools test without a browser. A Tool's tests sit in `src/tests.rs`, and its logic's in its `logic-<name>` crate. A case of a bridge-backed Tool that the engine itself evaluates is held by the bridge's JavaScript spec instead (`docs/quality/gates.md` → "Definition of done for a ported Tool").
 - **Mutation testing:** `dioxus` runs cargo-mutants `--in-diff` over each changed logic crate and `persist`. No mutant may survive on a changed line.
 - **Browser tests:** `platform`'s `wasm32` code runs in headless Chrome (`cargo test -p platform --target wasm32-unknown-unknown --lib --tests`, with `wasm-bindgen-test-runner` as the runner; `docs/quality/gates.md` → "Browser tests").
-- **Playwright:** the specs in `e2e/` run against the built site (`dist-dioxus`) under the site's CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. `docs/ux/parity.md` has the rules.
-- **TypeScript specs (Vitest):** `*.spec.ts` beside the source in `scripts/dioxus` and `crates/bridges/js`, globals enabled. A spec named `*.dom.spec.ts` runs under jsdom, any other in Node. Run with `pnpm test`.
+- **Playwright:** the specs in `e2e/` run against the built site (`dist`) under the site's CSP, and `e2e/parity/dioxus-filter.ts` says which journeys each ported Tool holds. There are no retries. `docs/ux/parity.md` has the rules.
+- **TypeScript specs (Vitest):** `*.spec.ts` beside the source in `scripts/site` and `crates/bridges/js`, globals enabled. A spec named `*.dom.spec.ts` runs under jsdom, any other in Node. Run with `pnpm test`.
 
 ## PR Checklist
 

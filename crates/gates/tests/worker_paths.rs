@@ -58,7 +58,7 @@ fn a_worker_pr_reaches_no_further_into_platform_or_another_worker() {
                 "crates/platform/src/bridges.rs",
                 "crates/workers/typst/src/lib.rs",
                 "crates/bridges/js/bridges.json",
-                "scripts/dioxus/registry.ts",
+                "scripts/site/registry.ts",
                 "pnpm-lock.yaml",
                 "crates/gates/src/bytes.rs",
                 ".github/workflows/dioxus.yml",
@@ -83,9 +83,9 @@ fn a_worker_pr_reaches_no_further_into_platform_or_another_worker() {
 #[test]
 fn a_rust_worker_pr_may_bring_the_worker_build() {
     let build = [
-        "scripts/dioxus/build-workers.ts",
-        "scripts/dioxus/build-workers.spec.ts",
-        "scripts/dioxus/worker-entry.template.js",
+        "scripts/site/build-workers.ts",
+        "scripts/site/build-workers.spec.ts",
+        "scripts/site/worker-entry.template.js",
         "package.json",
         ".gitignore",
     ];
@@ -94,10 +94,7 @@ fn a_rust_worker_pr_may_bring_the_worker_build() {
     assert_eq!(
         rules(
             "worker(bcrypt): x",
-            &[
-                "scripts/dioxus/stamp.ts",
-                "scripts/dioxus/build-workers-x.ts"
-            ],
+            &["scripts/site/stamp.ts", "scripts/site/build-workers-x.ts"],
             None
         )
         .unwrap(),
@@ -134,7 +131,7 @@ fn the_regex_worker_pr_changes_the_bridges_package_not_the_rust_build() {
                 "crates/bridges/js/src/codemirror.ts",
                 "crates/bridges/js/src/worker-regex-extra.ts",
                 "crates/bridges/js/package.json",
-                "scripts/dioxus/build-workers.ts",
+                "scripts/site/build-workers.ts",
                 "package.json",
             ],
             None

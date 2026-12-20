@@ -23,5 +23,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["node"]
   },
-  "include": ["playwright.dioxus.config.ts", "vitest.config.ts", "scripts/dioxus/**/*.ts"]
+  "include": ["playwright.config.ts", "vitest.config.ts", "scripts/site/**/*.ts"]
 }

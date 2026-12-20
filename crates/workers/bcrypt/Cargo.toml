@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 description = "The bcrypt worker: a wasm-bindgen module worker over logic-bcrypt, for the Bcrypt Hasher (ADR-0033 §4, ADR-0040)."
 
-# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/dioxus/build-workers.ts`);
+# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/site/build-workers.ts`);
 # the rlib is for the native tests.
 [lib]
 crate-type = ["cdylib", "rlib"]

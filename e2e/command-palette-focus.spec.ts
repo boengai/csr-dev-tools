@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
-import { TOOL_ROUTES } from '../scripts/dioxus/tool-routes'
+import { TOOL_ROUTES } from '../scripts/site/tool-routes'
 
 /**
  * The command palette combobox's keyboard and focus journey (docs/ux/parity.md →

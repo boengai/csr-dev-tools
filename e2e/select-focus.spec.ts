@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
-import { TOOL_ROUTES } from '../scripts/dioxus/tool-routes'
+import { TOOL_ROUTES } from '../scripts/site/tool-routes'
 import { openInDialog, seedDashboard } from './parity/layout-contract'
 import { NO_HOME_REASON, parityHasHome } from './parity/tools'
 

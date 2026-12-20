@@ -262,7 +262,7 @@ fn foundation_roots(layer: &str, part: &str) -> Vec<String> {
         "platform" => vec!["crates/platform/".into()],
         "bridge" => vec!["crates/bridges/".into()],
         "persist" => vec!["crates/persist/".into()],
-        "registry" => vec!["crates/registry/".into(), "scripts/dioxus/".into()],
+        "registry" => vec!["crates/registry/".into(), "scripts/site/".into()],
         "worker" => vec![format!("crates/workers/{part}/")],
         "app" => vec!["crates/app/".into()],
         "logic" => vec![format!("crates/logic/{part}/")],

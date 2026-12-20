@@ -32,7 +32,7 @@
 // A JavaScript worker of the app (the regex worker, ADR-0040 §4) is declared as
 // `worker-<name>` and is no bridge: it is built the same way, as `entry.js` in the
 // folder `worker-<name>` of the workers directory, `workers` beside the outputs,
-// which `pnpm dioxus:workers` then names by the hash of its files.
+// which `pnpm build:workers` then names by the hash of its files.
 // Usage: node build.ts [<bridges-package> <outputs>]. The gates' fixture
 // (crates/gates/scripts/bridges-fixture.sh) builds a package of its own.
 // The outputs directory is emptied first. One other than the default must be
@@ -223,7 +223,7 @@ const licencesFile = (module: string, dirs: Array<string>, embedded: Array<{ lab
 
 /**
  * The comment that heads a bridge's files and names its licences file, by the path the site serves it
- * at: `build-dioxus.sh` moves the file to `licenses/`, and the files are in `assets/`, so the file's
+ * at: `build-site.sh` moves the file to `licenses/`, and the files are in `assets/`, so the file's
  * name alone points at nothing. The gates hold the path to a file of the build (`bridge_notices.rs`).
  */
 const banner = (name: string): string => `/*! Licences: /licenses/bridge-${name}.LICENSES.txt */`

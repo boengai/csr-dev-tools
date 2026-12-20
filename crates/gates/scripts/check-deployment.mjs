@@ -1,15 +1,15 @@
 // The last step of the production deploy (docs/quality/gates.md → "Production
 // deploy"): the site that answers is the build that was uploaded, and it may be
 // indexed. It compares what the production URL and the deployment's own URL
-// serve with the `dist-dioxus` folder that was deployed, so nothing here
+// serve with the `dist` folder that was deployed, so nothing here
 // hard-codes the policy: the CSP and the cache rule are read from that
 // folder's `_headers`, and the files from the folder itself.
 //
 // The production URL answers the old deployment for a moment after an upload,
 // so the whole check repeats until it passes or the attempts run out.
 //
-// Usage: node crates/gates/scripts/check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]
-//        node crates/gates/scripts/check-deployment.mjs --build-only <dist-dioxus> <production-url>   (before the upload: needs no network)
+// Usage: node crates/gates/scripts/check-deployment.mjs <dist> <production-url> <deployment-url> [--attempts N] [--delay-ms N]
+//        node crates/gates/scripts/check-deployment.mjs --build-only <dist> <production-url>   (before the upload: needs no network)
 // Exit 0 when every check passes, 1 with every failed check listed, 2 on usage.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -345,7 +345,7 @@ const main = async () => {
   if (args[0] === '--build-only') {
     const [, dist, production] = args
     if (!dist || !/^https?:\/\//.test(production ?? '')) {
-      process.stderr.write('usage: check-deployment.mjs --build-only <dist-dioxus> <production-url>\n')
+      process.stderr.write('usage: check-deployment.mjs --build-only <dist> <production-url>\n')
       process.exit(2)
     }
     // `production` is a URL here: the usage check above refused anything else.
@@ -369,7 +369,7 @@ const main = async () => {
   const delayMs = option('--delay-ms', 10_000)
   const [dist, production, deployment] = args
   if (!Number.isInteger(attempts) || attempts < 1 || !Number.isFinite(delayMs) || delayMs < 0 || !dist || !/^https?:\/\//.test(production ?? '') || !/^https?:\/\//.test(deployment ?? '')) {
-    process.stderr.write('usage: check-deployment.mjs <dist-dioxus> <production-url> <deployment-url> [--attempts N] [--delay-ms N]\n')
+    process.stderr.write('usage: check-deployment.mjs <dist> <production-url> <deployment-url> [--attempts N] [--delay-ms N]\n')
     process.exit(2)
   }
   // Both are URLs here: the usage check above refused anything else.

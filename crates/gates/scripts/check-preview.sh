@@ -17,13 +17,13 @@
 # again, for CHECK_PREVIEW_SECONDS (300) in all, ten seconds apart. What the
 # host sent for each case in the last try, the answers that set the verdict, is
 # printed either way, as the record.
-# Usage: crates/gates/scripts/check-preview.sh <dist-dioxus> <base-url>
+# Usage: crates/gates/scripts/check-preview.sh <dist> <base-url>
 set -uo pipefail
 
 dist="${1:-}"
 base="${2:-}"
 if [[ -z "$dist" || -z "$base" || ! -f "$dist/_headers" ]]; then
-  echo "usage: check-preview.sh <dist-dioxus> <base-url>  (the build must hold _headers)" >&2
+  echo "usage: check-preview.sh <dist> <base-url>  (the build must hold _headers)" >&2
   exit 2
 fi
 base="${base%/}"

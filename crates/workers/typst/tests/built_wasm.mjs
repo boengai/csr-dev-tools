@@ -1,4 +1,4 @@
-// Calls `handle` of the worker folder that `pnpm run dioxus:workers` built, for
+// Calls `handle` of the worker folder that `pnpm run build:workers` built, for
 // `built_wasm.rs`. Usage: node built_wasm.mjs <worker folder> < markdown
 // The answer's bytes go to stdout and the number of progress calls to stderr; a
 // refusal goes to stderr with exit code 3.

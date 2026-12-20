@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proves which `_headers` serve-dioxus.mjs serves a build with (gates.md →
+# Proves which `_headers` serve-site.mjs serves a build with (gates.md →
 # "CSP"). Over a stand-in build that the real stamper stamped, it must send
 # exactly the CSP that build's `_headers` holds. It must refuse to start on a
 # `_headers` whose CSP is anything but the post-migration CSP plus the hash of
@@ -10,7 +10,7 @@
 # each script a worker asks for, and of no other file. A missing file under
 # `/assets/` gets the stamper's `assets/404.html` as a 404, and a missing path
 # anywhere else still gets the app shell, as Cloudflare Pages does.
-# Usage: crates/gates/scripts/serve-dioxus-fixture.sh
+# Usage: crates/gates/scripts/serve-site-fixture.sh
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -26,16 +26,16 @@ cat >"$dist/index.html" <<'PAGE'
 <!DOCTYPE html>
 <html><head><title>CSR Dev Tools</title><meta charset="UTF-8"></head><body><div id="root"></div></body></html>
 PAGE
-node "$root/scripts/dioxus/stamp.ts" "$dist" >/dev/null || exit 1
+node "$root/scripts/site/stamp.ts" "$dist" >/dev/null || exit 1
 good=$(cat "$dist/_headers")
 
 missing=0
 fail() {
-  echo "::error::serve-dioxus.mjs $1" >&2
+  echo "::error::serve-site.mjs $1" >&2
   missing=1
 }
 
-serve="$root/crates/gates/scripts/serve-dioxus.mjs"
+serve="$root/crates/gates/scripts/serve-site.mjs"
 # Starts the server on any free port, and waits until it serves or exits. It
 # leaves its output in $scratch/log; `port` is empty when it did not serve.
 start() {
@@ -148,12 +148,12 @@ refuses "the CSP line not indented" "$(sed 's/^  Content-Security-Policy:/Conten
 # server and the script. A browser reads them as LF before it hashes the inline
 # script, so the server must still want the hash of the LF text.
 checkout="$scratch/crlf"
-mkdir -p "$checkout/crates/gates/scripts" "$checkout/crates/gates/fixtures" "$checkout/scripts/dioxus"
+mkdir -p "$checkout/crates/gates/scripts" "$checkout/crates/gates/fixtures" "$checkout/scripts/site"
 cp "$serve" "$checkout/crates/gates/scripts/"
 cp -R "$root/crates/gates/fixtures/csp" "$checkout/crates/gates/fixtures/"
-awk '{ printf "%s\r\n", $0 }' "$root/scripts/dioxus/wasm-early-fetch.js" >"$checkout/scripts/dioxus/wasm-early-fetch.js"
-serve="$checkout/crates/gates/scripts/serve-dioxus.mjs"
+awk '{ printf "%s\r\n", $0 }' "$root/scripts/site/wasm-early-fetch.js" >"$checkout/scripts/site/wasm-early-fetch.js"
+serve="$checkout/crates/gates/scripts/serve-site.mjs"
 serves "a checkout with CRLF line endings" "$good"
 
-[[ $missing -eq 0 ]] && echo "serve-dioxus fixture: only the post-migration CSP plus the committed script's hash is served."
+[[ $missing -eq 0 ]] && echo "serve-site fixture: only the post-migration CSP plus the committed script's hash is served."
 exit $missing
