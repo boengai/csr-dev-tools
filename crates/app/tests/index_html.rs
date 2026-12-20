@@ -62,3 +62,47 @@ fn every_file_the_head_and_the_manifest_name_ships_with_the_build() {
         assert!(file.is_file(), "{path} is not in {}", public.display());
     }
 }
+
+/// The value of attribute `name` in one tag, written as `name="value"`.
+fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let rest = tag.split_once(&format!(" {name}=\""))?.1;
+    Some(rest.split_once('"')?.0)
+}
+
+/// The width and height a PNG file's header (IHDR) states.
+fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let number = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
+    bytes
+        .starts_with(b"\x89PNG\r\n\x1a\n")
+        .then_some((number(16)?, number(20)?))
+}
+
+/// A size the head declares is the size the file has, or a browser picks an
+/// icon by a size it does not have. The touch icon is what iOS puts on the
+/// home screen, so it has to be linked, not guessed.
+#[test]
+fn the_icon_links_declare_the_sizes_their_files_have() {
+    let public = Path::new(env!("CARGO_MANIFEST_DIR")).join(setting("public_dir").unwrap());
+    let head = head(TEMPLATE).unwrap();
+    let mut sized = BTreeSet::new();
+    let mut touch = 0;
+    for tag in head.split("<link").skip(1) {
+        let tag = tag.split_once("/>").unwrap().0;
+        let rel = attribute(tag, "rel").unwrap();
+        if rel == "apple-touch-icon" {
+            touch += 1;
+        } else if rel != "icon" {
+            continue;
+        }
+        let href = attribute(tag, "href").unwrap();
+        let Some(declared) = attribute(tag, "sizes") else {
+            continue;
+        };
+        let file = std::fs::read(public.join(href.trim_start_matches('/'))).unwrap();
+        let (width, height) = png_size(&file).unwrap_or_else(|| panic!("{href} is not a PNG"));
+        assert_eq!(declared, format!("{width}x{height}"), "{href}");
+        sized.insert(href.to_owned());
+    }
+    assert_eq!(touch, 1, "one apple-touch-icon link");
+    assert!(sized.contains("/favicon/apple-touch-icon.png"), "{sized:?}");
+}
