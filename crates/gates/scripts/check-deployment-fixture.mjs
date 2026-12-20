@@ -14,9 +14,18 @@ import { checkBuild, checkDeployment, readRules } from './check-deployment.mjs'
 
 const CSP = "default-src 'self'; script-src 'self' 'sha256-abc'; worker-src 'self'"
 const CACHE = 'public, max-age=31536000, immutable'
+/**
+ * @param {string} title
+ * @param {string} canonical
+ * @param {string} [app]
+ */
 const page = (title, canonical, app = 'app-dxh1') =>
   `<!DOCTYPE html><html><head><title>${title}</title><meta name="robots" content="index, follow" /><link rel="canonical" href="${canonical}"><script src="/assets/${app}.js"></script></head><body><div id="root"></div></body></html>`
 
+/**
+ * @param {string} root
+ * @param {string} name
+ */
 const makeDist = (root, name) => {
   const dist = join(root, name)
   for (const dir of ['assets/worker-bcrypt-dxh1', 'favicon', 'tools/hash-generator']) mkdirSync(join(dist, dir), { recursive: true })
@@ -37,14 +46,41 @@ const makeDist = (root, name) => {
   return dist
 }
 
+/** @type {Record<string, string>} */
 const TYPES = { '.json': 'application/json', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.onnx': 'application/octet-stream', '.txt': 'text/plain', '.wasm': 'application/wasm', '.xml': 'application/xml' }
 
-/** The static host: `_headers` applied, `index.html` for what has no file, and the faults a case asks for. */
+/**
+ * The faults a case asks the stand-in host for, each by the path it applies to or as a flag.
+ * @typedef {{
+ *   canonical?: string,
+ *   csp?: string,
+ *   hang?: string,
+ *   metaFirst?: boolean,
+ *   missing?: string,
+ *   mime?: string,
+ *   noCache?: boolean,
+ *   noindex?: boolean,
+ *   oldAssets?: string,
+ *   redirect?: string,
+ *   robots?: string,
+ *   short?: string,
+ *   stale?: boolean,
+ *   staleFile?: string,
+ * }} Fault
+ */
+
+/**
+ * The static host: `_headers` applied, `index.html` for what has no file, and the faults a case asks for.
+ * @param {string} dist
+ * @param {Fault} [fault]
+ * @returns {Promise<{ close: () => void, url: string }>}
+ */
 const serve = (dist, fault = {}) => {
   const rules = readRules(dist)
   return new Promise((resolve) => {
     const server = createServer((request, response) => {
-      const { pathname } = new URL(request.url, 'http://x')
+      const { pathname } = new URL(/** @type {string} */ (request.url), 'http://x')
+      /** @type {Record<string, string>} */
       const headers = {}
       for (const rule of rules) {
         const prefix = rule.pattern.replace(/\*$/, '')
@@ -61,6 +97,7 @@ const serve = (dist, fault = {}) => {
       if (fault.noCache && pathname.startsWith('/assets/')) delete headers['cache-control']
       let file = pathname.endsWith('/') ? `${pathname}index.html` : pathname
       if (fault.missing === pathname) file = '/no-such-file'
+      /** @type {Buffer} */
       let body
       try {
         body = readFileSync(join(dist, file))
@@ -79,12 +116,17 @@ const serve = (dist, fault = {}) => {
       response.writeHead(200, headers)
       response.end(body)
     })
-    server.listen(0, '127.0.0.1', () => resolve({ close: () => { server.close(); server.closeAllConnections() }, url: `http://127.0.0.1:${server.address().port}` }))
+    server.listen(0, '127.0.0.1', () => resolve({ close: () => { server.close(); server.closeAllConnections() }, url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}` }))
   })
 }
 
 const root = mkdtempSync(join(tmpdir(), 'check-deployment-'))
 let failed = false
+/**
+ * @param {string} what
+ * @param {boolean} ok
+ * @param {string} [detail]
+ */
 const expect = (what, ok, detail = '') => {
   if (ok) return
   failed = true
@@ -93,6 +135,17 @@ const expect = (what, ok, detail = '') => {
 
 // `production` and `deployment` are the two sites; a fault applies to the production one.
 // The pages name `canonical` as their canonical URL, the production site's own by default.
+/**
+ * @param {string} name
+ * @param {{
+ *   canonical?: string,
+ *   deploymentFault?: Fault,
+ *   fault?: Fault,
+ *   options?: { attempts?: number, deadlineMs?: number, delayMs?: number, requestMs?: number },
+ *   toolCanonical?: string,
+ *   want?: string,
+ * }} options
+ */
 const run = async (name, { canonical, deploymentFault = {}, fault = {}, options = {}, toolCanonical, want }) => {
   const dist = makeDist(root, name)
   const production = await serve(dist, fault)

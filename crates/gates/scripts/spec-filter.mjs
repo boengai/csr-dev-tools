@@ -15,6 +15,12 @@ import { pathToFileURL } from 'node:url'
 
 import { parseSync } from 'vite'
 
+/**
+ * A syntax tree node. oxc types its tree as a union of some 170 node types, which this script reads by
+ * duck typing (`node.type === …`, then the fields of that type), so it takes a node as `any`.
+ * @typedef {any} Node
+ */
+
 const [filter] = process.argv.slice(2)
 if (!filter) {
   process.stderr.write('usage: spec-filter.mjs <filter.ts>\n')
@@ -27,7 +33,9 @@ if (errors.length > 0) {
   throw new Error(`${filter} does not parse: ${errors.map((error) => error.message).join('; ')}`)
 }
 
+/** @param {Node} node */
 const declaratorsOf = (node) => (node.type === 'ExportNamedDeclaration' ? (node.declaration?.declarations ?? []) : [])
+/** @param {Node} declarator */
 const isJourneys = (declarator) => declarator.id.name === 'JOURNEYS'
 const declarator = program.body.flatMap(declaratorsOf).find(isJourneys)
 const journeys = declarator?.init
@@ -35,28 +43,34 @@ if (journeys?.type !== 'ObjectExpression') {
   throw new Error(`${filter}: JOURNEYS must be exported as an object literal, so that its lines can be read`)
 }
 
-/** The key a property names, or null for a spread, a computed key, a shorthand, a getter or a method. */
+/**
+ * The key a property names, or null for a spread, a computed key, a shorthand, a getter or a method.
+ * @param {Node} property
+ */
 const keyOf = (property) => {
   if (property.type !== 'Property' || property.computed || property.shorthand || property.method) return null
   if (property.kind !== 'init') return null
   return property.key.type === 'Identifier' ? property.key.name : String(property.key.value)
 }
 
+/** @param {Node} value */
 const isData = (value) =>
-  value.type === 'ArrayExpression' ? value.elements.every((item) => item?.type === 'Literal') : value.type === 'Literal'
+  value.type === 'ArrayExpression' ? value.elements.every((/** @type {Node} */ item) => item?.type === 'Literal') : value.type === 'Literal'
 
 /**
  * Whether a row is data alone: an object of `grep` and `testMatch`, neither
  * twice, each a literal or an array of literals. What is worked out could be one
  * thing here and another in Playwright's run.
+ * @param {Node} row
  */
 const isWrittenOut = (row) => {
   if (row.type !== 'ObjectExpression') return false
   const keys = row.properties.map(keyOf)
   if (new Set(keys).size !== keys.length) return false
-  return row.properties.every((field, index) => ['grep', 'testMatch'].includes(keys[index]) && isData(field.value))
+  return row.properties.every((/** @type {Node} */ field, /** @type {number} */ index) => ['grep', 'testMatch'].includes(keys[index]) && isData(field.value))
 }
 
+/** @param {Node} node */
 const lineOf = (node) => code.slice(0, node.start).split('\n').length
 
 // All but `import type` lines and the JOURNEYS declaration: any other code could
@@ -66,7 +80,7 @@ const outside = program.body
   .flatMap((node) => {
     if (node.type === 'ImportDeclaration' && node.importKind === 'type') return []
     const declarators = declaratorsOf(node)
-    return declarators.includes(declarator) ? declarators.filter((other) => other !== declarator) : [node]
+    return declarators.includes(declarator) ? declarators.filter((/** @type {Node} */ other) => other !== declarator) : [node]
   })
   .map(lineOf)
 
@@ -75,10 +89,10 @@ const outside = program.body
 const TRAILING = /^(?:\s|,|\/\*(?:(?!\*\/).)*\*\/)*(?:\/\/.*)?$/
 
 const lines = code.split('\n')
-const entries = journeys.properties.map((property) => {
+const entries = journeys.properties.map((/** @type {Node} */ property) => {
   const line = lineOf(property)
   const written = code.slice(property.start, property.end)
-  const text = lines[line - 1].trim()
+  const text = /** @type {string} */ (lines[line - 1]).trim()
   // Alone: the line is the entry, with at most its comma and comments after it.
   const alone = text.startsWith(written) && TRAILING.test(text.slice(written.length))
   const tool = keyOf(property)

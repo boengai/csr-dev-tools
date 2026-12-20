@@ -55,8 +55,10 @@ const csp = policy.replace(/(^|; )(script-src [^;]*)/, `$1$2 ${scriptHash}`)
  * e2e/perf/pages-server.ts: a line that is not indented names a path, and each
  * indented `Name: value` line below it is a header of that path. Blank lines and
  * lines that start with `#` are skipped.
+ * @param {string} text
  */
 const headerRules = (text) => {
+  /** @type {{ headers: [string, string][], path: string }[]} */
   const rules = []
   for (const line of text.split('\n')) {
     if (line.trim() === '' || line.startsWith('#')) continue
@@ -70,7 +72,10 @@ const headerRules = (text) => {
   return rules
 }
 
-/** Why `_headers` does not send `csp`, and only it, on every path; undefined when it does. */
+/**
+ * Why `_headers` does not send `csp`, and only it, on every path; undefined when it does.
+ * @param {string} path
+ */
 const headersProblem = (path) => {
   if (csp === policy) return `${cspFile} has no script-src to add the early-fetch hash to`
   if (!existsSync(path)) return 'the build has no _headers: build it with build-dioxus.sh, which stamps it'
@@ -102,6 +107,7 @@ if (problem) {
   process.exit(1)
 }
 
+/** @type {Record<string, string>} */
 const TYPES = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -121,15 +127,26 @@ const VIOLATING_WORKER = '/__csp-fixture/violating-worker.js'
 const violatingWorker = new URL('../fixtures/csp/violating-worker.js', import.meta.url)
 
 const root = realpathSync(normalize(dist))
-/** Inside the build, after following any symlink. */
+/**
+ * Inside the build, after following any symlink.
+ * @param {string} path
+ */
 const inside = (path) => {
   const real = realpathSync(path)
   return real === root || real.startsWith(root + sep)
 }
-/** What a request URL gets: a file (with its status, 200 unless said), a redirect, or nothing; a URL that does not decode gets nothing. */
+/**
+ * What a request URL gets: a file (with its status, 200 unless said), a redirect, or nothing; a URL that does not decode gets nothing.
+ * @typedef {{ redirect: string } | { redirect?: undefined, file: string, status?: number }} Served
+ * @param {string} url
+ * @returns {Served | undefined}
+ */
 const resolve = (url) => {
+  /** @type {string} */
   let pathname
+  /** @type {string} */
   let rawPathname
+  /** @type {string} */
   let search
   try {
     const parsed = new URL(url, 'http://localhost')
@@ -160,12 +177,14 @@ const resolve = (url) => {
 }
 
 const server = createServer((request, response) => {
+  /** @type {Served | undefined} */
   const served = request.url === VIOLATING_WORKER ? { file: fileURLToPath(violatingWorker) } : resolve(request.url ?? '/')
   if (!served) {
     response.writeHead(404).end()
     return
   }
-  if (served.redirect) {
+  // A redirect always names its target, so `!== undefined` tells the two kinds apart as a truthy test did.
+  if (served.redirect !== undefined) {
     response.writeHead(308, { Location: served.redirect }).end()
     return
   }
@@ -180,5 +199,5 @@ const server = createServer((request, response) => {
 })
 // Loopback only: the test run is the one client.
 server.listen(Number(port), '127.0.0.1', () =>
-  process.stdout.write(`serving ${dist} on ${server.address().port} under the post-migration CSP\n`),
+  process.stdout.write(`serving ${dist} on ${/** @type {import('node:net').AddressInfo} */ (server.address()).port} under the post-migration CSP\n`),
 )
