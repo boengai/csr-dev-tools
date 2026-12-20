@@ -19,8 +19,8 @@ A Tool is a [[Tool crate]] (`crates/tools/<key>`) with one [[Tool entry]],
 drawn by a layout shell or by `ToolFrame` and its logic in a [[Logic crate]].
 Its metadata is a row of `registry::TOOLS`
 (`crates/registry/src/generated.rs`; the type is `registry::Tool`, found
-from a `registry::ToolKey`). `scripts/dioxus/generate-registry.ts` writes that
-file from `scripts/dioxus/tool-routes.ts`, the single source of Tool
+from a `registry::ToolKey`). `scripts/site/generate-registry.ts` writes that
+file from `scripts/site/tool-routes.ts`, the single source of Tool
 metadata. A Tool that saves input
 takes a key from the [[Storage key table]].
 
@@ -28,7 +28,7 @@ takes a key from the [[Storage key table]].
 
 The shape of a Tool's interaction, chosen from a closed set and declared as
 the required `layout` field on every `ToolRouteDefinition`
-(`scripts/dioxus/tool-routes.ts`). Each layout type maps 1:1 to a layout
+(`scripts/site/tool-routes.ts`). Each layout type maps 1:1 to a layout
 shell; the shell is the UX spec, `docs/ux/` holds the drawing and journey for
 each (ADR-0027). The shells are in `crates/ui/src/shells/` (`codec`,
 `comparator`, `file_processor`, `generator`, `transformer`). In the registry
@@ -206,7 +206,7 @@ Who checks it. `crates/registry/tests/storage/` holds the [[Storage key table]]
 to the key list, and `crates/persist/tests/golden_values/` holds `persist`'s
 restore and write-back to the golden values (DB Diagram's own are in
 `crates/logic/diagram/tests/storage/`); a Tool crate's own tests add its saved
-shapes. `scripts/dioxus/stored-values.spec.ts` holds the key list and the
+shapes. `scripts/site/stored-values.spec.ts` holds the key list and the
 golden values to each other, and `e2e/persistence.spec.ts` drives the
 saved-input journeys against a build. ADR-0032 keeps the migrations
 indefinitely.
@@ -239,13 +239,13 @@ every Tool's `/tools/<key>` page; a Tool page's images, keywords and structured
 data are the home page's. Distinct from a [[Body-prerendered page]];
 "prerendered page" on its own does not say which of the two is meant.
 
-The stamper (`scripts/dioxus/stamp.ts`, which calls `stampBuild` in
-`stamp-build.ts`; `crates/gates/scripts/build-dioxus.sh` runs it after dx, so
-`pnpm dioxus:build` does) writes `tools/<key>/index.html` into `dist-dioxus`
+The stamper (`scripts/site/stamp.ts`, which calls `stampBuild` in
+`stamp-build.ts`; `crates/gates/scripts/build-site.sh` runs it after dx, so
+`pnpm build` does) writes `tools/<key>/index.html` into `dist`
 for each directory under `crates/tools/` (the same set as the
 [[Ported Tool list]]) and the home page's head over `index.html`. A Tool page's
 tags are written by `renderRouteHtml`
-(`scripts/dioxus/render-route-html.ts`), from `TOOL_ROUTES`, and the home
+(`scripts/site/render-route-html.ts`), from `TOOL_ROUTES`, and the home
 page's eight values are read from `crates/app/index.html`. After the client
 navigates, `crates/app/src/head.rs` rewrites the title and the description and
 Open Graph tags in place.
@@ -264,7 +264,7 @@ The rules the browser checks hold every Tool to. They are in
 for how a Tool looks and behaves, and the Playwright specs under `e2e/` hold
 that behaviour: if a change makes one fail, either the change is wrong, or the
 spec's expectation is an intended change and the same pull request updates it
-and says why. They run against the built site (`dist-dioxus`) under the
+and says why. They run against the built site (`dist`) under the
 post-migration CSP, with no retries. "Parity" survives as a name: it is the
 folder `e2e/parity/`, and nothing in it compares one build with another.
 
@@ -275,7 +275,7 @@ folder `e2e/parity/`, and nothing in it compares one build with another.
   regions. A Tailwind class is never a selector.
 - **Parity harness:** the checks that run over every Tool with no per-Tool test
   work (`e2e/parity/`, described in its README): the layout contract, axe, the
-  loading check, the CSP check and the screenshots. `playwright.dioxus.config.ts`
+  loading check, the CSP check and the screenshots. `playwright.config.ts`
   runs them, and which journeys run for a Tool is its one line in
   `e2e/parity/dioxus-filter.ts`.
 - **A11y baseline:** the committed list of axe failures a page already has

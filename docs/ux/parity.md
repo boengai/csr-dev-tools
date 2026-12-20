@@ -11,7 +11,7 @@ The rules the browser checks hold every Tool to, decided in [How is UX parity pr
 
 ## The Playwright specs
 
-The spec files in `e2e/` (journeys per Tool or per category, `layout-journeys.spec.ts`, and `platform/`) are the main proof. They run against `dist-dioxus` under the post-migration CSP (`playwright.dioxus.config.ts`).
+The spec files in `e2e/` (journeys per Tool or per category, `layout-journeys.spec.ts`, and `platform/`) are the main proof. They run against `dist` under the post-migration CSP (`playwright.config.ts`).
 
 - **Which journeys run for a Tool** is its one line in `e2e/parity/dioxus-filter.ts` (`testMatch` for its spec files, `grep` for its tests in them). All 84 Tools have a line; the gates fail a Tool without one ([gates.md](../quality/gates.md) "The Dioxus spec filter").
 - **Saved inputs are part of it.** The persistence journeys (`e2e/persistence.spec.ts`, ADR-0032) follow these rules too, and keep to the same DOM contract.
@@ -33,7 +33,7 @@ The spec files in `e2e/` (journeys per Tool or per category, `layout-journeys.sp
 A Playwright suite (`layout-contract.spec.ts`, `layout-contract.ts`) that runs every Tool with a layout through the checks of its shell.
 
 - **What it covers:**
-  - It reads the Tool list and each Tool's layout from `scripts/dioxus/tool-routes.ts`, so a new Tool joins it with no per-Tool test work.
+  - It reads the Tool list and each Tool's layout from `scripts/site/tool-routes.ts`, so a new Tool joins it with no per-Tool test work.
   - The bad-input fixtures (`LayoutErrorFixture`: `storage`, `steps` or `never`) are in `e2e/parity/layout-fixtures.ts`, one entry per Tool.
   - It runs on the Tool route for every Tool, and in the dashboard dialog for one Tool per layout.
 - **What it checks:**
@@ -80,7 +80,7 @@ On a pull request, CI uploads a desktop and a phone screenshot of each Tool the 
 
 This is the UX part of a pull request that changes how a Tool looks or behaves. It covers only what automation can't judge.
 
-- **Look at it in GPU Chrome,** not only in Playwright's bundled Chromium, which hides canvas and image aliasing. Build the pull request (`pnpm dioxus:build`, then `node crates/gates/scripts/serve-dioxus.mjs dist-dioxus 4174 docs/quality/post-migration-csp.txt`), and open the Tool next to the live site, <https://csr-dev-tools.pages.dev>, which serves the previous release. Check desktop width and phone width.
+- **Look at it in GPU Chrome,** not only in Playwright's bundled Chromium, which hides canvas and image aliasing. Build the pull request (`pnpm build`, then `node crates/gates/scripts/serve-site.mjs dist 4174 docs/quality/post-migration-csp.txt`), and open the Tool next to the live site, <https://csr-dev-tools.pages.dev>, which serves the previous release. Check desktop width and phone width.
 - **Golden path and one error case,** driven by hand.
 - **Feel:** motion, focus rings, hover and pressed states, and the debounce.
 

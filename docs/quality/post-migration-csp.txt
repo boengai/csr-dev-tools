@@ -1,5 +1,5 @@
 # The post-migration CSP (ADR-0033 Decision 6, docs/quality/gates.md → "CSP").
-# A gate file: the Dioxus Playwright project serves dist-dioxus with it, and
+# A gate file: the Dioxus Playwright project serves dist with it, and
 # the CSP fixture fails any test that sees a violation. Lines starting with
 # `#` are comments; the rest join, with spaces, into one header value.
 #
@@ -21,7 +21,7 @@
 # img-src keeps https: (Markdown Preview shows the user's remote images).
 # style-src keeps 'unsafe-inline' (ADR-0034). The early-fetch script's
 # 'sha256-…' hash is not written here: the stamper adds it to script-src in the
-# build's _headers, and serve-dioxus.mjs adds the committed script's own and
+# build's _headers, and serve-site.mjs adds the committed script's own and
 # refuses a _headers that differs (docs/perf/wasm-early-fetch.md, gates.md → "CSP").
 default-src 'self';
 script-src 'self' 'wasm-unsafe-eval';

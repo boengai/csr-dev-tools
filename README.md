@@ -53,28 +53,28 @@ Then:
 git clone https://github.com/boengai/csr-dev-tools.git
 cd csr-dev-tools
 pnpm install
-pnpm dioxus:serve
+pnpm serve
 ```
 
-`pnpm dioxus:serve` builds the files the app loads at run time (the JavaScript bridges and the workers), then runs `dx serve --platform web --package app` in `crates/app`. `dx` prints the address it serves on; open `/tools/<key>` for a tool. The dev server does not stamp the pages' heads and does not apply the Content Security Policy.
+`pnpm serve` builds the files the app loads at run time (the JavaScript bridges and the workers), then runs `dx serve --platform web --package app` in `crates/app`. `dx` prints the address it serves on; open `/tools/<key>` for a tool. The dev server does not stamp the pages' heads and does not apply the Content Security Policy.
 
 `dx serve` compiles the app crate, which depends on all 84 tool crates, so the first build is slow and heavy. Do not run it on a small or shared machine beside another build. [docs/development-guide.md](docs/development-guide.md) has the details.
 
 ## Build it
 
 ```bash
-pnpm dioxus:build   # writes dist-dioxus
+pnpm build   # writes dist
 ```
 
-`pnpm dioxus:build` runs `crates/gates/scripts/build-dioxus.sh . dist-dioxus`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split --debug-symbols false`, then the stamper that writes each tool's page head and the `_headers` file. It is a fat-LTO release build, about 60 to 90 minutes with a cold cache on CI.
+`pnpm build` runs `crates/gates/scripts/build-site.sh . dist`: the bridges and workers, then `dx build --release --platform web --package app --wasm-split --debug-symbols false`, then the stamper that writes each tool's page head and the `_headers` file. It is a fat-LTO release build, about 60 to 90 minutes with a cold cache on CI.
 
-Serve `dist-dioxus` from a static host that applies its `_headers` file (Cloudflare Pages does): the Content Security Policy and the cache rule for `/assets/*` live there, not in the pages. To look at a build by hand under the production policy:
+Serve `dist` from a static host that applies its `_headers` file (Cloudflare Pages does): the Content Security Policy and the cache rule for `/assets/*` live there, not in the pages. To look at a build by hand under the production policy:
 
 ```bash
-node crates/gates/scripts/serve-dioxus.mjs dist-dioxus 4174 docs/quality/post-migration-csp.txt
+node crates/gates/scripts/serve-site.mjs dist 4174 docs/quality/post-migration-csp.txt
 ```
 
-Production is deployed by hand. The `Deploy to Cloudflare Pages Production` workflow (`.github/workflows/deploy-production.yml`) is started with `workflow_dispatch` on `main` by the maintainer and uploads `dist-dioxus`. The checks behind it are in [docs/quality/gates.md](docs/quality/gates.md).
+Production is deployed by hand. The `Deploy to Cloudflare Pages Production` workflow (`.github/workflows/deploy-production.yml`) is started with `workflow_dispatch` on `main` by the maintainer and uploads `dist`. The checks behind it are in [docs/quality/gates.md](docs/quality/gates.md).
 
 ## Test it
 
@@ -84,20 +84,20 @@ Production is deployed by hand. The `Deploy to Cloudflare Pages Production` work
 | `cargo test -p tool-<key>` | One tool crate's tests, for example `-p tool-hash-generator` |
 | `cargo clippy -p <package> --all-targets -- -D warnings` | Lint one crate; CI also lints with `--target wasm32-unknown-unknown` |
 | `cargo fmt -p <package>` | Format one crate (`dx fmt` formats `rsx!`) |
-| `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` | The TypeScript checks the `ci` job runs: oxlint, oxfmt, `tsc` over `scripts/dioxus` and the Playwright specs, and the Vitest specs |
-| `pnpm dioxus:build`, then `pnpm exec playwright install chromium webkit`, then `pnpm test:e2e` | The browser journeys against `dist-dioxus`, under the production CSP, with no retries (`playwright.dioxus.config.ts`) |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` | The TypeScript checks the `ci` job runs: oxlint, oxfmt, `tsc` over `scripts/site` and the Playwright specs, and the Vitest specs |
+| `pnpm build`, then `pnpm exec playwright install chromium webkit`, then `pnpm test:e2e` | The browser journeys against `dist`, under the production CSP, with no retries (`playwright.config.ts`) |
 
-Pass `-p` to every `cargo` command: the workspace has no `default-members`. Cargo does not compile `platform`, and so `ui`, the tool crates and `app`, until `pnpm dioxus:assets` and `pnpm dioxus:workers` have run once, because `platform` names files those scripts build. The full checks a pull request passes (the `dioxus`, `ci`, `pr-body` and `tool-freeze` checks) are described in [docs/quality/gates.md](docs/quality/gates.md).
+Pass `-p` to every `cargo` command: the workspace has no `default-members`. Cargo does not compile `platform`, and so `ui`, the tool crates and `app`, until `pnpm build:assets` and `pnpm build:workers` have run once, because `platform` names files those scripts build. The full checks a pull request passes (the `dioxus`, `ci`, `pr-body` and `tool-freeze` checks) are described in [docs/quality/gates.md](docs/quality/gates.md).
 
 Other scripts:
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dioxus:assets` | Build the JavaScript bridges and the regex worker |
-| `pnpm dioxus:workers` | Build the Rust workers and name each worker folder by a hash of its files |
+| `pnpm build:assets` | Build the JavaScript bridges and the regex worker |
+| `pnpm build:workers` | Build the Rust workers and name each worker folder by a hash of its files |
 | `pnpm lint:fix`, `pnpm format` | Fix lint findings; format the TypeScript with oxfmt |
 | `pnpm test:e2e:ui`, `pnpm test:e2e:headed` | The Playwright run in UI mode, or with a visible browser |
-| `node scripts/dioxus/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/dioxus/tool-routes.ts` |
+| `node scripts/site/generate-registry.ts` | Rewrite `crates/registry/src/generated.rs` from `scripts/site/tool-routes.ts` |
 
 ## How the repository is laid out
 
@@ -117,7 +117,7 @@ csr-dev-tools/
 │   ├── workers/     # Worker crates: bcrypt, json-schema, typst, bg-removal
 │   ├── bundles/     # home-widgets: one module over the home page's default widgets
 │   └── gates/       # Tests and scripts that gate pull requests; not shipped
-├── scripts/dioxus/  # The tool table, registry generator, worker build, head stamper (TypeScript, run by Node)
+├── scripts/site/  # The tool table, registry generator, worker build, head stamper (TypeScript, run by Node)
 ├── e2e/             # Playwright specs: journeys, layout contract, axe, CSP, perf harness
 ├── docs/            # ADRs, UX layouts, gates, performance budgets
 ├── public/          # Static files the build serves (icons, manifest, robots.txt, font notices)

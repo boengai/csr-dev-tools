@@ -10,7 +10,7 @@ What the site may store in `localStorage`, and what each stored value reads back
 | [`drivers.ts`](drivers.ts) | How to read and edit each saving Tool through the DOM contract. |
 | [`contract.ts`](contract.ts) | Types and shared helpers. |
 | [`../persistence.spec.ts`](../persistence.spec.ts) | The persistence journeys. |
-| [`../../scripts/dioxus/stored-values.spec.ts`](../../scripts/dioxus/stored-values.spec.ts) | Checks the golden values against the key list. |
+| [`../../scripts/site/stored-values.spec.ts`](../../scripts/site/stored-values.spec.ts) | Checks the golden values against the key list. |
 
 ## The key list
 

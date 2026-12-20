@@ -200,7 +200,7 @@ The bridge should not start a second `ts.worker` for the output pane, as ADR-003
 - **Chromium:** a worker-side `securitypolicyviolation` listener and `report-uri` both caught a must-fail `eval` [test].
 - **WebKit:** neither caught it [test].
 
-Today's Monaco clean result in workers is therefore a Chromium result. The gate would not notice a regression in workers unless it adds a worker-side channel, such as a `report-uri`/`report-to` endpoint in `serve-dioxus.mjs` that the fixture checks. That is a gates decision for its owner; it is not made here.
+Today's Monaco clean result in workers is therefore a Chromium result. The gate would not notice a regression in workers unless it adds a worker-side channel, such as a `report-uri`/`report-to` endpoint in `serve-site.mjs` that the fixture checks. That is a gates decision for its owner; it is not made here.
 
 ### 8. Notes on `e2e/typescript-playground.spec.ts`
 
@@ -289,7 +289,7 @@ Take **Option 1**. Record it as an amendment to ADR-0033. Its only CSP-facing ch
 1. **Firefox was not tested,** because its Playwright build would not launch here. Firefox's worker CSP handling is the remaining unknown.
 2. **Should the CSP gate grow a worker-side channel** (Finding 7), and does WebKit ever report violations inside workers? That is a gates/#25 decision.
 3. **A future `trusted-types` directive** would need the policy list in Finding 5 and a plan for the duplicate `dompurify` policy name.
-4. **The harness was a Vite app build with code splitting,** not the single-file library bridge served by `dx` and `serve-dioxus.mjs`. A single file does not change the directives involved, which are all `'self'`, but the bridge PR's own CSP run is the real proof.
+4. **The harness was a Vite app build with code splitting,** not the single-file library bridge served by `dx` and `serve-site.mjs`. A single file does not change the directives involved, which are all `'self'`, but the bridge PR's own CSP run is the real proof.
 5. **The request listing covered load and emit only.** Completion, hover, the find widget and the theme switch were checked for violations, not for network requests. No `connect-src` violation occurred during them.
 
 ## Sources

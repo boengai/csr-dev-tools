@@ -121,7 +121,7 @@ Present only with `ui`'s `app-home`, `app-palette` and `app-settings` features, 
 
 ## Tool crates
 
-84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `scripts/dioxus/tool-routes.ts` (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-18: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
+84 crates under `crates/tools/<key>`, named `tool-<key>`; list them with `ls crates/tools`. Each Tool's category, layout, emoji, name and description are in `crates/registry/src/generated.rs`, which is generated from `scripts/site/tool-routes.ts` (see [`architecture.md`](architecture.md) → "The registry"). Layout counts on 2026-12-18: 27 transformer, 27 custom, 12 codec, 8 generator, 8 file-processor, 2 comparator.
 
 ## Component Patterns
 

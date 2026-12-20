@@ -1,8 +1,8 @@
 # Starting the WebAssembly download early
 
-> **Status:** a measurement report, kept as history. The early-fetch script it decided on is current: `scripts/dioxus/wasm-early-fetch.js`, written into each page by the stamper and tested by `e2e/parity/wasm-downloads.spec.ts`. The React builds it compares against were removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)); read its numbers as measured on those days.
+> **Status:** a measurement report, kept as history. The early-fetch script it decided on is current: `scripts/site/wasm-early-fetch.js`, written into each page by the stamper and tested by `e2e/parity/wasm-downloads.spec.ts`. The React builds it compares against were removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)); read its numbers as measured on those days.
 
-The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/dioxus/wasm-early-fetch.js`, which the stamper (`scripts/dioxus/stamp-build.ts`, through `early-fetch.ts`) inlines in the home page and in every Tool page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
+The answer to [Safari downloads preloaded WebAssembly twice](https://github.com/boengai/csr-dev-tools/issues/35), measured 2026-11-27. It is the first go condition of [ADR-0031](../adr/0031-migrate-to-dioxus.md). The script is now `scripts/site/wasm-early-fetch.js`, which the stamper (`scripts/site/stamp-build.ts`, through `early-fetch.ts`) inlines in the home page and in every Tool page, and its test is `e2e/parity/wasm-downloads.spec.ts`. `docs/quality/gates.md` → "Head-stamped pages" says how both work today. This file keeps the measurements that chose the design.
 
 ## Answer
 
@@ -110,7 +110,7 @@ Xcode 27.2, 2026-11-27, the same two builds and the same server-side count. Each
 
 ## The test
 
-`dioxus/e2e/wasm-downloads.spec.ts`, in the `spike` (Chromium) and `spike-webkit` projects of `dioxus/playwright.config.ts`. It is `e2e/parity/wasm-downloads.spec.ts` now, in the `downloads` and `downloads-webkit` projects of `playwright.dioxus.config.ts`, and it runs over every ported Tool's page. On each of the three pages it holds every `.wasm` response and the loader's JavaScript for 400 ms, then asserts that:
+`dioxus/e2e/wasm-downloads.spec.ts`, in the `spike` (Chromium) and `spike-webkit` projects of `dioxus/playwright.config.ts`. It is `e2e/parity/wasm-downloads.spec.ts` now, in the `downloads` and `downloads-webkit` projects of `playwright.config.ts`, and it runs over every ported Tool's page. On each of the three pages it holds every `.wasm` response and the loader's JavaScript for 400 ms, then asserts that:
 
 - every module was requested exactly once, and
 - the main module was requested before the loader arrived.
@@ -173,7 +173,7 @@ On slow 4G the extra request costs about 440 ms before any module starts. It is 
 
 Added 2026-12-10, from the cutover run ([cutover-run.md](cutover-run.md)). The script above started every module at once. On slow 4G that was the cause of two misses: Number Base Converter's small Tool module shared bandwidth with the 737 kB main module, so the main module, which draws the first paint, came later (FCP +12.7% over React); and the 125 kB CodeMirror bridge was asked for only after the Tool's module ran, a round trip after everything else (Escaped JSON Stringifier's Ready +12.3%, JSON Diff's +10.0%).
 
-The committed script is `scripts/dioxus/wasm-early-fetch.js`; its `<meta>` is now:
+The committed script is `scripts/site/wasm-early-fetch.js`; its `<meta>` is now:
 
 ```html
 <meta name="wasm-early-fetch" content="/assets/<main>.wasm" data-size="737051" data-later="/assets/<route>.wasm /assets/bridge-codemirror-….js">

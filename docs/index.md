@@ -9,20 +9,20 @@
 - **Framework:** Dioxus 0.7.10 (pinned exactly), built with `dx` 0.7.10 to WebAssembly
 - **Architecture:** One crate per Tool, a generated registry, one lazy WASM module per Tool
 - **Constraint:** 100% client-side -- zero server dependencies
-- **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `scripts/dioxus/tool-routes.ts`)
+- **Scale:** 84 developer tools across 12 categories (`crates/tools/*`, `scripts/site/tool-routes.ts`)
 - **Live site:** <https://csr-dev-tools.pages.dev>, deployed by hand from `main` (`deploy-production.yml`, dispatched by the maintainer only). Pull requests target `main`, the only branch. A push to `main` also deploys the preview of its tip, <https://next.csr-dev-tools.pages.dev> (`deploy-preview.yml`; not indexed).
 - **History:** the React app this one replaced was removed after the cutover ([ADR-0041](./adr/0041-retire-the-react-app.md)); its last tree is the tag `react-final`.
 
 ## Quick Reference
 
 - **Entry Point:** `crates/app/src/main.rs`; the Tool list is `crates/app/src/ported_tools.rs`
-- **Tool list source:** `scripts/dioxus/tool-routes.ts`, turned into `crates/registry/src/generated.rs` by `scripts/dioxus/generate-registry.ts`
+- **Tool list source:** `scripts/site/tool-routes.ts`, turned into `crates/registry/src/generated.rs` by `scripts/site/generate-registry.ts`
 - **Crate layers:** app, bundle, tool, ui, platform, bridges, persist, registry, logic, worker ([ADR-0035](./adr/0035-dioxus-workspace-and-crate-layers.md))
 - **Styling:** Tailwind CSS 4 (OKLCH theme in `crates/ui/theme.css`), built to `crates/ui/assets/stylesheet.css` by `crates/gates/scripts/stylesheet.sh`
 - **JavaScript engines:** CodeMirror, Monaco, Mermaid, DOMPurify, JSONPath, pdf-lib and pdf.js, bundled by `crates/bridges/js`
 - **Workers:** four Rust workers (`bcrypt`, `bg-removal`, `json-schema`, `typst`) and a regex worker in JavaScript
 - **Quality gates:** the `dioxus`, `pr-body` and `ci` checks ([gates](./quality/gates.md))
-- **Browser tests:** Playwright (`playwright.dioxus.config.ts` for the Dioxus build)
+- **Browser tests:** Playwright (`playwright.config.ts` for the Dioxus build)
 
 ## Generated Documentation
 
@@ -62,10 +62,10 @@ rustup toolchain install
 pnpm install
 
 # Develop (builds the bridges and workers, then runs dx serve)
-pnpm dioxus:serve
+pnpm serve
 
-# Build the deployable site into dist-dioxus/ (heavy: 60-70 minutes with no Rust cache in CI)
-pnpm dioxus:build
+# Build the deployable site into dist/ (heavy: 60-70 minutes with no Rust cache in CI)
+pnpm build
 ```
 
 The checks to run before a push, which commands are heavy, and the `pnpm` scripts are in the [Development Guide](./development-guide.md).

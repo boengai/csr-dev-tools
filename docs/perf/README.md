@@ -1,6 +1,6 @@
 # Measuring a build
 
-`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It is run by hand; no workflow runs it. It works on any directory that keeps the DOM hooks below, and is pointed at `dist-dioxus`, the folder `pnpm dioxus:build` writes ([docs/quality/gates.md](../quality/gates.md) "Production deploy"). The byte numbers CI judges on every pull request are a separate check, described in [budgets.md](budgets.md) "CI byte check".
+`e2e/perf/` measures a built site: Lighthouse, bytes and requests, and time until a tool is usable. It is run by hand; no workflow runs it. It works on any directory that keeps the DOM hooks below, and is pointed at `dist`, the folder `pnpm build` writes ([docs/quality/gates.md](../quality/gates.md) "Production deploy"). The byte numbers CI judges on every pull request are a separate check, described in [budgets.md](budgets.md) "CI byte check".
 
 What has been measured, as history:
 
@@ -31,7 +31,7 @@ Rules for numbers that will be compared:
 
 - **Measure both builds in one session on one machine.** Timings depend on the CPU, the Chromium version and the live Google Fonts and gstatic responses. Do not compare a new run with a table from another day. Alternate the build under test with the previous release (build it from its commit), build, previous, build, previous, so drift falls on both ([budgets.md](budgets.md)).
 - **Name the commit of each build** in `--site`. The recorded React numbers are frozen history: the baseline is `c3983f81`, built as described in [react-baseline.md](react-baseline.md), and [cutover-run-2.md](cutover-run-2.md) names the React commit it used. The `dist` hash in the report identifies a build, but only repeats on the same paths and toolchain, because the WebAssembly files contain absolute paths.
-- **Serve what is deployed.** A build is measured as the deploy workflows upload it, `dist-dioxus`, with the `_headers` the stamper wrote: without it the repeat load is slower. Its cache rule covers `/assets/*`, whose files all carry a content hash in their name; a build that puts hashed files elsewhere needs a rule for that path, or its repeat load is about 1.1 s slower. Never give one to unhashed names.
+- **Serve what is deployed.** A build is measured as the deploy workflows upload it, `dist`, with the `_headers` the stamper wrote: without it the repeat load is slower. Its cache rule covers `/assets/*`, whose files all carry a content hash in their name; a build that puts hashed files elsewhere needs a rule for that path, or its repeat load is about 1.1 s slower. Never give one to unhashed names.
 - **Keep the machine awake, quiet and on AC power**, lid open, with `caffeinate -dims` on macOS. Discard a run that slept or changed power source. Check that the CPU index in the report (Lighthouse's `benchmarkIndex`) is the same for both builds: on the baseline machine it is about 3,300 on AC and 2,350 on battery, where macOS had Low Power Mode on.
 - `playwright` and `lighthouse` versions are pinned (`e2e/perf/lighthouse.ts` names the Lighthouse version). `lighthouse` runs through `pnpm dlx`, so its own dependencies can drift. The one that matters, `speedline-core`, affects Speed Index and through it the performance score.
 
@@ -85,7 +85,7 @@ Adding a page means adding an entry to `PERF_PAGES` and a row to this table. A p
 
 Time the phases separately, with the tool versions CI uses (`wasm-opt` 129).
 
-- **Cold**: after deleting every build output, compiler output included: `rm -rf target dist-dioxus crates/platform/assets/bridges crates/platform/assets/workers`. The cargo registry and `node_modules` stay.
+- **Cold**: after deleting every build output, compiler output included: `rm -rf target dist crates/platform/assets/bridges crates/platform/assets/workers`. The cargo registry and `node_modules` stay.
 - **Warm**: the same, but keeping `target`, with no source change.
 
-Run each three times on an idle machine and report the median. The phases are `pnpm dioxus:assets`, `pnpm dioxus:workers` and the `dx build` and stamper steps of `crates/gates/scripts/build-dioxus.sh`, which together are `pnpm dioxus:build`. A cold CI run takes 60 to 90 minutes ([gates.md](../quality/gates.md) "Production deploy").
+Run each three times on an idle machine and report the median. The phases are `pnpm build:assets`, `pnpm build:workers` and the `dx build` and stamper steps of `crates/gates/scripts/build-site.sh`, which together are `pnpm build`. A cold CI run takes 60 to 90 minutes ([gates.md](../quality/gates.md) "Production deploy").
