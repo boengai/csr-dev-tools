@@ -31,6 +31,9 @@
 - **Amended:** 2026-12-13. The caller picks the CodeMirror bundle, not the
   facade from `language`. See
   [its amendment](#amendment-2026-12-13-the-caller-picks-the-codemirror-bundle-332).
+- **Amended:** 2026-12-21. The fp16 MODNet model misses the 45 dB fidelity
+  bar, so background-remover keeps the fp32 model (#1184). See
+  [its amendment](#amendment-2026-12-21-the-fp16-model-trial-1184).
 
 ## Context
 
@@ -1016,9 +1019,10 @@ background-remover ships on the tract worker.
   publishes a fixed `model.onnx`. The new file must fit the Pages per-file
   limit (the gate in #240 checks it) and pass the tract trial's fidelity
   and latency bars again.
-- Someone wants a smaller download. `model_fp16.onnx` would need its own
-  trial: whether tract loads it, and the 45 dB fidelity and 1.25× latency
-  bars, with the latency margin already thin.
+- Someone wants a smaller download. The published `model_fp16.onnx`
+  failed its trial (the amendment of 2026-12-21). Another smaller file
+  would need the same trial, or the maintainer would first have to change
+  the fidelity bar.
 
 ## Amendment, 2026-12-11: the headers the Dioxus site sends (#971)
 
@@ -1138,3 +1142,90 @@ decision to match it.
   `CODEMIRROR` with no language works, and the page then downloads both bundles.
 - **Rejected:** a facade that takes both URLs, with a way for the DBML editor to
   ask for the second bundle with no language.
+
+## Amendment, 2026-12-21: the fp16 model trial (#1184)
+
+[Issue 1184](https://github.com/boengai/csr-dev-tools/issues/1184) tried
+`Xenova/modnet`'s `onnx/model_fp16.onnx` in place of the fp32 model, to
+halve the download. **It misses the fidelity bar, so nothing ships.** The
+model, its pin and the worker stay as they are.
+
+- **The file:** 12,984,781 bytes at the pinned revision
+  `fa2fa546052fba4c08921230a26cc69a333fca12`, sha256
+  `25f165da9bfd30830a575f1f0490f1acd995975cb349bc02f3d79332e1fe5cf6`.
+  Its input and output are `f32`; its weights and most of its graph are
+  `f16`.
+
+| Check | Bar | Result |
+|---|---|---|
+| tract loads it | loads and runs | **not as it is.** It does with the two load-time changes below |
+| Mask fidelity against fp32 | ≥ 45 dB on every image | **fail:** 35.0 to 78.2 dB, two of eight images under 45 dB |
+| Warm latency against fp32 | ≤ 1.25× | pass: 1.00× to 1.06× |
+
+- **Loading.** tract 0.23.10 refuses the file at its first `Cast`: the graph
+  names a batch size on its inner tensors, which does not unify with the
+  input's 1. With `with_ignore_value_info(true)` it loads, but then runs in
+  `f16`, for which tract has fast kernels on Arm only: 132 to 151 s for one
+  512×672 image in a native x86 build, against 0.94 s for fp32. Converting
+  to `f32` when each plan is built
+  (`tract_core::floats::FloatPrecisionTranslator`, on the typed model)
+  brings it back to 0.92 s. With both changes the worker's wasm grows by
+  408 bytes, and on fp32 its pixels are identical to today's. Neither change
+  is kept, since no file needs them.
+- **Fidelity.** PSNR of the uint8 mask at the original size, peak 255, over
+  the tract trial's eight images, each run through the shipped worker on
+  fp32 and the changed worker on fp16, in headless Chromium:
+
+  | Image | Size | PSNR | Largest difference | ONNX Runtime, fp16 against fp32 |
+  |---|---|---|---|---|
+  | portrait | 2448×3264 | 53.2 dB | 44/255 | 62.6 dB |
+  | group | 2048×1365 | 46.7 dB | 97/255 | 46.1 dB |
+  | product | 4419×2946 | **44.4 dB** | 36/255 | 47.0 dB |
+  | animal | 1290×1689 | 63.4 dB | 6/255 | 53.6 dB |
+  | PNG with alpha | 421×576 | **35.0 dB** | 81/255 | 35.9 dB |
+  | small | 330×220 | 74.5 dB | 1/255 | 70.2 dB |
+  | large | 8256×5504 | 78.2 dB | 1/255 | 72.9 dB |
+  | panorama | 4096×669 | 55.5 dB | 51/255 | 51.7 dB |
+
+  - **The loss is in the file, not in tract.** The last column is ONNX
+    Runtime's own fp16 and fp32 masks, a check that is not judged: it
+    compares masks at the model's size, from inputs resized by Pillow and
+    not by a canvas. It moves on the same images.
+  - **By eye,** at 900 px on a flat colour, the two cutouts of each failing
+    image look alike.
+  - **The bar's other arm was not applied.** The tract trial passed a mask
+    at 45 dB or at the noise floor, which is how far one model's mask moves
+    between Chrome and WebKit. #1184 and "Revisit when" set 45 dB alone for
+    this trial. The tract trial's floors for the two failing images were
+    28.5 dB (product) and 20.9 dB (PNG), so with that arm both would pass.
+    Using it for a change of model would be the maintainer's decision.
+- **Latency.** AMD Ryzen 7 7800X3D, WSL2, headless Chromium (Playwright
+  1.64). The fp32 and fp16 workers ran in one page on the same files, warm,
+  median of 15 rounds, with the one that goes first alternating.
+
+  | Image | fp32 ms | fp16 ms | Ratio |
+  |---|---|---|---|
+  | portrait | 2279 | 2399 | 1.05 |
+  | group | 2439 | 2563 | 1.05 |
+  | product | 2499 | 2506 | 1.00 |
+  | animal | 2057 | 2174 | 1.06 |
+  | PNG with alpha | 2097 | 2213 | 1.06 |
+  | small | 2354 | 2478 | 1.05 |
+  | large | 3580 | 3580 | 1.00 |
+  | panorama | 9362 | 9486 | 1.01 |
+  | all eight (sum of medians) | 26667 | 27398 | 1.03 |
+
+  - **Cold start** with the model from a local server (portrait, median of
+    7): 2760 ms against 2812 ms, 1.02×.
+  - **Memory:** a fresh worker's wasm memory after one image was 204 to
+    252 MiB on fp16 and 213 to 264 MiB on fp32, and 745 against 766 MiB on
+    the panorama.
+  - The latency bar here is against fp32 on tract, as #1184 states it. It
+    is not the comparison with `main`'s ONNX Runtime of the 2026-12-07
+    amendment.
+- **Repeating it.** The corpus is `harness/corpus.tsv` of the tract trial,
+  at the tag `archive/research/tract-bg-removal-trial`. Wikimedia has since
+  renamed the file behind images 6 and 7 to
+  `Praying woman in Evangel Pentecostal Church, Quebec City, Canada.jpg`;
+  image 6 is its 330 px thumbnail, and both sha256 values still match.
+
