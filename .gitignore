@@ -13,6 +13,9 @@ dist-dioxus
 .DS_Store
 *.sw?
 
+# Environment variables: none are used, but keep a local secrets file out of git
+.env*
+
 # Playwright
 test-results/
 playwright-report/
