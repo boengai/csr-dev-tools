@@ -191,7 +191,7 @@ csr-dev-tools/
 │   ├── tools/<key>/          # One crate per Tool, package tool-<key>
 │   ├── ui/                   # Primitives, kits, layout shells, the stylesheet (input.css, assets/)
 │   └── workers/<name>/       # Rust workers, package worker-<name>
-├── scripts/site/           # The Tool table, registry generator, worker build, head stamper (TypeScript)
+├── scripts/site/             # The Tool table, registry generator, worker build, head stamper (TypeScript)
 ├── e2e/                      # Playwright specs; dioxus-filter.ts says which journeys each Tool holds
 │   └── parity/               # Layout contract, axe, CSP fixture, dioxus-filter.ts, layout-fixtures.ts
 ├── docs/                     # ADRs (adr/), the gates (quality/), perf budgets, UX pages

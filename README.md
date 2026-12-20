@@ -117,7 +117,7 @@ csr-dev-tools/
 │   ├── workers/     # Worker crates: bcrypt, json-schema, typst, bg-removal
 │   ├── bundles/     # home-widgets: one module over the home page's default widgets
 │   └── gates/       # Tests and scripts that gate pull requests; not shipped
-├── scripts/site/  # The tool table, registry generator, worker build, head stamper (TypeScript, run by Node)
+├── scripts/site/    # The tool table, registry generator, worker build, head stamper (TypeScript, run by Node)
 ├── e2e/             # Playwright specs: journeys, layout contract, axe, CSP, perf harness
 ├── docs/            # ADRs, UX layouts, gates, performance budgets
 ├── public/          # Static files the build serves (icons, manifest, robots.txt, font notices)

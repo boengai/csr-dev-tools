@@ -62,7 +62,7 @@ crates/
   logic/      pure Rust, native tests
   workers/    separate wasm-bindgen packages
   gates/      the anti-slop checks, scripts and must-fail fixtures
-scripts/site/   registry generator, stamper, worker builder (TypeScript)
+scripts/site/     registry generator, stamper, worker builder (TypeScript)
 ```
 
 ## Application Architecture
