@@ -1,7 +1,7 @@
 {
   "name": "CSR - Free Web Developer Tools Collection",
   "short_name": "CSR Dev Tools",
-  "description": "Free collection of web developer tools that work entirely client-side. Convert colors, encode/decode Base64, convert images, resize images, convert PX to REM, and handle Unix timestamps.",
+  "description": "Free web developer tools that run entirely in your browser: converters, encoders and decoders, formatters, generators, and image and PDF tools.",
   "icons": [
     {
       "src": "/favicon/web-app-manifest-192x192.png",
@@ -15,7 +15,7 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-   ],
+  ],
   "start_url": "/",
   "scope": "/",
   "theme_color": "#983ace",
