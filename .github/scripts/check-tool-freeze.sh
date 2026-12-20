@@ -5,10 +5,16 @@
 set -euo pipefail
 
 BASE_REF="${1:?usage: check-tool-freeze.sh <base-ref>}"
-ROUTES="scripts/dioxus/tool-routes.ts"
-# A base from before ADR-0041 holds the table under src/.
+ROUTES="scripts/site/tool-routes.ts"
+# A base from before #1176 holds the table under scripts/dioxus/, and one from
+# before ADR-0041 under src/. The base's table is read from wherever it is.
 BASE_ROUTES="$ROUTES"
-git cat-file -e "$BASE_REF:$BASE_ROUTES" 2>/dev/null || BASE_ROUTES="src/constants/tool-routes.ts"
+for candidate in "$ROUTES" "scripts/dioxus/tool-routes.ts" "src/constants/tool-routes.ts"; do
+  if git cat-file -e "$BASE_REF:$candidate" 2>/dev/null; then
+    BASE_ROUTES="$candidate"
+    break
+  fi
+done
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

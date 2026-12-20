@@ -1,8 +1,8 @@
-// Head-stamps a Dioxus build, after dx (crates/gates/scripts/build-dioxus.sh):
+// Head-stamps a Dioxus build, after dx (crates/gates/scripts/build-site.sh):
 // a page for each ported Tool, the home page's head, and `_headers`. A Tool is
 // ported when it has a crates/tools/<key> directory (ADR-0035 §6), in the
 // checkout this file is in.
-// Usage: node scripts/dioxus/stamp.ts <dist-dioxus>
+// Usage: node scripts/site/stamp.ts <dist>
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,7 +11,7 @@ import { portedKeys, stampBuild } from './stamp-build.ts'
 
 const [dist] = process.argv.slice(2)
 if (!dist) {
-  process.stderr.write('usage: stamp.ts <dist-dioxus>\n')
+  process.stderr.write('usage: stamp.ts <dist>\n')
   process.exit(2)
 }
 

@@ -11,7 +11,7 @@
 // early-fetch script, which the stamper inlines in every Tool page. The build's
 // `_headers` must hold exactly that CSP, once, for every path, or the server
 // does not start. So the run judges what the static host will send, and a build
-// cannot loosen the policy. Its fixture is serve-dioxus-fixture.sh.
+// cannot loosen the policy. Its fixture is serve-site-fixture.sh.
 // Every response carries the CSP, `/assets/*` included, since a worker takes
 // its CSP from its own response, not from the page (ADR-0040 §7); the build's
 // `_headers` must set it for `/*` for the static host to do the same.
@@ -22,7 +22,7 @@
 // pages of the browser context over a BroadcastChannel. It only listens: the
 // worker's code, headers and CSP are the build's. The one other file served
 // that is not the build's is the fixture's own violating worker.
-// Usage: node crates/gates/scripts/serve-dioxus.mjs <dist-dioxus> <port> <csp-file>
+// Usage: node crates/gates/scripts/serve-site.mjs <dist> <port> <csp-file>
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url'
 
 const [dist, port, cspFile] = process.argv.slice(2)
 if (!dist || !port || !cspFile) {
-  process.stderr.write('usage: serve-dioxus.mjs <dist-dioxus> <port> <csp-file>\n')
+  process.stderr.write('usage: serve-site.mjs <dist> <port> <csp-file>\n')
   process.exit(2)
 }
 
@@ -44,7 +44,7 @@ const policy = readFileSync(cspFile, 'utf8')
 // This checkout's script. The stamper inlines it trimmed, with LF line endings,
 // and a browser hashes exactly the text between the tags, after it has read CRLF
 // and CR as LF.
-const script = readFileSync(new URL('../../../scripts/dioxus/wasm-early-fetch.js', import.meta.url), 'utf8')
+const script = readFileSync(new URL('../../../scripts/site/wasm-early-fetch.js', import.meta.url), 'utf8')
   .replace(/\r\n?/g, '\n')
   .trim()
 const scriptHash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`
@@ -78,7 +78,7 @@ const headerRules = (text) => {
  */
 const headersProblem = (path) => {
   if (csp === policy) return `${cspFile} has no script-src to add the early-fetch hash to`
-  if (!existsSync(path)) return 'the build has no _headers: build it with build-dioxus.sh, which stamps it'
+  if (!existsSync(path)) return 'the build has no _headers: build it with build-site.sh, which stamps it'
   const text = readFileSync(path, 'utf8')
   // Any mention outside a comment: another path's CSP counts too, and a
   // `! Content-Security-Policy` that detaches it.
@@ -103,7 +103,7 @@ const headersProblem = (path) => {
 
 const problem = headersProblem(join(dist, '_headers'))
 if (problem) {
-  process.stderr.write(`serve-dioxus: ${problem}\n`)
+  process.stderr.write(`serve-site: ${problem}\n`)
   process.exit(1)
 }
 

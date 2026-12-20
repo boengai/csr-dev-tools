@@ -1,11 +1,11 @@
 /**
  * The Tools the parity harness runs over, read from the registry
- * (`scripts/dioxus/tool-routes.ts`), so a Tool joins the suites with no
+ * (`scripts/site/tool-routes.ts`), so a Tool joins the suites with no
  * per-Tool test work. `PARITY_TOOLS` (comma-separated keys, set by
  * `defineParityConfig`) narrows them to the Tools the build has ported.
  */
-import { TOOL_ROUTES } from '../../scripts/dioxus/tool-routes'
-import type { ToolLayout, ToolRoute } from '../../scripts/dioxus/tool-types'
+import { TOOL_ROUTES } from '../../scripts/site/tool-routes'
+import type { ToolLayout, ToolRoute } from '../../scripts/site/tool-types'
 import type { ShellLayout } from './layout-fixtures'
 
 /** The Tool keys this run is limited to, or `null` for every Tool. */

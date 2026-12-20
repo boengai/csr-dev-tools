@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds a checkout's Dioxus app into <out>: dx's release web build, with
 # wasm-split, so each Tool's loader emits its own module (ADR-0035 §7).
-# Usage: crates/gates/scripts/build-dioxus.sh <checkout> <out>
+# Usage: crates/gates/scripts/build-site.sh <checkout> <out>
 # dx keeps old files in its output, so the output is emptied first.
 # The files asset!() names that are not committed (the Engine bridges and the
-# workers) are built first, by build-assets.sh: the checkout's own `dioxus:assets`
-# and `dioxus:workers` scripts. A checkout without one, such as an older base
+# workers) are built first, by build-assets.sh: the checkout's own `build:assets`
+# and `build:workers` scripts. A checkout without one, such as an older base
 # branch, has none to build. The npm packages are installed in the checkout
 # first, whatever it builds: the base branch's worktree starts with none, and
 # without them its scripts and stamper could not run, so its build would not
@@ -16,10 +16,10 @@
 # unhashed, under assets/, which the host serves as immutable. So it is moved to
 # licenses/ first, where no cache rule reaches it. Any other unhashed file left
 # under assets/ fails the byte check (gates.md → "Cache rule for /assets/*").
-# After dx, the checkout's own stamper (scripts/dioxus/stamp.ts) head-stamps
+# After dx, the checkout's own stamper (scripts/site/stamp.ts) head-stamps
 # <out>: the Tool pages, the home page's head and _headers. A checkout without
 # one, such as an older base branch, is left as dx wrote it. It runs with Node
-# and the checkout's own files only. Its fixture is build-dioxus-fixture.sh.
+# and the checkout's own files only. Its fixture is build-site-fixture.sh.
 set -euo pipefail
 
 checkout="$(cd "$1" && pwd)"
@@ -42,12 +42,12 @@ if [[ -d "$out/assets" ]]; then
   for notice in "$out"/assets/*.LICENSES.txt "$out"/assets/*.LICENSE.txt; do
     [[ -e "$notice" ]] || continue
     if [[ -e "$out/licenses/${notice##*/}" ]]; then
-      echo "build-dioxus.sh: licenses/${notice##*/} is already in the build, so the notice of that name cannot move there" >&2
+      echo "build-site.sh: licenses/${notice##*/} is already in the build, so the notice of that name cannot move there" >&2
       exit 1
     fi
     mv -- "$notice" "$out/licenses/"
   done
 fi
-if [[ -f "$checkout/scripts/dioxus/stamp.ts" ]]; then
-  node "$checkout/scripts/dioxus/stamp.ts" "$out"
+if [[ -f "$checkout/scripts/site/stamp.ts" ]]; then
+  node "$checkout/scripts/site/stamp.ts" "$out"
 fi

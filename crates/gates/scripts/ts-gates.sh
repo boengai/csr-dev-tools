@@ -11,11 +11,11 @@
 # JavaScript (crates/gates/scripts/*.mjs, crates/gates/lighthouse/*.{cjs,mjs}) is held by
 # crates/gates/tsconfig.json, which is no package and has fixtures beside it that must not be linted.
 # Usage: crates/gates/scripts/ts-gates.sh [dir|tsconfig.json…]
-#        (default: crates/bridges/js scripts/dioxus crates/gates/tsconfig.json)
+#        (default: crates/bridges/js scripts/site crates/gates/tsconfig.json)
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
-[[ $# -gt 0 ]] || set -- crates/bridges/js scripts/dioxus crates/gates/tsconfig.json
+[[ $# -gt 0 ]] || set -- crates/bridges/js scripts/site crates/gates/tsconfig.json
 
 status=0
 for dir in "$@"; do

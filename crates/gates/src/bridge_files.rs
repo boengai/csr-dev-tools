@@ -89,7 +89,7 @@ pub fn licences_file(name: &str) -> String {
 }
 
 /// The path a banner gives for a bridge's licences file: where the site serves
-/// it. `build-dioxus.sh` moves the file to `licenses/` at the root of the build,
+/// it. `build-site.sh` moves the file to `licenses/` at the root of the build,
 /// so the path is from the root, and the same for a module in `assets/`.
 pub fn licences_path(name: &str) -> String {
     format!("/{LICENCES_DIR}/{}", licences_file(name))

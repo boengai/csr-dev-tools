@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 description = "The background-removal worker: MODNet on tract in a module worker, for the Background Remover (ADR-0033, ADR-0040)."
 
-# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/dioxus/build-workers.ts`);
+# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/site/build-workers.ts`);
 # the rlib is for the native tests.
 [lib]
 crate-type = ["cdylib", "rlib"]

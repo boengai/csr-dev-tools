@@ -19,7 +19,7 @@ done
 
 cat >"$scratch/stamp.mjs" <<'STAMP'
 import { writeFileSync } from 'node:fs'
-const { withEarlyFetch } = await import(`${process.argv[2]}/scripts/dioxus/early-fetch.ts`)
+const { withEarlyFetch } = await import(`${process.argv[2]}/scripts/site/early-fetch.ts`)
 const page = '<head><meta charset="UTF-8">' +
   '<meta name="description" content="/assets/described-dxh0c.wasm">' +
   '<!-- <meta name="wasm-early-fetch" content="/assets/commented-dxh0d.wasm"> --></head>'

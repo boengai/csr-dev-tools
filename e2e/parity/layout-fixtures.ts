@@ -4,7 +4,7 @@
  * and the Playwright suite (`e2e/parity/layout-contract.spec.ts`), so the React
  * and the Dioxus runs read the same data. Plain data: no test-runner imports.
  */
-import type { ToolLayout, ToolRegistryKey } from '../../scripts/dioxus/tool-types'
+import type { ToolLayout, ToolRegistryKey } from '../../scripts/site/tool-types'
 
 /**
  * One action on the opened Tool, run in order:

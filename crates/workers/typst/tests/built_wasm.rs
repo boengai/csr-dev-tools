@@ -1,5 +1,5 @@
 //! The worker as it ships: the `typst_bg.wasm` and glue that
-//! `pnpm run dioxus:workers` built, run under Node (`built_wasm.mjs`). Build the
+//! `pnpm run build:workers` built, run under Node (`built_wasm.mjs`). Build the
 //! workers first, as for any cargo step that compiles `platform`; this reads
 //! what is on disk, so a change to the worker is seen once it is rebuilt.
 //!
@@ -55,8 +55,8 @@ mod built {
         assert_eq!(
             folders.len(),
             1,
-            "{} holds no one built Typst worker: run `pnpm run dioxus:assets` and \
-             `pnpm run dioxus:workers`",
+            "{} holds no one built Typst worker: run `pnpm run build:assets` and \
+             `pnpm run build:workers`",
             workers.display()
         );
         folders.into_iter().next().unwrap()

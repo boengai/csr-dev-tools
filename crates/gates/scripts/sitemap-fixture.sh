@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves the sitemap check fires (docs/quality/gates.md → "Head-stamped pages" →
-# "The sitemap"): scripts/dioxus/check-sitemap.ts must pass a stand-in build that
+# "The sitemap"): scripts/site/check-sitemap.ts must pass a stand-in build that
 # the real stamper wrote, and fail it, naming the problem, with a Tool dropped from
 # the sitemap, a URL that is no page's canonical, a URL listed twice, a robots.txt
 # that does not point at the sitemap, and no sitemap at all.
@@ -19,7 +19,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const [root, dist] = process.argv.slice(2)
-const load = (name) => import(pathToFileURL(join(root, 'scripts/dioxus', name)).href)
+const load = (name) => import(pathToFileURL(join(root, 'scripts/site', name)).href)
 const { DX_MAKE_LOAD } = await load('dx-make-load.fixture.ts')
 const { portedKeys, stampBuild } = await load('stamp-build.ts')
 mkdirSync(join(dist, 'assets'), { recursive: true })
@@ -44,7 +44,7 @@ fresh() {
 # expect <status> <line it must print>: the check over $dist.
 expect() {
   local want="$1" line="$2" output status
-  output=$(node "$root/scripts/dioxus/check-sitemap.ts" "$dist" 2>&1)
+  output=$(node "$root/scripts/site/check-sitemap.ts" "$dist" 2>&1)
   status=$?
   echo "$output"
   if [[ $want == pass && $status -ne 0 ]] || [[ $want == fail && $status -eq 0 ]]; then

@@ -5,7 +5,7 @@ npm-debug.log*
 pnpm-debug.log*
 
 node_modules
-dist-dioxus
+/dist/
 
 # Editor directories and files
 .vscode/*
@@ -27,11 +27,11 @@ parity-screenshots/
 .claude/settings.local.json
 docs/superpowers
 
-# Built before cargo compiles `platform`, by `pnpm dioxus:assets`
+# Built before cargo compiles `platform`, by `pnpm build:assets`
 crates/platform/assets/bridges/
 
-# Built before cargo compiles `platform`, by `pnpm dioxus:assets` (the regex
-# worker) and `pnpm dioxus:workers` (which names each folder by its files' hash)
+# Built before cargo compiles `platform`, by `pnpm build:assets` (the regex
+# worker) and `pnpm build:workers` (which names each folder by its files' hash)
 crates/platform/assets/workers/
 
 /target/

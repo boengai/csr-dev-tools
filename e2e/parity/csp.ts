@@ -1,5 +1,5 @@
 // The CSP fixture (docs/quality/gates.md → "CSP"), for the Dioxus project only.
-// playwright.dioxus.config.ts maps `@playwright/test` here (e2e/tsconfig.dioxus.json),
+// playwright.config.ts maps `@playwright/test` here (e2e/tsconfig.csp.json),
 // so every spec it runs, the unchanged React journeys included, gets this `test`.
 // It imports the real module by path: the alias would send `@playwright/test` back here.
 // That path has no declarations of its own, so its types are taken from `@playwright/test`,
@@ -30,7 +30,7 @@ const flush = (contexts: Array<BrowserContext>): Promise<unknown> =>
 /**
  * Reports every `securitypolicyviolation` on the context's pages into `seen`, and every one
  * a worker of those pages raises. A worker's fires on the worker, not the page, so the
- * page cannot listen for it: crates/gates/scripts/serve-dioxus.mjs puts a listener in front
+ * page cannot listen for it: crates/gates/scripts/serve-site.mjs puts a listener in front
  * of each script a worker asks for, which tells the pages over this channel. It is the same
  * browser context, so a worker's violations reach its own test's pages and no other test's.
  */

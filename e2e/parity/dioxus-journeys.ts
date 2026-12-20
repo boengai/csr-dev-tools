@@ -1,4 +1,4 @@
-import type { ToolRegistryKey } from '../../scripts/dioxus/tool-types'
+import type { ToolRegistryKey } from '../../scripts/site/tool-types'
 import { JOURNEYS } from './dioxus-filter.ts'
 
 /**

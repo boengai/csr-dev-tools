@@ -19,7 +19,7 @@ const NONE: Vec<&str> = Vec::new();
 #[test]
 fn the_early_fetch_script_and_the_download_test_change_only_in_a_gates_pr() {
     for path in [
-        "scripts/dioxus/wasm-early-fetch.js",
+        "scripts/site/wasm-early-fetch.js",
         "e2e/parity/wasm-downloads.spec.ts",
     ] {
         assert_eq!(
@@ -38,8 +38,8 @@ fn the_rest_of_the_stamper_is_a_registry_prs() {
         rules(
             "registry(stamp): x",
             &[
-                "scripts/dioxus/stamp.ts",
-                "scripts/dioxus/stamp-build.spec.ts"
+                "scripts/site/stamp.ts",
+                "scripts/site/stamp-build.spec.ts"
             ]
         )
         .unwrap(),

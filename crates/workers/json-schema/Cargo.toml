@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 description = "The JSON Schema worker: a wasm-bindgen module worker over logic-json-schema, so that a schema that never finishes costs a deadline and not the tab (ADR-0040, #725)."
 
-# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/dioxus/build-workers.ts`);
+# A cdylib is the wasm module `wasm-bindgen` reads (`scripts/site/build-workers.ts`);
 # the rlib is for the native tests.
 [lib]
 crate-type = ["cdylib", "rlib"]

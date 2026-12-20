@@ -2,7 +2,7 @@
 // /assets/*", "Other headers"). It holds one cache rule, `/assets/*`
 // immutable, the post-migration CSP with the early-fetch script's hash added to
 // script-src, and three headers beside the CSP (ADR-0033, amendment of
-// 2026-12-11; #971). serve-dioxus.mjs serves the CSP only when it is exactly that.
+// 2026-12-11; #971). serve-site.mjs serves the CSP only when it is exactly that.
 import { readFileSync } from 'node:fs'
 
 import { EARLY_FETCH_SOURCE } from './early-fetch.ts'
@@ -39,7 +39,7 @@ export const renderHeaders = (): string => {
   // the byte check fails the build otherwise (gates.md → "Cache rule for /assets/*").
   // A file under /assets/ matches both rules and gets both headers (the host merges rules),
   // so the CSP stays on workers and the model.
-  return `# Written by scripts/dioxus/stamp.ts: do not edit.
+  return `# Written by scripts/site/stamp.ts: do not edit.
 ${CACHE_RULE}
 /*
   Content-Security-Policy: ${stamped}

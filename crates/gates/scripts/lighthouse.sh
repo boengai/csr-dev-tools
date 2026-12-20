@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lighthouse over a Dioxus build (docs/quality/gates.md → "Lighthouse"): serves <dist> under the
-# production CSP with serve-dioxus.mjs, as the CSP run does, collects the reports of
+# production CSP with serve-site.mjs, as the CSP run does, collects the reports of
 # crates/gates/lighthouse/lighthouserc.cjs for the desktop and the mobile pages, and asserts them.
 # A report is at <out>/<desktop|mobile>/.lighthouseci/lhr-*.{html,json}.
 #
@@ -11,11 +11,11 @@
 # Both fail the job. A crash stops no other run: every collect and every assert still runs, so
 # one failure does not hide another, and the exit status is the highest one.
 # Chrome is Playwright's, which the CSP run has installed (LIGHTHOUSE_CHROME names another).
-# Usage: crates/gates/scripts/lighthouse.sh <dist-dioxus> <out-dir>
+# Usage: crates/gates/scripts/lighthouse.sh <dist> <out-dir>
 set -uo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "usage: lighthouse.sh <dist-dioxus> <out-dir>" >&2
+  echo "usage: lighthouse.sh <dist> <out-dir>" >&2
   exit 2
 fi
 root="$(git rev-parse --show-toplevel)"
@@ -45,7 +45,7 @@ if [[ -z "$chrome" ]]; then
 fi
 [[ -x "$chrome" ]] || crash "no Chrome at $chrome: run 'pnpm exec playwright install chromium'"
 
-node "$root/crates/gates/scripts/serve-dioxus.mjs" "$dist" 0 "$root/docs/quality/post-migration-csp.txt" \
+node "$root/crates/gates/scripts/serve-site.mjs" "$dist" 0 "$root/docs/quality/post-migration-csp.txt" \
   >"$scratch/server.log" 2>&1 &
 server=$!
 port=""
@@ -58,7 +58,7 @@ done
 if [[ -z "$port" ]]; then
   cat "$scratch/server.log" >&2
   server=""
-  crash "serve-dioxus.mjs did not start"
+  crash "serve-site.mjs did not start"
 fi
 echo "Serving $dist on port $port under the production CSP"
 

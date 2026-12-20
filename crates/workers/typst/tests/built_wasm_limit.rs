@@ -1,6 +1,6 @@
 //! The longest document the worker takes, of each script, in the wasm as it
 //! ships (`built_wasm_limit.mjs`, under Node, from the folder that `pnpm run
-//! dioxus:workers` built): it compiles within a time and a memory bound.
+//! build:workers` built): it compiles within a time and a memory bound.
 //!
 //! The limit counts characters (#905), so what it allows in bytes is up to four
 //! times what a Latin text of the same length is. These bounds are what the
@@ -51,8 +51,8 @@ mod built {
         assert_eq!(
             folders.len(),
             1,
-            "{} holds no one built Typst worker: run `pnpm run dioxus:assets` and \
-             `pnpm run dioxus:workers`",
+            "{} holds no one built Typst worker: run `pnpm run build:assets` and \
+             `pnpm run build:workers`",
             workers.display()
         );
         folders.into_iter().next().unwrap()

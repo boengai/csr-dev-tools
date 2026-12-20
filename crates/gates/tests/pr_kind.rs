@@ -119,7 +119,7 @@ fn a_foundation_pr_stays_in_its_crate() {
             "registry(generator): x",
             &[
                 "crates/registry/src/generated.rs",
-                "scripts/dioxus/registry.ts"
+                "scripts/site/registry.ts"
             ]
         )
         .unwrap(),

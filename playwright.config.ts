@@ -5,8 +5,8 @@ import { DIOXUS_JOURNEYS, PORTED } from './e2e/parity/dioxus-journeys'
 import { DIOXUS_ONLY } from './e2e/parity/tags'
 
 // The Dioxus run, under the post-migration CSP (docs/quality/gates.md → "CSP").
-//   crates/gates/scripts/build-dioxus.sh . dist-dioxus && pnpm exec playwright test -c playwright.dioxus.config.ts
-// Every spec it runs gets the CSP fixture: e2e/tsconfig.dioxus.json maps
+//   crates/gates/scripts/build-site.sh . dist && pnpm exec playwright test -c playwright.config.ts
+// Every spec it runs gets the CSP fixture: e2e/tsconfig.csp.json maps
 // `@playwright/test` to e2e/parity/csp.ts.
 
 // A gate file: a `port` PR changes only the spec filter, its Tool's line in e2e/parity/dioxus-filter.ts.
@@ -17,7 +17,7 @@ const DOWNLOADS = 'parity/wasm-downloads.spec.ts'
 // The server listens on loopback only, and `localhost` may resolve to ::1.
 const url = `http://127.0.0.1:${PORT}`
 const webServer = {
-  command: `node crates/gates/scripts/serve-dioxus.mjs dist-dioxus ${PORT} docs/quality/post-migration-csp.txt`,
+  command: `node crates/gates/scripts/serve-site.mjs dist ${PORT} docs/quality/post-migration-csp.txt`,
   reuseExistingServer: false,
   url,
 }
@@ -56,7 +56,7 @@ export default defineConfig({
     { name: 'downloads-webkit', testMatch: DOWNLOADS, use: { ...devices['Desktop Safari'] } },
     ...(parity?.projects ?? []),
   ],
-  tsconfig: './e2e/tsconfig.dioxus.json',
+  tsconfig: './e2e/tsconfig.csp.json',
   // After `...parity`, whose own `use` would replace it. A trace's DOM snapshots re-fetch the
   // page's `blob:` images from inside the page, which `connect-src` refuses, and the CSP fixture
   // fails the test for it (#788). The trace keeps the actions, the console and a screencast; its network log is empty.

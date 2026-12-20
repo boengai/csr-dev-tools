@@ -2,7 +2,7 @@
 //! `check` behind the one function every worker package exports,
 //! `handle(payload, progress)`, which the generated `entry.js` calls for each
 //! request the worker bridge posts (`platform::worker`).
-//! `scripts/dioxus/build-workers.ts` builds this crate into
+//! `scripts/site/build-workers.ts` builds this crate into
 //! `worker-json-schema-dxh<hash>/` and ships it as a folder asset.
 //!
 //! The reason for a worker is the deadline. The engine cannot be interrupted, and

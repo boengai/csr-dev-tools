@@ -1,6 +1,6 @@
 // Writes crates/registry/src/generated.rs from tool-routes.ts, site.ts and
 // crates/app/index.html (ADR-0035 §6).
-// Usage: node scripts/dioxus/generate-registry.ts
+// Usage: node scripts/site/generate-registry.ts
 import { writeFileSync } from 'node:fs'
 
 import { appHomeHead } from './app-home-head.ts'

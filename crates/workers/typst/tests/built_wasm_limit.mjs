@@ -1,5 +1,5 @@
 // Compiles the longest document of one script that the worker takes, in the wasm
-// that `pnpm run dioxus:workers` built, for `built_wasm_limit.rs`.
+// that `pnpm run build:workers` built, for `built_wasm_limit.rs`.
 // Usage: node built_wasm_limit.mjs <worker folder> <latin|cjk|emoji> <plain|marked> <characters>
 // It prints one line: how long the call took in milliseconds, how many bytes of
 // memory the wasm holds after it (a wasm memory only grows, so this is its peak),
