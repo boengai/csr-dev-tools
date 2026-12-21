@@ -1,0 +1,20 @@
+# Rebuilds ../generated/syntaxes-fancy-no-newlines.bin and ../NOTICE-SYNTAXES.md
+# from two-face 0.4.5's full set (../PATCHED.md, "Regenerating the set"). It is
+# a tool, not part of any build: the workspace excludes this directory.
+
+[package]
+name = "two-face-regen"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde = "1"
+serde_derive = "1"
+
+[dependencies.syntect]
+path = "../../syntect"
+default-features = false
+features = ["dump-create", "dump-load", "parsing", "regex-fancy"]
+
+[workspace]

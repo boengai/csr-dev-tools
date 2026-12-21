@@ -1,0 +1,52 @@
+# Vendored from two-face 0.4.5 and patched: see PATCHED.md.
+
+[package]
+edition = "2021"
+rust-version = "1.79.0"
+name = "two-face"
+version = "0.4.5"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Extra syntax and theme definitions for syntect"
+homepage = "https://github.com/CosmicHorrorDev/two-face"
+readme = false
+keywords = [
+    "syntect",
+    "extra",
+    "syntaxes",
+    "themes",
+]
+categories = [
+    "parser-implementations",
+    "text-processing",
+]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/CosmicHorrorDev/two-face"
+
+# The published crate defaults to `syntect-onig`, and also has the
+# `syntect-onig` and `syntect-default-*` features. Only the pure-Rust regex
+# engine's set is vendored, so only its feature is left.
+[features]
+default = []
+syntect-fancy = ["syntect/regex-fancy"]
+
+[lib]
+name = "two_face"
+path = "src/lib.rs"
+
+[dependencies.syntect]
+version = "5.3.0"
+features = [
+    "dump-load",
+    "parsing",
+]
+default-features = false
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+priority = 0
+check-cfg = ["cfg(fuzzing)"]
