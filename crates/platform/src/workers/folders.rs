@@ -20,7 +20,7 @@ pub(crate) const NAMES: [&str; 5] = [
     "worker-bg-removal-dxh14838b678e574656",
     "worker-json-schema-dxh2233da0022754af4",
     "worker-regex-dxhe34910c08f8ad664",
-    "worker-typst-dxhb9e1e7dc7dce3119",
+    "worker-typst-dxhe08e2e21263bdde9",
 ];
 
 /// The `bcrypt` worker's folder.
@@ -54,6 +54,6 @@ pub(crate) static REGEX: Asset = asset!(
 /// The `typst` worker's folder.
 #[cfg(target_arch = "wasm32")]
 pub(crate) static TYPST: Asset = asset!(
-    "/assets/workers/worker-typst-dxhb9e1e7dc7dce3119",
+    "/assets/workers/worker-typst-dxhe08e2e21263bdde9",
     AssetOptions::folder()
 );
