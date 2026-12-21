@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::events::{KeyDown, on_document_key_down};
+use tracing::warn;
 
 /// ⌘K and Ctrl+K, wherever focus is. As on `main`, the key's value counts, so
 /// Shift, which makes it `K`, does not.

@@ -4,12 +4,12 @@
 use std::rc::Rc;
 
 use dioxus::events::MountedEvent;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::events::{KeyDown, Listener, on_document_key_down, on_window_blur, on_window_focus};
 use platform::focus::focus;
 use platform::timers::Timeout;
 use platform::{ElementRef, Error};
+use tracing::warn;
 
 use super::board::{Host, Kind, Toast, Wait};
 use super::layer::into_top_layer;

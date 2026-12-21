@@ -3,11 +3,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use logic_image_pdf::{Layout, Rotation};
 use platform::file::FileRef;
 use platform::object_url::ObjectUrl;
+use tracing::warn;
 use ui::kits::sortable_pdf::{
     Entry, SortableBag, SortablePdfGrid, SortablePdfLayout, use_pdf_compile, use_sortable_bag,
 };

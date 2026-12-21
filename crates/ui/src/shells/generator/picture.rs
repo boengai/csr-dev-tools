@@ -3,8 +3,8 @@
 
 use crate::primitives::toast;
 use dioxus::core::spawn_forever;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use super::image::{ImageOutput, Picture, PictureDownload, Pressed};
 use crate::components::button::{Button, ButtonSize, ButtonVariant};

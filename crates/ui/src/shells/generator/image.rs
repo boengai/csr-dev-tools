@@ -8,7 +8,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
+use tracing::warn;
 
 use super::props::{DrawTypedOptions, LiveProps};
 

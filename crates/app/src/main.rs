@@ -1,6 +1,7 @@
 //! The Dioxus app: for now the router in an otherwise empty shell, and the
 //! toasts.
 
+mod console_log;
 mod crash;
 mod frame;
 #[cfg(test)]
@@ -29,6 +30,8 @@ use crate::history::PathHistory;
 use crate::route::Route;
 
 fn main() {
+    // First, so whatever Dioxus or a page warns of from here on is printed.
+    console_log::install();
     // Referenced so the linker keeps the stylesheet; dx then links it in the
     // static head (ADR-0034 §5).
     std::hint::black_box(&ui::STYLESHEET);

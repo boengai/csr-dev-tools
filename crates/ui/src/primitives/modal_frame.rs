@@ -12,8 +12,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use self::backdrop::BackdropPress;
 use self::lifecycle::{Effect, Event, Lifecycle, Phase};

@@ -110,7 +110,7 @@ fn open_in_renderer(mermaid: &str) {
     if let Some(route) = ToolRoute::new(ToolKey::MermaidRenderer.as_str())
         && let Err(error) = open(&route)
     {
-        dioxus::logger::tracing::warn!("{error}");
+        tracing::warn!("{error}");
     }
 }
 

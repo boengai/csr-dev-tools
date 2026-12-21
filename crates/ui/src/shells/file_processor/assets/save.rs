@@ -1,6 +1,6 @@
 //! What saves the files: a card's own, and the ZIP of all of them.
 
-use dioxus::logger::tracing::warn;
+use tracing::warn;
 
 use super::made::Made;
 use super::output::Asset;

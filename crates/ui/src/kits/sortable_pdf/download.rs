@@ -1,7 +1,7 @@
 //! The button that downloads the PDF a Tool compiled.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use super::bytes::PdfBytes;
 use crate::components::button::{ButtonSize, ButtonVariant, classes};

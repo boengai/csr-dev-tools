@@ -3,10 +3,10 @@
 //! it is drawn on, which side of the trigger it opened on, and whether it is
 //! up yet.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
 use platform::popup::{self, Shown, Side};
+use tracing::warn;
 
 /// Handles on a popup. `Copy`, so the owner's state holds one.
 #[derive(Clone, Copy)]

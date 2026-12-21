@@ -6,8 +6,8 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
+use tracing::warn;
 
 use super::ImageView;
 use super::download::download;

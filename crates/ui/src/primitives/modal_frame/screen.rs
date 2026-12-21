@@ -4,13 +4,13 @@
 use std::time::Duration;
 
 use dioxus::events::MountedEvent;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::events::{Listener, on_transition_end};
 use platform::focus::{FocusReturn, focus, wrap_fallen_tab, wrap_tab};
 use platform::scroll_lock::ScrollLock;
 use platform::timers::Timeout;
 use platform::{ElementRef, Error, dialog};
+use tracing::warn;
 
 use super::lifecycle::Event;
 

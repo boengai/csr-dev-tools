@@ -2,10 +2,10 @@
 //! it and start it over. Its keyframes are a constructed stylesheet; the
 //! `animation` it runs and the rest of its style are style properties.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use logic_css_animation::{Frame as Keyframe, PREVIEW_NAME};
 use platform::stylesheet::{Declaration, Frame, Invalid, Keyframes, Stylesheet};
+use tracing::warn;
 
 /// The preview for a state. The square is drawn afresh each time `restarts`
 /// changes, which starts its animation again, as `main` does with a `key`.

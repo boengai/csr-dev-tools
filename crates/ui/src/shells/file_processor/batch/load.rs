@@ -3,9 +3,9 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use platform::image::Image;
 use platform::object_url::ObjectUrl;
+use tracing::warn;
 
 use super::file::Item;
 use crate::shells::file_processor::props::Source;

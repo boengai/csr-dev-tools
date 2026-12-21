@@ -3,8 +3,8 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use platform::object_url::ObjectUrl;
+use tracing::warn;
 
 use super::output::{Asset, AssetText, AssetsOutput};
 use crate::shells::file_processor::batch::names::Names;

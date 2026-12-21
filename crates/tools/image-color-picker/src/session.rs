@@ -5,10 +5,10 @@
 
 use std::rc::Rc;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use logic_color_picker::{Palette, PickedColor, can_read, is_image, pixel_under};
 use platform::file::FileRef;
+use tracing::warn;
 use ui::primitives::toast;
 
 use crate::load::{Failure, load};

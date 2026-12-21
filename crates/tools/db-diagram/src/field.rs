@@ -34,7 +34,7 @@ pub(crate) fn Field(
                 value,
                 onmounted: move |event| async move {
                     if focused && let Err(error) = event.set_focus(true).await {
-                        dioxus::logger::tracing::warn!("{error}");
+                        tracing::warn!("{error}");
                     }
                 },
                 oninput: move |event| on_input.call(event.value()),

@@ -5,10 +5,10 @@ use std::rc::Rc;
 
 use dioxus::html::MountedData;
 use dioxus::html::input_data::MouseButton;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
 use platform::pointer;
+use tracing::warn;
 
 use super::geometry::{Arrow, Crop, Drag, Grab, Handle, Limits, Size, nudged, resized_by_key};
 use super::gesture::{Active, Begin, Gesture, Release};

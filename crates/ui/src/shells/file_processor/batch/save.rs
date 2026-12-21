@@ -1,7 +1,7 @@
 //! What saves the results: a Download for one, and a ZIP of all of them.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::ReadableExt;
+use tracing::warn;
 
 use super::Controls;
 use super::ZipFiles;

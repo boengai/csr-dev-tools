@@ -4,12 +4,12 @@
 use std::rc::Rc;
 
 use dioxus::events::MountedEvent;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
 use platform::Error;
 use platform::events::on_window_blur;
 use platform::scroll_lock::ScrollLock;
+use tracing::warn;
 
 use super::MenuItem;
 use super::state::State;

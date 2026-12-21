@@ -3,7 +3,7 @@
 //! is one that went wrong, and the shell holds each file, a URL of it and the
 //! ZIP at once.
 
-use dioxus::logger::tracing::warn;
+use tracing::warn;
 
 use super::output::AssetsOutput;
 

@@ -11,6 +11,7 @@ dioxus = { workspace = true }
 logic-image-pdf = { path = "../../logic/image-pdf" }
 platform = { path = "../../platform" }
 registry = { path = "../../registry" }
+tracing = { workspace = true }
 ui = { path = "../../ui" }
 
 [lints]

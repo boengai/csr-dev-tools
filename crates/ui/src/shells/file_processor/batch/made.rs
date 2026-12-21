@@ -1,7 +1,7 @@
 //! The file a Tool made of one image, and what the shell keeps of it.
 
-use dioxus::logger::tracing::warn;
 use platform::object_url::ObjectUrl;
+use tracing::warn;
 
 /// The file a Tool made, `main`'s `FileProcessorOutput`: the `Blob` and its size
 /// in pixels.

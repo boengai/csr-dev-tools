@@ -21,6 +21,7 @@ persist = { path = "../persist" }
 platform = { path = "../platform" }
 registry = { path = "../registry" }
 serde = { workspace = true }
+tracing = { workspace = true }
 wasm-splitter = { workspace = true }
 
 [dev-dependencies]

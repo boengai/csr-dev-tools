@@ -6,10 +6,10 @@
 //! markup-to-PDF preview are its callers.
 
 use bridges::SanitizedMarkup;
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
 use platform::shadow::Shadow;
+use tracing::warn;
 
 /// The shadow root of one element. It is a handle to signals, so it is `Copy`.
 #[derive(Clone, Copy)]

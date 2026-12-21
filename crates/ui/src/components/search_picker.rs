@@ -8,10 +8,10 @@
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
 use platform::scroll::into_view_nearest;
+use tracing::warn;
 
 use super::text_field::NEXT_ID;
 

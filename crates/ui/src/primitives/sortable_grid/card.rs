@@ -1,8 +1,8 @@
 //! A card of the grid, and the part of it that a person takes hold of.
 
-use dioxus::logger::tracing::warn;
 use dioxus::prelude::*;
 use platform::ElementRef;
+use tracing::warn;
 
 use super::grid::Grid;
 
