@@ -732,3 +732,22 @@ maintainer chose to keep the element id.
   uses two fixed ids. `bridges::codemirror::mount` and `bridges::monaco`
   (`ts_parent_id`, `js_parent_id`) take ids this way. A later bridge that
   mounts into the page does the same.
+
+## Amendment, 2026-12-21: anyhow without the backtrace printer
+
+[Issue 1192](https://github.com/boengai/csr-dev-tools/issues/1192):
+`dioxus-core` carries errors as `anyhow::Error`, whose `Debug` output prints a
+`std::backtrace::Backtrace`. `wasm32-unknown-unknown` captures none, yet the
+code that would print one kept std's backtrace printer and `rustc_demangle` in
+the main module, about 7 KB (brotli). anyhow has no feature that leaves it
+out, and rebuilding std needs a nightly toolchain.
+
+- **Section 1:** `[patch.crates-io]` also points anyhow at
+  `wasm/vendor/anyhow`, which the workspace `exclude`s. It is a gate file, as
+  the syntect copy is ("Amendment, 2026-11-30: a patched third-party crate").
+- **The patch** drops one block of `Debug` output on
+  `wasm32-unknown-unknown`, which could not run there
+  (`wasm/vendor/anyhow/PATCHED.md`).
+- **Its test** is in the `gates` crate, not in a member that relies on the
+  patch: no member takes anyhow itself. It fails when `Cargo.lock` takes
+  another anyhow, which cargo would otherwise do with only a warning.

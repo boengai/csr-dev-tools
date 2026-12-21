@@ -21,8 +21,12 @@ members = [
 ]
 # Must-fail fixtures are workspaces of their own, except the Clippy fixture,
 # which is a member so that it inherits the workspace lints. The vendored
-# syntect is a patched third-party crate, not ours to lint or test.
-exclude = ["crates/gates/fixtures/workspaces", "wasm/vendor/syntect"]
+# anyhow and syntect are patched third-party crates, not ours to lint or test.
+exclude = [
+  "crates/gates/fixtures/workspaces",
+  "wasm/vendor/anyhow",
+  "wasm/vendor/syntect",
+]
 
 [workspace.package]
 edition = "2024"
@@ -157,6 +161,10 @@ unused_dependencies = "deny"
 # every crate that takes syntect (typst-library, through two-face). See
 # wasm/vendor/syntect/PATCHED.md for why and when to remove it.
 [patch.crates-io]
+# anyhow 1.0.105 that prints no backtrace on wasm32-unknown-unknown, where none
+# can be captured, so std's backtrace printer stays out of every wasm module
+# (#1192). See wasm/vendor/anyhow/PATCHED.md.
+anyhow = { path = "wasm/vendor/anyhow" }
 syntect = { path = "wasm/vendor/syntect" }
 
 # `wasm-release` below starts from this one.
