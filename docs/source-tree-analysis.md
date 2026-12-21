@@ -27,7 +27,7 @@ csr-dev-tools/
 ├── playwright.config.ts    # Dioxus run: csp, downloads, downloads-webkit, parity projects
 ├── .oxlintrc.json, .oxfmtrc.json, .npmrc, tsconfig*.json, vitest.config.ts   # TypeScript tooling
 ├── CLAUDE.md, CONTEXT.md, CONTRIBUTING.md, README.md       # Contributor and agent docs
-├── wasm/vendor/syntect/    # Patched third-party crate, used through the root [patch.crates-io]
+├── wasm/vendor/            # Patched third-party crates (anyhow, hypher, syntect, two-face), used through the root [patch.crates-io]
 └── ...
 ```
 

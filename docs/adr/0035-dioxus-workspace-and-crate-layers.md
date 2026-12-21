@@ -790,3 +790,25 @@ It is the first vendored crate that is there for bytes and not for a fault:
 it changes no code, and `wasm/vendor/hypher/PATCHED.md` says when to remove it.
 A document in another language would not hyphenate, so a Tool that is to
 take a language names its feature there, in a `gates` PR.
+
+
+## Amendment, 2026-12-21: two-face with the common languages
+
+[Issue 1189](https://github.com/boengai/csr-dev-tools/issues/1189): `typst-library`
+colours a fenced block with `two_face::syntax::extra_no_newlines()`, a set of
+199 syntaxes that is 795,479 bytes at brotli 11 in `typst_bg.wasm`, about an
+eighth of the Typst worker. The maintainer approved a set of the common
+languages: JavaScript, TypeScript (JSX and TSX with them), JSON, HTML, CSS,
+SCSS, Rust, Python, Shell, SQL, YAML, TOML, Markdown, XML, Go, Java, C, C++, C#,
+PHP, Ruby, Diff and Dockerfile. A block in any other language is printed in one
+text colour, without an error. Nothing in two-face or Typst picks a smaller set:
+the function takes no argument and the file is one `include_bytes!`.
+
+So `wasm/vendor/two-face` holds `two-face` 0.4.5 with a narrowed copy of that
+file, patched in the way hypher is (the amendment above). The file is committed
+and made by a small tool beside it (`regen`), from the published crate's own
+file, so no syntax source is read and no licence text is lost: the licences of
+the syntaxes that stay are in `NOTICE-SYNTAXES.md`. It is a gate file, and
+`wasm/vendor/two-face/PATCHED.md` says what differs, how the set is made again
+and when to remove it. A Tool that is to colour another language adds it to the
+list in `regen` and makes the file again, in a `gates` PR.
