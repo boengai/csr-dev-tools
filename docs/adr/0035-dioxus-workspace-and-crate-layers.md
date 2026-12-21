@@ -775,3 +775,18 @@ else does.
   second `-Oz` took under 0.3% off the main module and grew some Tool modules
   by 200 to 400 B.
 
+
+## Amendment, 2026-12-21: hypher with English alone
+
+[Issue 1188](https://github.com/boengai/csr-dev-tools/issues/1188): `hypher`,
+which Typst's layout takes for hyphenation, embeds a table for every language,
+about a tenth of the Typst worker's brotli bytes, and only English can be
+reached by a document the Tools write. Its `full` feature is a default, and
+`typst-layout` takes the defaults, so no manifest can turn it off.
+
+So `wasm/vendor/hypher` holds `hypher` 0.1.7 with English alone as its
+default, patched in the way syntect is (the amendment of 2026-11-30 above).
+It is the first vendored crate that is there for bytes and not for a fault:
+it changes no code, and `wasm/vendor/hypher/PATCHED.md` says when to remove it.
+A document in another language would not hyphenate, so a Tool that is to
+take a language names its feature there, in a `gates` PR.
