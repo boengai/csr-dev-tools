@@ -279,10 +279,7 @@ mod page_card_tests {
         });
         assert_eq!(dom.count_text(ROOT, "URL Parser"), 0);
         let saucer = dom.find(ROOT, "img").unwrap();
-        assert_eq!(
-            dom.attribute(saucer, "src"),
-            Some("https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.gif")
-        );
+        assert_eq!(dom.attribute(saucer, "alt"), Some("flying-saucer"));
     }
 
     /// Registers a reset as a Tool's frame does, which logs its runs.
