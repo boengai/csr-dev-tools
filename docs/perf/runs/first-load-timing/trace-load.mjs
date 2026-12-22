@@ -157,8 +157,12 @@ try {
     try {
       const page = await context.newPage()
       await page.addInitScript(HOOKS)
-      // The loading saucer comes from fonts.gstatic.com, live; --block-emoji measures without it.
-      if (values['block-emoji']) await page.route('https://fonts.gstatic.com/s/e/notoemoji/**', (route) => route.abort())
+      // The loading saucer comes from fonts.gstatic.com, live (or, since #1204, from the build's own /assets/); --block-emoji
+      // measures without it.
+      if (values['block-emoji']) {
+        await page.route('https://fonts.gstatic.com/s/e/notoemoji/**', (route) => route.abort())
+        await page.route(/\/assets\/(?:flying-saucer|robot|thinking-face)-dxh[0-9a-f]+\.WEBP$/, (route) => route.abort())
+      }
       const cdp = await context.newCDPSession(page)
       await cdp.send('Network.enable')
       await cdp.send('Network.emulateNetworkConditions', {
