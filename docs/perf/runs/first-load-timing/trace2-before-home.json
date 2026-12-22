@@ -1,0 +1,4989 @@
+{
+ "blockEmoji": false,
+ "dist": "/home/boengai/.cache/csr-bundle/base-dist-f7051514",
+ "mode": "trace",
+ "page": "/",
+ "results": [
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5452
+   },
+   "ready": 5123.199999988079,
+   "round": 1,
+   "snapshot": {
+    "fcp": 2976,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2976
+     },
+     "rootChild": 2956.599999964237,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1444.199999988079,
+       "settled": 2898.599999964237,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2971.2999999523163,
+       "settled": 3811.899999976158,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3832.5,
+       "settled": 5089.699999988079,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2976
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5452
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1445.5999999642372,
+     "navigationId": 5029,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.5,
+     "domainLookupStart": 1.199999988079071,
+     "domainLookupEnd": 1.199999988079071,
+     "connectStart": 1.199999988079071,
+     "secureConnectionStart": 1.199999988079071,
+     "connectEnd": 2,
+     "requestStart": 2.099999964237213,
+     "responseStart": 6.5,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 6.5,
+     "responseEnd": 583.7999999523163,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 604.7999999523163,
+     "domContentLoadedEventStart": 605.0999999642372,
+     "domContentLoadedEventEnd": 605.1999999880791,
+     "domComplete": 1445.5999999642372,
+     "loadEventStart": 1445.5999999642372,
+     "loadEventEnd": 1445.5999999642372,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "low"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 591.0999999642372,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 671,
+      "responseEnd": 1259.199999988079,
+      "responseStart": 706.1999999880791,
+      "start": 591.0999999642372,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 591.2999999523163,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 595.3999999761581,
+      "responseEnd": 1426.199999988079,
+      "responseStart": 597.8999999761581,
+      "start": 591.2999999523163,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 592.3999999761581,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 595.5999999642372,
+      "responseEnd": 1417.7999999523163,
+      "responseStart": 599.2999999523163,
+      "start": 592.3999999761581,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 601.1999999880791,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 602.2999999523163,
+      "responseEnd": 2880.5,
+      "responseStart": 612.1999999880791,
+      "start": 601.1999999880791,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1449.199999988079,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1449.5999999642372,
+      "responseEnd": 2037.8999999761581,
+      "responseStart": 1450.5999999642372,
+      "start": 1449.199999988079,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2048.599999964237,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2049.599999964237,
+      "responseEnd": 2673.2999999523163,
+      "responseStart": 2050.599999964237,
+      "start": 2048.599999964237,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2372.2999999523163,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2372.7999999523163,
+      "responseEnd": 3809.699999988079,
+      "responseStart": 2375.899999976158,
+      "start": 2372.2999999523163,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2373.199999988079,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2373.599999964237,
+      "responseEnd": 5081.599999964237,
+      "responseStart": 2382.5,
+      "start": 2373.199999988079,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2955.599999964237,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6217.699999988079,
+      "responseStart": 0,
+      "start": 2955.599999964237,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 291.629,
+    "evaluateScriptMs": 28.51,
+    "functionCallMs": 55.685,
+    "layoutMs": 14.612,
+    "paintMs": 9.682,
+    "parseHtmlMs": 8.573,
+    "parseStyleMs": 3.748,
+    "tasks": 621,
+    "topNames": {
+     "v8.callFunction": 57.7,
+     "FunctionCall": 55.7,
+     "wasm.CompileLazy": 28.8,
+     "EvaluateScript": 24.3,
+     "v8.wasm.compileConsume": 18.8,
+     "DocumentLoader::CommitNavigation": 16.4,
+     "DocumentLoader::StartLoadingResponse": 12.9,
+     "DocumentLoader::CreateParserPostCommit": 12.4,
+     "FireAnimationFrame": 10.9,
+     "LocalWindowProxy::Initialize": 9,
+     "wasm.OnBytesReceived": 8.9,
+     "ParseHTML": 8.6,
+     "v8.wasm.compileConsumeDone": 8.5,
+     "wasm.FinishStreaming": 8.5,
+     "UpdateLayoutTree": 8.5,
+     "wasm.AsyncInstantiate": 6.8,
+     "wasm.SyncInstantiate": 6.7,
+     "v8.compileModule": 6.2,
+     "Layout": 6.1,
+     "Commit": 5.7,
+     "DecodedDataDocumentParser::AppendBytes": 4.2,
+     "v8.run": 4.2,
+     "ParseAuthorStyleSheet": 3.7,
+     "LocalWindowProxy::CreateContext": 3.4,
+     "v8.evaluateModule": 3.3
+    },
+    "v8CompileMs": 0.848,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1444.298,
+      "last": 3833.115,
+      "totalMs": 0.024,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1444.313,
+      "last": 3833.117,
+      "totalMs": 0.004,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1444.323,
+      "last": 3833.129,
+      "totalMs": 0.003,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1444.334,
+      "last": 3833.135,
+      "totalMs": 0.005,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 351,
+      "first": 1444.345,
+      "last": 5081.709,
+      "totalMs": 15.348999999999982,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1446.872,
+      "last": 3833.396,
+      "totalMs": 0.007,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1447.684,
+      "last": 3833.89,
+      "totalMs": 0.009000000000000001,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 180,
+      "first": 1617.52,
+      "last": 4685.063,
+      "totalMs": 12.15399999999999,
+      "thread": [
+       "1834197:1834208",
+       "1834197:1834212",
+       "1834197:1834236",
+       "1834197:1834235",
+       "1834197:1834237",
+       "1834197:1834239",
+       "1834197:1834242",
+       "1834197:1834240",
+       "1834197:1834238",
+       "1834197:1834241",
+       "1834197:1834243"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2881.722,
+      "last": 5084.25,
+      "totalMs": 11.541,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2883.213,
+      "last": 5084.247,
+      "totalMs": 8.007,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2883.216,
+      "last": 5084.24,
+      "totalMs": 7.976,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2898.656,
+      "last": 5111.63,
+      "totalMs": 56.86000000000011,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2900.42,
+      "last": 5108.504,
+      "totalMs": 0.031,
+      "thread": [
+       "1834197:1834197 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2934.722,
+      "last": 2937.361,
+      "totalMs": 2.639,
+      "thread": [
+       "1834197:1834208"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2934.729,
+      "last": 2937.359,
+      "totalMs": 2.63,
+      "thread": [
+       "1834197:1834208"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4947.595,
+      "last": 4948.267,
+      "totalMs": 0.672,
+      "thread": [
+       "1834197:1834208"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4947.605,
+      "last": 4947.855,
+      "totalMs": 0.25,
+      "thread": [
+       "1834197:1834208"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 198.583,
+     "evaluateScriptMs": 28.51,
+     "functionCallMs": 7.095,
+     "layoutMs": 5.75,
+     "paintMs": 7.061,
+     "parseHtmlMs": 8.573,
+     "parseStyleMs": 3.748,
+     "tasks": 594,
+     "topNames": {
+      "EvaluateScript": 24.3,
+      "DocumentLoader::CommitNavigation": 16.4,
+      "DocumentLoader::StartLoadingResponse": 12.9,
+      "DocumentLoader::CreateParserPostCommit": 12.4,
+      "v8.wasm.compileConsume": 10.3,
+      "FireAnimationFrame": 10,
+      "v8.callFunction": 9.1,
+      "LocalWindowProxy::Initialize": 9,
+      "wasm.OnBytesReceived": 8.8,
+      "ParseHTML": 8.6,
+      "FunctionCall": 7.1,
+      "v8.compileModule": 6.2,
+      "Commit": 5.5,
+      "UpdateLayoutTree": 4.6,
+      "DecodedDataDocumentParser::AppendBytes": 4.2,
+      "v8.run": 4.2,
+      "ParseAuthorStyleSheet": 3.7,
+      "LocalWindowProxy::CreateContext": 3.4,
+      "v8.evaluateModule": 3.3,
+      "NavigationBodyLoader::StartLoadingBody": 3.2,
+      "NavigationBodyLoader::OnReadable": 3.2,
+      "NavigationBodyLoader::ReadFromDataPipe": 3.2,
+      "DocumentLoader::BodyDataReceivedImpl": 3.2,
+      "DocumentLoader::HandleData": 3.1,
+      "DocumentLoader::CommitData": 3.1
+     },
+     "v8CompileMs": 0.848,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1444.298,
+       "last": 3833.115,
+       "totalMs": 0.024,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1444.313,
+       "last": 3833.117,
+       "totalMs": 0.004,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1444.323,
+       "last": 3833.129,
+       "totalMs": 0.003,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1444.334,
+       "last": 3833.135,
+       "totalMs": 0.005,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 351,
+       "first": 1444.345,
+       "last": 5081.709,
+       "totalMs": 15.348999999999982,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1446.872,
+       "last": 3833.396,
+       "totalMs": 0.007,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1447.684,
+       "last": 3833.89,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 180,
+       "first": 1617.52,
+       "last": 4685.063,
+       "totalMs": 12.15399999999999,
+       "thread": [
+        "1834197:1834208",
+        "1834197:1834212",
+        "1834197:1834236",
+        "1834197:1834235",
+        "1834197:1834237",
+        "1834197:1834239",
+        "1834197:1834242",
+        "1834197:1834240",
+        "1834197:1834238",
+        "1834197:1834241",
+        "1834197:1834243"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2881.722,
+       "last": 5084.25,
+       "totalMs": 11.541,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.213,
+       "last": 5084.247,
+       "totalMs": 8.007,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.216,
+       "last": 5084.24,
+       "totalMs": 7.976,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2898.656,
+       "last": 5111.63,
+       "totalMs": 56.86000000000011,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2900.42,
+       "last": 5108.504,
+       "totalMs": 0.031,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2934.722,
+       "last": 2937.361,
+       "totalMs": 2.639,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2934.729,
+       "last": 2937.359,
+       "totalMs": 2.63,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4947.595,
+       "last": 4948.267,
+       "totalMs": 0.672,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4947.605,
+       "last": 4947.855,
+       "totalMs": 0.25,
+       "thread": [
+        "1834197:1834208"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 93.046,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 48.59,
+     "layoutMs": 8.862,
+     "paintMs": 2.621,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 27,
+     "topNames": {
+      "v8.callFunction": 48.6,
+      "FunctionCall": 48.6,
+      "wasm.CompileLazy": 28.8,
+      "v8.wasm.compileConsume": 8.5,
+      "v8.wasm.compileConsumeDone": 8.5,
+      "wasm.FinishStreaming": 8.5,
+      "wasm.AsyncInstantiate": 6.8,
+      "wasm.SyncInstantiate": 6.7,
+      "Layout": 5,
+      "UpdateLayoutTree": 3.8,
+      "Paint": 1.9,
+      "v8.newInstance": 1.3,
+      "FireAnimationFrame": 0.9,
+      "ResourceChangePriority": 0.5,
+      "Layerize": 0.5,
+      "PrePaint": 0.1,
+      "Commit": 0.1,
+      "BeginRemoteFontLoad": 0.1,
+      "wasm.OnBytesReceived": 0.1,
+      "UserTiming::Measure": 0,
+      "PaintImage": 0,
+      "PageTimingMetricsSender::SendNow": 0,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0,
+      "wasm.GrowMemory": 0,
+      "wasm.StartStreamingCompilation": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1444.298,
+       "last": 3833.115,
+       "totalMs": 0.024,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1444.313,
+       "last": 3833.117,
+       "totalMs": 0.004,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1444.323,
+       "last": 3833.129,
+       "totalMs": 0.003,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1444.334,
+       "last": 3833.135,
+       "totalMs": 0.005,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 351,
+       "first": 1444.345,
+       "last": 5081.709,
+       "totalMs": 15.348999999999982,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1446.872,
+       "last": 3833.396,
+       "totalMs": 0.007,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1447.684,
+       "last": 3833.89,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 180,
+       "first": 1617.52,
+       "last": 4685.063,
+       "totalMs": 12.15399999999999,
+       "thread": [
+        "1834197:1834208",
+        "1834197:1834212",
+        "1834197:1834236",
+        "1834197:1834235",
+        "1834197:1834237",
+        "1834197:1834239",
+        "1834197:1834242",
+        "1834197:1834240",
+        "1834197:1834238",
+        "1834197:1834241",
+        "1834197:1834243"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2881.722,
+       "last": 5084.25,
+       "totalMs": 11.541,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.213,
+       "last": 5084.247,
+       "totalMs": 8.007,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.216,
+       "last": 5084.24,
+       "totalMs": 7.976,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2898.656,
+       "last": 5111.63,
+       "totalMs": 56.86000000000011,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2900.42,
+       "last": 5108.504,
+       "totalMs": 0.031,
+       "thread": [
+        "1834197:1834197 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2934.722,
+       "last": 2937.361,
+       "totalMs": 2.639,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2934.729,
+       "last": 2937.359,
+       "totalMs": 2.63,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4947.595,
+       "last": 4948.267,
+       "totalMs": 0.672,
+       "thread": [
+        "1834197:1834208"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4947.605,
+       "last": 4947.855,
+       "totalMs": 0.25,
+       "thread": [
+        "1834197:1834208"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5436
+   },
+   "ready": 5132.100000023842,
+   "round": 2,
+   "snapshot": {
+    "fcp": 2980,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2980
+     },
+     "rootChild": 2959.300000011921,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1429.6000000238419,
+       "settled": 2899.5,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2974,
+       "settled": 3804.699999988079,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3823.800000011921,
+       "settled": 5098.100000023842,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2980
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5436
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1442.300000011921,
+     "navigationId": 9199,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.30000001192092896,
+     "domainLookupStart": 0.30000001192092896,
+     "domainLookupEnd": 0.30000001192092896,
+     "connectStart": 0.30000001192092896,
+     "secureConnectionStart": 0.30000001192092896,
+     "connectEnd": 0.30000001192092896,
+     "requestStart": 1.199999988079071,
+     "responseStart": 1.800000011920929,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.800000011920929,
+     "responseEnd": 583.6999999880791,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 604.1999999880791,
+     "domContentLoadedEventStart": 604.1999999880791,
+     "domContentLoadedEventEnd": 604.3000000119209,
+     "domComplete": 1441.6000000238419,
+     "loadEventStart": 1442.199999988079,
+     "loadEventEnd": 1442.300000011921,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 590.5,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 677.8000000119209,
+      "responseEnd": 1267.9000000357628,
+      "responseStart": 716.4000000357628,
+      "start": 590.5,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 592.1999999880791,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 595.5,
+      "responseEnd": 1418.800000011921,
+      "responseStart": 596.4000000357628,
+      "start": 592.1999999880791,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 592.1999999880791,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 595.3000000119209,
+      "responseEnd": 1434.9000000357628,
+      "responseStart": 596.1999999880791,
+      "start": 592.1999999880791,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 600.9000000357628,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 601.1999999880791,
+      "responseEnd": 2881,
+      "responseStart": 601.6999999880791,
+      "start": 600.9000000357628,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1451.4000000357628,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1451.800000011921,
+      "responseEnd": 2046.9000000357628,
+      "responseStart": 1452.199999988079,
+      "start": 1451.4000000357628,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2057.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2057.699999988079,
+      "responseEnd": 2682.100000023842,
+      "responseStart": 2058.100000023842,
+      "start": 2057.300000011921,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2381.900000035763,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2382.300000011921,
+      "responseEnd": 3802.300000011921,
+      "responseStart": 2382.900000035763,
+      "start": 2381.900000035763,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2382.5,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2383,
+      "responseEnd": 5090.100000023842,
+      "responseStart": 2383.400000035763,
+      "start": 2382.5,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2959.199999988079,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6226.100000023842,
+      "responseStart": 0,
+      "start": 2959.199999988079,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 291.675,
+    "evaluateScriptMs": 26.405,
+    "functionCallMs": 54.442,
+    "layoutMs": 13.713,
+    "paintMs": 12.157,
+    "parseHtmlMs": 8.509,
+    "parseStyleMs": 3.76,
+    "tasks": 627,
+    "topNames": {
+     "v8.callFunction": 56.3,
+     "FunctionCall": 54.4,
+     "wasm.CompileLazy": 33.2,
+     "EvaluateScript": 22.8,
+     "v8.wasm.compileConsume": 18,
+     "DocumentLoader::CommitNavigation": 14.4,
+     "DocumentLoader::StartLoadingResponse": 11.2,
+     "DocumentLoader::CreateParserPostCommit": 10.9,
+     "v8.wasm.compileConsumeDone": 9.3,
+     "wasm.FinishStreaming": 8.8,
+     "ParseHTML": 8.5,
+     "FireAnimationFrame": 8.4,
+     "LocalWindowProxy::Initialize": 7.7,
+     "UpdateLayoutTree": 7.7,
+     "Commit": 7.3,
+     "wasm.OnBytesReceived": 6.8,
+     "wasm.AsyncInstantiate": 6.3,
+     "wasm.SyncInstantiate": 6.3,
+     "Layout": 6.1,
+     "v8.compileModule": 5.5,
+     "ParseAuthorStyleSheet": 3.8,
+     "NavigationBodyLoader::StartLoadingBody": 3.7,
+     "NavigationBodyLoader::OnReadable": 3.7,
+     "NavigationBodyLoader::ReadFromDataPipe": 3.7,
+     "DocumentLoader::BodyDataReceivedImpl": 3.7
+    },
+    "v8CompileMs": 0.705,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1429.595,
+      "last": 3823.822,
+      "totalMs": 0.022000000000000002,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1429.609,
+      "last": 3823.825,
+      "totalMs": 0.003,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1430.026,
+      "last": 3823.835,
+      "totalMs": 0.003,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1430.037,
+      "last": 3823.841,
+      "totalMs": 0.006,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 352,
+      "first": 1430.048,
+      "last": 5090.198,
+      "totalMs": 12.99099999999998,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1449.065,
+      "last": 3824.82,
+      "totalMs": 0.008,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1450.086,
+      "last": 3824.914,
+      "totalMs": 0.008,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 177,
+      "first": 1617.455,
+      "last": 4693.483,
+      "totalMs": 11.658999999999992,
+      "thread": [
+       "1834256:1834273",
+       "1834256:1834269",
+       "1834256:1834286",
+       "1834256:1834289",
+       "1834256:1834287",
+       "1834256:1834288",
+       "1834256:1834290",
+       "1834256:1834293",
+       "1834256:1834294",
+       "1834256:1834291",
+       "1834256:1834292"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2882.74,
+      "last": 5093.169,
+      "totalMs": 11.437,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2885.131,
+      "last": 5093.166,
+      "totalMs": 7.85,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2885.134,
+      "last": 5093.16,
+      "totalMs": 7.823,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2899.532,
+      "last": 5119.823,
+      "totalMs": 55.79500000000016,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2901.492,
+      "last": 5117.776,
+      "totalMs": 0.030000000000000002,
+      "thread": [
+       "1834256:1834256 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2935.001,
+      "last": 2940.854,
+      "totalMs": 5.853,
+      "thread": [
+       "1834256:1834269"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2935.006,
+      "last": 2940.851,
+      "totalMs": 5.845,
+      "thread": [
+       "1834256:1834269"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4948.885,
+      "last": 4949.436,
+      "totalMs": 0.551,
+      "thread": [
+       "1834256:1834269"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4948.894,
+      "last": 4949.085,
+      "totalMs": 0.191,
+      "thread": [
+       "1834256:1834269"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 195.141,
+     "evaluateScriptMs": 26.405,
+     "functionCallMs": 4.712,
+     "layoutMs": 5.19,
+     "paintMs": 8.543,
+     "parseHtmlMs": 8.509,
+     "parseStyleMs": 3.76,
+     "tasks": 596,
+     "topNames": {
+      "EvaluateScript": 22.8,
+      "DocumentLoader::CommitNavigation": 14.4,
+      "DocumentLoader::StartLoadingResponse": 11.2,
+      "DocumentLoader::CreateParserPostCommit": 10.9,
+      "ParseHTML": 8.5,
+      "FireAnimationFrame": 8.1,
+      "v8.wasm.compileConsume": 7.8,
+      "LocalWindowProxy::Initialize": 7.7,
+      "Commit": 7.1,
+      "v8.callFunction": 6.1,
+      "wasm.OnBytesReceived": 5.9,
+      "v8.compileModule": 5.5,
+      "FunctionCall": 4.7,
+      "UpdateLayoutTree": 4.3,
+      "ParseAuthorStyleSheet": 3.8,
+      "NavigationBodyLoader::StartLoadingBody": 3.7,
+      "NavigationBodyLoader::OnReadable": 3.7,
+      "NavigationBodyLoader::ReadFromDataPipe": 3.7,
+      "DocumentLoader::BodyDataReceivedImpl": 3.7,
+      "v8.run": 3.6,
+      "DecodedDataDocumentParser::AppendBytes": 3.5,
+      "v8.evaluateModule": 3,
+      "DocumentLoader::HandleData": 2.8,
+      "DocumentLoader::CommitData": 2.8,
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads": 2.6
+     },
+     "v8CompileMs": 0.705,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1429.595,
+       "last": 3823.822,
+       "totalMs": 0.022000000000000002,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1429.609,
+       "last": 3823.825,
+       "totalMs": 0.003,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1430.026,
+       "last": 3823.835,
+       "totalMs": 0.003,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1430.037,
+       "last": 3823.841,
+       "totalMs": 0.006,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1430.048,
+       "last": 5090.198,
+       "totalMs": 12.99099999999998,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1449.065,
+       "last": 3824.82,
+       "totalMs": 0.008,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1450.086,
+       "last": 3824.914,
+       "totalMs": 0.008,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 177,
+       "first": 1617.455,
+       "last": 4693.483,
+       "totalMs": 11.658999999999992,
+       "thread": [
+        "1834256:1834273",
+        "1834256:1834269",
+        "1834256:1834286",
+        "1834256:1834289",
+        "1834256:1834287",
+        "1834256:1834288",
+        "1834256:1834290",
+        "1834256:1834293",
+        "1834256:1834294",
+        "1834256:1834291",
+        "1834256:1834292"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2882.74,
+       "last": 5093.169,
+       "totalMs": 11.437,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2885.131,
+       "last": 5093.166,
+       "totalMs": 7.85,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2885.134,
+       "last": 5093.16,
+       "totalMs": 7.823,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2899.532,
+       "last": 5119.823,
+       "totalMs": 55.79500000000016,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2901.492,
+       "last": 5117.776,
+       "totalMs": 0.030000000000000002,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2935.001,
+       "last": 2940.854,
+       "totalMs": 5.853,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2935.006,
+       "last": 2940.851,
+       "totalMs": 5.845,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4948.885,
+       "last": 4949.436,
+       "totalMs": 0.551,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4948.894,
+       "last": 4949.085,
+       "totalMs": 0.191,
+       "thread": [
+        "1834256:1834269"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 96.534,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 49.73,
+     "layoutMs": 8.523,
+     "paintMs": 3.614,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 31,
+     "topNames": {
+      "v8.callFunction": 50.2,
+      "FunctionCall": 49.7,
+      "wasm.CompileLazy": 33.2,
+      "v8.wasm.compileConsume": 10.2,
+      "v8.wasm.compileConsumeDone": 9.3,
+      "wasm.FinishStreaming": 8.8,
+      "wasm.AsyncInstantiate": 6.3,
+      "wasm.SyncInstantiate": 6.3,
+      "Layout": 5.1,
+      "UpdateLayoutTree": 3.4,
+      "Paint": 2.6,
+      "wasm.OnBytesReceived": 0.9,
+      "PrePaint": 0.8,
+      "V8.GCIncrementalMarkingStart": 0.7,
+      "V8.GC_MC_INCREMENTAL_START": 0.7,
+      "V8.GCIncrementalMarking": 0.5,
+      "V8.GC_MC_INCREMENTAL": 0.5,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0.4,
+      "FireAnimationFrame": 0.2,
+      "Commit": 0.2,
+      "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.1,
+      "Layerize": 0.1,
+      "BeginRemoteFontLoad": 0.1,
+      "UserTiming::Measure": 0,
+      "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1429.595,
+       "last": 3823.822,
+       "totalMs": 0.022000000000000002,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1429.609,
+       "last": 3823.825,
+       "totalMs": 0.003,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1430.026,
+       "last": 3823.835,
+       "totalMs": 0.003,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1430.037,
+       "last": 3823.841,
+       "totalMs": 0.006,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1430.048,
+       "last": 5090.198,
+       "totalMs": 12.99099999999998,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1449.065,
+       "last": 3824.82,
+       "totalMs": 0.008,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1450.086,
+       "last": 3824.914,
+       "totalMs": 0.008,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 177,
+       "first": 1617.455,
+       "last": 4693.483,
+       "totalMs": 11.658999999999992,
+       "thread": [
+        "1834256:1834273",
+        "1834256:1834269",
+        "1834256:1834286",
+        "1834256:1834289",
+        "1834256:1834287",
+        "1834256:1834288",
+        "1834256:1834290",
+        "1834256:1834293",
+        "1834256:1834294",
+        "1834256:1834291",
+        "1834256:1834292"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2882.74,
+       "last": 5093.169,
+       "totalMs": 11.437,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2885.131,
+       "last": 5093.166,
+       "totalMs": 7.85,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2885.134,
+       "last": 5093.16,
+       "totalMs": 7.823,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2899.532,
+       "last": 5119.823,
+       "totalMs": 55.79500000000016,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2901.492,
+       "last": 5117.776,
+       "totalMs": 0.030000000000000002,
+       "thread": [
+        "1834256:1834256 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2935.001,
+       "last": 2940.854,
+       "totalMs": 5.853,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2935.006,
+       "last": 2940.851,
+       "totalMs": 5.845,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4948.885,
+       "last": 4949.436,
+       "totalMs": 0.551,
+       "thread": [
+        "1834256:1834269"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4948.894,
+       "last": 4949.085,
+       "totalMs": 0.191,
+       "thread": [
+        "1834256:1834269"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5432
+   },
+   "ready": 5100.899999976158,
+   "round": 3,
+   "snapshot": {
+    "fcp": 2976,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2976
+     },
+     "rootChild": 2957.699999988079,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1445.5,
+       "settled": 2898.800000011921,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2972.699999988079,
+       "settled": 3758.699999988079,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3778.399999976158,
+       "settled": 5067.699999988079,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2976
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5432
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1449.3999999761581,
+     "navigationId": 6714,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.3999999761581421,
+     "domainLookupStart": 0.3999999761581421,
+     "domainLookupEnd": 0.3999999761581421,
+     "connectStart": 0.3999999761581421,
+     "secureConnectionStart": 0.3999999761581421,
+     "connectEnd": 0.3999999761581421,
+     "requestStart": 1.199999988079071,
+     "responseStart": 1.5999999642372131,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.5999999642372131,
+     "responseEnd": 583.5999999642372,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 608.0999999642372,
+     "domContentLoadedEventStart": 608.3000000119209,
+     "domContentLoadedEventEnd": 608.3000000119209,
+     "domComplete": 1449.3999999761581,
+     "loadEventStart": 1449.3999999761581,
+     "loadEventEnd": 1449.3999999761581,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "low"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 592.0999999642372,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 674.5999999642372,
+      "responseEnd": 1267.800000011921,
+      "responseStart": 713.3999999761581,
+      "start": 592.0999999642372,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 593.6999999880791,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 596.3000000119209,
+      "responseEnd": 1426.8999999761581,
+      "responseStart": 597.0999999642372,
+      "start": 593.6999999880791,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 593.8999999761581,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 596.3999999761581,
+      "responseEnd": 1418.5,
+      "responseStart": 597.3000000119209,
+      "start": 593.8999999761581,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 603.5999999642372,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 604.6999999880791,
+      "responseEnd": 2880.5,
+      "responseStart": 605.0999999642372,
+      "start": 603.5999999642372,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1450.800000011921,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1451.8999999761581,
+      "responseEnd": 2045.8999999761581,
+      "responseStart": 1452.5,
+      "start": 1450.800000011921,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2057.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2058.399999976158,
+      "responseEnd": 2682.199999988079,
+      "responseStart": 2058.899999976158,
+      "start": 2057.300000011921,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2373.699999988079,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2374.099999964237,
+      "responseEnd": 3755,
+      "responseStart": 2374.800000011921,
+      "start": 2373.699999988079,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2373.699999988079,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2374.300000011921,
+      "responseEnd": 5058.399999976158,
+      "responseStart": 2375.199999988079,
+      "start": 2373.699999988079,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2956.5,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6218.300000011921,
+      "responseStart": 0,
+      "start": 2956.5,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 306.736,
+    "evaluateScriptMs": 28.311,
+    "functionCallMs": 56.139,
+    "layoutMs": 15.39,
+    "paintMs": 17.753,
+    "parseHtmlMs": 9.047,
+    "parseStyleMs": 4.212,
+    "tasks": 624,
+    "topNames": {
+     "v8.callFunction": 57,
+     "FunctionCall": 56.1,
+     "wasm.CompileLazy": 31,
+     "EvaluateScript": 23.8,
+     "v8.wasm.compileConsume": 17.8,
+     "DocumentLoader::CommitNavigation": 16.5,
+     "DocumentLoader::StartLoadingResponse": 13.4,
+     "Commit": 12.4,
+     "DocumentLoader::CreateParserPostCommit": 11.9,
+     "ParseHTML": 9,
+     "v8.wasm.compileConsumeDone": 8.8,
+     "wasm.FinishStreaming": 8.8,
+     "LocalWindowProxy::Initialize": 8.5,
+     "FireAnimationFrame": 8.1,
+     "UpdateLayoutTree": 8,
+     "Layout": 7.4,
+     "wasm.OnBytesReceived": 6.9,
+     "v8.compileModule": 6.6,
+     "wasm.AsyncInstantiate": 6.2,
+     "wasm.SyncInstantiate": 6.2,
+     "v8.run": 4.5,
+     "DecodedDataDocumentParser::AppendBytes": 4.3,
+     "ParseAuthorStyleSheet": 4.2,
+     "NavigationBodyLoader::StartLoadingBody": 3.6,
+     "NavigationBodyLoader::OnReadable": 3.6
+    },
+    "v8CompileMs": 0.56,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1445.568,
+      "last": 3778.51,
+      "totalMs": 0.023,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1445.584,
+      "last": 3778.513,
+      "totalMs": 0.005,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1445.594,
+      "last": 3778.525,
+      "totalMs": 0.004,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1445.605,
+      "last": 3778.538,
+      "totalMs": 0.008,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 351,
+      "first": 1445.619,
+      "last": 5058.437,
+      "totalMs": 12.720999999999986,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1447.351,
+      "last": 3779.471,
+      "totalMs": 0.013999999999999999,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1448.216,
+      "last": 3779.603,
+      "totalMs": 0.023,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 185,
+      "first": 1617.826,
+      "last": 4661.364,
+      "totalMs": 11.101999999999993,
+      "thread": [
+       "1834305:1834319",
+       "1834305:1834323",
+       "1834305:1834339",
+       "1834305:1834338",
+       "1834305:1834340",
+       "1834305:1834344",
+       "1834305:1834346",
+       "1834305:1834342",
+       "1834305:1834347",
+       "1834305:1834343",
+       "1834305:1834345"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2881.727,
+      "last": 5062.331,
+      "totalMs": 12.365,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2883.317,
+      "last": 5061.946,
+      "totalMs": 7.386,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2883.32,
+      "last": 5061.941,
+      "totalMs": 7.3549999999999995,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2898.831,
+      "last": 5088.79,
+      "totalMs": 54.024000000000264,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2900.726,
+      "last": 5086.53,
+      "totalMs": 0.029000000000000005,
+      "thread": [
+       "1834305:1834305 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2936.241,
+      "last": 2939.007,
+      "totalMs": 2.766,
+      "thread": [
+       "1834305:1834319"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2936.246,
+      "last": 2939.005,
+      "totalMs": 2.759,
+      "thread": [
+       "1834305:1834319"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4949.206,
+      "last": 4949.756,
+      "totalMs": 0.55,
+      "thread": [
+       "1834305:1834319"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4949.217,
+      "last": 4949.415,
+      "totalMs": 0.198,
+      "thread": [
+       "1834305:1834319"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 211.908,
+     "evaluateScriptMs": 28.311,
+     "functionCallMs": 7.033,
+     "layoutMs": 5.365,
+     "paintMs": 13.291,
+     "parseHtmlMs": 9.047,
+     "parseStyleMs": 4.212,
+     "tasks": 594,
+     "topNames": {
+      "EvaluateScript": 23.8,
+      "DocumentLoader::CommitNavigation": 16.5,
+      "DocumentLoader::StartLoadingResponse": 13.4,
+      "DocumentLoader::CreateParserPostCommit": 11.9,
+      "Commit": 11.3,
+      "ParseHTML": 9,
+      "LocalWindowProxy::Initialize": 8.5,
+      "v8.wasm.compileConsume": 8.2,
+      "FireAnimationFrame": 8,
+      "v8.callFunction": 7.9,
+      "FunctionCall": 7,
+      "v8.compileModule": 6.6,
+      "wasm.OnBytesReceived": 6.1,
+      "v8.run": 4.5,
+      "DecodedDataDocumentParser::AppendBytes": 4.3,
+      "ParseAuthorStyleSheet": 4.2,
+      "UpdateLayoutTree": 4.1,
+      "NavigationBodyLoader::StartLoadingBody": 3.6,
+      "NavigationBodyLoader::OnReadable": 3.6,
+      "NavigationBodyLoader::ReadFromDataPipe": 3.6,
+      "DocumentLoader::BodyDataReceivedImpl": 3.6,
+      "DocumentLoader::HandleData": 3.5,
+      "DocumentLoader::CommitData": 3.5,
+      "LocalWindowProxy::CreateContext": 2.9,
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads": 2.6
+     },
+     "v8CompileMs": 0.56,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1445.568,
+       "last": 3778.51,
+       "totalMs": 0.023,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1445.584,
+       "last": 3778.513,
+       "totalMs": 0.005,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1445.594,
+       "last": 3778.525,
+       "totalMs": 0.004,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1445.605,
+       "last": 3778.538,
+       "totalMs": 0.008,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 351,
+       "first": 1445.619,
+       "last": 5058.437,
+       "totalMs": 12.720999999999986,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1447.351,
+       "last": 3779.471,
+       "totalMs": 0.013999999999999999,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1448.216,
+       "last": 3779.603,
+       "totalMs": 0.023,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 185,
+       "first": 1617.826,
+       "last": 4661.364,
+       "totalMs": 11.101999999999993,
+       "thread": [
+        "1834305:1834319",
+        "1834305:1834323",
+        "1834305:1834339",
+        "1834305:1834338",
+        "1834305:1834340",
+        "1834305:1834344",
+        "1834305:1834346",
+        "1834305:1834342",
+        "1834305:1834347",
+        "1834305:1834343",
+        "1834305:1834345"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2881.727,
+       "last": 5062.331,
+       "totalMs": 12.365,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.317,
+       "last": 5061.946,
+       "totalMs": 7.386,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.32,
+       "last": 5061.941,
+       "totalMs": 7.3549999999999995,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2898.831,
+       "last": 5088.79,
+       "totalMs": 54.024000000000264,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2900.726,
+       "last": 5086.53,
+       "totalMs": 0.029000000000000005,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2936.241,
+       "last": 2939.007,
+       "totalMs": 2.766,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2936.246,
+       "last": 2939.005,
+       "totalMs": 2.759,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4949.206,
+       "last": 4949.756,
+       "totalMs": 0.55,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4949.217,
+       "last": 4949.415,
+       "totalMs": 0.198,
+       "thread": [
+        "1834305:1834319"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 94.828,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 49.106,
+     "layoutMs": 10.025,
+     "paintMs": 4.462,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 30,
+     "topNames": {
+      "v8.callFunction": 49.2,
+      "FunctionCall": 49.1,
+      "wasm.CompileLazy": 31,
+      "v8.wasm.compileConsume": 9.6,
+      "v8.wasm.compileConsumeDone": 8.8,
+      "wasm.FinishStreaming": 8.8,
+      "wasm.AsyncInstantiate": 6.2,
+      "wasm.SyncInstantiate": 6.2,
+      "Layout": 6.1,
+      "UpdateLayoutTree": 4,
+      "Paint": 2.3,
+      "Commit": 1.2,
+      "PrePaint": 0.9,
+      "UserTiming::Measure": 0.8,
+      "wasm.OnBytesReceived": 0.8,
+      "BeginRemoteFontLoad": 0.5,
+      "FireAnimationFrame": 0.1,
+      "Layerize": 0.1,
+      "v8.newInstance": 0,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0,
+      "PaintImage": 0,
+      "wasm.GrowMemory": 0,
+      "ResourceChangePriority": 0,
+      "PageTimingMetricsSender::SendNow": 0,
+      "UpdateLayer": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1445.568,
+       "last": 3778.51,
+       "totalMs": 0.023,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1445.584,
+       "last": 3778.513,
+       "totalMs": 0.005,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1445.594,
+       "last": 3778.525,
+       "totalMs": 0.004,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1445.605,
+       "last": 3778.538,
+       "totalMs": 0.008,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 351,
+       "first": 1445.619,
+       "last": 5058.437,
+       "totalMs": 12.720999999999986,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1447.351,
+       "last": 3779.471,
+       "totalMs": 0.013999999999999999,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1448.216,
+       "last": 3779.603,
+       "totalMs": 0.023,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 185,
+       "first": 1617.826,
+       "last": 4661.364,
+       "totalMs": 11.101999999999993,
+       "thread": [
+        "1834305:1834319",
+        "1834305:1834323",
+        "1834305:1834339",
+        "1834305:1834338",
+        "1834305:1834340",
+        "1834305:1834344",
+        "1834305:1834346",
+        "1834305:1834342",
+        "1834305:1834347",
+        "1834305:1834343",
+        "1834305:1834345"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2881.727,
+       "last": 5062.331,
+       "totalMs": 12.365,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.317,
+       "last": 5061.946,
+       "totalMs": 7.386,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.32,
+       "last": 5061.941,
+       "totalMs": 7.3549999999999995,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2898.831,
+       "last": 5088.79,
+       "totalMs": 54.024000000000264,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2900.726,
+       "last": 5086.53,
+       "totalMs": 0.029000000000000005,
+       "thread": [
+        "1834305:1834305 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2936.241,
+       "last": 2939.007,
+       "totalMs": 2.766,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2936.246,
+       "last": 2939.005,
+       "totalMs": 2.759,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4949.206,
+       "last": 4949.756,
+       "totalMs": 0.55,
+       "thread": [
+        "1834305:1834319"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4949.217,
+       "last": 4949.415,
+       "totalMs": 0.198,
+       "thread": [
+        "1834305:1834319"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5432
+   },
+   "ready": 5116.5,
+   "round": 4,
+   "snapshot": {
+    "fcp": 2984,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2984
+     },
+     "rootChild": 2962.699999988079,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1429.699999988079,
+       "settled": 2900.399999976158,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2977.699999988079,
+       "settled": 3805.800000011921,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3824.899999976158,
+       "settled": 5082.099999964237,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2984
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5432
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1445.699999988079,
+     "navigationId": 4972,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.30000001192092896,
+     "domainLookupStart": 0.30000001192092896,
+     "domainLookupEnd": 0.30000001192092896,
+     "connectStart": 0.30000001192092896,
+     "secureConnectionStart": 0.30000001192092896,
+     "connectEnd": 0.30000001192092896,
+     "requestStart": 1,
+     "responseStart": 1.5999999642372131,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.5999999642372131,
+     "responseEnd": 583.6999999880791,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 604.5,
+     "domContentLoadedEventStart": 604.5,
+     "domContentLoadedEventEnd": 604.6999999880791,
+     "domComplete": 1445.699999988079,
+     "loadEventStart": 1445.699999988079,
+     "loadEventEnd": 1445.699999988079,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "low"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 591.5999999642372,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 700.5999999642372,
+      "responseEnd": 1291.300000011921,
+      "responseStart": 748.8000000119209,
+      "start": 591.5999999642372,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 591.6999999880791,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 594.8999999761581,
+      "responseEnd": 1426.5999999642372,
+      "responseStart": 595.3999999761581,
+      "start": 591.6999999880791,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 592.8000000119209,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 594.8999999761581,
+      "responseEnd": 1418.199999988079,
+      "responseStart": 595.6999999880791,
+      "start": 592.8000000119209,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 601.3000000119209,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 601.6999999880791,
+      "responseEnd": 2880.599999964237,
+      "responseStart": 602.0999999642372,
+      "start": 601.3000000119209,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1448.199999988079,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1448.5999999642372,
+      "responseEnd": 2038.199999988079,
+      "responseStart": 1449.0999999642372,
+      "start": 1448.199999988079,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2048.899999976158,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2049.199999988079,
+      "responseEnd": 2673.899999976158,
+      "responseStart": 2049.599999964237,
+      "start": 2048.899999976158,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2372.800000011921,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2373.300000011921,
+      "responseEnd": 3802.099999964237,
+      "responseStart": 2373.899999976158,
+      "start": 2372.800000011921,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2372.800000011921,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2373.300000011921,
+      "responseEnd": 5074.300000011921,
+      "responseStart": 2374.399999976158,
+      "start": 2372.800000011921,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2962.599999964237,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6218.300000011921,
+      "responseStart": 0,
+      "start": 2962.599999964237,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 296.241,
+    "evaluateScriptMs": 27.935,
+    "functionCallMs": 59.869,
+    "layoutMs": 14.44,
+    "paintMs": 13.641,
+    "parseHtmlMs": 7.828,
+    "parseStyleMs": 3.232,
+    "tasks": 620,
+    "topNames": {
+     "v8.callFunction": 61.2,
+     "FunctionCall": 59.9,
+     "wasm.CompileLazy": 33.8,
+     "EvaluateScript": 24.2,
+     "v8.wasm.compileConsume": 16.6,
+     "DocumentLoader::CommitNavigation": 15.4,
+     "DocumentLoader::StartLoadingResponse": 11.5,
+     "DocumentLoader::CreateParserPostCommit": 10.8,
+     "FireAnimationFrame": 9.9,
+     "LocalWindowProxy::Initialize": 8.8,
+     "v8.wasm.compileConsumeDone": 8.6,
+     "wasm.FinishStreaming": 8.6,
+     "UpdateLayoutTree": 8.1,
+     "ParseHTML": 7.8,
+     "wasm.OnBytesReceived": 6.9,
+     "Commit": 6.7,
+     "Layout": 6.4,
+     "wasm.AsyncInstantiate": 6.2,
+     "wasm.SyncInstantiate": 6.1,
+     "v8.compileModule": 5.2,
+     "DecodedDataDocumentParser::AppendBytes": 4.1,
+     "v8.run": 3.7,
+     "Paint": 3.6,
+     "v8.evaluateModule": 3.3,
+     "ParseAuthorStyleSheet": 3.2
+    },
+    "v8CompileMs": 0.687,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1429.831,
+      "last": 3824.905,
+      "totalMs": 0.022000000000000002,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1429.845,
+      "last": 3824.907,
+      "totalMs": 0.003,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1429.853,
+      "last": 3824.918,
+      "totalMs": 0.003,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1429.864,
+      "last": 3824.924,
+      "totalMs": 0.005,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 350,
+      "first": 1429.879,
+      "last": 5074.714,
+      "totalMs": 13.918999999999976,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1444.747,
+      "last": 3825.033,
+      "totalMs": 0.133,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1445.669,
+      "last": 3826.057,
+      "totalMs": 0.007,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 181,
+      "first": 1617.089,
+      "last": 4677.046,
+      "totalMs": 12.654000000000002,
+      "thread": [
+       "1834361:1834379",
+       "1834361:1834383",
+       "1834361:1834401",
+       "1834361:1834402",
+       "1834361:1834403",
+       "1834361:1834404",
+       "1834361:1834409",
+       "1834361:1834406",
+       "1834361:1834405",
+       "1834361:1834408",
+       "1834361:1834407"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2882.182,
+      "last": 5076.938,
+      "totalMs": 11.927999999999999,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2883.822,
+      "last": 5076.935,
+      "totalMs": 7.3469999999999995,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2883.825,
+      "last": 5076.929,
+      "totalMs": 7.317,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2900.507,
+      "last": 5103.908,
+      "totalMs": 58.0870000000002,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2902.343,
+      "last": 5101.231,
+      "totalMs": 0.034999999999999996,
+      "thread": [
+       "1834361:1834361 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2937.225,
+      "last": 2943.115,
+      "totalMs": 5.89,
+      "thread": [
+       "1834361:1834379"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2937.23,
+      "last": 2943.112,
+      "totalMs": 5.882,
+      "thread": [
+       "1834361:1834379"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4952.245,
+      "last": 4952.888,
+      "totalMs": 0.643,
+      "thread": [
+       "1834361:1834379"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4952.267,
+      "last": 4952.459,
+      "totalMs": 0.192,
+      "thread": [
+       "1834361:1834379"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 197.758,
+     "evaluateScriptMs": 27.935,
+     "functionCallMs": 7.759,
+     "layoutMs": 5.413,
+     "paintMs": 9.509,
+     "parseHtmlMs": 7.828,
+     "parseStyleMs": 3.232,
+     "tasks": 593,
+     "topNames": {
+      "EvaluateScript": 24.2,
+      "DocumentLoader::CommitNavigation": 15.4,
+      "DocumentLoader::StartLoadingResponse": 11.5,
+      "DocumentLoader::CreateParserPostCommit": 10.8,
+      "FireAnimationFrame": 9.7,
+      "LocalWindowProxy::Initialize": 8.8,
+      "v8.callFunction": 8.7,
+      "ParseHTML": 7.8,
+      "FunctionCall": 7.8,
+      "v8.wasm.compileConsume": 7.2,
+      "Commit": 6.5,
+      "wasm.OnBytesReceived": 6.1,
+      "v8.compileModule": 5.2,
+      "UpdateLayoutTree": 4.5,
+      "DecodedDataDocumentParser::AppendBytes": 4.1,
+      "v8.run": 3.7,
+      "v8.evaluateModule": 3.3,
+      "ParseAuthorStyleSheet": 3.2,
+      "LocalWindowProxy::CreateContext": 3,
+      "NavigationBodyLoader::StartLoadingBody": 2.8,
+      "NavigationBodyLoader::OnReadable": 2.8,
+      "NavigationBodyLoader::ReadFromDataPipe": 2.8,
+      "DocumentLoader::BodyDataReceivedImpl": 2.8,
+      "DocumentLoader::HandleData": 2.6,
+      "DocumentLoader::CommitData": 2.6
+     },
+     "v8CompileMs": 0.687,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1429.831,
+       "last": 3824.905,
+       "totalMs": 0.022000000000000002,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1429.845,
+       "last": 3824.907,
+       "totalMs": 0.003,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1429.853,
+       "last": 3824.918,
+       "totalMs": 0.003,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1429.864,
+       "last": 3824.924,
+       "totalMs": 0.005,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 350,
+       "first": 1429.879,
+       "last": 5074.714,
+       "totalMs": 13.918999999999976,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1444.747,
+       "last": 3825.033,
+       "totalMs": 0.133,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1445.669,
+       "last": 3826.057,
+       "totalMs": 0.007,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 181,
+       "first": 1617.089,
+       "last": 4677.046,
+       "totalMs": 12.654000000000002,
+       "thread": [
+        "1834361:1834379",
+        "1834361:1834383",
+        "1834361:1834401",
+        "1834361:1834402",
+        "1834361:1834403",
+        "1834361:1834404",
+        "1834361:1834409",
+        "1834361:1834406",
+        "1834361:1834405",
+        "1834361:1834408",
+        "1834361:1834407"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2882.182,
+       "last": 5076.938,
+       "totalMs": 11.927999999999999,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.822,
+       "last": 5076.935,
+       "totalMs": 7.3469999999999995,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.825,
+       "last": 5076.929,
+       "totalMs": 7.317,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2900.507,
+       "last": 5103.908,
+       "totalMs": 58.0870000000002,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2902.343,
+       "last": 5101.231,
+       "totalMs": 0.034999999999999996,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2937.225,
+       "last": 2943.115,
+       "totalMs": 5.89,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2937.23,
+       "last": 2943.112,
+       "totalMs": 5.882,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4952.245,
+       "last": 4952.888,
+       "totalMs": 0.643,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4952.267,
+       "last": 4952.459,
+       "totalMs": 0.192,
+       "thread": [
+        "1834361:1834379"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 98.483,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 52.11,
+     "layoutMs": 9.027,
+     "paintMs": 4.132,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 27,
+     "topNames": {
+      "v8.callFunction": 52.6,
+      "FunctionCall": 52.1,
+      "wasm.CompileLazy": 33.8,
+      "v8.wasm.compileConsume": 9.4,
+      "v8.wasm.compileConsumeDone": 8.6,
+      "wasm.FinishStreaming": 8.6,
+      "wasm.AsyncInstantiate": 6.2,
+      "wasm.SyncInstantiate": 6.1,
+      "Layout": 5.5,
+      "UpdateLayoutTree": 3.6,
+      "Paint": 2.1,
+      "BeginRemoteFontLoad": 1,
+      "PrePaint": 0.9,
+      "Layerize": 0.9,
+      "wasm.OnBytesReceived": 0.8,
+      "FireAnimationFrame": 0.2,
+      "wasm.GetStreamingCompilationOwnership": 0.1,
+      "Commit": 0.1,
+      "UserTiming::Measure": 0,
+      "v8.newInstance": 0,
+      "PageTimingMetricsSender::SendNow": 0,
+      "PaintImage": 0,
+      "wasm.GrowMemory": 0,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0,
+      "UpdateLayer": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1429.831,
+       "last": 3824.905,
+       "totalMs": 0.022000000000000002,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1429.845,
+       "last": 3824.907,
+       "totalMs": 0.003,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1429.853,
+       "last": 3824.918,
+       "totalMs": 0.003,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1429.864,
+       "last": 3824.924,
+       "totalMs": 0.005,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 350,
+       "first": 1429.879,
+       "last": 5074.714,
+       "totalMs": 13.918999999999976,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1444.747,
+       "last": 3825.033,
+       "totalMs": 0.133,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1445.669,
+       "last": 3826.057,
+       "totalMs": 0.007,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 181,
+       "first": 1617.089,
+       "last": 4677.046,
+       "totalMs": 12.654000000000002,
+       "thread": [
+        "1834361:1834379",
+        "1834361:1834383",
+        "1834361:1834401",
+        "1834361:1834402",
+        "1834361:1834403",
+        "1834361:1834404",
+        "1834361:1834409",
+        "1834361:1834406",
+        "1834361:1834405",
+        "1834361:1834408",
+        "1834361:1834407"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2882.182,
+       "last": 5076.938,
+       "totalMs": 11.927999999999999,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2883.822,
+       "last": 5076.935,
+       "totalMs": 7.3469999999999995,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2883.825,
+       "last": 5076.929,
+       "totalMs": 7.317,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2900.507,
+       "last": 5103.908,
+       "totalMs": 58.0870000000002,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2902.343,
+       "last": 5101.231,
+       "totalMs": 0.034999999999999996,
+       "thread": [
+        "1834361:1834361 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2937.225,
+       "last": 2943.115,
+       "totalMs": 5.89,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2937.23,
+       "last": 2943.112,
+       "totalMs": 5.882,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4952.245,
+       "last": 4952.888,
+       "totalMs": 0.643,
+       "thread": [
+        "1834361:1834379"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4952.267,
+       "last": 4952.459,
+       "totalMs": 0.192,
+       "thread": [
+        "1834361:1834379"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5448
+   },
+   "ready": 5120.399999976158,
+   "round": 5,
+   "snapshot": {
+    "fcp": 2980,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2980
+     },
+     "rootChild": 2960.800000011921,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1450.5999999642372,
+       "settled": 2904.599999964237,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2975.199999988079,
+       "settled": 3802.5,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3821.800000011921,
+       "settled": 5087.5,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2980
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5448
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1454,
+     "navigationId": 2684,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.5,
+     "domainLookupStart": 0.5,
+     "domainLookupEnd": 0.5,
+     "connectStart": 0.5,
+     "secureConnectionStart": 0.5,
+     "connectEnd": 0.5,
+     "requestStart": 1.300000011920929,
+     "responseStart": 2,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 2,
+     "responseEnd": 588.5,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 611.8999999761581,
+     "domContentLoadedEventStart": 612,
+     "domContentLoadedEventEnd": 612.3000000119209,
+     "domComplete": 1454,
+     "loadEventStart": 1454,
+     "loadEventEnd": 1454,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "low"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 597.8000000119209,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 699.3999999761581,
+      "responseEnd": 1288.0999999642372,
+      "responseStart": 735.8999999761581,
+      "start": 597.8000000119209,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 598.5999999642372,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 601.3999999761581,
+      "responseEnd": 1431.199999988079,
+      "responseStart": 602.1999999880791,
+      "start": 598.5999999642372,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 598.8000000119209,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 601.5,
+      "responseEnd": 1423.699999988079,
+      "responseStart": 602.5,
+      "start": 598.8000000119209,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 608.6999999880791,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 609,
+      "responseEnd": 2885.199999988079,
+      "responseStart": 609.3999999761581,
+      "start": 608.6999999880791,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1455.3999999761581,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1455.800000011921,
+      "responseEnd": 2043.3999999761581,
+      "responseStart": 1456.3999999761581,
+      "start": 1455.3999999761581,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2054.5,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2054.800000011921,
+      "responseEnd": 2678.699999988079,
+      "responseStart": 2055.399999976158,
+      "start": 2054.5,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2378,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2378.5,
+      "responseEnd": 3799.300000011921,
+      "responseStart": 2378.899999976158,
+      "start": 2378,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2378.5,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2378.899999976158,
+      "responseEnd": 5078.800000011921,
+      "responseStart": 2379.300000011921,
+      "start": 2378.5,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2960.800000011921,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6223.300000011921,
+      "responseStart": 0,
+      "start": 2960.800000011921,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 295.102,
+    "evaluateScriptMs": 28.364,
+    "functionCallMs": 53.968,
+    "layoutMs": 13.366,
+    "paintMs": 13.049,
+    "parseHtmlMs": 7.931,
+    "parseStyleMs": 3.876,
+    "tasks": 620,
+    "topNames": {
+     "v8.callFunction": 56.1,
+     "FunctionCall": 54,
+     "wasm.CompileLazy": 26.2,
+     "EvaluateScript": 24.4,
+     "v8.wasm.compileConsume": 17.3,
+     "DocumentLoader::CommitNavigation": 17.1,
+     "DocumentLoader::StartLoadingResponse": 13.4,
+     "DocumentLoader::CreateParserPostCommit": 12,
+     "FireAnimationFrame": 10.5,
+     "v8.wasm.compileConsumeDone": 9.8,
+     "wasm.FinishStreaming": 9.8,
+     "LocalWindowProxy::Initialize": 8.8,
+     "ParseHTML": 7.9,
+     "Commit": 7.6,
+     "UpdateLayoutTree": 7.4,
+     "wasm.AsyncInstantiate": 6.8,
+     "wasm.SyncInstantiate": 6.8,
+     "wasm.OnBytesReceived": 6.8,
+     "Layout": 6,
+     "v8.compileModule": 5.5,
+     "DecodedDataDocumentParser::AppendBytes": 4.9,
+     "v8.run": 4,
+     "NavigationBodyLoader::StartLoadingBody": 4,
+     "NavigationBodyLoader::OnReadable": 4,
+     "NavigationBodyLoader::ReadFromDataPipe": 4
+    },
+    "v8CompileMs": 1.303,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1450.662,
+      "last": 3821.819,
+      "totalMs": 0.021,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1450.676,
+      "last": 3821.822,
+      "totalMs": 0.004,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1450.686,
+      "last": 3822.305,
+      "totalMs": 0.003,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1450.701,
+      "last": 3822.31,
+      "totalMs": 0.005,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 352,
+      "first": 1451,
+      "last": 5079.804,
+      "totalMs": 10.561999999999976,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1452.321,
+      "last": 3822.746,
+      "totalMs": 0.009000000000000001,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1453.435,
+      "last": 3822.845,
+      "totalMs": 0.013000000000000001,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 186,
+      "first": 1623.157,
+      "last": 4681.851,
+      "totalMs": 12.273999999999996,
+      "thread": [
+       "1834420:1834434",
+       "1834420:1834438",
+       "1834420:1834451",
+       "1834420:1834452",
+       "1834420:1834450",
+       "1834420:1834455",
+       "1834420:1834453",
+       "1834420:1834457",
+       "1834420:1834456",
+       "1834420:1834454",
+       "1834420:1834458"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2886.528,
+      "last": 5082.041,
+      "totalMs": 12.501000000000001,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2888.764,
+      "last": 5082.038,
+      "totalMs": 7.913,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2888.768,
+      "last": 5082.033,
+      "totalMs": 7.882000000000001,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2904.568,
+      "last": 5108.865,
+      "totalMs": 51.18000000000017,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2907.01,
+      "last": 5105.503,
+      "totalMs": 0.04,
+      "thread": [
+       "1834420:1834420 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2939.765,
+      "last": 2942.535,
+      "totalMs": 2.77,
+      "thread": [
+       "1834420:1834434"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2939.771,
+      "last": 2942.533,
+      "totalMs": 2.762,
+      "thread": [
+       "1834420:1834434"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4953.618,
+      "last": 4954.223,
+      "totalMs": 0.605,
+      "thread": [
+       "1834420:1834434"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4953.629,
+      "last": 4953.818,
+      "totalMs": 0.189,
+      "thread": [
+       "1834420:1834434"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 203.103,
+     "evaluateScriptMs": 28.364,
+     "functionCallMs": 8.246,
+     "layoutMs": 4.522,
+     "paintMs": 9.852,
+     "parseHtmlMs": 7.931,
+     "parseStyleMs": 3.876,
+     "tasks": 593,
+     "topNames": {
+      "EvaluateScript": 24.4,
+      "DocumentLoader::CommitNavigation": 17.1,
+      "DocumentLoader::StartLoadingResponse": 13.4,
+      "DocumentLoader::CreateParserPostCommit": 12,
+      "FireAnimationFrame": 10,
+      "v8.callFunction": 10,
+      "LocalWindowProxy::Initialize": 8.8,
+      "FunctionCall": 8.2,
+      "ParseHTML": 7.9,
+      "Commit": 7.5,
+      "v8.wasm.compileConsume": 6.5,
+      "wasm.OnBytesReceived": 5.9,
+      "v8.compileModule": 5.5,
+      "DecodedDataDocumentParser::AppendBytes": 4.9,
+      "UpdateLayoutTree": 4,
+      "v8.run": 4,
+      "NavigationBodyLoader::StartLoadingBody": 4,
+      "NavigationBodyLoader::OnReadable": 4,
+      "NavigationBodyLoader::ReadFromDataPipe": 4,
+      "DocumentLoader::BodyDataReceivedImpl": 3.9,
+      "DocumentLoader::HandleData": 3.9,
+      "DocumentLoader::CommitData": 3.9,
+      "ParseAuthorStyleSheet": 3.9,
+      "v8.evaluateModule": 2.9,
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads": 2.9
+     },
+     "v8CompileMs": 1.303,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1450.662,
+       "last": 3821.819,
+       "totalMs": 0.021,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1450.676,
+       "last": 3821.822,
+       "totalMs": 0.004,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1450.686,
+       "last": 3822.305,
+       "totalMs": 0.003,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1450.701,
+       "last": 3822.31,
+       "totalMs": 0.005,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1451,
+       "last": 5079.804,
+       "totalMs": 10.561999999999976,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1452.321,
+       "last": 3822.746,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1453.435,
+       "last": 3822.845,
+       "totalMs": 0.013000000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 186,
+       "first": 1623.157,
+       "last": 4681.851,
+       "totalMs": 12.273999999999996,
+       "thread": [
+        "1834420:1834434",
+        "1834420:1834438",
+        "1834420:1834451",
+        "1834420:1834452",
+        "1834420:1834450",
+        "1834420:1834455",
+        "1834420:1834453",
+        "1834420:1834457",
+        "1834420:1834456",
+        "1834420:1834454",
+        "1834420:1834458"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2886.528,
+       "last": 5082.041,
+       "totalMs": 12.501000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2888.764,
+       "last": 5082.038,
+       "totalMs": 7.913,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2888.768,
+       "last": 5082.033,
+       "totalMs": 7.882000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2904.568,
+       "last": 5108.865,
+       "totalMs": 51.18000000000017,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2907.01,
+       "last": 5105.503,
+       "totalMs": 0.04,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2939.765,
+       "last": 2942.535,
+       "totalMs": 2.77,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2939.771,
+       "last": 2942.533,
+       "totalMs": 2.762,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4953.618,
+       "last": 4954.223,
+       "totalMs": 0.605,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4953.629,
+       "last": 4953.818,
+       "totalMs": 0.189,
+       "thread": [
+        "1834420:1834434"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 91.999,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 45.722,
+     "layoutMs": 8.844,
+     "paintMs": 3.197,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 27,
+     "topNames": {
+      "v8.callFunction": 46.1,
+      "FunctionCall": 45.7,
+      "wasm.CompileLazy": 26.2,
+      "v8.wasm.compileConsume": 10.8,
+      "v8.wasm.compileConsumeDone": 9.8,
+      "wasm.FinishStreaming": 9.8,
+      "wasm.AsyncInstantiate": 6.8,
+      "wasm.SyncInstantiate": 6.8,
+      "Layout": 5.5,
+      "UpdateLayoutTree": 3.4,
+      "Paint": 2.5,
+      "wasm.OnBytesReceived": 0.9,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0.8,
+      "FireAnimationFrame": 0.4,
+      "PrePaint": 0.4,
+      "Layerize": 0.2,
+      "Commit": 0.1,
+      "BeginRemoteFontLoad": 0.1,
+      "UserTiming::Measure": 0.1,
+      "v8.newInstance": 0,
+      "PageTimingMetricsSender::SendNow": 0,
+      "PaintImage": 0,
+      "wasm.GrowMemory": 0,
+      "ResourceChangePriority": 0,
+      "wasm.StartStreamingCompilation": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1450.662,
+       "last": 3821.819,
+       "totalMs": 0.021,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1450.676,
+       "last": 3821.822,
+       "totalMs": 0.004,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1450.686,
+       "last": 3822.305,
+       "totalMs": 0.003,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1450.701,
+       "last": 3822.31,
+       "totalMs": 0.005,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1451,
+       "last": 5079.804,
+       "totalMs": 10.561999999999976,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1452.321,
+       "last": 3822.746,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1453.435,
+       "last": 3822.845,
+       "totalMs": 0.013000000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 186,
+       "first": 1623.157,
+       "last": 4681.851,
+       "totalMs": 12.273999999999996,
+       "thread": [
+        "1834420:1834434",
+        "1834420:1834438",
+        "1834420:1834451",
+        "1834420:1834452",
+        "1834420:1834450",
+        "1834420:1834455",
+        "1834420:1834453",
+        "1834420:1834457",
+        "1834420:1834456",
+        "1834420:1834454",
+        "1834420:1834458"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2886.528,
+       "last": 5082.041,
+       "totalMs": 12.501000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2888.764,
+       "last": 5082.038,
+       "totalMs": 7.913,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2888.768,
+       "last": 5082.033,
+       "totalMs": 7.882000000000001,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2904.568,
+       "last": 5108.865,
+       "totalMs": 51.18000000000017,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2907.01,
+       "last": 5105.503,
+       "totalMs": 0.04,
+       "thread": [
+        "1834420:1834420 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2939.765,
+       "last": 2942.535,
+       "totalMs": 2.77,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2939.771,
+       "last": 2942.533,
+       "totalMs": 2.762,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4953.618,
+       "last": 4954.223,
+       "totalMs": 0.605,
+       "thread": [
+        "1834420:1834434"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4953.629,
+       "last": 4953.818,
+       "totalMs": 0.189,
+       "thread": [
+        "1834420:1834434"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcp": {
+    "size": 10857,
+    "tag": "P",
+    "time": 5456
+   },
+   "ready": 5138.5,
+   "round": 6,
+   "snapshot": {
+    "fcp": 2984,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 6,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootTextLength": 6,
+      "time": 2984
+     },
+     "rootChild": 2964.599999964237,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1435.5999999642372,
+       "settled": 2907.5,
+       "source": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2979.399999976158,
+       "settled": 3835.599999964237,
+       "source": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 3854.300000011921,
+       "settled": 5105.199999988079,
+       "source": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2984
+      },
+      {
+       "size": 10857,
+       "tag": "P",
+       "time": 5456
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:36247/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1447.199999988079,
+     "navigationId": 5952,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.3999999761581421,
+     "domainLookupStart": 0.3999999761581421,
+     "domainLookupEnd": 0.3999999761581421,
+     "connectStart": 0.3999999761581421,
+     "secureConnectionStart": 0.3999999761581421,
+     "connectEnd": 0.3999999761581421,
+     "requestStart": 1,
+     "responseStart": 1.5,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.5,
+     "responseEnd": 590.1999999880791,
+     "transferSize": 3149,
+     "encodedBodySize": 2849,
+     "decodedBodySize": 8501,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 611.3999999761581,
+     "domContentLoadedEventStart": 611.3999999761581,
+     "domContentLoadedEventEnd": 611.5,
+     "domComplete": 1447.199999988079,
+     "loadEventStart": 1447.199999988079,
+     "loadEventEnd": 1447.199999988079,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "low"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 598.1999999880791,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 694.3999999761581,
+      "responseEnd": 1281.5999999642372,
+      "responseStart": 733.5,
+      "start": 598.1999999880791,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 598.3999999761581,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 601.5999999642372,
+      "responseEnd": 1440.300000011921,
+      "responseStart": 602.3000000119209,
+      "start": 598.3999999761581,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 81477,
+      "encodedBody": 16019,
+      "fetchStart": 599.3000000119209,
+      "initiator": "link",
+      "name": "https://localhost:36247/assets/app-dxhf2f744997259e8ce.js",
+      "requestStart": 601.6999999880791,
+      "responseEnd": 1424.5999999642372,
+      "responseStart": 602.5999999642372,
+      "start": 599.3000000119209,
+      "transfer": 16319
+     },
+     {
+      "decodedBody": 726887,
+      "encodedBody": 280319,
+      "fetchStart": 607.0999999642372,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/app_bg-dxhd0ffccc352f69662.wasm",
+      "requestStart": 607.5,
+      "responseEnd": 2886.599999964237,
+      "responseStart": 607.8999999761581,
+      "start": 607.0999999642372,
+      "transfer": 280619
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1456.199999988079,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.svg",
+      "requestStart": 1456.699999988079,
+      "responseEnd": 2044.5,
+      "responseStart": 1457.0999999642372,
+      "start": 1456.199999988079,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2055.699999988079,
+      "initiator": "other",
+      "name": "https://localhost:36247/favicon/favicon.ico",
+      "requestStart": 2055.899999976158,
+      "responseEnd": 2680,
+      "responseStart": 2056.5,
+      "start": 2055.699999988079,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 142040,
+      "encodedBody": 70496,
+      "fetchStart": 2387.899999976158,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_20_DashboardEntry-dxhf2bee714be80d1d5.wasm",
+      "requestStart": 2388.199999988079,
+      "responseEnd": 3832.300000011921,
+      "responseStart": 2388.800000011921,
+      "start": 2387.899999976158,
+      "transfer": 70796
+     },
+     {
+      "decodedBody": 461652,
+      "encodedBody": 187158,
+      "fetchStart": 2388.5,
+      "initiator": "fetch",
+      "name": "https://localhost:36247/assets/module_30_HomeWidgetsEntry-dxh35865f6430de7bc.wasm",
+      "requestStart": 2389,
+      "responseEnd": 5096,
+      "responseStart": 2389.399999976158,
+      "start": 2388.5,
+      "transfer": 187458
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2963.699999988079,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp",
+      "requestStart": 0,
+      "responseEnd": 6232,
+      "responseStart": 0,
+      "start": 2963.699999988079,
+      "transfer": 0
+     }
+    ]
+   },
+   "trace": {
+    "busyMs": 288.893,
+    "evaluateScriptMs": 26.34,
+    "functionCallMs": 56.54,
+    "layoutMs": 12.909,
+    "paintMs": 11.197,
+    "parseHtmlMs": 8.299,
+    "parseStyleMs": 3.751,
+    "tasks": 623,
+    "topNames": {
+     "v8.callFunction": 58.7,
+     "FunctionCall": 56.5,
+     "wasm.CompileLazy": 30.1,
+     "EvaluateScript": 23.1,
+     "v8.wasm.compileConsume": 16.4,
+     "DocumentLoader::CommitNavigation": 15.6,
+     "DocumentLoader::StartLoadingResponse": 11.8,
+     "FireAnimationFrame": 11.7,
+     "DocumentLoader::CreateParserPostCommit": 10.9,
+     "v8.wasm.compileConsumeDone": 9.2,
+     "wasm.FinishStreaming": 9.2,
+     "LocalWindowProxy::Initialize": 8.3,
+     "ParseHTML": 8.3,
+     "wasm.AsyncInstantiate": 7.2,
+     "wasm.SyncInstantiate": 7.2,
+     "UpdateLayoutTree": 7,
+     "Commit": 6.7,
+     "Layout": 5.9,
+     "wasm.OnBytesReceived": 5.8,
+     "v8.compileModule": 4.8,
+     "DecodedDataDocumentParser::AppendBytes": 3.8,
+     "ParseAuthorStyleSheet": 3.8,
+     "v8.run": 3.2,
+     "Paint": 3.2,
+     "NavigationBodyLoader::StartLoadingBody": 2.9
+    },
+    "v8CompileMs": 0.723,
+    "wasmByName": {
+     "wasm.StartStreamingCompilation": {
+      "count": 3,
+      "first": 1435.612,
+      "last": 3854.371,
+      "totalMs": 0.020999999999999998,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.InitializeStreaming": {
+      "count": 3,
+      "first": 1435.627,
+      "last": 3854.373,
+      "totalMs": 0.003,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.WasmStreaming.Unpack": {
+      "count": 3,
+      "first": 1435.635,
+      "last": 3854.384,
+      "totalMs": 0.003,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.SetUrl": {
+      "count": 3,
+      "first": 1435.645,
+      "last": 3854.39,
+      "totalMs": 0.006,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.OnBytesReceived": {
+      "count": 352,
+      "first": 1435.658,
+      "last": 5097.588,
+      "totalMs": 12.81899999999997,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.GetStreamingCompilationOwnership": {
+      "count": 3,
+      "first": 1454.591,
+      "last": 3855.485,
+      "totalMs": 0.008,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.BaselineFinished": {
+      "count": 3,
+      "first": 1455.457,
+      "last": 3855.77,
+      "totalMs": 0.009000000000000001,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.ValidateFunctionsStreaming": {
+      "count": 184,
+      "first": 1624.027,
+      "last": 4698.494,
+      "totalMs": 13.979999999999997,
+      "thread": [
+       "1834470:1834483",
+       "1834470:1834487",
+       "1834470:1834502",
+       "1834470:1834501",
+       "1834470:1834500",
+       "1834470:1834503",
+       "1834470:1834506",
+       "1834470:1834504",
+       "1834470:1834508",
+       "1834470:1834507",
+       "1834470:1834505"
+      ]
+     },
+     "wasm.FinishStreaming": {
+      "count": 3,
+      "first": 2890.643,
+      "last": 5099.859,
+      "totalMs": 11.885,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.AsyncInstantiate": {
+      "count": 3,
+      "first": 2891.917,
+      "last": 5099.855,
+      "totalMs": 8.774,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.SyncInstantiate": {
+      "count": 3,
+      "first": 2891.92,
+      "last": 5099.848,
+      "totalMs": 8.745,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.CompileLazy": {
+      "count": 1665,
+      "first": 2907.491,
+      "last": 5125.738,
+      "totalMs": 57.09900000000021,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.GrowMemory": {
+      "count": 6,
+      "first": 2909.562,
+      "last": 5123.714,
+      "totalMs": 0.034999999999999996,
+      "thread": [
+       "1834470:1834470 (main)"
+      ]
+     },
+     "wasm.ExecuteCompilationUnits": {
+      "count": 1,
+      "first": 2943.209,
+      "last": 2945.726,
+      "totalMs": 2.517,
+      "thread": [
+       "1834470:1834483"
+      ]
+     },
+     "wasm.TopTierCompilation": {
+      "count": 1,
+      "first": 2943.215,
+      "last": 2945.724,
+      "totalMs": 2.509,
+      "thread": [
+       "1834470:1834483"
+      ]
+     },
+     "wasm.CompilationChunkFinished": {
+      "count": 1,
+      "first": 4955.944,
+      "last": 4956.591,
+      "totalMs": 0.647,
+      "thread": [
+       "1834470:1834483"
+      ]
+     },
+     "wasm.SerializeModule": {
+      "count": 1,
+      "first": 4955.955,
+      "last": 4956.176,
+      "totalMs": 0.221,
+      "thread": [
+       "1834470:1834483"
+      ]
+     }
+    },
+    "originFound": true,
+    "whileDownloading": {
+     "busyMs": 196.356,
+     "evaluateScriptMs": 26.34,
+     "functionCallMs": 8.923,
+     "layoutMs": 4.175,
+     "paintMs": 8.653,
+     "parseHtmlMs": 8.299,
+     "parseStyleMs": 3.751,
+     "tasks": 594,
+     "topNames": {
+      "EvaluateScript": 23.1,
+      "DocumentLoader::CommitNavigation": 15.6,
+      "DocumentLoader::StartLoadingResponse": 11.8,
+      "v8.callFunction": 11,
+      "DocumentLoader::CreateParserPostCommit": 10.9,
+      "FireAnimationFrame": 10.7,
+      "FunctionCall": 8.9,
+      "LocalWindowProxy::Initialize": 8.3,
+      "ParseHTML": 8.3,
+      "v8.wasm.compileConsume": 7.2,
+      "Commit": 6.5,
+      "wasm.OnBytesReceived": 5.8,
+      "v8.compileModule": 4.8,
+      "UpdateLayoutTree": 4,
+      "DecodedDataDocumentParser::AppendBytes": 3.8,
+      "ParseAuthorStyleSheet": 3.8,
+      "v8.run": 3.2,
+      "NavigationBodyLoader::StartLoadingBody": 2.9,
+      "NavigationBodyLoader::OnReadable": 2.9,
+      "NavigationBodyLoader::ReadFromDataPipe": 2.9,
+      "DocumentLoader::BodyDataReceivedImpl": 2.8,
+      "DocumentLoader::HandleData": 2.8,
+      "DocumentLoader::CommitData": 2.8,
+      "v8.evaluateModule": 2.6,
+      "LocalWindowProxy::CreateContext": 2.4
+     },
+     "v8CompileMs": 0.723,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1435.612,
+       "last": 3854.371,
+       "totalMs": 0.020999999999999998,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1435.627,
+       "last": 3854.373,
+       "totalMs": 0.003,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1435.635,
+       "last": 3854.384,
+       "totalMs": 0.003,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1435.645,
+       "last": 3854.39,
+       "totalMs": 0.006,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1435.658,
+       "last": 5097.588,
+       "totalMs": 12.81899999999997,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1454.591,
+       "last": 3855.485,
+       "totalMs": 0.008,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1455.457,
+       "last": 3855.77,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 184,
+       "first": 1624.027,
+       "last": 4698.494,
+       "totalMs": 13.979999999999997,
+       "thread": [
+        "1834470:1834483",
+        "1834470:1834487",
+        "1834470:1834502",
+        "1834470:1834501",
+        "1834470:1834500",
+        "1834470:1834503",
+        "1834470:1834506",
+        "1834470:1834504",
+        "1834470:1834508",
+        "1834470:1834507",
+        "1834470:1834505"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2890.643,
+       "last": 5099.859,
+       "totalMs": 11.885,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2891.917,
+       "last": 5099.855,
+       "totalMs": 8.774,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2891.92,
+       "last": 5099.848,
+       "totalMs": 8.745,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2907.491,
+       "last": 5125.738,
+       "totalMs": 57.09900000000021,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2909.562,
+       "last": 5123.714,
+       "totalMs": 0.034999999999999996,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2943.209,
+       "last": 2945.726,
+       "totalMs": 2.517,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2943.215,
+       "last": 2945.724,
+       "totalMs": 2.509,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4955.944,
+       "last": 4956.591,
+       "totalMs": 0.647,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4955.955,
+       "last": 4956.176,
+       "totalMs": 0.221,
+       "thread": [
+        "1834470:1834483"
+       ]
+      }
+     }
+    },
+    "afterDownload": {
+     "busyMs": 92.537,
+     "evaluateScriptMs": 0,
+     "functionCallMs": 47.617,
+     "layoutMs": 8.734,
+     "paintMs": 2.544,
+     "parseHtmlMs": 0,
+     "parseStyleMs": 0,
+     "tasks": 29,
+     "topNames": {
+      "v8.callFunction": 47.7,
+      "FunctionCall": 47.6,
+      "wasm.CompileLazy": 30.1,
+      "v8.wasm.compileConsume": 9.3,
+      "v8.wasm.compileConsumeDone": 9.2,
+      "wasm.FinishStreaming": 9.2,
+      "wasm.AsyncInstantiate": 7.2,
+      "wasm.SyncInstantiate": 7.2,
+      "Layout": 5.7,
+      "UpdateLayoutTree": 3,
+      "Paint": 2.2,
+      "FireAnimationFrame": 1,
+      "UserTiming::Measure": 0.9,
+      "Commit": 0.2,
+      "PrePaint": 0.1,
+      "BeginRemoteFontLoad": 0.1,
+      "Layerize": 0.1,
+      "wasm.OnBytesReceived": 0.1,
+      "v8.newInstance": 0,
+      "PaintImage": 0,
+      "wasm.GrowMemory": 0,
+      "PageTimingMetricsSender::UpdateCustomUserTimings": 0,
+      "ResourceChangePriority": 0,
+      "IntersectionObserverController::computeIntersections": 0,
+      "wasm.StartStreamingCompilation": 0
+     },
+     "v8CompileMs": 0,
+     "wasmByName": {
+      "wasm.StartStreamingCompilation": {
+       "count": 3,
+       "first": 1435.612,
+       "last": 3854.371,
+       "totalMs": 0.020999999999999998,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.InitializeStreaming": {
+       "count": 3,
+       "first": 1435.627,
+       "last": 3854.373,
+       "totalMs": 0.003,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.WasmStreaming.Unpack": {
+       "count": 3,
+       "first": 1435.635,
+       "last": 3854.384,
+       "totalMs": 0.003,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.SetUrl": {
+       "count": 3,
+       "first": 1435.645,
+       "last": 3854.39,
+       "totalMs": 0.006,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.OnBytesReceived": {
+       "count": 352,
+       "first": 1435.658,
+       "last": 5097.588,
+       "totalMs": 12.81899999999997,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.GetStreamingCompilationOwnership": {
+       "count": 3,
+       "first": 1454.591,
+       "last": 3855.485,
+       "totalMs": 0.008,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.BaselineFinished": {
+       "count": 3,
+       "first": 1455.457,
+       "last": 3855.77,
+       "totalMs": 0.009000000000000001,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.ValidateFunctionsStreaming": {
+       "count": 184,
+       "first": 1624.027,
+       "last": 4698.494,
+       "totalMs": 13.979999999999997,
+       "thread": [
+        "1834470:1834483",
+        "1834470:1834487",
+        "1834470:1834502",
+        "1834470:1834501",
+        "1834470:1834500",
+        "1834470:1834503",
+        "1834470:1834506",
+        "1834470:1834504",
+        "1834470:1834508",
+        "1834470:1834507",
+        "1834470:1834505"
+       ]
+      },
+      "wasm.FinishStreaming": {
+       "count": 3,
+       "first": 2890.643,
+       "last": 5099.859,
+       "totalMs": 11.885,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.AsyncInstantiate": {
+       "count": 3,
+       "first": 2891.917,
+       "last": 5099.855,
+       "totalMs": 8.774,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.SyncInstantiate": {
+       "count": 3,
+       "first": 2891.92,
+       "last": 5099.848,
+       "totalMs": 8.745,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.CompileLazy": {
+       "count": 1665,
+       "first": 2907.491,
+       "last": 5125.738,
+       "totalMs": 57.09900000000021,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.GrowMemory": {
+       "count": 6,
+       "first": 2909.562,
+       "last": 5123.714,
+       "totalMs": 0.034999999999999996,
+       "thread": [
+        "1834470:1834470 (main)"
+       ]
+      },
+      "wasm.ExecuteCompilationUnits": {
+       "count": 1,
+       "first": 2943.209,
+       "last": 2945.726,
+       "totalMs": 2.517,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.TopTierCompilation": {
+       "count": 1,
+       "first": 2943.215,
+       "last": 2945.724,
+       "totalMs": 2.509,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.CompilationChunkFinished": {
+       "count": 1,
+       "first": 4955.944,
+       "last": 4956.591,
+       "totalMs": 0.647,
+       "thread": [
+        "1834470:1834483"
+       ]
+      },
+      "wasm.SerializeModule": {
+       "count": 1,
+       "first": 4955.955,
+       "last": 4956.176,
+       "totalMs": 0.221,
+       "thread": [
+        "1834470:1834483"
+       ]
+      }
+     }
+    }
+   }
+  }
+ ],
+ "runs": 6
+}
