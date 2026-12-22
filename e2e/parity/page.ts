@@ -3,16 +3,21 @@ import { devices, expect, type Page } from '@playwright/test'
 /** How long a Tool may take to appear once its page loads. */
 export const TOOL_TIMEOUT = 15_000
 
-// The loading indicators are Noto emoji images, kept in both builds with the same source (docs/ux/parity.md →
-// The reference).
-/** Where both builds load the Noto emoji from: `<base><code point>/512.webp` (or `.gif`). */
-export const NOTO_EMOJI_BASE = 'https://fonts.gstatic.com/s/e/notoemoji/latest/'
-/** The flying saucer's Noto code point: shows until the page, or the Tool on its route, is ready. */
-export const TOOL_LOADING_EMOJI = '1f6f8'
-/** The robot's Noto code point: shows in a dashboard widget until its Tool fills it. */
-export const WIDGET_LOADING_EMOJI = '1f916'
-export const TOOL_LOADING = `img[src*="/${TOOL_LOADING_EMOJI}/"]`
-export const WIDGET_LOADING = `img[src*="/${WIDGET_LOADING_EMOJI}/"]`
+// The loading indicators are Noto emoji images (`NotoEmoji`, crates/ui/src/components/noto_emoji.rs), with the
+// emoji's name as the `alt`. Since #1204 they are files of the site; a build from before it loads Google's. Both are
+// accepted until the first is the only one the base branch has.
+/**
+ * Where the Noto emoji come from: a hashed `asset!()` of the site, `/assets/<name>-dxh<hash>.WEBP`, or (before #1204)
+ * `https://fonts.gstatic.com/s/e/notoemoji/latest/<code point>/512.webp` or `.gif`.
+ */
+export const NOTO_EMOJI_FILES =
+  /(?:\/assets\/(?:flying-saucer|robot|thinking-face)-dxh[0-9a-f]+\.WEBP|^https:\/\/fonts\.gstatic\.com\/s\/e\/notoemoji\/latest\/(?:1f6f8|1f916|1f914)\/512\.(?:webp|gif))$/
+/** The flying saucer: shows until the page, or the Tool on its route, is ready. */
+export const TOOL_LOADING_EMOJI = 'flying-saucer'
+/** The robot: shows in a dashboard widget until its Tool fills it. */
+export const WIDGET_LOADING_EMOJI = 'robot'
+export const TOOL_LOADING = `img[alt="${TOOL_LOADING_EMOJI}"]`
+export const WIDGET_LOADING = `img[alt="${WIDGET_LOADING_EMOJI}"]`
 
 /** A device's options for `test.use` or `browser.newContext`, which take no browser type. */
 export const deviceOptions = (name: string) => {

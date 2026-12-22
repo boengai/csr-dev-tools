@@ -3,7 +3,7 @@ import { type CDPSession, expect, type Page, test } from '@playwright/test'
 import { SLOW_4G } from '../perf/throttle'
 import {
   deviceOptions,
-  NOTO_EMOJI_BASE,
+  NOTO_EMOJI_FILES,
   TOOL_LOADING,
   TOOL_LOADING_EMOJI,
   WIDGET_LOADING,
@@ -71,12 +71,14 @@ type LoadingRecord = { cls: number; slots: Array<SlotRecord> }
 
 test.use(deviceOptions('Pixel 7'))
 
-// A 1x1 GIF. The emoji come from Google's CDN, which a merge gate must not depend on: a slow or failed
-// response would fail a healthy build. The stub answers only the Noto emoji URLs both builds must use
-// (docs/ux/parity.md → The reference), so an indicator pointing anywhere else is still never drawn.
+// A 1x1 GIF. The loading animations are hundreds of kilobytes each (the site's own files, or Google's CDN, which a
+// merge gate must not depend on), and this check runs under the slow-4G throttle: what it asks is that the indicator
+// is drawn before its content, not that the download is fast, so a healthy build must not fail because the
+// animation is slow or lost. The stub answers only the Noto emoji files (`NOTO_EMOJI_FILES`), so an indicator that
+// points anywhere else is still never drawn: `drawn` below holds the file's name.
 const EMOJI_STUB = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
 const stubEmoji = (page: Page) =>
-  page.route(`${NOTO_EMOJI_BASE}**`, (route) => route.fulfill({ body: EMOJI_STUB, contentType: 'image/gif' }))
+  page.route(NOTO_EMOJI_FILES, (route) => route.fulfill({ body: EMOJI_STUB, contentType: 'image/gif' }))
 
 test.beforeEach(({ browserName }) => {
   test.skip(browserName !== 'chromium', 'the slow-4G throttle is applied through CDP')
@@ -99,7 +101,7 @@ const throttle = async (page: Page): Promise<CDPSession> => {
 /** Records, from the first byte, the layout shift and, per slot, when its indicator and content appear. */
 const record = async (page: Page, { content, emoji, indicator, slot }: LoadingPage): Promise<void> => {
   await page.addInitScript(
-    ({ base, content, emoji, indicator, slot }) => {
+    ({ content, emoji, files, indicator, slot }) => {
       const r: LoadingRecord = { cls: 0, slots: [] }
       Object.assign(window, { __loading: r })
       new PerformanceObserver((list) => {
@@ -113,14 +115,15 @@ const record = async (page: Page, { content, emoji, indicator, slot }: LoadingPa
         return box.width > 0 && box.height > 0
       }
       // Drawn: the image's bytes have arrived and decoded, so the visitor sees the emoji, not an empty
-      // box. `currentSrc` is the file actually drawn (a <picture> source can win over the <img> src), and it
-      // must be that emoji from the source both builds use, not a stand-in from another host.
+      // box. `currentSrc` is the file actually drawn, and it must be one of the Noto emoji files, not a
+      // stand-in from another host.
       const drawn = (el: Element | null) =>
         el instanceof HTMLImageElement &&
         seen(el) &&
         el.complete &&
         el.naturalWidth > 0 &&
-        el.currentSrc.startsWith(`${base}${emoji}/`)
+        el.alt === emoji &&
+        new RegExp(files).test(el.currentSrc)
       // Seen or drawn only counts once it reaches a frame: the check is confirmed in the next animation
       // frame, which runs just before that frame paints, with the indicator still in the page. An
       // indicator the content replaces before then was never on screen.
@@ -151,7 +154,7 @@ const record = async (page: Page, { content, emoji, indicator, slot }: LoadingPa
       // An image finishing its download is no DOM mutation; `load` does not bubble, so listen in capture.
       document.addEventListener('load', check, true)
     },
-    { base: NOTO_EMOJI_BASE, content, emoji, indicator, slot },
+    { content, emoji, files: NOTO_EMOJI_FILES.source, indicator, slot },
   )
 }
 

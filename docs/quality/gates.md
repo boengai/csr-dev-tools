@@ -413,6 +413,12 @@ Issue [#897](https://github.com/boengai/csr-dev-tools/issues/897). The Typst com
 - **Its must-fail fixtures** are `crates/gates/fixtures/fonts/`, one tree per case (a font with no block, with no notice file, one that changed, an incomplete block, a text that is not beside the notice, a stale block, a malformed hash and source, and a font in a folder called `fixtures`), run by `tests/font_notices.rs`, and the feature check's own cases there.
 - **Not checked,** so the reviewer's to catch: that a block's licence, copyright and source are true (the PR that adds the font checks them against the release), that a text is the licence the block names, that a font is the unmodified file of its release, and a font in a form this list of extensions does not know, or built into code. Nothing in the app links to the notice.
 
+## Emoji notice
+
+Issue [#1204](https://github.com/boengai/csr-dev-tools/issues/1204). The loading animations (`NotoEmoji`) are Google's Noto Emoji animations, CC BY 4.0, which asks for the creator, the licence, a link to it and a statement that the material was changed. The files are changed (scaled and encoded again), so their notice is `public/licenses/emoji/NOTICE.txt`, served at `/licenses/emoji/NOTICE.txt`, with the source URL and the SHA-256 of each source and each file; `crates/ui/assets/emoji/README.md` has the commands that make the files. `public/` is `public_dir`, as for the font notices.
+
+- **Not checked,** so the reviewer's to catch: that a notice's hashes are those of the files in `crates/ui/assets/emoji/`, and that an emoji added to `NotoEmoji` has its block. Nothing in the app links to the notice.
+
 ## Head-stamped pages
 
 `scripts/site/stamp.ts` runs over the build after dx (ADR-0035 §6; issue [#26](https://github.com/boengai/csr-dev-tools/issues/26)). Its tests (`stamp-build.spec.ts`) run in `ci`.
