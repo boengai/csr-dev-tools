@@ -8,6 +8,7 @@ What has been measured, as history:
 - [cutover-run.md](cutover-run.md), [cutover-run-2.md](cutover-run-2.md), [cutover-run-3.md](cutover-run-3.md) and [cutover-run-4.md](cutover-run-4.md): the finished Dioxus build against React, repeated after fixes. The fourth run passed all 49 page-and-budget cells.
 - [wasm-early-fetch.md](wasm-early-fetch.md) and [994-combined-widgets.md](994-combined-widgets.md): the measurements behind the early-fetch script and the home page's widget bundle.
 - [bundle-size-baseline.md](bundle-size-baseline.md): where the bytes of the main WebAssembly file and the Typst worker are, what the host sends, and the candidate cuts, on 2026-12-21.
+- [first-load-timing.md](first-load-timing.md): where the first-load time goes (download, compile, start-up, CSS), on the build before the bundle-size work of #1186 and the build after it, with a brotli-11 what-if, on 2026-12-22.
 
 The React app was removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)), so no React build can be measured from the tree any more. The budgets a build must meet, and what they are compared with now, are in [budgets.md](budgets.md).
 
