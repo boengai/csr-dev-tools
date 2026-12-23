@@ -1,0 +1,132 @@
+{
+ "desktop": {
+  "A base (Dioxus) vs B static shell": {
+   "differing": 0,
+   "maxChannel": 0,
+   "box": null,
+   "pixels": 1024000,
+   "size": [
+    1280,
+    800
+   ]
+  },
+  "A base (Dioxus) vs C shell build after hand-over": {
+   "differing": 0,
+   "maxChannel": 0,
+   "box": null,
+   "pixels": 1024000,
+   "size": [
+    1280,
+    800
+   ]
+  },
+  "facts": {
+   "A": {
+    "rootChildren": [
+     "header:flex",
+     "main:flex",
+     "div:block"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     1280,
+     800
+    ]
+   },
+   "B": {
+    "rootChildren": [
+     "div[static]:contents"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     1280,
+     800
+    ]
+   },
+   "C": {
+    "rootChildren": [
+     "div[static]:none",
+     "header:flex",
+     "main:flex",
+     "div:block"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     1280,
+     800
+    ]
+   }
+  }
+ },
+ "mobile": {
+  "A base (Dioxus) vs B static shell": {
+   "differing": 0,
+   "maxChannel": 0,
+   "box": null,
+   "pixels": 1038240,
+   "size": [
+    721,
+    1440
+   ]
+  },
+  "A base (Dioxus) vs C shell build after hand-over": {
+   "differing": 0,
+   "maxChannel": 0,
+   "box": null,
+   "pixels": 1038240,
+   "size": [
+    721,
+    1440
+   ]
+  },
+  "facts": {
+   "A": {
+    "rootChildren": [
+     "header:flex",
+     "main:flex",
+     "div:block"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     412,
+     823
+    ]
+   },
+   "B": {
+    "rootChildren": [
+     "div[static]:contents"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     412,
+     823
+    ]
+   },
+   "C": {
+    "rootChildren": [
+     "div[static]:none",
+     "header:flex",
+     "main:flex",
+     "div:block"
+    ],
+    "visibleHeaders": 1,
+    "visibleMains": 1,
+    "ids": [],
+    "scroll": [
+     412,
+     823
+    ]
+   }
+  }
+ }
+}

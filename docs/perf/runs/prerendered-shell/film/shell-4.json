@@ -1,0 +1,105 @@
+{
+ "frames": [
+  -2,
+  1491,
+  2275,
+  2908,
+  3675,
+  3708,
+  3725,
+  3741,
+  3775,
+  3791,
+  3825,
+  3841,
+  3858,
+  3875,
+  3891,
+  3908,
+  3941,
+  3958,
+  3991,
+  4008,
+  4041,
+  4058,
+  4075,
+  4091,
+  4108,
+  4125,
+  4141,
+  4158,
+  4175,
+  4191,
+  4208,
+  4225,
+  4241,
+  4258,
+  4275,
+  4291,
+  4308,
+  4325,
+  4341,
+  4358,
+  4525,
+  4541,
+  4558,
+  4575,
+  4591,
+  4608,
+  4625,
+  4641
+ ],
+ "log": {
+  "frames": [
+   {
+    "state": "static - headers:1 h:48 children:1 editor:false",
+    "time": 1459
+   },
+   {
+    "state": "- dioxus headers:1 h:48 children:4 editor:false",
+    "time": 2895.300000011921
+   },
+   {
+    "state": "- dioxus headers:1 h:48 children:4 editor:true",
+    "time": 4502.400000035763
+   }
+  ],
+  "paints": [
+   {
+    "name": "first-paint",
+    "time": 1480
+   },
+   {
+    "name": "first-contentful-paint",
+    "time": 1480
+   },
+   {
+    "name": "lcp",
+    "size": 644,
+    "tag": "SPAN",
+    "time": 1480
+   },
+   {
+    "name": "lcp",
+    "size": 782,
+    "tag": "SPAN",
+    "time": 2904
+   },
+   {
+    "name": "lcp",
+    "size": 6120,
+    "tag": "P",
+    "time": 4352
+   },
+   {
+    "name": "lcp",
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4528
+   }
+  ],
+  "shifts": []
+ },
+ "ready": 4502.400000035763,
+ "staticShellsLeft": 1
+}

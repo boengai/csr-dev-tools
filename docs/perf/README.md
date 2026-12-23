@@ -10,6 +10,7 @@ What has been measured, as history:
 - [bundle-size-baseline.md](bundle-size-baseline.md): where the bytes of the main WebAssembly file and the Typst worker are, what the host sends, and the candidate cuts, on 2026-12-21.
 - [first-load-timing.md](first-load-timing.md): where the first-load time goes (download, compile, start-up, CSS), on the build before the bundle-size work of #1186 and the build after it, with a brotli-11 what-if, on 2026-12-22.
 - [self-hosted-emoji.md](self-hosted-emoji.md): what serving the three loading emoji from the site, at twice the size shown, does to FCP and Ready, on 2026-12-22. Not shipped.
+- [prerendered-shell-prototype.md](prerendered-shell-prototype.md): what putting the shell Dioxus renders first into the HTML of JSON Formatter does to FCP (-1.34 s) and Ready (+0.06 s), and what the hand-over to Dioxus needs, on 2026-12-23. A prototype on one page, not shipped.
 
 The React app was removed after the cutover ([ADR-0041](../adr/0041-retire-the-react-app.md)), so no React build can be measured from the tree any more. The budgets a build must meet, and what they are compared with now, are in [budgets.md](budgets.md).
 
