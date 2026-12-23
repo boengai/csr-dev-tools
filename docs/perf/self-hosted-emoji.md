@@ -2,6 +2,8 @@
 
 What it does to the first load to serve the three Noto Emoji animations from the site, scaled to twice the size shown, instead of Google's 512 px files ([#1204](https://github.com/boengai/csr-dev-tools/issues/1204)). Measured on 2026-12-22 against `origin/main` at `c8f41b49`, both builds made in the same worktree path with `pnpm build`.
 
+**Not shipped.** The maintainer decided against the change on 2026-12-23: it left first load unchanged while adding 3,240 B to the main module and needing a workaround for a dx 0.7.10 bug (an uppercase `.WEBP` extension, since dx keeps only the first frame of a lowercase `.webp`). Its pull requests (#1205, #1206, #1207) were closed unmerged, and #1204 was closed as not planned. The site still loads Google's 512 px files. The files and the README named below were on those branches only. What would move Ready is a still image in place of the animation (about -0.35 to -0.55 s, "Static first frame" below), a UX change left for a later decision.
+
 ## Answer
 
 **The change is a wash for first load, and the files are smaller by 26% to 90%.** FCP moved +13 to +22 ms (the main module grew by 3,240 B). Ready moved -75 ms on `/` and +24 ms on the two Tool pages, which is inside the spread of the runs. What the image costs is the bytes it sends before Ready, and an animation of 109 kB to 461 kB still sends them.
