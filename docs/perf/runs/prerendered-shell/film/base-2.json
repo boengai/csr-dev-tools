@@ -1,0 +1,93 @@
+{
+ "frames": [
+  -2,
+  1461,
+  2828,
+  3678,
+  3711,
+  3744,
+  3778,
+  3811,
+  3828,
+  3844,
+  3861,
+  3878,
+  3894,
+  3911,
+  3928,
+  3978,
+  3994,
+  4011,
+  4028,
+  4044,
+  4061,
+  4078,
+  4094,
+  4111,
+  4128,
+  4144,
+  4161,
+  4178,
+  4194,
+  4211,
+  4228,
+  4244,
+  4261,
+  4278,
+  4478,
+  4494,
+  4511,
+  4528,
+  4544,
+  4561,
+  4578,
+  4594
+ ],
+ "log": {
+  "frames": [
+   {
+    "state": "- - headers:0 h:0 children:0 editor:false",
+    "time": 1447.1000000238419
+   },
+   {
+    "state": "- dioxus headers:1 h:48 children:3 editor:false",
+    "time": 2813.399999976158
+   },
+   {
+    "state": "- dioxus headers:1 h:48 children:3 editor:true",
+    "time": 4444.199999988079
+   }
+  ],
+  "paints": [
+   {
+    "name": "first-paint",
+    "time": 1456
+   },
+   {
+    "name": "first-contentful-paint",
+    "time": 2824
+   },
+   {
+    "name": "lcp",
+    "size": 644,
+    "tag": "SPAN",
+    "time": 2824
+   },
+   {
+    "name": "lcp",
+    "size": 6120,
+    "tag": "P",
+    "time": 4272
+   },
+   {
+    "name": "lcp",
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4468
+   }
+  ],
+  "shifts": []
+ },
+ "ready": 4445,
+ "staticShellsLeft": 0
+}

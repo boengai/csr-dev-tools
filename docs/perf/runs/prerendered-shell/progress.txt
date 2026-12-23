@@ -1,0 +1,65 @@
+19:42:03 start trace-base-a | load 0.10 0.51 0.77 | available 14651 MB
+19:42:41 end trace-base-a exit 0 | load 0.75 0.64 0.81 | available 14626 MB
+19:42:41 start trace-shell-a | load 0.75 0.64 0.81 | available 14626 MB
+19:43:20 end trace-shell-a exit 0 | load 0.99 0.72 0.83 | available 14621 MB
+19:43:20 start trace-base-b | load 0.99 0.72 0.83 | available 14623 MB
+19:43:58 end trace-base-b exit 0 | load 1.01 0.75 0.84 | available 14608 MB
+19:43:58 start trace-shell-b | load 1.01 0.75 0.84 | available 14609 MB
+19:44:36 end trace-shell-b exit 0 | load 1.13 0.82 0.85 | available 14641 MB
+19:44:36 start harness-base-a | load 1.13 0.82 0.85 | available 14641 MB
+19:49:24 end harness-base-a exit 0 | load 0.55 0.67 0.78 | available 14548 MB
+19:49:24 start harness-shell-a | load 0.55 0.67 0.78 | available 14548 MB
+19:54:09 end harness-shell-a exit 0 | load 0.61 0.73 0.80 | available 14500 MB
+19:54:09 start harness-base-b | load 0.61 0.73 0.80 | available 14500 MB
+19:58:54 end harness-base-b exit 0 | load 0.56 0.75 0.80 | available 14449 MB
+19:58:54 start harness-shell-b | load 0.56 0.75 0.80 | available 14449 MB
+20:03:39 end harness-shell-b exit 0 | load 0.81 0.84 0.83 | available 14513 MB
+ALLDONE
+20:05:53 start tracemode-base | load 0.10 0.54 0.72 | available 14658 MB
+20:06:40 end tracemode-base exit 0 | load 0.54 0.60 0.73 | available 14589 MB
+20:06:40 start tracemode-shell | load 0.54 0.60 0.73 | available 14589 MB
+20:07:27 end tracemode-shell exit 0 | load 0.85 0.68 0.75 | available 14605 MB
+20:07:27 start image-a-base | load 0.85 0.68 0.75 | available 14605 MB
+20:07:50 end image-a-base exit 0 | load 0.89 0.70 0.75 | available 14615 MB
+20:07:50 start image-a-shell-img | load 0.89 0.70 0.75 | available 14615 MB
+20:08:17 end image-a-shell-img exit 0 | load 0.86 0.72 0.76 | available 14614 MB
+20:08:17 start image-b-base | load 0.86 0.72 0.76 | available 14614 MB
+20:08:40 end image-b-base exit 0 | load 1.10 0.79 0.78 | available 14614 MB
+20:08:40 start image-b-shell-img | load 1.10 0.79 0.78 | available 14614 MB
+20:09:08 end image-b-shell-img exit 0 | load 0.92 0.77 0.78 | available 14602 MB
+20:09:08 start film-base-1 | load 0.92 0.77 0.78 | available 14602 MB
+20:09:15 end film-base-1 exit 0 | load 0.93 0.78 0.78 | available 14581 MB
+20:09:15 start film-shell-1 | load 0.93 0.78 0.78 | available 14581 MB
+20:09:21 end film-shell-1 exit 0 | load 0.94 0.78 0.78 | available 14513 MB
+20:09:21 start film-base-2 | load 0.94 0.78 0.78 | available 14521 MB
+20:09:28 end film-base-2 exit 0 | load 0.95 0.79 0.78 | available 14536 MB
+20:09:28 start film-shell-2 | load 0.95 0.79 0.78 | available 14536 MB
+20:09:34 end film-shell-2 exit 0 | load 0.95 0.79 0.78 | available 14550 MB
+20:09:34 start film-base-3 | load 0.95 0.79 0.78 | available 14550 MB
+20:09:41 end film-base-3 exit 0 | load 0.96 0.80 0.79 | available 14551 MB
+20:09:41 start film-shell-3 | load 0.96 0.80 0.79 | available 14556 MB
+20:09:47 end film-shell-3 exit 0 | load 1.04 0.82 0.79 | available 14517 MB
+20:09:47 start film-base-4 | load 1.04 0.82 0.79 | available 14517 MB
+20:09:54 end film-base-4 exit 0 | load 1.04 0.82 0.79 | available 14545 MB
+20:09:54 start film-shell-4 | load 1.04 0.82 0.79 | available 14549 MB
+20:10:01 end film-shell-4 exit 0 | load 1.03 0.83 0.80 | available 14557 MB
+20:10:01 start film-base-5 | load 1.03 0.83 0.80 | available 14557 MB
+20:10:07 end film-base-5 exit 0 | load 1.03 0.83 0.80 | available 14539 MB
+20:10:07 start film-shell-5 | load 1.03 0.83 0.80 | available 14539 MB
+20:10:14 end film-shell-5 exit 0 | load 1.11 0.85 0.81 | available 14587 MB
+EXTRADONE
+20:10:14 start cpu1-base-a | load 1.11 0.85 0.81 | available 14599 MB
+20:10:52 end cpu1-base-a exit 0 | load 0.77 0.79 0.79 | available 14647 MB
+20:10:52 start cpu1-shell-a | load 0.77 0.79 0.79 | available 14647 MB
+20:11:29 end cpu1-shell-a exit 0 | load 0.50 0.72 0.76 | available 14606 MB
+20:11:30 start cpu1-base-b | load 0.50 0.72 0.76 | available 14606 MB
+20:12:07 end cpu1-base-b exit 0 | load 0.38 0.66 0.74 | available 14633 MB
+20:12:07 start cpu1-shell-b | load 0.38 0.66 0.74 | available 14632 MB
+20:12:44 end cpu1-shell-b exit 0 | load 0.21 0.59 0.71 | available 14645 MB
+20:12:44 start capture_tools_hash-generator_ | load 0.21 0.59 0.71 | available 14645 MB
+20:12:47 end capture_tools_hash-generator_ exit 0 | load 0.19 0.58 0.71 | available 14579 MB
+20:12:47 start capture_tools_image-converter_ | load 0.19 0.58 0.71 | available 14579 MB
+20:12:49 end capture_tools_image-converter_ exit 0 | load 0.19 0.58 0.71 | available 14502 MB
+20:12:49 start capture_ | load 0.19 0.58 0.71 | available 14502 MB
+20:12:52 end capture_ exit 0 | load 0.18 0.57 0.70 | available 14498 MB
+DIAGDONE

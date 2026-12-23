@@ -1,0 +1,9 @@
+rate 1.00000   wall minus monotonic +0.0 ms
+rate 1.00000   wall minus monotonic -0.0 ms
+rate 1.00000   wall minus monotonic +0.0 ms
+rate 1.00000   wall minus monotonic +0.0 ms
+rate 1.00000   wall minus monotonic +0.0 ms
+rate 1.00000   wall minus monotonic -0.0 ms
+rate 1.00000   wall minus monotonic +0.0 ms
+rate 1.00000   wall minus monotonic -0.0 ms
+whole check 1.00000, worst window off by 0.000%

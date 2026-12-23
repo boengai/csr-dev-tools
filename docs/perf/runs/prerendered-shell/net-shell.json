@@ -1,0 +1,463 @@
+[
+ {
+  "curve": {
+   "1200": 18227,
+   "1300": 39057,
+   "1400": 84915,
+   "1500": 130554,
+   "1600": 177997,
+   "1700": 221156,
+   "1800": 267313,
+   "1900": 316482,
+   "2000": 357543,
+   "2100": 386664,
+   "2200": 411139,
+   "2300": 467434,
+   "2400": 524252,
+   "2500": 569686,
+   "2600": 610596,
+   "2700": 650825
+  },
+  "summary": [
+   {
+    "bytes": 13030,
+    "encoded": 5246,
+    "finished": 591,
+    "firstChunk": 589,
+    "priority": "VeryHigh",
+    "sent": 0,
+    "type": "Document",
+    "url": "/tools/json-formatter/"
+   },
+   {
+    "bytes": 5072,
+    "encoded": 1064,
+    "finished": 1267,
+    "firstChunk": 1267,
+    "priority": "VeryHigh",
+    "sent": 590,
+    "type": "Stylesheet",
+    "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+   },
+   {
+    "bytes": 80983,
+    "encoded": 16006,
+    "finished": 1418,
+    "firstChunk": 1419,
+    "priority": "High",
+    "sent": 591,
+    "type": "Script",
+    "url": "/assets/app-dxh7bbbee57aa9781a4.js"
+   },
+   {
+    "bytes": 113326,
+    "encoded": 16766,
+    "finished": 1433,
+    "firstChunk": 1189,
+    "priority": "VeryHigh",
+    "sent": 591,
+    "type": "Stylesheet",
+    "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+   },
+   {
+    "bytes": 650825,
+    "encoded": 250770,
+    "finished": 2776,
+    "firstChunk": 1204,
+    "priority": "High",
+    "sent": 598,
+    "type": "Fetch",
+    "url": "/assets/app_bg-dxh69ec9747ff2fa5f2.wasm"
+   },
+   {
+    "bytes": 42,
+    "encoded": 0,
+    "finished": 603,
+    "firstChunk": 603,
+    "priority": "Low",
+    "sent": 603,
+    "type": "Image",
+    "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+   },
+   {
+    "bytes": 16520,
+    "encoded": 17061,
+    "finished": 2292,
+    "firstChunk": 2293,
+    "priority": "VeryHigh",
+    "sent": 1446,
+    "type": "Font",
+    "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 2103,
+    "finished": 2873,
+    "firstChunk": 2873,
+    "priority": "High",
+    "sent": 2299,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 201885,
+    "encoded": 84675,
+    "finished": 3976,
+    "firstChunk": 2920,
+    "priority": "High",
+    "sent": 2333,
+    "type": "Fetch",
+    "url": "/assets/module_46_JsonFormatterEntry-dxh7c29553929504872.wasm"
+   },
+   {
+    "bytes": 388389,
+    "encoded": 125079,
+    "finished": 4446,
+    "firstChunk": 4449,
+    "priority": "High",
+    "sent": 2334,
+    "type": "Script",
+    "url": "/assets/bridge-codemirror-dxhe6ac7498c1084ec.js"
+   },
+   {
+    "bytes": 474000,
+    "firstChunk": 3492,
+    "priority": "Low",
+    "sent": 2847,
+    "type": "Image",
+    "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 69,
+    "finished": 3445,
+    "firstChunk": 3445,
+    "priority": "High",
+    "sent": 2853,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 15086,
+    "encoded": 5264,
+    "finished": 4104,
+    "firstChunk": 4057,
+    "priority": "High",
+    "sent": 3450,
+    "type": "Other",
+    "url": "/favicon/favicon.ico"
+   }
+  ]
+ },
+ {
+  "curve": {
+   "1200": 18227,
+   "1300": 39057,
+   "1400": 82140,
+   "1500": 130554,
+   "1600": 177997,
+   "1700": 221156,
+   "1800": 267313,
+   "1900": 312575,
+   "2000": 350494,
+   "2100": 373307,
+   "2200": 411139,
+   "2300": 467434,
+   "2400": 521062,
+   "2500": 569686,
+   "2600": 606110,
+   "2700": 650825
+  },
+  "summary": [
+   {
+    "bytes": 13030,
+    "encoded": 5246,
+    "finished": 596,
+    "firstChunk": 590,
+    "priority": "VeryHigh",
+    "sent": 0,
+    "type": "Document",
+    "url": "/tools/json-formatter/"
+   },
+   {
+    "bytes": 5072,
+    "encoded": 1064,
+    "finished": 1278,
+    "firstChunk": 1279,
+    "priority": "VeryHigh",
+    "sent": 591,
+    "type": "Stylesheet",
+    "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+   },
+   {
+    "bytes": 80983,
+    "encoded": 16006,
+    "finished": 1420,
+    "firstChunk": 1421,
+    "priority": "High",
+    "sent": 592,
+    "type": "Script",
+    "url": "/assets/app-dxh7bbbee57aa9781a4.js"
+   },
+   {
+    "bytes": 113326,
+    "encoded": 16766,
+    "finished": 1436,
+    "firstChunk": 1191,
+    "priority": "VeryHigh",
+    "sent": 593,
+    "type": "Stylesheet",
+    "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+   },
+   {
+    "bytes": 650825,
+    "encoded": 250770,
+    "finished": 2780,
+    "firstChunk": 1206,
+    "priority": "High",
+    "sent": 599,
+    "type": "Fetch",
+    "url": "/assets/app_bg-dxh69ec9747ff2fa5f2.wasm"
+   },
+   {
+    "bytes": 42,
+    "encoded": 0,
+    "finished": 605,
+    "firstChunk": 605,
+    "priority": "Low",
+    "sent": 605,
+    "type": "Image",
+    "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+   },
+   {
+    "bytes": 16520,
+    "encoded": 16549,
+    "finished": 2255,
+    "firstChunk": 2256,
+    "priority": "VeryHigh",
+    "sent": 1450,
+    "type": "Font",
+    "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 2103,
+    "finished": 2836,
+    "firstChunk": 2859,
+    "priority": "High",
+    "sent": 2261,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 201885,
+    "encoded": 84675,
+    "finished": 3995,
+    "firstChunk": 2923,
+    "priority": "High",
+    "sent": 2336,
+    "type": "Fetch",
+    "url": "/assets/module_46_JsonFormatterEntry-dxh7c29553929504872.wasm"
+   },
+   {
+    "bytes": 388389,
+    "encoded": 125079,
+    "finished": 4465,
+    "firstChunk": 4468,
+    "priority": "High",
+    "sent": 2337,
+    "type": "Script",
+    "url": "/assets/bridge-codemirror-dxhe6ac7498c1084ec.js"
+   },
+   {
+    "bytes": 474000,
+    "firstChunk": 3464,
+    "priority": "Low",
+    "sent": 2850,
+    "type": "Image",
+    "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 46,
+    "finished": 3447,
+    "firstChunk": 3447,
+    "priority": "High",
+    "sent": 2858,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 15086,
+    "encoded": 5287,
+    "finished": 4107,
+    "firstChunk": 4059,
+    "priority": "High",
+    "sent": 3452,
+    "type": "Other",
+    "url": "/favicon/favicon.ico"
+   }
+  ]
+ },
+ {
+  "curve": {
+   "1200": 18227,
+   "1300": 39057,
+   "1400": 82140,
+   "1500": 130554,
+   "1600": 177997,
+   "1700": 221156,
+   "1800": 267313,
+   "1900": 312575,
+   "2000": 346299,
+   "2100": 369421,
+   "2200": 402661,
+   "2300": 457787,
+   "2400": 513101,
+   "2500": 561980,
+   "2600": 588454,
+   "2700": 635881,
+   "2800": 650825
+  },
+  "summary": [
+   {
+    "bytes": 13030,
+    "encoded": 5246,
+    "finished": 595,
+    "firstChunk": 590,
+    "priority": "VeryHigh",
+    "sent": 0,
+    "type": "Document",
+    "url": "/tools/json-formatter/"
+   },
+   {
+    "bytes": 5072,
+    "encoded": 1064,
+    "finished": 1277,
+    "firstChunk": 1278,
+    "priority": "VeryHigh",
+    "sent": 590,
+    "type": "Stylesheet",
+    "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+   },
+   {
+    "bytes": 80983,
+    "encoded": 16006,
+    "finished": 1421,
+    "firstChunk": 1421,
+    "priority": "High",
+    "sent": 592,
+    "type": "Script",
+    "url": "/assets/app-dxh7bbbee57aa9781a4.js"
+   },
+   {
+    "bytes": 113326,
+    "encoded": 16789,
+    "finished": 1437,
+    "firstChunk": 1190,
+    "priority": "VeryHigh",
+    "sent": 592,
+    "type": "Stylesheet",
+    "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+   },
+   {
+    "bytes": 650825,
+    "encoded": 250770,
+    "finished": 2827,
+    "firstChunk": 1206,
+    "priority": "High",
+    "sent": 597,
+    "type": "Fetch",
+    "url": "/assets/app_bg-dxh69ec9747ff2fa5f2.wasm"
+   },
+   {
+    "bytes": 42,
+    "encoded": 0,
+    "finished": 602,
+    "firstChunk": 602,
+    "priority": "Low",
+    "sent": 602,
+    "type": "Image",
+    "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+   },
+   {
+    "bytes": 16520,
+    "encoded": 16549,
+    "finished": 2263,
+    "firstChunk": 2264,
+    "priority": "VeryHigh",
+    "sent": 1450,
+    "type": "Font",
+    "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 2103,
+    "finished": 2057,
+    "firstChunk": 2057,
+    "priority": "High",
+    "sent": 1464,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 15086,
+    "encoded": 5264,
+    "finished": 2684,
+    "firstChunk": 2653,
+    "priority": "High",
+    "sent": 2064,
+    "type": "Other",
+    "url": "/favicon/favicon.ico"
+   },
+   {
+    "bytes": 201885,
+    "encoded": 84698,
+    "finished": 3995,
+    "firstChunk": 2939,
+    "priority": "High",
+    "sent": 2351,
+    "type": "Fetch",
+    "url": "/assets/module_46_JsonFormatterEntry-dxh7c29553929504872.wasm"
+   },
+   {
+    "bytes": 388389,
+    "encoded": 125079,
+    "finished": 4440,
+    "firstChunk": 4444,
+    "priority": "High",
+    "sent": 2352,
+    "type": "Script",
+    "url": "/assets/bridge-codemirror-dxhe6ac7498c1084ec.js"
+   },
+   {
+    "bytes": 475500,
+    "firstChunk": 3510,
+    "priority": "Low",
+    "sent": 2896,
+    "type": "Image",
+    "url": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp"
+   },
+   {
+    "bytes": 3190,
+    "encoded": 46,
+    "finished": 3495,
+    "firstChunk": 3495,
+    "priority": "High",
+    "sent": 2902,
+    "type": "Other",
+    "url": "/favicon/favicon.svg"
+   },
+   {
+    "bytes": 15086,
+    "encoded": 69,
+    "finished": 4083,
+    "firstChunk": 4084,
+    "priority": "High",
+    "sent": 3500,
+    "type": "Other",
+    "url": "/favicon/favicon.ico"
+   }
+  ]
+ }
+]

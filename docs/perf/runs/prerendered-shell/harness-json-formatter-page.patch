@@ -1,0 +1,18 @@
+diff --git a/e2e/perf/pages.ts b/e2e/perf/pages.ts
+index 5a4bafbc..961f8912 100644
+--- a/e2e/perf/pages.ts
++++ b/e2e/perf/pages.ts
+@@ -105,4 +105,13 @@ export const PERF_PAGES: Array<PerfPage> = [
+     ready: { selector: `${SURFACE} input[name="decimal"]` },
+     result: { selector: `${SURFACE} input[name="hex"]`, text: '2a' },
+   },
++  {
++    // Scratch entry for docs/perf/prerendered-shell-prototype.md; not committed. Ready is the editor in the Tool surface.
++    act: async () => {},
++    heading: 'JSON Formatter',
++    key: 'json-formatter',
++    path: '/tools/json-formatter/',
++    ready: { selector: `${SURFACE} .cm-content` },
++    result: { selector: `${SURFACE} .cm-content` },
++  },
+ ]
