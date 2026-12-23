@@ -1,0 +1,1574 @@
+{
+  "bytes": {
+    "home": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 8501,
+            "requests": 1,
+            "transferred": 2849
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 469374,
+            "requests": 2,
+            "transferred": 140850
+          },
+          "wasm": {
+            "decoded": 1233009,
+            "requests": 3,
+            "transferred": 499765
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 109258,
+            "requests": 1,
+            "transferred": 106347
+          }
+        },
+        "firstParty": {
+          "decoded": 1951744,
+          "requests": 10,
+          "transferred": 773623
+        },
+        "thirdParty": {
+          "decoded": 21592,
+          "requests": 2,
+          "transferred": 17584
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 8501,
+            "requests": 1,
+            "transferred": 2849
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 80985,
+            "requests": 1,
+            "transferred": 15908
+          },
+          "wasm": {
+            "decoded": 1233009,
+            "requests": 3,
+            "transferred": 499765
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 109258,
+            "requests": 1,
+            "transferred": 106347
+          }
+        },
+        "firstParty": {
+          "decoded": 1563355,
+          "requests": 9,
+          "transferred": 648681
+        },
+        "thirdParty": {
+          "decoded": 21592,
+          "requests": 2,
+          "transferred": 17584
+        }
+      },
+      "requests": [
+        {
+          "decoded": 8501,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 2849,
+          "url": "/"
+        },
+        {
+          "decoded": 113326,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 16640,
+          "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+        },
+        {
+          "decoded": 660687,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 254579,
+          "url": "/assets/app_bg-dxh95c158a7b59aa267.wasm"
+        },
+        {
+          "decoded": 80985,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 15908,
+          "url": "/assets/app-dxh9f17b40d8bdcecf0.js"
+        },
+        {
+          "decoded": 136425,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 68168,
+          "url": "/assets/module_20_DashboardEntry-dxh5dee2cb8f034cdb8.wasm"
+        },
+        {
+          "decoded": 435897,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 177018,
+          "url": "/assets/module_30_HomeWidgetsEntry-dxhc1eef04aa3b7322.wasm"
+        },
+        {
+          "decoded": 109258,
+          "kind": "other",
+          "thirdParty": false,
+          "transferred": 106347,
+          "url": "/assets/robot-dxhae8fe375f7f27b7.WEBP"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 3190,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 1997,
+          "url": "/favicon/favicon.svg"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 388389,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 124942,
+          "url": "/assets/bridge-codemirror-dxhe6ac7498c1084ec.js"
+        }
+      ],
+      "workers": []
+    },
+    "hash-generator": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 8046,
+            "requests": 1,
+            "transferred": 2877
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 80985,
+            "requests": 1,
+            "transferred": 15908
+          },
+          "wasm": {
+            "decoded": 809258,
+            "requests": 2,
+            "transferred": 317993
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 460696,
+            "requests": 1,
+            "transferred": 452378
+          }
+        },
+        "firstParty": {
+          "decoded": 1490587,
+          "requests": 8,
+          "transferred": 812968
+        },
+        "thirdParty": {
+          "decoded": 38316,
+          "requests": 3,
+          "transferred": 34308
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 8046,
+            "requests": 1,
+            "transferred": 2877
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 80985,
+            "requests": 1,
+            "transferred": 15908
+          },
+          "wasm": {
+            "decoded": 809258,
+            "requests": 2,
+            "transferred": 317993
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 460696,
+            "requests": 1,
+            "transferred": 452378
+          }
+        },
+        "firstParty": {
+          "decoded": 1490587,
+          "requests": 8,
+          "transferred": 812968
+        },
+        "thirdParty": {
+          "decoded": 38316,
+          "requests": 3,
+          "transferred": 34308
+        }
+      },
+      "requests": [
+        {
+          "decoded": 8046,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 2877,
+          "url": "/tools/hash-generator/"
+        },
+        {
+          "decoded": 113326,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 16640,
+          "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+        },
+        {
+          "decoded": 660687,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 254579,
+          "url": "/assets/app_bg-dxh95c158a7b59aa267.wasm"
+        },
+        {
+          "decoded": 80985,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 15908,
+          "url": "/assets/app-dxh9f17b40d8bdcecf0.js"
+        },
+        {
+          "decoded": 148571,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 63414,
+          "url": "/assets/module_28_HashGeneratorEntry-dxh1aada7ce3031a3e5.wasm"
+        },
+        {
+          "decoded": 460696,
+          "kind": "other",
+          "thirdParty": false,
+          "transferred": 452378,
+          "url": "/assets/flying-saucer-dxh1abecdce7e3889e8.WEBP"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 3190,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 1997,
+          "url": "/favicon/favicon.svg"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        },
+        {
+          "decoded": 16724,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16724,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dMIFZifjKcF5UAWdDRaPpZUFWaHg.woff2"
+        }
+      ],
+      "workers": []
+    },
+    "escaped-json-stringifier": {
+      "afterResult": {
+        "byKind": {
+          "html": {
+            "decoded": 8012,
+            "requests": 1,
+            "transferred": 2877
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 469374,
+            "requests": 2,
+            "transferred": 140850
+          },
+          "wasm": {
+            "decoded": 891712,
+            "requests": 2,
+            "transferred": 357982
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 460696,
+            "requests": 1,
+            "transferred": 452378
+          }
+        },
+        "firstParty": {
+          "decoded": 1961396,
+          "requests": 9,
+          "transferred": 977899
+        },
+        "thirdParty": {
+          "decoded": 38316,
+          "requests": 3,
+          "transferred": 34308
+        }
+      },
+      "load": {
+        "byKind": {
+          "html": {
+            "decoded": 8012,
+            "requests": 1,
+            "transferred": 2877
+          },
+          "css": {
+            "decoded": 113326,
+            "requests": 1,
+            "transferred": 16640
+          },
+          "js": {
+            "decoded": 469374,
+            "requests": 2,
+            "transferred": 140850
+          },
+          "wasm": {
+            "decoded": 891712,
+            "requests": 2,
+            "transferred": 357982
+          },
+          "font": {
+            "decoded": 0,
+            "requests": 0,
+            "transferred": 0
+          },
+          "image": {
+            "decoded": 18276,
+            "requests": 2,
+            "transferred": 7172
+          },
+          "other": {
+            "decoded": 460696,
+            "requests": 1,
+            "transferred": 452378
+          }
+        },
+        "firstParty": {
+          "decoded": 1961396,
+          "requests": 9,
+          "transferred": 977899
+        },
+        "thirdParty": {
+          "decoded": 38316,
+          "requests": 3,
+          "transferred": 34308
+        }
+      },
+      "requests": [
+        {
+          "decoded": 8012,
+          "kind": "html",
+          "thirdParty": false,
+          "transferred": 2877,
+          "url": "/tools/escaped-json-stringifier/"
+        },
+        {
+          "decoded": 113326,
+          "kind": "css",
+          "thirdParty": false,
+          "transferred": 16640,
+          "url": "/assets/stylesheet-dxhfcaeb698cb654a3b.css"
+        },
+        {
+          "decoded": 660687,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 254579,
+          "url": "/assets/app_bg-dxh95c158a7b59aa267.wasm"
+        },
+        {
+          "decoded": 80985,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 15908,
+          "url": "/assets/app-dxh9f17b40d8bdcecf0.js"
+        },
+        {
+          "decoded": 231025,
+          "kind": "wasm",
+          "thirdParty": false,
+          "transferred": 103403,
+          "url": "/assets/module_25_EscapedJsonStringifierEntry-dxh64d28b944bd3a760.wasm"
+        },
+        {
+          "decoded": 388389,
+          "kind": "js",
+          "thirdParty": false,
+          "transferred": 124942,
+          "url": "/assets/bridge-codemirror-dxhe6ac7498c1084ec.js"
+        },
+        {
+          "decoded": 460696,
+          "kind": "other",
+          "thirdParty": false,
+          "transferred": 452378,
+          "url": "/assets/flying-saucer-dxh1abecdce7e3889e8.WEBP"
+        },
+        {
+          "decoded": 5072,
+          "kind": "css",
+          "thirdParty": true,
+          "transferred": 1064,
+          "url": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        },
+        {
+          "decoded": 3190,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 1997,
+          "url": "/favicon/favicon.svg"
+        },
+        {
+          "decoded": 15086,
+          "kind": "image",
+          "thirdParty": false,
+          "transferred": 5175,
+          "url": "/favicon/favicon.ico"
+        },
+        {
+          "decoded": 16724,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16724,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dMIFZifjKcF5UAWdDRaPpZUFWaHg.woff2"
+        },
+        {
+          "decoded": 16520,
+          "kind": "font",
+          "thirdParty": true,
+          "transferred": 16520,
+          "url": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RQ.woff2"
+        }
+      ],
+      "workers": []
+    }
+  },
+  "dist": {
+    "byExtension": {
+      "none": {
+        "bytes": 705,
+        "files": 1
+      },
+      ".html": {
+        "bytes": 683820,
+        "files": 86
+      },
+      ".js": {
+        "bytes": 17961566,
+        "files": 21
+      },
+      ".wasm": {
+        "bytes": 59632849,
+        "files": 95
+      },
+      ".css": {
+        "bytes": 421952,
+        "files": 2
+      },
+      ".mjs": {
+        "bytes": 1266334,
+        "files": 1
+      },
+      ".WEBP": {
+        "bytes": 625534,
+        "files": 3
+      },
+      ".onnx": {
+        "bytes": 25888640,
+        "files": 1
+      },
+      ".xml": {
+        "bytes": 7911,
+        "files": 2
+      },
+      ".png": {
+        "bytes": 31162,
+        "files": 4
+      },
+      ".ico": {
+        "bytes": 15086,
+        "files": 1
+      },
+      ".svg": {
+        "bytes": 3190,
+        "files": 1
+      },
+      ".txt": {
+        "bytes": 431271,
+        "files": 15
+      },
+      ".json": {
+        "bytes": 669,
+        "files": 1
+      }
+    },
+    "bytes": 106970689,
+    "files": 234,
+    "sha256": "e2d94d91973ce7c643c230bd1087c5dd1c074cac07c63df053590a0a01b30e5f"
+  },
+  "environment": {
+    "chromium": "156.0.8078.4",
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "date": "2026-12-22T14:42:48.594Z",
+    "harnessCommit": "dioxus-cutover-59-g2f0867fadedadc5641fa6a30fe1f4e5bc512928d",
+    "lighthouse": "lighthouse@13.6.0",
+    "node": "v24.5.0",
+    "pages": [
+      "home",
+      "hash-generator",
+      "escaped-json-stringifier"
+    ],
+    "platform": "linux-x64",
+    "runs": 5,
+    "site": "after 1204",
+    "throttle": {
+      "desktop": {
+        "cpuSlowdown": 1,
+        "downloadKbps": 9216,
+        "latencyMs": 150,
+        "uploadKbps": 9216
+      },
+      "mobile": {
+        "cpuSlowdown": 4,
+        "downloadKbps": 1474.56,
+        "latencyMs": 562.5,
+        "uploadKbps": 675
+      }
+    }
+  },
+  "failures": [],
+  "lighthouse": {
+    "home": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3500.5,
+          "median": 3466,
+          "min": 3457.5,
+          "runs": [
+            3500.5,
+            3464,
+            3466,
+            3476.5,
+            3457.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 77,
+            "median": 77,
+            "min": 77,
+            "runs": [
+              77,
+              77,
+              77,
+              77,
+              77
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2889.833,
+            "median": 2876.132,
+            "min": 2861.652,
+            "runs": [
+              2861.652,
+              2889.833,
+              2876.132,
+              2880.96,
+              2861.84
+            ]
+          },
+          "lcp": {
+            "max": 4701.149,
+            "median": 4689.898,
+            "min": 4678.52,
+            "runs": [
+              4684.267,
+              4701.149,
+              4689.898,
+              4693.38,
+              4678.52
+            ]
+          },
+          "si": {
+            "max": 3714,
+            "median": 3661,
+            "min": 3648,
+            "runs": [
+              3714,
+              3661,
+              3659,
+              3662,
+              3648
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3463,
+          "median": 3441.5,
+          "min": 3421,
+          "runs": [
+            3432,
+            3463,
+            3421,
+            3441.5,
+            3449.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 97,
+            "median": 97,
+            "min": 96,
+            "runs": [
+              97,
+              96,
+              97,
+              97,
+              97
+            ]
+          },
+          "accessibility": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 633.984,
+            "median": 626.248,
+            "min": 606.255,
+            "runs": [
+              633.984,
+              627.017,
+              607.155,
+              606.255,
+              626.248
+            ]
+          },
+          "lcp": {
+            "max": 1282.079,
+            "median": 1251.045,
+            "min": 1245.113,
+            "runs": [
+              1258.604,
+              1282.079,
+              1246.715,
+              1245.113,
+              1251.045
+            ]
+          },
+          "si": {
+            "max": 1012,
+            "median": 982,
+            "min": 967,
+            "runs": [
+              990,
+              1012,
+              967,
+              967,
+              982
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "hash-generator": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3505,
+          "median": 3449.5,
+          "min": 3408.5,
+          "runs": [
+            3449.5,
+            3505,
+            3427.5,
+            3408.5,
+            3470.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 86,
+            "median": 85,
+            "min": 85,
+            "runs": [
+              85,
+              86,
+              85,
+              85,
+              85
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0.0001655560626078273,
+            "median": 0.0001655560626078273,
+            "min": 0.0001655560626078273,
+            "runs": [
+              0.0001655560626078273,
+              0.0001655560626078273,
+              0.0001655560626078273,
+              0.0001655560626078273,
+              0.0001655560626078273
+            ]
+          },
+          "fcp": {
+            "max": 2906.894,
+            "median": 2893.554,
+            "min": 2881.894,
+            "runs": [
+              2900.311,
+              2881.894,
+              2892.732,
+              2893.554,
+              2906.894
+            ]
+          },
+          "lcp": {
+            "max": 3554.593,
+            "median": 3549.317,
+            "min": 3527.31,
+            "runs": [
+              3552.955,
+              3527.31,
+              3549.317,
+              3545.958,
+              3554.593
+            ]
+          },
+          "si": {
+            "max": 2854,
+            "median": 2845,
+            "min": 2827,
+            "runs": [
+              2853,
+              2827,
+              2843,
+              2845,
+              2854
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3511.5,
+          "median": 3441.5,
+          "min": 3367.5,
+          "runs": [
+            3511.5,
+            3442.5,
+            3441.5,
+            3367.5,
+            3415
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 99,
+            "median": 99,
+            "min": 99,
+            "runs": [
+              99,
+              99,
+              99,
+              99,
+              99
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 637.278,
+            "median": 622.519,
+            "min": 610.686,
+            "runs": [
+              610.686,
+              622.519,
+              637.278,
+              635.388,
+              615.028
+            ]
+          },
+          "lcp": {
+            "max": 922.743,
+            "median": 826.806,
+            "min": 817.305,
+            "runs": [
+              817.305,
+              826.806,
+              849.818,
+              922.743,
+              822.31
+            ]
+          },
+          "si": {
+            "max": 850,
+            "median": 813,
+            "min": 779,
+            "runs": [
+              779,
+              781,
+              813,
+              816,
+              850
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "escaped-json-stringifier": {
+      "mobile": {
+        "benchmarkIndex": {
+          "max": 3479,
+          "median": 3456.5,
+          "min": 3448.5,
+          "runs": [
+            3448.5,
+            3479,
+            3456.5,
+            3456,
+            3456.5
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 78,
+            "median": 78,
+            "min": 77,
+            "runs": [
+              78,
+              77,
+              78,
+              78,
+              78
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 2898.069,
+            "median": 2877.777,
+            "min": 2867.714,
+            "runs": [
+              2867.714,
+              2898.069,
+              2882.731,
+              2877.777,
+              2876.568
+            ]
+          },
+          "lcp": {
+            "max": 4662.419,
+            "median": 4642.34,
+            "min": 4618.73,
+            "runs": [
+              4618.73,
+              4662.419,
+              4642.34,
+              4631.86,
+              4644.797
+            ]
+          },
+          "si": {
+            "max": 3552,
+            "median": 3532,
+            "min": 3507,
+            "runs": [
+              3507,
+              3552,
+              3532,
+              3532,
+              3522
+            ]
+          },
+          "tbt": {
+            "max": 41.20600000000013,
+            "median": 37.365999999999985,
+            "min": 37.047999999999774,
+            "runs": [
+              37.07300000000032,
+              37.047999999999774,
+              37.365999999999985,
+              37.85599999999977,
+              41.20600000000013
+            ]
+          }
+        }
+      },
+      "desktop": {
+        "benchmarkIndex": {
+          "max": 3472,
+          "median": 3430,
+          "min": 3390.5,
+          "runs": [
+            3390.5,
+            3430.5,
+            3422.5,
+            3430,
+            3472
+          ]
+        },
+        "categories": {
+          "performance": {
+            "max": 98,
+            "median": 98,
+            "min": 98,
+            "runs": [
+              98,
+              98,
+              98,
+              98,
+              98
+            ]
+          },
+          "accessibility": {
+            "max": 96,
+            "median": 96,
+            "min": 96,
+            "runs": [
+              96,
+              96,
+              96,
+              96,
+              96
+            ]
+          },
+          "best-practices": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          },
+          "seo": {
+            "max": 100,
+            "median": 100,
+            "min": 100,
+            "runs": [
+              100,
+              100,
+              100,
+              100,
+              100
+            ]
+          }
+        },
+        "lcpElements": [
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">",
+          "<p class=\"shrink-0 text-body-xs text-gray-400\">"
+        ],
+        "metrics": {
+          "cls": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "fcp": {
+            "max": 624.332,
+            "median": 612.952,
+            "min": 609.782,
+            "runs": [
+              609.782,
+              617.788,
+              624.332,
+              612.952,
+              612.137
+            ]
+          },
+          "lcp": {
+            "max": 1037.621,
+            "median": 1020.986,
+            "min": 1018.054,
+            "runs": [
+              1018.054,
+              1024.056,
+              1037.621,
+              1020.986,
+              1019.723
+            ]
+          },
+          "si": {
+            "max": 915,
+            "median": 901,
+            "min": 890,
+            "runs": [
+              900,
+              915,
+              908,
+              890,
+              901
+            ]
+          },
+          "tbt": {
+            "max": 0,
+            "median": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "usable": {
+    "home": {
+      "firstResult": {
+        "max": 6212.199999988079,
+        "median": 6209.199999988079,
+        "min": 6208.300000011921,
+        "runs": [
+          6208.600000023842,
+          6209.199999988079,
+          6209.300000011921,
+          6208.300000011921,
+          6212.199999988079
+        ]
+      },
+      "ready": {
+        "max": 4830.099999964237,
+        "median": 4829.800000011921,
+        "min": 4829.199999988079,
+        "runs": [
+          4829.200000047684,
+          4829.199999988079,
+          4829.900000035763,
+          4829.800000011921,
+          4830.099999964237
+        ]
+      },
+      "repeatReady": {
+        "max": 808.0999999642372,
+        "median": 804.8999999761581,
+        "min": 799.8999999761581,
+        "runs": [
+          805.6000000238419,
+          803.7000000476837,
+          799.8999999761581,
+          808.0999999642372,
+          804.8999999761581
+        ]
+      }
+    },
+    "hash-generator": {
+      "firstResult": {
+        "max": 3595.300000011921,
+        "median": 3586,
+        "min": 3566.400000035763,
+        "runs": [
+          3566.400000035763,
+          3586.199999988079,
+          3571.100000023842,
+          3586,
+          3595.300000011921
+        ]
+      },
+      "ready": {
+        "max": 3207.699999988079,
+        "median": 3189.800000011921,
+        "min": 3179.2000000476837,
+        "runs": [
+          3179.2000000476837,
+          3189.800000011921,
+          3181.300000011921,
+          3190.399999976158,
+          3207.699999988079
+        ]
+      },
+      "repeatReady": {
+        "max": 792.1999999880791,
+        "median": 783.3999999761581,
+        "min": 780.6999999880791,
+        "runs": [
+          780.6999999880791,
+          792.1999999880791,
+          783.3999999761581,
+          783.1000000238419,
+          785.1000000238419
+        ]
+      }
+    },
+    "escaped-json-stringifier": {
+      "firstResult": {
+        "max": 5005.899999976158,
+        "median": 4995,
+        "min": 4991,
+        "runs": [
+          5005.899999976158,
+          4993.799999952316,
+          4991,
+          4995,
+          4996.800000011921
+        ]
+      },
+      "ready": {
+        "max": 4584.799999952316,
+        "median": 4582.399999976158,
+        "min": 4580.699999988079,
+        "runs": [
+          4584.799999952316,
+          4582.399999976158,
+          4581.699999988079,
+          4582.800000011921,
+          4580.699999988079
+        ]
+      },
+      "repeatReady": {
+        "max": 874,
+        "median": 871.0999999642372,
+        "min": 853.8999999761581,
+        "runs": [
+          874,
+          871.8999999761581,
+          855.3999999761581,
+          853.8999999761581,
+          871.0999999642372
+        ]
+      }
+    }
+  }
+}

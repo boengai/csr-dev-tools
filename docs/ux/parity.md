@@ -7,7 +7,7 @@ The rules the browser checks hold every Tool to, decided in [How is UX parity pr
 ## The reference
 
 - **The Dioxus shells are the spec** ([README.md](README.md)), in `crates/ui/src/shells/`. The specs under `e2e/` hold the behaviour: if a change makes a spec fail, either the change is wrong, or the spec's expectation is an intended change and the same pull request updates it and says why.
-- **Every Noto emoji image stays** (each `NotoEmoji`, `crates/ui/src/components/noto_emoji.rs`): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep their source (`fonts.gstatic.com`) and their places. Performance budget runs still remove them from every build they compare ([budgets.md](../perf/budgets.md)). Dropping them, self-hosting them or replacing the loading indicator is an improvement.
+- **Every Noto emoji image stays** (each `NotoEmoji`, `crates/ui/src/components/noto_emoji.rs`): the flying-saucer loading indicator, the robot on the home page and in the processing steps, and the thinking face and bomb in the image and colour Tools. They keep their places. Their source was `fonts.gstatic.com` (512 px, 340 to 622 kB); since [#1204](https://github.com/boengai/csr-dev-tools/issues/1204) they are files of the site, scaled to twice the size they are shown at (`crates/ui/assets/emoji/`), with the notice CC BY 4.0 asks for (`public/licenses/emoji/NOTICE.txt`). Performance budget runs still remove them from every build they compare ([budgets.md](../perf/budgets.md)). Dropping them or replacing the loading indicator is an improvement.
 
 ## The Playwright specs
 

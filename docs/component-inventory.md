@@ -50,7 +50,7 @@ Private to the crate: `ModalFrame`, the popup placement and the list-keys code s
 |---|---|---|
 | `Card` (`CardVariant`: `Page`, `Tile`) | `card.rs` | A Tool's page, or its tile on the dashboard |
 | `ProgressBar` | `progress_bar.rs` | How far a run of known length has got |
-| `NotoEmoji` (`Emoji`) | `noto_emoji.rs` | Animated Noto emoji, fetched from `fonts.gstatic.com` |
+| `NotoEmoji` (`Emoji`) | `noto_emoji.rs` | Animated Noto emoji, hashed `asset!()` files of the site (`crates/ui/assets/emoji/`) |
 | `DisclosurePanel` | `disclosure_panel.rs` | A labelled button that shows and hides what follows |
 | `FieldList` (`Field`) | `field_list.rs` | The `fields` output: label and value rows, copyable |
 | `SchemaBrowser`, `KindBadge` (`BadgeTone`, `Entry`, `Badge`) | `schema_browser.rs` | The two-pane schema browser GraphQL Schema Viewer uses |

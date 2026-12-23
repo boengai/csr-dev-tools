@@ -1,0 +1,1269 @@
+{
+ "blockEmoji": false,
+ "dist": "/home/boengai/.cache/csr-bundle/1204/before-dist",
+ "mode": "plain",
+ "page": "/tools/json-formatter/",
+ "results": [
+  {
+   "lcp": {
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4472
+   },
+   "ready": 4449.700000047684,
+   "round": 1,
+   "snapshot": {
+    "fcp": 2816,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 9,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootText": "🏠\nSearch",
+      "titles": [
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "IMG:"
+      ],
+      "rootTextLength": 9,
+      "time": 2816
+     },
+     "rootChild": 2795.7000000476837,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1431.4000000357628,
+       "settled": 2747.400000035763,
+       "source": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2814.900000035763,
+       "settled": 3944.300000011921,
+       "source": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2816
+      },
+      {
+       "size": 6120,
+       "tag": "P",
+       "time": 4288
+      },
+      {
+       "size": 11997,
+       "tag": "SPAN",
+       "time": 4472
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:33847/tools/json-formatter/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1443,
+     "navigationId": 4224,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.40000003576278687,
+     "domainLookupStart": 0.9000000357627869,
+     "domainLookupEnd": 0.9000000357627869,
+     "connectStart": 0.9000000357627869,
+     "secureConnectionStart": 0.9000000357627869,
+     "connectEnd": 1.600000023841858,
+     "requestStart": 1.800000011920929,
+     "responseStart": 7.100000023841858,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 7.100000023841858,
+     "responseEnd": 586.3000000119209,
+     "transferSize": 3186,
+     "encodedBodySize": 2886,
+     "decodedBodySize": 8033,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 603,
+     "domContentLoadedEventStart": 603.1000000238419,
+     "domContentLoadedEventEnd": 603.1000000238419,
+     "domComplete": 1443,
+     "loadEventStart": 1443,
+     "loadEventEnd": 1443,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 592.7000000476837,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 668.5,
+      "responseEnd": 1261.7000000476837,
+      "responseStart": 705,
+      "start": 592.7000000476837,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 80989,
+      "encodedBody": 15940,
+      "fetchStart": 593.8000000119209,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/app-dxhc0983717960fa08f.js",
+      "requestStart": 596.5,
+      "responseEnd": 1420.5,
+      "responseStart": 599.6000000238419,
+      "start": 593.8000000119209,
+      "transfer": 16240
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 593.8000000119209,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 596.4000000357628,
+      "responseEnd": 1436.4000000357628,
+      "responseStart": 598.3000000119209,
+      "start": 593.8000000119209,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 650825,
+      "encodedBody": 250587,
+      "fetchStart": 599.7000000476837,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm",
+      "requestStart": 600.9000000357628,
+      "responseEnd": 2731.300000011921,
+      "responseStart": 610.6000000238419,
+      "start": 599.7000000476837,
+      "transfer": 250887
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1451.6000000238419,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 1452.1000000238419,
+      "responseEnd": 2040.2000000476837,
+      "responseStart": 1453,
+      "start": 1451.6000000238419,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2051,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 2051.400000035763,
+      "responseEnd": 2675.7000000476837,
+      "responseStart": 2052.300000011921,
+      "start": 2051,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 201885,
+      "encodedBody": 84527,
+      "fetchStart": 2231.800000011921,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm",
+      "requestStart": 2232.2000000476837,
+      "responseEnd": 3939.900000035763,
+      "responseStart": 2235.600000023842,
+      "start": 2231.800000011921,
+      "transfer": 84827
+     },
+     {
+      "decodedBody": 388389,
+      "encodedBody": 124942,
+      "fetchStart": 2232.800000011921,
+      "initiator": "script",
+      "name": "https://localhost:33847/assets/bridge-codemirror-dxhe6ac7498c1084ec.js",
+      "requestStart": 2233.2000000476837,
+      "responseEnd": 4392.900000035763,
+      "responseStart": 2240.300000011921,
+      "start": 2232.800000011921,
+      "transfer": 125242
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2795.600000023842,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp",
+      "requestStart": 0,
+      "responseEnd": 7324.700000047684,
+      "responseStart": 0,
+      "start": 2795.600000023842,
+      "transfer": 0
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 2813.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 2814,
+      "responseEnd": 3399.100000023842,
+      "responseStart": 2814.800000011921,
+      "start": 2813.300000011921,
+      "transfer": 300
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 3404.2000000476837,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 3404.5,
+      "responseEnd": 3987.900000035763,
+      "responseStart": 3405.2000000476837,
+      "start": 3404.2000000476837,
+      "transfer": 300
+     }
+    ]
+   },
+   "trace": null
+  },
+  {
+   "lcp": {
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4456
+   },
+   "ready": 4438.199999988079,
+   "round": 2,
+   "snapshot": {
+    "fcp": 2824,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 9,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootText": "🏠\nSearch",
+      "titles": [
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "IMG:"
+      ],
+      "rootTextLength": 9,
+      "time": 2824
+     },
+     "rootChild": 2800.800000011921,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1431,
+       "settled": 2748.600000023842,
+       "source": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2818,
+       "settled": 3945,
+       "source": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2824
+      },
+      {
+       "size": 6120,
+       "tag": "P",
+       "time": 4264
+      },
+      {
+       "size": 11997,
+       "tag": "SPAN",
+       "time": 4456
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:33847/tools/json-formatter/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1450.1000000238419,
+     "navigationId": 2228,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.3999999761581421,
+     "domainLookupStart": 0.3999999761581421,
+     "domainLookupEnd": 0.3999999761581421,
+     "connectStart": 0.3999999761581421,
+     "secureConnectionStart": 0.3999999761581421,
+     "connectEnd": 0.3999999761581421,
+     "requestStart": 0.8999999761581421,
+     "responseStart": 1.5,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.5,
+     "responseEnd": 586.5,
+     "transferSize": 3186,
+     "encodedBodySize": 2886,
+     "decodedBodySize": 8033,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 603,
+     "domContentLoadedEventStart": 603.8000000119209,
+     "domContentLoadedEventEnd": 603.8000000119209,
+     "domComplete": 1450,
+     "loadEventStart": 1450.1000000238419,
+     "loadEventEnd": 1450.1000000238419,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 593.1999999880791,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 700.1000000238419,
+      "responseEnd": 1294.199999988079,
+      "responseStart": 749.6000000238419,
+      "start": 593.1999999880791,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 594.3999999761581,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 597.3000000119209,
+      "responseEnd": 1436.6000000238419,
+      "responseStart": 597.8999999761581,
+      "start": 594.3999999761581,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 80989,
+      "encodedBody": 15940,
+      "fetchStart": 594.8000000119209,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/app-dxhc0983717960fa08f.js",
+      "requestStart": 597.3999999761581,
+      "responseEnd": 1420.5,
+      "responseStart": 598.1000000238419,
+      "start": 594.8000000119209,
+      "transfer": 16240
+     },
+     {
+      "decodedBody": 650825,
+      "encodedBody": 250587,
+      "fetchStart": 600.8000000119209,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm",
+      "requestStart": 601.1000000238419,
+      "responseEnd": 2732.199999988079,
+      "responseStart": 601.3999999761581,
+      "start": 600.8000000119209,
+      "transfer": 250887
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1451.8999999761581,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 1452.8999999761581,
+      "responseEnd": 2040.3999999761581,
+      "responseStart": 1453.5,
+      "start": 1451.8999999761581,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2051.100000023842,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 2051.5,
+      "responseEnd": 2676.699999988079,
+      "responseStart": 2051.899999976158,
+      "start": 2051.100000023842,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 201885,
+      "encodedBody": 84527,
+      "fetchStart": 2233.199999988079,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm",
+      "requestStart": 2233.699999988079,
+      "responseEnd": 3940.199999988079,
+      "responseStart": 2234.300000011921,
+      "start": 2233.199999988079,
+      "transfer": 84827
+     },
+     {
+      "decodedBody": 388389,
+      "encodedBody": 124942,
+      "fetchStart": 2233.800000011921,
+      "initiator": "script",
+      "name": "https://localhost:33847/assets/bridge-codemirror-dxhe6ac7498c1084ec.js",
+      "requestStart": 2234.300000011921,
+      "responseEnd": 4385.300000011921,
+      "responseStart": 2234.800000011921,
+      "start": 2233.800000011921,
+      "transfer": 125242
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2799.699999988079,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp",
+      "requestStart": 0,
+      "responseEnd": 7325.600000023842,
+      "responseStart": 0,
+      "start": 2799.699999988079,
+      "transfer": 0
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 2817.100000023842,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 2817.5,
+      "responseEnd": 3399.899999976158,
+      "responseStart": 2818.199999988079,
+      "start": 2817.100000023842,
+      "transfer": 300
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 3405.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 3405.699999988079,
+      "responseEnd": 3987.899999976158,
+      "responseStart": 3406.199999988079,
+      "start": 3405.300000011921,
+      "transfer": 300
+     }
+    ]
+   },
+   "trace": null
+  },
+  {
+   "lcp": {
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4448
+   },
+   "ready": 4430.600000023842,
+   "round": 3,
+   "snapshot": {
+    "fcp": 2820,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 9,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootText": "🏠\nSearch",
+      "titles": [
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "IMG:"
+      ],
+      "rootTextLength": 9,
+      "time": 2820
+     },
+     "rootChild": 2799.300000011921,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1433.9000000357628,
+       "settled": 2748.600000023842,
+       "source": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2814.7000000476837,
+       "settled": 3936.900000035763,
+       "source": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2820
+      },
+      {
+       "size": 6120,
+       "tag": "P",
+       "time": 4272
+      },
+      {
+       "size": 11997,
+       "tag": "SPAN",
+       "time": 4448
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:33847/tools/json-formatter/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1444,
+     "navigationId": 2357,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.40000003576278687,
+     "domainLookupStart": 0.40000003576278687,
+     "domainLookupEnd": 0.40000003576278687,
+     "connectStart": 0.40000003576278687,
+     "secureConnectionStart": 0.40000003576278687,
+     "connectEnd": 0.40000003576278687,
+     "requestStart": 1,
+     "responseStart": 1.4000000357627869,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.4000000357627869,
+     "responseEnd": 586.8000000119209,
+     "transferSize": 3186,
+     "encodedBodySize": 2886,
+     "decodedBodySize": 8033,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 605.5,
+     "domContentLoadedEventStart": 605.5,
+     "domContentLoadedEventEnd": 605.6000000238419,
+     "domComplete": 1444,
+     "loadEventStart": 1444,
+     "loadEventEnd": 1444,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 594.6000000238419,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 679.3000000119209,
+      "responseEnd": 1270.6000000238419,
+      "responseStart": 756,
+      "start": 594.6000000238419,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 80989,
+      "encodedBody": 15940,
+      "fetchStart": 595.5,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/app-dxhc0983717960fa08f.js",
+      "requestStart": 598.6000000238419,
+      "responseEnd": 1420.9000000357628,
+      "responseStart": 599.5,
+      "start": 595.5,
+      "transfer": 16240
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 595.5,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 598.5,
+      "responseEnd": 1437.300000011921,
+      "responseStart": 599.3000000119209,
+      "start": 595.5,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 650825,
+      "encodedBody": 250587,
+      "fetchStart": 602.3000000119209,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm",
+      "requestStart": 602.8000000119209,
+      "responseEnd": 2732.400000035763,
+      "responseStart": 603.3000000119209,
+      "start": 602.3000000119209,
+      "transfer": 250887
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1452.1000000238419,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 1452.6000000238419,
+      "responseEnd": 2040.6000000238419,
+      "responseStart": 1453.300000011921,
+      "start": 1452.1000000238419,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2049.600000023842,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 2050.300000011921,
+      "responseEnd": 2676.5,
+      "responseStart": 2050.7000000476837,
+      "start": 2049.600000023842,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 201885,
+      "encodedBody": 84527,
+      "fetchStart": 2233,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm",
+      "requestStart": 2233.300000011921,
+      "responseEnd": 3932.5,
+      "responseStart": 2233.800000011921,
+      "start": 2233,
+      "transfer": 84827
+     },
+     {
+      "decodedBody": 388389,
+      "encodedBody": 124942,
+      "fetchStart": 2233.900000035763,
+      "initiator": "script",
+      "name": "https://localhost:33847/assets/bridge-codemirror-dxhe6ac7498c1084ec.js",
+      "requestStart": 2234.2000000476837,
+      "responseEnd": 4377.200000047684,
+      "responseStart": 2234.7000000476837,
+      "start": 2233.900000035763,
+      "transfer": 125242
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2798.900000035763,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp",
+      "requestStart": 0,
+      "responseEnd": 7325.5,
+      "responseStart": 0,
+      "start": 2798.900000035763,
+      "transfer": 0
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 2813.600000023842,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 2814.5,
+      "responseEnd": 3400.600000023842,
+      "responseStart": 2815.100000023842,
+      "start": 2813.600000023842,
+      "transfer": 300
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 3406.7000000476837,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 3407.2000000476837,
+      "responseEnd": 3988.100000023842,
+      "responseStart": 3407.7000000476837,
+      "start": 3406.7000000476837,
+      "transfer": 300
+     }
+    ]
+   },
+   "trace": null
+  },
+  {
+   "lcp": {
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4448
+   },
+   "ready": 4429.300000011921,
+   "round": 4,
+   "snapshot": {
+    "fcp": 2824,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 9,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootText": "🏠\nSearch",
+      "titles": [
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "IMG:"
+      ],
+      "rootTextLength": 9,
+      "time": 2824
+     },
+     "rootChild": 2801.900000035763,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1431.1000000238419,
+       "settled": 2748.7000000476837,
+       "source": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2818.900000035763,
+       "settled": 3936.600000023842,
+       "source": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2824
+      },
+      {
+       "size": 6120,
+       "tag": "P",
+       "time": 4260
+      },
+      {
+       "size": 11997,
+       "tag": "SPAN",
+       "time": 4448
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:33847/tools/json-formatter/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1443.2000000476837,
+     "navigationId": 2813,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.30000001192092896,
+     "domainLookupStart": 0.30000001192092896,
+     "domainLookupEnd": 0.30000001192092896,
+     "connectStart": 0.30000001192092896,
+     "secureConnectionStart": 0.30000001192092896,
+     "connectEnd": 0.30000001192092896,
+     "requestStart": 0.9000000357627869,
+     "responseStart": 1.300000011920929,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.300000011920929,
+     "responseEnd": 586.8000000119209,
+     "transferSize": 3186,
+     "encodedBodySize": 2886,
+     "decodedBodySize": 8033,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 603.4000000357628,
+     "domContentLoadedEventStart": 604.4000000357628,
+     "domContentLoadedEventEnd": 604.4000000357628,
+     "domComplete": 1443.2000000476837,
+     "loadEventStart": 1443.2000000476837,
+     "loadEventEnd": 1443.2000000476837,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 594,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 701.3000000119209,
+      "responseEnd": 1294,
+      "responseStart": 737.7000000476837,
+      "start": 594,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 80989,
+      "encodedBody": 15940,
+      "fetchStart": 595,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/app-dxhc0983717960fa08f.js",
+      "requestStart": 597.6000000238419,
+      "responseEnd": 1420.6000000238419,
+      "responseStart": 598.3000000119209,
+      "start": 595,
+      "transfer": 16240
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 595,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 597.6000000238419,
+      "responseEnd": 1436.6000000238419,
+      "responseStart": 598.2000000476837,
+      "start": 595,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 650825,
+      "encodedBody": 250587,
+      "fetchStart": 600.8000000119209,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm",
+      "requestStart": 601.1000000238419,
+      "responseEnd": 2732.5,
+      "responseStart": 601.4000000357628,
+      "start": 600.8000000119209,
+      "transfer": 250887
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1450.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 1451.5,
+      "responseEnd": 2040.5,
+      "responseStart": 1452.1000000238419,
+      "start": 1450.300000011921,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2050.5,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 2050.900000035763,
+      "responseEnd": 2677,
+      "responseStart": 2051.300000011921,
+      "start": 2050.5,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 201885,
+      "encodedBody": 84527,
+      "fetchStart": 2232.800000011921,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm",
+      "requestStart": 2233.2000000476837,
+      "responseEnd": 3932,
+      "responseStart": 2233.600000023842,
+      "start": 2232.800000011921,
+      "transfer": 84827
+     },
+     {
+      "decodedBody": 388389,
+      "encodedBody": 124942,
+      "fetchStart": 2233.7000000476837,
+      "initiator": "script",
+      "name": "https://localhost:33847/assets/bridge-codemirror-dxhe6ac7498c1084ec.js",
+      "requestStart": 2234.2000000476837,
+      "responseEnd": 4377,
+      "responseStart": 2234.5,
+      "start": 2233.7000000476837,
+      "transfer": 125242
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2801.900000035763,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp",
+      "requestStart": 0,
+      "responseEnd": 7326,
+      "responseStart": 0,
+      "start": 2801.900000035763,
+      "transfer": 0
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 2817,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 2819.2000000476837,
+      "responseEnd": 3400.600000023842,
+      "responseStart": 2819.7000000476837,
+      "start": 2817,
+      "transfer": 300
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 3405.5,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 3406.600000023842,
+      "responseEnd": 3987.900000035763,
+      "responseStart": 3407.100000023842,
+      "start": 3405.5,
+      "transfer": 300
+     }
+    ]
+   },
+   "trace": null
+  },
+  {
+   "lcp": {
+    "size": 11997,
+    "tag": "SPAN",
+    "time": 4468
+   },
+   "ready": 4446.399999976158,
+   "round": 5,
+   "snapshot": {
+    "fcp": 2816,
+    "marks": {
+     "fcpPaint": {
+      "bodyText": 9,
+      "rootChildren": 3,
+      "rootHtml": "<header class=\"relative z-30 flex h-(--header-height) shrink-0 items-center gap-2 pt-(--safe-area-inset-top) pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]\"><button class=\"flex size-10 items-center justify-center rounded text-gray-400 transition-colors hover:text-",
+      "rootText": "🏠\nSearch",
+      "titles": [
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "svg:",
+       "IMG:"
+      ],
+      "rootTextLength": 9,
+      "time": 2816
+     },
+     "rootChild": 2796.199999988079,
+     "wasm": [
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 1431.1000000238419,
+       "settled": 2748,
+       "source": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm"
+      },
+      {
+       "api": "instantiateStreaming",
+       "bytes": null,
+       "called": 2814.199999988079,
+       "settled": 3944.100000023842,
+       "source": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm"
+      }
+     ],
+     "lcp": [
+      {
+       "size": 644,
+       "tag": "SPAN",
+       "time": 2816
+      },
+      {
+       "size": 6120,
+       "tag": "P",
+       "time": 4268
+      },
+      {
+       "size": 11997,
+       "tag": "SPAN",
+       "time": 4468
+      }
+     ]
+    },
+    "nav": {
+     "name": "https://localhost:33847/tools/json-formatter/",
+     "entryType": "navigation",
+     "startTime": 0,
+     "duration": 1443.6000000238419,
+     "navigationId": 7230,
+     "initiatorType": "navigation",
+     "deliveryType": "",
+     "nextHopProtocol": "h2",
+     "renderBlockingStatus": "non-blocking",
+     "contentType": "text/html",
+     "contentEncoding": "br",
+     "workerStart": 0,
+     "workerRouterEvaluationStart": 0,
+     "workerCacheLookupStart": 0,
+     "workerMatchedSourceType": "",
+     "workerFinalSourceType": "",
+     "redirectStart": 0,
+     "redirectEnd": 0,
+     "fetchStart": 0.3999999761581421,
+     "domainLookupStart": 0.3999999761581421,
+     "domainLookupEnd": 0.3999999761581421,
+     "connectStart": 0.3999999761581421,
+     "secureConnectionStart": 0.3999999761581421,
+     "connectEnd": 0.3999999761581421,
+     "requestStart": 0.8999999761581421,
+     "responseStart": 1.399999976158142,
+     "firstInterimResponseStart": 0,
+     "finalResponseHeadersStart": 1.399999976158142,
+     "responseEnd": 586.1000000238419,
+     "transferSize": 3186,
+     "encodedBodySize": 2886,
+     "decodedBodySize": 8033,
+     "responseStatus": 200,
+     "serverTiming": [],
+     "unloadEventStart": 0,
+     "unloadEventEnd": 0,
+     "domInteractive": 604.1000000238419,
+     "domContentLoadedEventStart": 604.1999999880791,
+     "domContentLoadedEventEnd": 604.1999999880791,
+     "domComplete": 1443.6000000238419,
+     "loadEventStart": 1443.6000000238419,
+     "loadEventEnd": 1443.6000000238419,
+     "type": "navigate",
+     "redirectCount": 0,
+     "activationStart": 0,
+     "criticalCHRestart": 0,
+     "notRestoredReasons": null,
+     "confidence": {
+      "randomizedTriggerRate": 0.4994798,
+      "value": "high"
+     }
+    },
+    "resources": [
+     {
+      "decodedBody": 5072,
+      "encodedBody": 591,
+      "fetchStart": 594,
+      "initiator": "link",
+      "name": "https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+      "requestStart": 707.1000000238419,
+      "responseEnd": 1294.3999999761581,
+      "responseStart": 766.1999999880791,
+      "start": 594,
+      "transfer": 891
+     },
+     {
+      "decodedBody": 80989,
+      "encodedBody": 15940,
+      "fetchStart": 594.8999999761581,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/app-dxhc0983717960fa08f.js",
+      "requestStart": 597.8000000119209,
+      "responseEnd": 1420.3999999761581,
+      "responseStart": 598.8000000119209,
+      "start": 594.8999999761581,
+      "transfer": 16240
+     },
+     {
+      "decodedBody": 113326,
+      "encodedBody": 16640,
+      "fetchStart": 594.8999999761581,
+      "initiator": "link",
+      "name": "https://localhost:33847/assets/stylesheet-dxhfcaeb698cb654a3b.css",
+      "requestStart": 597.8000000119209,
+      "responseEnd": 1436.699999988079,
+      "responseStart": 598.3999999761581,
+      "start": 594.8999999761581,
+      "transfer": 16940
+     },
+     {
+      "decodedBody": 650825,
+      "encodedBody": 250587,
+      "fetchStart": 601.1999999880791,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/app_bg-dxhd497eca8835074f2.wasm",
+      "requestStart": 601.5,
+      "responseEnd": 2732,
+      "responseStart": 602,
+      "start": 601.1999999880791,
+      "transfer": 250887
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 1450.800000011921,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 1451.3999999761581,
+      "responseEnd": 2041.1000000238419,
+      "responseStart": 1452,
+      "start": 1450.800000011921,
+      "transfer": 2297
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 2050.300000011921,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 2050.600000023842,
+      "responseEnd": 2676.800000011921,
+      "responseStart": 2051.100000023842,
+      "start": 2050.300000011921,
+      "transfer": 5475
+     },
+     {
+      "decodedBody": 201885,
+      "encodedBody": 84527,
+      "fetchStart": 2232.399999976158,
+      "initiator": "fetch",
+      "name": "https://localhost:33847/assets/module_46_JsonFormatterEntry-dxh4b436debf7deaf6.wasm",
+      "requestStart": 2233.399999976158,
+      "responseEnd": 3939.800000011921,
+      "responseStart": 2233.899999976158,
+      "start": 2232.399999976158,
+      "transfer": 84827
+     },
+     {
+      "decodedBody": 388389,
+      "encodedBody": 124942,
+      "fetchStart": 2233.199999988079,
+      "initiator": "script",
+      "name": "https://localhost:33847/assets/bridge-codemirror-dxhe6ac7498c1084ec.js",
+      "requestStart": 2234.199999988079,
+      "responseEnd": 4392.899999976158,
+      "responseStart": 2234.699999988079,
+      "start": 2233.199999988079,
+      "transfer": 125242
+     },
+     {
+      "decodedBody": 0,
+      "encodedBody": 0,
+      "fetchStart": 2796.100000023842,
+      "initiator": "img",
+      "name": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.webp",
+      "requestStart": 0,
+      "responseEnd": 7325,
+      "responseStart": 0,
+      "start": 2796.100000023842,
+      "transfer": 0
+     },
+     {
+      "decodedBody": 3190,
+      "encodedBody": 1997,
+      "fetchStart": 2812.699999988079,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.svg",
+      "requestStart": 2813.100000023842,
+      "responseEnd": 3400.100000023842,
+      "responseStart": 2813.800000011921,
+      "start": 2812.699999988079,
+      "transfer": 300
+     },
+     {
+      "decodedBody": 15086,
+      "encodedBody": 5175,
+      "fetchStart": 3404.699999988079,
+      "initiator": "other",
+      "name": "https://localhost:33847/favicon/favicon.ico",
+      "requestStart": 3405.100000023842,
+      "responseEnd": 3988.300000011921,
+      "responseStart": 3405.600000023842,
+      "start": 3404.699999988079,
+      "transfer": 300
+     }
+    ]
+   },
+   "trace": null
+  }
+ ],
+ "runs": 5
+}

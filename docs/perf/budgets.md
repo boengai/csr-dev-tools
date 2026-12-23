@@ -10,9 +10,9 @@ Two things check a build against this page. **Bytes** are checked by CI on every
 - **Alternating, 15 samples, on AC power.** Measure the builds in turn (reference, build, reference, build): three runs of five rounds each, so each number is the median of 15. Follow the machine rules in [README.md](README.md): the machine stays awake and on AC power.
 - **Per page.** Every page passes or fails on its own. Pages are never averaged.
 - **Mobile profile.** Budgets apply to the mobile profile (slow 4G, 4x CPU slowdown, throttle applied in the browser). Desktop numbers are tracked only, because they vary by 14 to 27% between runs on the baseline machine.
-- **Without the emoji images.** Budget runs remove every Noto emoji image from **both** builds. These are the loading saucer on tool pages (621.9 kB from `fonts.gstatic.com`) and the robot on home and in Image Converter's processing step (340.6 kB).
+- **Without the emoji images.** Budget runs remove every Noto emoji image from **both** builds. These are the loading saucer on tool pages and the robot on home and in Image Converter's processing step. Until [#1204](https://github.com/boengai/csr-dev-tools/issues/1204) they came from `fonts.gstatic.com` (621.9 kB and 340.6 kB); now they are the site's own files, `/assets/flying-saucer-dxh<hash>.WEBP` (460.7 kB), `/assets/robot-dxh<hash>.WEBP` (109.3 kB) and `/assets/thinking-face-dxh<hash>.WEBP` (55.6 kB), which a run blocks with `page.route(…, route => route.abort())` in both builds (a build from before #1204 is blocked at `https://fonts.gstatic.com/s/e/notoemoji/**`).
   - Both builds drop the same images, for example with a build flag. Do not shorten a string inside a `.wasm` file, because that corrupts it. The React runs used the `data:` swap described in [react-baseline.md](react-baseline.md).
-  - Check the result: the `requests` list in each build's bytes results has no request under `fonts.gstatic.com/s/e/notoemoji/`.
+  - Check the result: the `requests` list in each build's bytes results has no request under `fonts.gstatic.com/s/e/notoemoji/` and none for the three files above.
   - Each build is also measured as shipped, in the same session, tracked only.
   - The site keeps the emoji. Removing them is for budget runs only ([How is UX parity proven?](https://github.com/boengai/csr-dev-tools/issues/24), [parity.md](../ux/parity.md)).
 
